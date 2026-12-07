@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isDraftLockedError } from '@/lib/client/draft-lock-client'
+import { registerDraftFlush } from '@/lib/client/draft-flush'
 
 export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'locked'
 
@@ -44,6 +45,9 @@ export function useAutosaveDraft<T>({
   }, [save])
   // After a 423 nothing retries until the editor calls resume() (lock regained).
   const lockedRef = useRef(false)
+  // The edit waiting for its debounce, and the save on the wire: flushed before a handover.
+  const pendingRef = useRef<{ value: T } | null>(null)
+  const inflightRef = useRef<Promise<unknown> | null>(null)
   const onLockedRef = useRef(onLocked)
   onLockedRef.current = onLocked
   const stopLocked = useCallback((err: unknown, value: T) => {
@@ -61,12 +65,16 @@ export function useAutosaveDraft<T>({
       if (timerRef.current) clearTimeout(timerRef.current)
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
       setStatus('saving')
+      pendingRef.current = { value }
       timerRef.current = setTimeout(async () => {
+        pendingRef.current = null
         if (abortRef.current) abortRef.current.abort()
         const ctrl = new AbortController()
         abortRef.current = ctrl
         try {
-          await saveRef.current(value, ctrl.signal)
+          const p = saveRef.current(value, ctrl.signal)
+          inflightRef.current = p
+          await p
           if (ctrl.signal.aborted) return
           setStatus('saved')
           savedTimerRef.current = setTimeout(() => setStatus('idle'), savedPillMs)
@@ -85,12 +93,15 @@ export function useAutosaveDraft<T>({
   const flush = useCallback(async (value: T) => {
     if (lockedRef.current) throw new Error('This draft is read-only')
     if (timerRef.current) clearTimeout(timerRef.current)
+    pendingRef.current = null
     if (abortRef.current) abortRef.current.abort()
     const ctrl = new AbortController()
     abortRef.current = ctrl
     setStatus('saving')
     try {
-      await saveRef.current(value, ctrl.signal)
+      const p = saveRef.current(value, ctrl.signal)
+      inflightRef.current = p
+      await p
       setStatus('saved')
     } catch (err) {
       if (isDraftLockedError(err)) stopLocked(err, value)
@@ -98,6 +109,20 @@ export function useAutosaveDraft<T>({
       throw err
     }
   }, [stopLocked])
+
+  useEffect(
+    () =>
+      registerDraftFlush(async () => {
+        const pending = pendingRef.current
+        try {
+          if (pending && !lockedRef.current) await flush(pending.value)
+          else await inflightRef.current
+        } catch {
+          /* the editor shows its own save error */
+        }
+      }),
+    [flush]
+  )
 
   const resume = useCallback(() => {
     lockedRef.current = false

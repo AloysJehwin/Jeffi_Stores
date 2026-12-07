@@ -56,7 +56,7 @@ export default function ReviewCouponPopup() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-72 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+    <div className="ui-raised fixed bottom-4 right-4 z-50 w-72 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
       <div className="bg-secondary-800 px-4 py-2.5 flex items-center justify-between">
         <span className="text-white text-xs font-semibold">{t('reviewCoupon.title')}</span>
         <button onClick={dismiss} aria-label={t('reviewCoupon.dismiss')} className="text-white/60 hover:text-white text-lg leading-none">
@@ -78,7 +78,7 @@ export default function ReviewCouponPopup() {
         </div>
         <a
           href={localize(cartCouponHref(coupon.code))}
-          className="block w-full py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-xl text-sm font-bold text-center transition-colors"
+          className="ui-btn block w-full py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-xl text-sm font-bold text-center transition-colors"
           onClick={dismiss}
         >
           {t('reviewCoupon.applyInCart')}

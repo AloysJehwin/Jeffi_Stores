@@ -5,6 +5,7 @@ import { IMPORT_MAX_BYTES } from '@/lib/import/file-check'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { ImportError } from '@controller/lib/outreach/import'
 import { previewFile, previewSheet } from '@controller/lib/outreach/list-sync'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -22,12 +23,12 @@ export async function POST(req: NextRequest) {
   try {
     if ((req.headers.get('content-type') || '').includes('multipart/form-data')) {
       const declared = Number(req.headers.get('content-length'))
-      if (declared > IMPORT_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: 'File is larger than 15 MB. Split it into smaller files.' }, { status: 413 })
+      if (declared > IMPORT_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: await controllerApi('fileIsLargerThan15MbSplit') }, { status: 413 })
       const form = await readForm(req, 'admin/ecom/outreach/lists/preview')
       const file = formFile(form, 'file', 'admin/ecom/outreach/lists/preview')
-      if (!file) return NextResponse.json({ error: 'No file received. Choose a .xlsx or .csv file.' }, { status: 400 })
+      if (!file) return NextResponse.json({ error: await controllerApi('noFileReceivedChooseAXlsxOr') }, { status: 400 })
       const a = String(form?.get('agent_id') ?? '').trim()
-      if (a && a !== 'default' && !UUID.test(a)) return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+      if (a && a !== 'default' && !UUID.test(a)) return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
       let raw: unknown = {}
       const rawMap = form?.get('mapping')
       if (rawMap) {

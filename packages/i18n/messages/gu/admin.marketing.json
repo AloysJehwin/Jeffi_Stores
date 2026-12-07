@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen જાહેરાત માટે લોગો જરૂરી છે: Site Controls માં સ્ટોર લોગો ઉમેરો",
         "assetLogo": "Site Controls માં સ્ટોર લોગો ઉમેરો, અથવા ફક્ત પ્રોડક્ટ ફીડ વાપરો"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "શોધ",
+        "shopping": "ખરીદી",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "ડિસ્પ્લે",
+        "video": "વીડિયો",
+        "local": "લોકલ",
+        "smart": "સ્માર્ટ"
+      },
+      "bidding": {
+        "maximizeConversions": "કન્વર્ઝન મહત્તમ કરો",
+        "maximizeConversionValue": "કન્વર્ઝન મૂલ્ય મહત્તમ કરો",
+        "manualCpc": "મેન્યુઅલ CPC",
+        "maximizeClicks": "ક્લિક મહત્તમ કરો",
+        "targetSpend": "ક્લિક મહત્તમ કરો",
+        "targetCpa": "ટાર્ગેટ CPA",
+        "targetRoas": "ટાર્ગેટ ROAS",
+        "targetImpressionShare": "ટાર્ગેટ ઇમ્પ્રેશન શેર",
+        "manualCpm": "મેન્યુઅલ CPM",
+        "enhancedCpc": "એન્હાન્સ્ડ CPC",
+        "percentCpc": "ટકાવારી CPC"
+      },
+      "experimentStatus": {
+        "setup": "સેટઅપ ચાલુ",
+        "initiated": "શરૂ થઈ રહ્યું છે",
+        "enabled": "ચાલુ",
+        "halted": "અટકાવેલ",
+        "removed": "દૂર કરેલ",
+        "unspecified": "અજ્ઞાત",
+        "graduated": "ગ્રેજ્યુએટ થયું",
+        "promoted": "પ્રમોટ થયું"
+      },
+      "promoteStatus": {
+        "notApplicable": "લાગુ પડતું નથી",
+        "promoting": "પ્રમોટ થઈ રહ્યું છે",
+        "promoteFailed": "પ્રમોટ નિષ્ફળ રહ્યું",
+        "promoted": "પ્રમોટ થયું"
+      }
     }
   },
   "socialPosts": {
@@ -3587,6 +3628,10 @@
       "loadFailed": "FBA ઇન્વેન્ટરી લોડ કરી શકાઈ નહીં",
       "note": "Amazon ના વેરહાઉસમાંના યુનિટ, ફક્ત માહિતી માટે: તે તમારો સ્ટોક ક્યારેય બદલતા નથી. અપડેટ: {time}.",
       "empty": "કોઈ FBA સ્ટોક મળ્યો નથી. તે દર 6 કલાકે, અથવા તમે રિપોર્ટ એકત્ર કરો ત્યારે (ઉપર જમણે) વંચાય છે."
+    },
+    "severity": {
+      "error": "ભૂલ",
+      "warning": "ચેતવણી"
     }
   },
   "amazonAds": {
@@ -3715,6 +3760,16 @@
       "budget": "બજેટ",
       "bid": "બિડ",
       "preview": "પ્રિવ્યૂ"
+    },
+    "profileType": {
+      "seller": "વિક્રેતા",
+      "vendor": "વેન્ડર",
+      "agency": "એજન્સી"
+    },
+    "state": {
+      "enabled": "ચાલુ",
+      "paused": "થોભાવેલ",
+      "archived": "આર્કાઇવ"
     }
   },
   "metaAds": {

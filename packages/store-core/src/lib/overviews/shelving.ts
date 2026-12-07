@@ -25,6 +25,7 @@ export function shelfAttention(s: ShelfSnapshot): AttentionItem[] {
       severity: 'info',
       title: 'No shelf locations yet',
       sub: 'Add a warehouse and its locations to start shelving stock',
+      i18n: { title: 'shelving.setup.title', sub: 'shelving.setup.sub' },
       href: '/admin/shelving?tab=locations',
     })
     return out
@@ -35,6 +36,7 @@ export function shelfAttention(s: ShelfSnapshot): AttentionItem[] {
       severity: 'warning',
       title: `${plural(s.unshelved_products, 'product')} with stock not on a shelf`,
       sub: `${Math.round(s.unshelved_units).toLocaleString('en-IN')} units unassigned`,
+      i18n: { title: 'shelving.unshelved.title', sub: 'shelving.unshelved.sub', params: { count: s.unshelved_products, units: Math.round(s.unshelved_units).toLocaleString('en-IN') } },
       href: '/admin/shelving?tab=locations',
     })
   if (s.over_shelved)
@@ -43,6 +45,7 @@ export function shelfAttention(s: ShelfSnapshot): AttentionItem[] {
       severity: 'warning',
       title: `${plural(s.over_shelved, 'product')} with more on shelves than in stock`,
       sub: 'Shelf counts and central stock disagree',
+      i18n: { title: 'shelving.over.title', sub: 'shelving.over.sub', params: { count: s.over_shelved } },
       href: '/admin/shelving?tab=locations',
     })
   const empty = s.locations - s.used
@@ -51,6 +54,7 @@ export function shelfAttention(s: ShelfSnapshot): AttentionItem[] {
       key: 'empty',
       severity: 'info',
       title: `${plural(empty, 'location')} empty`,
+      i18n: { title: 'shelving.empty.title', params: { count: empty } },
       href: '/admin/shelving?tab=locations',
     })
   return out

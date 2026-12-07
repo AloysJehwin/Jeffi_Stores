@@ -27,7 +27,7 @@ describe('TenantActions', () => {
 
   it('disables Provision and Retry too when locked', () => {
     render(<TenantActions {...base} status="provisioning" jobStatus="failed" jobStep="rds" locked="Deployed by the release pipeline" />)
-    expect((screen.getByRole('button', { name: /Retry from rds/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /Retry from rds/i }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Start fresh provision' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

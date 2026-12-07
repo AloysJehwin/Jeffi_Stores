@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { listDataManagerRequests } from '@/lib/google-ads/conversions/requests'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -13,6 +14,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ requests: await listDataManagerRequests(Number(request.nextUrl.searchParams.get('limit')) || 20) })
   } catch (e: any) {
     console.error('[google-ads/conversions/requests]', e?.message)
-    return NextResponse.json({ error: 'Could not load the upload requests' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('couldNotLoadTheUploadRequests') }, { status: 500 })
   }
 }

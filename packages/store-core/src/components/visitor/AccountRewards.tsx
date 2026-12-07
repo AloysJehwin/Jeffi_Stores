@@ -56,6 +56,7 @@ interface RewardsData {
 
 const TIER_STYLES: Record<string, string> = {
   bronze: 'from-amber-200 to-amber-100 text-amber-900 dark:from-amber-900/40 dark:to-amber-800/20 dark:text-amber-200',
+  // theme-exempt: silver is the tier's own metal colour, not a theme neutral
   silver: 'from-slate-200 to-slate-100 text-slate-800 dark:from-slate-700/60 dark:to-slate-600/30 dark:text-slate-100',
   gold: 'from-yellow-200 to-amber-100 text-yellow-900 dark:from-yellow-900/40 dark:to-amber-800/20 dark:text-yellow-200',
   platinum: 'from-indigo-200 to-violet-100 text-indigo-900 dark:from-indigo-900/40 dark:to-violet-800/20 dark:text-indigo-200',
@@ -63,16 +64,23 @@ const TIER_STYLES: Record<string, string> = {
 
 const TIER_BADGE: Record<string, string> = {
   bronze: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  // theme-exempt: silver is the tier's own metal colour, not a theme neutral
   silver: 'bg-slate-200 text-slate-700 dark:bg-slate-700/50 dark:text-slate-200',
   gold: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
   platinum: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
 }
 
-const CARD = 'bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
+const CARD = 'ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
 
 const money = (amount: number) => formatMoney(amount, { fractionDigits: Number.isInteger(amount) ? 0 : 2 })
 
 const dayOf = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+
+// i18n-keys: account.rewards.tierNames.*
+function tierLabel(tier: { key: string; name: string }, t: ReturnType<typeof useTranslations>): string {
+  const key = `rewards.tierNames.${tier.key}`
+  return t.has(key) ? t(key) : tier.name
+}
 
 function historyLabel(entry: HistoryEntry, t: ReturnType<typeof useTranslations>): string {
   const number = entry.orderNumber
@@ -106,11 +114,12 @@ function TierCard({ data }: { data: RewardsData }) {
     : 100
 
   return (
-    <div className={`relative overflow-hidden rounded-xl border border-border-default shadow-sm bg-gradient-to-br ${TIER_STYLES[data.tier.key] ?? TIER_STYLES.bronze}`}>
+    <div className={`ui-card relative overflow-hidden rounded-xl border border-border-default shadow-sm bg-gradient-to-br ${TIER_STYLES[data.tier.key] ?? TIER_STYLES.bronze}`}>
       <div className="p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
+          {/* theme-exempt: white tint over the tier-coloured card */}
           <span className="ui-badge inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white/60 dark:bg-black/30">
-            {t('rewards.tierBadge', { name: data.tier.name })}
+            {t('rewards.tierBadge', { name: tierLabel(data.tier, t) })}
           </span>
           {data.tier.multiplier > 1 && (
             <span className="text-xs font-medium opacity-80">{t('rewards.multiplierPoints', { multiplier: String(data.tier.multiplier) })}</span>
@@ -123,12 +132,13 @@ function TierCard({ data }: { data: RewardsData }) {
         </p>
 
         <div className="mt-5">
+          {/* theme-exempt: white tint over the tier-coloured card */}
           <div className="h-2 rounded-full bg-white/50 dark:bg-black/30 overflow-hidden">
             <div className="h-full rounded-full bg-current opacity-70" style={{ width: `${progress}%` }} />
           </div>
           <p className="mt-2 text-sm opacity-80">
             {data.nextTier
-              ? t('rewards.toNext', { points: formatNumber(data.nextTier.pointsToGo), name: data.nextTier.name })
+              ? t('rewards.toNext', { points: formatNumber(data.nextTier.pointsToGo), name: tierLabel(data.nextTier, t) })
               : t('rewards.highest')}
           </p>
         </div>
@@ -261,7 +271,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
               <tr key={tier.key} className="border-t border-border-default text-foreground-secondary">
                 <td className="py-2 pr-4">
                   <span className={`ui-badge inline-block px-2 py-0.5 rounded-full text-xs font-medium ${TIER_BADGE[tier.key] ?? TIER_BADGE.bronze}`}>
-                    {tier.name}
+                    {tierLabel(tier, t)}
                   </span>
                 </td>
                 <td className="py-2 pr-4">{formatNumber(tier.minPoints)}</td>

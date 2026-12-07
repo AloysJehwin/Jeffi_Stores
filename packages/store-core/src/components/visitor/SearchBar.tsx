@@ -307,7 +307,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               placeholder={t('placeholderAll')}
               autoComplete="off"
               tabIndex={isOpen ? 0 : -1}
-              className="w-full pl-11 pr-28 sm:pr-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
+              className="ui-input w-full pl-11 pr-28 sm:pr-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
             />
             <div className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 flex items-center gap-0 sm:gap-1">
               {query && (
@@ -320,7 +320,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                     setBrands([])
                     inputRef.current?.focus()
                   }}
-                  className="p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                  className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   aria-label={t('clearText')}
                   title={tc('actions.clear')}
                 >
@@ -336,7 +336,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               <button
                 type="button"
                 onClick={close}
-                className="p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
                 aria-label={t('close')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -348,9 +348,9 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
         </form>
 
         {showHistoryPanel && (
-          <div className="mt-3 w-full bg-surface-elevated rounded-2xl shadow-xl border border-border-default overflow-hidden">
+          <div className="ui-raised mt-3 w-full bg-surface-elevated rounded-2xl shadow-xl border border-border-default overflow-hidden">
             <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t('recent')}</p>
+              <p className="ui-heading text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t('recent')}</p>
               <button
                 type="button"
                 onClick={clearHistory}
@@ -392,7 +392,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
         {showResultsPanel && (
           <div
             role="listbox"
-            className="mt-3 w-full bg-surface-elevated rounded-2xl shadow-xl border border-border-default overflow-hidden"
+            className="ui-raised mt-3 w-full bg-surface-elevated rounded-2xl shadow-xl border border-border-default overflow-hidden"
           >
             <div className="max-h-[calc(100dvh-8rem)] sm:max-h-[60vh] overflow-y-auto overscroll-contain">
               {isLoading ? (
@@ -404,7 +404,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                 <div className="py-1">
                   {categories.length > 0 && (
                     <>
-                      <p className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                      <p className="ui-heading px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                         {t('categories')}
                       </p>
                       {categories.map((cat, idx) => (
@@ -442,7 +442,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
 
                   {brands.length > 0 && (
                     <>
-                      <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                      <p className="ui-heading px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                         {t('brands')}
                       </p>
                       {brands.map((brand, idx) => {
@@ -475,7 +475,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
 
                   {products.length > 0 && (
                     <>
-                      <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                      <p className="ui-heading px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                         {t('products')}
                       </p>
                       {products.map((product, idx) => {
@@ -497,7 +497,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                             }}
                             className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                           >
-                            <div className="w-10 h-10 bg-surface-secondary rounded-lg flex-shrink-0 overflow-hidden border border-border-default">
+                            <div className="ui-media w-10 h-10 bg-surface-secondary rounded-lg flex-shrink-0 overflow-hidden border border-border-default">
                               {primaryImage ? (
                                 <img
                                   src={primaryImage.thumbnail_url || primaryImage.image_url}

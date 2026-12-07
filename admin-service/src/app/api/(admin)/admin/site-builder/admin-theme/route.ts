@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
     entityType: 'site_builder',
     entityId: 'admin_theme',
     summary: parsed.data.enabled ? 'Admin panel now uses the site theme' : 'Admin panel back to its own look',
+    i18n: { key: parsed.data.enabled ? 'adminThemeOn' : 'adminThemeOff' },
     request,
   }).catch(() => {})
   return NextResponse.json({ enabled: parsed.data.enabled })

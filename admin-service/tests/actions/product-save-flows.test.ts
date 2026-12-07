@@ -21,6 +21,7 @@ vi.mock('@/lib/catalog/sku', () => ({
 vi.mock('@/lib/shared/google-sheets', () => ({ syncProductToSheet: vi.fn(async () => {}) }))
 vi.mock('@/lib/merchant/sync', () => ({ syncProductToMerchant: vi.fn(async () => {}) }))
 vi.mock('@/lib/amazon/sync', () => ({ syncProductToAmazon: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/s3', () => ({
   deleteProductImage: vi.fn(async () => {}),
   copyGalleryImageToProduct: vi.fn(),

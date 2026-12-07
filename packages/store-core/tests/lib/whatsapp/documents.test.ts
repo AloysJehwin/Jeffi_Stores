@@ -12,6 +12,7 @@ vi.mock('@/lib/catalog/product-label', () => ({ productLabel: (i: any) => i.prod
 vi.mock('@/lib/documents/proxy', () => ({ docServiceFetch: m.docServiceFetch }))
 vi.mock('@/lib/documents/order-documents', () => ({ buildOrderDocuments: m.buildOrderDocuments }))
 vi.mock('@/lib/documents/receipt-pdf', () => ({ generateReceiptPDF: m.generateReceiptPDF }))
+vi.mock('@/lib/messaging/recipient-locale', () => ({ recipientLocale: vi.fn(async () => 'en') }))
 vi.mock('@/lib/support/admin', () => ({ joinChat: m.joinChat }))
 vi.mock('@/lib/support/messages', () => ({ postMessage: m.postMessage }))
 vi.mock('@/lib/support/sessions', () => ({ getSessionRow: m.getSessionRow }))

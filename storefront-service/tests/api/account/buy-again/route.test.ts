@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizedCards: async (rows: unknown) => rows }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryOne: vi.fn(),

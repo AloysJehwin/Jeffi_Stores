@@ -16,6 +16,7 @@ import {
 } from '@/lib/controller-auth/login'
 import { controllerSessionOf } from '@/lib/controller-auth/gate'
 import { reconcileNewlyActive } from '@controller/lib/team-access/provisioning/reconcile'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,14 +50,14 @@ export async function POST(request: NextRequest, ctx: Ctx) {
       return await stepUpVerify(request, s, body)
     }
     const handler = POSTS[action]
-    if (!handler) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!handler) return NextResponse.json({ error: await controllerApi('notFound') }, { status: 404 })
     const res = await handler(request, body)
     // Onboarding finished: the member is active, so their role's GitHub, Azure and AWS access follows.
     if (action === 'onboarding-terms' && res.ok) reconcileNewlyActive()
     return res
   } catch (err) {
     console.error('[controller-auth]', action, (err as Error)?.message)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('internalServerError') }, { status: 500 })
   }
 }
 
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
     const s = await controllerSessionOf(request, { touch: false })
     return s ? NextResponse.json({ deadlineAt: s.deadlineAt, role: s.role }) : NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  if (action !== 'step-up') return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (action !== 'step-up') return NextResponse.json({ error: await controllerApi('notFound') }, { status: 404 })
   const s = await controllerSessionOf(request)
   if (!s) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   return stepUpChallenge(request, s)

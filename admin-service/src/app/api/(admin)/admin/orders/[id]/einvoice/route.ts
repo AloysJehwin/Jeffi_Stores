@@ -5,6 +5,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateIRN, cancelIRN, EInvoicePayload, EInvoiceItem } from '@/lib/shipping/einvoice'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,8 +45,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    if (!order.invoice_number) return NextResponse.json({ error: 'Invoice not generated yet' }, { status: 422 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
+    if (!order.invoice_number) return NextResponse.json({ error: await adminApi('invoiceNotGeneratedYet') }, { status: 422 })
     if (order.irn && order.irn_status === 'generated') {
       return NextResponse.json({ error: 'IRN already generated', irn: order.irn }, { status: 409 })
     }
@@ -142,7 +143,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const order = await queryOne('SELECT irn, irn_status FROM orders WHERE id = $1', [id])
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     if (!order.irn) return NextResponse.json({ error: 'No IRN on this order' }, { status: 422 })
     if (order.irn_status === 'cancelled') return NextResponse.json({ error: 'IRN already cancelled' }, { status: 409 })
 

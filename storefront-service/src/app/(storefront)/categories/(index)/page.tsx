@@ -7,6 +7,7 @@ import { categoryProductCounts } from '@/lib/catalog/storefront-counts'
 import { listingMetadata } from '@/lib/catalog/listing-seo'
 import { loadPartsPage } from '@/components/visitor/site/code/parts/taxonomy/site-page'
 import { setIndexPage } from '@/components/visitor/site/code/parts/taxonomy/context'
+import { CATEGORY_LINK, contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function getAllCategories() {
-  return queryMany('SELECT * FROM categories WHERE is_active = true ORDER BY display_order ASC')
+  const rows = await queryMany('SELECT * FROM categories WHERE is_active = true ORDER BY display_order ASC')
+  return localizeRows(rows, await contentLocaleForRequest(), CATEGORY_LINK)
 }
 
 /** The built-in page: every top-level category with its subcategories and product counts. */

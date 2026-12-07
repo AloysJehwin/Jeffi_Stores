@@ -121,18 +121,18 @@ function StockBadge({ effectiveStock, stockStatus }: { effectiveStock: number; s
   const t = useTranslations('storefront.listing')
   if (effectiveStock === 0 || stockStatus === 'Out of Stock')
     return (
-      <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">
+      <span className="ui-badge px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">
         {t('outOfStock')}
       </span>
     )
   if (stockStatus === 'Low Stock')
     return (
-      <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+      <span className="ui-badge px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
         {t('lowStock')}
       </span>
     )
   return (
-    <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">
+    <span className="ui-badge px-2 py-0.5 text-[11px] font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">
       {t('inStock')}
     </span>
   )
@@ -158,11 +158,11 @@ function CategoryBannerRow({
   const WINDOW = 4
   return (
     <div className="col-span-full my-2">
-      <div className="bg-surface-elevated rounded-2xl border border-border-default overflow-hidden p-5">
+      <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default overflow-hidden p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-0.5">{t('shopByCategory')}</p>
-            <h3 className="text-lg font-black text-foreground tracking-tight">{t('topCategories')}</h3>
+            <h3 className="ui-heading text-lg font-black text-foreground tracking-tight">{t('topCategories')}</h3>
           </div>
           <Link
             href={categoryBase}
@@ -178,7 +178,7 @@ function CategoryBannerRow({
           {visible.map(cat => (
             <div
               key={cat.id}
-              className="bg-surface rounded-xl border border-border-default overflow-hidden hover:border-accent-500/40 hover:shadow-md transition-all duration-200"
+              className="ui-card bg-surface rounded-xl border border-border-default overflow-hidden hover:border-accent-500/40 hover:shadow-md transition-all duration-200"
             >
               <div className="px-3 pt-3 pb-2 flex items-center justify-between">
                 <Link
@@ -212,7 +212,7 @@ function CategoryBannerRow({
                     <Link
                       key={p.id}
                       href={`${productBase}/${p.slug}`}
-                      className="group bg-surface-secondary rounded-lg p-2 flex flex-col gap-1 hover:bg-surface transition-colors"
+                      className="ui-card group bg-surface-secondary rounded-lg p-2 flex flex-col gap-1 hover:bg-surface transition-colors"
                     >
                       <div className="aspect-square overflow-hidden rounded-md bg-surface flex items-center justify-center">
                         {img ? (
@@ -261,7 +261,7 @@ function TableRow({
       href={localize(`${productBase}/${product.slug}`)}
       className={`flex items-center gap-3 px-4 py-3 hover:bg-accent-50 dark:hover:bg-accent-900/10 transition-colors border-b border-border-default last:border-0 group ${stripe ? 'bg-surface-secondary/30' : ''}`}
     >
-      <div className="w-10 h-10 shrink-0 rounded-lg bg-surface-secondary border border-border-default overflow-hidden">
+      <div className="ui-media w-10 h-10 shrink-0 rounded-lg bg-surface-secondary border border-border-default overflow-hidden">
         {img ? (
           <img
             {...responsiveImg(img.thumbnail_url || img.image_url, '40px')}
@@ -291,7 +291,7 @@ function TableRow({
           {specs.map(s => (
             <span
               key={s}
-              className="text-[10px] px-1.5 py-0.5 bg-surface-secondary rounded text-foreground-muted border border-border-default"
+              className="ui-badge text-[10px] px-1.5 py-0.5 bg-surface-secondary rounded text-foreground-muted border border-border-default"
             >
               {s}
             </span>
@@ -425,7 +425,7 @@ export default function ProductGrid({
           type="button"
           onClick={toggleGrouped}
           aria-pressed={grouped}
-          className={`shrink-0 flex items-center gap-1.5 px-3 ${CHIP_H} rounded-lg text-xs font-medium border transition-colors ${grouped ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+          className={`ui-btn shrink-0 flex items-center gap-1.5 px-3 ${CHIP_H} rounded-lg text-xs font-medium border transition-colors ${grouped ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
         >
           <svg
             viewBox="0 0 16 16"
@@ -443,7 +443,7 @@ export default function ProductGrid({
           <span className="sm:hidden">{t('group')}</span>
           <span className="hidden sm:inline">{t('groupByCategory')}</span>
         </button>
-        <div className={`shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden`}>
+        <div className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden`}>
           <button
             type="button"
             onClick={() => setViewMode('grid')}
@@ -490,7 +490,7 @@ export default function ProductGrid({
       </div>}
 
       {viewMode === 'table' ? (
-        <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
+        <div className="ui-card bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
           <div className="flex items-center gap-3 px-4 py-2.5 bg-surface-secondary border-b border-border-default">
             <div className="w-10 shrink-0" />
             <div className="flex-1">{columnHead('name')}</div>

@@ -29,7 +29,7 @@ export default function ComposedCountdown({ endsAt, label }: { endsAt: string; l
       {label && <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{label}</p>}
       <div className="flex gap-2">
         {parts.map(([k, v], i) => (
-          <div key={i} className="min-w-14 rounded-lg bg-black/10 px-2 py-1.5 text-center">
+          <div key={i} className="ui-badge min-w-14 rounded-lg bg-black/10 px-2 py-1.5 text-center">
             <div className="font-display text-2xl tabular-nums">{now === null ? '--' : pad(v)}</div>
             <div className="text-[10px] uppercase opacity-75">{k}</div>
           </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { useCompare } from '@/contexts/CompareContext'
 import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, formatRupees, scrollToId, type StickyBarAction } from './pdp'
@@ -41,6 +42,7 @@ export default function StickyAddToCartBar({
   const [pastControls, setPastControls] = useState(false)
   const { compareList } = useCompare()
   const t = useTranslations('storefront.product')
+  const word = useUnitWord()
 
   useEffect(() => {
     const el = document.getElementById(PDP_BUY_BUTTONS_ID)
@@ -58,7 +60,7 @@ export default function StickyAddToCartBar({
 
   if (!action || !pastControls) return null
 
-  const unit = unitLabel ? unitLabel.replace(/^(.+?)2$/, '$1²') : null
+  const unit = unitLabel ? word(unitLabel).replace(/^(.+?)2$/, '$1²') : null
   const showMrp = mrp != null && Number(mrp) > price
   const position = compareList.length >= 2 ? ABOVE_COMPARE_BAR : 'bottom-0 pb-[env(safe-area-inset-bottom)]'
 
@@ -93,11 +95,11 @@ export default function StickyAddToCartBar({
             type="button"
             onClick={e => onAdd(e.currentTarget)}
             disabled={adding}
-            className="shrink-0 inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 sm:px-6 py-2.5 min-h-[44px] lg:min-h-0 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 sm:px-6 py-2.5 min-h-[44px] lg:min-h-0 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {adding && (
               <span
-                className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"
                 aria-hidden="true"
               />
             )}
@@ -113,7 +115,7 @@ export default function StickyAddToCartBar({
           <button
             type="button"
             onClick={() => scrollToId(PDP_OPTIONS_ID, 'center')}
-            className="shrink-0 min-h-[44px] lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+            className="ui-btn shrink-0 min-h-[44px] lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
           >
             {t('actions.chooseOptions')}
           </button>

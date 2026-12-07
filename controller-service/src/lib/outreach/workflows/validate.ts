@@ -6,7 +6,10 @@ import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
 import { checkExpression, collectExpressions } from './expr'
-import { NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
+import { TOOL_MANIFEST } from '../agent/tool-manifest'
+import { subNodes } from './attach'
+import { TOOL_NAME } from './node-manifest/attach'
+import { edgeKind, isMainEdge, NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
 
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Generic: per-type rules
 // live in library/checks.
@@ -93,6 +96,8 @@ function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue
   }
   const t = n.settings?.timeoutSeconds
   if (t !== undefined && !int(t, 1, 600)) err('settings.timeoutSeconds', 'The time limit must be 1 to 600 seconds')
+  const mb = n.settings?.maxBlockedMinutes
+  if (mb !== undefined && !int(mb, 1, 43_200)) err('settings.maxBlockedMinutes', 'The longest hold-back must be 1 to 43200 minutes')
   const oe = n.settings?.onError
   if (oe !== undefined && !(NODE_ON_ERROR as readonly string[]).includes(oe)) err('settings.onError', 'On error must be stop, continue or errorOutput')
   else if (oe === 'continue' && !nodePorts(n).some(p => p !== 'error' && p !== 'failed' && p !== 'timeout')) err('settings.onError', 'This node has no regular exit to continue by')
@@ -138,11 +143,62 @@ function usesContact(config: Record<string, unknown> | undefined): boolean {
   return false
 }
 
+const SUB_KINDS = ['agent', 'tool'] as const
+const ATTACH_TO = { agent: 'a call', tool: 'an agent' } as const
+
+/** Sub-nodes: each edge goes from a node of that kind, by its kind, into a node with a slot for it; names are unique per agent. */
+function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, errors: GraphIssue[]) {
+  const err = (nodeId: string, message: string, field?: string) => errors.push({ nodeId, ...(field ? { field } : {}), message })
+  const parentOf = new Map<string, number>()
+  const children = new Map<string, number>()
+  for (const e of graph.edges) {
+    if (isMainEdge(e)) continue
+    const from = byId.get(e.from)
+    const to = byId.get(e.to)
+    const kind = edgeKind(e) as (typeof SUB_KINDS)[number]
+    if (!from || !to) continue
+    const fs = nodeSpec(from.type)
+    const ts = nodeSpec(to.type)
+    if (!fs || !ts) continue
+    if (fs.subNode !== kind) err(from.id, `${fs.label} cannot be attached as ${kind === 'agent' ? 'an agent' : 'a tool'}`)
+    else if (e.fromPort !== kind) err(from.id, `${fs.label} attaches by its "${kind}" connection`)
+    else if (ts.slots?.[kind] === undefined) err(to.id, `${ts.label} cannot take ${kind === 'agent' ? 'an agent' : 'a tool'}`)
+    else {
+      const key = `${to.id}\u0000${kind}`
+      children.set(key, (children.get(key) ?? 0) + 1)
+      const cap = ts.slots[kind]
+      if (typeof cap === 'number' && children.get(key)! > cap) err(to.id, `${ts.label} takes ${cap === 1 ? 'one' : cap} ${kind}${cap === 1 ? '' : 's'}`)
+    }
+    parentOf.set(from.id, (parentOf.get(from.id) ?? 0) + 1)
+    if (parentOf.get(from.id)! > 1) err(from.id, 'This can be attached to only one parent')
+  }
+  for (const n of graph.nodes) {
+    const spec = nodeSpec(n.type)
+    if (!spec?.subNode) continue
+    if (!parentOf.has(n.id)) err(n.id, `Attach this to ${ATTACH_TO[spec.subNode]}`)
+  }
+  // Tool names: unique per agent, and never a catalog name (the catalog tools keep theirs).
+  for (const agent of graph.nodes.filter(n => nodeSpec(n.type)?.slots?.tool !== undefined)) {
+    const seen = new Set<string>()
+    for (const t of subNodes(graph, agent.id, 'tool')) {
+      const spec = nodeSpec(t.type)!
+      const custom = !spec.builtinTool
+      const name = spec.builtinTool ?? (typeof t.config?.name === 'string' ? t.config.name.trim() : '')
+      if (!name) continue
+      if (custom && !TOOL_NAME.test(name)) err(t.id, 'The name uses letters, numbers and _, starts with a lowercase letter and is 2 to 40 characters', 'name')
+      else if (custom && Object.prototype.hasOwnProperty.call(TOOL_MANIFEST, name)) err(t.id, `"${name}" is the name of a built-in tool; pick another`, 'name')
+      else if (seen.has(name)) err(t.id, `Another tool under this agent is already called "${name}"`, custom ? 'name' : undefined)
+      seen.add(name)
+    }
+  }
+}
+
 export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[] } = {}): GraphValidation {
   const errors: GraphIssue[] = []
   const warnings: GraphIssue[] = []
   const nodes = Array.isArray(graph?.nodes) ? graph.nodes : []
   const edges = Array.isArray(graph?.edges) ? graph.edges : []
+  const whole: WorkflowGraph = { nodes, edges }
   const byId = new Map<string, WorkflowNode>()
 
   for (const n of nodes) {
@@ -176,6 +232,12 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     }
     const spec = nodeSpec(from.type)
     if (!spec) continue
+    // Sub-node edges are checked in subNodeIssues; they carry no run.
+    if (!isMainEdge(e)) continue
+    if (spec.subNode || nodeSpec(to.type)?.subNode) {
+      errors.push({ nodeId: spec.subNode ? from.id : to.id, message: 'An attached node has no exits or entries of its own: attach it by its top connection' })
+      continue
+    }
     const ports = nodePorts(from)
     if (ports.length === 0) errors.push({ nodeId: from.id, message: `${spec.label} ends the run and has no exits` })
     else if (!ports.includes(e.fromPort)) errors.push({ nodeId: from.id, message: `${spec.label} has no exit called "${e.fromPort}"` })
@@ -187,6 +249,8 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     list.push(e)
     out.set(e.from, list)
   }
+
+  subNodeIssues(whole, byId, errors)
 
   // The trigger's input schema (checks a), and who the run is about (b).
   for (const t of triggers) if ((SCHEMA_TRIGGERS as readonly string[]).includes(t.type)) inputsIssues(t, errors)
@@ -232,7 +296,9 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
         }
       }
     }
-    for (const n of nodes) if (!seen.has(n.id) && nodeSpec(n.type)) errors.push({ nodeId: n.id, message: 'This node is not connected to the trigger' })
+    // A sub-node is reached through its parent: an agent under a reached call, its tools under that agent. Unattached ones are reported above.
+    for (const kind of SUB_KINDS) for (const e of edges) if (edgeKind(e) === kind && seen.has(e.to)) seen.add(e.from)
+    for (const n of nodes) if (!seen.has(n.id) && nodeSpec(n.type) && !nodeSpec(n.type)!.subNode) errors.push({ nodeId: n.id, message: 'This node is not connected to the trigger' })
   }
 
   // Unconnected error and timeout exits are allowed but worth a look: an error exit that leads nowhere fails the run.

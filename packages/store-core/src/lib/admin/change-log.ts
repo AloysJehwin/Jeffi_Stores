@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import type { AuditI18n } from '@/lib/admin/audit-summary'
 
 // A record's change log, read from admin_audit_log: rows the audit trigger writes (table names, with
 // field diffs) and rows routes write with logAdminAudit (singular names, with a summary), plus rows of
@@ -57,7 +58,7 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
 }
 
 // Draft locks and sign-ins are about the editor, not the record.
-const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'export', 'login', 'logout']
+const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'request_approve', 'request_decline', 'request_cancel', 'request_expire', 'export', 'login', 'logout']
 // Columns that change as a side effect (image placeholders, search indexes), not edits worth reading.
 const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv)$/
 const GROUP_GAP_MS = 5_000
@@ -92,6 +93,8 @@ export interface ChangeItem {
   actor: ChangeActor
   /** what a route said it did ("Refund of ₹500 recorded"), when one did */
   summary: string | null
+  /** the catalog key and params behind `summary`, so a reader sees it in their own language */
+  i18n?: AuditI18n
   parts: ChangePart[]
   ip?: string | null
 }
@@ -200,7 +203,10 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
       if (same) {
         for (const c of changes) if (!same.changes.some(x => x.field === c.field)) same.changes.push(c)
       } else last.item.parts.push(part)
-      if (!auto && r.summary) last.item.summary = r.summary
+      if (!auto && r.summary) {
+        last.item.summary = r.summary
+        last.item.i18n = r.metadata?.i18n ?? undefined
+      }
       if (withIp && !last.item.ip && r.ip) last.item.ip = r.ip
       last.at = at
       continue
@@ -210,6 +216,7 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
       at: new Date(r.created_at).toISOString(),
       actor: actorOf(r),
       summary: auto ? null : r.summary,
+      ...(!auto && r.metadata?.i18n ? { i18n: r.metadata.i18n as AuditI18n } : {}),
       parts: [part],
       ...(withIp ? { ip: r.ip } : {}),
     }

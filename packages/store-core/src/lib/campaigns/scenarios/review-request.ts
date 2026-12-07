@@ -2,6 +2,7 @@ import { queryMany } from '@/lib/shared/db'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { generateReviewToken } from '@/lib/auth/jwt'
 import { fetchUserContext, resolveCoupon, sendCampaignEmailRendered } from '@/lib/shared/automation-emails'
+import { customerLines } from '@/lib/messaging/content'
 import { renderCampaignEmail } from '@/lib/shared/email-campaigns'
 import { apiBaseUrl } from '@/lib/shared/customer-links'
 import { mailFor } from '@/lib/email/recipient'
@@ -128,8 +129,9 @@ export const reviewRequest: ScenarioModule<Params, Row> = {
 
     // The review page and its API live on the storefront host only (never the business portal).
     const storeBase = await apiBaseUrl()
+    const lines = await customerLines(items, user)
     const itemsWithLinks = await Promise.all(
-      items.map(async item => {
+      lines.items.map(async item => {
         const token = await generateReviewToken({ orderId: row.id, productId: item.product_id, userId: row.user_id })
         const reviewUrl = `${storeBase}/review?token=${encodeURIComponent(token)}`
         const starLinks: string[] = []

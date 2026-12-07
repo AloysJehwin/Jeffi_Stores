@@ -30,6 +30,7 @@ import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { routeCapturedPayment } from '@/lib/payments/capture'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const VerifySchema = z.object({
   razorpay_order_id: zNonEmpty,
@@ -39,7 +40,7 @@ const VerifySchema = z.object({
   draftToken: z.string().nullish(),
 })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   return translateError(await handlePost(request))
 }
 
@@ -582,3 +583,5 @@ async function markLegacyOrderPaid(args: {
     order: { id: order.id, orderNumber: order.order_number, paymentStatus: 'paid' },
   })
 }
+
+export const POST = withApiErrors(post)

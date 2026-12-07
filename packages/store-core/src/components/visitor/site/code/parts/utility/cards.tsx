@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getProductCardsByIds } from '@/lib/catalog/product-cards'
+import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import { siteCard } from '@/lib/site/card'
 import { inertCss } from '@/lib/site/code/allow'
 import { siteData } from '@/lib/site/data'
@@ -34,5 +35,5 @@ export async function productCardNodes(ids: unknown): Promise<CardNodes> {
   const list = Array.isArray(ids) ? [...new Set(ids.filter((x): x is string => typeof x === 'string' && UUID.test(x)))].slice(0, 200) : []
   if (!list.length) return { styles: null, nodes: {} }
   const { gstEnabled } = await getFeatureFlags()
-  return cardNodes(await getProductCardsByIds(list, gstEnabled), gstEnabled)
+  return cardNodes(await localizedCards(await getProductCardsByIds(list, gstEnabled)), gstEnabled)
 }

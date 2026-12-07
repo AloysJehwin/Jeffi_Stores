@@ -12,19 +12,21 @@ import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import {
   DRAFT_NAME_PLACEHOLDER,
-  duplicateSkuError,
-  gstError,
+  duplicateSkuMsg,
+  gstMsg,
+  msgText,
   parseJsonField,
-  priceErrors,
+  priceMsgs,
   samePrices,
-  productErrorMessage,
+  productErrorText,
+  productScope,
   roundMoneyFields,
-  publishShippingError,
-  skuConflictError,
+  publishShippingMsg,
+  skuConflictMsg,
   toAmount,
   txDb,
   uniqueProductSlug,
-  variantSkuCollisionError,
+  variantSkuCollisionMsg,
 } from '@/lib/catalog/product-validation'
 import { round2 } from '@/lib/catalog/gst'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
@@ -196,7 +198,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     }
   } catch (e: any) {
     console.error('[product-edit] malformed form data for', productId, e)
-    return { error: e.message }
+    return { error: productErrorText(t, e, String(e?.message ?? '')) }
   }
   const preferredSupplierId = productSuppliers.find((s: any) => s?.is_preferred)?.supplier_id || supplierId || null
   const activeVariants = (Array.isArray(rawVariants) ? rawVariants : []).filter(v => v && !v._isDeleted)
@@ -211,11 +213,11 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     if (hasVariants && rawVariants && sellableVariants.length === 0)
       errors.push(t('products.errors.variantRequired'))
   }
-  const gstErr = gstError(gstRaw)
-  if (gstErr) errors.push(gstErr)
+  const gstErr = gstMsg(gstRaw)
+  if (gstErr) errors.push(msgText(t, gstErr))
   errors.push(
-    ...priceErrors(
-      'Pricing',
+    ...priceMsgs(
+      productScope.pricing(),
       hasVariants
         ? { cost: formData.get('cost_price') as string, discountPct: formData.get('discount_pct') as string }
         : {
@@ -227,7 +229,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
             discountPct: formData.get('discount_pct') as string,
           },
       { requirePrice: isPublish && !hasVariants }
-    )
+    ).map(m => msgText(t, m))
   )
   if (hasVariants) {
     // A variant whose prices still equal the live row is not re-judged against its MRP:
@@ -248,11 +250,11 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       // A variant with sub-variants is priced per sub-variant.
       const subsOn = v.sub_variant_type_on === true || v.sub_variant_type_on === 'true'
       errors.push(
-        ...priceErrors(
-          `Variant "${v.variant_name}"`,
+        ...priceMsgs(
+          productScope.variant(v.variant_name),
           { price: v.price, mrp: v.mrp, priceExGst: v.price_ex_gst, mrpExGst: v.mrp_ex_gst, cost: v.cost_price },
           { requirePrice: isPublish && !subsOn, skipMrpCheck: samePrices(v, liveVariantPrices.get(v.id)) }
-        )
+        ).map(m => msgText(t, m))
       )
     }
   }
@@ -274,7 +276,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         [productId]
       )
     }
-    const shipErr = publishShippingError({
+    const shipErr = publishShippingMsg({
       isDigital: false,
       hasVariants,
       product: {
@@ -295,7 +297,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         return { ...v, label, subVariants: effective.map(sv => ({ ...sv, label: sv.sub_variant_name })) }
       }),
     })
-    if (shipErr) return { error: shipErr }
+    if (shipErr) return { error: msgText(t, shipErr) }
 
     // Block publish while open (pending/confirmed) orders reference this product —
     // publishing could remove variants / rename SKUs and break their committed stock.
@@ -459,12 +461,12 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           }))
         : null
       if (draftVariants) {
-        const dup = duplicateSkuError(
+        const dup = duplicateSkuMsg(
           draftVariants.filter(v => v.sku).map(v => ({ label: String(v.variant_name || v.sku), sku: v.sku }))
         )
-        if (dup) return { error: dup }
+        if (dup) return { error: msgText(t, dup) }
       }
-      const conflict = await skuConflictError(
+      const conflict = await skuConflictMsg(
         { query },
         {
           productSku,
@@ -472,7 +474,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           productId,
         }
       )
-      if (conflict) return { error: conflict }
+      if (conflict) return { error: msgText(t, conflict) }
 
       const draftFields: Record<string, unknown> = {
         name,
@@ -598,8 +600,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           if (err instanceof DraftConflictError)
             return { error: t('products.errors.liveChanged'), conflicts: err.conflicts, draftId: draftRow!.id }
           console.error('[product-edit] publishProductDraft failed for', productId, err)
-          return { error: t('products.errors.publishFailed', { reason: productErrorMessage(err, t('products.errors.unknown')) }) }
+          return { error: t('products.errors.publishFailed', { reason: productErrorText(t, err, t('products.errors.unknown')) }) }
         }
+        await (await import('@/lib/i18n/content/job')).translateAfterSave('product', [productId])
         revalidatePath('/admin/products')
         revalidatePath(`/admin/products/${productId}`)
         return finish(`/admin/products/${productId}`)
@@ -614,10 +617,10 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       .filter(v => String(v.variant_name ?? '').trim())
       .map(v => String(v.variant_name))
     if (hasVariants) {
-      const collision = variantSkuCollisionError(persistedNames, n => generateVariantSku(productSku, n))
-      if (collision) return { error: collision }
+      const collision = variantSkuCollisionMsg(persistedNames, n => generateVariantSku(productSku, n))
+      if (collision) return { error: msgText(t, collision) }
     }
-    const conflict = await skuConflictError(
+    const conflict = await skuConflictMsg(
       { query },
       {
         productSku,
@@ -625,7 +628,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         productId,
       }
     )
-    if (conflict) return { error: conflict }
+    if (conflict) return { error: msgText(t, conflict) }
 
     // S3 work stays outside the transaction: gallery copies happen first, deletes after commit.
     const copiedGallery = new Map<string, any>()
@@ -1245,7 +1248,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       } catch (err: any) {
         console.error('[product-edit] sub-variant subscription prices failed for', productId, err)
         return {
-          error: t('products.errors.subVariantPrices', { reason: productErrorMessage(err, t('products.errors.unknown')) }),
+          error: t('products.errors.subVariantPrices', { reason: productErrorText(t, err, t('products.errors.unknown')) }),
         }
       }
     }
@@ -1257,6 +1260,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     const { syncProductToAmazon } = await import('@/lib/amazon/sync')
     syncProductToAmazon(productId).catch(e => console.error('[product-edit] amazon sync failed for', productId, e))
     await triggerEnrichment(productId).catch(e => console.error('[product-edit] enrichment failed for', productId, e))
+    await (await import('@/lib/i18n/content/job')).translateAfterSave('product', [productId])
 
     revalidatePath('/admin/products')
     revalidatePath(`/admin/products/${productId}/edit`)
@@ -1268,6 +1272,6 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
     console.error('[product-edit] updateProduct failed for', productId, 'intent=', intent, err)
     await removeS3(copiedS3, 'rollback')
-    return { error: productErrorMessage(err, t('products.errors.updateFailed')) }
+    return { error: productErrorText(t, err, t('products.errors.updateFailed')) }
   }
 }

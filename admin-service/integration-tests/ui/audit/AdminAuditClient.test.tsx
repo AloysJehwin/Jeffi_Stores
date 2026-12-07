@@ -72,7 +72,7 @@ describe('AdminAuditClient', () => {
     render(asAdmin(<AdminAuditClient />))
     expect(await screen.findByText('Updated coupon "SAVE10"')).toBeInTheDocument()
     expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/audit?page=1&pageSize=50')
-    expect(screen.getByText('coupons.update')).toBeInTheDocument()
+    expect(screen.getByText('Coupons · Updated')).toBeInTheDocument()
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('· 1.2.3.4')).toBeInTheDocument()
     expect(screen.getByText('just now')).toBeInTheDocument()

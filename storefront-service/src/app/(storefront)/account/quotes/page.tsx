@@ -33,7 +33,10 @@ export default function MyQuotesPage() {
   const t = useTranslations('account')
   const locale = useLocale()
   // i18n-keys: account.quotes.status.*
-  const statusLabel = (s: string) => (t.has(`quotes.status.${s}`) ? t(`quotes.status.${s}`) : s.charAt(0).toUpperCase() + s.slice(1))
+  const statusLabel = (s: string) => {
+    const key = `quotes.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
+    return t.has(key) ? t(key) : s.replace(/_/g, ' ')
+  }
   const PAGE_SIZE = 20
   const list = useInfiniteList<RFQ>({
     key: user?.isBusiness ? 'rfqs' : null,

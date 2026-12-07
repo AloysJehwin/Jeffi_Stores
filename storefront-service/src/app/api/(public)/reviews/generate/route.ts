@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { aiChat } from '@/lib/shared/ai-client'
 import { storefrontAiGate } from '@/lib/shared/storefront-ai'
 import { parseBody } from '@/lib/shared/validate'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { LOCALE_INFO, isLocale } from '@jeffi/i18n'
 
 const Schema = z.object({
   productName: z.string().min(1).max(200),
@@ -32,6 +33,12 @@ export async function POST(request: NextRequest) {
     const { productName, rating, tags } = parsed.data
     const feel = RATING_FEEL[rating]
     const tagLine = tags.length > 0 ? `The customer selected these aspects: ${tags.join(', ')}.` : ''
+    // The draft comes in the shopper's language; the tags arrive as their stored English values.
+    const locale = await getLocale().catch(() => 'en')
+    const language = isLocale(locale) && locale !== 'en' ? LOCALE_INFO[locale].english : null
+    const voice = language
+      ? `- Write it in ${language}, in ${language} script, the casual way people type it; product and brand names stay as written`
+      : `- Mix English with how Indians naturally speak (phrases like "only", "na", "actually", "tbh", "overall good product" style)`
 
     const prompt = `You are helping an Indian online shopper write a product review. Write a short, genuine customer review for the product "${productName}".
 
@@ -39,7 +46,7 @@ Rules:
 - The customer is ${feel} with the product (${rating}/5 stars)
 - ${tagLine}
 - Write like a real Indian person typing casually — include minor grammar imperfections, occasional missing articles ("the", "a"), run-on sentences, informal phrasing
-- Mix English with how Indians naturally speak (phrases like "only", "na", "actually", "tbh", "overall good product" style)
+${voice}
 - 2–4 sentences max
 - Do NOT use hashtags, bullet points, or markdown
 - Do NOT start with "I" — vary the opening

@@ -7,6 +7,7 @@ import { getLibraryTemplate } from '@/lib/messaging/library'
 import { renderBlocks } from '@/lib/templates/blocks'
 import { emptyWindowProblem } from '@/lib/campaigns/window-check'
 import { actorOf, campaignLockId, draftLockResponse, epochFrom, withDraftPublish } from '@/lib/admin/draft-locks'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     `SELECT kind, scenario_kind, delay_hours, parameters, email_template_slug, subject_template, body_template, template_mode, blocks FROM campaigns WHERE kind = $1`,
     [kind]
   )
-  if (!live) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
+  if (!live) return NextResponse.json({ error: await adminApi('campaignNotFound') }, { status: 404 })
 
   const draft = await queryOne<{ fields: Record<string, unknown> | null }>(
     `SELECT fields FROM campaign_drafts WHERE kind = $1`,
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   )
   const d = (draft?.fields || {}) as any
   if (!draft || Object.keys(d).length === 0) {
-    return NextResponse.json({ error: 'No draft to publish' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('noDraftToPublish') }, { status: 400 })
   }
 
   // The email must use the variables this campaign kind depends on (product gallery, CTA link…).
@@ -137,5 +138,6 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (locked) return locked
     throw err
   }
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('campaign', [kind])
   return NextResponse.json({ success: true })
 }

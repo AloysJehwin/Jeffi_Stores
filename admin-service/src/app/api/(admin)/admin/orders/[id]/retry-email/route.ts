@@ -5,6 +5,7 @@ import { queryOne } from '@/lib/shared/db'
 import { sendPaymentRetryEmail } from '@/lib/email'
 import { askAboutOrder } from '@/lib/replies/ask'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     [id]
   )
 
-  if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
   const refused = marketplaceRefusal(order.source, 'customer_mail')
   if (refused) return NextResponse.json({ error: refused }, { status: 409 })
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   )
 
   if (!result.success) {
-    return NextResponse.json({ error: 'Failed to send email' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToSendEmail') }, { status: 500 })
   }
 
   return NextResponse.json({ success: true })

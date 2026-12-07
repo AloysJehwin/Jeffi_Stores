@@ -26,9 +26,9 @@ const loadAttrs = (priority: boolean) =>
 const colSizes = (cols: { web: number; web_mobile: number }) => `(min-width: 768px) ${Math.round(100 / cols.web)}vw, ${Math.round(100 / cols.web_mobile)}vw`
 
 const ICON: Record<string, LucideIcon> = { truck: Truck, shield: Shield, star: Star, heart: Heart, gift: Gift, tag: Tag, sparkles: Sparkles, leaf: Leaf, award: Award, clock: Clock, phone: Phone, 'map-pin': MapPin, check: Check, percent: Percent, package: Package, refresh: RefreshCw }
-const BG: Record<string, string> = { default: 'bg-surface text-foreground', muted: 'bg-surface-secondary text-foreground', brand: 'bg-primary-600 text-white', accent: 'bg-accent-500 text-white', dark: 'bg-gray-900 text-white' }
-const FG: Record<string, string> = { default: '', muted: 'opacity-75', brand: 'text-primary-600', accent: 'text-accent-600', dark: 'text-gray-900' }
-const CHIP: Record<string, string> = { default: 'bg-surface-elevated text-foreground', muted: 'bg-surface-secondary text-foreground-secondary', brand: 'bg-primary-600 text-white', accent: 'bg-accent-500 text-white', dark: 'bg-gray-900 text-white' }
+const BG: Record<string, string> = { default: 'bg-surface text-foreground', muted: 'bg-surface-secondary text-foreground', brand: 'bg-primary-600 text-white', accent: 'bg-accent-500 text-white', dark: 'bg-gray-900 text-white' } // theme-exempt: the dark tone is an authored always-dark surface
+const FG: Record<string, string> = { default: '', muted: 'opacity-75', brand: 'text-primary-600', accent: 'text-accent-600', dark: 'text-foreground' }
+const CHIP: Record<string, string> = { default: 'bg-surface-elevated text-foreground', muted: 'bg-surface-secondary text-foreground-secondary', brand: 'bg-primary-600 text-white', accent: 'bg-accent-500 text-white', dark: 'bg-gray-900 text-white' } // theme-exempt: the dark tone is an authored always-dark chip
 const PAD: Record<string, string> = { none: 'py-0', xs: 'py-2', sm: 'py-4', md: 'py-8', lg: 'py-12 md:py-16', xl: 'py-16 md:py-24' }
 const GAP: Record<string, string> = { none: 'gap-0', xs: 'gap-1', sm: 'gap-2', md: 'gap-4', lg: 'gap-8', xl: 'gap-12' }
 const SPACE: Record<string, string> = { none: 'h-0', xs: 'h-2', sm: 'h-4', md: 'h-8', lg: 'h-12', xl: 'h-20' }
@@ -82,8 +82,8 @@ function Categories({ n, path, ctx }: { n: NodeOf<'categories'>; path: string; c
   return (
     <Items layout={n.layout} cols={n.cols} label={ctx.t('labels.categories')}>
       {rows.map(c => (
-        <Link key={c.id} href={`/categories/${c.slug}`} className="group block">
-          <div className={`relative overflow-hidden rounded-lg bg-surface-secondary ${aspectClass(n.aspect)}`}>
+        <Link key={c.id} href={`/categories/${encodeURIComponent(c.link_slug ?? c.slug)}`} className="group block">
+          <div className={`ui-media relative overflow-hidden rounded-lg bg-surface-secondary ${aspectClass(n.aspect)}`}>
             {c.image_url && (
               // eslint-disable-next-line @next/next/no-img-element
               <img {...responsiveImg(c.image_url, colSizes(n.cols))} {...loadAttrs(claimLcp(ctx))} alt={c.name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -102,7 +102,7 @@ function Brands({ n, path, ctx }: { n: NodeOf<'brands'>; path: string; ctx: Ctx 
   return (
     <Items layout={n.layout} cols={{ web: 6, web_mobile: 3 }} label={ctx.t('labels.brands')}>
       {rows.map(b => (
-        <Link key={b.id} href={`/brands/${b.slug}`} className="flex h-20 items-center justify-center rounded-lg border border-border-default bg-surface px-3">
+        <Link key={b.id} href={`/brands/${b.slug}`} className="ui-card flex h-20 items-center justify-center rounded-lg border border-border-default bg-surface px-3">
           {b.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img {...responsiveImg(b.logo_url, '160px')} loading="lazy" decoding="async" alt={b.name} className="max-h-12 max-w-full object-contain" />
@@ -121,7 +121,7 @@ function Reviews({ n, path, ctx }: { n: NodeOf<'review'>; path: string; ctx: Ctx
   return (
     <Items layout={n.layout} cols={{ web: Math.min(3, rows.length), web_mobile: 1 }} label={ctx.t('labels.reviews')}>
       {rows.map(r => (
-        <figure key={r.id} className="h-full rounded-2xl border border-border-default bg-surface p-5 text-foreground">
+        <figure key={r.id} className="ui-card h-full rounded-2xl border border-border-default bg-surface p-5 text-foreground">
           <div className="flex gap-0.5 text-accent-500" aria-label={ctx.t('ratingOutOf', { rating: r.rating })}>
             {Array.from({ length: 5 }, (_, i) => (
               <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-current' : 'opacity-30'}`} />
@@ -153,7 +153,7 @@ function Offers({ n, path, ctx }: { n: NodeOf<'offers'>; path: string; ctx: Ctx 
       {rows.map(o => {
         const pic = o.image_url_card ?? o.image_url ?? ''
         return (
-        <Link key={o.id} href={offerHref(o.slug)} className="group relative block overflow-hidden rounded-2xl bg-surface-secondary">
+        <Link key={o.id} href={offerHref(o.slug)} className="ui-card group relative block overflow-hidden rounded-2xl bg-surface-secondary">
           <div className="relative aspect-[4/5] md:aspect-[4/3]">
             {pic && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -161,7 +161,7 @@ function Offers({ n, path, ctx }: { n: NodeOf<'offers'>; path: string; ctx: Ctx 
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-              {o.badge_text && <span className="mb-2 inline-block rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold">{o.badge_text}</span>}
+              {o.badge_text && <span className="ui-badge mb-2 inline-block rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold">{o.badge_text}</span>}
               <p className="font-display text-xl">{o.title}</p>
               {o.subtitle && <p className="text-sm opacity-90">{o.subtitle}</p>}
             </div>
@@ -198,7 +198,7 @@ function render(n: ComposedNode, path: string, ctx: Ctx): ReactNode {
       )
     case 'heading': {
       const Tag = (['h1', 'h2', 'h3'] as const)[n.level - 1]
-      return <Tag className={`${H_SIZE[n.level]} ${FG[n.tone]} ${ALIGN[n.align]}`}>{n.text}</Tag>
+      return <Tag className={`ui-heading ${H_SIZE[n.level]} ${FG[n.tone]} ${ALIGN[n.align]}`}>{n.text}</Tag>
     }
     case 'text':
       return (
@@ -229,13 +229,13 @@ function render(n: ComposedNode, path: string, ctx: Ctx): ReactNode {
             ? 'border border-current hover:bg-black/5'
             : 'underline underline-offset-4'
       return (
-        <Link href={n.href} className={`inline-flex min-h-12 items-center justify-center self-start rounded-lg px-5 text-sm font-semibold transition-colors ${cls}`}>
+        <Link href={n.href} className={`ui-btn inline-flex min-h-12 items-center justify-center self-start rounded-lg px-5 text-sm font-semibold transition-colors ${cls}`}>
           {n.label}
         </Link>
       )
     }
     case 'badge':
-      return <span className={`inline-block self-start rounded-full px-3 py-1 text-xs font-semibold ${CHIP[n.tone]}`}>{n.text}</span>
+      return <span className={`ui-badge inline-block self-start rounded-full px-3 py-1 text-xs font-semibold ${CHIP[n.tone]}`}>{n.text}</span>
     case 'icon': {
       const Icon = ICON[n.name] ?? Sparkles
       return <Icon aria-hidden className={`${n.size === 'sm' ? 'h-5 w-5' : n.size === 'lg' ? 'h-10 w-10' : 'h-7 w-7'} ${FG[n.tone]}`} />

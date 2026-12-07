@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { z } from 'zod'
-import { friendlyProductDbError } from '@/lib/catalog/product-validation'
+import { friendlyProductDbMsg, msgText } from '@/lib/catalog/product-validation'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { actorOf, lockNewDraft } from '@/lib/admin/draft-locks'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const createDraftSchema = z.object({
   name: zNonEmpty,
@@ -19,13 +21,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const rawBody = await request.json().catch(() => null)
-    if (!rawBody) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    if (!rawBody) return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
 
     const parsed = parseBody(createDraftSchema, rawBody)
     if (!parsed.ok) return parsed.response
 
     const { name } = rawBody
-    if (!name?.trim()) return NextResponse.json({ error: 'name required' }, { status: 400 })
+    if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
     const trimmed = name.trim()
     const slug =
@@ -57,9 +59,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ id: product.id, name: trimmed, sku })
   } catch (e: any) {
     console.error('[product-draft-stub] create failed', e)
-    const friendly = friendlyProductDbError(e)
+    const friendly = friendlyProductDbMsg(e)
     return NextResponse.json(
-      { error: friendly || e?.message || 'Failed to create draft product' },
+      { error: friendly ? msgText(await getTranslations('admin.commerce'), friendly) : e?.message || (await adminApi('failedToCreateDraftProduct')) },
       { status: friendly ? 400 : 500 }
     )
   }

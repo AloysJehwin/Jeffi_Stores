@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { setOwnerUpiId } from '@/lib/tenant-registry'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,7 @@ const Schema = z.object({
 export async function PATCH(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const parsed = Schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid input' }, { status: 400 })

@@ -48,7 +48,7 @@ export async function renderTitle(ctx: RenderCtx, props: Record<string, unknown>
   const p = await currentProduct(ctx)
   if (!p) return null
   const Tag = props.as === 'h2' ? 'h2' : 'h1'
-  return <Tag className={own(props.className, 'text-2xl sm:text-3xl font-bold text-foreground')}>{p.name}</Tag>
+  return <Tag className={own(props.className, 'ui-heading text-2xl sm:text-3xl font-bold text-foreground')}>{p.name}</Tag>
 }
 
 export async function renderDescription(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
@@ -107,11 +107,12 @@ export async function renderReviews(ctx: RenderCtx, props: Record<string, unknow
   if (!p) return null
   const reviews = await ctx.data.reviews({ productSlug: p.slug, minRating: 1, limit: 6 })
   if (!reviews.length) return null
+  const t = await getTranslations('storefront.siteProduct.preview')
   return (
     <div id={PDP_REVIEWS_ID} className={cx('space-y-4', props.className)}>
       {reviews.map(r => (
-        <div key={r.id} className="rounded-lg border border-border-default p-4">
-          <p className="text-yellow-500" aria-label={`${r.rating} out of 5`}>{r.stars}</p>
+        <div key={r.id} className="ui-card rounded-lg border border-border-default p-4">
+          <p className="text-yellow-500" aria-label={t('outOfFive', { rating: r.rating })}>{r.stars}</p>
           {r.title && <p className="font-semibold text-foreground">{r.title}</p>}
           <p className="text-sm text-foreground-secondary">{r.comment}</p>
           <p className="mt-1 text-xs text-foreground-muted">{r.author}</p>
@@ -170,12 +171,13 @@ export async function renderRelated(ctx: RenderCtx, props: Record<string, unknow
 
 // Off a product page the interactive parts have no product to act on; the preview shows what they look like.
 
-const PREVIEW_BTN = 'w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
+const PREVIEW_BTN = 'ui-btn w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
 
 export async function renderPreview(name: string, ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const p = await currentProduct(ctx)
   if (!p) return null
   const className = typeof props.className === 'string' ? props.className : undefined
+  const t = await getTranslations('storefront.siteProduct')
   switch (name) {
     case 'ProductGallery': {
       const images = (p.images.length ? p.images : p.image ? [p.image] : []).slice(0, props.layout === 'carousel' || !props.layout ? 1 : 4)
@@ -184,7 +186,7 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
         <div className={cx(props.layout === 'grid' ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-3', className)}>
           {images.map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={src} src={src} alt={`${p.name} - Image ${i + 1}`} className="w-full rounded-xl border border-border-default bg-surface-elevated object-contain aspect-square" />
+            <img key={src} src={src} alt={t('preview.imageAlt', { name: p.name, number: i + 1 })} className="w-full rounded-xl border border-border-default bg-surface-elevated object-contain aspect-square" />
           ))}
         </div>
       )
@@ -194,49 +196,55 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
         <div className={cx('flex items-baseline gap-2 flex-wrap', className)}>
           <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{p.price.formatted}</span>
           {p.mrp && <span className="text-xl text-foreground-muted line-through">{p.mrp.formatted}</span>}
-          {p.discountPct > 0 && <span className="text-sm font-semibold text-accent-600">{p.discountPct}% off</span>}
+          {p.discountPct > 0 && <span className="text-sm font-semibold text-accent-600">{t('card.percentOff', { percent: p.discountPct })}</span>}
         </div>
       )
     case 'ProductRating':
       return p.rating ? (
         <p className={cx('text-sm text-foreground-secondary', className)}>
-          <span className="text-yellow-500">{'★'.repeat(Math.round(p.rating))}</span> {p.rating.toFixed(1)} · {p.reviewCount} reviews
+          <span className="text-yellow-500">{'★'.repeat(Math.round(p.rating))}</span> {t('preview.ratingLine', { rating: p.rating.toFixed(1), count: p.reviewCount })}
         </p>
       ) : null
     case 'AddToCart':
       return (
         <span role="presentation" className={cx(`${PREVIEW_BTN} bg-primary-600`, className)}>
-          {typeof props.label === 'string' && props.label ? props.label : 'Add to Cart'}
+          {typeof props.label === 'string' && props.label ? props.label : t('preview.addToCart')}
         </span>
       )
     case 'BuyNow':
       return (
         <span role="presentation" className={cx(`${PREVIEW_BTN} bg-accent-500`, className)}>
-          {typeof props.label === 'string' && props.label ? props.label : 'Buy Now'}
+          {typeof props.label === 'string' && props.label ? props.label : t('preview.buyNow')}
         </span>
       )
     case 'VariantPicker':
-      return <VariantPreview style={props.style === 'swatches' || props.style === 'dropdown' ? props.style : 'buttons'} className={className} />
+      return (
+        <VariantPreview
+          style={props.style === 'swatches' || props.style === 'dropdown' ? props.style : 'buttons'}
+          className={className}
+          labels={{ size: t('preview.size'), colour: t('preview.colour') }}
+        />
+      )
     case 'QuantityPicker':
       return (
         <div role="presentation" className={cx('space-y-2', className)}>
-          <p className="text-sm font-medium text-foreground">Quantity</p>
+          <p className="text-sm font-medium text-foreground">{t('preview.quantity')}</p>
           <div className="inline-flex items-center rounded-lg border border-border-secondary text-foreground">
             <span className="flex h-11 w-11 items-center justify-center text-lg text-foreground-muted">−</span>
             <span className="flex h-11 w-12 items-center justify-center border-x border-border-secondary font-semibold">1</span>
             <span className="flex h-11 w-11 items-center justify-center text-lg">+</span>
           </div>
-          {props.stock !== false && <p className={`text-sm font-medium ${p.inStock ? 'text-green-600' : 'text-red-600'}`}>{p.inStock ? 'In stock' : 'Out of stock'}</p>}
+          {props.stock !== false && <p className={`text-sm font-medium ${p.inStock ? 'text-green-600' : 'text-red-600'}`}>{p.inStock ? t('card.inStock') : t('preview.outOfStock')}</p>}
         </div>
       )
     case 'WishlistButton':
       return (
         <div role="presentation" className={cx('flex items-center gap-2', className)}>
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
+          <span className="ui-btn flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
             <Heart aria-hidden className="h-5 w-5" />
           </span>
           {props.share === true && (
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
+            <span className="ui-btn flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
               <Share2 aria-hidden className="h-5 w-5" />
             </span>
           )}
@@ -247,17 +255,17 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
         <div role="presentation" className={cx('space-y-3', className)}>
           {props.policies !== false && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {POLICY_TILES.map(({ Icon, label }) => (
-                <span key={label} className="flex flex-col items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2 py-3 text-center text-xs text-foreground-secondary">
+              {POLICY_TILES.map(({ Icon, key }) => (
+                <span key={key} className="ui-btn flex flex-col items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2 py-3 text-center text-xs text-foreground-secondary">
                   <Icon aria-hidden className="h-5 w-5 text-accent-600" />
-                  {label}
+                  {t(`preview.policy.${key}`)}
                 </span>
               ))}
             </div>
           )}
           <div className="flex gap-2">
-            <span className="flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">Enter pincode</span>
-            <span className="flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">Check</span>
+            <span className="ui-input flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
+            <span className="ui-btn flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
           </div>
         </div>
       )
@@ -266,20 +274,29 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
   }
 }
 
+// i18n-keys: storefront.siteProduct.preview.policy.*
 const POLICY_TILES = [
-  { Icon: Truck, label: 'Delivery' },
-  { Icon: RotateCcw, label: 'Returns' },
-  { Icon: BadgeCheck, label: 'Genuine products' },
-  { Icon: ShieldCheck, label: 'Secure payment' },
+  { Icon: Truck, key: 'delivery' },
+  { Icon: RotateCcw, key: 'returns' },
+  { Icon: BadgeCheck, key: 'genuine' },
+  { Icon: ShieldCheck, key: 'securePayment' },
 ]
 
 /** VariantPicker off a product page: a size or colour choice, the first one picked. */
-function VariantPreview({ style, className }: { style: 'buttons' | 'swatches' | 'dropdown'; className?: string }) {
+function VariantPreview({
+  style,
+  className,
+  labels,
+}: {
+  style: 'buttons' | 'swatches' | 'dropdown'
+  className?: string
+  labels: { size: string; colour: string }
+}) {
   if (style === 'dropdown')
     return (
       <div role="presentation" className={cx('space-y-2', className)}>
-        <p className="text-sm font-medium text-foreground">Size</p>
-        <span className="flex h-11 w-full max-w-xs items-center justify-between rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground">
+        <p className="text-sm font-medium text-foreground">{labels.size}</p>
+        <span className="ui-input flex h-11 w-full max-w-xs items-center justify-between rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground">
           M <span className="text-foreground-muted">▾</span>
         </span>
       </div>
@@ -287,7 +304,7 @@ function VariantPreview({ style, className }: { style: 'buttons' | 'swatches' | 
   if (style === 'swatches')
     return (
       <div role="presentation" className={cx('space-y-2', className)}>
-        <p className="text-sm font-medium text-foreground">Colour</p>
+        <p className="text-sm font-medium text-foreground">{labels.colour}</p>
         <div className="flex gap-2">
           {['bg-primary-500', 'bg-accent-500', 'bg-secondary-700', 'bg-surface-secondary'].map((c, i) => (
             <span key={c} className={`h-9 w-9 rounded-full border border-border-default ${c} ${i === 0 ? 'ring-2 ring-accent-500 ring-offset-2' : ''}`} />
@@ -297,10 +314,10 @@ function VariantPreview({ style, className }: { style: 'buttons' | 'swatches' | 
     )
   return (
     <div role="presentation" className={cx('space-y-2', className)}>
-      <p className="text-sm font-medium text-foreground">Size</p>
+      <p className="text-sm font-medium text-foreground">{labels.size}</p>
       <div className="flex flex-wrap gap-2">
         {['S', 'M', 'L', 'XL'].map((s, i) => (
-          <span key={s} className={`flex h-11 min-w-[2.75rem] items-center justify-center rounded-lg border px-3 text-sm font-medium ${i === 0 ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-border-default text-foreground'}`}>
+          <span key={s} className={`ui-btn flex h-11 min-w-[2.75rem] items-center justify-center rounded-lg border px-3 text-sm font-medium ${i === 0 ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-border-default text-foreground'}`}>
             {s}
           </span>
         ))}

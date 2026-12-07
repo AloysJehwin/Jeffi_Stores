@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function get(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
      WHERE r.id = $1 AND r.user_id = $2`,
     [id, user.userId]
   )
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
 
   const items = await queryMany<any>(
     `SELECT ri.id, ri.description, ri.quantity, ri.unit, ri.requested_price, ri.notes,
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return NextResponse.json({ rfq, items, order: order || null, discountMap })
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -77,7 +78,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     id,
     user.userId,
   ])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
   if (!['pending', 'reviewed', 'negotiating'].includes(rfq.status)) {
     return NextResponse.json({ error: 'Cannot edit this quote' }, { status: 400 })
   }
@@ -110,3 +111,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   return NextResponse.json({ ok: true })
 }
+
+export const GET = withApiErrors(get)
+
+export const PATCH = withApiErrors(patch)

@@ -24,10 +24,14 @@ vi.mock('@/lib/subscriptions/intervals', () => ({
 vi.mock('@/lib/catalog/sku', () => ({ generateVariantSku: vi.fn((p: string, n: string) => `${p}-${n}`) }))
 vi.mock('@/lib/catalog/variant-purge', () => ({ purgeVariantRows: vi.fn() }))
 vi.mock('@/lib/catalog/product-validation', () => ({
-  duplicateSkuError: vi.fn(() => null),
-  friendlyProductDbError: vi.fn((e: unknown) => e),
-  ProductValidationError: class ProductValidationError extends Error {},
-  skuConflictError: vi.fn(async () => null),
+  duplicateSkuMsg: vi.fn(() => null),
+  friendlyProductDbMsg: vi.fn((e: unknown) => e),
+  ProductValidationError: class ProductValidationError extends Error {
+    static from(msg: unknown, cause?: unknown) {
+      return new ProductValidationError(String(msg), { cause })
+    }
+  },
+  skuConflictMsg: vi.fn(async () => null),
   uniqueProductSlug: vi.fn(async (_db: unknown, s: string) => s),
 }))
 vi.mock('@/lib/admin/draft-locks', () => ({

@@ -1,6 +1,6 @@
 import { fmtQty } from './number-display'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
-import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
 
 export interface POItem {
@@ -35,9 +35,11 @@ export async function generatePurchaseOrderPDF(
   items: POItem[],
   business: POBusinessSettings
 ): Promise<Buffer> {
-  const text = await docText(documentLocale(po))
+  const wanted = documentLocale(po)
+  const fonts = await scriptFonts(scriptsIn(wanted, [po, items, business]))
+  // Without its script's font the document's own words stay English: readable, where they would print blank.
+  const text = await docText(drawableLocale(wanted, fonts))
   const { t, local } = text
-  const fonts = await scriptFonts(scriptsIn(text.locale, [po, items, business]))
   const date = (value: string) =>
     text.date(value, () => new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
   // Stacked lines sit a little further apart for the taller Indian scripts.

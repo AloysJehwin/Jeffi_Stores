@@ -50,6 +50,8 @@ const h = vi.hoisted(() => {
     getProgramState: guarded(() => ({ enabled: true, test_numbers: [] })),
     contactGate: guarded(() => null),
     isSuppressed: guarded(() => false),
+    inboundCallOf: guarded(() => ({ contactId: 'c1', ended: false, runId: null })),
+    claimInboundCall: guarded(() => true),
     httpCalls: [] as unknown[],
   }
   return { state, b, pool: null as any, workflows: new Map<string, any>(), versions: new Map<string, any>() }
@@ -78,6 +80,7 @@ vi.mock('@controller/lib/outreach/whatsapp', async orig => ({ ...(await orig<obj
 vi.mock('@controller/lib/outreach/lists', () => ({ getList: h.b.getList }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: h.b.isSuppressed }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.b.getProgramState }))
+vi.mock('@controller/lib/outreach/inbound-calls', () => ({ inboundCallOf: h.b.inboundCallOf, claimInboundCall: h.b.claimInboundCall }))
 vi.mock('@controller/lib/outreach/worker', () => ({ inCallingWindow: () => true, nextWindowTime: (d: Date) => d }))
 vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: h.b.mergeBrief, OutreachBuildError: class OutreachBuildError extends Error { code = 'x' } }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: () => ({}), isRunning: () => false }))
@@ -129,7 +132,8 @@ import { WORKFLOW_EVENT_KINDS, type NodeResult } from '@controller/lib/outreach/
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
-const TYPES = Object.keys(NODE_MANIFEST)
+// Sub-nodes are never steps of a run: no executor, no dry run (attach.test.ts covers them).
+const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode)
 const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'phone', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows']
 const FIX = 'tests/lib/outreach/workflows/node-fixtures.ts'
 

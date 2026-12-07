@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasPlanScope } from '@/lib/auth/plan-gate'
 import { queryMany } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(suppliers)
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
   }
 }

@@ -1,7 +1,8 @@
 import type { PageKey, SiteAudience } from '@jeffi/site-blocks'
 import { askJson, clip, listOf, orNull, pick, rng, shuffle, str, studioBudgetLeft } from './ai'
 import { partsFor, requiredParts } from './library'
-import type { PlannedPage, PlannedSection, StudioBrief, StudioPlan, ThemedPage } from './types'
+import { factsText, shownFacts } from './facts'
+import type { PlannedPage, PlannedSection, SectionRhythm, StudioBrief, StudioPlan, ThemedPage } from './types'
 import { SHOWCASE_PAGE_KEY } from '../../showcase/types'
 import { UTILITY_SPECS } from './utility'
 
@@ -361,9 +362,69 @@ function readSections(raw: unknown, r: () => number, spec?: PageSpec): Omit<Plan
       const o = (item && typeof item === 'object' ? item : { intent: item }) as Record<string, unknown>
       const intent = clip(o.intent ?? o.description ?? o.purpose, 300)
       const parts = (Array.isArray(o.parts) ? o.parts : Array.isArray(o.components) ? o.components : []).map(p => String(p).replace(/[<>/\s]/g, '')).filter(p => /^[A-Z][A-Za-z]+$/.test(p))
-      return intent ? { label: plainLabel(clip(o.label ?? o.name ?? o.title, 40, labelOf(intent))), intent, layout: str(o.layout ?? o.composition, 160, layoutFor(spec, parts, r)), parts } : null
+      const rhythm = readRhythm(o.rhythm)
+      return intent ? { label: plainLabel(clip(o.label ?? o.name ?? o.title, 40, labelOf(intent))), intent, layout: str(o.layout ?? o.composition, 160, layoutFor(spec, parts, r)), parts, ...(rhythm ? { rhythm: rhythm as SectionRhythm } : {}) } : null
     })
     .filter((s): s is NonNullable<typeof s> => !!s)
+}
+
+const TONES = ['light', 'tinted', 'dark', 'brand'] as const
+const BANDS = ['full-bleed', 'contained'] as const
+const IMAGES = ['none', 'inset', 'full-bleed', 'rounded', 'overlay', 'collage'] as const
+const EMPHASES = ['airy', 'standard', 'dense'] as const
+const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | null => list.find(x => x === String(v ?? '').toLowerCase()) ?? null
+
+/** A rhythm the planner wrote, each part kept only when it is one of the allowed words; null when none is. */
+function readRhythm(raw: unknown): Partial<SectionRhythm> | null {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const out: Partial<SectionRhythm> = {}
+  const tone = oneOf(o.tone, TONES)
+  const band = oneOf(o.band, BANDS)
+  const image = oneOf(o.image ?? o.imageTreatment, IMAGES)
+  const emphasis = oneOf(o.emphasis ?? o.density, EMPHASES)
+  if (tone) out.tone = tone
+  if (band) out.band = band
+  if (image) out.image = image
+  if (emphasis) out.emphasis = emphasis
+  return Object.keys(out).length ? out : null
+}
+
+// The tones a page cycles through, with the dark band kept for the middle and the footer.
+const TONE_CYCLE: SectionRhythm['tone'][] = ['light', 'tinted', 'light', 'dark', 'tinted', 'light', 'brand', 'light']
+
+/**
+ * Every section's rhythm complete: what the planner gave is kept, the gaps are filled so that no two neighbours share a
+ * tone, the header and opening are light or dark, the contact band is tinted or brand and the footer is dark.
+ */
+export function fillRhythm(sections: Omit<PlannedSection, 'id'>[], r: () => number): Omit<PlannedSection, 'id'>[] {
+  const start = Math.floor(r() * TONE_CYCLE.length)
+  let prev: SectionRhythm['tone'] | null = null
+  return sections.map((s, i) => {
+    const last = i === sections.length - 1
+    const has = (p: string) => s.parts.includes(p)
+    let tone = s.rhythm?.tone
+    if (!tone || tone === prev) {
+      const want: SectionRhythm['tone'] = i === 0 ? 'light' : last ? 'dark' : has('LeadForm') ? (prev === 'brand' ? 'tinted' : 'brand') : TONE_CYCLE[(start + i) % TONE_CYCLE.length]
+      tone = want === prev ? (TONE_CYCLE.find(t => t !== prev && t !== 'dark') ?? 'light') : want
+    }
+    prev = tone
+    const rhythm: SectionRhythm = {
+      tone,
+      band: s.rhythm?.band ?? (tone === 'light' && i > 1 && !last ? 'contained' : 'full-bleed'),
+      image: s.rhythm?.image ?? (has('BusinessPicture') ? (i <= 1 ? 'full-bleed' : 'rounded') : has('Work') ? 'collage' : 'none'),
+      emphasis: s.rhythm?.emphasis ?? (i <= 1 ? 'standard' : has('Stats') ? 'dense' : i % 2 ? 'airy' : 'standard'),
+    }
+    return { ...s, rhythm }
+  })
+}
+
+/** A numbers band the facts call for: held by an existing Stats section, else added after the opening (or joined to the about section when the page is full). */
+function withStatsBand(sections: Omit<PlannedSection, 'id'>[], max: number): Omit<PlannedSection, 'id'>[] {
+  if (sections.some(s => s.parts.includes('Stats'))) return sections
+  const band: Omit<PlannedSection, 'id'> = { label: 'Why clients trust us', intent: 'A bold band with the real numbers: the Google rating, the reviews and the years running, drawn from the data', layout: 'a band in the brand colour with light text', parts: ['Stats'] }
+  if (sections.length < max) return [...sections.slice(0, 2), band, ...sections.slice(2)]
+  const at = Math.min(2, sections.length - 2)
+  return sections.map((s, i) => (i === at ? { ...s, parts: [...s.parts, 'Stats'] } : s))
 }
 
 function themedPages(audiences: SiteAudience[]): ThemedPage[] {
@@ -433,6 +494,10 @@ The page was: ${page.sections.map(s => `${s.label} (${s.layout})`).join('; ')}. 
       : null
   let sections = readSections(out, r, spec).slice(0, spec.sections[1])
   if (sections.length < spec.sections[0]) sections = fallbackSections(spec, current.approach.id, r)
+  if (showcase) {
+    if (shownFacts(b.facts)) sections = withStatsBand(sections, spec.sections[1])
+    sections = fillRhythm(sections, r)
+  }
   return { ...page, sections: assignParts(sections, spec, page.page).map((s, i) => ({ ...s, id: `s${i + 1}` })) }
 }
 
@@ -502,6 +567,7 @@ export const SHOWCASE_APPROACHES = [
 export async function planShowcase(b: StudioBrief): Promise<StudioPlan> {
   const spec = SHOWCASE[0]
   const r = rng(b.seed, 'plan:showcase')
+  const shown = shownFacts(b.facts)
   const candidates = shuffle(r, SHOWCASE_APPROACHES).slice(0, 3)
   const out =
     studioBudgetLeft() > 0
@@ -510,9 +576,10 @@ export async function planShowcase(b: StudioBrief): Promise<StudioPlan> {
 Pick one approach from: ${candidates.map(c => `${c.id} (${c.description})`).join('; ')}.
 Each section: {"label": 2-4 plain words the owner reads (not a component name), "intent": what it shows and why, specific to this business, "layout": its composition (vary it: no two neighbours alike), "parts": library components it uses}.
 Start with the header (the name or logo, links to the sections below, a call or WhatsApp button), then the opening, which holds <BusinessPicture>, and end with the footer; one section near the end is for getting in touch and holds <LeadForm>. A section built only on services, work, reviews, numbers or questions shows only once the business has some.
+Give every section a rhythm so the page has a pulse: "rhythm": {"tone": "light"|"tinted"|"dark"|"brand" (the band colour), "band": "full-bleed"|"contained", "image": "none"|"inset"|"full-bleed"|"rounded"|"overlay"|"collage" (how its picture sits), "emphasis": "airy"|"standard"|"dense" (how much room and weight it takes)}. Alternate tones so no two neighbours share one, keep dark and brand bands to two or three, open light or dark with a full-bleed picture, and end dark.${shown ? ' The business has real numbers (given below): plan a Stats band holding <Stats> high on the page, and have the opening or the about section mention the Google rating in a line.' : ''}
 Return JSON {"approach": id, "sections": [sections]}.`,
           `Business: ${b.storeName}. ${b.summary} What they do: ${b.category}. Clients: ${b.audience}. Voice: ${b.voice}. Mood: ${b.mood}.
-${b.references.length ? `Sites they like (patterns only): ${b.references.map(x => x.patterns.slice(0, 8).join(', ')).join(' | ')}\n` : ''}Layout ideas to draw on: ${shuffle(r, LAYOUTS).slice(0, 8).join('; ')}.
+${factsText(b.facts) ? `${factsText(b.facts)}\n` : ''}${b.references.length ? `Sites they like (patterns only): ${b.references.map(x => x.patterns.slice(0, 8).join(', ')).join(' | ')}\n` : ''}Layout ideas to draw on: ${shuffle(r, LAYOUTS).slice(0, 8).join('; ')}.
 ${spec.sections[0]}-${spec.sections[1]} sections; must contain ${mustFor(spec).join(', ')}; ideas: ${spec.pool.flat().join(' / ')}; parts available: ${partsFor(spec.page).join(', ')}`,
           { maxTokens: 3000, temperature: 0.9 }
         ).catch(orNull)
@@ -520,6 +587,8 @@ ${spec.sections[0]}-${spec.sections[1]} sections; must contain ${mustFor(spec).j
   const approach = SHOWCASE_APPROACHES.find(a => a.id === out?.approach) ?? candidates[0]
   let sections = readSections(out, r, spec).slice(0, spec.sections[1])
   if (sections.length < spec.sections[0]) sections = fallbackSections(spec, approach.id, r)
+  if (shown) sections = withStatsBand(sections, spec.sections[1])
+  sections = fillRhythm(sections, r)
   const page: PlannedPage = {
     key: SHOWCASE_PAGE_KEY,
     audience: 'store',

@@ -14,7 +14,7 @@ export function useProduct(id: string) {
 
   const reload = useCallback(() => {
     setLoading(true)
-    fetch(`/api/admin/products/${id}`, { credentials: 'include' })
+    fetch(`/api/admin/products/${id}?view=1`, { credentials: 'include' })
       .then(r => r.json())
       .then(p => {
         setProduct(p)

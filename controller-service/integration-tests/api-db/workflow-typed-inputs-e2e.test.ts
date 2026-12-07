@@ -81,15 +81,19 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
   }
 
   const templateGraph = (): WorkflowGraph => getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: agentId })
-  /** The template's own trigger and first call, with an End per exit: no site build, no link. */
+  /** The template's own trigger and first call (its agent by skill, classic exits), with an End per exit: no site build, no link. */
   function callGraph(): WorkflowGraph {
     const full = templateGraph()
     const trigger = full.nodes.find(n => n.type === 'trigger.manual')!
-    const call = full.nodes.find(n => n.id === 'call')!
+    const tpl = full.nodes.find(n => n.id === 'call')!
+    const { outcomes: _o, callbackWorkflowId: _c, ...config } = tpl.config
+    const call = { ...tpl, config: { ...config, exits: 'classic' } }
+    // The agent attached under the call, and its tools.
+    const subs = full.edges.filter(e => e.to === 'call' ? e.kind === 'agent' : full.edges.some(a => a.kind === 'agent' && a.to === 'call' && a.from === e.to) && e.kind === 'tool')
     const ports = ['answered', 'no_answer', 'failed']
     return {
-      nodes: [trigger, call, ...ports.map(p => endNode(`e_${p}`, `call_${p}`))],
-      edges: [{ id: 't', from: trigger.id, fromPort: 'out', to: 'call' }, ...ports.map(p => ({ id: `x_${p}`, from: 'call', fromPort: p, to: `e_${p}` }))],
+      nodes: [trigger, call, ...full.nodes.filter(n => subs.some(e => e.from === n.id)), ...ports.map(p => endNode(`e_${p}`, `call_${p}`))],
+      edges: [{ id: 't', from: trigger.id, fromPort: 'out', to: 'call' }, ...subs, ...ports.map(p => ({ id: `x_${p}`, from: 'call', fromPort: p, to: `e_${p}` }))],
     } as WorkflowGraph
   }
   /** The template's trigger alone, then an End: runs that only prove who started. */
@@ -317,13 +321,13 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
       const job = (await q(`SELECT * FROM outreach_jobs WHERE contact_id = $1 ORDER BY created_at DESC LIMIT 1`, [contact.id])).rows[0]
       expect(job, 'the call node made a job for the typed phone').toBeTruthy()
       expect(job.context.facts).toMatchObject({ business_name: SRI, google_rating: 4.6, review_count: 312, years_running: 12, source: 'google_maps', city: 'Madurai' })
-      expect(job.context.instruction).toContain('Mention their 4.6')
+      expect(job.context.instruction).toContain('Google rating is 4.6')
       expect(job.context.language).toBe('en')
       expect(h.placeCall).toHaveBeenCalledWith(expect.objectContaining({ callId: expect.any(String) }))
 
       const callId = (await q(`SELECT id FROM outreach_calls WHERE contact_id = $1 ORDER BY created_at DESC LIMIT 1`, [contact.id])).rows[0].id as string
       const session = (await runtime.buildVoiceSession(callId))!
-      for (const s of [SRI, '4.6', '312', '12', 'google_maps', 'Mention their 4.6']) expect(session.systemPrompt, s).toContain(s)
+      for (const s of [SRI, '4.6', '312', '12', 'google_maps', 'Google rating is 4.6']) expect(session.systemPrompt, s).toContain(s)
 
       await callEvents.handleCallEvent(callId, { type: 'ringing', data: { provider: 'exotel', providerCallId: 'p-typed' } })
       await callEvents.handleCallEvent(callId, { type: 'answered' })
@@ -381,28 +385,35 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
       expect(runs.every(r => typeof r.context.trigger.data.phone === 'string' && r.context.trigger.data.phone.startsWith('+91'))).toBe(true)
     }, 60_000)
 
-    it('(i) an opted-out number is refused, test or production', async () => {
+    it('(i) an opted-out number is refused in production; a test number that opted out is still tested', async () => {
       const wf = await publish('guards optout', callGraph())
-      const phone = await testNumber(nextPhone())
+      const phone = nextPhone()
       await recipient.upsertRecipient(phone)
       await q(`UPDATE outreach_contacts SET opted_out_at = now(), status = 'opted_out' WHERE program = $1 AND phone = $2`, [PROGRAM, phone])
       expect(await recipient.recipientRefusal(phone)).toBe('opted_out')
-      for (const mode of ['test', 'production'] as const) {
-        const err = await rejection(executions.createExecution({ workflowId: wf.id, mode, source: { kind: 'rows', rows: [row(phone)] } }, actor))
-        expect(err!.status, mode).toBe(400)
-        expect(err!.rows![0].error, mode).toMatch(/opted out or suppressed/i)
-      }
+      const err = await rejection(executions.createExecution({ workflowId: wf.id, mode: 'production', source: { kind: 'rows', rows: [row(phone)] } }, actor))
+      expect(err!.status).toBe(400)
+      expect(err!.rows![0].error).toMatch(/opted out or suppressed/i)
+
+      const tester = await testNumber(nextPhone())
+      await recipient.upsertRecipient(tester)
+      await q(`UPDATE outreach_contacts SET opted_out_at = now(), status = 'opted_out' WHERE program = $1 AND phone = $2`, [PROGRAM, tester])
+      expect((await firstRun((await test(wf.id, [row(tester)], { dry: true })).id)).status).toBe('waiting')
     })
 
-    it('(i) a number on the suppression list is refused', async () => {
+    it('(i) a number on the suppression list is refused in production; a suppressed test number is still tested', async () => {
       const wf = await publish('guards suppressed', callGraph())
-      const phone = await testNumber(nextPhone())
+      const phone = nextPhone()
       await q(`INSERT INTO outreach_suppressions (phone, reason, source) VALUES ($1, 'test', 'typed-e2e') ON CONFLICT DO NOTHING`, [phone])
       expect(await recipient.recipientRefusal(phone)).toBe('suppressed')
-      const err = await rejection(test(wf.id, [row(phone)]))
+      const err = await rejection(executions.createExecution({ workflowId: wf.id, mode: 'production', source: { kind: 'rows', rows: [row(phone)] } }, actor))
       expect(err!.status).toBe(400)
       expect(err!.rows![0].error).toMatch(/opted out or suppressed/i)
       expect(await contactOf(phone), 'nothing was written for a refused number').toBeUndefined()
+
+      const tester = await testNumber(nextPhone())
+      await q(`INSERT INTO outreach_suppressions (phone, reason, source) VALUES ($1, 'test', 'typed-e2e') ON CONFLICT DO NOTHING`, [tester])
+      expect((await firstRun((await test(wf.id, [row(tester)], { dry: true })).id)).status).toBe('waiting')
     })
 
     it('(i) a test number is called even outside the calling window', async () => {

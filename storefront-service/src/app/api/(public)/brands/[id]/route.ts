@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { actorOf } from '@/lib/admin/draft-locks'
 import { deleteBrandRow, discardReply } from '@/lib/admin/discard-rows'
+import { adminApi } from '@/lib/i18n/api-text'
+import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
+import { BRAND } from '@/lib/i18n/content/entities/catalog'
 
 // The brand page's public profile (docs/BRAND_CATEGORY_PLAN.md §3.1) for the app; an admin GET keeps SELECT *.
 const PUBLIC_BRAND_COLUMNS = [
@@ -25,18 +29,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         `SELECT ${PUBLIC_BRAND_COLUMNS} FROM brands WHERE is_active = true AND ${UUID_RE.test(id) ? 'id' : 'slug'} = $1 LIMIT 1`,
         [id]
       )
-      if (!brand) return NextResponse.json({ error: 'Brand not found' }, { status: 404 })
-      return NextResponse.json({ brand })
+      if (!brand) return NextResponse.json({ error: (await getTranslations('common'))('apiErrors.brandNotFound') }, { status: 404 })
+      const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
+      return NextResponse.json({ brand: await localizeOne(brand, locale, BRAND) })
     }
 
     const brand = await queryOne('SELECT * FROM brands WHERE id = $1', [id])
     if (!brand) {
-      return NextResponse.json({ error: 'Brand not found' }, { status: 404 })
+      return NextResponse.json({ error: await adminApi('brandNotFound') }, { status: 404 })
     }
 
     return NextResponse.json({ brand })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Failed to fetch brand' }, { status: 500 })
+    console.error('[brands/id] GET failed:', error?.message)
+    return NextResponse.json({ error: (await getTranslations('common'))('apiErrors.brandLoadFailed') }, { status: 500 })
   }
 }
 
@@ -50,7 +56,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { name, slug, description, website, logo_url, is_active } = body
 
     if (!name || !slug) {
-      return NextResponse.json({ error: 'Name and slug are required' }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('brandNameAndSlugRequired') }, { status: 400 })
     }
 
     const updated = await queryOne(
@@ -60,15 +66,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     )
 
     if (!updated) {
-      return NextResponse.json({ error: 'Brand not found' }, { status: 404 })
+      return NextResponse.json({ error: await adminApi('brandNotFound') }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error: any) {
     if (error.code === '23505') {
-      return NextResponse.json({ error: 'A brand with this name or slug already exists' }, { status: 409 })
+      return NextResponse.json({ error: await adminApi('brandExists') }, { status: 409 })
     }
-    return NextResponse.json({ error: error.message || 'Failed to update brand' }, { status: 500 })
+    return NextResponse.json({ error: error.message || (await adminApi('brandSaveFailed')) }, { status: 500 })
   }
 }
 
@@ -80,6 +86,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return discardReply(await deleteBrandRow(actorOf(admin), id))
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Failed to delete brand' }, { status: 500 })
+    return NextResponse.json({ error: error.message || (await adminApi('brandDeleteFailed')) }, { status: 500 })
   }
 }

@@ -7,6 +7,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { currentBrandNameAsync, customerMailFromAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { mailShell } from '@/lib/shared/mail-template'
 import { mailFor } from '@/lib/email/recipient'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 interface CustomField {
   id: string
@@ -78,7 +79,7 @@ async function couponEmail(coupon: Coupon, email: string) {
   return { subject: m.t('subject', { brand, code: coupon.code }), html, locale: m.locale }
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const form = await queryOne<ReviewForm>(
     'SELECT id, coupon_id, is_active, custom_fields FROM review_forms WHERE slug = $1',
@@ -190,3 +191,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     discountValue: coupon?.discount_value || null,
   })
 }
+
+export const POST = withApiErrors(post)

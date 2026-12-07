@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { actorOf, draftLockResponse, epochFrom, lockNewDraft, withDraftPublish } from '@/lib/admin/draft-locks'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     'SELECT status, scheduled_at FROM email_campaigns WHERE id = $1',
     [id]
   )
-  if (!campaign) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!campaign) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   if (campaign.status === 'sent' || campaign.status === 'sending') {
     return NextResponse.json({ error: 'Campaign already sent or is currently sending' }, { status: 400 })
   }

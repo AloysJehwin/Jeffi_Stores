@@ -886,7 +886,10 @@
       "pending": "തീർപ്പാക്കാനുണ്ട്",
       "failed": "പരാജയപ്പെട്ടു",
       "refunded": "റീഫണ്ട് ചെയ്തു",
-      "partial": "ഭാഗികം"
+      "partial": "ഭാഗികം",
+      "cod_pending": "COD ബാക്കി",
+      "cod_collected": "COD ലഭിച്ചു",
+      "cancelled": "റദ്ദാക്കി"
     },
     "detail": {
       "payment": "പേയ്മെൻ്റ്: {status}",

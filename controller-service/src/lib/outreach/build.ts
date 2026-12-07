@@ -18,6 +18,7 @@ import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, write
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
 import { fillSketch } from './build/sketch-content'
+import { contactFacts, factStatsOf, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
 import { applyChange, noteChange, SORRY } from './build/change'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
@@ -54,6 +55,12 @@ export interface BuildSeed {
   hours?: string
   highlights?: string[]
   language?: string
+  /** Real data from the lead (see build/facts.ts): Google rating and review count, years running, the map link, notes about the business. */
+  rating?: number | string
+  reviewCount?: number | string
+  yearsRunning?: number | string
+  mapsUrl?: string
+  notes?: string
 }
 
 const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -65,6 +72,21 @@ function seedBrief(seed?: BuildSeed): OutreachBrief {
   const hl = (seed?.highlights ?? []).map(seedText).filter(Boolean)
   if (hl.length) out.highlights = hl
   return out
+}
+
+/** The seed's real data (those with a value). */
+const seedFacts = (seed?: BuildSeed): BuildFacts => readFacts(seed ?? {})
+
+const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+
+/** The contact's facts (stored, then its lead row) with the seed's on top; saved on the contact when that adds something. */
+async function saveFacts(contact: OutreachContact, seed?: BuildSeed): Promise<BuildFacts> {
+  const facts = mergeFacts(contactFacts(contact), seedFacts(seed))
+  const stored = readFacts(rec(contact.extra).facts)
+  if (Object.keys(facts).length && JSON.stringify(facts) !== JSON.stringify(stored)) {
+    await withContact(contact.id, (c, tx) => writeExtra(tx, c.id, { facts: mergeFacts(readFacts(rec(c.extra).facts), facts) })).catch(err => console.warn(`[outreach-build] facts not saved for ${contact.id}: ${errText(err)}`))
+  }
+  return facts
 }
 
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
@@ -97,11 +119,12 @@ export async function startDraft(contactId: string, input: { businessName: strin
   const t0 = Date.now()
   const contact0 = await contactOrThrow(contactId)
   const holderId = await siteHolderId(contact0)
+  const facts = await saveFacts(contact0, seed)
   const name = cleanBusiness({ name: input.businessName }).name
   const made = await withContact(contactId, async (c, tx) => {
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
-    const business = cleanBusiness({ name: name || c.business_name, profession: seedText(seed?.whatTheyDo) || c.category || '', city: seedText(seed?.city) || c.city || '' })
+    const business = cleanBusiness({ name: name || c.business_name, profession: seedText(seed?.whatTheyDo) || c.category || '', city: seedText(seed?.city) || c.city || '', address: facts.address || '', mapUrl: facts.mapsUrl || '' })
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
     const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
@@ -119,6 +142,8 @@ export async function startDraft(contactId: string, input: { businessName: strin
     })
     if (!theme) await recordEvent(contactId, 'sketch_failed', { actor: 'build', data: { site_id: site.id } }).catch(() => {})
   }
+  // The listing's numbers show on the sketch at once ("4.6★ on Google"), where the site has none yet.
+  if (ours && !readBuild(made.contact.extra).builtAt) await writeFactStats(site.id, factStatsOf(facts, seedText(seed?.city) || made.contact.city || site.business.city)).catch(() => {})
   const preview = await mintPreview(site.id)
   if (!preview) throw new OutreachBuildError('no_site', 'The site could not be found.')
   // The admin contact page reads the links from the events (contacts have no URL columns).
@@ -142,23 +167,24 @@ async function updateSketch(c: OutreachContact, brief: StoredBrief, build: Build
   const synced = await syncShowcaseStudio(session, fresh)
   // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
   if (build.builtAt) return
-  await fillSketch(fresh, brief, { id: c.id, category, city }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
+  await fillSketch(fresh, brief, { id: c.id, category, city }, mergeFacts(contactFacts(c), seedFacts(seed))).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
   if (!brief.style || isRunning(build) || buildRunning(synced)) return
   const worn = wornTheme(synced.direction)
   const want = pickTheme(brief.style, c.id, worn)
   if (want !== worn) await applyTheme(synced, want, { replace: true })
 }
 
-export async function mergeBrief(contactId: string, partial: OutreachBrief, seed?: BuildSeed): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
+export async function mergeBrief(contactId: string, partial: OutreachBrief, seed?: BuildSeed, opts?: { unlimited?: boolean }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
   const contact = await contactOrThrow(contactId)
   if (!contact.showcase_site_id) await startDraft(contactId, { businessName: seedText(seed?.businessName) || contact.business_name, language: seedText(seed?.language) || contact.language || 'en' }, seed)
-  partial = { ...(partial ?? {}), ...seedBrief(seed) }
+  // The caller's own fields win over the seed's (the seed fills what it left out).
+  partial = { ...seedBrief(seed), ...Object.fromEntries(Object.entries(partial ?? {}).filter(([, v]) => v != null)) }
   const given = Object.keys(partial ?? {}).filter(k => (partial as Record<string, unknown>)[k] != null)
   const r = await withContact(contactId, async (c, tx) => {
     const brief = mergeBriefs(readBrief(c.extra), partial ?? {})
     const build = readBuild(c.extra)
     // While the site AI is known down no run is started: the design waits on it (the sketch stays on the preview).
-    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown()) : { action: 'none' as const, next: build }
+    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
     await writeExtra(tx, c.id, { brief, build: plan.next })
     await recordEvent(c.id, 'brief_updated', { actor: 'build', data: { keys: given } }, tx)
     if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
@@ -170,7 +196,7 @@ export async function mergeBrief(contactId: string, partial: OutreachBrief, seed
   return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown() }
 }
 
-export async function requestChange(contactId: string, instruction: string): Promise<{ ok: boolean; summary: string }> {
+export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<{ ok: boolean; summary: string }> {
   const text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
   try {
@@ -183,8 +209,8 @@ export async function requestChange(contactId: string, instruction: string): Pro
     const build = readBuild(contact.extra)
     const session = await getStudioSession(site.ownerId, 'showcase', site.id)
     // Before the full design, or while one runs, the change goes into it.
-    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return await noteChange(contactId, text)
-    return await applyChange(contactId, site, session, text)
+    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return await noteChange(contactId, text, opts)
+    return await applyChange(contactId, site, session, text, opts)
   } catch (err) {
     console.warn(`[outreach-build] change failed for ${contactId}: ${errText(err)}`)
     await recordEvent(contactId, 'change_failed', { actor: 'build', data: { error: errText(err) } }).catch(() => {})
@@ -193,10 +219,10 @@ export async function requestChange(contactId: string, instruction: string): Pro
 }
 
 /** The full design is not coming soon: its run failed, the site AI is down, or the budget is spent. The sketch can go live as it is. */
-const sketchWillDo = (b: BuildState) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= MAX_BUILDS || siteAiKnownDown()
+export const sketchWillDo = (b: BuildState, maxBuilds = MAX_BUILDS) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= maxBuilds || siteAiKnownDown()
 
 /** claimUrl is null when the site already sits in the owner's own account (an email given on the call). design is what went live. */
-export async function publish(contactId: string): Promise<{ liveUrl: string; claimUrl: string | null; design: 'design' | 'sketch' }> {
+export async function publish(contactId: string, opts?: { unlimited?: boolean }): Promise<{ liveUrl: string; claimUrl: string | null; design: 'design' | 'sketch' }> {
   const contact = await contactOrThrow(contactId)
   const site = contact.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
   if (!site) throw new OutreachBuildError('no_site', "There's no site to publish yet.")
@@ -207,7 +233,7 @@ export async function publish(contactId: string): Promise<{ liveUrl: string; cla
     if (isRunning(build)) throw new OutreachBuildError('building', "Your site is still being designed. It'll be ready in a minute or two.")
     if (!readyToBuild(readBrief(contact.extra))) throw new OutreachBuildError('not_built', 'Tell me a little about what your business does first.')
     // The full design failed or can't run: the sketch is a complete, themed site with their details, and it goes live now.
-    if (!sketchWillDo(build)) throw new OutreachBuildError('not_built', "Your site isn't designed yet. I'm starting its design now.")
+    if (!sketchWillDo(build, opts?.unlimited ? Infinity : MAX_BUILDS)) throw new OutreachBuildError('not_built', "Your site isn't designed yet. I'm starting its design now.")
     design = 'sketch'
   }
   if (site.ownerId !== (await siteHolderId(contact))) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
@@ -236,23 +262,23 @@ export type PublishOutcome = { queued: false; liveUrl: string; claimUrl: string 
  * is down; while a design runs it is remembered (extra.build.publishWhenReady) and published, with its links sent, when
  * the build ends. Nothing built yet starts the build now. Refuses (not_built) only when the brief lacks what they do.
  */
-export async function publishOrQueue(contactId: string): Promise<PublishOutcome> {
+export async function publishOrQueue(contactId: string, opts?: { unlimited?: boolean }): Promise<PublishOutcome> {
   try {
-    return { queued: false, ...(await publish(contactId)) }
+    return { queued: false, ...(await publish(contactId, opts)) }
   } catch (e) {
     if (!(e instanceof OutreachBuildError) || (e.code !== 'building' && e.code !== 'not_built')) throw e
-    const started = await queuePublish(contactId)
+    const started = await queuePublish(contactId, opts)
     if (started === null) throw e
     return { queued: true, started }
   }
 }
 
 /** Sets publishWhenReady and starts the build when none runs. Null when nothing will ever finish to publish it. */
-async function queuePublish(contactId: string): Promise<boolean | null> {
+async function queuePublish(contactId: string, opts?: { unlimited?: boolean }): Promise<boolean | null> {
   const r = await withContact(contactId, async (c, tx) => {
     const brief = readBrief(c.extra)
     const build = readBuild(c.extra)
-    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown()) : null
+    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : null
     if (!plan || (plan.action === 'none' && !isRunning(plan.next))) return null
     await writeExtra(tx, c.id, { build: { ...plan.next, publishWhenReady: true } })
     await recordEvent(c.id, 'publish_queued', { actor: 'build', data: { build_running: plan.action === 'none' } }, tx)

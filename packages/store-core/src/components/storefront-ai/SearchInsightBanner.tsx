@@ -34,7 +34,7 @@ export default function SearchInsightBanner({ activeBrands, activeCategories, re
   if (!aiEnabled || !matches.length || resultCount === 0) return null
 
   return (
-    <div className="flex items-center gap-2 px-3 py-2 mb-4 bg-accent-50 dark:bg-accent-900/20 border border-accent-200 dark:border-accent-700 rounded-lg">
+    <div className="ui-card flex items-center gap-2 px-3 py-2 mb-4 bg-accent-50 dark:bg-accent-900/20 border border-accent-200 dark:border-accent-700 rounded-lg">
       <svg
         className="w-3.5 h-3.5 text-accent-500 flex-shrink-0"
         fill="none"

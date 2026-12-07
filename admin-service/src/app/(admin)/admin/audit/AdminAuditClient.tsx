@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { formatDate } from '@jeffi/i18n'
 import {
   ShieldCheck,
@@ -61,6 +62,7 @@ import {
   MESSAGE_LOG_FIELDS,
   MESSAGE_LOG_SEARCH,
 } from '@/lib/filters/fields/audit'
+import { auditSummaryText } from '@/lib/admin/audit-summary'
 
 interface AuditEvent {
   id: string
@@ -724,7 +726,7 @@ export default function AdminAuditClient() {
                           </span>
                           {row.kind && (
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {row.kind}
+                              {codeLabel(t, 'audit.logKind', row.kind)}
                             </span>
                           )}
                         </div>
@@ -747,7 +749,7 @@ export default function AdminAuditClient() {
                           </span>
                           {row.entity_type && row.entity_id && (
                             <span className="text-[11px] text-foreground-muted">
-                              {row.entity_type} · <span className="font-mono">{row.entity_id.slice(0, 8)}</span>
+                              {codeLabel(t, 'audit.entity', row.entity_type)} · <span className="font-mono">{row.entity_id.slice(0, 8)}</span>
                             </span>
                           )}
                           {row.template_name && (
@@ -895,7 +897,7 @@ export default function AdminAuditClient() {
                           </span>
                           {row.kind && (
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {row.kind}
+                              {codeLabel(t, 'audit.logKind', row.kind)}
                             </span>
                           )}
                         </div>
@@ -944,7 +946,7 @@ export default function AdminAuditClient() {
                             {row.kind && (
                               <div>
                                 <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.kind')}</dt>
-                                <dd className="text-foreground">{row.kind}</dd>
+                                <dd className="text-foreground">{codeLabel(t, 'audit.logKind', row.kind)}</dd>
                               </div>
                             )}
                             {row.provider_sid && (
@@ -1032,7 +1034,7 @@ export default function AdminAuditClient() {
                           </span>
                           {row.kind && (
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {row.kind}
+                              {codeLabel(t, 'audit.logKind', row.kind)}
                             </span>
                           )}
                         </div>
@@ -1081,7 +1083,7 @@ export default function AdminAuditClient() {
                             {row.kind && (
                               <div>
                                 <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.kind')}</dt>
-                                <dd className="text-foreground">{row.kind}</dd>
+                                <dd className="text-foreground">{codeLabel(t, 'audit.logKind', row.kind)}</dd>
                               </div>
                             )}
                             {row.provider_sid && (
@@ -1395,7 +1397,7 @@ export default function AdminAuditClient() {
                               <div key={child.id} className="text-[11px]">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-mono uppercase text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded break-all">
-                                    {child.entity_type}.{child.action}
+                                    {codeLabel(t, 'audit.entity', child.entity_type)} · {codeLabel(t, 'audit.action', child.action)}
                                   </span>
                                   <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
                                 </div>
@@ -1456,7 +1458,7 @@ export default function AdminAuditClient() {
                       if (c.entity_type !== r.parentTable) acc[c.entity_type] = (acc[c.entity_type] || 0) + 1
                       return acc
                     }, {})
-                    Object.entries(childCounts).forEach(([k, v]) => tally.push(`${v} ${k.replace(/_/g, ' ')}`))
+                    Object.entries(childCounts).forEach(([k, v]) => tally.push(`${v} ${codeLabel(t, 'audit.entity', k).toLowerCase()}`))
                   }
                   return (
                     <div key={r.id} className="bg-surface-elevated border border-border-default rounded-lg p-3">
@@ -1484,7 +1486,7 @@ export default function AdminAuditClient() {
                                 </button>
                               )}
                             </div>
-                            <p className="text-sm text-foreground mt-1 break-words">{repr.summary}</p>
+                            <p className="text-sm text-foreground mt-1 break-words">{auditSummaryText(t, repr)}</p>
                             {tally.length > 0 && (
                               <p className="text-[11px] text-foreground-muted mt-0.5">
                                 {t('audit.diff.alsoTouched', { list: tally.join(' · ') })}
@@ -1534,11 +1536,11 @@ export default function AdminAuditClient() {
                               <div key={child.id} className="text-[11px]">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-mono uppercase text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded break-all">
-                                    {child.entity_type}.{child.action}
+                                    {codeLabel(t, 'audit.entity', child.entity_type)} · {codeLabel(t, 'audit.action', child.action)}
                                   </span>
                                   <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
                                 </div>
-                                <p className="text-sm text-foreground mt-0.5">{child.summary}</p>
+                                <p className="text-sm text-foreground mt-0.5">{auditSummaryText(t, child)}</p>
                                 {child.diff && (
                                   <div className="mt-0.5 font-mono text-foreground-muted break-all">
                                     {Object.entries(child.diff).map(([k, v]) => {
@@ -1594,11 +1596,11 @@ export default function AdminAuditClient() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {e.entity_type}.{e.action}
+                              {codeLabel(t, 'audit.entity', e.entity_type)} · {codeLabel(t, 'audit.action', e.action)}
                             </span>
                             <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, locale)}</span>
                           </div>
-                          <p className="text-sm text-foreground mt-1 break-words">{e.summary}</p>
+                          <p className="text-sm text-foreground mt-1 break-words">{auditSummaryText(t, e)}</p>
                           <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
                             <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
                             <ActorChip e={e} />

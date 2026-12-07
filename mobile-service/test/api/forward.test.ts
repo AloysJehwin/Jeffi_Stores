@@ -25,6 +25,28 @@ describe('ALL /api/* (forwarded to the storefront)', () => {
     expect(opts.headers).toMatchObject({ 'x-jeffi-edge': 'edge-secret', 'x-real-ip': opts.headers['x-forwarded-for'] })
   })
 
+  it("hands the app's Accept-Language to the storefront as the jeffi_locale cookie, replacing a stored one", async () => {
+    resetFakes(() => up(200, { products: [] }))
+    const app = await boot()
+    await app.inject({ method: 'GET', url: '/api/products', headers: { 'accept-language': 'ta', 'x-jeffi-image-sizing': '1' } })
+    expect(storefrontCall()[1].headers).toMatchObject({ 'accept-language': 'ta', cookie: 'jeffi_locale=ta' })
+
+    resetFakes(() => up(200, { products: [] }))
+    await app.inject({ method: 'GET', url: '/api/products', headers: { 'accept-language': 'hi-IN,en;q=0.8', cookie: 'a=1; jeffi_locale=en', 'x-jeffi-image-sizing': '1' } })
+    expect(storefrontCall()[1].headers.cookie).toBe('a=1; jeffi_locale=hi')
+  })
+
+  it('leaves the cookie alone when Accept-Language is missing or unsupported', async () => {
+    resetFakes(() => up(200, { products: [] }))
+    const app = await boot()
+    await app.inject({ method: 'GET', url: '/api/products', headers: { 'x-jeffi-image-sizing': '1' } })
+    expect(storefrontCall()[1].headers.cookie).toBeUndefined()
+
+    resetFakes(() => up(200, { products: [] }))
+    await app.inject({ method: 'GET', url: '/api/products', headers: { 'accept-language': 'fr-FR', cookie: 'jeffi_locale=ml', 'x-jeffi-image-sizing': '1' } })
+    expect(storefrontCall()[1].headers.cookie).toBe('jeffi_locale=ml')
+  })
+
   it('passes a JSON body to the storefront on POST and relays its status', async () => {
     resetFakes(() => up(201, { id: 'o1' }))
     const res = await (await boot()).inject({ method: 'POST', url: '/api/orders', headers: { 'content-type': 'application/json' }, payload: { cart: ['a'] } })

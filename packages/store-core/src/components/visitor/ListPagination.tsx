@@ -33,7 +33,7 @@ export default function Pagination({
           type="button"
           onClick={() => onChange(page - 1)}
           disabled={page <= 1 || busy}
-          className="px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+          className="ui-btn px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {t('prev')}
         </button>
@@ -44,7 +44,7 @@ export default function Pagination({
           type="button"
           onClick={() => onChange(page + 1)}
           disabled={page >= pages || busy}
-          className="px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+          className="ui-btn px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {tc('actions.next')}
         </button>

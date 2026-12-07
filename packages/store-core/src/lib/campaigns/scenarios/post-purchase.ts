@@ -1,6 +1,7 @@
 import { queryMany } from '@/lib/shared/db'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
+import { customerLines } from '@/lib/messaging/content'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
@@ -104,7 +105,7 @@ export const postPurchase: ScenarioModule<Params, Row> = {
       image_url: string | null
     }>(
       `
-      SELECT oi.product_name AS name,
+      SELECT oi.product_id::text AS product_id, oi.product_name AS name,
              oi.quantity::float AS quantity,
              p.slug AS product_slug,
              (SELECT image_url FROM product_images WHERE product_id = oi.product_id ORDER BY display_order ASC LIMIT 1) AS image_url
@@ -116,8 +117,9 @@ export const postPurchase: ScenarioModule<Params, Row> = {
       [row.id]
     )
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.map(i => ({
+      lines.items.map(i => ({
         name: i.name,
         quantity: i.quantity,
         imageUrl: i.image_url,

@@ -12,6 +12,7 @@ import { getAdminSession } from '@/lib/auth/admin-auth'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { offerDrafts, offerFieldsOf } from '@/lib/admin/offer-drafts'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export const dynamic = 'force-dynamic'
 
@@ -112,6 +113,7 @@ export default async function EditOfferPage({
       brandOptions={options.brands}
       initialLock={initialLock}
       notices={<DraftBehindBanner info={behind} siblings={siblings} noun={t('offers.noun')} />}
+      translations={<TranslationsPanel entity="offer" id={id} />}
     />
   )
 }

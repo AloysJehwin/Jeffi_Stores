@@ -29,7 +29,7 @@ function LinesSkeleton() {
 
 function DemoImage({ line, className }: { line: DemoLine; className: string }) {
   return (
-    <div className={`${className} bg-surface-secondary rounded-lg overflow-hidden border border-border-default`}>
+    <div className={`ui-media ${className} bg-surface-secondary rounded-lg overflow-hidden border border-border-default`}>
       {line.image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={line.image} alt={line.name} className="w-full h-full object-cover" />
@@ -40,7 +40,7 @@ function DemoImage({ line, className }: { line: DemoLine; className: string }) {
 
 function DemoQty({ qty }: { qty: number }) {
   return (
-    <span className="inline-flex items-center border border-border-secondary rounded-lg text-sm" aria-hidden>
+    <span className="ui-input inline-flex items-center border border-border-secondary rounded-lg text-sm" aria-hidden>
       <span className="px-3 py-1.5 text-foreground-muted">−</span>
       <span className="px-3 py-1.5 border-x border-border-secondary font-semibold text-foreground">{qty}</span>
       <span className="px-3 py-1.5 text-foreground-muted">+</span>
@@ -53,7 +53,7 @@ function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'l
     return (
       <div className={`grid grid-cols-1 ${COLS[columns]} gap-4`}>
         {lines.map(l => (
-          <div key={l.id} className="flex flex-col bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
+          <div key={l.id} className="ui-card flex flex-col bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
             <DemoImage line={l} className="w-full aspect-square" />
             <p className="mt-3 font-semibold text-foreground line-clamp-2">{l.name}</p>
             <p className="mt-1 text-lg font-bold text-primary-600 dark:text-primary-400">{money(l.price)}</p>
@@ -66,7 +66,7 @@ function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'l
       </div>
     )
   return (
-    <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default">
       {lines.map(l => (
         <div key={l.id} className="p-4 sm:p-6 border-b border-border-default last:border-b-0 flex gap-4 sm:gap-6">
           <DemoImage line={l} className="w-24 h-24 shrink-0" />
@@ -167,9 +167,9 @@ export function CouponBoxPart({ className, demo = false }: { className?: string;
       <div className={className}>
         <div className="flex gap-2" aria-hidden>
           {/* i18n-ignore */}
-          <span className="min-w-0 flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground-muted">Coupon code</span>
+          <span className="ui-input min-w-0 flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground-muted">Coupon code</span>
           {/* i18n-ignore */}
-          <span className="shrink-0 px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">Apply</span>
+          <span className="ui-btn shrink-0 px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">Apply</span>
         </div>
       </div>
     ) : null
@@ -189,7 +189,7 @@ export function FreeShippingPart({ className, demo = [] }: { className?: string;
     if (!demo.length) return null
     return (
       <div className={className}>
-        <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
+        <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
           <p className="text-sm text-foreground">
             {/* i18n-ignore */}
             Add <span className="font-semibold">₹250</span> more to get free delivery
@@ -215,7 +215,7 @@ export function CheckoutButtonPart({ label, className, demo = false }: { label?:
   if (!c)
     return demo ? (
       <div className={className}>
-        <span className="w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold flex items-center justify-center">{label || 'Proceed to Checkout'}</span>
+        <span className="ui-btn w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold flex items-center justify-center">{label || 'Proceed to Checkout'}</span>
       </div>
     ) : null
   if (c.isLoading || c.cartItems.length === 0) return null

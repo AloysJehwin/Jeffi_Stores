@@ -7,6 +7,7 @@ import { withLibraryContent } from '@/lib/campaigns/library-content'
 import { validateCampaignBodyTemplate } from '@/lib/campaigns/template-validation'
 import { migrateLegacyCampaignDrafts } from '@/lib/campaigns/ensure-builtin-campaigns'
 import { emptyWindowProblem } from '@/lib/campaigns/window-check'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
      WHERE c.kind = $1`,
     [kind]
   )
-  if (!campaign) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
+  if (!campaign) return NextResponse.json({ error: await adminApi('campaignNotFound') }, { status: 404 })
 
   // Ensure a draft row exists so the session has a stable uuid to key on.
   if (!campaign.draft_campaign_id) {
@@ -167,7 +168,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ki
       }
       if (nextKind) {
         const exists = await queryOne(`SELECT kind FROM scenarios WHERE kind = $1`, [nextKind])
-        if (!exists) return NextResponse.json({ error: 'Unknown scenario_kind' }, { status: 400 })
+        if (!exists) return NextResponse.json({ error: await adminApi('unknownScenarioKind') }, { status: 400 })
       }
       updates.push(`scenario_kind = $${i++}`)
       vals.push(nextKind)
@@ -193,6 +194,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ki
 
   vals.push(kind)
   await query(`UPDATE campaigns SET ${updates.join(', ')} WHERE kind = $${i}`, vals)
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('campaign', [kind])
 
   return NextResponse.json({ success: true })
 }

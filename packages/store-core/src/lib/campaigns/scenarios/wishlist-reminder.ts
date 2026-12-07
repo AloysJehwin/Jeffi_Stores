@@ -4,6 +4,7 @@ import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
 import { SAVED_ITEMS_SQL } from './_wishlist-base'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -197,8 +198,9 @@ export const wishlistReminder: ScenarioModule<Params, Row> = {
     )
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.slice(0, params.maxItemsPerEmail).map(i => ({
+      lines.items.slice(0, params.maxItemsPerEmail).map(i => ({
         name: i.name,
         price: i.price,
         imageUrl: i.image_url,
@@ -207,8 +209,7 @@ export const wishlistReminder: ScenarioModule<Params, Row> = {
     )
 
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
-    const names = items.map(i => i.name)
-    const summary = names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '')
+    const names = lines.names()
 
     const emailResult = await sendCampaignEmail({
       campaign,
@@ -227,7 +228,7 @@ export const wishlistReminder: ScenarioModule<Params, Row> = {
     })
 
     if (params.whatsappEnabled || (params as any).smsEnabled || params.pushEnabled) {
-      const msgVars = { items: summary, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: `${user.baseUrl}/${items.some(i => i.source === 'wishlist') ? 'wishlist' : 'cart'}` }
+      const msgVars = { items: names.value, localized: { items: names.localized }, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: `${user.baseUrl}/${items.some(i => i.source === 'wishlist') ? 'wishlist' : 'cart'}` }
       if (params.whatsappEnabled || (params as any).smsEnabled) sendCampaignWhatsApp(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
       if (params.pushEnabled) sendCampaignPush(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
     }

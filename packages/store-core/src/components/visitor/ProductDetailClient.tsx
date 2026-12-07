@@ -199,7 +199,7 @@ export const DeliveryInfo = ({
             key={i}
             type="button"
             onClick={() => setActivePolicy(item)}
-            className="flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-left w-full"
+            className="ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-left w-full"
           >
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
@@ -224,7 +224,7 @@ export const DeliveryInfo = ({
           >
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
             <div
-              className="relative bg-surface rounded-2xl border border-border-default shadow-2xl w-full max-w-sm p-5 space-y-4"
+              className="ui-raised relative bg-surface rounded-2xl border border-border-default shadow-2xl w-full max-w-sm p-5 space-y-4"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center gap-3">
@@ -232,7 +232,7 @@ export const DeliveryInfo = ({
                   {activePolicy.icon}
                 </div>
                 <div>
-                  <p className="text-base font-semibold text-foreground">{activePolicy.label}</p>
+                  <p className="ui-heading text-base font-semibold text-foreground">{activePolicy.label}</p>
                   <p className="text-xs text-foreground-muted">{activePolicy.sub}</p>
                 </div>
               </div>
@@ -272,7 +272,7 @@ export const DeliveryInfo = ({
                 <button
                   type="button"
                   onClick={() => setActivePolicy(null)}
-                  className="text-xs text-foreground-muted hover:text-foreground transition-colors px-3 py-1.5 rounded-lg hover:bg-surface-secondary"
+                  className="ui-btn text-xs text-foreground-muted hover:text-foreground transition-colors px-3 py-1.5 rounded-lg hover:bg-surface-secondary"
                 >
                   {tc('actions.close')}
                 </button>
@@ -285,7 +285,7 @@ export const DeliveryInfo = ({
       <button
         type="button"
         onClick={() => setActivePolicy(items[4])}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-left"
+        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-left"
       >
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${items[4].color}`}>
           {items[4].icon}
@@ -297,13 +297,13 @@ export const DeliveryInfo = ({
           {['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
             <span
               key={m}
-              className="text-[9px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
+              className="ui-badge text-[9px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
             >
               {m}
             </span>
           ))}
           {isCodAllowed && (
-            <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
+            <span className="ui-badge text-[9px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
               {t('payment.codBadge')}
             </span>
           )}
@@ -334,8 +334,8 @@ export const PincodeChecker = ({
 }: PincodeCheckerProps) => {
   const t = useTranslations('storefront.product.delivery')
   return (
-    <div className="mt-3 p-3 rounded-xl border border-border-default bg-surface-elevated">
-      <p className="text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('checkTitle')}</p>
+    <div className="ui-card mt-3 p-3 rounded-xl border border-border-default bg-surface-elevated">
+      <p className="ui-heading text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('checkTitle')}</p>
       <div className="flex gap-2">
         <input
           ref={pincodeRef}
@@ -351,12 +351,12 @@ export const PincodeChecker = ({
           placeholder={t('pincodePlaceholder')}
           autoComplete="postal-code"
           enterKeyHint="go"
-          className="flex-1 min-w-0 text-base sm:text-sm px-3 py-2.5 sm:py-2 rounded-lg border border-border-default bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          className="ui-input flex-1 min-w-0 text-base sm:text-sm px-3 py-2.5 sm:py-2 rounded-lg border border-border-default bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         />
         <button
           onClick={checkPincode}
           disabled={pincodeChecking}
-          className="shrink-0 min-h-[44px] xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
+          className="ui-btn shrink-0 min-h-[44px] xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
         >
           {pincodeChecking ? t('checking') : t('check')}
         </button>
@@ -398,7 +398,7 @@ export function PdpMediaExtras({ page }: { page: ProductPageState }) {
     <>
       {extras.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('extras')}</p>
+          <p className="ui-heading mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('extras')}</p>
           <ProductMediaGallery items={extras} ar aspect="aspect-video" />
         </div>
       )}
@@ -434,7 +434,7 @@ export function PdpWishlistButton({ page }: { page: ProductPageState }) {
       onClick={page.handleWishlist}
       disabled={page.wishlistLoading}
       aria-label={isInWishlist ? t('remove') : t('add')}
-      className="w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
+      className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
     >
       <svg
         className={`w-5 h-5 transition-transform duration-300 ${isInWishlist ? 'animate-heart-pulse' : ''}`}
@@ -460,7 +460,7 @@ export function PdpShareButton({ page }: { page: ProductPageState }) {
     <button
       onClick={page.handleShare}
       aria-label={t('product')}
-      className="w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+      className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path
@@ -480,7 +480,7 @@ export function PdpStockNotice({ page }: { page: ProductPageState }) {
   return (
     <div className="mb-4">
       {product.stock_status === 'Low Stock' && (
-        <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-2 py-0.5 rounded-full">
+        <span className="ui-badge text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-2 py-0.5 rounded-full">
           {t('lowStock')}
         </span>
       )}
@@ -504,11 +504,11 @@ export function PdpStockNotice({ page }: { page: ProductPageState }) {
                 value={page.notifyEmail}
                 onChange={e => page.setNotifyEmail(e.target.value)}
                 placeholder={t('emailPlaceholder')}
-                className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="ui-input flex-1 min-w-0 text-sm px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
               <button
                 onClick={page.handleNotifyMe}
-                className="shrink-0 text-sm font-semibold px-4 py-2 rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
+                className="ui-btn shrink-0 text-sm font-semibold px-4 py-2 rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
               >
                 {t('notifyMe')}
               </button>
@@ -532,7 +532,7 @@ function ProductDetailBody({ page }: { page: ProductPageState }) {
 
         <div className="hidden lg:block mt-4">
           {isDigital ? (
-            <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-4 text-sm text-foreground-secondary">
+            <div className="ui-card rounded-lg border border-border-default bg-surface-secondary/40 p-4 text-sm text-foreground-secondary">
               {t('digitalNote')}
             </div>
           ) : (
@@ -547,7 +547,7 @@ function ProductDetailBody({ page }: { page: ProductPageState }) {
       {/* Product info column — order-2 on mobile, natural on desktop */}
       <div className="order-2 lg:order-none">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex-1">{product.name}</h1>
+          <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground flex-1">{product.name}</h1>
           <div className="flex items-center gap-2 shrink-0 mt-1">
             {' '}
             <PdpWishlistButton page={page} />

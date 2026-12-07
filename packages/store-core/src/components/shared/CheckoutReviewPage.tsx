@@ -24,19 +24,7 @@ import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/d
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
+import UnitLabel from '@/components/shared/UnitLabel'
 
 interface CouponResult {
   couponId: string
@@ -991,19 +979,19 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   if (pendingVerify) {
     return (
       <div className="min-h-screen bg-surface px-4 py-8 flex items-center justify-center">
-        <div className="max-w-md w-full bg-surface-elevated rounded-xl border border-border-default p-8 text-center space-y-4">
+        <div className="ui-card max-w-md w-full bg-surface-elevated rounded-xl border border-border-default p-8 text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center mx-auto">
             <svg className="w-6 h-6 text-accent-500 animate-spin" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground">{t('confirmingTitle')}</h2>
+          <h2 className="ui-heading text-lg font-semibold text-foreground">{t('confirmingTitle')}</h2>
           <p className="text-sm text-foreground-secondary">
             {t('confirmingBody')}
           </p>
           {submitError && (
-            <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-4 py-3">
+            <div className="ui-card text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-4 py-3">
               {submitError}
             </div>
           )}
@@ -1023,7 +1011,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <h1 className="ui-heading text-3xl font-bold text-foreground">{t('title')}</h1>
           <p className="text-foreground-secondary mt-2">{t('subtitle')}</p>
         </div>
 
@@ -1032,9 +1020,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             {/* AI cart recap (silent until the store AI answers) */}
             <CheckoutRecapSummary items={recapItems} total={cartSubtotal} />
             {/* Delivery Address */}
-            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
+                <h2 className="ui-heading text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
                 <button
                   onClick={() => setShowAddressModal(true)}
                   className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
@@ -1046,7 +1034,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {isLoadingAddresses ? (
                 <div className="space-y-3">
                   {[1, 2].map(i => (
-                    <div key={i} className="sk h-20 bg-surface rounded-lg border border-border-default" />
+                    <div key={i} className="ui-card sk h-20 bg-surface rounded-lg border border-border-default" />
                   ))}
                 </div>
               ) : addresses.length === 0 ? (
@@ -1073,7 +1061,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <p className="text-foreground-secondary mb-4">{t('noAddresses')}</p>
                   <button
                     onClick={() => setShowAddressModal(true)}
-                    className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 rounded-lg font-medium"
+                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 rounded-lg font-medium"
                   >
                     {t('addDeliveryAddress')}
                   </button>
@@ -1100,11 +1088,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         <div className="flex items-center gap-2 mb-1">
                           <span className="font-semibold text-foreground">{address.full_name}</span>
                           {address.is_default && (
-                            <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-0.5 rounded">
+                            <span className="ui-badge text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-0.5 rounded">
                               {ta('defaultTag')}
                             </span>
                           )}
-                          <span className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded capitalize">
+                          <span className="ui-badge text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded capitalize">
                             {/* i18n-keys: ui.address.typeTag.* */}
                             {ta.has(`typeTag.${address.address_type}`) ? ta(`typeTag.${address.address_type}`) : address.address_type}
                           </span>
@@ -1128,15 +1116,15 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             </div>
 
             {/* Order Items */}
-            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-              <h2 className="text-xl font-bold text-foreground mb-6">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-6">
                 {isBuyNow ? t('item') : t('orderItems', { count: cartCount })}
               </h2>
 
               <div className="space-y-4">
                 {isBuyNow && !buyNowItem ? (
                   <div className="flex gap-4 pb-4">
-                    <div className="w-20 h-20 bg-surface rounded-lg animate-pulse border border-border-default flex-shrink-0" />
+                    <div className="ui-media w-20 h-20 bg-surface rounded-lg animate-pulse border border-border-default flex-shrink-0" />
                     <div className="flex-1 space-y-2 pt-1">
                       <div className="h-4 bg-surface rounded animate-pulse w-3/4" />
                       <div className="h-3 bg-surface rounded animate-pulse w-1/2" />
@@ -1145,7 +1133,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   </div>
                 ) : isBuyNow && buyNowItem ? (
                   <div className="flex gap-4 pb-4">
-                    <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+                    <div className="ui-media w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
                       {buyNowItem.imageUrl ? (
                         <ImgWithSkeleton
                           src={buyNowItem.imageUrl}
@@ -1171,10 +1159,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       )}
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-semibold text-foreground">{buyNowItem.productName}</h3>
+                      <h3 className="ui-heading font-semibold text-foreground">{buyNowItem.productName}</h3>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         {buyNowItem.brandName && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                          <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                             {buyNowItem.brandName}
                           </span>
                         )}
@@ -1187,12 +1175,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {buyNowItem.variantName && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
+                          <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
                             {buyNowItem.variantName}
                           </span>
                         )}
                         {buyNowItem.subVariantName && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                          <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                             {buyNowItem.subVariantName}
                           </span>
                         )}
@@ -1314,7 +1302,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
                     return (
                       <div key={item.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
-                        <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+                        <div className="ui-media w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
                           {primaryImage ? (
                             <ImgWithSkeleton
                               src={primaryImage.thumbnail_url || primaryImage.image_url}
@@ -1341,10 +1329,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           )}
                         </div>
                         <div className="flex-1">
-                          <h3 className="font-semibold text-foreground">{item.products.name}</h3>
+                          <h3 className="ui-heading font-semibold text-foreground">{item.products.name}</h3>
                           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             {item.products.brand_name && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                              <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                                 {item.products.brand_name}
                               </span>
                             )}
@@ -1363,12 +1351,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           </div>
                           <div className="flex flex-wrap gap-1 mt-1">
                             {item.variant && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
+                              <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
                                 {item.variant.variant_name}
                               </span>
                             )}
                             {item.sub_variant && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                              <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                                 {item.sub_variant.sub_variant_name}
                               </span>
                             )}
@@ -1465,7 +1453,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             </div>
 
             {/* Expected Delivery Date */}
-            <div className="bg-surface-elevated rounded-lg border border-border-default p-4 sm:p-6">
+            <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-4 sm:p-6">
               <div className="flex items-start gap-4">
                 <svg
                   className="w-8 h-8 text-accent-500 flex-shrink-0 mt-0.5"
@@ -1515,7 +1503,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
             {/* Delivery Promise */}
             <div
-              className={`bg-surface-elevated rounded-lg border border-border-default p-4 sm:p-6 ${allDigital ? 'hidden' : ''}`}
+              className={`ui-card bg-surface-elevated rounded-lg border border-border-default p-4 sm:p-6 ${allDigital ? 'hidden' : ''}`}
             >
               <div className="flex items-start gap-4">
                 <svg
@@ -1532,7 +1520,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   />
                 </svg>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-2">{t('promise.title')}</h3>
+                  <h3 className="ui-heading font-semibold text-foreground mb-2">{t('promise.title')}</h3>
                   <ul className="space-y-1.5 text-sm text-foreground-secondary">
                     <li className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -1573,8 +1561,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
           {/* Order Summary Sidebar */}
           <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-24">
-            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-              <h2 className="text-xl font-bold text-foreground mb-6">{t('summary')}</h2>
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('summary')}</h2>
 
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-foreground-secondary">
@@ -1662,7 +1650,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {/* Coupon */}
               <div className="mb-6">
                 {appliedCoupon ? (
-                  <div className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
+                  <div className="ui-card flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
                     <div>
                       <span className="text-sm font-semibold text-green-700 dark:text-green-400">
                         {appliedCoupon.code}
@@ -1692,12 +1680,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         }}
                         onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
                         placeholder={t('enterCode')}
-                        className="min-w-0 flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        className="ui-input min-w-0 flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                       <button
                         onClick={handleApplyCoupon}
                         disabled={isApplyingCoupon || !couponCode.trim()}
-                        className="shrink-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+                        className="ui-btn shrink-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
                       >
                         {isApplyingCoupon ? '...' : t('apply')}
                       </button>
@@ -1728,7 +1716,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   rows={3}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                  className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                   placeholder={t('notesPlaceholder')}
                 />
               </div>
@@ -1750,7 +1738,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   }}
                 />
                 {paymentMethod === 'manual' && manualAvailable && (
-                  <div className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
+                  <div className="ui-card text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
                     {t('manualNotice')}
                   </div>
                 )}
@@ -1767,13 +1755,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               </div>
 
               {submitError && (
-                <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-3 py-2 rounded-lg text-sm">
+                <div className="ui-card mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-3 py-2 rounded-lg text-sm">
                   <p>{submitError}</p>
                   {existingOrder && (
                     <div className="flex flex-wrap gap-2 mt-2">
                       <LocaleLink
                         href={`${ordersPath}/${existingOrder.id}`}
-                        className="inline-flex items-center px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
+                        className="ui-btn inline-flex items-center px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
                       >
                         {t('goToOrder', { number: existingOrder.orderNumber })}
                       </LocaleLink>
@@ -1781,7 +1769,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         type="button"
                         onClick={handleCancelPreviousOrder}
                         disabled={isCancellingPrevious}
-                        className="inline-flex items-center px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
+                        className="ui-btn inline-flex items-center px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
                       >
                         {isCancellingPrevious ? t('cancelling') : t('cancelPrevious')}
                       </button>
@@ -1791,7 +1779,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               )}
 
               {noPaymentMethod ? (
-                <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
+                <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
                   {t('unableToAccept')}
                 </div>
               ) : (
@@ -1810,16 +1798,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
-                    className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-border-secondary disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
                         {isOnlinePay ? t('processing') : t('placingOrder')}
                       </>
                     ) : isLoadingShipping ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
                         {t('calculatingDelivery')}
                       </>
                     ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) ? (

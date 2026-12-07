@@ -1,5 +1,10 @@
 {
   "language": "Language",
+  "preferredLanguage": {
+    "label": "Preferred language",
+    "hint": "Pages, emails and messages follow the language you choose.",
+    "single": "This store is available in {language} only."
+  },
   "theme": {
     "label": "Theme",
     "toLight": "Switch to light mode",
@@ -41,11 +46,83 @@
     "phone": "Enter a valid phone number",
     "tooShort": "Enter at least {min} characters",
     "tooLong": "Enter at most {max} characters",
-    "number": "Enter a number"
+    "number": "Enter a number",
+    "tooFew": "Add at least {min, plural, one {{min} item} other {{min} items}}",
+    "tooMany": "Add at most {max, plural, one {{max} item} other {{max} items}}",
+    "tooSmall": "Must be at least {min}",
+    "tooSmallExclusive": "Must be greater than {min}",
+    "tooLarge": "Must be at most {max}",
+    "tooLargeExclusive": "Must be less than {max}",
+    "invalidValue": "Invalid value",
+    "invalidId": "Invalid ID",
+    "invalidUrl": "Enter a valid URL",
+    "invalidFormat": "Invalid format",
+    "invalidOption": "Not an allowed option",
+    "pin": "Must be exactly 6 digits",
+    "phoneIndian": "Must be a 10-digit Indian mobile number",
+    "notEmpty": "Must not be empty",
+    "dob": "Enter a valid date of birth",
+    "noteRequired": "A note is required"
   },
   "empty": {
     "title": "Nothing here yet",
     "noResults": "No results found",
     "error": "Something went wrong. Please try again."
+  },
+  "apiErrors": {
+    "unauthorized": "Unauthorized",
+    "forbidden": "Forbidden",
+    "notFound": "Not found",
+    "internalError": "Internal server error",
+    "productNotFound": "Product not found",
+    "categoryNotFound": "Category not found",
+    "brandNotFound": "Brand not found",
+    "brandsLoadFailed": "Failed to load brands",
+    "brandLoadFailed": "Failed to load the brand",
+    "productsLoadFailed": "Failed to load products",
+    "aiNotInPlan": "AI is not included in this store's plan",
+    "aiNoAnswer": "AI couldn't come up with an answer. Please try again.",
+    "aiUnavailable": "AI is unavailable right now. Please try again later.",
+    "assistantUnavailable": "The assistant is unavailable right now. Please try again in a few minutes.",
+    "failed": "Failed",
+    "missingToken": "Missing token",
+    "invalidRequest": "Invalid request",
+    "validationFailed": "Validation failed",
+    "notAvailable": "Not available",
+    "logoutFailed": "Logout failed",
+    "drive": {
+      "notAllowed": "This file type is not allowed",
+      "empty": "The file is empty",
+      "tooBig": "Files can be up to {mb} MB",
+      "mismatch": "The file content does not match its type",
+      "heic": "This HEIC image could not be read; please send a JPEG",
+      "unreadable": "The image could not be read",
+      "quota": "Storage quota exceeded"
+    },
+    "fields": {
+      "sixDigits": "Must be exactly 6 digits",
+      "notEmpty": "Must not be empty",
+      "mobile": "Must be a 10-digit Indian mobile number",
+      "productOrVariant": "Choose a product or variant",
+      "product": "Choose a product",
+      "autoDebitTerms": "Please accept the auto-debit terms",
+      "messageOrFile": "Write a message or attach a file",
+      "atLeastOne": "At least one field must be provided"
+    },
+    "translateFailed": "Couldn't translate this text"
+  },
+  "apiMessages": {
+    "loginSuccessful": "Login successful",
+    "loggedOut": "Logged out successfully",
+    "accountCreated": "Account created successfully",
+    "businessAccountCreated": "Business account created successfully",
+    "otpSent": "OTP sent",
+    "mobileVerified": "Mobile number verified"
+  },
+  "translateText": {
+    "translate": "Translate",
+    "showOriginal": "Show original",
+    "translating": "Translating…",
+    "failed": "Couldn't translate. Try again"
   }
 }

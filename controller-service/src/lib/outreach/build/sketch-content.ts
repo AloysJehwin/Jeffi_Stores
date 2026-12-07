@@ -8,6 +8,7 @@ import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
 import { outreachPool } from '../db'
 import { businessWith, siteLanguage, type StoredBrief } from './brief'
+import { factStatsOf, mergeStats, type BuildFacts } from './facts'
 import { pickTheme, wornTheme } from './sketch'
 import { categoryName, deriveProfession, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
@@ -17,7 +18,8 @@ import { categoryName, deriveProfession, photoQueries, sketchCopy, statLine } fr
 // by the platform (runPlatformFunded 'outreach' -> ai_usage wallet_ref 'platform:outreach'), at most AI_PICTURE_CAP per
 // site ever (the count is saved on the contact before generating, so retries and restarts never make more), and stops
 // at the first error. All in the background within hard time budgets, once per site. Call it only while the site is
-// still the sketch (no full design built or running).
+// still the sketch (no full design built or running). Its pictures are marked `sketch`: the full build replaces them
+// with pictures from the brief's art direction (starter.ts).
 
 const PHOTO_BUDGET_MS = 6000
 /** Hero, story (a portrait slot), then two more for the full design's galleries. */
@@ -122,7 +124,7 @@ async function generatePictures(contactId: string, siteId: string, kind: string,
           left
         )
         if (late) return
-        if (value && !got[i]) got[i] = { image: value.url, ai: true }
+        if (value && !got[i]) got[i] = { image: value.url, ai: true, sketch: true }
       } catch (err) {
         console.warn(`[outreach-build] sketch picture not generated for ${siteId}: ${errText(err)}`)
         await saveAiState(contactId, { n: state.n + todo.length, failed: true }).catch(() => {})
@@ -143,7 +145,7 @@ export async function fetchPhotos(siteId: string, plan: string[][], ctx: { conta
   const work = Promise.all(
     SLOTS.map(async (shape, i) => {
       const p = await stockPicture({ queries: plan[i] ?? plan[0], shape, seed, used, skipGallery: true, noPeople: true, onTopic: true }).catch(() => null)
-      if (p?.credit) got[i] = { image: p.url, ...(p.alt ? { alt: p.alt.slice(0, 120) } : {}), credit: p.credit }
+      if (p?.credit) got[i] = { image: p.url, ...(p.alt ? { alt: p.alt.slice(0, 120) } : {}), credit: p.credit, sketch: true }
     })
   )
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -179,8 +181,10 @@ function startPhotos(site: ShowcaseSiteRow, plan: string[][], ctx: { contactId: 
  * services and numbers, the studio's answers, a theme that suits the kind of business when no look was named, and,
  * in the background, photos (stock, else made). Quiet on any failure of the photos; the rest throws as its store calls do.
  */
-export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }): Promise<void> {
-  const copy = sketchCopy(brief, { category: contact.category, city: contact.city ?? site.business.city, english: siteLanguage(brief) === null })
+export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }, facts: BuildFacts = {}): Promise<void> {
+  const copy0 = sketchCopy(brief, { category: contact.category, city: contact.city ?? site.business.city, english: siteLanguage(brief) === null })
+  // The listing's real numbers lead the numbers band; the highlights' own follow.
+  const copy = { ...copy0, stats: mergeStats(factStatsOf(facts, contact.city ?? site.business.city), copy0.stats) }
   let fresh = site
   const business = businessWith(site.business, brief, contact.category ?? null)
   if (JSON.stringify(business) !== JSON.stringify(site.business)) fresh = (await updateShowcase(site.id, { business })) ?? site

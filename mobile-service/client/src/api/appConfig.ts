@@ -5,6 +5,8 @@ export interface AppConfig {
   site_url: string
   /** The web host resizes our images (/_next/image); absent on older backends. */
   image_resize?: boolean
+  /** The store's languages; absent on older backends (then every language is offered). */
+  locales?: { default: string; enabled: string[] }
 }
 
 /** mobile-service GET /v1/app/config: the oldest app build the backend still serves. */

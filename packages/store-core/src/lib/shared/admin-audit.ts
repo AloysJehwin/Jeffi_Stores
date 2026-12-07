@@ -1,6 +1,7 @@
 import { query, requestActor } from '@/lib/shared/db'
 import { getCurrentAuditController } from '@/lib/auth/audit-context'
 import type { NextRequest } from 'next/server'
+import type { AuditI18n } from '@/lib/admin/audit-summary'
 
 export type AuditAction =
   | 'create'
@@ -25,6 +26,10 @@ export type AuditAction =
   | 'handover'
   | 'takeover'
   | 'request_access'
+  | 'request_approve'
+  | 'request_decline'
+  | 'request_cancel'
+  | 'request_expire'
   | 'discard_override'
 
 export type AuditEntity =
@@ -48,6 +53,8 @@ interface AuditParams {
   entityType: AuditEntity | string
   entityId?: string | null
   summary: string
+  /** The summary as a catalog key and params: the audit log shows it in the reader's language, the stored English otherwise. */
+  i18n?: AuditI18n
   diff?: Record<string, { from: unknown; to: unknown }> | null
   metadata?: Record<string, unknown>
   request?: NextRequest | null
@@ -65,7 +72,7 @@ export async function logAdminAudit(params: AuditParams): Promise<void> {
       entityType: params.entityType,
       entityId: params.entityId ?? null,
       summary: params.summary,
-      metadata: { ...(params.metadata ?? {}), ...(params.diff ? { diff: params.diff } : {}) },
+      metadata: { ...(params.metadata ?? {}), ...(params.i18n ? { i18n: params.i18n } : {}), ...(params.diff ? { diff: params.diff } : {}) },
       request: params.request ?? null,
     })
   }
@@ -83,7 +90,7 @@ export async function logAdminAudit(params: AuditParams): Promise<void> {
         /* unknown source; still record the change */
       }
     }
-    const metadata = actor ? { ...params.metadata, actor } : params.metadata
+    const metadata = { ...params.metadata, ...(params.i18n ? { i18n: params.i18n } : {}), ...(actor ? { actor } : {}) }
     await query(
       `INSERT INTO admin_audit_log
          (admin_id, action, entity_type, entity_id, summary, diff, metadata, ip_address, user_agent)

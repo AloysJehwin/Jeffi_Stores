@@ -1,5 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+vi.mock('@/lib/i18n/content/overlay', () => ({
+  PRODUCT_CARD: [],
+  PRODUCT_PAGE: [],
+  CATEGORY: [],
+  CATEGORY_PAGE: [],
+  contentLocaleForRequest: vi.fn(async () => null),
+  localizeRows: vi.fn(async (rows: unknown[]) => rows),
+  localizeOne: vi.fn(async (row: unknown) => row ?? null),
+  localizeGroups: vi.fn(async (rows: unknown[]) => rows),
+}))
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({
+  linkSlugs: vi.fn(async () => new Map()),
+  applyLinkSlugs: (rows: unknown[]) => rows,
+}))
+vi.mock('@/lib/i18n/content/site-content', () => ({
+  HERO_SLIDE: [],
+  localizeSectionRows: vi.fn(async (rows: unknown[]) => rows),
+  localizeStorefrontContent: vi.fn(async (content: unknown) => content),
+}))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 vi.mock('@/lib/catalog/hero-slides', () => ({ heroSlideHref: vi.fn(() => '/hero') }))
 vi.mock('@/lib/queries', () => ({
@@ -37,6 +56,10 @@ vi.mock('@/lib/site/store', () => ({ siteLayoutState: vi.fn(async () => null) })
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => 't1'), FLAGSHIP_TENANT_ID: 'flagship-id' }))
 vi.mock('@/lib/tenancy/forms-host', () => ({ businessHostForHost: vi.fn(() => 'acme.business.example.com') }))
 vi.mock('@/lib/shipping/delivery-settings', () => ({ getDeliverySettings: vi.fn(async () => ({ freeThreshold: 999 })) }))
+// The built-in About copy comes from the catalog: the key shows which line was asked for.
+vi.mock('next-intl/server', () => ({
+  getTranslations: vi.fn(async (ns: string) => (key: string, v?: Record<string, unknown>) => `${ns}.${key}${v?.storeName ? `(${v.storeName})` : ''}`),
+}))
 
 import {
   resolvePageSections,
@@ -53,6 +76,8 @@ import { loadSectionExtras as _lse } from '@/lib/catalog/homepage-extras'
 import { queryMany as _queryMany } from '@/lib/shared/db'
 import { cardPropsFor as _cardPropsFor } from '@/lib/catalog/product-card-props'
 import { siteLayoutState as _siteLayoutState } from '@/lib/site/store'
+import { contentLocaleForRequest as _locale } from '@/lib/i18n/content/overlay'
+import { localizeSectionRows as _localizeSectionRows } from '@/lib/i18n/content/site-content'
 
 const getAudienceSections = vi.mocked(_gas)
 const planDataNeeds = vi.mocked(_pdn)
@@ -64,6 +89,8 @@ const loadSectionExtras = vi.mocked(_lse)
 const queryMany = vi.mocked(_queryMany)
 const cardPropsFor = vi.mocked(_cardPropsFor)
 const siteLayoutState = vi.mocked(_siteLayoutState)
+const contentLocale = vi.mocked(_locale)
+const localizeSectionRows = vi.mocked(_localizeSectionRows)
 
 const section = (over: Partial<HomepageSection> = {}): HomepageSection => ({
   id: over.id ?? 's1',
@@ -137,6 +164,32 @@ describe('resolvePageSections / getPageSections', () => {
     // draft (4th arg) came from the site state.
     expect(getAudienceSections.mock.calls[0][3]).toEqual([section({ id: 'site', type: 'hero' })])
   })
+
+  it('lays the shopper language over the homepage table rows', async () => {
+    contentLocale.mockResolvedValueOnce('hi')
+    getAudienceSections.mockResolvedValue({ audience: 'store', sections: [section({ id: 'x', title: 'New in' })] } as never)
+    localizeSectionRows.mockImplementationOnce(async rows => rows.map(r => ({ ...r, title: 'नया' })))
+    const out = await getPageSections()
+    expect(siteLayoutState).toHaveBeenCalledWith('web', 'hi')
+    expect(localizeSectionRows).toHaveBeenCalledWith([section({ id: 'x', title: 'New in' })], 'hi')
+    expect(out[0].title).toBe('नया')
+  })
+
+  it('leaves Site Builder sections to their translated documents', async () => {
+    contentLocale.mockResolvedValueOnce('ta')
+    siteLayoutState.mockResolvedValue({ sections: [section({ id: 'site' })], heroSlides: [] } as never)
+    getAudienceSections.mockResolvedValue({ audience: 'store', sections: [section({ id: 'site' })] } as never)
+    await getPageSections()
+    expect(siteLayoutState).toHaveBeenCalledWith('web', 'ta')
+    expect(localizeSectionRows).not.toHaveBeenCalled()
+  })
+
+  it('keeps a preview in the store language', async () => {
+    getAudienceSections.mockResolvedValue({ audience: 'store', sections: [section({ id: 'p' })] } as never)
+    await getPageSections({ draft: { sections: [section({ id: 'p' })], heroSlides: [] } } as never)
+    expect(contentLocale).not.toHaveBeenCalled()
+    expect(localizeSectionRows).not.toHaveBeenCalled()
+  })
 })
 
 describe('loadSectionData', () => {
@@ -176,6 +229,38 @@ describe('loadSectionData', () => {
     const data = await loadSectionData([section({ type: 'hero' })])
     expect(data.businessLandingUrl).toBe('/business')
     expect(data.businessSignupUrl).toBe('/business/signup')
+  })
+})
+
+describe('loadSectionData in the visitor language', () => {
+  it("serves the flagship's built-in figures and story from the catalog", async () => {
+    const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
+    vi.mocked(resolveTenantId).mockResolvedValueOnce('flagship-id')
+    const data = await loadSectionData([section({ type: 'about' })])
+    expect(data.stats).toEqual([
+      { value: '10+', label: 'storefront.home.about.years' },
+      { value: '1000+', label: 'storefront.home.about.customers' },
+    ])
+    expect(data.aboutCopy).toBe('storefront.home.about.story(My Store)')
+  })
+
+  it("keeps a store's own figures and story, and gives a tenant without any no flagship figures", async () => {
+    const { getStorefrontContent } = await import('@/lib/catalog/site-controls')
+    vi.mocked(getStorefrontContent).mockResolvedValueOnce({ aboutCopy: 'We bake.', statsJson: '[{"value":"5","label":"Ovens"}]' } as never)
+    const own = await loadSectionData([section({ type: 'about' })])
+    expect(own.stats).toEqual([{ value: '5', label: 'Ovens' }])
+    expect(own.aboutCopy).toBe('We bake.')
+    expect((await loadSectionData([section({ type: 'about' })])).stats).toEqual([])
+  })
+
+  it('translates the legacy category hero by category name', async () => {
+    contentLocale.mockResolvedValueOnce('hi')
+    planDataNeeds.mockReturnValue({ heroSlides: true } as never)
+    queryMany.mockImplementation((async (sql: string) =>
+      String(sql).includes('FROM categories') ? [{ category_id: 'c1', name: 'Kitchen', slug: 'kitchen', hero_image_mobile: null, hero_image_desktop: null }] : []) as never)
+    await loadSectionData([section({ type: 'hero' })])
+    const { localizeRows } = await import('@/lib/i18n/content/overlay')
+    expect(localizeRows).toHaveBeenCalledWith([expect.objectContaining({ category_id: 'c1', name: 'Kitchen' })], 'hi', [{ entity: 'category', id: 'category_id', fields: ['name'] }])
   })
 })
 

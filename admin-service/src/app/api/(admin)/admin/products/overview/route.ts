@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { localizeListsForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
 import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
 import { margin, num, numOrNull, periodArgs, priceChange } from '@/lib/overviews/catalog'
 import { bindScope } from '@/lib/overview/filter-scope'
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest) {
   const two = args.slice(0, 2)
 
   try {
-    const [health, samples, sellersOut, periods, series, top, viewed, never, recent, changes, changeStats] =
+    const [health, sourceSamples, sourceSellersOut, periods, series, sourceTop, sourceViewed, sourceNever, sourceRecent, changes, changeStats] =
       await Promise.all([
         queryOne<Row>(healthSql(f1), f1.params),
         queryMany<Row>(healthSamplesSql(f3), [...two, ...f3.params]),
@@ -76,6 +77,10 @@ export async function GET(request: NextRequest) {
         queryOne<Row>(priceChangeStatsSql(f5), [...args, ...f5.params]),
       ])
 
+    const { samples, sellersOut, top, viewed, never, recent } = await localizeListsForStaff(
+      { samples: sourceSamples, sellersOut: sourceSellersOut, top: sourceTop, viewed: sourceViewed, never: sourceNever, recent: sourceRecent },
+      STAFF_PRODUCT_ROW
+    )
     const h = healthCounts(health)
     const outList = sellersOut.map(r => ({ id: String(r.id), name: String(r.name ?? ''), unitsCur: num(r.units_cur) }))
     const neverTotal = num(never[0]?.total)

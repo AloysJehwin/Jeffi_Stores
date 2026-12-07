@@ -10,8 +10,6 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { getHost } from '@/lib/tenancy/get-host'
 import { ap } from '@/lib/shared/admin-path'
-import { getRedisClient } from '@/lib/shared/redis'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
 import { publishLockEvent, type LockEventType } from './draft-lock-events'
 
@@ -50,21 +48,26 @@ const EVENT_FOR: Record<NonNullable<LockResult['change']>, LockEventType> = {
   closed: 'closed',
 }
 
-function entityLabel(type: DraftResourceType) {
+export function entityLabel(type: DraftResourceType) {
   return dl.DRAFT_RESOURCES[type].label.toLowerCase()
 }
 
-async function editLink(type: DraftResourceType, id: string): Promise<string> {
+/** The draft's display label (null when unknown) and its edit link, for notifications. */
+export async function describeDraft(type: DraftResourceType, id: string): Promise<{ label: string | null; href: string }> {
   let ref: string | null = null
+  let label: string | null = null
   try {
     const sql = dl.DRAFT_RESOURCES[type].labelSql
     const r = await query(sql, sql.includes('$1') ? [[id]] : [])
     ref = r.rows[0]?.ref ?? null
+    label = r.rows[0]?.label ?? null
   } catch {
     /* link without ref */
   }
-  return dl.DRAFT_RESOURCES[type].editHref(id, ref)
+  return { label, href: dl.DRAFT_RESOURCES[type].editHref(id, ref) }
 }
+
+const editLink = async (type: DraftResourceType, id: string) => (await describeDraft(type, id)).href
 
 /** Publish + audit a lock change after its transaction committed. Never throws. */
 async function announce(actor: NonNullable<DraftActor>, type: DraftResourceType, id: string, res: LockResult, reason?: string | null) {
@@ -78,6 +81,7 @@ async function announce(actor: NonNullable<DraftActor>, type: DraftResourceType,
         entityType: type,
         entityId: id,
         summary: `Started editing ${entityLabel(type)} draft`,
+        i18n: { key: 'draft.started' },
         metadata: { via: res.lock?.via, epoch: res.lock?.epoch, previousOwnerId: res.previousOwnerId ?? null },
       })
     }
@@ -296,6 +300,7 @@ export async function canDiscard(
       entityType: type,
       entityId: id,
       summary: `Discarded ${lock.ownerName ?? 'another admin'}'s ${entityLabel(type)} draft`,
+      i18n: { key: 'draft.discarded', params: { owner: lock.ownerName } },
       metadata: { ownerId: lock.ownerId },
     })
     await createAdminNotification({
@@ -501,6 +506,7 @@ export async function releaseDraftLock(actor: NonNullable<DraftActor>, type: Dra
     entityType: type,
     entityId: id,
     summary: `Released ${entityLabel(type)} draft`,
+    i18n: { key: 'draft.released' },
     request: request as any,
   })
   return res
@@ -515,6 +521,7 @@ export async function handoverDraftLock(actor: NonNullable<DraftActor>, type: Dr
     entityType: type,
     entityId: id,
     summary: `Handed ${entityLabel(type)} draft to ${res.lock?.ownerName ?? 'another admin'}`,
+    i18n: { key: 'draft.handedOver', params: { owner: res.lock?.ownerName } },
     metadata: { toAdminId, epoch: res.lock?.epoch },
     request: request as any,
   })
@@ -541,6 +548,7 @@ export async function takeoverDraftLock(actor: NonNullable<DraftActor>, type: Dr
     entityType: type,
     entityId: id,
     summary: `Took over ${entityLabel(type)} draft`,
+    i18n: { key: 'draft.tookOver' },
     metadata: { reason, previousOwnerId: res.previousOwnerId ?? null, epoch: res.lock?.epoch },
     request: request as any,
   })
@@ -558,42 +566,6 @@ export async function takeoverDraftLock(actor: NonNullable<DraftActor>, type: Dr
     })
   }
   return res
-}
-
-/** Ask the holder for the draft. De-duplicated per recipient and rate-limited per requester. */
-export async function requestDraftAccess(actor: NonNullable<DraftActor> & { displayName?: string }, type: DraftResourceType, id: string, message?: string, request?: Request) {
-  const lock = await dl.getLock(pool, type, id, OPTS)
-  if (!lock?.ownerId || lock.closedAt || lock.ownerId === actor.adminId) return { sent: false as const, reason: 'no_holder' }
-  try {
-    const tenant = (await resolveTenantId().catch(() => null)) || 'platform'
-    const r = getRedisClient()
-    const key = `dl:req:${tenant}:${actor.adminId}:${type}:${id}`
-    const ok = await r.set(key, '1', 'EX', 300, 'NX')
-    if (ok !== 'OK') return { sent: false as const, reason: 'rate_limited' }
-  } catch {
-    /* no redis: the notification dedupe still applies */
-  }
-  // admin_notifications.type is varchar(50): one row per requester, deduped while unread.
-  await createAdminNotification({
-    type: `draft_req:${actor.adminId}`,
-    category: 'drafts',
-    title: `${actor.displayName ?? 'An admin'} asked for your ${entityLabel(type)} draft`,
-    message: message?.slice(0, 500) || 'Hand it over from the draft banner when you are done.',
-    link: await editLink(type, id),
-    entityType: type,
-    entityId: id,
-    recipientAdminId: lock.ownerId,
-  })
-  await logAdminAudit({
-    adminId: actor.adminId,
-    action: 'request_access',
-    entityType: type,
-    entityId: id,
-    summary: `Requested ${lock.ownerName ?? 'the holder'}'s ${entityLabel(type)} draft`,
-    request: request as any,
-  })
-  await publishLockEvent({ type: 'request', resourceType: type, resourceId: id, lock, by: actor.adminId, byName: actor.displayName ?? null, reason: message ?? null })
-  return { sent: true as const }
 }
 
 /** Active admins who may receive a handover (write scope on the type), excluding the caller. */

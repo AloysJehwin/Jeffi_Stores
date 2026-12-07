@@ -33,6 +33,8 @@ const ctx = (config: Record<string, unknown>, o: { phone?: string; trigger?: Rec
     workflow: { id: 'w1', slug: 'w1' },
     run: { id: 'r1', steps: 1, source: 'manual', context: { trigger: { data: o.trigger ?? INPUT }, vars: {}, nodes: {} } },
     node: { id: 'n' },
+    graph: { nodes: [{ id: 'n', type: 'call.place', config }], edges: [] },
+    scope: {},
     allowedTools: [],
   }) as any
 

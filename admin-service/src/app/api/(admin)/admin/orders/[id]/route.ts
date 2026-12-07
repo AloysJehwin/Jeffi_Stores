@@ -15,6 +15,8 @@ import { isFulfilledStatus } from '@/lib/orders/fulfilled-status'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 import { mailFor } from '@/lib/email/recipient'
+import { adminApi } from '@/lib/i18n/api-text'
+import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +55,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
     const items = await queryMany<any>(
       `
@@ -85,7 +87,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    return NextResponse.json({ order, items: items || [] })
+    return NextResponse.json({ order, items: await localizeForStaff(items || [], STAFF_PRODUCT_LINE) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed' }, { status: 500 })
   }

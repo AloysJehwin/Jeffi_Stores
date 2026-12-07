@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { recordBankAccount } from '@controller/lib/payments/bank-verify'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ const Schema = z.object({
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const raw = await request.json().catch(() => null)
   if (!raw) return NextResponse.json({ error: 'Invalid input' }, { status: 400 })

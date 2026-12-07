@@ -886,7 +886,10 @@
       "pending": "పెండింగ్",
       "failed": "విఫలమైంది",
       "refunded": "రీఫండ్ చేయబడింది",
-      "partial": "పాక్షికం"
+      "partial": "పాక్షికం",
+      "cod_pending": "COD పెండింగ్",
+      "cod_collected": "COD వసూలైంది",
+      "cancelled": "రద్దు"
     },
     "detail": {
       "payment": "చెల్లింపు: {status}",

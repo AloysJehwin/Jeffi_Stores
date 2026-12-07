@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { AttentionList } from '@/components/admin/overview/kit'
 import { Kpi, KpiGrid, Section, Table, Badge, count, pct, type Col } from '@/components/admin/channels/ui'
 import { RankedBars } from '@/components/admin/dashboard/Charts'
 import type { EcomInstancesOverview as Data } from '@controller/lib/overviews/ecom-instances'
 import { ECOM_INSTANCES_INSIGHTS } from '../../_components/ecom-insights'
-import { OverviewShell, Grid2, bytes, label, useEcomOverview } from '../../_components/overview-shell'
+import { OverviewShell, Grid2, bytes, useEcomOverview } from '../../_components/overview-shell'
 import { InstancesOverviewLoading } from '../../_components/skeletons'
 import { attentionItems, whenIn } from '../../_components/console-text'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
@@ -28,7 +29,7 @@ const jobCols = (t: Translate, f: Formatters): Col<Job>[] => [
       </Link>
     ),
   },
-  { key: 'step', label: t('instances.columns.step'), render: r => label(r.step) },
+  { key: 'step', label: t('instances.columns.step'), render: r => codeLabel(t, 'provisioningSteps', r.step) },
   {
     key: 'status',
     label: t('instances.columns.job'),
@@ -141,7 +142,7 @@ export default function EcomInstancesOverview() {
           <Grid2>
             <Section title={t('instances.failingSteps')}>
               <RankedBars
-                items={d.step_errors.map(s => ({ name: label(s.step), value: s.errors }))}
+                items={d.step_errors.map(s => ({ name: codeLabel(t, 'provisioningSteps', s.step), value: s.errors }))}
                 unit={t('instances.errorsUnit')}
                 barClass="bg-red-500"
               />

@@ -64,3 +64,27 @@ CREATE TABLE public.draft_presence (
     mode character varying(8) DEFAULT 'view'::character varying NOT NULL,
     seen_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: draft_access_requests; Type: TABLE; Schema: public; Owner: -
+--
+-- An admin asking the holder of a draft for it. pending until the holder approves (the lock is
+-- handed over) or declines, the requester cancels, it expires, or the draft changes hands some
+-- other way (superseded). A pending row whose holder no longer holds the lock is read as superseded.
+--
+
+CREATE TABLE public.draft_access_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    resource_type character varying(32) NOT NULL,
+    resource_id uuid NOT NULL,
+    requester_admin_id uuid NOT NULL,
+    holder_admin_id uuid NOT NULL,
+    message text,
+    status character varying(12) DEFAULT 'pending'::character varying NOT NULL,
+    response text,
+    decided_by_admin_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
+    decided_at timestamp with time zone
+);

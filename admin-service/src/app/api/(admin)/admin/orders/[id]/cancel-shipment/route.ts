@@ -6,6 +6,7 @@ import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { refundEstimateForAwbs } from '@/lib/payments/wallet'
 import { rankOf, type ShipmentStatus } from '@/lib/shipping/shipment-status'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const DELHIVERY_EDIT_URL = 'https://track.delhivery.com/api/p/edit'
 
@@ -19,15 +20,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const tenantId = await billingTenantId()
     const TOKEN = await resolveDelhiveryToken(tenantId)
-    if (!TOKEN) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
+    if (!TOKEN) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
 
     const order = await queryOne<{ awb_number: string | null; order_number: string; shipment_status: string | null }>(
       'SELECT awb_number, order_number, shipment_status FROM orders WHERE id = $1',
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    if (!order.awb_number) return NextResponse.json({ error: 'No AWB number for this order' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
+    if (!order.awb_number) return NextResponse.json({ error: await adminApi('noAwbNumberForThisOrder') }, { status: 404 })
 
     const res = await fetch(DELHIVERY_EDIT_URL, {
       method: 'POST',

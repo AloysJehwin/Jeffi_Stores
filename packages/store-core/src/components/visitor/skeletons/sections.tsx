@@ -11,7 +11,7 @@ import { ProductCardSkeleton, type GridInsert } from './listing'
 // them out as HomeSections does: one per row, or a left + right pair side by side on lg+.
 // Server-safe: loading.tsx renders these.
 
-const CARD = 'rounded-2xl border border-border-default bg-surface-elevated'
+const CARD = 'ui-card rounded-2xl border border-border-default bg-surface-elevated'
 const EYEBROW = 'h-2.5 w-20'
 const HEADING = 'h-7 md:h-9 w-56 max-w-full'
 
@@ -218,7 +218,7 @@ const Benefits = () => (
     n={3}
     cols="grid grid-cols-1 sm:grid-cols-3 gap-4"
     tile={
-      <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-elevated border border-border-default">
+      <div className="ui-card flex items-start gap-3 p-4 rounded-xl bg-surface-elevated border border-border-default">
         <Sk className="w-10 h-10 rounded-lg shrink-0" />
         <div className="flex-1 space-y-2 pt-1">
           <Sk className="h-3.5 w-2/3" />

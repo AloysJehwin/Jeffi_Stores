@@ -5,6 +5,11 @@ const { queryOneMock } = vi.hoisted(() => ({
   queryOneMock: vi.fn(),
 }))
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-slugs', () => ({ storeSlug: async (_entity: string, slug: string) => slug }))
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ productTermTexts: () => [], withProductTerms: (p: unknown) => p }))
+vi.mock('@/lib/i18n/content/entities/catalog-terms', () => ({ termTranslations: async () => new Map() }))
+vi.mock('@/lib/i18n/content/overlay', () => ({ contentLocaleForRequest: async () => null }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryOne: queryOneMock,

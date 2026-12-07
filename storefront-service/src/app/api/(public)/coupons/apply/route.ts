@@ -6,13 +6,17 @@ import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { parseBody, zNonEmpty, zCurrency } from '@/lib/shared/validate'
 import { round2 } from '@/lib/catalog/gst'
+import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
+import { COUPON } from '@/lib/i18n/content/entities/commerce'
+import { REWARD_GAME_CAMPAIGN_PREFIX, wonCouponDescriptions } from '@/lib/rewards/game'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const ApplyCouponSchema = z.union([
   z.object({ code: zNonEmpty, subtotal: zCurrency, couponId: z.string().uuid().optional() }),
   z.object({ couponId: z.string().uuid(), subtotal: zCurrency, code: zNonEmpty.optional() }),
 ])
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const authUser = await authenticateUser(request)
@@ -40,6 +44,7 @@ export async function POST(request: NextRequest) {
       valid_until: string | null
       is_active: boolean
       generated_for_user_id: string | null
+      generated_for_campaign?: string | null
     }>(
       lookupId ? `SELECT * FROM coupons WHERE id = $1` : `SELECT * FROM coupons WHERE code = $1`,
       lookupId ? [lookupId] : [code!.toUpperCase().trim()]
@@ -114,10 +119,16 @@ export async function POST(request: NextRequest) {
     discountAmount = Math.min(discountAmount, orderSubtotal)
     discountAmount = round2(discountAmount)
 
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
+    // A game win's line is built from the catalog around the translated prize; other coupons through the overlay.
+    const won = coupon.generated_for_campaign?.startsWith(REWARD_GAME_CAMPAIGN_PREFIX)
+      ? (await wonCouponDescriptions([coupon.id], locale).catch(() => new Map<string, string>())).get(coupon.id)
+      : undefined
+    const shown = won ? null : await localizeOne({ id: coupon.id, description: coupon.description }, locale, COUPON)
     return NextResponse.json({
       couponId: coupon.id,
       code: coupon.code,
-      description: coupon.description,
+      description: won ?? shown?.description ?? coupon.description,
       discountType: coupon.discount_type,
       discountValue: Number(coupon.discount_value),
       discountAmount,
@@ -127,3 +138,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.checkout.serverError') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

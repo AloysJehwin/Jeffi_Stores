@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import type { TenantTransaction, LedgerEntry, LinkedPayout } from '@/lib/tenant-registry'
-import { aiLedgerNote } from '@/lib/ai/feature-labels'
+import { aiFeatureText } from '@/lib/ai/feature-labels'
+import type { CodeTranslator } from '@/lib/i18n/code-label'
 import { StatTile } from './Card'
 
 type T = ReturnType<typeof useTranslations>
@@ -107,8 +108,13 @@ const labelFor = (t: T, map: Record<string, string>, k: string) => (map[k] ? t(m
 export function walletEntryLabel(t: T, e: { entry_type: string; category: string | null }) {
   return labelFor(t, WALLET_LABEL, e.category || e.entry_type)
 }
-export function walletEntryNote(e: { category: string | null; note: string | null }) {
-  return e.category === 'ai' ? aiLedgerNote(e.note) : e.note
+// i18n-keys: controller.ecom.aiFeatures.*
+/** An 'ai' entry's note in the reader's language (billing writes `AI: <feature>`, older rows `AI <feature>`); other notes as stored. */
+export function walletEntryNote(t: T, e: { category: string | null; note: string | null }) {
+  if (e.category !== 'ai') return e.note
+  const feature = e.note?.match(/^AI[: ]\s*([a-z0-9_]+)$/)?.[1]
+  if (feature) return t('wallet.aiNote', { label: aiFeatureText(t as unknown as CodeTranslator, feature) })
+  return e.note ?? t('wallet.aiUsage')
 }
 export function ledgerEntryLabel(t: T, type: string) {
   return labelFor(t, LEDGER_LABEL, type)

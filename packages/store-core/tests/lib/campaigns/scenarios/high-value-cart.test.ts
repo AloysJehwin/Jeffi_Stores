@@ -1,5 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+// Store content goes through the overlay now; an English-only store reads no translations.
+vi.mock('@/lib/i18n/store-locales', async importOriginal => ({ ...(await importOriginal<object>()), getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en'] }) }))
+
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/shared/automation-emails', () => ({
   APP_URL: 'https://jeffistores.com',

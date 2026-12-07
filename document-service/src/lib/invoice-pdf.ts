@@ -1,6 +1,6 @@
 import { numberToWords } from './format'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
-import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
@@ -266,9 +266,11 @@ export async function generateInvoicePDF(
   const payQRBuf = order.payment_link_url ? await buildQRBuffer(order.payment_link_url, 80) : null
   const sealBuf = await fetchImage(business.sealUrl)
   const allDigital = items.length > 0 && items.every(i => i.is_digital)
-  const text = await docText(documentLocale(order))
+  const wanted = documentLocale(order)
+  const fonts = await scriptFonts(scriptsIn(wanted, [order, items, business, buyerAddress, billingAddress]))
+  // Without its script's font the document's own words stay English: readable, where they would print blank.
+  const text = await docText(drawableLocale(wanted, fonts))
   const { t, both, local } = text
-  const fonts = await scriptFonts(scriptsIn(text.locale, [order, items, business, buyerAddress, billingAddress]))
   const date = (value: string) => text.date(value, () => formatDate(value))
   // Indian scripts stand taller than Latin: rows that stack lines get more room.
   const line = local ? 11 : 9

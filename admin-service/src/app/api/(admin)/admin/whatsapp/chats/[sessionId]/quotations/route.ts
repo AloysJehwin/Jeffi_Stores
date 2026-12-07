@@ -6,6 +6,7 @@ import { inboxErrorResponse } from '@/lib/support/inbox/errors'
 import { QuoteDraftError } from '@/lib/support/wa-ai/quote-draft'
 import { parseBody } from '@/lib/shared/validate'
 import { createQuotationFromChat } from '@/lib/whatsapp/quote-from-chat'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +37,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const res = inboxErrorResponse(err)
     if (res) return res
     console.error('[whatsapp] quotations POST', err)
-    return NextResponse.json({ error: 'The quotation could not be created.' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('theQuotationCouldNotBeCreated') }, { status: 500 })
   }
 }

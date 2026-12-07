@@ -51,10 +51,10 @@ export default function CartUpsellRow({
   if (!idsKey || products.length === 0) return null
 
   return (
-    <div className="mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+    <div className="ui-card mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
       <div className="mb-4">
         <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em]">{t('upsell.eyebrow')}</p>
-        <h3 className="text-lg font-bold text-foreground">{t('upsell.title')}</h3>
+        <h3 className="ui-heading text-lg font-bold text-foreground">{t('upsell.title')}</h3>
       </div>
       <SectionCarousel ariaLabel={t('upsell.title')} itemClassName="w-[45%] sm:w-[30%] lg:w-[23%]">
         {products.map(p => (

@@ -8,7 +8,8 @@ const FADE = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent)
 // The neighbour cards fade towards the row's edges.
 const PEEK_FADE = { prev: 'linear-gradient(to left, #000 25%, transparent)', next: 'linear-gradient(to right, #000 25%, transparent)' }
 const PEEK =
-  'absolute inset-y-[8%] w-[calc(var(--banner-w)*0.9)] overflow-hidden rounded-2xl bg-gray-900 bg-cover bg-center opacity-50 transition-opacity hover:opacity-75 focus-visible:opacity-75 focus-visible:outline-none'
+  // theme-exempt: dark placeholder behind the neighbour's photo
+  'ui-card absolute inset-y-[8%] w-[calc(var(--banner-w)*0.9)] overflow-hidden rounded-2xl bg-gray-900 bg-cover bg-center opacity-50 transition-opacity hover:opacity-75 focus-visible:opacity-75 focus-visible:outline-none'
 
 export interface PeekSlide {
   image: string | null | undefined

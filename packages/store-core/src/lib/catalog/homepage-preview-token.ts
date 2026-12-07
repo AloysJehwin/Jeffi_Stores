@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose'
 import type { HomepageAudience } from '@/lib/catalog/homepage-sections'
+import { markPreviewRequest } from '@/lib/i18n/content/preview-scope'
 
 // The admin preview opens the storefront (another app, another host) with `?preview=<token>`: a
 // short-lived HS256 token over the shared JWT_SECRET naming the draft, since the admin's session
@@ -30,6 +31,8 @@ export async function verifyHomepagePreviewToken(token: string | null | undefine
   try {
     const { payload } = await jwtVerify(token, secret())
     if (payload.type !== TYPE || typeof payload.draftId !== 'string') return null
+    // The rest of this render shows the draft in the store's own words.
+    markPreviewRequest()
     return {
       draftId: payload.draftId,
       audience: payload.audience === 'business' ? 'business' : 'store',

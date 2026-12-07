@@ -5,6 +5,7 @@ import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { verifySubscriptionPayment } from '@/lib/subscriptions/verify'
 import { SubscriptionError } from '@/lib/subscriptions/types'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const VerifySchema = z.object({
   razorpay_payment_id: zNonEmpty,
@@ -12,7 +13,7 @@ const VerifySchema = z.object({
   razorpay_signature: zNonEmpty,
 })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   return translateError(await handlePost(request))
 }
 
@@ -31,3 +32,5 @@ async function handlePost(request: NextRequest) {
     return NextResponse.json({ error: 'Subscription verification failed' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

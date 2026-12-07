@@ -1,6 +1,6 @@
 import { MANDATORY_TOOLS } from '../../agent/catalog'
 import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
-import { effectiveLimits } from '../../agent/limits'
+import { effectiveLimits, UNLIMITED_LIMITS } from '../../agent/limits'
 import { outreachPool } from '../../db'
 import { asLanguage } from '../../prompt'
 import { LANGUAGES } from '../../types'
@@ -93,8 +93,9 @@ export async function callTool(ctx: NodeContext, name: string, args: unknown, ch
       language: asLanguage(ctx.contact.language),
       now: ctx.now,
       actor: actorOf(ctx),
-      limits: effectiveLimits(),
+      limits: ctx.testRecipient ? UNLIMITED_LIMITS : effectiveLimits(),
       scriptVersion: `workflow:${ctx.workflow.slug}`,
+      ...(ctx.testRecipient ? { unlimited: true } : {}),
     }
     const out = await invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
     note(out, false)
@@ -171,5 +172,5 @@ export function callContext(ctx: NodeContext): JobContext {
   }
   const instruction = String(ctx.config.instruction ?? '').trim().slice(0, INSTRUCTION_CAP)
   const language = (LANGUAGES as readonly string[]).includes(ctx.config.language) ? (ctx.config.language as string) : undefined
-  return { facts, ...(instruction ? { instruction } : {}), ...(language ? { language } : {}) }
+  return { facts, ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true } : {}) }
 }

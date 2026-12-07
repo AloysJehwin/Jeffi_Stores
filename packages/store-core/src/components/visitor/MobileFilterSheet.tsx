@@ -3,9 +3,10 @@
 import { useContext, useState, useEffect, useRef, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
+import { countryName } from '@/components/visitor/pdp/spec-groups'
 // Deep import: the package index pulls zod into the client bundle.
 import { PRODUCT_SORTS, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
@@ -13,11 +14,12 @@ import { useSortLabel } from './listing/sort-labels'
 
 type Category = { id: string; name: string; parent_category_id: string | null }
 type Brand = { id: string; name: string }
-type FacetValue = { value: string; count: number }
+// `label` is the value in the shopper's language; filters and URLs use `value`.
+type FacetValue = { value: string; count: number; label?: string }
 
 interface FilterFacets {
   brands?: { id: string; name: string; count: number }[]
-  colors?: { value: string; hex: string | null; count: number }[]
+  colors?: { value: string; hex: string | null; count: number; label?: string }[]
   grades: FacetValue[]
   materials: FacetValue[]
   finishes: FacetValue[]
@@ -30,7 +32,7 @@ interface FilterFacets {
   hasRatings?: boolean
   variantTypes: FacetValue[]
   variantValues: FacetValue[]
-  specFacets: { key: string; values: FacetValue[] }[]
+  specFacets: { key: string; label?: string; values: FacetValue[] }[]
 }
 
 
@@ -51,7 +53,7 @@ function CheckboxFilterSection({
   const visible = showAll ? items : items.slice(0, 6)
   return (
     <div>
-      <h3 className="text-sm font-semibold text-foreground mb-3">{title}</h3>
+      <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{title}</h3>
       <div className="space-y-2">
         {visible.map(item => {
           const isSelected = selected.includes(item.value)
@@ -59,7 +61,7 @@ function CheckboxFilterSection({
             <button
               key={item.value}
               onClick={() => onToggle(item.value)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+              className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
             >
               <div
                 className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -76,7 +78,7 @@ function CheckboxFilterSection({
                   </svg>
                 )}
               </div>
-              <span className="flex-1 text-left">{item.value}</span>
+              <span className="flex-1 text-left">{item.label ?? item.value}</span>
               <span className="text-xs text-foreground-muted">({item.count})</span>
             </button>
           )
@@ -129,6 +131,7 @@ export default function MobileFilterSheet({
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const sortLabel = useSortLabel()
 
   const mainCats = categories.filter(c => !c.parent_category_id)
@@ -348,14 +351,14 @@ export default function MobileFilterSheet({
         type="button"
         onClick={() => openSheet('filters')}
         aria-haspopup="dialog"
-        className={`${always ? '' : 'lg:hidden '}shrink-0 flex items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors border-border-default text-foreground-secondary hover:bg-surface-secondary`}
+        className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 flex items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors border-border-default text-foreground-secondary hover:bg-surface-secondary`}
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
         </svg>
         {t('filters')}
         {activeFilterCount > 0 && (
-          <span className="bg-accent-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+          <span className="ui-badge bg-accent-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
             {activeFilterCount}
           </span>
         )}
@@ -364,7 +367,7 @@ export default function MobileFilterSheet({
         type="button"
         onClick={() => openSheet('sort')}
         aria-haspopup="dialog"
-        className={`${always ? '' : 'lg:hidden '}shrink-0 ${tableView ? 'hidden' : 'flex'} items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors ${currentSortId !== 'featured' ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+        className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 ${tableView ? 'hidden' : 'flex'} items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors ${currentSortId !== 'featured' ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
@@ -382,9 +385,9 @@ export default function MobileFilterSheet({
             aria-label={tab === 'sort' ? t('sort.sortBy') : t('filters')}
           >
             <div className="absolute inset-0 bg-black/50 animate-fade-in" onClick={() => setOpen(false)} />
-            <div className="relative bg-surface-elevated rounded-t-2xl shadow-2xl flex flex-col max-h-[90dvh] animate-slide-up motion-reduce:animate-none">
+            <div className="ui-raised relative bg-surface-elevated rounded-t-2xl shadow-2xl flex flex-col max-h-[90dvh] animate-slide-up motion-reduce:animate-none">
               <div className="flex items-center justify-between px-5 py-4 border-b border-border-default shrink-0">
-                <span className="font-semibold text-foreground text-base">
+                <span className="ui-heading font-semibold text-foreground text-base">
                   {tab === 'sort' ? t('sort.heading') : t('filters')}
                 </span>
                 <div className="flex items-center gap-3">
@@ -399,7 +402,7 @@ export default function MobileFilterSheet({
                   <button
                     onClick={() => setOpen(false)}
                     aria-label={tc('actions.close')}
-                    className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
+                    className="ui-btn w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -428,7 +431,7 @@ export default function MobileFilterSheet({
               <div className={`overflow-y-auto flex-1 px-5 py-4 space-y-6 ${tab === 'filters' ? '' : 'hidden'}`}>
                 {/* Price Range */}
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.priceRange')}</h3>
+                  <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.priceRange')}</h3>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {[
                       { label: t('priceUnder', { price: '₹500' }), min: '', max: '500' },
@@ -445,7 +448,7 @@ export default function MobileFilterSheet({
                             setPendingMinPrice(isActive ? '' : p.min)
                             setPendingMaxPrice(isActive ? '' : p.max)
                           }}
-                          className={`px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                          className={`ui-btn px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                         >
                           {p.label}
                         </button>
@@ -458,7 +461,7 @@ export default function MobileFilterSheet({
                       placeholder={t('minRupee')}
                       value={pendingMinPrice}
                       onChange={e => setPendingMinPrice(e.target.value)}
-                      className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
+                      className="ui-input flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
                     />
                     <span className="text-foreground-muted text-sm shrink-0">–</span>
                     <input
@@ -466,18 +469,18 @@ export default function MobileFilterSheet({
                       placeholder={t('maxRupee')}
                       value={pendingMaxPrice}
                       onChange={e => setPendingMaxPrice(e.target.value)}
-                      className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
+                      className="ui-input flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
                     />
                   </div>
                 </div>
 
                 {/* Availability + On Sale */}
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.availability')}</h3>
+                  <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.availability')}</h3>
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingInStock(v => !v)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingInStock ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingInStock ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       <div
                         className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${pendingInStock ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -499,7 +502,7 @@ export default function MobileFilterSheet({
                     </button>
                     <button
                       onClick={() => setPendingOnSale(v => !v)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingOnSale ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingOnSale ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       <div
                         className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${pendingOnSale ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -524,7 +527,7 @@ export default function MobileFilterSheet({
 
                 {offers.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.offers')}</h3>
+                    <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.offers')}</h3>
                     <div className="space-y-2">
                       {offers.map(o => {
                         const active = pendingOffer === o.slug
@@ -532,7 +535,7 @@ export default function MobileFilterSheet({
                           <button
                             key={o.slug}
                             onClick={() => setPendingOffer(active ? '' : o.slug)}
-                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${active ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                            className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${active ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                           >
                             <div
                               className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${active ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -560,13 +563,13 @@ export default function MobileFilterSheet({
                 {/* Rating */}
                 {facets.hasRatings && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.rating')}</h3>
+                    <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.rating')}</h3>
                     <div className="space-y-2">
                       {(['4', '3'] as const).map(r => (
                         <button
                           key={r}
                           onClick={() => setPendingMinRating(pendingMinRating === r ? '' : r)}
-                          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingMinRating === r ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                          className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingMinRating === r ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                         >
                           {t('ratingAndAbove', { stars: '★'.repeat(Number(r)) + '☆'.repeat(5 - Number(r)) })}
                           {pendingMinRating === r && (
@@ -587,7 +590,7 @@ export default function MobileFilterSheet({
                 {/* Color */}
                 {(facets.colors?.length ?? 0) > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.color')}</h3>
+                    <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.color')}</h3>
                     <div className="flex flex-wrap gap-2">
                       {facets.colors!.map(c => {
                         const isSelected = pendingColors.includes(c.value)
@@ -595,15 +598,16 @@ export default function MobileFilterSheet({
                           <button
                             key={c.value}
                             onClick={() => toggleList(c.value, pendingColors, setPendingColors)}
-                            className={`flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                            className={`ui-btn flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                           >
                             {c.hex && (
                               <span
+                                // theme-exempt: hairline around a product colour swatch
                                 className="w-3 h-3 rounded-full border border-white/20 shrink-0"
                                 style={{ background: c.hex }}
                               />
                             )}
-                            {c.value}
+                            {c.label ?? c.value}
                           </button>
                         )
                       })}
@@ -637,7 +641,7 @@ export default function MobileFilterSheet({
                 />
                 <CheckboxFilterSection
                   title={t('sections.origin')}
-                  items={facets.origins}
+                  items={facets.origins.map(o => ({ ...o, label: o.label ?? countryName(o.value, locale) }))}
                   selected={pendingOrigins}
                   onToggle={v => toggleList(v, pendingOrigins, setPendingOrigins)}
                 />
@@ -645,7 +649,7 @@ export default function MobileFilterSheet({
                 {/* Variant Dimensions */}
                 {facets.variantTypes.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.variantType')}</h3>
+                    <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.variantType')}</h3>
                     <div className="flex flex-wrap gap-2">
                       {facets.variantTypes.map(vt => {
                         const isActive = pendingVariantType === vt.value
@@ -656,9 +660,9 @@ export default function MobileFilterSheet({
                               setPendingVariantType(isActive ? '' : vt.value)
                               if (isActive) setPendingVariantValue('')
                             }}
-                            className={`px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                            className={`ui-btn px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                           >
-                            {humanizeLabel(vt.value)} <span className="text-foreground-muted">({vt.count})</span>
+                            {vt.label ?? humanizeLabel(vt.value)} <span className="text-foreground-muted">({vt.count})</span>
                           </button>
                         )
                       })}
@@ -671,9 +675,9 @@ export default function MobileFilterSheet({
                             <button
                               key={vv.value}
                               onClick={() => setPendingVariantValue(isActive ? '' : vv.value)}
-                              className={`px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                              className={`ui-btn px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
-                              {humanizeLabel(vv.value)}
+                              {vv.label ?? humanizeLabel(vv.value)}
                             </button>
                           )
                         })}
@@ -685,10 +689,10 @@ export default function MobileFilterSheet({
                 {/* Specifications */}
                 {facets.specFacets.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.specifications')}</h3>
+                    <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.specifications')}</h3>
                     {facets.specFacets.slice(0, 4).map(spec => (
                       <div key={spec.key} className="mb-4">
-                        <p className="text-xs text-foreground-muted mb-2 font-medium">{humanizeLabel(spec.key)}</p>
+                        <p className="text-xs text-foreground-muted mb-2 font-medium">{spec.label ?? humanizeLabel(spec.key)}</p>
                         <div className="flex flex-wrap gap-1.5">
                           {spec.values.slice(0, 8).map(sv => {
                             const isActive = pendingSpecKey === spec.key && pendingSpecValue === sv.value
@@ -704,9 +708,9 @@ export default function MobileFilterSheet({
                                     setPendingSpecValue(sv.value)
                                   }
                                 }}
-                                className={`px-2.5 py-1 min-h-[44px] rounded-lg text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                                className={`ui-btn px-2.5 py-1 min-h-[44px] rounded-lg text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                               >
-                                {humanizeLabel(sv.value)} <span className="text-foreground-muted">({sv.count})</span>
+                                {sv.label ?? humanizeLabel(sv.value)} <span className="text-foreground-muted">({sv.count})</span>
                               </button>
                             )
                           })}
@@ -718,11 +722,11 @@ export default function MobileFilterSheet({
 
                 {/* Categories */}
                 <div className={categories.length === 0 ? 'hidden' : undefined}>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.categories')}</h3>
+                  <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.categories')}</h3>
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingCategories([])}
-                      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingCategories.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingCategories.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       {t('allCategories')}
                       {pendingCategories.length === 0 && (
@@ -743,7 +747,7 @@ export default function MobileFilterSheet({
                       return (
                         <div key={cat.id}>
                           <div
-                            className={`flex items-center rounded-xl border transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20' : hasSelectedChild ? 'border-accent-300 dark:border-accent-700 bg-accent-50/50 dark:bg-accent-900/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
+                            className={`ui-btn flex items-center rounded-xl border transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20' : hasSelectedChild ? 'border-accent-300 dark:border-accent-700 bg-accent-50/50 dark:bg-accent-900/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
                           >
                             <button
                               onClick={() => toggleCategory(cat.id)}
@@ -793,7 +797,7 @@ export default function MobileFilterSheet({
                                   <button
                                     key={sub.id}
                                     onClick={() => toggleCategory(sub.id)}
-                                    className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-sm transition-colors ${isSubSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                                    className={`ui-btn w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-sm transition-colors ${isSubSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                                   >
                                     {sub.name}
                                     {isSubSelected && (
@@ -822,11 +826,11 @@ export default function MobileFilterSheet({
 
                 {/* Brands */}
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.brands')}</h3>
+                  <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.brands')}</h3>
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingBrands([])}
-                      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingBrands.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingBrands.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       {t('allBrands')}
                       {pendingBrands.length === 0 && (
@@ -845,7 +849,7 @@ export default function MobileFilterSheet({
                         <button
                           key={brand.id}
                           onClick={() => toggleBrand(brand.id)}
-                          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                          className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                         >
                           {brand.name}
                           {isSelected && (
@@ -874,7 +878,7 @@ export default function MobileFilterSheet({
                         setPendingSort(opt.id)
                         setSortTouched(true)
                       }}
-                      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       {sortLabel(opt.id, opt.label)}
                       {isSelected && (
@@ -895,7 +899,7 @@ export default function MobileFilterSheet({
                 <button
                   onClick={applyFilters}
                   disabled={isPending}
-                  className="w-full py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-60"
+                  className="ui-btn w-full py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-60"
                 >
                   {isPending ? t('applying') : t('applyFilters')}
                 </button>

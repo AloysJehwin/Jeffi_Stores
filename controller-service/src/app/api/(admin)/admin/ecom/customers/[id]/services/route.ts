@@ -6,6 +6,7 @@ import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getTenant, listServiceApprovals, reviewServiceApproval, controlPlanePool } from '@/lib/tenant-registry'
 import { sendServicesReviewedEmail } from '@/lib/shared/ecom-emails'
 import { kybGate, tenantOwnerId } from '@controller/lib/kyb/gate'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,8 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     .safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
   const tenant = await getTenant(id)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
-  if (tenant.kind === 'flagship') return NextResponse.json({ error: 'Jeffi Stores is not provisioned or managed by the controller' }, { status: 409 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
+  if (tenant.kind === 'flagship') return NextResponse.json({ error: await controllerApi('jeffiStoresIsNotProvisionedOrManaged') }, { status: 409 })
   const { service, decision, note, force } = parsed.data
   // Approving needs the service's KYB complete (docs/KYB.md); `force` approves one verified another way.
   if (decision === 'approved' && !force) {

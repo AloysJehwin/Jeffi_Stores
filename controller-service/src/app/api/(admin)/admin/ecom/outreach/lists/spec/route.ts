@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { outreachGuard, serverError } from '@controller/lib/outreach/guard'
 import { ImportError } from '@controller/lib/outreach/import'
 import { agentListSpec, STATUS_COLUMNS } from '@controller/lib/outreach/list-schema'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const agent = (req.nextUrl.searchParams.get('agent') || 'default').trim()
-  if (agent !== 'default' && !UUID.test(agent)) return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+  if (agent !== 'default' && !UUID.test(agent)) return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
   try {
     const { inputs: _inputs, ...spec } = await agentListSpec(agent === 'default' ? null : agent)
     return NextResponse.json({ spec, statusColumns: STATUS_COLUMNS })

@@ -96,7 +96,7 @@ export async function renderCategory(ctx: RenderCtx, props: Record<string, unkno
   const picture = !!(c.image || c.mobileImage)
   return (
     <div className={className ?? 'container mx-auto px-4 py-6 sm:py-8'}>
-      <h1 className={HEADING}>{c.name}</h1>
+      <h1 className={`ui-heading ${HEADING}`}>{c.name}</h1>
       {c.tagline && <p className="mt-1 text-lg font-medium text-foreground">{c.tagline}</p>}
       {c.description && <p className="mt-2 max-w-3xl text-foreground-secondary">{c.description}</p>}
       {picture && (
@@ -120,13 +120,13 @@ export async function renderBrand(ctx: RenderCtx, props: Record<string, unknown>
     <div className={className ?? 'container mx-auto px-4 py-6 sm:py-8'}>
       <div className="flex items-center gap-4">
         {logo && (
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border-default bg-surface-secondary">
+          <div className="ui-media h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border-default bg-surface-secondary">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img {...responsiveImg(logo, '64px')} alt={b.name} decoding="async" className="h-full w-full object-contain p-1" />
           </div>
         )}
         <div className="min-w-0">
-          <h1 className={HEADING}>{b.name}</h1>
+          <h1 className={`ui-heading ${HEADING}`}>{b.name}</h1>
           {b.tagline && <p className="mt-1 text-lg font-medium text-foreground">{b.tagline}</p>}
         </div>
       </div>
@@ -135,7 +135,7 @@ export async function renderBrand(ctx: RenderCtx, props: Record<string, unknown>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
           {links.map(l => (
             <li key={l.href}>
-              <a href={l.href} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full border border-border-default bg-surface-secondary px-3 py-1 text-foreground-secondary hover:border-accent-500 hover:text-accent-600">
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className="ui-badge inline-block rounded-full border border-border-default bg-surface-secondary px-3 py-1 text-foreground-secondary hover:border-accent-500 hover:text-accent-600">
                 {l.label}
               </a>
             </li>
@@ -159,7 +159,7 @@ export async function renderSearchQuery(ctx: RenderCtx, props: Record<string, un
   const t = await getTranslations('storefront')
   return (
     <div className={className ?? 'container mx-auto px-4 pt-6'}>
-      <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{t('siteTaxonomy.resultsFor', { term: q.term })}</h1>
+      <h1 className="ui-heading font-display text-2xl md:text-3xl font-bold text-foreground">{t('siteTaxonomy.resultsFor', { term: q.term })}</h1>
       <p className="mt-1 text-sm text-foreground-muted">{t('listing.productCount', { count: q.total })}</p>
     </div>
   )
@@ -251,7 +251,7 @@ function SubCategoryChip({ s }: { s: SubCategoryView }) {
   return (
     <Link
       href={s.url}
-      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-default bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-accent-500 hover:text-accent-600"
+      className="ui-btn inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-default bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-accent-500 hover:text-accent-600"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {img && <img {...responsiveImg(img, '28px')} alt="" loading="lazy" decoding="async" className="h-7 w-7 rounded-full object-cover" />}
@@ -324,17 +324,17 @@ export async function renderSeoText(ctx: RenderCtx, props: Record<string, unknow
 function CategoryIndexCard({ c, priority }: { c: CategoryIndexView; priority: boolean }) {
   const t = useTranslations('storefront')
   return (
-    <Link href={c.url} className="group block h-full overflow-hidden rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated transition-shadow hover:shadow-lg">
+    <Link href={c.url} className="ui-card group block h-full overflow-hidden rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated transition-shadow hover:shadow-lg">
       {safeSrc(c.image) && <CodeImage src={c.image} alt={c.name} aspect="16:9" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" priority={priority} />}
       <div className="p-4 sm:p-6">
-        <h2 className="text-xl font-bold text-foreground transition-colors group-hover:text-accent-600">{c.name}</h2>
+        <h2 className="ui-heading text-xl font-bold text-foreground transition-colors group-hover:text-accent-600">{c.name}</h2>
         {c.tagline && <p className="mt-0.5 text-sm text-foreground-secondary">{c.tagline}</p>}
         <p className="mt-1 text-sm text-foreground-muted">{t('listing.productCount', { count: c.productCount })}</p>
         {c.description && <p className="mt-3 line-clamp-2 text-sm text-foreground-secondary">{c.description}</p>}
         {c.children.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border-default pt-4">
             {c.children.slice(0, 5).map(s => (
-              <span key={s.id} className="rounded bg-surface-secondary px-2 py-1 text-xs text-foreground-secondary">
+              <span key={s.id} className="ui-badge rounded bg-surface-secondary px-2 py-1 text-xs text-foreground-secondary">
                 {s.name}
               </span>
             ))}
@@ -350,8 +350,8 @@ function BrandIndexCard({ b }: { b: BrandIndexView }) {
   const t = useTranslations('storefront.listing')
   const logo = safeSrc(b.logo)
   return (
-    <Link href={b.url} className="group flex h-full items-start gap-4 rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated p-4 transition-shadow hover:shadow-lg sm:p-6">
-      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-default bg-surface-secondary">
+    <Link href={b.url} className="ui-card group flex h-full items-start gap-4 rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated p-4 transition-shadow hover:shadow-lg sm:p-6">
+      <div className="ui-media flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-default bg-surface-secondary">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img {...responsiveImg(logo, '64px')} alt={b.name} loading="lazy" decoding="async" className="h-full w-full object-contain p-1" />
@@ -362,7 +362,7 @@ function BrandIndexCard({ b }: { b: BrandIndexView }) {
         )}
       </div>
       <div className="min-w-0">
-        <h2 className="text-xl font-bold text-foreground transition-colors group-hover:text-accent-600">{b.name}</h2>
+        <h2 className="ui-heading text-xl font-bold text-foreground transition-colors group-hover:text-accent-600">{b.name}</h2>
         {b.tagline && <p className="mt-0.5 text-sm text-foreground-secondary">{b.tagline}</p>}
         <p className="mt-1 text-sm text-foreground-muted">{t('productCount', { count: b.productCount })}</p>
         {b.description && <p className="mt-2 line-clamp-2 text-sm text-foreground-secondary">{b.description}</p>}

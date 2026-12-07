@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
 import { NODE_CATEGORIES } from '@controller/lib/outreach/workflows/node-manifest'
 import { SHORTCUT_HELP } from './canvas/shortcuts'
-import { CATEGORY_ICON, CATEGORY_STYLE, paletteEntries } from './graph-utils'
+import { CATEGORY_ICON, CATEGORY_STYLE, paletteEntries, toolArea } from './graph-utils'
 import { useNodeText } from './node-text'
 
 export const DRAG_TYPE = 'application/x-wf-node'
@@ -19,6 +19,44 @@ export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: 
   const entries = useMemo(() => paletteEntries(words), [words])
   const t = q.trim().toLowerCase()
   const match = (e: (typeof entries)[number]) => !t || e.type.includes(t) || [e.label, e.description, ...e.english].some(s => s.toLowerCase().includes(t))
+  // Agents first, then the tools that are not catalog ones (http, workflow), then the catalog tools by area.
+  // i18n-keys: controller.workflows.palette.toolArea.*
+  const subGroups = useMemo(() => {
+    const subs = entries.filter(e => e.subNode && match(e))
+    const area = (e: (typeof entries)[number]) => (e.subNode === 'tool' ? toolArea(e.type) : null)
+    const areas = [...new Set(subs.map(area).filter((a): a is string => !!a))]
+    const groups = [
+      { key: 'agent', title: '', list: subs.filter(e => e.subNode === 'agent') },
+      { key: 'custom', title: tw('palette.customTools'), list: subs.filter(e => e.subNode === 'tool' && !area(e)) },
+      ...areas.map(a => ({ key: a, title: tw.has(`palette.toolArea.${a}`) ? tw(`palette.toolArea.${a}`) : a, list: subs.filter(e => area(e) === a) })),
+    ]
+    return groups.filter(g => g.list.length)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, t, tw])
+  const item = (e: (typeof entries)[number]) => {
+    const Icon = CATEGORY_ICON[e.category]
+    return (
+      <li key={e.type}>
+        <button
+          type="button"
+          draggable={!disabled}
+          disabled={disabled}
+          title={[e.label, e.description].filter(Boolean).join(': ')}
+          onDragStart={ev => {
+            ev.dataTransfer.setData(DRAG_TYPE, e.type)
+            ev.dataTransfer.effectAllowed = 'move'
+          }}
+          onClick={() => onAdd(e.type)}
+          className="flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50"
+        >
+          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[e.category].tile}`}>
+            <Icon size={12} aria-hidden />
+          </span>
+          <span className="truncate">{e.label}</span>
+        </button>
+      </li>
+    )
+  }
   return (
     <div className="space-y-3" data-testid="palette">
       <div className="relative">
@@ -31,38 +69,28 @@ export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: 
         </button>
       )}
       {NODE_CATEGORIES.map(cat => {
-        const list = entries.filter(e => e.category === cat && match(e))
+        const list = entries.filter(e => e.category === cat && !e.subNode && match(e))
         if (!list.length) return null
-        const Icon = CATEGORY_ICON[cat]
         return (
           <section key={cat}>
             <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{tw(`categories.${cat}`)}</h3>
-            <ul className="space-y-1">
-              {list.map(e => (
-                <li key={e.type}>
-                  <button
-                    type="button"
-                    draggable={!disabled}
-                    disabled={disabled}
-                    title={[e.label, e.description].filter(Boolean).join(': ')}
-                    onDragStart={ev => {
-                      ev.dataTransfer.setData(DRAG_TYPE, e.type)
-                      ev.dataTransfer.effectAllowed = 'move'
-                    }}
-                    onClick={() => onAdd(e.type)}
-                    className="flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50"
-                  >
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[cat].tile}`}>
-                      <Icon size={12} aria-hidden />
-                    </span>
-                    <span className="truncate">{e.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ul className="space-y-1">{list.map(e => item(e))}</ul>
           </section>
         )
       })}
+      {subGroups.length > 0 && (
+        <section data-testid="palette-agents-tools">
+          <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{tw('palette.agentsAndTools')}</h3>
+          <div className="space-y-2">
+            {subGroups.map(g => (
+              <div key={g.key}>
+                {g.title && <h4 className="mb-1 text-[10px] font-medium text-foreground-muted">{g.title}</h4>}
+                <ul className="space-y-1">{g.list.map(e => item(e))}</ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {t && !entries.some(match) && <p className="text-xs text-foreground-muted">{tw('palette.noMatch')}</p>}
       <details className="text-[11px] text-foreground-muted">
         <summary className="cursor-pointer">{tw('palette.shortcutsTitle')}</summary>

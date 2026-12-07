@@ -80,6 +80,7 @@ export default function AccountMobileHeader() {
             {user.avatarUrl ? (
               <img src={user.avatarUrl} alt={user.firstName} className="w-full h-full object-cover" />
             ) : (
+              // theme-exempt: white tint over the accent header
               <div className="w-full h-full bg-white/20 flex items-center justify-center text-2xl font-bold text-white">
                 {initials}
               </div>

@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
@@ -17,8 +17,13 @@ import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
 import { EAGER_CARDS, productPageItems } from '@/components/visitor/listing/listing-sections'
 import { SeoContent } from '@/components/visitor/brand/BrandProfile'
 import { CategoryFaqs, listCategoryFaqs } from '@/components/visitor/category/CategoryFaqs'
+import { CATEGORY, CATEGORY_PAGE, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { CATEGORY_FAQ } from '@/lib/i18n/content/entities/catalog'
+import { linkSlugs } from '@/lib/i18n/content/entities/catalog-read'
+import { decodeSlugParam, localizedSlugs, slugPath, slugPaths, sourceSlugFor, withSearch } from '@/lib/i18n/content/entities/catalog-slugs'
+import { requestLocalePath } from '@/lib/i18n/alternates'
 
-const getCategoryBySlug = cache(async (slug: string) =>
+const loadCategory = (slug: string) =>
   queryOne(
     `SELECT c.*, pc.name AS parent_name, pc.slug AS parent_slug
        FROM categories c
@@ -27,7 +32,19 @@ const getCategoryBySlug = cache(async (slug: string) =>
       LIMIT 1`,
     [slug]
   )
-)
+
+// A translated (or old) slug finds the category too; the page then redirects to the request language's slug.
+const getCategoryBySlug = cache(async (param: string) => {
+  const slug = decodeSlugParam(param)
+  let row = await loadCategory(slug)
+  if (!row) {
+    const source = await sourceSlugFor('category', slug)
+    row = source && source !== slug ? await loadCategory(source) : null
+  }
+  if (!row) return null
+  const category = await localizeOne(row, await contentLocaleForRequest(), CATEGORY_PAGE)
+  return category && { ...category, source_slug: row.slug as string }
+})
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
@@ -40,17 +57,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     fallbackDescription: category.parent_name
       ? t('shopIn', { name: category.name, parent: category.parent_name })
       : t('shop', { name: category.name }),
-    path: `/categories/${category.slug}`,
+    path: slugPath('/categories', category.source_slug),
+    paths: slugPaths('/categories', category.source_slug, await localizedSlugs('category', String(category.id))),
     image: category.hero_image_desktop || category.image_url,
     noindex: category.seo_noindex === true,
   })
 }
 
 async function getSubcategories(parentId: string) {
-  return queryMany(
+  const rows = await queryMany(
     'SELECT * FROM categories WHERE parent_category_id = $1 AND is_active = true ORDER BY display_order ASC',
     [parentId]
   )
+  return localizeRows(rows, await contentLocaleForRequest(), CATEGORY)
 }
 
 // Grid matches the page's full-width layout (no filter sidebar).
@@ -70,14 +89,23 @@ export default async function CategoryDetailPage({
   if (!category) {
     notFound()
   }
+  // Reached by another language's slug, an old one or the store's own: one URL per language.
+  if (category.slug !== decodeSlugParam(slug)) {
+    permanentRedirect(await requestLocalePath(withSearch(slugPath('/categories', category.slug), resolvedSearchParams)))
+  }
 
-  const [subcategories, faqs] = await Promise.all([getSubcategories(category.id), listCategoryFaqs(category.id)])
+  const locale = await contentLocaleForRequest()
+  const [subcategories, faqs] = await Promise.all([getSubcategories(category.id), listCategoryFaqs(category.id).then(rows => localizeRows(rows, locale, CATEGORY_FAQ))])
+  // Links to the subcategories and the parent use their slug in the visitor's language; the rows keep the store's
+  // (filter values).
+  const linked = await linkSlugs('category', [...subcategories, { id: category.parent_category_id, slug: category.parent_slug }], locale)
+  const catPath = (id: unknown, own: string) => slugPath('/categories', linked.get(String(id)) ?? own)
   const t = await getTranslations('storefront.categories')
   const tl = await getTranslations('storefront.listing')
   const crumbs = [
     { name: tl('home'), path: '/' },
     { name: t('breadcrumb'), path: '/categories' },
-    ...(category.parent_slug ? [{ name: category.parent_name, path: `/categories/${category.parent_slug}` }] : []),
+    ...(category.parent_slug ? [{ name: category.parent_name, path: catPath(category.parent_category_id, category.parent_slug) }] : []),
     { name: category.name },
   ]
   const crumbLd = await breadcrumbJsonLd(crumbs)
@@ -136,7 +164,7 @@ export default async function CategoryDetailPage({
                 {subcategories.map(subcategory => (
                   <Link
                     key={subcategory.id}
-                    href={`/categories/${subcategory.slug}`}
+                    href={catPath(subcategory.id, subcategory.slug)}
                     className="bg-surface-elevated rounded-xl shadow-sm border border-border-default p-2 sm:p-3 hover:shadow-md hover:border-accent-500 transition-all group h-full"
                   >
                     <div className="flex flex-col items-center text-center gap-1.5">

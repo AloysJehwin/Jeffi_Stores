@@ -11,6 +11,7 @@ import {
   type DraftDb,
 } from '@/lib/admin/draft-locks'
 import { deleteCouponRow, discardReply } from '@/lib/admin/discard-rows'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -45,7 +46,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
   }
 
-  if (updates.length === 0) return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+  if (updates.length === 0) return NextResponse.json({ error: await adminApi('noFieldsToUpdate') }, { status: 400 })
 
   values.push(id)
   const sql = `UPDATE coupons SET ${updates.join(', ')} WHERE id = $${i} RETURNING *`
@@ -66,7 +67,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (locked) return locked
     throw err
   }
-  if (!result.length) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!result.length) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('coupon', [id])
   return NextResponse.json({ coupon: result[0] })
 }
 

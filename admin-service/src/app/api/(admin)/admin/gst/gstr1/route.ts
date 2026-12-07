@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getGstr1, parseSources, type GstInvoice } from '@/lib/gst/returns'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     const format = searchParams.get('format') || 'json'
 
     if (!from || !to) {
-      return NextResponse.json({ error: 'from and to date params required (YYYY-MM-DD)' }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('fromAndToDateParamsRequiredYyyy') }, { status: 400 })
     }
 
     const report = await getGstr1(from, to, parseSources(searchParams.get('sources')))

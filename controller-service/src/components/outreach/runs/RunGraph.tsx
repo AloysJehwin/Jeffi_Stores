@@ -4,9 +4,9 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Background, Controls, ReactFlow, ReactFlowProvider, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowRunRow, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
+import { isMainEdge, OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowRunRow, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { nodeRunsFrom } from '../workflows/canvas/RunOverlay'
-import { nodeSummary } from '../workflows/graph-utils'
+import { nodeSummary, subEdgeProps, subKindOf } from '../workflows/graph-utils'
 import { runHighlights } from '../workflows/run-highlights'
 import WfNode, { type WfNodeData } from '../workflows/WfNode'
 
@@ -37,9 +37,10 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]' }:
       type: 'wf',
       position: n.position,
       draggable: false,
-      data: { node: n, summary: nodeSummary(n), run: runs[n.id], live: h.current === n.id, dim: steps.length > 0 && !h.visited.has(n.id) } satisfies WfNodeData,
+      data: { node: n, summary: nodeSummary(n), run: runs[n.id], live: h.current === n.id, dim: steps.length > 0 && !h.visited.has(n.id) && !subKindOf(n.type) } satisfies WfNodeData,
     }))
     const edges: Edge[] = graph.edges.map(e => {
+      if (!isMainEdge(e)) return subEdgeProps(e)
       const taken = h.taken.has(e.id)
       return { id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in', animated: taken && open, style: taken ? TAKEN : { opacity: 0.3 } }
     })

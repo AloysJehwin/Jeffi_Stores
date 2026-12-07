@@ -6,6 +6,7 @@ import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { hasService, listServiceApprovals, blockedServices } from '@/lib/tenant-registry'
 import { fetchService } from '@/lib/ecom/service-client'
 import { parseBody } from '@/lib/shared/validate'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
   const k = await controlPlanePool().query(`SELECT id, scopes FROM api_keys WHERE id = $1 AND tenant_id = $2 AND status = 'active'`, [apiKeyId, ctx.tenant.id])
   if (!k.rows[0]) return NextResponse.json({ error: 'API key not found' }, { status: 404 })
   if (!(k.rows[0].scopes as string[] ?? []).includes(scope)) return NextResponse.json({ error: 'insufficient_scope', message: `This key needs the ${scope} scope.` }, { status: 403 })
-  if (!hasService(ctx.tenant, service)) return NextResponse.json({ error: `${service} is not enabled for this workspace` }, { status: 403 })
+  if (!hasService(ctx.tenant, service)) return NextResponse.json({ error: await controllerApi('isNotEnabledForThisWorkspace', { service: String(service) }) }, { status: 403 })
   const gate = blockedServices(await listServiceApprovals(ctx.tenant.id)).get(service)
   if (gate) return NextResponse.json({
     error: gate === 'rejected' ? 'service_rejected' : 'service_pending_approval',

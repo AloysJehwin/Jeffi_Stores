@@ -21,6 +21,18 @@ export interface StudioStoreDetails {
   socials?: StoreSocials
 }
 
+/**
+ * Facts that come from data (a lead's Google listing, the years it has run), never from the model. The writers may state
+ * these numbers as given and lint accepts them; every other number they type is refused (studio/facts.ts).
+ */
+export interface StudioFacts {
+  /** Google rating, 1-5 with one decimal. */
+  rating?: number
+  reviewCount?: number
+  yearsRunning?: number
+  city?: string
+}
+
 /** The owner's answers to the studio's questions; every field but `sell` is optional. */
 export interface StudioAnswers extends StudioStoreDetails {
   storeName?: string
@@ -37,6 +49,10 @@ export interface StudioAnswers extends StudioStoreDetails {
   logoUrl?: string | null
   /** Anything else they said. */
   notes?: string
+  /** Real numbers about the business, from data (see StudioFacts). */
+  facts?: StudioFacts
+  /** The language the site's words are written in, as a locale code ('hi', 'ta'); unset for English. */
+  language?: string
 }
 
 /** What a reference site gave the brief: its patterns and feel, never its words. */
@@ -71,6 +87,10 @@ export interface StudioBrief extends StudioStoreDetails {
   seed: number
   /** A Showcase's mood pictures: one short stock-photo search per scene (studio/showcase.ts). */
   stockQueries?: string[]
+  /** Real numbers about the business, from data; the only numbers the writers may state (studio/facts.ts). */
+  facts?: StudioFacts
+  /** The site's language as a locale code; picks the type for its script. Absent for English. */
+  language?: string
   /** What the site is for: a store (absent) or a Showcase, a business's one-page site (studio/showcase.ts). */
   kind?: StudioProduct
   /** "Keep my words": what the owner wrote on a page being designed again, to reuse where it fits (keep-words.ts). */
@@ -79,6 +99,14 @@ export interface StudioBrief extends StudioStoreDetails {
 
 /** The product a studio session designs for: a store's site, or a Showcase. */
 export type StudioProduct = 'store' | 'showcase'
+
+/** How one section of a Showcase sits in the page's rhythm: its band colour, its width, its picture and its weight. */
+export interface SectionRhythm {
+  tone: 'light' | 'tinted' | 'dark' | 'brand'
+  band: 'full-bleed' | 'contained'
+  image: 'none' | 'inset' | 'full-bleed' | 'rounded' | 'overlay' | 'collage'
+  emphasis: 'airy' | 'standard' | 'dense'
+}
 
 /** One section the AI writes: what it is for and the library parts it must use. */
 export interface PlannedSection {
@@ -89,6 +117,8 @@ export interface PlannedSection {
   layout: string
   /** Library components this section must contain (required parts are given to exactly one section). */
   parts: string[]
+  /** A Showcase's rhythm for this section; the writer follows it and the neighbours' (prompts.ts). */
+  rhythm?: SectionRhythm
 }
 
 export interface PlannedPage {

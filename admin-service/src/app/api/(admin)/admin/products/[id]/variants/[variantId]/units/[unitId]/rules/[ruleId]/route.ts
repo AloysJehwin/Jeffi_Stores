@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,11 +29,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   if (!(await ensureRule(id, variantId, unitId, ruleId))) {
-    return NextResponse.json({ error: 'Rule not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('ruleNotFound') }, { status: 404 })
   }
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   const updates: string[] = []
   const vals: unknown[] = []
@@ -50,7 +51,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     vals.push(Number(body.priority))
   }
   if (updates.length === 0) {
-    return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('noFieldsToUpdate') }, { status: 400 })
   }
   vals.push(ruleId)
   const updated = await queryOne(
@@ -68,7 +69,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   if (!(await ensureRule(id, variantId, unitId, ruleId))) {
-    return NextResponse.json({ error: 'Rule not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('ruleNotFound') }, { status: 404 })
   }
   await query(`DELETE FROM product_unit_rules WHERE id = $1`, [ruleId])
   return NextResponse.json({ ok: true })

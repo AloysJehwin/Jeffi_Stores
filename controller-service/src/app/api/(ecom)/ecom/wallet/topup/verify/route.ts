@@ -5,6 +5,7 @@ import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { creditTopup } from '@/lib/billing/topup'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   const secret = (await centralRazorpay())?.key_secret
   if (!secret) return NextResponse.json({ error: 'Payments not configured' }, { status: 400 })
   const expected = crypto.createHmac('sha256', secret).update(`${razorpay_order_id}|${razorpay_payment_id}`).digest('hex')
-  if (expected !== razorpay_signature) return NextResponse.json({ error: 'Invalid payment signature' }, { status: 400 })
+  if (expected !== razorpay_signature) return NextResponse.json({ error: await controllerApi('invalidPaymentSignature') }, { status: 400 })
   const order = await (await getCentralRazorpay()).orders.fetch(razorpay_order_id)
   if (order?.notes?.purpose !== 'wallet_topup' || order?.notes?.tenant_id !== ctx.tenant.id) return NextResponse.json({ error: 'Order does not belong to this wallet' }, { status: 400 })
   const r = await creditTopup({ tenantId: ctx.tenant.id, paymentId: razorpay_payment_id, paidPaise: Number(order.amount_paid || order.amount), notes: order.notes as any })

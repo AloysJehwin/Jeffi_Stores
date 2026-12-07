@@ -555,7 +555,26 @@
       "new": "కొత్తది",
       "featured": "ప్రత్యేకం"
     },
-    "relatedProducts": "సంబంధిత ఉత్పత్తులు"
+    "relatedProducts": "సంబంధిత ఉత్పత్తులు",
+    "preview": {
+      "outOfFive": "5కి {rating}",
+      "imageAlt": "{name} - చిత్రం {number}",
+      "ratingLine": "{rating} · {count} సమీక్షలు",
+      "addToCart": "కార్ట్‌కు జోడించు",
+      "buyNow": "ఇప్పుడే కొనండి",
+      "quantity": "పరిమాణం",
+      "outOfStock": "స్టాక్‌లో లేదు",
+      "enterPincode": "పిన్‌కోడ్ నమోదు చేయండి",
+      "check": "తనిఖీ చేయండి",
+      "size": "సైజు",
+      "colour": "రంగు",
+      "policy": {
+        "delivery": "డెలివరీ",
+        "returns": "రిటర్న్స్",
+        "genuine": "అసలైన ఉత్పత్తులు",
+        "securePayment": "సురక్షిత చెల్లింపు"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "ఈ ఫిల్టర్‌లకు ఏదీ సరిపోలడం లేదు. వాటిని మార్చి చూడండి.",
@@ -681,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} స్టార్} other {{stars} స్టార్ల}} {count, plural, one {{count} సమీక్ష} other {{count} సమీక్షలు}} చూపిస్తున్నాం",
     "verified": "ధృవీకరించబడింది",
     "readMore": "మరింత చదవండి",
+    "translatedFrom": "{language} భాష నుండి అనువదించబడింది",
+    "showOriginal": "అసలును చూపించు",
+    "showTranslation": "అనువాదాన్ని చూపించు",
     "noneWithStars": "{stars} స్టార్ సమీక్షలు లేవు",
     "showMore": "మరిన్ని సమీక్షలు చూపించు (ఇంకా {count})",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "స్క్రాచ్ కార్డ్: {prize}",
       "youGot": "మీకు వచ్చింది",
       "scratchToReveal": "చూడటానికి స్క్రాచ్ చేయండి",
-      "reveal": "చూపించు"
+      "reveal": "చూపించు",
+      "couponDescription": "రివార్డ్ గేమ్: {prize}"
     },
     "preview": {
       "move": "↕ జరపండి",
@@ -1511,5 +1534,28 @@
     "yourPhone": "మీ ఫోన్ నంబర్",
     "chatGreeting": "హాయ్! ఈరోజు మేము మీకు ఎలా సహాయం చేయగలం?",
     "typeMessage": "మీ సందేశం టైప్ చేయండి…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "చెల్లని రేటింగ్",
+      "commentRequired": "వ్యాఖ్య అవసరం",
+      "tokenExpired": "టోకెన్ గడువు ముగిసింది లేదా చెల్లదు",
+      "alreadyReviewed": "ఇప్పటికే సమీక్షించారు"
+    },
+    "legal": {
+      "pdfFailed": "PDF రూపొందించలేకపోయాం"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "అన్‌సబ్‌స్క్రైబ్ లింక్ చెల్లదు.",
+    "pageTitle": "అన్‌సబ్‌స్క్రైబ్ అయ్యారు — {brand}",
+    "you": "మీరు",
+    "doneTitle": "మీరు అన్‌సబ్‌స్క్రైబ్ అయ్యారు",
+    "doneBody": "{who}: ఇకపై {brand} నుండి మార్కెటింగ్ ఈమెయిల్స్ పంపబడవు.",
+    "transactional": "ఆర్డర్ నిర్ధారణలు, OTPల వంటి లావాదేవీ ఈమెయిల్స్ మీకు ఇంకా వస్తాయి.",
+    "returnTo": "{brand} కి తిరిగి వెళ్లండి",
+    "badTitle": "లింక్ గుర్తించబడలేదు",
+    "badBody": "ఈ అన్‌సబ్‌స్క్రైబ్ లింక్ చెల్లదు లేదా గడువు ముగిసింది. ఈమెయిల్ ప్రాధాన్యతలను మార్చడానికి {signIn}.",
+    "signIn": "సైన్ ఇన్ చేయండి"
   }
 }

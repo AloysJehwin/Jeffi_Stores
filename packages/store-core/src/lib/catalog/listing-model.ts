@@ -11,6 +11,9 @@ import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/produ
 import { publicProducts } from '@/lib/catalog/public-product'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { OFFERS, SHELL, cachedFacets, cachedListingPage } from '@/lib/catalog/catalog-cache'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { labelFacets } from '@/lib/i18n/content/entities/catalog-read'
+import { OFFER } from '@/lib/i18n/content/entities/commerce'
 
 // The storefront /products listing: everything app/(storefront)/products/(index)/page.tsx reads before it
 // renders, built once for the page and for GET /api/products/listing (the mobile app).
@@ -66,7 +69,7 @@ function buildListingConditions(searchParams: any) {
   paramIndex = filterClauses.nextIdx
 
   if (searchParams.search) {
-    const sc = buildProductSearchClause(searchParams.search, 'p.name', 'p.sku', 'p.search_vector', paramIndex)
+    const sc = buildProductSearchClause(searchParams.search, 'p.name', 'p.sku', 'p.search_vector', paramIndex, { idCol: 'p.id::text' })
     conditions.push(sc.clause)
     params.push(...sc.params)
     paramIndex = sc.nextIdx
@@ -218,8 +221,11 @@ export interface ListingModel {
   filterOffers: { slug: string; title: string }[]
 }
 
-const loadProducts = (searchParams: ListingSearchParams) =>
-  cachedListingPage(searchParams, gstFlag, gst => getProducts(searchParams, gst))
+// Cached pages hold the source text; the visitor's language is laid over them per request.
+const loadProducts = async (searchParams: ListingSearchParams) => {
+  const page = await cachedListingPage(searchParams, gstFlag, gst => getProducts(searchParams, gst))
+  return { ...page, products: await localizeRows(page.products, await contentLocaleForRequest(), PRODUCT_CARD) }
+}
 
 /** Just the product page (no facets, categories or banners): what load-more needs for page N. */
 export async function getListingProducts(resolvedSearchParams: ListingSearchParams) {
@@ -232,12 +238,19 @@ export async function buildListingModel(
   { categoryBanners: withBanners = true }: { categoryBanners?: boolean } = {}
 ): Promise<ListingModel> {
   const { products, total, page, totalPages, gstEnabled } = await loadProducts(resolvedSearchParams)
+  const locale = await contentLocaleForRequest()
   const [categories, brands] = await Promise.all([
-    cachedStoreRead('listing.categories', {}, SHELL, getCategories),
+    cachedStoreRead('listing.categories', {}, SHELL, getCategories).then(rows => localizeRows(rows, locale, CATEGORY)),
     cachedStoreRead('listing.brands', {}, SHELL, getBrands),
   ])
   const categoryBanners = withBanners
-    ? await cachedStoreRead('listing.banners', { gstEnabled }, SHELL, () => getCategoryBanners(gstEnabled))
+    ? await localizeGroups(
+        await cachedStoreRead('listing.banners', { gstEnabled }, SHELL, () => getCategoryBanners(gstEnabled)),
+        locale,
+        CATEGORY,
+        'products',
+        PRODUCT_CARD
+      )
     : []
 
   // Facets are computed against the category+brand+search base only (not the
@@ -276,14 +289,16 @@ export async function buildListingModel(
     facetBaseConditions.push(`p.brand_id IN (SELECT id FROM brands WHERE ${parts.join(' OR ')})`)
     facetBaseParams.push(...brandVals)
   }
-  const facets = await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () =>
-    getFilterFacets(facetBaseConditions, facetBaseParams)
+  // Cached counts hold the raw values; labels in the shopper's language go beside them.
+  const facets = await labelFacets(
+    await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () => getFilterFacets(facetBaseConditions, facetBaseParams)),
+    locale
   )
 
   // Offers shown between the products come from the admin's listing sections (Settings → Homepage).
   const [liveOffers, activeOffer] = await Promise.all([
-    cachedStoreRead('listing.offers', {}, OFFERS, listFilterOffers),
-    resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)) : Promise.resolve(null),
+    cachedStoreRead('listing.offers', {}, OFFERS, listFilterOffers).then(rows => localizeRows(rows, locale, OFFER)),
+    resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)).then(o => localizeOne(o, locale, OFFER)) : Promise.resolve(null),
   ])
   // A selected offer that has ended or emptied stays listed so the shopper can see and clear it.
   const filterOffers =

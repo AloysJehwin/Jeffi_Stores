@@ -178,7 +178,7 @@ describe('addDetails / requestChange', () => {
     h.mergeBrief.mockResolvedValue({ building: true, missing: ['hours'] })
     const r = await run('addDetails', { what_they_do: 'sarees', highlights: ['handloom'] })
     expect(r.body).toEqual({ ok: true })
-    expect(h.mergeBrief).toHaveBeenCalledWith('k1', { whatTheyDo: 'sarees', highlights: ['handloom'] })
+    expect(h.mergeBrief).toHaveBeenCalledWith('k1', { whatTheyDo: 'sarees', highlights: ['handloom'] }, undefined, { unlimited: undefined })
     expect(moves()).toEqual([])
     expect(events().at(-1)!.data).toMatchObject({ tool: 'addDetails', ok: true, args: { what_they_do: 'sarees' } })
   })

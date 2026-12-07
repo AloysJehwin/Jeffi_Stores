@@ -20,7 +20,6 @@ vi.mock('@/components/visitor/cart/MobileCheckoutBar', () => ({
 vi.mock('@/components/visitor/site/code/parts/cart/context', () => ({}))
 
 import {
-  UnitLabel,
   CartEmptyPage,
   CartLinesEmptyBox,
   lineInfo,
@@ -76,17 +75,6 @@ const parts = (over: any = {}): any => ({
   discount: 0,
   finalTotal: 2000,
   ...over,
-})
-
-describe('UnitLabel', () => {
-  it('writes ft2 and m2 with a superscript', () => {
-    const { container } = render(<UnitLabel label="ft2" />)
-    expect(container).toHaveTextContent('ft2')
-    expect(container.querySelector('sup')).toHaveTextContent('2')
-    const plain = render(<UnitLabel label="kg" />)
-    expect(plain.container).toHaveTextContent('kg')
-    expect(plain.container.querySelector('sup')).toBeNull()
-  })
 })
 
 describe('empty states', () => {

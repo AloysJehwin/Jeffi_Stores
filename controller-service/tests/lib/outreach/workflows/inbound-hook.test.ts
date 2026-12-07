@@ -2,10 +2,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fakeDb, CONTACT, type FakeDb } from '../wa-fake-db'
 
-const h = vi.hoisted(() => ({ db: null as any, runAgentTurn: vi.fn(), emit: vi.fn(), waiting: vi.fn() }))
+const h = vi.hoisted(() => ({ db: null as any, runAgentTurn: vi.fn(), emit: vi.fn(), waiting: vi.fn(), startMsg: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => h.db.pool }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ runAgentTurn: h.runAgentTurn }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({ emitWorkflowEvent: (...a: unknown[]) => h.emit(...a), findWaitingContactByPhone: (...a: unknown[]) => h.waiting(...a) }))
+// Mocked so no test pulls the whole engine in through its `import('../runs')` (that took 8 s and timed out).
+vi.mock('@controller/lib/outreach/workflows/nodes/triggers', () => ({ startMessageTriggeredRuns: (...a: unknown[]) => h.startMsg(...a) }))
 vi.mock('@/lib/shared/whatsapp', () => ({ markWhatsAppRead: vi.fn(), sendWhatsAppDirect: vi.fn() }))
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: vi.fn() }))
 vi.mock('@/lib/support/translate', () => ({ detectLang: (_t: string, fallback?: string | null) => fallback ?? 'en' }))
@@ -25,6 +27,7 @@ beforeEach(() => {
   h.runAgentTurn.mockResolvedValue({ action: 'no_reply', tools: [] })
   h.emit.mockResolvedValue({ resumed: 0 })
   h.waiting.mockResolvedValue(null)
+  h.startMsg.mockResolvedValue(0)
 })
 
 describe('the workflow hook in handleOutreachInbound', () => {
@@ -101,6 +104,7 @@ describe('routing a number only a workflow knows', () => {
       return { rows: [], rowCount: 1 }
     })
     expect(await routeOutreachWhatsApp(msg('late'))).toBe(true)
+    expect(h.startMsg).toHaveBeenCalledTimes(1)
     expect(h.runAgentTurn).not.toHaveBeenCalled()
   })
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   )
   if (!row) return NextResponse.json({ error: 'Proposed tool not found' }, { status: 404 })
   if (row.status !== 'proposed') {
-    return NextResponse.json({ error: `Already ${row.status}` }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('already', { status: String(row.status) }) }, { status: 400 })
   }
   if (row.proposed_by_admin_id === admin.adminId) {
     return NextResponse.json({ error: 'Cannot approve your own proposal — separation of duties' }, { status: 403 })

@@ -86,6 +86,7 @@ export function enrichmentAttention(s: EnrichmentState, failedInPeriod: number):
       severity: 'warning',
       title: `${s.pendingStale} suggestion${s.pendingStale === 1 ? '' : 's'} waiting over ${STALE_DAYS} days`,
       sub: `${s.pending} pending in total`,
+      i18n: { title: 'enrichment.stale.title', sub: 'enrichment.stale.sub', params: { count: s.pendingStale, days: STALE_DAYS, pending: s.pending } },
       href,
     })
   else if (s.pending)
@@ -93,6 +94,7 @@ export function enrichmentAttention(s: EnrichmentState, failedInPeriod: number):
       key: 'pending',
       severity: 'info',
       title: `${s.pending} suggestion${s.pending === 1 ? '' : 's'} waiting for review`,
+      i18n: { title: 'enrichment.pending.title', params: { count: s.pending } },
       href,
     })
   if (failedInPeriod)
@@ -100,6 +102,7 @@ export function enrichmentAttention(s: EnrichmentState, failedInPeriod: number):
       key: 'failed',
       severity: 'warning',
       title: `${failedInPeriod} enrichment run${failedInPeriod === 1 ? '' : 's'} failed this period`,
+      i18n: { title: 'enrichment.failed.title', params: { count: failedInPeriod } },
       href,
     })
   const missing = s.active - s.enriched
@@ -109,6 +112,7 @@ export function enrichmentAttention(s: EnrichmentState, failedInPeriod: number):
       severity: 'info',
       title: `${missing.toLocaleString('en-IN')} active product${missing === 1 ? '' : 's'} never enriched`,
       sub: 'They rank lower in site search',
+      i18n: { title: 'enrichment.notEnriched.title', sub: 'enrichment.notEnriched.sub', params: { count: missing } },
       href,
     })
   if (s.notReindexed)
@@ -116,6 +120,7 @@ export function enrichmentAttention(s: EnrichmentState, failedInPeriod: number):
       key: 'reindex',
       severity: 'info',
       title: `${s.notReindexed} approved suggestion${s.notReindexed === 1 ? '' : 's'} not yet re-indexed for search`,
+      i18n: { title: 'enrichment.reindex.title', params: { count: s.notReindexed } },
     })
   return out
 }

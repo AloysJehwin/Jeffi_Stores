@@ -91,7 +91,7 @@ interface RawResponse {
   truncated: boolean
 }
 
-function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}, signal?: AbortSignal): Promise<RawResponse> {
+export function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}, signal?: AbortSignal): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
@@ -150,10 +150,10 @@ const MAX_HEADERS = 20
 const MAX_HEADER_VALUE = 2000
 const MAX_LOG_BODY = 16 * 1024
 
-const stripSecretTokens = (s: string): string => s.replace(SECRET_TOKEN, '')
+export const stripSecretTokens = (s: string): string => s.replace(SECRET_TOKEN, '')
 
 /** Checked header names and values with {{secrets.NAME}} resolved; the secret values come back for the log's redaction. */
-async function buildHeaders(raw: unknown): Promise<{ headers: Record<string, string>; secrets: string[] }> {
+export async function buildHeaders(raw: unknown): Promise<{ headers: Record<string, string>; secrets: string[] }> {
   if (raw == null || raw === '') return { headers: {}, secrets: [] }
   if (typeof raw !== 'object' || Array.isArray(raw)) throw new HttpRefused('bad_header', 'Headers must be name and value pairs')
   const entries = Object.entries(raw as Record<string, unknown>)

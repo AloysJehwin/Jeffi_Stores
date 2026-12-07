@@ -7,6 +7,7 @@ import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { query } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { reconcileDelhiveryBilling, type BillingReconcileRow } from '@/lib/payments/wallet'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const body = (await request.json().catch(() => null)) as { period?: unknown; rows?: unknown } | null
   const period = typeof body?.period === 'string' ? body.period.trim() : ''
@@ -77,6 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     entityType: 'tenant',
     entityId: tenantId,
     summary: `Delhivery billing reconciled for ${tenant.slug} (${period}): ${JSON.stringify(summary)}`,
+    i18n: { key: 'billingReconciled', params: { tenant: tenant.slug, period, summary: JSON.stringify(summary) } },
     metadata: { tenantId, period, summary, source: 'platform-admin' },
     request,
   }).catch(() => {})

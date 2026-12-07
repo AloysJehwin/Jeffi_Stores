@@ -5,6 +5,7 @@ import { refreshMerchantReports } from '@/lib/merchant/reports'
 import { refreshGmcStatusSnapshot } from '@/lib/merchant/gmc-status'
 import { runChannelAlerts } from '@/lib/channels/alerts-engine'
 import { GMC_RULES } from '@/lib/merchant/alerts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
   try {
     if (body?.kind === 'status') {
       const r = await refreshGmcStatusSnapshot()
-      if ('locked' in r) return NextResponse.json({ error: 'A status refresh is already running.' }, { status: 409 })
+      if ('locked' in r) return NextResponse.json({ error: await adminApi('aStatusRefreshIsAlreadyRunning') }, { status: 409 })
       return NextResponse.json({ status: 'success', summary: r, alerts: await runChannelAlerts(GMC_RULES) })
     }
     const r = await refreshMerchantReports()

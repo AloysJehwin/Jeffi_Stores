@@ -11,6 +11,7 @@ vi.mock('@controller/lib/outreach/agent/guards', () => ({ istDayStart: () => new
 import {
   archiveWorkflow,
   cleanGraph,
+  cleanSettings,
   createWorkflow,
   getVersion,
   getWorkflow,
@@ -73,6 +74,19 @@ describe('cleanGraph', () => {
   it('tolerates junk and bounds the size', () => {
     expect(cleanGraph(null)).toEqual({ nodes: [], edges: [] })
     expect(() => cleanGraph({ nodes: Array.from({ length: 201 }, (_, i) => ({ id: String(i), type: 'end' })) })).toThrow(WorkflowError)
+  })
+})
+
+describe('cleanSettings test numbers', () => {
+  it('normalizes and dedupes', () => {
+    expect(cleanSettings({ testNumbers: ['+91 98765 43210', '+919876543210'] }).testNumbers).toEqual(['+919876543210'])
+  })
+  it('refuses a number without a country code and more than 20', () => {
+    expect(() => cleanSettings({ testNumbers: ['12345'] })).toThrow(WorkflowError)
+    expect(() => cleanSettings({ testNumbers: Array.from({ length: 21 }, (_, i) => `+91987654${String(1000 + i)}`) })).toThrow(/at most 20/)
+  })
+  it('omits an empty list', () => {
+    expect(cleanSettings({ testNumbers: [] })).not.toHaveProperty('testNumbers')
   })
 })
 

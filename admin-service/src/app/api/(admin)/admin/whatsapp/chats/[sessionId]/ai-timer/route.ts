@@ -4,6 +4,7 @@ import { adminChat } from '@/lib/support/http'
 import { getSessionDto } from '@/lib/support/sessions'
 import { parseBody } from '@/lib/shared/validate'
 import { setAiTimer, TimerError } from '@/lib/whatsapp/timers'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     await setAiTimer(sessionId, { minutes: parsed.data.minutes, until: parsed.data.until ?? null })
     const chat = await getSessionDto(sessionId)
-    return chat ? NextResponse.json({ chat }) : NextResponse.json({ error: 'Session not found' }, { status: 404 })
+    return chat ? NextResponse.json({ chat }) : NextResponse.json({ error: await adminApi('sessionNotFound') }, { status: 404 })
   } catch (err) {
     if (err instanceof TimerError) return NextResponse.json({ error: err.message }, { status: err.status })
     console.error('[whatsapp] ai-timer PUT', err)

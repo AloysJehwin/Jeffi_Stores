@@ -177,7 +177,39 @@
     "ownerLostAccess": "{name} હવે આ ડ્રાફ્ટમાં ફેરફાર કરી શકતા નથી.",
     "theEditor": "એડિટર",
     "noEditor": "આ ડ્રાફ્ટમાં કોઈ ફેરફાર કરતું નથી.",
-    "unsaved": "તમારા છેલ્લા ફેરફાર સચવાયા નથી — <btn>તેને કૉપિ કરો</btn>"
+    "unsaved": "તમારા છેલ્લા ફેરફાર સચવાયા નથી — <btn>તેને કૉપિ કરો</btn>",
+    "mineWithRequests": "તમે આ ડ્રાફ્ટમાં ફેરફાર કરી રહ્યા છો · {count, plural, one {{count} વિનંતી} other {{count} વિનંતીઓ}}",
+    "closedToast": "{name} એ આ ડ્રાફ્ટ {reason}",
+    "closedSummary": "{name} એ આ ડ્રાફ્ટ {reason} · {ago}",
+    "closedReason": {
+      "published": "પ્રકાશિત કર્યો",
+      "discarded": "રદ કર્યો",
+      "finalized": "ફાઇનલ કર્યો",
+      "sent": "મોકલ્યો",
+      "converted": "રૂપાંતરિત કર્યો",
+      "deleted": "ડિલીટ કર્યો",
+      "other": "બંધ કર્યો"
+    },
+    "tookOverToast": "{name} એ આ ડ્રાફ્ટ પોતાના હાથમાં લઈ લીધો",
+    "tookOverReasonToast": "{name} એ આ ડ્રાફ્ટ પોતાના હાથમાં લઈ લીધો: {reason}",
+    "nowHolds": "હવે આ ડ્રાફ્ટ {name} પાસે છે",
+    "lostHold": "હવે આ ડ્રાફ્ટ તમારી પાસે નથી",
+    "released": "ડ્રાફ્ટ છોડી દીધો",
+    "handedOver": "ડ્રાફ્ટ સોંપી દીધો",
+    "nowHold": "હવે આ ડ્રાફ્ટ તમારી પાસે છે",
+    "lockFailed": "ડ્રાફ્ટ લૉક અપડેટ કરી શકાયું નહીં",
+    "networkError": "નેટવર્ક ભૂલ",
+    "askedToast": "{name} એ આ ડ્રાફ્ટ માગ્યો",
+    "askedToastWithNote": "{name} એ આ ડ્રાફ્ટ માગ્યો: “{note}”",
+    "requestSent": "આ ડ્રાફ્ટ માટે {name} ને પૂછ્યું",
+    "handedTo": "ડ્રાફ્ટ {name} ને સોંપ્યો",
+    "declined": "વિનંતી નકારી",
+    "withdrawn": "વિનંતી પાછી ખેંચી",
+    "deleted": "ડ્રાફ્ટ ડિલીટ કર્યો",
+    "unclaimed": "ક્લેમ ન થયેલ ડ્રાફ્ટ",
+    "draftBy": "{name} નો ડ્રાફ્ટ · {ago} શરૂ થયો",
+    "someone": "કોઈ",
+    "anOwner": "એક માલિક"
   },
   "form": {
     "show": "બતાવો",
@@ -1167,5 +1199,71 @@
     "badLink": "તમારા સ્ટોરનું પેજ વાપરો: / (જેમ કે /products) અથવા # થી શરૂ કરો.",
     "reading": "સેક્શન વંચાય છે…",
     "nothing": "આ સેક્શનમાં તેનું પોતાનું કોઈ લખાણ, લિંક કે ચિત્ર નથી: તે તમારા સ્ટોરનો ડેટા બતાવે છે. તેને બદલવા AI ને કહો."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "બાકી",
+      "confirmed": "કન્ફર્મ થયો",
+      "processing": "પ્રક્રિયા ચાલુ છે",
+      "shipped": "મોકલાયો",
+      "outForDelivery": "ડિલિવરી માટે નીકળ્યો",
+      "delivered": "ડિલિવર થયો",
+      "granted": "ઍક્સેસ આપ્યો",
+      "cancelRequested": "રદ કરવાની વિનંતી",
+      "cancelled": "રદ",
+      "returned": "પરત આવ્યો",
+      "refunded": "રિફંડ થયું",
+      "cancelRejected": "રદ કરવાનું નકાર્યું",
+      "returnRequested": "રિટર્નની વિનંતી",
+      "returnApproved": "રિટર્ન મંજૂર",
+      "returnReceived": "રિટર્ન મળ્યું",
+      "returnRejected": "રિટર્ન નકાર્યું",
+      "draft": "ડ્રાફ્ટ"
+    },
+    "paymentStatus": {
+      "paid": "ચૂકવાયું",
+      "codCollected": "COD વસૂલ થયું",
+      "partial": "આંશિક ચૂકવણી",
+      "pending": "બાકી",
+      "cod": "COD",
+      "codPending": "COD બાકી",
+      "unpaid": "ચૂકવાયું નથી",
+      "failed": "નિષ્ફળ",
+      "refunded": "રિફંડ થયું",
+      "cancelled": "રદ",
+      "completed": "પૂર્ણ થયું"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "નોંધ ઉમેરો (વૈકલ્પિક)",
+    "cancel": "રદ કરો",
+    "sending": "મોકલી રહ્યું છે…",
+    "status": {
+      "pending": "બાકી",
+      "approved": "મંજૂર",
+      "declined": "નકારાયેલ",
+      "cancelled": "પાછી ખેંચી",
+      "expired": "સમય સમાપ્ત",
+      "superseded": "બંધ"
+    },
+    "anAdmin": "એક એડમિન",
+    "theHolder": "ડ્રાફ્ટ ધરાવનાર",
+    "asked": "<b>{name}</b> એ આ ડ્રાફ્ટ માગ્યો · {ago}",
+    "approve": "મંજૂર કરો",
+    "approveHint": "તમારા ફેરફારો સાચવે છે, પછી ડ્રાફ્ટ સોંપે છે",
+    "decline": "નકારો",
+    "declineTitle": "{name} ને નકારો",
+    "declineThisRequest": "આ વિનંતી નકારો",
+    "replyPlaceholder": "જવાબ (વૈકલ્પિક)",
+    "requested": "{ago} વિનંતી કરી · {expiry}",
+    "cancelRequest": "વિનંતી રદ કરો",
+    "askTitle": "{name} પાસે આ ડ્રાફ્ટ માગો",
+    "whyPlaceholder": "તમને તે કેમ જોઈએ છે (વૈકલ્પિક)",
+    "sendRequest": "વિનંતી મોકલો",
+    "expiry": {
+      "expired": "સમય સમાપ્ત",
+      "minutes": "{count} મિનિટમાં સમાપ્ત",
+      "hours": "{count} કલાકમાં સમાપ્ત"
+    }
   }
 }

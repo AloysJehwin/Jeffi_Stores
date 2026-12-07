@@ -3,12 +3,13 @@ import { authenticateAdmin, authenticateAnyUser } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { getFileRow, logDriveAccess, signFile } from '@/lib/drive/files'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
 // A chat attachment: the chat's customer or a staff member who can read customers gets a short-lived
 // signed link (inline for media and PDFs, a download for everything else).
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function get(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const a = await queryOne<{ drive_file_id: string | null; user_id: string | null }>(
     `SELECT a.drive_file_id, s.user_id FROM support_message_attachments a
@@ -40,3 +41,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const url = await signFile(f, { thumb, download })
   return NextResponse.redirect(new URL(url, request.url), { status: 302, headers: { 'Cache-Control': 'private, max-age=60' } })
 }
+
+export const GET = withApiErrors(get)

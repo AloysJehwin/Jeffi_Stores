@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function get(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const rfq = await queryOne<any>(`SELECT id FROM business_rfqs WHERE id = $1 AND user_id = $2`, [id, user.userId])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
 
   const messages = await queryMany<any>(
     `SELECT id, sender, message, counter_items, created_at FROM rfq_messages
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return NextResponse.json({ messages })
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     id,
     user.userId,
   ])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
   if (['converted', 'rejected'].includes(rfq.status)) {
     return NextResponse.json({ error: 'Cannot message on a closed quote' }, { status: 400 })
   }
@@ -71,3 +72,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   return NextResponse.json({ message: msg })
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

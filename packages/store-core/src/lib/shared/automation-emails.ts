@@ -28,6 +28,9 @@ import { DEFAULT_COUPON_DISCOUNT } from '@/lib/campaigns/default-templates'
 import { queryOne } from '@/lib/shared/db'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { apiBaseUrl } from '@/lib/shared/customer-links'
+import { customerLines, oneForRecipient } from '@/lib/messaging/content'
+import { CAMPAIGN_COPY } from '@/lib/i18n/content/entities/messaging'
+import { getTranslator } from '@jeffi/i18n/load'
 
 interface UserContext {
   id: string
@@ -102,7 +105,19 @@ async function localizeVars(vars: Record<string, string | number>, m: Mail): Pro
     ])
   )
   if (typeof out.ctaUrl === 'string') out.ctaUrl = await m.url(out.ctaUrl)
+  // Senders pass 'there' for a customer with no name.
+  if (out.firstName === 'there' && m.locale !== 'en') {
+    const t = await getTranslator(m.locale, 'messaging').catch(() => null)
+    if (t) out.firstName = t('fallback.name')
+  }
   return out
+}
+
+// The store's own subject and body in the recipient's language when translated. A library template has
+// per-language copies of its own, so its content is left alone.
+async function ownCopyIn(campaign: Campaign, locale: string): Promise<Campaign> {
+  if (campaign.email_template_slug) return campaign
+  return oneForRecipient(campaign as Campaign & Record<string, any>, locale, CAMPAIGN_COPY)
 }
 
 export async function sendCampaignEmail(params: {
@@ -113,20 +128,20 @@ export async function sendCampaignEmail(params: {
   metadata?: Record<string, unknown>
 }): Promise<{ ok: boolean; sentId?: string; reason?: string }> {
   const { user, referenceId, metadata } = params
-  const campaign = await withLibraryContent(params.campaign)
+  const libraryOrOwn = await withLibraryContent(params.campaign)
 
-  const eligibility = await canSendMarketing(user.id, campaign.kind as CampaignKind)
+  const eligibility = await canSendMarketing(user.id, libraryOrOwn.kind as CampaignKind)
   if (!eligibility.ok) return { ok: false, reason: eligibility.reason }
 
   // Honor the campaign's cooldown for keyed references so a recurring campaign resends after the
   // window instead of being blocked forever (abandoned_cart day-2 was never sending). (#campaign)
-  const cooldownMin = campaignCooldownMinutes(campaign)
-  if (await alreadySentForReference(campaign.kind as CampaignKind, user.id, referenceId, cooldownMin)) {
+  const cooldownMin = campaignCooldownMinutes(libraryOrOwn)
+  if (await alreadySentForReference(libraryOrOwn.kind as CampaignKind, user.id, referenceId, cooldownMin)) {
     return { ok: false, reason: 'already_sent' }
   }
 
   const sentId = await recordSent({
-    campaignKind: campaign.kind as CampaignKind,
+    campaignKind: libraryOrOwn.kind as CampaignKind,
     userId: user.id,
     referenceId,
     metadata,
@@ -136,6 +151,7 @@ export async function sendCampaignEmail(params: {
   const registered = await recipientVars(user)
   const m = await mailFor('email.marketing', { kind: 'customer', userId: user.id, email: user.email, preferred: user.preferred_locale })
   const vars = await localizeVars(params.vars, m)
+  const campaign = await ownCopyIn(libraryOrOwn, m.locale)
   const subject = renderCampaignTemplate(campaign.subject_template, vars, registered, false)
   // Body source by template_mode: 'blocks' renders the block document, else the rich-text body_template.
   // Both still carry variable tokens that renderCampaignTemplate/renderVars fill below.
@@ -515,6 +531,7 @@ export async function sendRestockEmail(userId: string, product: { id: string; na
 
   const { couponCode, discountPercent } = await resolveCoupon(campaign, userId)
   const productImageUrl = await fetchProductImageUrl(product.id)
+  const [named] = (await customerLines([{ product_id: product.id, name: product.name }], user)).items
 
   return sendCampaignEmail({
     campaign,
@@ -522,7 +539,7 @@ export async function sendRestockEmail(userId: string, product: { id: string; na
     referenceId: product.id,
     vars: {
       firstName: user.first_name || 'there',
-      productName: product.name,
+      productName: named.name,
       productImageUrl,
       couponCode,
       discountPercent,
@@ -543,6 +560,7 @@ export async function sendPriceDropEmail(
 
   const { couponCode, discountPercent } = await resolveCoupon(campaign, userId)
   const productImageUrl = await fetchProductImageUrl(product.id)
+  const [named] = (await customerLines([{ product_id: product.id, name: product.name }], user)).items
 
   return sendCampaignEmail({
     campaign,
@@ -550,7 +568,7 @@ export async function sendPriceDropEmail(
     referenceId: product.id,
     vars: {
       firstName: user.first_name || 'there',
-      productName: product.name,
+      productName: named.name,
       productImageUrl,
       oldPrice: Math.round(oldPrice).toString(),
       newPrice: Math.round(newPrice).toString(),

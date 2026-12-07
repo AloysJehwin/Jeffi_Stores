@@ -49,5 +49,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (session) await saveSession(session.id, admin.adminId)
 
   const row = await queryOne(`SELECT * FROM product_offers WHERE id = $1`, [id])
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('offer', [id])
   return NextResponse.json({ offer: row, revision })
 }

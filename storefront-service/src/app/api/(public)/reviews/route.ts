@@ -10,6 +10,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { getTranslations } from 'next-intl/server'
+import { localizeReviews, readerLocale } from '@/lib/i18n/content/entities/catalog-read'
 
 const CreateReviewSchema = z.object({
   productId: zUuid,
@@ -42,6 +43,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: t('errors.reviews.productIdRequired') }, { status: 400 })
     }
 
+    // Approved reviews only, plus the signed-in shopper's own while it waits for approval (so they can edit it).
+    const viewer = await authenticateUser(request)
     const reviews = await queryMany(
       `
       SELECT
@@ -49,13 +52,14 @@ export async function GET(request: NextRequest) {
         json_build_object('first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM product_reviews pr
       LEFT JOIN users u ON pr.user_id = u.id
-      WHERE pr.product_id = $1
+      WHERE pr.product_id = $1 AND (pr.is_approved = true OR ($2::uuid IS NOT NULL AND pr.user_id = $2::uuid))
       ORDER BY pr.created_at DESC
     `,
-      [productId]
+      [productId, viewer?.userId ?? null]
     )
 
-    return NextResponse.json({ reviews: reviews || [] })
+    const shown = await localizeReviews(reviews || [], await readerLocale(searchParams.get('locale'))).catch(() => reviews || [])
+    return NextResponse.json({ reviews: shown })
   } catch {
     return NextResponse.json({ error: t('errors.reviews.fetchFailed') }, { status: 500 })
   }

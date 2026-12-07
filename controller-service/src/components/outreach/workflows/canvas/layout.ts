@@ -88,3 +88,49 @@ export function tidyLayout(nodes: LayoutNode[], edges: LayoutEdge[], origin = { 
   for (const [id, p] of Object.entries(place)) res[id] = { x: origin.x + p.x, y: origin.y + p.y - minY }
   return res
 }
+
+export const SUB_WIDTH = 168
+export const SUB_CARD_HEIGHT = 56
+const SUB_GAP = 16
+const SUB_DROP = 48
+
+/** parent id -> its sub-nodes, in edge order. */
+const childrenOf = (subEdges: { from: string; to: string }[]) => {
+  const m = new Map<string, string[]>()
+  for (const e of subEdges) m.set(e.to, [...(m.get(e.to) ?? []), e.from])
+  return m
+}
+
+/** Extra height under a node for the rows of sub-nodes hanging from it (a call's agent, that agent's tools). */
+export function subExtra(id: string, subEdges: { from: string; to: string }[], depth = 0): number {
+  const kids = childrenOf(subEdges).get(id) ?? []
+  if (!kids.length || depth > 4) return 0
+  return SUB_DROP + SUB_CARD_HEIGHT + Math.max(...kids.map(k => subExtra(k, subEdges, depth + 1)))
+}
+
+/**
+ * Puts each parent's sub-nodes in a row under it, centred on it: an agent below its call, tools below their agent.
+ * `place` holds the laid out main nodes (top-left) and `heights` their card heights; returns the sub-nodes' positions.
+ */
+export function placeSubNodes(place: Record<string, { x: number; y: number }>, heights: Record<string, number>, subEdges: { from: string; to: string }[]): Record<string, { x: number; y: number }> {
+  const kids = childrenOf(subEdges)
+  const out: Record<string, { x: number; y: number }> = {}
+  const width = (id: string, depth = 0): number => {
+    const k = kids.get(id) ?? []
+    return k.length && depth < 4 ? Math.max(SUB_WIDTH, k.reduce((t, c) => t + width(c, depth + 1), 0) + SUB_GAP * (k.length - 1)) : SUB_WIDTH
+  }
+  const row = (parent: string, centreX: number, top: number, depth: number) => {
+    const k = kids.get(parent) ?? []
+    if (!k.length || depth > 4) return
+    const total = k.reduce((t, c) => t + width(c), 0) + SUB_GAP * (k.length - 1)
+    let x = centreX - total / 2
+    for (const c of k) {
+      const w = width(c)
+      out[c] = { x: x + w / 2 - SUB_WIDTH / 2, y: top }
+      row(c, x + w / 2, top + SUB_CARD_HEIGHT + SUB_DROP, depth + 1)
+      x += w + SUB_GAP
+    }
+  }
+  for (const [id, p] of Object.entries(place)) row(id, p.x + NODE_WIDTH / 2, p.y + (heights[id] ?? nodeHeight(1)) + SUB_DROP, 0)
+  return out
+}

@@ -15,7 +15,7 @@ interface CategoryShowcaseProps {
   aspect?: number | null
 }
 
-const THUMB = 'overflow-hidden rounded-lg bg-surface-secondary flex items-center justify-center'
+const THUMB = 'ui-media overflow-hidden rounded-lg bg-surface-secondary flex items-center justify-center'
 
 export default function CategoryShowcase({
   items,
@@ -30,18 +30,18 @@ export default function CategoryShowcase({
   const cards = items.map((cat: any) => (
     <div
       key={cat.id}
-      className="h-full bg-surface-elevated rounded-2xl border border-border-default overflow-hidden hover:border-accent-500/40 hover:shadow-lg transition-all duration-200"
+      className="ui-card h-full bg-surface-elevated rounded-2xl border border-border-default overflow-hidden hover:border-accent-500/40 hover:shadow-lg transition-all duration-200"
     >
       {/* Category title; below lg the name alone links to the category (no room for "See all" too). */}
       <div className="px-4 pt-4 pb-2 flex items-center justify-between">
         <Link
-          href={`/categories/${cat.slug}`}
+          href={`/categories/${encodeURIComponent(cat.link_slug ?? cat.slug)}`}
           className="flex min-h-11 -my-3 min-w-0 items-center font-bold text-foreground hover:text-accent-500 transition-colors text-sm leading-tight"
         >
           {cat.name}
         </Link>
         <Link
-          href={`/categories/${cat.slug}`}
+          href={`/categories/${encodeURIComponent(cat.link_slug ?? cat.slug)}`}
           className="hidden lg:flex min-h-11 min-w-11 -my-3 items-center justify-end text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 flex-shrink-0"
         >
           {t('seeAll')}
@@ -65,7 +65,7 @@ export default function CategoryShowcase({
             <Link
               key={p.id}
               href={`/products/${p.slug}`}
-              className="group bg-surface rounded-xl p-2 flex flex-col gap-1.5 hover:bg-surface-secondary transition-colors"
+              className="ui-card group bg-surface rounded-xl p-2 flex flex-col gap-1.5 hover:bg-surface-secondary transition-colors"
             >
               <div
                 className={aspect ? THUMB : `aspect-square ${THUMB}`}
@@ -98,7 +98,7 @@ export default function CategoryShowcase({
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
               {eyebrow ?? t('shopByCategory')}
             </p>
-            <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">{heading}</h2>
+            <h2 className="ui-heading text-2xl md:text-3xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <Link
             href="/categories"

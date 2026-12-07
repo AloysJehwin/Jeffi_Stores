@@ -38,6 +38,7 @@ import { OPS_ATTACHMENTS, OPS_SECTIONS, OPS_SECTION_IDS } from '@/lib/shared/ops
 import { planGate } from '@/lib/auth/plan-gate'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense } from 'react'
+import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
@@ -791,6 +792,9 @@ export default async function SiteControlsPage() {
                         />
                       </FullSpan>
                     </SectionCard>
+                    <div className="mt-4">
+                      <SiteTranslationsCard scope="store" />
+                    </div>
                   </div>
                   <div>
                     <SectionCard title={t('siteControls.media.title')} description={t('siteControls.media.description')} columns>

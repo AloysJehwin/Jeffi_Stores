@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryMany, query, queryOne } from '@/lib/shared/db'
 import { sendRfqSubmittedEmail } from '@/lib/shared/email-business'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 function buildRfqNumber(now: Date, seq: number): string {
   const month = now.getMonth()
@@ -12,7 +13,7 @@ function buildRfqNumber(now: Date, seq: number): string {
   return `RFQ/${fy}/${mon}/${seq}`
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     `SELECT id, rfq_number, status, notes FROM business_rfqs WHERE id = $1 AND user_id = $2`,
     [id, user.userId]
   )
-  if (!source) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!source) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
   if (source.status !== 'rejected') {
     return NextResponse.json({ error: 'Only rejected RFQs can be resubmitted' }, { status: 400 })
   }
@@ -97,3 +98,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   return NextResponse.json({ rfq: newRfq }, { status: 201 })
 }
+
+export const POST = withApiErrors(post)

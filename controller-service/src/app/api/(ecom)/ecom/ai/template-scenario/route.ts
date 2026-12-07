@@ -10,6 +10,7 @@ import { TemplateScenarioRequest } from '@/lib/ai/template-scenario.schema'
 import { fillFromScenario, rateLimit, TemplateScenarioError } from '@/lib/ai/template-scenario'
 import { AiWalletError, runBilledTo } from '@/lib/ai/billing'
 import { AiMediaError } from '@/lib/ai/media'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 // POST /api/ecom/ai/template-scenario: owner-tenant twin of /api/admin/ai/template-scenario.
 // Gated by an approved + unblocked Messaging or Documents service (same gate as /ecom/ai/enrich-field).
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
   const body = parsed.data
 
   if (!rateLimit(ctx.tenant.id, body.scenarioText)) {
-    return NextResponse.json({ error: 'please wait a few seconds before retrying this scenario' }, { status: 429 })
+    return NextResponse.json({ error: await controllerApi('pleaseWaitAFewSecondsBeforeRetrying') }, { status: 429 })
   }
 
   try {

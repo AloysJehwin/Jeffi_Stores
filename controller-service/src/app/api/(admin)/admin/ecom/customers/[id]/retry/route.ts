@@ -7,6 +7,7 @@ import { getTenant, getProvisioningJob, resumeProvisioningJob } from '@/lib/tena
 import { advanceProvisioningJob } from '@controller/lib/provisioning/steps'
 import { LEGACY_STEP_IDS } from '@controller/lib/provisioning/pipeline'
 import { getProvisioningProvider } from '@controller/lib/provisioning'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,11 +29,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { id } = await params
   const tenant = await getTenant(id)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
-  if (tenant.kind === 'flagship') return NextResponse.json({ error: 'Jeffi Stores is not provisioned or managed by the controller' }, { status: 409 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
+  if (tenant.kind === 'flagship') return NextResponse.json({ error: await controllerApi('jeffiStoresIsNotProvisionedOrManaged') }, { status: 409 })
 
   const parsed = Body.safeParse((await request.json().catch(() => null)) ?? {})
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await controllerApi('invalidBody') }, { status: 400 })
 
   const resumed = await resumeProvisioningJob(id, { fromStep: parsed.data.fromStep, legacySteps: LEGACY_STEP_IDS })
   if (!resumed.ok) return NextResponse.json({ error: resumed.detail, reason: resumed.reason }, { status: 409 })

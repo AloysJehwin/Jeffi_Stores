@@ -4,6 +4,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { parsePeriod } from '@/lib/overview/period'
 import { getTaskOverview } from '@/lib/overviews/tasks'
 import { TASKS_ENTITY } from '@/lib/filters/entities/tasks'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await getTaskOverview(parsePeriod(sp.get('from'), sp.get('to')), scope))
   } catch (err) {
     console.error('[tasks overview]', err)
-    return NextResponse.json({ error: 'Failed to load overview' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToLoadOverview') }, { status: 500 })
   }
 }

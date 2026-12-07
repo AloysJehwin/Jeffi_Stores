@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Shield, Trash2, User, Users } from 'lucide-react'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { Dialog, useActionToast } from '@/components/admin/kit'
@@ -13,7 +14,6 @@ const LEVELS: DriveLevel[] = ['view', 'edit', 'manage']
 // i18n-keys: admin.kit.drive.visibility.*
 // i18n-keys: admin.kit.drive.visibilityHint.*
 
-const roleLabel = (r: string) => r.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
 /** Who can open a folder or file: the folder's visibility plus shares with people or roles. */
 export default function ShareDialog({
@@ -31,6 +31,7 @@ export default function ShareDialog({
   onClose: () => void
 }) {
   const t = useTranslations('admin.kit')
+  const roleLabel = (r: string) => codeLabel(t, 'authPolicy.roles', r)
   const toast = useActionToast()
   const [shares, setShares] = useState<DriveShare[] | null>(null)
   const [people, setPeople] = useState<DrivePeople | null>(null)

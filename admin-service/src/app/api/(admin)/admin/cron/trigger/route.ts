@@ -25,6 +25,7 @@ const JOB_ROUTE_IMPORTS: Record<string, () => Promise<Record<string, any>>> = {
   loyalty_reconcile: () => import('@admin/app/api/(internal)/cron/loyalty-reconcile/route'),
   sweep_idle_sessions: () => import('@admin/app/api/(internal)/cron/sweep-sessions/route'),
   embed_sync: () => import('@admin/app/api/(internal)/cron/embed-sync/route'),
+  content_translation: () => import('@admin/app/api/(internal)/cron/content-translation/route'),
 }
 
 // Manually run ONE cron job for the CURRENT store, IN-PROCESS under that store's tenant context.

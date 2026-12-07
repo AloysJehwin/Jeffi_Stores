@@ -7,6 +7,7 @@ import { parseBody } from '@/lib/shared/validate'
 import { getTenant, setOwnRazorpay } from '@/lib/tenant-registry'
 import { storedRazorpayKeys } from '@/lib/integrations/resolve'
 import { isCentralAccount } from '@/lib/payments/account-kind'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   // Jeffi Stores owns the central account: its mode is 'central', not a switch.
   if (isCentralAccount(tenantId)) return NextResponse.json({ error: 'Jeffi Stores collects on the central account.' }, { status: 409 })
 

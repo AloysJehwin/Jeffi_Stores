@@ -6,6 +6,7 @@ import { istDate } from '@/lib/channels/report-store'
 import { buildReorder, num, resolvePeriod, turnoverStats } from './compute'
 import { LEAVES } from '@/lib/purchasing/leaves-sql'
 import { VALUATION_ENTITY } from '@/lib/filters/entities/inventory'
+import { localizeListsForStaff, STAFF_PRODUCT_NAMED } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
 
@@ -224,6 +225,20 @@ export async function GET(request: NextRequest) {
     const turn = turnoverStats(cogs, stockValue, period.days)
     const turnPrev = turnoverStats(cogsPrev, stockValue, period.days)
 
+    const { topSkus, reorder, sellingOut, negative, noCost, dead, expiring, recent } = await localizeListsForStaff(
+      {
+        topSkus: arr(stock?.top_skus),
+        reorder: arr(stock?.reorder),
+        sellingOut: arr(stock?.selling_out),
+        negative: arr(stock?.negative),
+        noCost: arr(stock?.no_cost),
+        dead: arr(stock?.dead),
+        expiring: arr(misc?.expiring),
+        recent: arr(misc?.recent),
+      },
+      STAFF_PRODUCT_NAMED,
+    )
+
     return NextResponse.json({
       period: { ...period, today },
       filtered: !scope.empty,
@@ -281,27 +296,27 @@ export async function GET(request: NextRequest) {
         trend: arr(po?.trend).map(r => ({ month: r.month, value: num(r.value) })),
       },
       byCategory: arr(stock?.by_category).map(r => ({ label: r.label, value: num(r.value) })),
-      topSkus: arr(stock?.top_skus).map(r => ({
+      topSkus: topSkus.map(r => ({
         ...r,
         qty: num(r.qty),
         unit_cost: num(r.unit_cost),
         value: num(r.value),
       })),
       reorder: buildReorder(
-        arr(stock?.reorder).map(r => ({ ...r, qty: num(r.qty), sold: num(r.sold), unit_cost: num(r.unit_cost) })),
+        reorder.map(r => ({ ...r, qty: num(r.qty), sold: num(r.sold), unit_cost: num(r.unit_cost) })),
         period.days
       ),
-      sellingOut: arr(stock?.selling_out).map(r => ({ ...r, qty: num(r.qty), sold: num(r.sold) })),
-      negative: arr(stock?.negative).map(r => ({ ...r, qty: num(r.qty) })),
-      noCost: arr(stock?.no_cost).map(r => ({ ...r, qty: num(r.qty), value: num(r.value) })),
-      dead: arr(stock?.dead).map(r => ({ ...r, qty: num(r.qty), value: num(r.value) })),
-      expiring: arr(misc?.expiring).map(r => ({
+      sellingOut: sellingOut.map(r => ({ ...r, qty: num(r.qty), sold: num(r.sold) })),
+      negative: negative.map(r => ({ ...r, qty: num(r.qty) })),
+      noCost: noCost.map(r => ({ ...r, qty: num(r.qty), value: num(r.value) })),
+      dead: dead.map(r => ({ ...r, qty: num(r.qty), value: num(r.value) })),
+      expiring: expiring.map(r => ({
         ...r,
         qty: num(r.qty),
         value: num(r.value),
         days_left: num(r.days_left),
       })),
-      recent: arr(misc?.recent).map(r => ({ ...r, quantity_change: num(r.quantity_change), rows: num(r.rows) })),
+      recent: recent.map(r => ({ ...r, quantity_change: num(r.quantity_change), rows: num(r.rows) })),
     })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })

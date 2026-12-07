@@ -50,7 +50,7 @@ export default function StoreImage({
         (blurhash ? (
           <BlurhashCanvas hash={blurhash} />
         ) : (
-          <div className="absolute inset-0 overflow-hidden bg-gray-200 dark:bg-gray-700">
+          <div className="absolute inset-0 overflow-hidden bg-border-default">
             <div
               className="absolute inset-0"
               style={{

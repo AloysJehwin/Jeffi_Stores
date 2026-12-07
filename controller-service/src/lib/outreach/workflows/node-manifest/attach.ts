@@ -1,0 +1,139 @@
+import { TOOL_MANIFEST } from '../../agent/tool-manifest'
+import type { FieldSpec, NodeSpec } from './types'
+
+// Sub-nodes (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md): an agent under a call, tools under an agent. They are never steps of a
+// run; the call compiles them into its job when it dials. Imports only the tool manifest, never the catalog and its handlers.
+
+/** What a tool node says it does, in plain words (the catalog's descriptions are written for the model). */
+const TOOL_TEXT: Record<string, [label: string, description: string]> = {
+  getLead: ['Read the lead', 'Lets the agent look up what is known about the person it is talking to.'],
+  updateLead: ['Update the lead', 'Lets the agent save details it learns on the call to the lead.'],
+  recordConsent: ['Record consent', 'Lets the agent record that the person agreed to be messaged on WhatsApp.'],
+  markOutcome: ['Mark the outcome', 'Lets the agent mark how the lead responded.'],
+  logOutcome: ['Log an outcome', 'Lets the agent log how the conversation went.'],
+  getSiteStatus: ['Check the site status', "Lets the agent check whether the lead's preview site is ready."],
+  startPreview: ['Start the preview', 'Lets the agent start building the preview site.'],
+  addDetails: ['Add business details', 'Lets the agent save business details the person gives, and see what is still missing.'],
+  setAccountEmail: ['Set the account email', 'Lets the agent save the email address for the account.'],
+  requestChange: ['Request a site change', 'Lets the agent pass on a change the person wants on the site.'],
+  publishSite: ['Publish the site', 'Lets the agent publish the site when the person agrees.'],
+  sendLink: ['Send a link', 'Lets the agent send the person a link on WhatsApp.'],
+  sendWhatsAppTemplate: ['Send a WhatsApp template', 'Lets the agent send an approved WhatsApp message.'],
+  readMessages: ['Read recent messages', 'Lets the agent read the latest messages with this person.'],
+  scheduleCallback: ['Schedule a callback', 'Lets the agent book a time to call back.'],
+  scheduleFollowUp: ['Schedule a follow-up', 'Lets the agent schedule a follow-up message.'],
+  endCall: ['End call', 'Lets the agent hang up politely.'],
+  switchLanguage: ['Switch language', 'Lets the agent continue the call in another language.'],
+  getJob: ['Read the job', 'Lets the agent read what this call is about and which outcomes it may record.'],
+  setOutcome: ['Set the outcome', 'Lets the agent record how the call ended; with outcome exits, that picks the exit.'],
+  getOrder: ['Look up an order', 'Lets the agent read an order.'],
+  findOrders: ['Find orders', "Lets the agent find the person's recent orders."],
+  trackShipment: ['Track a shipment', 'Lets the agent check where an order is.'],
+  confirmCodOrder: ['Confirm a COD order', 'Lets the agent confirm or cancel a cash on delivery order.'],
+  sendReviewLink: ['Send a review link', 'Lets the agent send a link to review an order.'],
+  recordRating: ['Record a rating', 'Lets the agent save a rating the person gives.'],
+  getReviewStatus: ['Check review status', 'Lets the agent check whether the person already reviewed.'],
+  getAbandonedCheckout: ['Read the abandoned cart', 'Lets the agent read the checkout the person left.'],
+  sendCheckoutLink: ['Send the checkout link', 'Lets the agent send a link back to the checkout.'],
+  sendPaymentLink: ['Send a payment link', 'Lets the agent send a link to pay.'],
+  checkDelivery: ['Check delivery', 'Lets the agent check whether delivery reaches a pincode.'],
+  searchProducts: ['Search products', 'Lets the agent search the store catalog.'],
+  getProduct: ['Read a product', 'Lets the agent read one product.'],
+  sendProductLink: ['Send a product link', 'Lets the agent send a link to a product.'],
+  getStoreInfo: ['Read store info', 'Lets the agent read the store policies and contact details.'],
+  createSupportTicket: ['Create a support ticket', 'Lets the agent open a support ticket.'],
+  createStaffTask: ['Create a staff task', 'Lets the agent ask the team to do something.'],
+  sendSms: ['Send an SMS', 'Lets the agent send a text message.'],
+  getStoreStatus: ['Read the store status', "Lets the agent read the store's overall status."],
+  getSetupChecklist: ['Read the setup checklist', 'Lets the agent read what is left to set up.'],
+  getKybStatus: ['Read the KYB status', "Lets the agent read the status of the store's verification."],
+  getWalletStatus: ['Read the wallet', "Lets the agent read the store's wallet balance."],
+  getPlanOptions: ['Read plan options', 'Lets the agent read the plans the store can pick.'],
+  sendOwnerLink: ['Send the owner a link', 'Lets the agent send the owner a link to a setup page.'],
+  createOwnerTicket: ['Create an owner ticket', 'Lets the agent open a ticket for the owner.'],
+}
+
+const humanize = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, c => c.toUpperCase())
+
+const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs' }
+const TIMEOUT: FieldSpec = { key: 'timeoutSeconds', label: 'Time limit (seconds)', kind: 'number' }
+
+/** One tool.<name> per catalog tool the voice channel can use. Always-on tools (opt-out, hand-off) need no node. */
+const builtinTools = (): Record<string, NodeSpec> => {
+  const out: Record<string, NodeSpec> = {}
+  for (const [name, t] of Object.entries(TOOL_MANIFEST)) {
+    if (!t.channels.includes('voice') || t.mandatory) continue
+    const [label, description] = TOOL_TEXT[name] ?? [humanize(name), `Lets the agent use ${humanize(name).toLowerCase()}.`]
+    out[`tool.${name}`] = {
+      label,
+      category: 'tool',
+      description,
+      ports: [],
+      subNode: 'tool',
+      builtinTool: name,
+      // A write the controller started always finishes; off only lets the call go on and hear the result later.
+      fields: [FILLER, TIMEOUT, { key: 'cancelOnInterrupt', label: 'Wait for the result', kind: 'boolean', default: true, help: 'Off: the conversation goes on while it runs and the agent hears the result later.' }],
+    }
+  }
+  return out
+}
+
+export const TOOL_NAME = /^[a-z][a-zA-Z0-9_]{1,39}$/
+
+export const ATTACH_NODES: Record<string, NodeSpec> = {
+  'agent.voice': {
+    label: 'Voice agent',
+    category: 'ai',
+    description: 'Runs the conversation of the call it is attached to: who it is, what it says first, and which tools it has.',
+    ports: [],
+    subNode: 'agent',
+    slots: { tool: null },
+    fields: [
+      { key: 'skillId', label: 'Agent', kind: 'skill', required: true },
+      { key: 'greeting', label: 'Greeting', kind: 'textarea', help: "What it says first. Empty keeps the agent's own greeting." },
+      { key: 'language', label: 'Language', kind: 'text', help: "e.g. {{input.language}}; empty: the call's language." },
+      { key: 'instruction', label: 'Instruction', kind: 'textarea', help: "Added to the agent's prompt for this call." },
+      { key: 'maxToolCallsPerTurn', label: 'Tool calls per turn', kind: 'number', default: 3, help: 'How many tools it may call before it answers.' },
+    ],
+  },
+  ...builtinTools(),
+  'tool.http': {
+    label: 'Call a web service',
+    category: 'tool',
+    description: 'Lets the agent make one request to a web service through a connection, and hear the answer.',
+    ports: [],
+    subNode: 'tool',
+    fields: [
+      { key: 'name', label: 'Name', kind: 'text', required: true, help: 'What the agent calls it: letters, numbers and _, starting with a lowercase letter.' },
+      { key: 'description', label: 'When to use it', kind: 'textarea', required: true, help: 'Tells the agent when this tool is the right one.' },
+      { key: 'connectionId', label: 'Connection', kind: 'connection' },
+      {
+        key: 'method',
+        label: 'Method',
+        kind: 'select',
+        default: 'GET',
+        options: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => ({ value: m, label: m })),
+      },
+      { key: 'url', label: 'URL', kind: 'text', required: true, help: 'https only. With a connection, a path is added to its base URL.' },
+      { key: 'headers', label: 'Headers', kind: 'args' },
+      { key: 'body', label: 'Body', kind: 'textarea', help: 'JSON sent with POST, PUT and PATCH; the agent-filled values are added to it.' },
+      { key: 'params', label: 'What the agent fills in', kind: 'args', help: 'Name → what the agent should put there. These go in the query (GET, DELETE) or the body.' },
+      FILLER,
+      { ...TIMEOUT, default: 5 },
+    ],
+  },
+  'tool.workflow': {
+    label: 'Run a workflow',
+    category: 'tool',
+    description: "Lets the agent run another workflow (one that starts with \"Called by another workflow\"); that workflow's inputs are what the agent fills in.",
+    ports: [],
+    subNode: 'tool',
+    fields: [
+      { key: 'workflowId', label: 'Workflow', kind: 'workflow', required: true },
+      { key: 'name', label: 'Name', kind: 'text', help: "What the agent calls it. Empty: made from the workflow's name." },
+      { key: 'description', label: 'When to use it', kind: 'textarea', help: "Empty: the workflow's description." },
+      FILLER,
+      { ...TIMEOUT, default: 10 },
+    ],
+  },
+}

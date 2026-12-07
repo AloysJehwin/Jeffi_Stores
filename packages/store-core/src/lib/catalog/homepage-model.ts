@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { heroSlideHref } from '@/lib/catalog/hero-slides'
 import {
@@ -30,6 +31,7 @@ import {
   sectionPlacement,
   copyDefaultsFor,
   defaultAboutCopy,
+  ABOUT_STAT_KEYS,
   honestTrustTiles,
   resolveAboutStats,
   tileDefaultsFor,
@@ -63,6 +65,14 @@ import { publicProducts } from '@/lib/catalog/public-product'
 import { siteLayoutState } from '@/lib/site/store'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { SHELL, cachedProductRow } from '@/lib/catalog/catalog-cache'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { applyLinkSlugs, linkSlugs } from '@/lib/i18n/content/entities/catalog-read'
+import { HERO_SLIDE, localizeSectionRows, localizeStorefrontContent } from '@/lib/i18n/content/site-content'
+import type { Locale } from '@jeffi/i18n'
+import { OFFER } from '@/lib/i18n/content/entities/commerce'
+
+// The fallback hero's slides are categories (getHeroSlides); admin slides carry no category_id and are left alone.
+const LEGACY_HERO: LocalizeSpec[] = [{ entity: 'category', id: 'category_id', fields: ['name'] }]
 
 /** What each home section reads (SectionRenderer's data prop). */
 export interface SectionData {
@@ -150,14 +160,15 @@ async function getHeroSlides(surface: HomepageSurface, audience: HomepageAudienc
     }))
   }
 
-  // Legacy fallback: 4 parent categories, shuffled deterministically per day.
+  // Legacy fallback: 4 parent categories, shuffled deterministically per day. category_id carries the name's translation and link slug.
   const all = await queryMany<{
+    category_id: string
     name: string
     slug: string
     hero_image_mobile: string | null
     hero_image_desktop: string | null
   }>(`
-    SELECT name, slug, hero_image_mobile, hero_image_desktop
+    SELECT id::text AS category_id, name, slug, hero_image_mobile, hero_image_desktop
     FROM categories
     WHERE parent_category_id IS NULL AND is_active = true
     ORDER BY display_order ASC
@@ -180,6 +191,12 @@ async function getHeroSlides(surface: HomepageSurface, audience: HomepageAudienc
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
   }
   return shuffled.slice(0, 4)
+}
+
+/** Hero slides in the visitor's language: managed slides by their own rows, the legacy fallback by category name. */
+function localizeHero(slides: Record<string, unknown>[], locale: Locale | null) {
+  const legacy = slides.length > 0 && !('title' in slides[0])
+  return localizeRows(slides, locale, legacy ? LEGACY_HERO : HERO_SLIDE)
 }
 
 async function getTopBrands() {
@@ -274,10 +291,22 @@ export interface PageModelOptions {
  * With Site Builder on, the published documents stand in for the homepage tables (the same way a preview's rows do);
  * an explicit draft (a preview) wins.
  */
-async function withSite<T extends Pick<PageModelOptions, 'surface' | 'draft'>>(opts: T): Promise<T> {
+async function withSite<T extends Pick<PageModelOptions, 'surface' | 'draft'>>(opts: T, locale: Locale | null = null): Promise<T> {
   if (opts.draft) return opts
-  const site = await siteLayoutState(opts.surface ?? 'web').catch(() => null)
+  const site = await siteLayoutState(opts.surface ?? 'web', locale).catch(() => null)
   return site ? { ...opts, draft: site } : opts
+}
+
+/**
+ * The sections a shopper reads, in their language: Site Builder's come translated with their documents, the homepage
+ * table's rows are laid over here. A preview (an explicit draft) keeps the store's own words.
+ */
+async function shopperSections(opts: PageModelOptions) {
+  const locale = opts.draft ? null : await contentLocaleForRequest()
+  const resolved = await withSite(opts, locale)
+  const served = await resolveWith(resolved)
+  const sections = resolved.draft ? served.sections : await localizeSectionRows(served.sections, locale)
+  return { resolved, audience: served.audience, sections }
 }
 
 /**
@@ -313,14 +342,28 @@ async function resolveWith({
 
 /** The sections a page shows: its layout for the surface, minus the types the plan doesn't include. */
 export async function getPageSections(opts: PageModelOptions = {}): Promise<HomepageSection[]> {
-  return (await resolvePageSections(opts)).sections
+  return (await shopperSections(opts)).sections
 }
 
 /** Everything a page's sections render: the sections plus the data each one needs. */
 export async function buildHomeModel(opts: PageModelOptions = {}): Promise<HomeModel> {
-  const resolved = await withSite(opts)
-  const { audience, sections } = await resolveWith(resolved)
+  const { resolved, audience, sections } = await shopperSections(opts)
   return { audience, sections, data: await loadSectionData(sections, { ...resolved, audience }) }
+}
+
+/**
+ * The About figures and story; the built-in ones (no stats or about copy saved) in the visitor's language, so the
+ * app's JSON reads like the web. A store's own words arrive translated by the overlay.
+ */
+async function builtInAbout(storefront: { statsJson: string; aboutCopy: string }, storeName: string, flagshipCopy: boolean) {
+  // Outside a request (scripts) the built-in copy stays English.
+  const t = await getTranslations('storefront.home.about').catch(() => null)
+  const own = resolveAboutStats(storefront.statsJson, false)
+  const stats = own.length
+    ? own
+    : resolveAboutStats('', flagshipCopy).map(s => (t && ABOUT_STAT_KEYS[s.label] ? { ...s, label: t(ABOUT_STAT_KEYS[s.label]) } : s))
+  const aboutCopy = storefront.aboutCopy.trim() || (t ? t('story', { storeName }) : defaultAboutCopy('', storeName))
+  return { stats, aboutCopy }
 }
 
 /** The data the given sections need, and nothing else. */
@@ -328,18 +371,19 @@ export async function loadSectionData(
   sections: HomepageSection[],
   opts: Pick<PageModelOptions, 'surface' | 'page' | 'audience' | 'draft'> = {}
 ): Promise<SectionData> {
-  const { surface = 'web', page = 'home', audience = 'store', draft } = await withSite(opts)
-  const storefront = await getStorefrontContent()
+  // Cached reads hold the source text; the visitor's language is laid over them here, once per request.
+  const locale = await contentLocaleForRequest()
+  const { surface = 'web', page = 'home', audience = 'store', draft } = await withSite(opts, locale)
+  const storefront = await localizeStorefrontContent(await getStorefrontContent(), locale)
   const { gstEnabled, codEnabled } = await getFeatureFlags()
 
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
   // Platform hosts resolve to no tenant context: Jeffi Stores' own copy.
   const tenantId = await resolveTenantId().catch(() => null)
   const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
-  const stats = resolveAboutStats(storefront.statsJson, flagshipCopy)
   // Flagship copy is withheld from tenants; an unset value means a tenant that hasn't written one.
   const identity = await getStoreIdentity()
-  const aboutCopy = defaultAboutCopy(storefront.aboutCopy, identity.name)
+  const { stats, aboutCopy } = await builtInAbout(storefront, identity.name, flagshipCopy)
 
   const needs = planDataNeeds(sections, surface, page)
   const rowPlan = planProductRows(sections)
@@ -355,7 +399,9 @@ export async function loadSectionData(
   const [mainCategories, heroSlides, offers, categoryShowcase, topBrands, dealOfTheDay, freeShippingThreshold] =
     await Promise.all([
       needs.mainCategories ? cachedStoreRead('home.categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
-      needs.heroSlides ? getHeroSlides(surface, audience, draft?.heroSlides) : Promise.resolve([]),
+      needs.heroSlides
+        ? getHeroSlides(surface, audience, draft?.heroSlides).then(slides => (draft ? slides : (localizeHero(slides as Record<string, unknown>[], locale) as Promise<typeof slides>)))
+        : Promise.resolve([]),
       needs.offerSlider
         ? pickedOfferIds.length > 0
           ? listOffersByIds(pickedOfferIds)
@@ -376,7 +422,19 @@ export async function loadSectionData(
       return [key, products] as const
     })
   )
-  const rowsByKey = new Map(rowResults)
+  const localizedRows = await localizeGroups(rowResults.map(([key, products]) => ({ key, products })), locale, [], 'products', PRODUCT_CARD)
+  // Category links (grid, showcase, fallback hero) go to the language's own slug; `slug` stays the store's for the app.
+  const categoryLinks = locale
+    ? await linkSlugs('category', [...mainCategories, ...categoryShowcase, ...heroSlides.map((h: any) => ({ id: h.category_id, slug: h.slug }))], locale)
+    : new Map<string, string>()
+  const rowsByKey = new Map(localizedRows.map(r => [r.key, r.products] as const))
+  const [localMainCategories, localShowcase, localDeals, localOffers, localHero] = await Promise.all([
+    localizeRows(mainCategories, locale, CATEGORY).then(rows => applyLinkSlugs(rows, categoryLinks)),
+    localizeGroups(categoryShowcase, locale, CATEGORY, 'products', PRODUCT_CARD).then(rows => applyLinkSlugs(rows, categoryLinks)),
+    localizeRows(dealOfTheDay, locale, PRODUCT_CARD),
+    localizeRows(offers, locale, OFFER),
+    Promise.resolve(applyLinkSlugs(heroSlides as Record<string, unknown>[], categoryLinks, 'category_id')),
+  ])
   const extras = await extrasPromise
   const productRows = new Map<string, any[]>()
   for (const s of sections) {
@@ -393,12 +451,12 @@ export async function loadSectionData(
   const businessSignupUrl = isLocal ? '/business/signup' : `${businessOrigin}/signup`
 
   return {
-    heroSlides,
-    offers,
-    mainCategories,
+    heroSlides: localHero,
+    offers: localOffers,
+    mainCategories: localMainCategories,
     topBrands,
-    categoryShowcase,
-    dealOfTheDay,
+    categoryShowcase: localShowcase,
+    dealOfTheDay: localDeals,
     productRows,
     freeShippingThreshold,
     gstEnabled,
@@ -577,6 +635,7 @@ export function toHomeModelJson({ audience, sections, data }: HomeModel): HomeMo
         id: c.id,
         name: c.name,
         slug: c.slug,
+        ...(c.link_slug ? { link_slug: c.link_slug } : {}),
         products: cards(c.products),
       })),
       extras,

@@ -4,6 +4,9 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem } from '@/lib/documents/receipt-pdf'
+import { adminApi } from '@/lib/i18n/api-text'
+import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { id } = await params
 
     const sale = await queryOne<any>(`SELECT * FROM cash_sales WHERE id = $1`, [id])
-    if (!sale) return NextResponse.json({ error: 'Sale not found' }, { status: 404 })
+    if (!sale) return NextResponse.json({ error: await adminApi('saleNotFound') }, { status: 404 })
 
     const [saleItems, settingsRows] = await Promise.all([
       queryMany(`SELECT * FROM cash_sale_items WHERE sale_id = $1 ORDER BY created_at`, [id]),
@@ -37,7 +40,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       phone: settings.business_phone || '',
     }
 
+    // A walk-in buyer is known only by phone; without an account the receipt goes in the store's language.
+    const locale = await recipientLocale({ phone: sale.customer_phone })
+    const names = await nameTranslations((saleItems || []).map((it: any) => it.product_name), locale)
+
     const receiptOrder: ReceiptOrder = {
+      locale,
       invoice_number: sale.invoice_number || sale.sale_number,
       invoice_date: sale.invoice_date,
       payment_mode: sale.payment_mode || 'cash',
@@ -52,7 +60,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const receiptItems: ReceiptItem[] = (saleItems || []).map((it: any) => ({
-      product_name: productLabel(it, ' — '),
+      product_name: withLocalName(productLabel(it, ' — '), it.product_name, names),
       quantity: parseFloat(it.quantity),
       unit_price: parseFloat(it.unit_price),
       discount_amount: parseFloat(it.discount_amount || '0') || undefined,

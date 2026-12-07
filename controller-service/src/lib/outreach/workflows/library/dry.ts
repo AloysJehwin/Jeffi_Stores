@@ -1,8 +1,10 @@
+import { attachedAgent } from '../attach'
 import { buttonLabels } from '../nodes/channels'
 import { safeTarget, secretNames } from '../nodes/connector-hosts'
 import { channelPlan } from '../nodes/message-send'
 import { callContext } from '../nodes/shared'
 import type { NodeContext } from '../nodes/types'
+import { renderTemplate } from '../template'
 import type { DryFn } from './contract'
 
 // What each sending node would do, from its rendered config. Pure; dry-run.ts calls these before an executor runs.
@@ -45,14 +47,19 @@ export const DRY: Record<string, DryFn> = {
   'ai.respond': wa('ai_text', ctx => ({ instruction: str(ctx.config.instruction), agent: ctx.config.skillId ?? null, note: 'The AI writes the text when it really runs.' })),
   'ai.agent': agentSend,
   'agent.team': agentSend,
-  'call.place': ctx => ({
-    channel: 'voice',
-    to: maskedPhone(ctx.contact.phone || String(ctx.config.to ?? '')),
-    agent: ctx.config.skillId,
-    context: callContext(ctx).facts,
-    instruction: ctx.config.instruction || undefined,
-    language: ctx.config.language || undefined,
-  }),
+  'call.place': ctx => {
+    // An attached Agent wins over the call's own fields, as on a live call (nodes/voice.ts attachedContext).
+    const node = ctx.graph ? attachedAgent(ctx.graph, ctx.node.id) : null
+    const a = node ? renderTemplate(obj(node.config), ctx.scope) : {}
+    return {
+      channel: 'voice',
+      to: maskedPhone(ctx.contact.phone || String(ctx.config.to ?? '')),
+      agent: str(a.skillId, 200) || ctx.config.skillId,
+      context: callContext(ctx).facts,
+      instruction: str(a.instruction, 1000) || ctx.config.instruction || undefined,
+      language: str(a.language, 10) || ctx.config.language || undefined,
+    }
+  },
   'showcase.publish': wa('publish_site', () => ({ note: 'Takes the Showcase site live and sends the live and claim links.' })),
   'store.payment_link': wa('payment_link'),
   'store.review_request': wa('review_request'),

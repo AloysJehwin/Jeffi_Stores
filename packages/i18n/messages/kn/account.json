@@ -459,6 +459,38 @@
       "addFailed": "ವಿಶ್‌ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ",
       "removed": "ವಸ್ತುವನ್ನು ವಿಶ್‌ಲಿಸ್ಟ್‌ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
       "removeFailed": "ವಿಶ್‌ಲಿಸ್ಟ್‌ನಿಂದ ತೆಗೆಯಲು ಆಗಲಿಲ್ಲ"
+    },
+    "sessions": {
+      "notFound": "ಸೆಷನ್ ಸಿಗಲಿಲ್ಲ"
+    },
+    "notifications": {
+      "notFound": "ಅಧಿಸೂಚನೆ ಸಿಗಲಿಲ್ಲ"
+    },
+    "aiAssistant": {
+      "invalidSignal": "ಅಮಾನ್ಯ ಸಂಕೇತ",
+      "queryIdRequired": "aiQueryId ಅಗತ್ಯ",
+      "queryNotFound": "AI ಪ್ರಶ್ನೆ ಸಿಗಲಿಲ್ಲ"
+    },
+    "businessHome": {
+      "loadFailed": "ನಿಮ್ಮ ವ್ಯಾಪಾರ ಮುಖಪುಟ ಲೋಡ್ ಆಗಲಿಲ್ಲ"
+    },
+    "quotes": {
+      "pendingApproval": "ಖಾತೆ ಅನುಮೋದನೆಗೆ ಬಾಕಿ ಇದೆ",
+      "itemRequired": "ಕನಿಷ್ಠ ಒಂದು ಐಟಂ ಅಗತ್ಯ",
+      "cannotEdit": "ಈ ಕೊಟೇಶನ್ ಅನ್ನು ಬದಲಾಯಿಸಲಾಗದು",
+      "closed": "ಮುಚ್ಚಿದ ಕೊಟೇಶನ್‌ನಲ್ಲಿ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗದು",
+      "messageRequired": "ಸಂದೇಶ ಅಗತ್ಯ",
+      "counterNotArray": "counter_items ಒಂದು array ಆಗಿರಬೇಕು",
+      "counterInvalid": "ಪ್ರತಿ ಕೌಂಟರ್ ಐಟಂಗೆ rfq_item_id ಮತ್ತು ಋಣಾತ್ಮಕವಲ್ಲದ offered_price ಬೇಕು",
+      "counterNotYours": "ಒಂದು ಅಥವಾ ಹೆಚ್ಚು ಕೌಂಟರ್ ಐಟಂಗಳು ಈ RFQಗೆ ಸೇರಿಲ್ಲ",
+      "onlyRejectedResubmit": "ತಿರಸ್ಕರಿಸಿದ RFQಗಳನ್ನು ಮಾತ್ರ ಮರುಸಲ್ಲಿಸಬಹುದು",
+      "noItems": "ಮೂಲ RFQನಲ್ಲಿ ಯಾವುದೇ ಐಟಂಗಳಿಲ್ಲ"
+    },
+    "vault": {
+      "invalidFile": "ಅಮಾನ್ಯ ಫೈಲ್",
+      "downloadUnavailable": "ಡೌನ್‌ಲೋಡ್ ಲಭ್ಯವಿಲ್ಲ",
+      "openFailed": "ಫೈಲ್ ತೆರೆಯಲಾಗಲಿಲ್ಲ",
+      "invalidProduct": "ಅಮಾನ್ಯ productId"
     }
   },
   "sidebar": {
@@ -534,9 +566,6 @@
       "update": "ಪ್ರೊಫೈಲ್ ನವೀಕರಿಸಲು ಆಗಲಿಲ್ಲ"
     }
   },
-  "language": {
-    "hint": "ಇಮೇಲ್ ಮತ್ತು ಸಂದೇಶಗಳು ನೀವು ಆರಿಸಿದ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತವೆ."
-  },
   "quotes": {
     "intro": "ನಿಮ್ಮ RFQ ಕೋರಿಕೆಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ. ನಮ್ಮ ತಂಡ ಪರಿಶೀಲಿಸಿ ಉತ್ತರಿಸುತ್ತದೆ.",
     "emptyTitle": "ಇನ್ನೂ ಕೊಟೇಶನ್ ಕೋರಿಕೆಗಳಿಲ್ಲ",
@@ -546,7 +575,9 @@
       "pending": "ಬಾಕಿ",
       "reviewed": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
       "converted": "ಕೊಟೇಶನ್ ಆಗಿದೆ",
-      "rejected": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ"
+      "rejected": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "negotiating": "ಮಾತುಕತೆಯಲ್ಲಿದೆ",
+      "offerAccepted": "ಆಫರ್ ಒಪ್ಪಲಾಗಿದೆ"
     },
     "items": "{count, plural, one {{count} ವಸ್ತು} other {{count} ವಸ್ತುಗಳು}}",
     "submitted": "{date} ರಂದು ಸಲ್ಲಿಸಲಾಗಿದೆ",
@@ -649,7 +680,13 @@
     },
     "loadFailed": "ನಿಮ್ಮ ರಿವಾರ್ಡ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
     "unavailable": "ಈ ಖಾತೆಗೆ ರಿವಾರ್ಡ್‌ಗಳು ಲಭ್ಯವಿಲ್ಲ",
-    "back": "ನನ್ನ ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ"
+    "back": "ನನ್ನ ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ",
+    "tierNames": {
+      "bronze": "ಕಂಚು",
+      "silver": "ಬೆಳ್ಳಿ",
+      "gold": "ಚಿನ್ನ",
+      "platinum": "ಪ್ಲಾಟಿನಂ"
+    }
   },
   "coupons": {
     "status": {

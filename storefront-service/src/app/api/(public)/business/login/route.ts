@@ -6,10 +6,11 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const { email, otp, policiesAccepted } = await request.json()
     if (!email || !otp) return NextResponse.json({ error: 'Email and OTP are required' }, { status: 400 })
@@ -108,3 +109,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Login failed' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

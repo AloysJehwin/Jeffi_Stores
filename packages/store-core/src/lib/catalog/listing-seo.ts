@@ -2,7 +2,7 @@
 import type { Metadata } from 'next'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { siteOrigin } from '@/app-shell/site-origin'
-import { storeAlternates } from '@/lib/i18n/alternates'
+import { storeAlternates, type LocalizedPaths } from '@/lib/i18n/alternates'
 
 const clip = (text: string | null | undefined, max = 160) => {
   const t = (text ?? '').replace(/\s+/g, ' ').trim()
@@ -16,8 +16,10 @@ export async function listingMetadata(opts: {
   path: string
   image?: string | null
   noindex?: boolean
+  /** The page's own path in languages with a translated slug (`path` is the store's). */
+  paths?: LocalizedPaths
 }): Promise<Metadata> {
-  const [identity, alternates] = await Promise.all([getStoreIdentity(), storeAlternates(opts.path)])
+  const [identity, alternates] = await Promise.all([getStoreIdentity(), storeAlternates(opts.path, opts.paths)])
   const description = clip(opts.description) || clip(opts.fallbackDescription)
   return {
     title: `${opts.title} | ${identity.name}`,

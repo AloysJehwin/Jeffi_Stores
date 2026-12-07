@@ -22,8 +22,8 @@ export function CategoryFaqs({ faqs }: { faqs: CategoryFaq[] }) {
   return (
     <section className="mt-10 border-t border-border-default pt-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(faqJsonLd(faqs)) }} />
-      <h2 className="text-xl font-bold text-foreground mb-3">{t('faqTitle')}</h2>
-      <div className="max-w-3xl divide-y divide-border-default rounded-lg border border-border-default bg-surface-elevated">
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-3">{t('faqTitle')}</h2>
+      <div className="ui-card max-w-3xl divide-y divide-border-default rounded-lg border border-border-default bg-surface-elevated">
         {faqs.map(f => (
           <details key={f.id} className="group px-4 py-3">
             <summary className="cursor-pointer list-none text-sm font-semibold text-foreground flex items-center justify-between gap-3">

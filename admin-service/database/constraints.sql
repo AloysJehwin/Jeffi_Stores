@@ -424,6 +424,78 @@ ALTER TABLE ONLY public.categories
 
 
 --
+-- Name: content_translations content_translations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: content_translations content_translations_entity_field_locale_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_entity_field_locale_key UNIQUE (entity, entity_id, field, locale);
+
+
+
+--
+-- Name: content_translations content_translations_origin_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_origin_check CHECK (((origin)::text = ANY ((ARRAY['machine'::character varying, 'human'::character varying])::text[])));
+
+
+
+--
+-- Name: content_translations content_translations_status_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'ready'::character varying, 'stale'::character varying, 'failed'::character varying])::text[])));
+
+
+
+--
+-- Name: catalog_terms catalog_terms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.catalog_terms
+    ADD CONSTRAINT catalog_terms_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: content_slugs content_slugs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_slugs
+    ADD CONSTRAINT content_slugs_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: content_slugs content_slugs_entity_locale_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_slugs
+    ADD CONSTRAINT content_slugs_entity_locale_slug_key UNIQUE (entity, locale, slug);
+
+
+
+--
+-- Name: text_translations text_translations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.text_translations
+    ADD CONSTRAINT text_translations_pkey PRIMARY KEY (source_hash, locale);
+
+
+
+--
 -- Name: coupon_eligible_users coupon_eligible_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1710,6 +1782,16 @@ ALTER TABLE ONLY public.draft_presence
     ADD CONSTRAINT draft_presence_pkey PRIMARY KEY (resource_type, resource_id, admin_id, tab_id);
 ALTER TABLE public.draft_presence
     ADD CONSTRAINT draft_presence_mode_check CHECK (mode IN ('view','edit'));
+ALTER TABLE ONLY public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_pkey PRIMARY KEY (id);
+ALTER TABLE public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_status_check
+    CHECK (status IN ('pending','approved','declined','cancelled','expired','superseded'));
+ALTER TABLE public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_text_check
+    CHECK (char_length(COALESCE(message, '')) <= 500 AND char_length(COALESCE(response, '')) <= 500);
+ALTER TABLE public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_self_check CHECK (requester_admin_id <> holder_admin_id);
 
 --
 -- campaign_drafts

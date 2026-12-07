@@ -56,7 +56,7 @@ export default function UserMenu() {
         aria-label={t('account.menu')}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] p-1.5 sm:p-2 hover:bg-surface-secondary rounded-lg transition-colors"
+        className="ui-btn flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] p-1.5 sm:p-2 hover:bg-surface-secondary rounded-lg transition-colors"
       >
         <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden flex-shrink-0">
           {user.avatarUrl ? (
@@ -81,7 +81,7 @@ export default function UserMenu() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1rem)] bg-surface-elevated rounded-lg shadow-lg border border-border-default py-2 z-50">
+        <div className="ui-raised absolute right-0 mt-2 w-56 max-w-[calc(100vw-1rem)] bg-surface-elevated rounded-lg shadow-lg border border-border-default py-2 z-50">
           <div className="px-4 py-3 border-b border-border-default flex items-center gap-3">
             <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0">
               {user.avatarUrl ? (

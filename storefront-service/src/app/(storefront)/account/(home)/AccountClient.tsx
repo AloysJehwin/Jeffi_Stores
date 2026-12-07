@@ -6,8 +6,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { formatDate, formatMoney } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
-import { useLocaleRouter, useLocaleRouting } from '@/components/i18n/LocaleRouting'
+import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useOrderStatusLabel } from '../orders/_lib/useOrderStatusLabel'
 import { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BuyAgainRow from '@/components/visitor/account/BuyAgainRow'
@@ -66,7 +66,6 @@ export default function AccountClient() {
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
   const locale = useLocale()
-  const hasLanguages = useLocaleRouting().enabled.length > 1
   const orderStatusLabel = useOrderStatusLabel()
   // This card words a cancel request differently from the orders list.
   const getStatusLabel = (s: string) => (s === 'cancel_requested' ? t('home.orders.cancelRequested') : orderStatusLabel(s))
@@ -708,12 +707,7 @@ export default function AccountClient() {
                 </form>
               )}
 
-              {hasLanguages && (
-                <div className="mt-3 pt-3 border-t border-border-default">
-                  <LanguageSwitcher showLabel className="flex justify-between" />
-                  <p className="mt-1.5 text-xs text-foreground-muted">{t('language.hint')}</p>
-                </div>
-              )}
+              <PreferredLanguageField className="mt-3 pt-3 border-t border-border-default" />
             </div>
 
             {/* Default address */}

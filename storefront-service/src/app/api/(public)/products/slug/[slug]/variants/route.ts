@@ -7,9 +7,14 @@ import {
   VARIANT_STOCK_TOTAL_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { productTermTexts, withProductTerms } from '@/lib/i18n/content/entities/catalog-read'
+import { termTranslations } from '@/lib/i18n/content/entities/catalog-terms'
+import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  // Cards link a translated slug in the visitor's language.
+  const slug = await storeSlug('product', (await params).slug)
   try {
     const { gstEnabled } = await getFeatureFlags()
     const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
@@ -68,8 +73,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Product not found' }, { status: 404 })
     }
 
+    // Variant and option names in the visitor's language.
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
+    const variants = withProductTerms(product, await termTranslations(productTermTexts(product), locale)).product_variants
     return NextResponse.json({
-      product_variants: product.product_variants ?? [],
+      product_variants: variants ?? [],
       product_units: product.product_units ?? [],
       variant_min_price: product.variant_min_price ?? null,
       variant_min_mrp: product.variant_min_mrp ?? null,

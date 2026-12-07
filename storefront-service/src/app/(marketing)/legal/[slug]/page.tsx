@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
-import { getStorePolicyBySlug, getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
+import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
+import { shopperPolicyBySlug } from '@/lib/i18n/content/site-content'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import AccountDeletionPanel from '@/components/visitor/account/AccountDeletionPanel'
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const [policy, identity] = await Promise.all([getStorePolicyBySlug(slug), getStoreIdentity()])
+  const [policy, identity] = await Promise.all([shopperPolicyBySlug(slug), getStoreIdentity()])
   if (!policy) return {}
   return {
     title: `${policy.title} | ${identity.name}`,
@@ -21,8 +22,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // One policy; see the legal index page for the Site Builder wrapping.
 export default async function PolicyPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; layout?: string }> }) {
   const { slug } = await params
-  const [policy, { slug: storeSlug }, t] = await Promise.all([getStorePolicyBySlug(slug), getStoreLegalContext(), getTranslations('marketing.legal')])
+  const [policy, { slug: storeSlug }, t] = await Promise.all([shopperPolicyBySlug(slug), getStoreLegalContext(), getTranslations('marketing.legal')])
   if (!policy) notFound()
+  // The PDF link names the page's language: the cached copy is keyed on it.
+  const locale = await getLocale()
 
   const main = (
     <div className="bg-surface min-h-screen">
@@ -46,7 +49,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
               <p className="text-foreground-muted text-xs mt-1">{t('lastUpdated', { date: policy.lastUpdated })}</p>
             </div>
             <a
-              href={`/api/legal/${policy.slug}/pdf`}
+              href={`/api/legal/${policy.slug}/pdf?locale=${locale}`}
               download={policyPdfName(storeSlug, policy.slug)}
               className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors"
             >

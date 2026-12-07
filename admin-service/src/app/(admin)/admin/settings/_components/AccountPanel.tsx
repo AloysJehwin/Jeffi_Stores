@@ -8,6 +8,7 @@ import { ADMIN_SCOPES, isPlatformOwner } from '@/lib/auth/scopes'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import SettingsHub from '@/components/admin/SettingsHub'
 import { Card } from '@/components/admin/kit/layout'
+import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 
 async function getAdminInfo(adminId: string) {
   return queryOne(
@@ -24,7 +25,7 @@ async function getAllAdmins() {
   return queryMany(`SELECT id, is_active FROM admins WHERE role IS DISTINCT FROM 'service_account'`)
 }
 
-/** Account tab of the Settings hub: account, 2FA and system. */
+/** Account tab of the Settings hub: account, language, 2FA and system. */
 export default async function AccountPanel() {
   const { name: storeName } = await getStoreIdentity()
   const headersList = await headers()
@@ -34,6 +35,7 @@ export default async function AccountPanel() {
   const allAdmins = await getAllAdmins()
 
   const t = await getTranslations('admin.core')
+  const tc = await getTranslations('common')
   const scopeLabels: Record<string, string> = {}
   // i18n-keys: admin.core.scopes.*
   ADMIN_SCOPES.forEach(s => {
@@ -110,6 +112,10 @@ export default async function AccountPanel() {
                 </div>
               </div>
             )}
+          </Card>
+
+          <Card title={tc('language')}>
+            <PreferredLanguageField hint={t('account.language.hint')} />
           </Card>
 
           <Card title={t('account.twoFactor.title')}>

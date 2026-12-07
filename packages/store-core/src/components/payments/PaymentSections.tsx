@@ -133,7 +133,7 @@ export default function PaymentSections({ amountInr, upi, razorpay, cod, manual,
       {upiRow && (
         <fieldset className="min-w-0">
           {/* i18n-ignore */}
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">UPI</legend>
+          <legend className="ui-heading mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">UPI</legend>
           {renderRow(
             'upi',
             upiRow,
@@ -150,7 +150,7 @@ export default function PaymentSections({ amountInr, upi, razorpay, cod, manual,
       )}
       {others.length > 0 && (
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{upiRow ? t('pay.otherMethods') : t('pay.methods')}</legend>
+          <legend className="ui-heading mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{upiRow ? t('pay.otherMethods') : t('pay.methods')}</legend>
           <div className="space-y-2">{others.map(o => renderRow(o.key, o.row, o.title, o.description, o.icon))}</div>
         </fieldset>
       )}

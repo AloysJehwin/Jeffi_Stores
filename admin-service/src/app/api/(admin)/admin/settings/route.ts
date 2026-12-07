@@ -320,6 +320,11 @@ function invalidateFor(keys: string[]) {
   invalidateSiteControlsCache()
 }
 
+/** Queues the storefront texts' and policies' translations; a failure never fails the save. */
+async function translateStoreTexts(keys: string[]) {
+  await import('@/lib/i18n/content/site-content').then(m => m.queueSettingTranslations(keys)).catch(() => {})
+}
+
 export async function PATCH(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
@@ -358,6 +363,7 @@ export async function PATCH(request: NextRequest) {
       if (badStatus) return orderStatusRefusal()
       for (const u of updates) await upsert(u.key, String(u.value))
       invalidateFor(updates.map(u => u.key))
+      await translateStoreTexts(updates.map(u => u.key))
       const firstPass = await loyaltyFirstPass(updates)
       const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
       return NextResponse.json({ success: true, count: updates.length, firstPass, ...(stockSync ? { stockSync } : {}) })
@@ -401,6 +407,7 @@ export async function PATCH(request: NextRequest) {
     if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) return orderStatusRefusal()
     await upsert(key, String(value))
     invalidateFor([key])
+    await translateStoreTexts([key])
     const firstPass = await loyaltyFirstPass([{ key, value }])
     // Orders now go straight to processing with stock checks: every product's storefront stock must follow its units.
     const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined

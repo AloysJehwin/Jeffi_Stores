@@ -101,18 +101,19 @@ export async function sendPaymentFailedWhatsApp(p: { phone?: string | null; orde
   return sendBySlug(p.phone, 'order/payment-failed', { '1': p.orderNumber })
 }
 
-export async function sendPromoOfferWhatsApp(p: { phone?: string | null; headline: string; code: string; discount: string; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
+export async function sendPromoOfferWhatsApp(p: { phone?: string | null; headline: string; code: string; discount: string; localized?: { product?: string }; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
   return sendBySlug(p.phone, 'promo/offer', { '1': p.headline, '2': p.code, '3': p.discount }, p.entity?.entityId, undefined,
-    isOwnHeadline(p.headline) ? t => ({ '1': headlineIn(p.headline, t) ?? p.headline }) : undefined)
+    isOwnHeadline(p.headline) ? t => ({ '1': headlineIn(p.headline, t, { product: p.localized?.product }) ?? p.headline }) : undefined)
 }
 export async function sendNewArrivalsWhatsApp(p: { phone?: string | null; items: string }): Promise<boolean> {
   return sendBySlug(p.phone, 'promo/new-arrivals', { '1': p.items })
 }
-export async function sendAbandonedCartWhatsApp(p: { phone?: string | null; items: string; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
-  return sendBySlug(p.phone, 'cart/abandoned', { '1': p.items }, p.entity?.entityId)
+// `localized`: the product names in the customer's language (customerLines), for their translated template.
+export async function sendAbandonedCartWhatsApp(p: { phone?: string | null; items: string; localized?: string; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
+  return sendBySlug(p.phone, 'cart/abandoned', { '1': p.items }, p.entity?.entityId, undefined, p.localized ? () => ({ '1': p.localized! }) : undefined)
 }
-export async function sendBackInStockWhatsApp(p: { phone?: string | null; product: string; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
-  return sendBySlug(p.phone, 'restock', { '1': p.product }, p.entity?.entityId)
+export async function sendBackInStockWhatsApp(p: { phone?: string | null; product: string; localized?: string; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
+  return sendBySlug(p.phone, 'restock', { '1': p.product }, p.entity?.entityId, undefined, p.localized ? () => ({ '1': p.localized! }) : undefined)
 }
 export async function sendFestiveGreetingWhatsApp(p: { phone?: string | null; festival: string; discount: string }): Promise<boolean> {
   return sendBySlug(p.phone, 'promo/festive', { '1': p.festival, '2': p.discount })

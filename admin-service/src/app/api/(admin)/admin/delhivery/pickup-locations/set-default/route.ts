@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { setDefaultPickupLocation } from '@/lib/shipping/delhivery'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const name = String(body?.name || '').trim()
-  if (!name) return NextResponse.json({ error: 'Warehouse name is required.' }, { status: 400 })
+  if (!name) return NextResponse.json({ error: await adminApi('warehouseNameIsRequired') }, { status: 400 })
 
   const tenantId = await billingTenantId()
   const result = await setDefaultPickupLocation(name, tenantId)

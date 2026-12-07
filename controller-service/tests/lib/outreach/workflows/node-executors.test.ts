@@ -25,13 +25,16 @@ import { NODE_LIBRARY } from '@controller/lib/outreach/workflows/library/registr
 import { NODE_EXECUTORS } from '@controller/lib/outreach/workflows/nodes'
 import { NODE_MANIFEST } from '@controller/lib/outreach/workflows/node-manifest'
 
+// A sub-node (agent, tool) is compiled into its call, never run: it has no executor.
+const STEPS = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode).sort()
+
 describe('NODE_EXECUTORS', () => {
   it('has exactly one executor per NODE_MANIFEST type', () => {
-    expect(Object.keys(NODE_EXECUTORS).sort()).toEqual(Object.keys(NODE_MANIFEST).sort())
+    expect(Object.keys(NODE_EXECUTORS).sort()).toEqual(STEPS)
   })
 
   it('NODE_LIBRARY joins spec, executor and hooks for every type', () => {
-    expect(Object.keys(NODE_LIBRARY).sort()).toEqual(Object.keys(NODE_MANIFEST).sort())
+    expect(Object.keys(NODE_LIBRARY).sort()).toEqual(STEPS)
     for (const [type, m] of Object.entries(NODE_LIBRARY)) {
       expect(m.type).toBe(type)
       expect(m.spec).toBe(NODE_MANIFEST[type])

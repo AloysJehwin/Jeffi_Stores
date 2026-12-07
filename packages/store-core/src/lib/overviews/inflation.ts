@@ -82,9 +82,9 @@ export function inflationAttention(
   const out: AttentionItem[] = []
   const href = '/admin/inflation'
   const days = daysSince(lastRunAt, now)
-  if (days == null) out.push({ key: 'never', severity: 'info', title: 'No bulk price change has been run yet', href })
+  if (days == null) out.push({ key: 'never', severity: 'info', title: 'No bulk price change has been run yet', i18n: { title: 'inflation.never.title' }, href })
   else if (days > STALE_RUN_DAYS)
-    out.push({ key: 'stale_run', severity: 'info', title: `Last bulk price change was ${days} days ago`, href })
+    out.push({ key: 'stale_run', severity: 'info', title: `Last bulk price change was ${days} days ago`, i18n: { title: 'inflation.staleRun.title', params: { days } }, href })
   if (days != null && stale.length)
     out.push({
       key: 'stale_categories',
@@ -95,6 +95,11 @@ export function inflationAttention(
           .slice(0, 3)
           .map(c => `${c.name} (${c.products})`)
           .join(', ') + (stale.length > 3 ? ` and ${stale.length - 3} more` : ''),
+      i18n: {
+        title: 'inflation.staleCategories.title',
+        sub: 'names.sub',
+        params: { count: stale.length, days: STALE_RUN_DAYS, names: stale.slice(0, 3).map(c => `${c.name} (${c.products})`).join(', '), more: Math.max(0, stale.length - 3) },
+      },
       href,
     })
   if (rollbacks)
@@ -102,6 +107,7 @@ export function inflationAttention(
       key: 'rollbacks',
       severity: 'warning',
       title: `${rollbacks} price run${rollbacks === 1 ? ' was' : 's were'} rolled back this period`,
+      i18n: { title: 'inflation.rollbacks.title', params: { count: rollbacks } },
       href,
     })
   return out

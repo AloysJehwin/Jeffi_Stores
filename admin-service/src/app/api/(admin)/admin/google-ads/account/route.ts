@@ -7,12 +7,13 @@ import { formatCustomerId } from '@/lib/google-ads/client'
 import { getAdsConnectionStatus } from '@/lib/google-ads/connection'
 import { BILLING_URL, NEW_ACCOUNT_CURRENCY, NEW_ACCOUNT_TIME_ZONE, createStoreAccount } from '@/lib/google-ads/account-create'
 import { adsErrorResponse, readJson, withCampaignPlan } from '@/lib/google-ads/manage-route'
+import { adminApi, adminZod } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const Body = z.object({
-  name: z.string().trim().min(1, 'Name the account').max(100),
+  name: z.string().trim().min(1, 'adsAccountName').max(100),
   inviteEmail: z.string().trim().email('Enter the Google account email to invite').nullable().optional(),
   preview: z.boolean().optional(),
 })
@@ -23,11 +24,11 @@ export async function POST(request: NextRequest) {
   const admin = await withCampaignPlan(await requireAdminScope(request, 'google_ads:write'), 'Creating a Google Ads account')
   if (admin instanceof NextResponse) return admin
   const parsed = Body.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminZod(parsed.error) }, { status: 400 })
   const mgr = managerClient()
   if (!mgr) {
     return NextResponse.json(
-      { error: 'The platform manager account is not configured.' },
+      { error: await adminApi('thePlatformManagerAccountIsNotConfigured') },
       { status: 503 }
     )
   }
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
       entityType: 'system',
       entityId: null,
       summary: `Created Google Ads account ${formatCustomerId(result.customerId)} under the platform manager${result.invitation?.sent ? ` and invited ${result.invitation.email}` : ''}`,
+      i18n: { key: result.invitation?.sent ? 'adsAccountCreatedInvited' : 'adsAccountCreated', params: { account: formatCustomerId(result.customerId), email: result.invitation?.email } },
       request,
     })
     return NextResponse.json({

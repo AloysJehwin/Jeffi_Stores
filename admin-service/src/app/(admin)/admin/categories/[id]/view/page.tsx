@@ -6,6 +6,8 @@ import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { localizeForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
+import { STAFF_CATEGORY_NAME, STAFF_CATEGORY_ROW } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
 import { ACTIVE_STATUS, Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
@@ -65,12 +67,13 @@ export default async function CategoryViewPage({
   const host = await getHost()
   const backUrl = back && back.startsWith('/admin/categories') ? back : '/admin/categories'
 
-  const category = await queryOne<Category>('SELECT * FROM categories WHERE id = $1', [id])
-  if (!category) notFound()
+  const source = await queryOne<Category>('SELECT * FROM categories WHERE id = $1', [id])
+  if (!source) notFound()
+  const [category] = await localizeForStaff([source], STAFF_CATEGORY_ROW)
 
   const session = await getAdminSession()
   const me = session?.adminId ?? null
-  const [drafts, parent, subcategories, products, counts] = await Promise.all([
+  const [drafts, sourceParent, sourceSubcategories, sourceProducts, counts] = await Promise.all([
     draftsForView(categoryDrafts, id, me),
     category.parent_category_id
       ? queryOne<{
@@ -96,6 +99,11 @@ export default async function CategoryViewPage({
     queryOne<{ total: string }>('SELECT COUNT(*)::text AS total FROM products WHERE category_id = $1', [id]),
   ])
 
+  const [[parent = null], subcategories, products] = await Promise.all([
+    localizeForStaff(sourceParent ? [sourceParent] : [], STAFF_CATEGORY_NAME),
+    localizeForStaff(sourceSubcategories, STAFF_CATEGORY_NAME),
+    localizeForStaff(sourceProducts, STAFF_PRODUCT_ROW),
+  ])
   const myDraft = drafts.find(d => d.authorId === me)
   const totalProducts = parseInt(counts?.total || '0', 10)
   const isInherited = !!category.parent_category_id && category.return_allowed == null

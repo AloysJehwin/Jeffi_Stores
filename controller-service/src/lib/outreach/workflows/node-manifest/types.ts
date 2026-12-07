@@ -1,4 +1,4 @@
-export const NODE_CATEGORIES = ['trigger', 'message', 'voice', 'wait', 'logic', 'flow', 'data', 'ai', 'people', 'store', 'showcase', 'contact', 'integration'] as const
+export const NODE_CATEGORIES = ['trigger', 'message', 'voice', 'wait', 'logic', 'flow', 'data', 'ai', 'people', 'store', 'showcase', 'contact', 'integration', 'tool'] as const
 export type NodeCategory = (typeof NODE_CATEGORIES)[number]
 
 export type FieldKind =
@@ -61,6 +61,12 @@ export interface NodeSpec {
    * without a subject.
    */
   needsContact?: boolean
+  /** A sub-node: never a step of the run; it attaches to its parent by an edge of this kind (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md). */
+  subNode?: 'agent' | 'tool'
+  /** The sub-node kinds this node takes, with how many (null: any number). */
+  slots?: Partial<Record<'agent' | 'tool', number | null>>
+  /** On a tool sub-node: the catalog tool it offers (tool.<name>), or none for tool.http / tool.workflow. */
+  builtinTool?: string
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */
   outputs?: readonly { key: string; help: string; /** string, number, boolean, object, array or any: the schema view before a run. */ type?: string }[]
 }

@@ -84,7 +84,7 @@ export default function ProductImageGallery({
 
   if (count === 0) {
     return (
-      <div className="relative bg-surface-elevated rounded-xl overflow-hidden border border-border-default">
+      <div className="ui-card relative bg-surface-elevated rounded-xl overflow-hidden border border-border-default">
         <div className="w-full h-96 flex items-center justify-center">
           <svg className="w-32 h-32 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
@@ -128,12 +128,18 @@ export default function ProductImageGallery({
   }
 
   const businessRibbon = ribbonLabel && (
-    <div className="absolute top-6 right-[-36px] w-44 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[11px] font-bold text-center py-1.5 shadow-md pointer-events-none select-none z-10">
+    <div
+      // theme-exempt: corner ribbons keep their own shadow over the photo
+      className="absolute top-6 right-[-36px] w-44 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[11px] font-bold text-center py-1.5 shadow-md pointer-events-none select-none z-10"
+    >
       {ribbonLabel}
     </div>
   )
   const saleRibbon = hasSale && (
-    <div className="absolute top-7 right-[-28px] w-32 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-xs font-bold text-center py-1 shadow-md pointer-events-none select-none z-10">
+    <div
+      // theme-exempt: corner ribbons keep their own shadow over the photo
+      className="absolute top-7 right-[-28px] w-32 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-xs font-bold text-center py-1 shadow-md pointer-events-none select-none z-10"
+    >
       {t('sale')}
     </div>
   )
@@ -244,12 +250,12 @@ export default function ProductImageGallery({
           {saleRibbon}
 
           {/* Hover Overlay */}
-          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-5 transition-opacity pointer-events-none" />
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-opacity pointer-events-none" />
 
           {/* Click to Expand Hint */}
           <div
             aria-hidden="true"
-            className="absolute bottom-4 right-4 bg-black bg-opacity-60 text-white px-3 py-2 rounded-lg text-sm opacity-0 group-hover:opacity-100 transition-opacity"
+            className="ui-badge absolute bottom-4 right-4 bg-black/60 text-white px-3 py-2 rounded-lg text-sm opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -272,7 +278,7 @@ export default function ProductImageGallery({
                 type="button"
                 onClick={() => select(index)}
                 aria-current={index === active ? 'true' : undefined}
-                className={`relative bg-surface-elevated rounded-lg overflow-hidden cursor-pointer border-2 transition-all motion-reduce:transition-none hover:scale-[1.03] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                className={`ui-media relative bg-surface-elevated rounded-lg overflow-hidden cursor-pointer border-2 transition-all motion-reduce:transition-none hover:scale-[1.03] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                   index === active ? 'border-accent-500 scale-[1.02]' : 'border-border-default hover:border-accent-300'
                 }`}
               >
@@ -524,7 +530,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
       role="dialog"
       aria-modal="true"
       aria-label={t('imagesOf', { name: productName })}
-      className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4 overflow-hidden touch-none select-none"
+      className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 overflow-hidden touch-none select-none"
       onClick={onClose}
       onKeyDown={trapTab}
       onPointerDown={e => {
@@ -556,7 +562,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
         type="button"
         onClick={onClose}
         aria-label={tc('actions.close')}
-        className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] p-2 text-white hover:text-gray-300 transition-colors z-10"
+        className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] p-2 text-white hover:text-white/80 transition-colors z-10"
       >
         <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -566,7 +572,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
       {/* Image Counter */}
       <div
         aria-live="polite"
-        className="absolute top-[max(1rem,env(safe-area-inset-top))] left-[max(1rem,env(safe-area-inset-left))] text-white text-sm bg-black bg-opacity-60 px-4 py-2 rounded-lg z-10"
+        className="ui-badge absolute top-[max(1rem,env(safe-area-inset-top))] left-[max(1rem,env(safe-area-inset-left))] text-white text-sm bg-black/60 px-4 py-2 rounded-lg z-10"
       >
         {index + 1} / {count}
       </div>
@@ -597,7 +603,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
               type="button"
               onClick={() => go(index - 1)}
               aria-label={t('previous')}
-              className="absolute left-4 top-1/2 -translate-y-1/2 bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-3 rounded-full transition-all"
+              className="ui-btn absolute left-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -608,7 +614,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
               type="button"
               onClick={() => go(index + 1)}
               aria-label={t('next')}
-              className="absolute right-4 top-1/2 -translate-y-1/2 bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-3 rounded-full transition-all"
+              className="ui-btn absolute right-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -622,7 +628,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
       {many && (
         <div
           data-no-gesture=""
-          className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 flex gap-2 bg-black bg-opacity-60 p-2 rounded-lg max-w-full overflow-x-auto"
+          className="ui-raised absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 flex gap-2 bg-black/60 p-2 rounded-lg max-w-full overflow-x-auto"
         >
           {images.map((img, i) => (
             <button

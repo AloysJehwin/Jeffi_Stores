@@ -77,7 +77,7 @@ async function writeSection(
     else {
       const r = await compileSection(source, { page })
       if (r.ok) {
-        const notes = (page === CARD_PAGE ? [...studioLint(r.section.ast, page), ...cardLint(r.section.ast)] : studioLint(r.section.ast, page, { first }))
+        const notes = (page === CARD_PAGE ? [...studioLint(r.section.ast, page), ...cardLint(r.section.ast)] : studioLint(r.section.ast, page, { first, facts: ctx.brief.facts }))
           .concat(templateLint(r.section.ast, page))
           .concat(deadNote(r.section))
         if (!notes.length) return { ok: true, source, compiled: r.section }

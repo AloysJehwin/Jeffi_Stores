@@ -17,6 +17,8 @@ import { getCategoriesSummary, queryCategoryTree } from '@/lib/queries/category-
 import { CATEGORIES_ENTITY } from '@/lib/filters/entities/categories'
 import { CATEGORY_ALIASES, CATEGORY_FIELDS, CATEGORY_SEARCH } from '@/lib/filters/fields/categories'
 import { queryMany } from '@/lib/shared/db'
+import { localizeForStaff } from '@/lib/i18n/content/staff'
+import { STAFF_CATEGORY_ROW } from '@/lib/i18n/content/staff-lists'
 import CategoriesClient from './CategoriesClient'
 import BrochureButton from '@/components/admin/BrochureButton'
 import MisassignedProductsBanner from '@/components/admin/MisassignedProductsBanner'
@@ -185,7 +187,7 @@ async function CategoriesListContent({ resolvedSearchParams }: { resolvedSearchP
 
   return (
     <CategoriesClient
-      initialCategories={categories || []}
+      initialCategories={await localizeForStaff(categories || [], STAFF_CATEGORY_ROW)}
       productCounts={productCounts}
       initialSearch={q.search || ''}
       initialType={q.level || ''}

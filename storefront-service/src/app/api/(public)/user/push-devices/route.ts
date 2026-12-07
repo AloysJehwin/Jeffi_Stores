@@ -4,6 +4,7 @@ import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { parseBody } from '@/lib/shared/validate'
 import { registerDevice } from '@/lib/push/devices'
 import { carryOffersOptIn } from '@/lib/push/preferences'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ const DeviceSchema = z.object({
 
 // Called on every app launch, on token refresh and after sign-in. Works signed out (a guest
 // install); signed in, it attaches the device to the user.
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const parsed = parseBody(DeviceSchema, await request.json().catch(() => null), 'push-devices')
     if (!parsed.ok) return parsed.response
@@ -57,3 +58,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

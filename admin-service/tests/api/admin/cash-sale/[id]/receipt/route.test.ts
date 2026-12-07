@@ -20,6 +20,12 @@ vi.mock('@/lib/documents/receipt-pdf', () => ({
   generateReceiptPDF: vi.fn(),
 }))
 
+vi.mock('@/lib/messaging/recipient-locale', () => ({ recipientLocale: vi.fn(async () => 'en') }))
+vi.mock('@/lib/documents/item-names', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  nameTranslations: vi.fn(async () => new Map()),
+}))
+
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
 import { GET } from '@admin/app/api/(admin)/admin/cash-sale/[id]/receipt/route'
@@ -27,6 +33,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateReceiptPDF } from '@/lib/documents/receipt-pdf'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { nameTranslations } from '@/lib/documents/item-names'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -154,6 +162,24 @@ describe('GET /api/admin/cash-sale/[id]/receipt', () => {
       expect.any(Array),
       expect.objectContaining({ gstin: '29ABCDE1234F1Z5', legalName: 'Test Store Pvt Ltd' })
     )
+  })
+
+  it('goes in the buyer\'s language, keeping each name sold under with its translation below', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ ...sampleSale, customer_phone: '9876500000' })
+    mockQueryMany.mockResolvedValueOnce(sampleItems as any).mockResolvedValueOnce(sampleSettings as any)
+    mockGeneratePDF.mockResolvedValue(fakePdfBuffer as any)
+    vi.mocked(recipientLocale).mockResolvedValueOnce('hi')
+    vi.mocked(nameTranslations).mockResolvedValueOnce(new Map([['Widget A', 'विजेट ए']]))
+
+    await GET(makeRequest(SALE_ID), { params: Promise.resolve({ id: SALE_ID }) })
+
+    expect(recipientLocale).toHaveBeenCalledWith({ phone: '9876500000' })
+    expect(nameTranslations).toHaveBeenCalledWith(['Widget A'], 'hi')
+    const [order, items] = mockGeneratePDF.mock.calls[0]
+    expect(order.locale).toBe('hi')
+    expect(items[0].product_name).toBe('Widget A — Red\nविजेट ए')
   })
 
   it('uses sale_number as filename fallback when invoice_number is null', async () => {

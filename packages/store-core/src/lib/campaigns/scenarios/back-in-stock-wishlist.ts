@@ -9,6 +9,8 @@ import {
 } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
+import { PRODUCT_LINE } from '@/lib/i18n/content/entities/messaging'
 import { cooldownMinutes } from '../duration'
 import { NOT_RECENTLY_EMAILED_SQL, SAVED_ITEMS_SQL, settleWishlistEvent, syncWishlistSnapshots } from './_wishlist-base'
 import type { ScenarioModule } from '../types'
@@ -135,11 +137,14 @@ export const backInStockWishlist: ScenarioModule<Params, Row> = {
   async send(row, { campaign, params }) {
     const user = await fetchUserContext(row.user_id)
     if (!user) return { ok: false, reason: 'no_user' }
+    const line = await customerLines([row], user, PRODUCT_LINE)
+    const mine = line.items[0]
+    const name = line.one(0, 'product_name')
 
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
     const imageUrl = await fetchProductImageUrl(row.product_id)
     const productUrl = row.product_slug ? `${user.baseUrl}/products/${row.product_slug}` : `${user.baseUrl}/products`
-    const productCard = renderHeroProduct({ name: row.product_name, imageUrl, productUrl })
+    const productCard = renderHeroProduct({ name: mine.product_name, imageUrl, productUrl })
 
     const emailResult = await sendCampaignEmail({
       campaign,
@@ -147,8 +152,8 @@ export const backInStockWishlist: ScenarioModule<Params, Row> = {
       referenceId: `${row.product_id}:${row.out_of_stock_since}`,
       vars: {
         firstName: user.first_name || 'there',
-        productName: row.product_name,
-        ...productContentVars(row),
+        productName: mine.product_name,
+        ...productContentVars(mine),
         productCard,
         couponCode,
         discountPercent,
@@ -159,7 +164,7 @@ export const backInStockWishlist: ScenarioModule<Params, Row> = {
     await settleWishlistEvent(emailResult, row.user_id, row.product_id)
 
     if (params.whatsappEnabled || (params as any).smsEnabled) {
-      sendCampaignWhatsApp(campaign.kind, row.user_id, { product: row.product_name }, cooldownMinutes(params)).catch(
+      sendCampaignWhatsApp(campaign.kind, row.user_id, { product: name.value, localized: { product: name.localized } }, cooldownMinutes(params)).catch(
         () => {}
       )
     }
@@ -167,7 +172,7 @@ export const backInStockWishlist: ScenarioModule<Params, Row> = {
       sendCampaignPush(
         campaign.kind,
         row.user_id,
-        { product: row.product_name, imageUrl: imageUrl ?? undefined, url: productUrl, code: couponCode || '', discount: discountPercent ? String(discountPercent) : '' },
+        { product: name.value, localized: { product: name.localized }, imageUrl: imageUrl ?? undefined, url: productUrl, code: couponCode || '', discount: discountPercent ? String(discountPercent) : '' },
         cooldownMinutes(params)
       ).catch(() => {})
     }

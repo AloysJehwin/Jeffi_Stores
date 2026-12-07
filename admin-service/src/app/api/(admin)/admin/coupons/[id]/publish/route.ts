@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { actorOf, draftLockResponse, epochFrom } from '@/lib/admin/draft-locks'
 import { draftConflictResponse, getDraftRow } from '@/lib/admin/draft-branches'
 import { couponDrafts, publishCouponDraft } from '@/lib/catalog/coupon-draft'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -20,12 +21,13 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
   const body = await req.json().catch(() => ({}))
   const draftId = req.nextUrl.searchParams.get('draft') ?? body?.draftId
-  if (!draftId) return NextResponse.json({ error: 'Missing draft' }, { status: 400 })
+  if (!draftId) return NextResponse.json({ error: await adminApi('missingDraft') }, { status: 400 })
   const row = await getDraftRow(couponDrafts, draftId)
-  if (!row || row.coupon_id !== id) return NextResponse.json({ error: 'No draft to publish' }, { status: 404 })
+  if (!row || row.coupon_id !== id) return NextResponse.json({ error: await adminApi('noDraftToPublish') }, { status: 404 })
 
   try {
     const r = await publishCouponDraft(draftId, { actor: actorOf(admin), resolutions: body?.resolutions, epoch: epochFrom(req) })
+    await (await import('@/lib/i18n/content/job')).translateAfterSave('coupon', [id])
     return NextResponse.json({ success: true, couponId: id, revision: r.revision })
   } catch (err: unknown) {
     const handled = draftLockResponse(err) ?? draftConflictResponse(err)

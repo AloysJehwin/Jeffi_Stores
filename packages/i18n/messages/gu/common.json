@@ -1,5 +1,10 @@
 {
   "language": "ભાષા",
+  "preferredLanguage": {
+    "label": "પસંદગીની ભાષા",
+    "hint": "પેજ, ઈમેલ અને મેસેજ તમે પસંદ કરેલી ભાષામાં આવશે.",
+    "single": "આ સ્ટોર ફક્ત {language} ભાષામાં ઉપલબ્ધ છે."
+  },
   "theme": {
     "label": "થીમ",
     "toLight": "લાઇટ મોડ પર જાઓ",
@@ -41,11 +46,83 @@
     "phone": "સાચો ફોન નંબર દાખલ કરો",
     "tooShort": "ઓછામાં ઓછા {min} અક્ષર દાખલ કરો",
     "tooLong": "વધુમાં વધુ {max} અક્ષર દાખલ કરો",
-    "number": "કોઈ સંખ્યા દાખલ કરો"
+    "number": "કોઈ સંખ્યા દાખલ કરો",
+    "tooFew": "ઓછામાં ઓછી {min} આઇટમ ઉમેરો",
+    "tooMany": "વધુમાં વધુ {max} આઇટમ ઉમેરો",
+    "tooSmall": "ઓછામાં ઓછું {min} હોવું જોઈએ",
+    "tooSmallExclusive": "{min} કરતાં વધુ હોવું જોઈએ",
+    "tooLarge": "વધુમાં વધુ {max} હોઈ શકે",
+    "tooLargeExclusive": "{max} કરતાં ઓછું હોવું જોઈએ",
+    "invalidValue": "અમાન્ય મૂલ્ય",
+    "invalidId": "અમાન્ય આઈડી",
+    "invalidUrl": "માન્ય URL દાખલ કરો",
+    "invalidFormat": "અમાન્ય ફૉર્મેટ",
+    "invalidOption": "મંજૂર વિકલ્પ નથી",
+    "pin": "બરાબર 6 અંક હોવા જોઈએ",
+    "phoneIndian": "10 અંકનો ભારતીય મોબાઇલ નંબર હોવો જોઈએ",
+    "notEmpty": "ખાલી ન હોવું જોઈએ",
+    "dob": "માન્ય જન્મતારીખ દાખલ કરો",
+    "noteRequired": "નોંધ જરૂરી છે"
   },
   "empty": {
     "title": "અહીં હજી કંઈ નથી",
     "noResults": "કોઈ પરિણામ મળ્યું નથી",
     "error": "કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો."
+  },
+  "apiErrors": {
+    "unauthorized": "અનધિકૃત",
+    "forbidden": "પરવાનગી નથી",
+    "notFound": "મળ્યું નહીં",
+    "internalError": "સર્વરમાં આંતરિક ભૂલ",
+    "productNotFound": "ઉત્પાદન મળ્યું નથી",
+    "categoryNotFound": "શ્રેણી મળી નથી",
+    "brandNotFound": "બ્રાન્ડ મળી નથી",
+    "brandsLoadFailed": "બ્રાન્ડ લોડ કરી શકાઈ નહીં",
+    "brandLoadFailed": "આ બ્રાન્ડ લોડ કરી શકાઈ નહીં",
+    "productsLoadFailed": "ઉત્પાદનો લોડ કરી શકાયા નહીં",
+    "aiNotInPlan": "આ સ્ટોરના પ્લાનમાં AI શામેલ નથી",
+    "aiNoAnswer": "AI જવાબ આપી શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "aiUnavailable": "AI હાલમાં ઉપલબ્ધ નથી. કૃપા કરીને પછીથી ફરી પ્રયાસ કરો.",
+    "assistantUnavailable": "આસિસ્ટન્ટ હાલમાં ઉપલબ્ધ નથી. કૃપા કરીને થોડી મિનિટોમાં ફરી પ્રયાસ કરો.",
+    "failed": "નિષ્ફળ",
+    "missingToken": "ટોકન નથી",
+    "invalidRequest": "અમાન્ય વિનંતી",
+    "validationFailed": "ચકાસણી નિષ્ફળ",
+    "notAvailable": "ઉપલબ્ધ નથી",
+    "logoutFailed": "લૉગઆઉટ થઈ શક્યું નહીં",
+    "drive": {
+      "notAllowed": "આ પ્રકારની ફાઇલની મંજૂરી નથી",
+      "empty": "ફાઇલ ખાલી છે",
+      "tooBig": "ફાઇલ વધુમાં વધુ {mb} MB સુધીની હોઈ શકે",
+      "mismatch": "ફાઇલની સામગ્રી તેના પ્રકાર સાથે મેળ ખાતી નથી",
+      "heic": "આ HEIC છબી વાંચી શકાઈ નહીં; કૃપા કરીને JPEG મોકલો",
+      "unreadable": "છબી વાંચી શકાઈ નહીં",
+      "quota": "સ્ટોરેજની મર્યાદા વટાવી ગઈ"
+    },
+    "fields": {
+      "sixDigits": "બરાબર 6 અંકનો હોવો જોઈએ",
+      "notEmpty": "ખાલી ન હોવું જોઈએ",
+      "mobile": "10 અંકનો ભારતીય મોબાઇલ નંબર હોવો જોઈએ",
+      "productOrVariant": "કોઈ પ્રોડક્ટ અથવા વેરિઅન્ટ પસંદ કરો",
+      "product": "કોઈ પ્રોડક્ટ પસંદ કરો",
+      "autoDebitTerms": "કૃપા કરીને ઑટો-ડેબિટની શરતો સ્વીકારો",
+      "messageOrFile": "સંદેશ લખો અથવા ફાઇલ જોડો",
+      "atLeastOne": "ઓછામાં ઓછું એક ફીલ્ડ ભરો"
+    },
+    "translateFailed": "આ લખાણનો અનુવાદ થઈ શક્યો નહીં"
+  },
+  "apiMessages": {
+    "loginSuccessful": "લૉગિન થઈ ગયું",
+    "loggedOut": "તમે લૉગ આઉટ થઈ ગયા છો",
+    "accountCreated": "ખાતું બની ગયું",
+    "businessAccountCreated": "બિઝનેસ ખાતું બની ગયું",
+    "otpSent": "OTP મોકલાયો",
+    "mobileVerified": "મોબાઇલ નંબર ચકાસાયો"
+  },
+  "translateText": {
+    "translate": "અનુવાદ કરો",
+    "showOriginal": "મૂળ બતાવો",
+    "translating": "અનુવાદ થઈ રહ્યો છે…",
+    "failed": "અનુવાદ થઈ શક્યો નહીં. ફરી પ્રયાસ કરો"
   }
 }

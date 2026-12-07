@@ -4,6 +4,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { parsePeriod } from '@/lib/overview/period'
 import { getRfqOverview } from '@/lib/overviews/business-rfqs'
 import { RFQ_ENTITY } from '@/lib/filters/entities/business-rfqs'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await getRfqOverview(parsePeriod(sp.get('from'), sp.get('to')), undefined, scope))
   } catch (err) {
     console.error('[business-rfqs overview]', err)
-    return NextResponse.json({ error: 'Failed to load overview' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToLoadOverview') }, { status: 500 })
   }
 }

@@ -104,7 +104,7 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
             <p className="mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-accent-500">
               {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl font-black tracking-tight text-foreground md:text-4xl">{title ?? t('title')}</h2>
+            <h2 className="ui-heading text-2xl font-black tracking-tight text-foreground md:text-4xl">{title ?? t('title')}</h2>
           </div>
         </div>
 

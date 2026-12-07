@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { setVariantActive } from '@/lib/orders/variant-status'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!parsed.ok) return parsed.response
 
     const updated = await setVariantActive(id, variantId, parsed.data.is_active)
-    if (!updated) return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+    if (!updated) return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
     return NextResponse.json({ success: true, is_active: parsed.data.is_active })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed to update variant' }, { status: 500 })

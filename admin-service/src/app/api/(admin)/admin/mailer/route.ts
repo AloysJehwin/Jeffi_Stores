@@ -6,6 +6,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryCount } from '@/lib/shared/db'
 import { actorOf, withDraftCreate } from '@/lib/admin/draft-locks'
 import { bareEmailDoc } from '@/lib/templates/email-layouts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!title || !template_key || !subject || !audience_type) {
-    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('missingRequiredFields') }, { status: 400 })
   }
 
   // A new campaign is a draft: its creator takes the draft lock in the same transaction.
@@ -69,5 +70,6 @@ export async function POST(request: NextRequest) {
     )
   )
 
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('broadcast', [result.rows[0].id])
   return NextResponse.json({ id: result.rows[0].id }, { status: 201 })
 }

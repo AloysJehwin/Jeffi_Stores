@@ -4,6 +4,7 @@ import { use, useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { applyDiscount } from '@/lib/catalog/pricing'
@@ -13,6 +14,7 @@ import CopySku from '@/components/ui/CopySku'
 import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { fmtQty } from '@/lib/shared/number-display'
 import { QuoteDetailSkeleton } from '../QuotesSkeletons'
+import TranslatableText from '@/components/shared/TranslatableText'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -114,6 +116,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   const { id } = use(params)
   const t = useTranslations('business')
   const tc = useTranslations('common')
+  const unitWord = useUnitWord()
   const locale = useLocale()
   // i18n-keys: business.quote.status.*
   const statusText = (s: string) => (KNOWN_STATUSES.includes(s) ? t(`quote.status.${s}`) : s)
@@ -423,7 +426,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               <p className="font-semibold mb-1">
                 {rfq.status === 'rejected' ? t('quote.rejectionReason') : t('quote.teamNote')}
               </p>
-              <p className="font-normal">{rfq.admin_note}</p>
+              <p className="font-normal">
+                <TranslatableText text={rfq.admin_note} kind="rfq_admin_note" id={rfq.id} endpoint="/api/business/translate" />
+              </p>
             </div>
           )}
 
@@ -594,7 +599,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               )}
                               {/* Qty badge */}
                               <span className="text-[11px] font-semibold text-foreground-secondary bg-surface-secondary px-2 py-0.5 rounded-full">
-                                {fmtQty(item.quantity)} {item.unit}
+                                {fmtQty(item.quantity)} {unitWord(item.unit)}
                               </span>
                               {/* Offer badge */}
                               {hasOffer && (
@@ -830,7 +835,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             <div
                               className={`rounded-2xl px-4 py-2.5 text-sm ${isAdmin ? 'bg-surface rounded-tl-none border border-border-default' : 'bg-accent-500 text-white rounded-tr-none'}`}
                             >
-                              <p className="whitespace-pre-wrap leading-relaxed">{msg.message}</p>
+                              <p className="whitespace-pre-wrap leading-relaxed">
+                                {isAdmin ? <TranslatableText text={msg.message} kind="rfq_message" id={msg.id} endpoint="/api/business/translate" /> : msg.message}
+                              </p>
                             </div>
 
                             {msg.counter_items && msg.counter_items.length > 0 && (

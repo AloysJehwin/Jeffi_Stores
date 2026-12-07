@@ -14,6 +14,7 @@ import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import QuotationDetailLoading from './view/loading'
+import TranslatableText from '@/components/shared/TranslatableText'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
 
@@ -209,7 +210,9 @@ export default function QuotationDetailClient({ id }: { id: string }) {
           </Card>
           {q.notes && (
             <Card title={t('quotations.detail.notes')}>
-              <p className="text-sm text-foreground break-words">{q.notes}</p>
+              <p className="text-sm text-foreground break-words">
+                <TranslatableText text={q.notes} kind="quotation_note" id={q.id} endpoint="/api/admin/business/translate" />
+              </p>
             </Card>
           )}
           <RecordReplies entityType="quotations" entityId={id} canWrite={canWrite} />

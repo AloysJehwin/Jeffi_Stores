@@ -109,7 +109,7 @@ function PriceBreakdown({
   const overLimit = derived != null && derived < minAllowed
 
   return (
-    <div className="rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50/50 dark:bg-accent-900/20 overflow-hidden">
+    <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50/50 dark:bg-accent-900/20 overflow-hidden">
       <div className="px-3 py-2.5 grid grid-cols-3 divide-x divide-accent-200 dark:divide-accent-800">
         <div className="pr-2 text-center">
           <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('current')}</p>
@@ -455,7 +455,7 @@ export default function RequestQuoteButton({
         onClick={handleOpen}
         className={
           className ||
-          'w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
+          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
         }
       >
         <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -477,11 +477,11 @@ export default function RequestQuoteButton({
             />
 
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
-              <div className="bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
+              <div className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border-default shrink-0">
                   <div>
-                    <h2 className="text-base font-semibold text-foreground">{t('title')}</h2>
+                    <h2 className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
                     {multiItem && (
                       <p className="text-xs text-foreground-muted mt-0.5">
                         {t('itemsHint', { count: items.length })}
@@ -490,7 +490,7 @@ export default function RequestQuoteButton({
                   </div>
                   <button
                     onClick={() => !loading && setOpen(false)}
-                    className="p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                    className="ui-btn p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   >
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -522,7 +522,7 @@ export default function RequestQuoteButton({
                                   : 'hover:bg-surface-secondary border-l-transparent'
                               }`}
                             >
-                              <div className="w-10 h-10 rounded-lg border border-border-default bg-surface flex-shrink-0 overflow-hidden">
+                              <div className="ui-media w-10 h-10 rounded-lg border border-border-default bg-surface flex-shrink-0 overflow-hidden">
                                 {item.imageUrl ? (
                                   <img
                                     src={item.imageUrl}
@@ -704,7 +704,7 @@ export default function RequestQuoteButton({
                       {/* For multi-item: show compact product info at top of form */}
                       {multiItem && (
                         <div className="flex items-start gap-3 p-3 bg-surface-secondary rounded-xl">
-                          <div className="w-14 h-14 rounded-lg border border-border-default bg-surface flex-shrink-0 overflow-hidden">
+                          <div className="ui-media w-14 h-14 rounded-lg border border-border-default bg-surface flex-shrink-0 overflow-hidden">
                             {activeItem.imageUrl ? (
                               <img
                                 src={activeItem.imageUrl}
@@ -822,7 +822,7 @@ export default function RequestQuoteButton({
                                     ? t('example', { amount: (activeResolved.currentPrice * 0.9).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
                                     : t('example', { amount: '350.00' })
                                 }
-                                className="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className="ui-input w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
                             </div>
                           </div>
@@ -837,7 +837,7 @@ export default function RequestQuoteButton({
                                 value={activeField.discount_pct}
                                 onChange={e => updateField(activeIdx, 'discount_pct', e.target.value)}
                                 placeholder={t('example', { amount: '10' })}
-                                className="w-full pl-3 pr-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className="ui-input w-full pl-3 pr-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
                               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
                                 %
@@ -866,7 +866,7 @@ export default function RequestQuoteButton({
                           value={activeField.notes}
                           onChange={e => updateField(activeIdx, 'notes', e.target.value)}
                           placeholder={t('itemNotesPlaceholder')}
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                          className="ui-input w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </div>
 
@@ -906,7 +906,7 @@ export default function RequestQuoteButton({
                           onChange={e => setOverallNotes(e.target.value)}
                           rows={2}
                           placeholder={t('additionalPlaceholder')}
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
+                          className="ui-input w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
                         />
                       </div>
                     </div>
@@ -922,17 +922,17 @@ export default function RequestQuoteButton({
                         <button
                           onClick={handleSubmit}
                           disabled={loading || !fields.some(itemHasInput) || hasOverLimit}
-                          className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="ui-btn flex-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {loading && (
-                            <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                           )}
                           {loading ? t('submitting') : multiItem ? t('submitMany', { count: items.length }) : t('submit')}
                         </button>
                         <button
                           onClick={() => setOpen(false)}
                           disabled={loading}
-                          className="px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
+                          className="ui-btn px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
                         >
                           {tc('actions.cancel')}
                         </button>

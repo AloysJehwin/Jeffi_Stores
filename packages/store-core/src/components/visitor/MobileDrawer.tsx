@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
@@ -18,7 +18,7 @@ interface MobileDrawerProps {
   onClose: () => void
 }
 
-type DrawerCategory = { id: string; name: string; slug: string; parent_category_id: string | null }
+type DrawerCategory = { id: string; name: string; slug: string; link_slug?: string; parent_category_id: string | null }
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -31,12 +31,13 @@ const NAV = [
 const MAX_CATEGORIES = 12
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
-const row = 'flex items-center min-h-[44px] px-4 py-2.5 rounded-lg font-medium transition-colors'
+const row = 'ui-btn flex items-center min-h-[44px] px-4 py-2.5 rounded-lg font-medium transition-colors'
 
 export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   const pathname = useBarePathname()
   const t = useTranslations('storefront.chrome')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const labels = useChromeLabels()
   const { user, logout } = useAuth()
   const { cartCount } = useCart()
@@ -69,7 +70,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   useEffect(() => {
     if (!isOpen || categories) return
     let active = true
-    fetch('/api/categories')
+    fetch(`/api/categories?locale=${encodeURIComponent(locale)}`)
       .then(r => (r.ok ? r.json() : { categories: [] }))
       .then(d => {
         if (!active) return
@@ -80,7 +81,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
     return () => {
       active = false
     }
-  }, [isOpen, categories])
+  }, [isOpen, categories, locale])
 
   // Focus moves into the panel, Tab stays inside it, Esc closes and focus returns to the opener.
   useEffect(() => {
@@ -130,7 +131,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label={t('menu.title')}
-        className={`fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl transition-[transform,visibility] duration-300 ease-in-out pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] ${isOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'}`}
+        className={`fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs ui-raised bg-surface-elevated shadow-xl transition-[transform,visibility] duration-300 ease-in-out pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] ${isOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'}`}
       >
         <div className="flex flex-col h-full overflow-y-auto overscroll-contain">
           <div className="flex items-center justify-between gap-2 p-4 border-b border-border-default">
@@ -144,7 +145,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
+              className="ui-btn shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
               aria-label={t('menu.close')}
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -174,14 +175,14 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             <>
               <div className="border-t border-border-default mx-4" />
               <div className="p-4">
-                <p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                <p className="ui-heading px-4 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                   {t('menu.byCategory')}
                 </p>
                 <ul className="flex flex-col gap-0.5">
                   {shown.map(c => (
                     <li key={c.id}>
                       <LocaleLink
-                        href={`/categories/${c.slug}`}
+                        href={`/categories/${encodeURIComponent(c.link_slug ?? c.slug)}`}
                         className={`${row} text-sm text-foreground-secondary hover:bg-surface-secondary`}
                       >
                         <span className="truncate">{c.name}</span>
@@ -209,7 +210,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             >
               <span>{t('cart.label')}</span>
               {cartCount > 0 && (
-                <span className="bg-accent-500 text-white text-xs font-bold rounded-full px-2 py-0.5">{cartCount}</span>
+                <span className="ui-badge bg-accent-500 text-white text-xs font-bold rounded-full px-2 py-0.5">{cartCount}</span>
               )}
             </LocaleLink>
             <LocaleLink
@@ -218,7 +219,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             >
               <span>{t('header.wishlist')}</span>
               {wishlistCount > 0 && (
-                <span className="bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+                <span className="ui-badge bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
                   {wishlistCount}
                 </span>
               )}

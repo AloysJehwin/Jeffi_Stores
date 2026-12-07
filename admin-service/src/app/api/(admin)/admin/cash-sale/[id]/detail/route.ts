@@ -4,6 +4,8 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { logStockMovement } from '@/lib/orders/inventory'
 import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { adminApi } from '@/lib/i18n/api-text'
+import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +23,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       queryMany<any>(`SELECT * FROM cash_sale_items WHERE sale_id = $1 ORDER BY created_at`, [id]),
     ])
 
-    if (!sale) return NextResponse.json({ error: 'Sale not found' }, { status: 404 })
+    if (!sale) return NextResponse.json({ error: await adminApi('saleNotFound') }, { status: 404 })
 
-    return NextResponse.json({ sale, items: items || [] })
+    return NextResponse.json({ sale, items: await localizeForStaff(items || [], STAFF_PRODUCT_LINE) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }
@@ -38,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const { id } = await params
     const body = await request.json()
-    if (body.action !== 'cancel') return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+    if (body.action !== 'cancel') return NextResponse.json({ error: await adminApi('unknownAction') }, { status: 400 })
 
     await withTransaction(async client => {
       const sale = await client.query(`SELECT status FROM cash_sales WHERE id = $1 FOR UPDATE`, [id])

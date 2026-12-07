@@ -308,6 +308,7 @@ describe('POST /api/business/signup', () => {
       expect(res.status).toBe(400)
       const body = await res.json()
       expect(body.error).toMatch(/already exists/i)
+      expect(body.code).toBe('ACCOUNT_EXISTS')
     })
   })
 

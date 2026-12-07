@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/shared/db'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { getFeaturedForUser, getBestSellerCards, type RecCard } from '@/lib/catalog/recommendations'
+import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
 
     // Logged-out → best-sellers fallback (anonymous browsing isn't attributable).
     if (!user) {
-      const cards = await getBestSellerCards(8)
+      const cards = await localizedCards(await getBestSellerCards(8))
       return NextResponse.json({
         products: cards.map(toCardProps),
         source: 'bestsellers',
@@ -74,7 +75,7 @@ export async function GET(req: NextRequest) {
     ).catch(() => {})
 
     return NextResponse.json({
-      products: result.products.map(toCardProps),
+      products: (await localizedCards(result.products)).map(toCardProps),
       source: result.source,
       curated: result.curated,
     })

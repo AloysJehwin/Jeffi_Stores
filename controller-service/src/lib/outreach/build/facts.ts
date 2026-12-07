@@ -1,0 +1,72 @@
+import { cleanFacts, factStats, shownFacts } from '@/lib/site/studio/facts'
+import type { StudioFacts } from '@/lib/site/studio'
+import type { ShowcaseStat } from '@/lib/showcase/types'
+import { controlPlanePool } from '@/lib/tenant-registry'
+
+// The real data a lead brings (its Google listing, how long it has run, its address and notes), kept on the contact
+// (outreach_contacts.extra.facts) so every build reads the same. Sources, strongest first: what a caller or workflow
+// passes (the BuildSeed), the job's inputs, what was stored, then the lead row's own extra. Nothing here is invented.
+
+export interface BuildFacts {
+  rating?: number
+  reviewCount?: number
+  yearsRunning?: number
+  address?: string
+  mapsUrl?: string
+  notes?: string
+}
+
+const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
+const https = (v: unknown) => {
+  const s = text(v, 500)
+  return /^https:\/\/[a-z0-9.-]+(?::\d+)?(?:[/?#]\S*)?$/i.test(s) ? s : ''
+}
+
+/** Facts from any one source's keys (either spelling: seed names or the sheet's snake_case). */
+export function readFacts(src: unknown): BuildFacts {
+  const r = rec(src)
+  const nums = cleanFacts({ rating: r.rating ?? r.google_rating, reviewCount: r.reviewCount ?? r.review_count, yearsRunning: r.yearsRunning ?? r.years_running })
+  const out: BuildFacts = { ...(nums?.rating !== undefined ? { rating: nums.rating } : {}), ...(nums?.reviewCount !== undefined ? { reviewCount: nums.reviewCount } : {}), ...(nums?.yearsRunning !== undefined ? { yearsRunning: nums.yearsRunning } : {}) }
+  const address = text(r.address, 300)
+  const mapsUrl = https(r.mapsUrl ?? r.google_maps_url)
+  const notes = text(r.notes, 400)
+  if (address) out.address = address
+  if (mapsUrl) out.mapsUrl = mapsUrl
+  if (notes) out.notes = notes
+  return out
+}
+
+/** `over` on top of `base`: a value that is there replaces. */
+export const mergeFacts = (base: BuildFacts, over: BuildFacts): BuildFacts => ({ ...base, ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined && v !== '')) })
+
+/** What a contact holds: its stored facts over its lead row (address column, extra.notes, extra.google_maps_url, extra.google_rating…). */
+export function contactFacts(c: { address?: string | null; extra?: unknown }): BuildFacts {
+  const extra = rec(c.extra)
+  return mergeFacts(readFacts({ address: c.address, ...extra }), readFacts(extra.facts))
+}
+
+/** The numbers as the studio takes them (with the city), only those worth showing. */
+export function studioFactsOf(f: BuildFacts, city?: string | null): StudioFacts | undefined {
+  return shownFacts(cleanFacts({ rating: f.rating, reviewCount: f.reviewCount, yearsRunning: f.yearsRunning, city: city ?? undefined }))
+}
+
+/** The numbers as Stats ("4.6★ on Google", "312 Google reviews", "12+ years in Madurai"). */
+export const factStatsOf = (f: BuildFacts, city?: string | null): ShowcaseStat[] => factStats(studioFactsOf(f, city))
+
+/** The fact stats first, then the highlights' own where they say something else (no second years line), at most four. */
+export function mergeStats(facts: ShowcaseStat[], own: ShowcaseStat[]): ShowcaseStat[] {
+  const hasYears = facts.some(s => /years/i.test(s.label))
+  const rest = own.filter(s => !(hasYears && /year/i.test(s.label)) && !facts.some(f => f.label.toLowerCase() === s.label.toLowerCase()))
+  return [...facts, ...rest].slice(0, 4)
+}
+
+/** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
+export async function writeFactStats(siteId: string, stats: ShowcaseStat[]): Promise<void> {
+  if (!stats.length) return
+  await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('stats', $2::jsonb), updated_at = now()
+     WHERE id = $1 AND (CASE WHEN jsonb_typeof(content->'stats') = 'array' THEN jsonb_array_length(content->'stats') ELSE 0 END) = 0`,
+    [siteId, JSON.stringify(stats)]
+  )
+}

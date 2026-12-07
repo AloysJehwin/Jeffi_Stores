@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [logId, id]
     )
 
-    if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!row) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
     return NextResponse.json({ html: row.body_html })
   } catch (err: any) {

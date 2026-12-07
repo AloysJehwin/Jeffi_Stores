@@ -16,6 +16,16 @@ vi.mock('@/lib/auth/jwt', () => ({
   authenticateAnyUser: vi.fn().mockResolvedValue(null),
 }))
 
+vi.mock('@/lib/i18n/content/overlay', () => ({
+  contentLocaleForRequest: async () => null,
+  localizeOne: async (row: unknown) => row ?? null,
+}))
+
+vi.mock('@/lib/rewards/game', () => ({
+  REWARD_GAME_CAMPAIGN_PREFIX: 'reward_game:',
+  wonCouponDescriptions: vi.fn(async () => new Map()),
+}))
+
 vi.mock('next/headers', () => ({
   cookies: vi.fn().mockResolvedValue({
     get: (_key: string) => undefined,
@@ -39,6 +49,7 @@ vi.mock('@/lib/shared/activity', () => ({
 import { POST } from '@storefront/app/api/(public)/coupons/apply/route'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
+import { wonCouponDescriptions } from '@/lib/rewards/game'
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440001'
 const COUPON_ID = '550e8400-e29b-41d4-a716-446655440099'
@@ -246,5 +257,29 @@ describe('POST /api/coupons/apply — validation', () => {
     expect(res.status).toBe(400)
     const body = await res.json()
     expect(body.error).toBe('Validation failed')
+  })
+})
+
+describe('POST /api/coupons/apply — description', () => {
+  beforeEach(() => {
+    vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
+    vi.mocked(queryOne).mockReset()
+    vi.mocked(wonCouponDescriptions).mockClear()
+  })
+
+  it("builds a game win's line around the translated prize", async () => {
+    vi.mocked(wonCouponDescriptions).mockResolvedValueOnce(new Map([[COUPON_ID, 'रिवॉर्ड गेम: ₹100 की छूट']]))
+    setupCouponMocks(makeCoupon({ generated_for_user_id: USER_ID, generated_for_campaign: 'reward_game:7f3c2b1a-1111-4222-8333-444455556666', description: 'Rewards game: ₹100 off' }))
+    const res = await POST(makeRequest({ code: 'WIN1', subtotal: 1000 }) as any)
+    expect(res.status).toBe(200)
+    expect((await res.json()).description).toBe('रिवॉर्ड गेम: ₹100 की छूट')
+    expect(wonCouponDescriptions).toHaveBeenCalledWith([COUPON_ID], null)
+  })
+
+  it('keeps the stored line for other coupons', async () => {
+    setupCouponMocks(makeCoupon())
+    const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1000 }) as any)
+    expect((await res.json()).description).toBe('10% off')
+    expect(wonCouponDescriptions).not.toHaveBeenCalled()
   })
 })

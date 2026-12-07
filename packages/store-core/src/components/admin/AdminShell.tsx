@@ -10,7 +10,6 @@ import NotificationBell from './NotificationBell'
 import WalletBadge from './WalletBadge'
 import ScanActionPopup from './ScanActionPopup'
 import ThemeToggle from '@/components/ThemeToggle'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import AdminSessionController from './AdminSessionController'
 import AdminSearch from './search/AdminSearch'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
@@ -109,7 +108,6 @@ export default function AdminShell({
         <span>{t('shell.appearance')}</span>
         <ThemeToggle variant="admin" />
       </div>
-      <LanguageSwitcher tone="bar" showLabel className="flex min-h-[44px] justify-between px-4" />
       {logoutMenuItem}
     </>
   )
@@ -167,7 +165,6 @@ export default function AdminShell({
             <NotificationBell />
             <div className="hidden md:contents">
               {walletBadge()}
-              <LanguageSwitcher tone="bar" />
               <ThemeToggle variant="admin" />
             </div>
             <AdminAgentTrigger />

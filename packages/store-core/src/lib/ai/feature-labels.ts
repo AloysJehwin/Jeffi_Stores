@@ -1,4 +1,6 @@
-// Client-safe labels for ai_usage.feature keys (Finance AI costs, wallet notes).
+// Client-safe labels for ai_usage.feature keys (Finance AI costs, wallet notes). The English here is the fallback;
+// `aiFeatureText` and `aiCapabilityText` read the reader's language from admin.core `aiFeatures` / `aiCapabilities`.
+import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
 
 const LABELS: Record<string, string> = {
   text: 'Text (other)',
@@ -10,6 +12,7 @@ const LABELS: Record<string, string> = {
   product_image: 'Product image',
   product_copy: 'Product copy',
   enrichment: 'Catalog enrichment',
+  content_translation: 'Content translation',
   ads_image: 'Ad image',
   email_hero: 'Email hero image',
   email_copy: 'Email copy',
@@ -64,6 +67,10 @@ export function aiFeatureLabel(feature: string | null | undefined): string {
   return LABELS[feature] ?? feature.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
 }
 
+/** The feature name in the reader's language; a feature the catalog does not know reads as the English label. */
+export const aiFeatureText = (t: CodeTranslator, feature: string | null | undefined): string =>
+  feature ? codeLabel(t, 'aiFeatures', feature, aiFeatureLabel(feature)) : aiFeatureLabel(feature)
+
 export const AI_CAPABILITY_LABEL: Record<string, string> = {
   text: 'Text',
   embed: 'Embeddings',
@@ -72,6 +79,8 @@ export const AI_CAPABILITY_LABEL: Record<string, string> = {
   video: 'Video',
   audio: 'Audio',
 }
+
+export const aiCapabilityText = (t: CodeTranslator, key: string): string => codeLabel(t, 'aiCapabilities', key, AI_CAPABILITY_LABEL[key] ?? key)
 
 /** Readable wallet note for an 'ai' ledger entry; billing writes 'AI: <label>', older rows 'AI <key>'. */
 export function aiLedgerNote(note: string | null | undefined): string {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => ({}))
     const code = typeof body?.code === 'string' ? body.code.trim() : ''
-    if (!code) return NextResponse.json({ error: 'code required' }, { status: 400 })
+    if (!code) return NextResponse.json({ error: await adminApi('codeRequired') }, { status: 400 })
 
     // An editor opened for a chosen product sends its id. Only a UUID can be compared with the id columns.
     if (UUID.test(code)) {

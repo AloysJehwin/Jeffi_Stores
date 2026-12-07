@@ -3,6 +3,8 @@ import { evalMath } from '../nodes/math'
 import { allowedHostsHelp, secretNames, webhookAllowed, type ChatApp } from '../nodes/connector-hosts'
 import { CONDITION_OPS } from '../node-manifest/lists'
 import { MESSAGE_ORDERS } from '../node-manifest/messages'
+import { attachedAgent } from '../attach'
+import { CALL_EXITS, outcomeSlug } from '../node-manifest/voice'
 import type { WorkflowNode } from '../types'
 import type { CheckFn } from './contract'
 
@@ -274,7 +276,25 @@ const sheetsAppend: Rule = (_n, c, { err, warn }) => {
   if (empty(c.values)) err('values', 'Add at least one column to append')
 }
 
+/** A call needs an agent from somewhere, and outcome exits must make valid, distinct codes. */
+const callPlace: CheckFn = (n, graph) => {
+  const out: ReturnType<CheckFn> = []
+  const err = (field: string, message: string) => out.push({ level: 'error', field, message })
+  if (empty(n.config?.skillId) && !attachedAgent(graph, n.id)) err('skillId', 'Pick an agent, or attach one under this call')
+  if (n.config?.exits !== 'outcomes') return out
+  const list = strings(n.config.outcomes)
+  if (list.length === 0) err('outcomes', 'Add at least one outcome')
+  for (const label of list) {
+    const slug = outcomeSlug(label)
+    if (!slug) err('outcomes', `The outcome "${label}" needs letters or numbers`)
+    else if ((CALL_EXITS as readonly string[]).includes(slug)) err('outcomes', `"${label}" is already an exit of every call`)
+  }
+  return out
+}
+
 export const CHECKS: Record<string, CheckFn> = {
+  'call.place': callPlace,
+  'call.answer': callPlace,
   'http.request': run(httpRequest),
   'slack.message': run(chatWebhook('slack', 'SLACK_WEBHOOK_URL')),
   'discord.message': run(chatWebhook('discord', 'DISCORD_WEBHOOK_URL')),

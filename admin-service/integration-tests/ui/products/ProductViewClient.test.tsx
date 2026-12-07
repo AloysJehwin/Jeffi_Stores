@@ -68,7 +68,7 @@ describe('ProductViewClient', () => {
     prod = product()
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string, init?: any) => {
-      if (url === '/api/admin/products/p1') return json(true, prod)
+      if (url === '/api/admin/products/p1?view=1') return json(true, prod)
       if (url.startsWith('/api/admin/shelving/stock')) return json(true, { locations: [{ location_display_code: 'A-1' }] })
       return json(true, {})
     })
@@ -80,7 +80,7 @@ describe('ProductViewClient', () => {
     render(asAdmin(<ProductViewClient id="p1" draftsPanel={<div>drafts-panel</div>} />))
     expect(screen.getByText('product-loading')).toBeInTheDocument()
     expect(await screen.findByText('Power Drill')).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith('/api/admin/products/p1', { credentials: 'include' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/products/p1?view=1', { credentials: 'include' })
     expect(screen.getByText('drafts-panel')).toBeInTheDocument()
     expect(screen.getByText('details:2')).toBeInTheDocument()
     expect(screen.getByText('specs:Voltage')).toBeInTheDocument()
@@ -129,7 +129,7 @@ describe('ProductViewClient', () => {
   it('a failed status toggle toasts the server error', async () => {
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (init?.method === 'PATCH') return json(false, { error: 'Cannot deactivate' }, 400)
-      return url === '/api/admin/products/p1' ? json(true, prod) : json(true, {})
+      return url === '/api/admin/products/p1?view=1' ? json(true, prod) : json(true, {})
     })
     render(asAdmin(<ProductViewClient id="p1" />))
     fireEvent.click(await screen.findByRole('button', { name: 'toggle-v1' }))
@@ -172,7 +172,7 @@ describe('ProductViewClient', () => {
     expect(screen.getByText('ai-dialog')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'approve-ai' }))
     expect(screen.queryByText('ai-dialog')).not.toBeInTheDocument()
-    await waitFor(() => expect(fetchMock.mock.calls.filter(c => c[0] === '/api/admin/products/p1').length).toBe(2))
+    await waitFor(() => expect(fetchMock.mock.calls.filter(c => c[0] === '/api/admin/products/p1?view=1').length).toBe(2))
   })
 
   it('hides the AI action without the catalog enrichment scope', async () => {

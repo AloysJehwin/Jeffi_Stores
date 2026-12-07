@@ -91,6 +91,15 @@ describe('buildSpecGroups', () => {
     expect(valueOf(product, 'key-details', 'Size')).toBe('M10')
   })
 
+  it('shows spec names and values in the visitor language from term_labels', () => {
+    const product: SpecSource = {
+      specifications: { 'Thread Type': 'Metric', 'Surface Finish': 'Zinc Plated' },
+      term_labels: { 'thread type': 'थ्रेड प्रकार', metric: 'मीट्रिक', 'zinc plated': 'जिंक प्लेटेड' },
+    }
+    expect(valueOf(product, 'technical', 'थ्रेड प्रकार')).toBe('मीट्रिक')
+    expect(valueOf(product, 'key-details', 'Finish')).toBe('जिंक प्लेटेड')
+  })
+
   it('does not repeat aliased or internal spec keys under technical specifications', () => {
     const product: SpecSource = {
       hsn_code: '7318',

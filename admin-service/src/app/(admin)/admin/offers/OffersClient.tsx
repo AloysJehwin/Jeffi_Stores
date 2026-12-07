@@ -11,6 +11,7 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { BankOffersLoading } from './OffersLoading'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 interface AdminOffer {
   id: string
@@ -45,6 +46,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
   const [saving, setSaving] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
+  const [translating, setTranslating] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -242,6 +244,14 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                           {t('offers.bank.reset')}
                         </button>
                       )}
+                      {o.titleOverride && (
+                        <button
+                          onClick={() => setTranslating(translating === o.id ? null : o.id)}
+                          className="text-sm text-foreground-muted hover:text-foreground"
+                        >
+                          {t('offers.bank.translations')}
+                        </button>
+                      )}
                       <label className="ml-auto flex items-center gap-2 text-xs text-foreground-muted">
                         {t('offers.bank.order')}
                         <input
@@ -258,6 +268,12 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                       </label>
                     </>
                   )}
+                </div>
+              )}
+
+              {translating === o.id && o.titleOverride && (
+                <div className="mt-3">
+                  <TranslationsPanel entity="payment_offer" id={o.id} />
                 </div>
               )}
 

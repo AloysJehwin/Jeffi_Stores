@@ -555,7 +555,26 @@
       "new": "नया",
       "featured": "चुनिंदा"
     },
-    "relatedProducts": "मिलते-जुलते प्रोडक्ट"
+    "relatedProducts": "मिलते-जुलते प्रोडक्ट",
+    "preview": {
+      "outOfFive": "5 में से {rating}",
+      "imageAlt": "{name} - चित्र {number}",
+      "ratingLine": "{rating} · {count} समीक्षाएँ",
+      "addToCart": "कार्ट में डालें",
+      "buyNow": "अभी खरीदें",
+      "quantity": "मात्रा",
+      "outOfStock": "स्टॉक में नहीं",
+      "enterPincode": "पिनकोड डालें",
+      "check": "जाँचें",
+      "size": "साइज़",
+      "colour": "रंग",
+      "policy": {
+        "delivery": "डिलीवरी",
+        "returns": "रिटर्न",
+        "genuine": "असली उत्पाद",
+        "securePayment": "सुरक्षित भुगतान"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "इन फ़िल्टर से कुछ भी मेल नहीं खाता। इन्हें बदलकर देखें।",
@@ -681,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} स्टार} other {{stars} स्टार}} वाली {count, plural, one {{count} समीक्षा} other {{count} समीक्षाएँ}} दिख रही हैं",
     "verified": "सत्यापित",
     "readMore": "और पढ़ें",
+    "translatedFrom": "{language} से अनुवादित",
+    "showOriginal": "मूल देखें",
+    "showTranslation": "अनुवाद देखें",
     "noneWithStars": "{stars} स्टार वाली कोई समीक्षा नहीं",
     "showMore": "और समीक्षाएँ दिखाएँ ({count} बाकी)",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "स्क्रैच कार्ड: {prize}",
       "youGot": "आपको मिला",
       "scratchToReveal": "देखने के लिए स्क्रैच करें",
-      "reveal": "दिखाएँ"
+      "reveal": "दिखाएँ",
+      "couponDescription": "रिवॉर्ड गेम: {prize}"
     },
     "preview": {
       "move": "↕ खिसकाएँ",
@@ -1511,5 +1534,28 @@
     "yourPhone": "आपका फ़ोन नंबर",
     "chatGreeting": "नमस्ते! आज हम आपकी क्या मदद कर सकते हैं?",
     "typeMessage": "अपना संदेश लिखें…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "अमान्य रेटिंग",
+      "commentRequired": "टिप्पणी ज़रूरी है",
+      "tokenExpired": "टोकन की अवधि खत्म हो गई है या अमान्य है",
+      "alreadyReviewed": "समीक्षा पहले ही दी जा चुकी है"
+    },
+    "legal": {
+      "pdfFailed": "PDF नहीं बन सका"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "अनसब्सक्राइब लिंक अमान्य है।",
+    "pageTitle": "अनसब्सक्राइब हो गया — {brand}",
+    "you": "आप",
+    "doneTitle": "आपको अनसब्सक्राइब कर दिया गया है",
+    "doneBody": "{who} को अब {brand} से मार्केटिंग ईमेल नहीं मिलेंगे।",
+    "transactional": "ऑर्डर की पुष्टि, OTP जैसे ज़रूरी ईमेल आपको मिलते रहेंगे।",
+    "returnTo": "{brand} पर वापस जाएँ",
+    "badTitle": "लिंक पहचाना नहीं गया",
+    "badBody": "यह अनसब्सक्राइब लिंक अमान्य है या इसकी अवधि खत्म हो गई है। ईमेल पसंद बदलने के लिए {signIn}।",
+    "signIn": "साइन इन करें"
   }
 }

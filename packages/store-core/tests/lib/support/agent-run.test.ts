@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   postMessage: vi.fn(async (input: any) => ({ id: 'm-out', ...input })),
   handOff: vi.fn(async () => null),
   botPayload: vi.fn(() => ({ type: 'text', text: 'menu reply' })),
-  session: { id: 's-1', status: 'open', handler: 'ai', user_id: null, channel: 'web', customer_lang: null, contact_name: null },
+  session: { id: 's-1', status: 'open', handler: 'ai', user_id: null, channel: 'web', customer_lang: null as string | null, contact_name: null },
 }))
 
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(async () => null) }))
@@ -30,11 +30,13 @@ vi.mock('@/lib/support/translate', () => ({ detectLang: () => 'en' }))
 vi.mock('@/lib/support/agent/tools', () => ({ SUPPORT_TOOLS: [], runSupportTool: vi.fn() }))
 vi.mock('@/lib/support/agent/actions', () => ({ attachActionsToMessage: vi.fn(), confirmCard: vi.fn(), createAction: vi.fn() }))
 
-import { runSupportTurn, ASSISTANT_UNAVAILABLE_TEXT } from '@/lib/support/agent/run'
+import { runSupportTurn } from '@/lib/support/agent/run'
+import { runSupportTool } from '@/lib/support/agent/tools'
 
 beforeEach(() => {
   vi.clearAllMocks()
   h.aiAllowed.mockResolvedValue(true)
+  h.session.customer_lang = null
 })
 
 describe('support assistant turn', () => {
@@ -53,8 +55,18 @@ describe('support assistant turn', () => {
     await runSupportTurn('s-1')
     expect(h.botPayload).not.toHaveBeenCalled()
     expect(h.postMessage).toHaveBeenCalledTimes(1)
-    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'system', text: ASSISTANT_UNAVAILABLE_TEXT }))
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({
+      sender: 'system', text: 'Our assistant is unavailable right now, so your message has gone to our team. A person will reply here.', lang: 'en',
+    }))
     expect(h.handOff).toHaveBeenCalledWith('s-1', 'Assistant unavailable', expect.stringContaining('Where is my order?'))
+  })
+
+  it("says it in the chat's language and stores it with that language", async () => {
+    h.session.customer_lang = 'ta'
+    h.aiChat.mockRejectedValue(new Error('AI gateway HTTP 503'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await runSupportTurn('s-1')
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'system', text: expect.stringMatching(/^எங்கள் உதவியாளர்/), lang: 'ta' }))
   })
 
   it("a plan without AI keeps the store's menu bot (no model involved)", async () => {
@@ -62,6 +74,25 @@ describe('support assistant turn', () => {
     await runSupportTurn('s-1')
     expect(h.aiChat).not.toHaveBeenCalled()
     expect(h.botPayload).toHaveBeenCalled()
-    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', text: 'menu reply' }))
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', text: 'menu reply', lang: 'en' }))
+  })
+
+  it("the menu bot answers in the chat's language and stores it with that language", async () => {
+    h.aiAllowed.mockResolvedValue(false)
+    h.session.customer_lang = 'te'
+    await runSupportTurn('s-1')
+    expect(h.botPayload).toHaveBeenCalledWith('Where is my order?', [], expect.any(Array), expect.any(Function), 'Halo అసిస్టెంట్')
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', lang: 'te' }))
+  })
+
+  it("a handover with no words of the model's says so in the chat's language", async () => {
+    h.session.customer_lang = 'gu'
+    vi.mocked(runSupportTool).mockResolvedValue({ handoff: { reason: 'refund dispute', summary: 'wants a person' } } as any)
+    h.aiChat
+      .mockResolvedValueOnce({ content: '', toolCalls: [{ id: 'c1', name: 'hand_off', arguments: {} }], provider: 'anthropic', model: 'm' })
+      .mockResolvedValueOnce({ content: '', provider: 'anthropic', model: 'm' })
+    await runSupportTurn('s-1')
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'ai', text: expect.stringMatching(/^અમે અમારી ટીમમાંથી/), lang: 'gu' }))
+    expect(h.handOff).toHaveBeenCalledWith('s-1', 'refund dispute', 'wants a person')
   })
 })

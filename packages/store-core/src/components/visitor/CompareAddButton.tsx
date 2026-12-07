@@ -87,7 +87,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
     <div ref={containerRef} className="relative">
       <button
         onClick={() => setOpen(v => !v)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
+        className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -96,7 +96,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-72 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
+        <div className="ui-raised absolute right-0 top-full mt-2 z-50 w-72 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
           <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border-default">
             <svg
               className="w-3.5 h-3.5 text-foreground-muted flex-shrink-0"
@@ -116,7 +116,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
               value={query}
               onChange={handleInput}
               placeholder={t('searchToAdd')}
-              className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
+              className="ui-input flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
             />
             {loading && (
               <div className="w-3.5 h-3.5 border-2 border-accent-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
@@ -163,7 +163,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
                     </p>
                   </div>
                   {r.category_id === categoryId && (
-                    <span className="text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
+                    <span className="ui-badge text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
                       {t('sameCategory')}
                     </span>
                   )}

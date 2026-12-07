@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatMoney, formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
@@ -18,16 +18,20 @@ interface RecentProduct {
   inStock?: boolean
   image: string | null
   categoryId?: string | null
+  /** Name and slug as seen in each language, so a list built in one language reads in another. */
+  names?: Record<string, { name: string; slug: string }>
 }
 
 const STORAGE_KEY = 'jeffi_recently_viewed'
 const MAX_ITEMS = 7
 
-export function trackRecentlyViewed(product: RecentProduct) {
+export function trackRecentlyViewed(product: RecentProduct, locale?: string) {
   try {
     const existing: RecentProduct[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    const prior = existing.find(p => p.id === product.id)
     const filtered = existing.filter(p => p.id !== product.id)
-    const updated = [product, ...filtered].slice(0, MAX_ITEMS)
+    const names = locale ? { ...prior?.names, [locale]: { name: product.name, slug: product.slug } } : prior?.names
+    const updated = [names ? { ...product, names } : product, ...filtered].slice(0, MAX_ITEMS)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
   } catch {}
 }
@@ -49,6 +53,7 @@ export default function RecentlyViewed({
 }) {
   const { user } = useAuth()
   const t = useTranslations('storefront')
+  const locale = useLocale()
   const [products, setProducts] = useState<RecentProduct[]>([])
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -57,9 +62,9 @@ export default function RecentlyViewed({
   useEffect(() => {
     try {
       const stored: RecentProduct[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
-      setProducts(stored.filter(p => p.id !== excludeId).slice(0, limit))
+      setProducts(stored.filter(p => p.id !== excludeId).slice(0, limit).map(p => ({ ...p, ...p.names?.[locale] })))
     } catch {}
-  }, [excludeId, limit])
+  }, [excludeId, limit, locale])
 
   useEffect(() => {
     if (!quickView) return
@@ -88,7 +93,7 @@ export default function RecentlyViewed({
   return (
     <>
       <div className={className}>
-        <h2 className="text-2xl font-bold text-foreground mb-6">{title ?? t('discovery.recentlyViewed')}</h2>
+        <h2 className="ui-heading text-2xl font-bold text-foreground mb-6">{title ?? t('discovery.recentlyViewed')}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {products.map(product => {
             const discountPct = product.categoryId ? (user?.businessDiscountMap?.[product.categoryId] ?? 0) : 0
@@ -110,7 +115,7 @@ export default function RecentlyViewed({
                 }}
               >
                 <div
-                  className="flex flex-col h-full bg-surface-elevated rounded-xl border border-border-default overflow-hidden hover:shadow-md hover:border-accent-300 transition-all duration-200"
+                  className="ui-card flex flex-col h-full bg-surface-elevated rounded-xl border border-border-default overflow-hidden hover:shadow-md hover:border-accent-300 transition-all duration-200"
                   onContextMenu={e => e.preventDefault()}
                   style={{ WebkitTouchCallout: 'none', userSelect: 'none' } as React.CSSProperties}
                 >
@@ -140,12 +145,13 @@ export default function RecentlyViewed({
                       </div>
                     )}
                     {discountPct > 0 && (
+                      // theme-exempt: rotated corner ribbon, not a card
                       <div className="absolute top-5 right-[-28px] w-28 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[9px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10">
                         {t('card.businessOffer')}
                       </div>
                     )}
                     {discount > 0 && discountPct <= 0 && (
-                      <div className="absolute top-1.5 left-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
+                      <div className="ui-badge absolute top-1.5 left-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
                         {t('product.price.off', { percent: discount })}
                       </div>
                     )}
@@ -193,7 +199,7 @@ export default function RecentlyViewed({
             onTouchMove={e => e.preventDefault()}
             onClick={() => setQuickView(null)}
           />
-          <div className="relative bg-surface-elevated rounded-t-2xl shadow-2xl p-5 pb-8 animate-slide-up">
+          <div className="ui-raised relative bg-surface-elevated rounded-t-2xl shadow-2xl p-5 pb-8 animate-slide-up">
             <div className="w-10 h-1 bg-border-default rounded-full mx-auto mb-4" />
 
             <div className="flex gap-4 mb-4">
@@ -224,7 +230,7 @@ export default function RecentlyViewed({
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-base text-foreground leading-snug mb-1">{quickView.name}</h3>
+                <h3 className="ui-heading font-semibold text-base text-foreground leading-snug mb-1">{quickView.name}</h3>
                 {quickView.brand && <p className="text-xs text-foreground-muted">{quickView.brand}</p>}
               </div>
             </div>
@@ -243,7 +249,7 @@ export default function RecentlyViewed({
                         {formatMoney(quickView.mrp)}
                       </span>
                       {d > 0 && (
-                        <span className="text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
+                        <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                           {t('product.price.off', { percent: d })}
                         </span>
                       )}
@@ -257,7 +263,7 @@ export default function RecentlyViewed({
             <Link
               href={`${basePath}/${quickView.slug}`}
               onClick={() => setQuickView(null)}
-              className="block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
+              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
             >
               {t('discovery.viewFullDetails')}
             </Link>

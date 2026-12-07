@@ -17,7 +17,7 @@ describe('GET /v1/app/config', () => {
     expect(res.json().error).toBe('upstream_error')
   })
 
-  it('returns the app contract: version gate, store identity, feature flags, image resizing', async () => {
+  it("returns the app contract: version gate, store identity, feature flags, the store's languages, image resizing", async () => {
     const res = await (await boot()).inject({ method: 'GET', url: '/v1/app/config' })
     expect(res.statusCode).toBe(200)
     expect(res.headers['cache-control']).toBe('public, max-age=60')
@@ -26,6 +26,8 @@ describe('GET /v1/app/config', () => {
       site_url: 'https://shop.test',
       store: { name: 'Halo Audio', logo_url: '', phone: '', email: '' },
       features: { razorpay: true, cod: false },
+      // The default is always offered; the rest in the catalog's order.
+      locales: { default: 'en', enabled: ['en', 'hi', 'ta'] },
       image_resize: true,
     })
     // the resize probe asks the storefront's /_next/image for a real gallery image

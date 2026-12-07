@@ -12,6 +12,8 @@ import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-u
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const AddCartSchema = z
   .object({
@@ -83,7 +85,7 @@ async function lineUnitConstraint(
   )
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const userId = await existingCartOwner((await resolveUser(request)).authUserId)
     if (!userId) return NextResponse.json({ items: [] })
@@ -184,7 +186,7 @@ export async function GET(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: cartItems || [] })
+    return NextResponse.json({ items: await localizeLineItems(cartItems || [], new URL(request.url).searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')
@@ -192,7 +194,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const body = await request.json()
@@ -362,7 +364,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PATCH(request: NextRequest) {
+async function patch(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const body = await request.json()
@@ -427,7 +429,7 @@ export async function PATCH(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDelete(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const { searchParams } = new URL(request.url)
@@ -462,3 +464,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: t('errors.cart.removeFailed') }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(handleGet)
+export const POST = withApiErrors(post)
+export const PATCH = withApiErrors(patch)
+export const DELETE = withApiErrors(handleDelete)

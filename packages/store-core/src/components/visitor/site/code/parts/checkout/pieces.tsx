@@ -10,24 +10,12 @@ import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 // The checkout's markup, cut from the old CheckoutClient into pieces the built-in checkout and the AI parts both place.
 
 type P = { c: CheckoutParts }
-export const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6'
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
+export const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6'
 
 /** The order could not start: the message, and for a pending earlier order, go to it or cancel it. */
 export function CheckoutError({ c }: P) {
@@ -35,13 +23,13 @@ export function CheckoutError({ c }: P) {
   const t = useTranslations('checkout')
   if (!error) return null
   return (
-    <div className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
+    <div className="ui-card mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
       <p>{error}</p>
       {existingOrder && (
         <div className="flex flex-wrap gap-3 mt-3">
           <LocaleLink
             href={`/account/orders/${existingOrder.id}`}
-            className="inline-flex items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
+            className="ui-btn inline-flex items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
           >
             {t('checkoutScreen.goToOrder', { number: existingOrder.orderNumber })}
           </LocaleLink>
@@ -49,7 +37,7 @@ export function CheckoutError({ c }: P) {
             type="button"
             onClick={handleCancelPreviousOrder}
             disabled={isCancellingPrevious}
-            className="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
+            className="ui-btn inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
           >
             {isCancellingPrevious ? t('checkoutScreen.cancelling') : t('checkoutScreen.cancelPrevious')}
           </button>
@@ -67,7 +55,7 @@ export function OrderItemsList({ c }: P) {
     <div className="space-y-4">
       {isBuyNow && buyNowItem ? (
         <div className="flex gap-4 pb-4">
-          <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+          <div className="ui-media w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
             {buyNowItem.imageUrl ? (
               <ImgWithSkeleton
                 src={buyNowItem.imageUrl}
@@ -93,10 +81,10 @@ export function OrderItemsList({ c }: P) {
             )}
           </div>
           <div className="flex-1">
-            <h3 className="font-semibold text-foreground">{buyNowItem.productName}</h3>
+            <h3 className="ui-heading font-semibold text-foreground">{buyNowItem.productName}</h3>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               {buyNowItem.brandName && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                   {buyNowItem.brandName}
                 </span>
               )}
@@ -109,12 +97,12 @@ export function OrderItemsList({ c }: P) {
             </div>
             <div className="flex flex-wrap gap-1 mt-1">
               {buyNowItem.variantName && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
+                <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
                   {buyNowItem.variantName}
                 </span>
               )}
               {buyNowItem.subVariantName && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                   {buyNowItem.subVariantName}
                 </span>
               )}
@@ -218,7 +206,7 @@ export function OrderItemsList({ c }: P) {
           const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
           return (
             <div key={item.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
-              <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+              <div className="ui-media w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
                 {primaryImage ? (
                   <ImgWithSkeleton
                     src={primaryImage.thumbnail_url || primaryImage.image_url}
@@ -245,10 +233,10 @@ export function OrderItemsList({ c }: P) {
                 )}
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-foreground">{item.products.name}</h3>
+                <h3 className="ui-heading font-semibold text-foreground">{item.products.name}</h3>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   {item.products.brand_name && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                    <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.products.brand_name}
                     </span>
                   )}
@@ -261,12 +249,12 @@ export function OrderItemsList({ c }: P) {
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {item.variant && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
+                    <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
                       {item.variant.variant_name}
                     </span>
                   )}
                   {item.sub_variant && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                    <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.sub_variant.sub_variant_name}
                     </span>
                   )}
@@ -319,7 +307,7 @@ export function DeliveryAddress({ c }: P) {
   return (
     <>
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-bold text-foreground">{t('parts.deliveryAddress')}</h2>
+        <h2 className="ui-heading text-xl font-bold text-foreground">{t('parts.deliveryAddress')}</h2>
         <LocaleLink
           href="/checkout/review"
           className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
@@ -327,7 +315,7 @@ export function DeliveryAddress({ c }: P) {
           {t('parts.change')}
         </LocaleLink>
       </div>
-      <div className="bg-surface p-4 rounded-lg">
+      <div className="ui-card bg-surface p-4 rounded-lg">
         <p className="font-semibold text-foreground">{address.full_name}</p>
         <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
         {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
@@ -348,12 +336,12 @@ export function OrderNotes({ c }: P) {
   const t = useTranslations('checkout')
   return (
     <>
-      <h2 className="text-xl font-bold text-foreground mb-4">{t('parts.notesTitle')}</h2>
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('parts.notesTitle')}</h2>
       <textarea
         rows={4}
         value={notes}
         onChange={e => setNotes(e.target.value)}
-        className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+        className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
         placeholder={t('parts.notesPlaceholder')}
       />
     </>
@@ -366,7 +354,7 @@ export function PaymentMethod({ c }: P) {
   const t = useTranslations('checkout')
   return (
     <>
-      <h2 className="text-xl font-bold text-foreground mb-4">{t('parts.paymentMethod')}</h2>
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('parts.paymentMethod')}</h2>
       <div className="space-y-3">
         <PaymentSections
           amountInr={finalTotal}
@@ -394,7 +382,7 @@ export function PaymentMethod({ c }: P) {
 export function TrustStrip() {
   const t = useTranslations('checkout')
   return (
-    <div className="mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
+    <div className="ui-card mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
       <div className="grid gap-3" style={badgeColumns(2)}>
         <div className="flex items-center gap-3">
           <svg
@@ -539,7 +527,7 @@ export function StoreContact({ c }: P) {
   const t = useTranslations('checkout')
   return (
     <div className="border-t border-border-default pt-6 mb-6">
-      <h3 className="font-semibold text-foreground mb-4">{t('checkoutScreen.contactUs')}</h3>
+      <h3 className="ui-heading font-semibold text-foreground mb-4">{t('checkoutScreen.contactUs')}</h3>
       <div className="space-y-3 text-sm">
         {storeIdentity.phone && (
           <a
@@ -587,7 +575,7 @@ export function PlaceOrderButton({ c }: P) {
   const t = useTranslations('checkout')
   return (
     noPaymentMethod ? (
-      <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
+      <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
         {t('checkoutScreen.cannotAccept')}
       </div>
     ) : (
@@ -595,11 +583,11 @@ export function PlaceOrderButton({ c }: P) {
         id="checkout-summary-cta"
         type="submit"
         disabled={submitDisabled}
-        className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+        className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
       >
         {isSubmitting ? (
           <>
-            <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2"></div>
             {isOnlinePay ? t('checkoutScreen.processing') : t('checkoutScreen.placingOrder')}
           </>
         ) : isOnlinePay ? (
@@ -665,7 +653,7 @@ export function CheckoutMobileBar({ c }: P) {
       <button
         type="submit"
         disabled={submitDisabled}
-        className="shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+        className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
       >
         {isSubmitting ? t('checkoutScreen.placing') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
       </button>

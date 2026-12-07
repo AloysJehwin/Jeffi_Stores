@@ -42,14 +42,14 @@ export default function WhyUs({ title, eyebrow, items, flagshipCopy = true }: Wh
           <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">
             {eyebrow || t('eyebrow')}
           </p>
-          <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title || (flagshipCopy ? t('title') : t('tenantTitle'))}</h2>
+          <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title || (flagshipCopy ? t('title') : t('tenantTitle'))}</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
           {tiles.map(item => (
             <div
               key={item.title}
-              className="relative bg-surface-elevated rounded-2xl border border-border-default p-6 md:p-8 overflow-hidden group hover:border-primary-400/50 hover:shadow-lg transition-all"
+              className="ui-card relative bg-surface-elevated rounded-2xl border border-border-default p-6 md:p-8 overflow-hidden group hover:border-primary-400/50 hover:shadow-lg transition-all"
             >
               <div
                 className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5
@@ -60,7 +60,7 @@ export default function WhyUs({ title, eyebrow, items, flagshipCopy = true }: Wh
                   className={`w-6 h-6 ${item.color === 'primary' ? 'text-primary-600 dark:text-primary-400' : item.color === 'accent' ? 'text-accent-600 dark:text-accent-400' : 'text-secondary-600 dark:text-secondary-400'}`}
                 />
               </div>
-              <h3 className="text-lg font-black text-foreground mb-2">{item.title}</h3>
+              <h3 className="ui-heading text-lg font-black text-foreground mb-2">{item.title}</h3>
               <p className="text-sm text-foreground-secondary leading-relaxed">{item.desc}</p>
             </div>
           ))}

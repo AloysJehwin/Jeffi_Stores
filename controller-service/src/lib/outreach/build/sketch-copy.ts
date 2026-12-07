@@ -1,3 +1,5 @@
+import { createHash } from 'crypto'
+import type { UiStyleId } from '@/lib/site/studio/ui-styles'
 import type { ShowcaseStat } from '@/lib/showcase/types'
 import type { OutreachBrief } from './brief'
 
@@ -245,6 +247,44 @@ const KINDS: Kind[] = [
 ]
 
 export const kindOf = (text: string): Kind | null => KINDS.find(k => k.test.test(text)) ?? null
+
+// The UI styles (lib/site/studio/ui-styles.ts) that suit each kind above, in the same order; one is picked per lead.
+const KIND_STYLES: UiStyleId[][] = [
+  ['poster', 'bazaar', 'minimalist'], // cars
+  ['crafted', 'playful', 'soft'], // bakery
+  ['crafted', 'editorial', 'playful'], // cafe, restaurant
+  ['soft', 'luxury', 'glass'], // salon
+  ['editorial', 'luxury', 'soft'], // boutique
+  ['luxury', 'editorial', 'crafted'], // jewellery
+  ['soft', 'minimalist', 'glass'], // yoga, wellness
+  ['minimalist', 'soft', 'glass'], // clinics
+  ['soft', 'bazaar', 'minimalist'], // school, coaching
+  ['editorial', 'crafted', 'minimalist'], // furniture
+  ['glass', 'minimalist', 'poster'], // electronics
+  ['crafted', 'soft', 'playful'], // nursery, florists
+  ['bazaar', 'playful', 'crafted'], // grocery
+  ['editorial', 'luxury', 'glass'], // photography, events
+  ['poster', 'bazaar', 'minimalist'], // trades
+  ['luxury', 'minimalist', 'glass'], // real estate
+  ['minimalist', 'editorial', 'luxury'], // lawyers, consultants
+  ['glass', 'playful', 'editorial'], // travel
+  ['playful', 'soft', 'crafted'], // pets
+  ['editorial', 'crafted', 'playful'], // books, gifts
+  ['bazaar', 'poster', 'brutalist'], // hardware
+]
+const DEFAULT_STYLES: UiStyleId[] = ['soft', 'crafted', 'minimalist']
+
+/** The styles that suit the kind of business in `text` (a default set when it is no known kind). */
+export const stylesFor = (text: string): UiStyleId[] => {
+  const i = KINDS.findIndex(k => k.test.test(text))
+  return KIND_STYLES[i] ?? DEFAULT_STYLES
+}
+
+/** One of the fitting styles, fixed for this seed (the lead's id), so neighbouring shops of one kind are not all alike. */
+export function uiStyleFor(text: string, seed: string): UiStyleId {
+  const list = stylesFor(text)
+  return list[parseInt(createHash('sha256').update(seed).digest('hex').slice(0, 8), 16) % list.length]
+}
 
 /** The palette id (a minimalist one) that suits the kind of business in `text`, if it is a known kind. */
 export const kindPalette = (text: string): string | null => kindOf(text)?.palette ?? null

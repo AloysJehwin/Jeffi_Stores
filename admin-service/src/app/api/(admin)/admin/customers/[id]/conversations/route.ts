@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { listConversations, parseChannels, clampConversationLimit } from '@/lib/shared/customer-conversations'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ items, nextBefore })
   } catch (err) {
     console.error('[conversations] list failed for', id, err)
-    return NextResponse.json({ error: 'Could not load conversations' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('couldNotLoadConversations') }, { status: 500 })
   }
 }

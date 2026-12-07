@@ -7,6 +7,7 @@ import { isDate } from '@/lib/overview/period'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { ManualBill, addManualBill, deleteManualBill, listManualBills } from '@controller/lib/costs/manual'
 import { billSources } from '@controller/lib/costs/sources'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,7 +50,7 @@ export async function DELETE(req: NextRequest) {
   const admin = platformAdmin(await requireAdminScope(req, 'ecom_billing:write'))
   if (admin instanceof NextResponse) return admin
   const id = req.nextUrl.searchParams.get('id') || ''
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: 'id is required' }, { status: 400 })
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: await controllerApi('idIsRequired') }, { status: 400 })
   const ok = await deleteManualBill(controlPlanePool(), id)
   return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'No such bill' }, { status: 404 })
 }

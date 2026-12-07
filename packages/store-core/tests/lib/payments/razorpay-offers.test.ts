@@ -2,10 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []) }))
 vi.mock('@/lib/integrations/resolve', () => ({ resolveRazorpayCreds: vi.fn() }))
+vi.mock('@/lib/i18n/content/overlay', () => ({
+  contentLocaleForRequest: vi.fn(async () => null),
+  localizeRows: vi.fn(async (rows: unknown[]) => rows),
+}))
 
 import { fetchAccountOffers, getAccountOffers, getPublicOffers, getOffersWithSettings } from '@/lib/payments/razorpay-offers'
 import { queryMany } from '@/lib/shared/db'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
+import { localizeRows } from '@/lib/i18n/content/overlay'
 
 let keyCounter = 0
 const liveKey = () => `rzp_live_${keyCounter++}` // unique per test → bypass module cache
@@ -157,6 +162,17 @@ describe('getPublicOffers', () => {
     ] as any)
     const offers = await getPublicOffers()
     expect(offers).toEqual([expect.objectContaining({ id: 'p1', title: 'Shiny' })])
+  })
+
+  it("shows the visitor's translation of a title override", async () => {
+    const key_id = liveKey()
+    vi.mocked(resolveRazorpayCreds).mockResolvedValue({ key_id, key_secret: 's' } as any)
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ items: [activeOffer({ id: 'p3', display_name: 'Deal' })] }) })
+    vi.mocked(queryMany).mockResolvedValue([
+      { offer_id: 'p3', is_visible: true, title_override: 'Shiny', display_order: 0, updated_at: 'n' },
+    ] as any)
+    vi.mocked(localizeRows).mockImplementationOnce(async (rows: readonly any[]) => rows.map(r => ({ ...r, title_override: 'चमकदार' })))
+    expect(await getPublicOffers()).toEqual([expect.objectContaining({ id: 'p3', title: 'चमकदार' })])
   })
 
   it('filters out hidden offers', async () => {

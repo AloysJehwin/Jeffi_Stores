@@ -7,10 +7,10 @@ import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/inter
 import { generateVariantSku } from '@/lib/catalog/sku'
 import { purgeVariantRows, type PurgeResult } from '@/lib/catalog/variant-purge'
 import {
-  duplicateSkuError,
-  friendlyProductDbError,
+  duplicateSkuMsg,
+  friendlyProductDbMsg,
   ProductValidationError,
-  skuConflictError,
+  skuConflictMsg,
   uniqueProductSlug,
 } from '@/lib/catalog/product-validation'
 import { announceDraftClosed, assertDraftHolder, closeDraftLockTx, isDraftLockError, type DraftActor, type DraftDb } from '@/lib/admin/draft-locks'
@@ -450,14 +450,14 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
   const draftVariantSkus = (variants as any[])
     .filter(v => v?.sku && v.is_active !== false)
     .map(v => ({ label: String(v.variant_name || v.sku), sku: String(v.sku) }))
-  const dupErr = duplicateSkuError(draftVariantSkus)
-  if (dupErr) throw new ProductValidationError(dupErr)
+  const dupErr = duplicateSkuMsg(draftVariantSkus)
+  if (dupErr) throw ProductValidationError.from(dupErr)
   const subSkus = (subVariants as any[]).filter(sv => sv?.sku && !sv._cleared).map(sv => String(sv.sku))
-  const conflict = await skuConflictError(
+  const conflict = await skuConflictMsg(
     { query },
     { productSku, variantSkus: [...draftVariantSkus.map(v => v.sku), ...subSkus], productId }
   )
-  if (conflict) throw new ProductValidationError(conflict)
+  if (conflict) throw ProductValidationError.from(conflict)
   // Only a staged slug is de-duplicated; no slug in the draft keeps the live one.
   const slug = fields.slug ? await uniqueProductSlug({ query }, String(fields.slug), productId) : ''
 
@@ -1807,8 +1807,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     siblings = (await client.query(`SELECT id, author_admin_id FROM product_drafts WHERE product_id = $1`, [productId])).rows
   }).catch(err => {
     if (isDraftLockError(err) || err instanceof StaleMergeError) throw err
-    const friendly = friendlyProductDbError(err)
-    if (friendly) throw new ProductValidationError(friendly, { cause: err })
+    const friendly = friendlyProductDbMsg(err)
+    if (friendly) throw ProductValidationError.from(friendly, err)
     throw err
   })
   // The draft is gone: an open edit session would otherwise be resumed against the next draft.

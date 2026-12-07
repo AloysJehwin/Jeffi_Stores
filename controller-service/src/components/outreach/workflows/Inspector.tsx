@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, btnGhost } from '@/components/admin/kit/core'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
@@ -12,7 +12,7 @@ import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } 
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { inputPaths, isTrigger, portName, type PathWords } from './graph-utils'
+import { attachedTo, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
 import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
 import NodeDataPanel from './ndv/NodeDataPanel'
@@ -157,9 +157,44 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
   )
 }
 
+// i18n-keys: controller.workflows.canvas.slot.*
+/** What hangs under a node with slots, or what a sub-node hangs under; each is a button that picks that node. */
+function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph: WorkflowGraph; onSelect?: (id: string) => void }) {
+  const tw = useTranslations('controller.workflows')
+  const words = useNodeText()
+  const slots = slotsOf(node.type)
+  const sub = !!nodeSpec(node.type)?.subNode
+  const parent = sub ? parentOf(graph, node.id) : undefined
+  if (!slots.length && !sub) return null
+  const link = (n: WorkflowNode) => (
+    <button key={n.id} type="button" className="rounded border border-border-default bg-surface px-1.5 py-0.5 text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
+      {subNodeTitle(n, words)}
+    </button>
+  )
+  return (
+    <div className="space-y-1.5 border-t border-border-default pt-3 text-xs text-foreground-muted" data-testid="attached">
+      <p className="font-medium text-foreground">{sub ? tw('inspector.attached.parent') : tw('inspector.attached.title')}</p>
+      {sub ? (
+        parent ? <div className="flex flex-wrap gap-1">{link(parent)}</div> : <p>{tw('inspector.attached.detached')}</p>
+      ) : (
+        slots.map(([kind]) => {
+          const list = attachedTo(graph, node.id, kind)
+          return (
+            <div key={kind} className="flex flex-wrap items-center gap-1">
+              <span className="w-12 shrink-0">{tw(`canvas.slot.${kind}`)}</span>
+              {list.length ? list.map(link) : <span>{tw('inspector.attached.none')}</span>}
+            </div>
+          )
+        })
+      )}
+    </div>
+  )
+}
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes }: {
+export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi }: {
   workflowId?: string
+  /** Opens the Ask AI panel scoped to this node. */
+  onAskAi?: () => void
   /** The run the data panel and the live previews read; null is the latest test run. Kept in the Inspector when onRunChange is absent. */
   runId?: string | null
   onRunChange?: (runId: string | null) => void
@@ -167,6 +202,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   ndvActions?: (node: WorkflowNode, runId: string | null) => ReactNode
   /** Node id to node type, so a node that has not run still offers its manifest's output fields. */
   nodeTypes?: Record<string, string>
+  /** Picks another node on the canvas (the Attached summary's buttons). */
+  onSelectNode?: (id: string) => void
   node: WorkflowNode
   nodeIds: string[]
   options: Options
@@ -217,7 +254,10 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
           <p className="text-sm font-semibold text-foreground">{words.label(node.type)}</p>
           <p className="mt-0.5 text-xs text-foreground-muted">{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
         </div>
-        {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} variant="danger" onClick={onDelete} />}
+        <div className="flex items-center gap-1">
+          {!disabled && onAskAi && <IconButton icon={Sparkles} label={tw('assistant.askAboutNode')} onClick={onAskAi} />}
+          {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} variant="danger" onClick={onDelete} />}
+        </div>
       </div>
       <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>
       {spec.outputs && (
@@ -233,7 +273,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
           </dl>
         </details>
       )}
-      <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />
+      {!spec.subNode && <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />}
       <label className="block space-y-1 text-xs text-foreground-muted">
         {tw('inspector.nameOnCanvas')}
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
@@ -250,7 +290,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
       ))}
       {isEventTrigger(node.type) && <EventInputsNote graph={graph} />}
       {isTrigger(node) && <TriggerListen workflowId={workflowId} nodeType={node.type} disabled={disabled} />}
-      {!isTrigger(node) && <NodeSettingsSection node={node} disabled={disabled} onChange={onChange} />}
+      <AttachedSummary node={node} graph={graph} onSelect={onSelectNode} />
+      {!isTrigger(node) && !spec.subNode && <NodeSettingsSection node={node} disabled={disabled} onChange={onChange} />}
     </div>
     </NdvContext.Provider>
   )

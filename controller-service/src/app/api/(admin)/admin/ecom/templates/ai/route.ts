@@ -7,6 +7,7 @@ import { resolveAiScope, aiDenial } from '@/lib/auth/ai-scope'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { listTemplateVariables } from '@/lib/templates/variables'
 import { enrichField, parseEnrichBody } from '@/lib/ai/enrich-field'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 // The editor's per-field "enrich with AI" for standard templates: the store admin's /admin/ai-enrich-field, run as the
 // platform (this host has no store, so it goes through the AI gateway on the platform's own account at no wallet charge).
@@ -15,9 +16,9 @@ export async function POST(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const body = await req.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await controllerApi('invalidJson') }, { status: 400 })
   const scope = resolveAiScope(body.scope)
-  if (!scope) return NextResponse.json({ error: 'Invalid AI scope' }, { status: 400 })
+  if (!scope) return NextResponse.json({ error: await controllerApi('invalidAiScope') }, { status: 400 })
   const denied = aiDenial(admin.role, admin.scopes, scope)
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
 

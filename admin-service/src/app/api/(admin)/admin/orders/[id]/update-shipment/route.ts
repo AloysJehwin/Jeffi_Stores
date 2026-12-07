@@ -6,6 +6,7 @@ import { queryOne } from '@/lib/shared/db'
 import { parseBody } from '@/lib/shared/validate'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const Schema = z
   .object({
@@ -33,15 +34,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
+    if (!TOKEN) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
 
     const order = await queryOne<{ awb_number: string | null }>('SELECT awb_number FROM orders WHERE id = $1', [id])
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    if (!order.awb_number) return NextResponse.json({ error: 'No AWB number for this order' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
+    if (!order.awb_number) return NextResponse.json({ error: await adminApi('noAwbNumberForThisOrder') }, { status: 404 })
 
     const raw = await request.json().catch(() => null)
-    if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    if (!raw) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
     const parsed = parseBody(Schema, raw)
     if (!parsed.ok) return parsed.response
     const { name, phone, add, products_desc, gm, shipment_height, shipment_width, shipment_length } = parsed.data

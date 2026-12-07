@@ -6,6 +6,7 @@ import { listRunLogs } from '@controller/lib/outreach/workflows/run-log'
 import { getWorkflowRow } from '@controller/lib/outreach/workflows/store'
 import { redact } from '@controller/lib/outreach/workflows/redact'
 import { failure, UUID, type IdCtx } from '../../_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidWorkflowId') }, { status: 400 })
   const q = req.nextUrl.searchParams
   try {
     if (q.get('list')) {
@@ -44,14 +45,14 @@ export async function GET(req: NextRequest, { params }: IdCtx) {
       return NextResponse.json({ runs: rows.map(r => ({ id: r.id, status: r.status, source: r.source, startedAt: r.started_at, test: r.is_test })) })
     }
     let runId = q.get('runId')
-    if (runId && !UUID.test(runId)) return NextResponse.json({ error: 'Invalid run id' }, { status: 400 })
+    if (runId && !UUID.test(runId)) return NextResponse.json({ error: await controllerApi('invalidRunId') }, { status: 400 })
     if (!runId) {
       const r = await outreachPool().query(`SELECT id FROM workflow_runs WHERE workflow_id = $1 ORDER BY is_test DESC, started_at DESC LIMIT 1`, [id])
       runId = r.rows?.[0]?.id ?? null
       if (!runId) return NextResponse.json({ run: null, context: null, contact: null, steps: [] })
     }
     const detail = await getRun(runId)
-    if (!detail || detail.run.workflow_id !== id) return NextResponse.json({ error: 'Run not found' }, { status: 404 })
+    if (!detail || detail.run.workflow_id !== id) return NextResponse.json({ error: await controllerApi('runNotFound') }, { status: 404 })
     const wf = await getWorkflowRow(id)
     const graph = wf?.draft_graph ?? detail.workflow?.graph
     const ids = new Set((graph?.nodes ?? []).map(n => n.id))

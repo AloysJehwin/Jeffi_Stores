@@ -3,7 +3,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 
 // Cart, checkout and order-review loading screens, shared by the storefront and the business portal.
 
-const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default'
+const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
 const PAGE = 'bg-surface min-h-screen py-4 sm:py-6 lg:py-8'
 const H1 = 'text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8'
 const GRID = 'grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8'
@@ -62,7 +62,7 @@ export function CartSkeleton({ sticky = 'lg:top-24' }: { sticky?: string }) {
   return (
     <div className={PAGE} role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4">
-        <h1 className={H1}>{t('title')}</h1>
+        <h1 className={`ui-heading ${H1}`}>{t('title')}</h1>
         <div className={GRID}>
           <div className="lg:col-span-2">
             <div className={CARD}>
@@ -73,12 +73,12 @@ export function CartSkeleton({ sticky = 'lg:top-24' }: { sticky?: string }) {
           </div>
           <div className={`lg:col-span-1 lg:self-start lg:sticky ${sticky}`}>
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
               <div className="mb-5 flex gap-2">
                 <div className="flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground-muted">
                   {t('couponCode')}
                 </div>
-                <span className="px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">{t('apply')}</span>
+                <span className="ui-btn px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">{t('apply')}</span>
               </div>
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between items-center text-foreground-secondary">
@@ -127,11 +127,11 @@ export function CheckoutSkeleton() {
   return (
     <div className={PAGE} role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4">
-        <h1 className={H1}>{t('title')}</h1>
+        <h1 className={`ui-heading ${H1}`}>{t('title')}</h1>
         <div className={GRID}>
           <div className="lg:col-span-2">
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderItems')}</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('orderItems')}</h2>
               <div className="space-y-4">
                 {Array.from({ length: 2 }).map((_, i) => (
                   <div key={i} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0 last:pb-0">
@@ -147,7 +147,7 @@ export function CheckoutSkeleton() {
             </div>
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
+                <h2 className="ui-heading text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
                 <span className="text-accent-500 text-sm font-medium">{t('change')}</span>
               </div>
               <div className="bg-surface p-4 rounded-lg space-y-2">
@@ -157,19 +157,19 @@ export function CheckoutSkeleton() {
               </div>
             </div>
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
-              <h2 className="text-xl font-bold text-foreground mb-4">{t('notes')}</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('notes')}</h2>
               <div className="w-full h-24 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
                 {t('notesPlaceholder')}
               </div>
             </div>
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
-              <h2 className="text-xl font-bold text-foreground mb-4">{t('paymentMethod')}</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('paymentMethod')}</h2>
               <div className="space-y-3">
                 <OptionRow />
                 <OptionRow />
               </div>
             </div>
-            <div className="mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
+            <div className="ui-card mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
               <div className="grid grid-cols-2 gap-3">
                 {TRUST.map(([title, sub]) => (
                   <div key={title} className="flex items-center gap-3">
@@ -185,14 +185,14 @@ export function CheckoutSkeleton() {
           </div>
           <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
               <div className="space-y-3 mb-6">
                 <Row label={tt('subtotal')} />
                 <Row label={t('delivery')} value="w-12" className="text-foreground-secondary text-sm" />
                 <TotalBlock />
               </div>
               <div className="border-t border-border-default pt-6 mb-6">
-                <h3 className="font-semibold text-foreground mb-4">{t('contactUs')}</h3>
+                <h3 className="ui-heading font-semibold text-foreground mb-4">{t('contactUs')}</h3>
                 <div className="space-y-3">
                   <Sk className="h-4 w-40" />
                   <Sk className="h-4 w-48" />
@@ -214,14 +214,14 @@ export function CheckoutReviewSkeleton() {
     <div className={PAGE} role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4">
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <h1 className="ui-heading text-3xl font-bold text-foreground">{t('title')}</h1>
           <p className="text-foreground-secondary mt-2">{t('subtitle')}</p>
         </div>
         <div className={GRID}>
           <div className="lg:col-span-2 space-y-6">
             <div className={`${CARD} p-4 sm:p-6`}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
+                <h2 className="ui-heading text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
                 <span className="text-accent-500 text-sm font-medium">{t('addAddress')}</span>
               </div>
               <div className="space-y-3">
@@ -230,7 +230,7 @@ export function CheckoutReviewSkeleton() {
               </div>
             </div>
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="flex items-center gap-1 text-xl font-bold text-foreground mb-6">
+              <h2 className="ui-heading flex items-center gap-1 text-xl font-bold text-foreground mb-6">
                 {t.rich('orderItemsCount', { count: () => <Sk className="inline-block h-5 w-14" /> })}
               </h2>
               <div className="space-y-4">
@@ -246,7 +246,7 @@ export function CheckoutReviewSkeleton() {
                 ))}
               </div>
             </div>
-            <div className="bg-surface-elevated rounded-lg border border-border-default p-4 sm:p-6">
+            <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-4 sm:p-6">
               <div className="flex items-start gap-4">
                 <Sk className="w-8 h-8 rounded-lg flex-shrink-0" />
                 <div className="flex-1 space-y-2">
@@ -258,7 +258,7 @@ export function CheckoutReviewSkeleton() {
           </div>
           <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-24">
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
               <div className="space-y-3 mb-6">
                 <Row label={t('subtotal')} />
                 <Row label={t('deliveryCharges')} value="w-12" />
@@ -270,7 +270,7 @@ export function CheckoutReviewSkeleton() {
                   <div className="flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted text-sm">
                     {t('enterCode')}
                   </div>
-                  <span className="px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-semibold">{t('apply')}</span>
+                  <span className="ui-btn px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-semibold">{t('apply')}</span>
                 </div>
               </div>
               <div className="mb-4">
@@ -334,17 +334,17 @@ export function SubscribeSkeleton() {
   const t = useTranslations('storefront.skeleton.subscribe')
   return (
     <div className="container mx-auto px-4 py-6" role="status" aria-busy="true" aria-label={t('loading')}>
-      <h1 className="text-2xl font-bold text-foreground mb-4">{t('title')}</h1>
+      <h1 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('title')}</h1>
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <section className="lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
+        <section className="ui-card lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
           <div className="flex items-center justify-between mb-3">
             <Sk className="h-5 w-32" />
             <span className="text-sm text-accent-600 font-medium">{t('addNew')}</span>
           </div>
           <SubscribeAddressesSkeleton />
         </section>
-        <section className="lg:sticky lg:top-4 bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
-          <h2 className="font-semibold text-foreground">{t('eachCycle')}</h2>
+        <section className="ui-card lg:sticky lg:top-4 bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
+          <h2 className="ui-heading font-semibold text-foreground">{t('eachCycle')}</h2>
           <SubscribeQuoteSkeleton />
           <div className="space-y-1.5">
             <Sk className="h-3 w-full" />

@@ -106,6 +106,10 @@ export default function SubscriptionsScreen() {
     if (await confirm({ title: tr('address.confirmTitle'), message: tr('address.confirmMessage'), confirmLabel: tr('address.change') })) run(id, 'address', addressId)
   }
 
+  // The server's words are English; ours follow the app. i18n-keys: mobile.subscriptions.status.* mobile.subscriptions.interval.*
+  const statusText = (s: SubscriptionItem) => (tr.has(`status.${s.status}`) ? tr(`status.${s.status}`) : s.statusLabel)
+  const intervalText = (s: SubscriptionItem) => (tr.has(`interval.${s.interval}`) ? tr(`interval.${s.interval}`) : s.intervalLabel)
+
   const renderItem = ({ item: s }: { item: SubscriptionItem }) => {
     const ended = ENDED.has(s.status)
     const canCancel = !ended && !s.cancelAtCycleEnd && s.status !== 'created'
@@ -125,11 +129,11 @@ export default function SubscriptionsScreen() {
               <Text accessibilityRole="link" onPress={() => router.push(`/product/${s.productSlug}`)} className="text-[15px] font-semibold text-foreground" numberOfLines={1}>
                 {s.productName}
               </Text>
-              <Badge label={s.statusLabel} tone={STATUS_TONE[s.status] ?? 'neutral'} size="sm" />
+              <Badge label={statusText(s)} tone={STATUS_TONE[s.status] ?? 'neutral'} size="sm" />
               {s.cancelAtCycleEnd && !ended && <Caption>{tr('ends', { date: dayOf(s.currentEnd) })}</Caption>}
             </View>
             <BodySmall className="mt-0.5">
-              {formatInr(s.amount)} · {s.intervalLabel}
+              {formatInr(s.amount)} · {intervalText(s)}
               {!s.isDigital && ` · ${tr('qty', { quantity: s.quantity })}`}
               {s.totalCycles ? ` · ${tr('cycleOf', { paid, total: s.totalCycles })}` : ''}
             </BodySmall>

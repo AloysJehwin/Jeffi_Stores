@@ -435,7 +435,11 @@
       "nobodyHolds": "ഈ ഡ്രാഫ്റ്റ് ആരുടെയും കൈവശമില്ല — പകരം അത് ഏറ്റെടുക്കുക",
       "deleteFailed": "ഡ്രാഫ്റ്റ് ഇല്ലാതാക്കാനായില്ല",
       "invalidHeartbeat": "അസാധുവായ heartbeat",
-      "invalidType": "അസാധുവായ തരം"
+      "invalidType": "അസാധുവായ തരം",
+      "alreadyAsked": "നിങ്ങൾ ഈ ഡ്രാഫ്റ്റ് ഇതിനകം ആവശ്യപ്പെട്ടിട്ടുണ്ട്",
+      "requestNotFound": "അഭ്യർത്ഥന കണ്ടെത്താനായില്ല",
+      "notYourRequest": "ഈ അഭ്യർത്ഥനയ്ക്ക് മറുപടി നൽകേണ്ടത് നിങ്ങളല്ല",
+      "requestNotPending": "ഈ അഭ്യർത്ഥന ഇനി തീർപ്പാക്കാത്തതല്ല"
     },
     "drive": {
       "documentUnavailable": "ഡോക്യുമെന്റ് ലഭ്യമല്ല",
@@ -548,6 +552,19 @@
     "teamInsights": {
       "members": "സൈൻ ഇൻ ചെയ്ത അംഗങ്ങൾ",
       "actions": "പ്രവർത്തനങ്ങൾ"
+    },
+    "zod": {
+      "gstUsername": "API യൂസർനെയിം നൽകുക",
+      "gstPassword": "API പാസ്‌വേഡ് നൽകുക",
+      "gstClientId": "ക്ലയന്റ് ID നൽകുക",
+      "gstClientSecret": "ക്ലയന്റ് സീക്രട്ട് നൽകുക",
+      "adsClientSecret": "OAuth ക്ലയന്റ് സീക്രട്ട് പേസ്റ്റ് ചെയ്യുക",
+      "adsRefreshToken": "OAuth റിഫ്രഷ് ടോക്കൺ പേസ്റ്റ് ചെയ്യുക",
+      "adsAccountName": "അക്കൗണ്ടിന് പേര് നൽകുക",
+      "amazonAdsBoth": "നിങ്ങളുടെ Amazon Ads ആപ്പിന്റെ ക്ലയന്റ് ID, ക്ലയന്റ് സീക്രട്ട് എന്നിവ രണ്ടും നൽകുക.",
+      "amazonAdsProfile": "Amazon Ads പ്രൊഫൈൽ ID നൽകുക (കൈകൊണ്ട് നൽകുമ്പോൾ റിഫ്രഷ് ടോക്കണും).",
+      "subVariantName": "സബ്-വേരിയന്റ് പേര് ആവശ്യമാണ്",
+      "subVariantId": "സബ്-വേരിയന്റ് ഐഡി ആവശ്യമാണ്"
     }
   },
   "nav": {
@@ -601,7 +618,9 @@
       "wallet": "വാലറ്റ്",
       "inflationPricing": "വിലക്കയറ്റ വിലനിർണ്ണയം",
       "proposedTools": "നിർദ്ദേശിച്ച ടൂളുകൾ",
-      "homepage": "ഹോംപേജ്"
+      "homepage": "ഹോംപേജ്",
+      "glossary": "പദാവലി",
+      "myDrafts": "എന്റെ ഡ്രാഫ്റ്റുകൾ"
     },
     "groups": {
       "overview": "അവലോകനം",
@@ -1009,7 +1028,12 @@
     "justNow": "ഇപ്പോൾ",
     "minutesAgo": "{count} മിനി. മുമ്പ്",
     "hoursAgo": "{count} മണി. മുമ്പ്",
-    "daysAgo": "{count} ദിവസം മുമ്പ്"
+    "daysAgo": "{count} ദിവസം മുമ്പ്",
+    "handedOver": "കൈമാറി",
+    "declined": "നിരസിച്ചു",
+    "failed": "പരാജയപ്പെട്ടു",
+    "saving": "സേവ് ചെയ്യുന്നു…",
+    "myDrafts": "എന്റെ ഡ്രാഫ്റ്റുകളും അഭ്യർത്ഥനകളും"
   },
   "agent": {
     "assistant": "അഡ്മിൻ അസിസ്റ്റന്റ്",
@@ -1267,7 +1291,10 @@
       "lockFailed": "ഡ്രാഫ്റ്റ് ലോക്ക് അപ്‌ഡേറ്റ് ചെയ്യാനായില്ല",
       "asked": "ഈ ഡ്രാഫ്റ്റിനായി {name}-നോട് ചോദിച്ചു",
       "theHolder": "കൈവശമുള്ളയാൾ",
-      "reasonRequired": "ഏറ്റെടുക്കുന്നതിനുള്ള കാരണം നൽകുക"
+      "reasonRequired": "ഏറ്റെടുക്കുന്നതിനുള്ള കാരണം നൽകുക",
+      "noteLabel": "കൈവശമുള്ളയാൾക്കുള്ള കുറിപ്പ്",
+      "notePlaceholder": "എന്തിന് വേണം (ഓപ്ഷണൽ)",
+      "sendRequest": "അഭ്യർത്ഥന അയയ്ക്കുക"
     },
     "row": {
       "applyConfirm": "\"{name}\" എന്നതിന്റെ എല്ലാ മാറ്റങ്ങളും ലൈവ് {entity}-ൽ നടപ്പാക്കണോ?",
@@ -1358,6 +1385,23 @@
       "someone": "ആരോ ഒരാൾ",
       "editedBy": "{name} എഡിറ്റ് ചെയ്യുന്നു",
       "resume": "തുടരുക"
+    },
+    "mine": {
+      "askedOfYou": "നിങ്ങളോട് ആവശ്യപ്പെട്ടത്",
+      "yourRequests": "നിങ്ങളുടെ അഭ്യർത്ഥനകൾ",
+      "youHold": "നിങ്ങളുടെ കൈവശമുള്ള ഡ്രാഫ്റ്റുകൾ",
+      "loading": "ലോഡ് ചെയ്യുന്നു…",
+      "noneWaiting": "നിങ്ങളുടെ കൈവശമുള്ള ഡ്രാഫ്റ്റിനായി ആരും കാത്തിരിക്കുന്നില്ല.",
+      "notAsked": "നിങ്ങൾ ഒരു ഡ്രാഫ്റ്റും ആവശ്യപ്പെട്ടിട്ടില്ല. മറ്റൊരാൾ എഡിറ്റ് ചെയ്യുന്ന ഡ്രാഫ്റ്റിൽ “ആക്സസ് ആവശ്യപ്പെടുക” ഉപയോഗിക്കുക.",
+      "draftFallback": "ഡ്രാഫ്റ്റ്",
+      "loadFailed": "അഭ്യർത്ഥനകൾ ലോഡ് ചെയ്യാനായില്ല",
+      "updateFailed": "അഭ്യർത്ഥന അപ്‌ഡേറ്റ് ചെയ്യാനായില്ല",
+      "askedRow": "<b>{name}</b> {ago} ആവശ്യപ്പെട്ടു · {expiry}",
+      "sentPending": "<b>{name}</b>-നോട് {ago} ചോദിച്ചു · {expiry}",
+      "sentAnswered": "<b>{name}</b>-നോട് {ago} ചോദിച്ചു · {answered} മറുപടി ലഭിച്ചു",
+      "sentPlain": "<b>{name}</b>-നോട് {ago} ചോദിച്ചു",
+      "you": "നിങ്ങൾ: “{message}”",
+      "replyFallback": "മറുപടി"
     }
   },
   "changeLog": {
@@ -1903,6 +1947,205 @@
       "updates": "അപ്‌ഡേറ്റുകൾ",
       "weekday": "ആഴ്ചയിലെ ദിവസം തിരിച്ചുള്ള ഇവന്റുകൾ",
       "weekly": "ടീം vs സിസ്റ്റം · ആഴ്ചതോറും"
+    },
+    "action": {
+      "create": "സൃഷ്ടിച്ചത്",
+      "update": "പുതുക്കിയത്",
+      "delete": "ഇല്ലാതാക്കി",
+      "lock": "ലോക്ക് ചെയ്തു",
+      "import": "ഇംപോർട്ട് ചെയ്തു",
+      "export": "എക്സ്പോർട്ട് ചെയ്തു",
+      "login": "സൈൻ ഇൻ ചെയ്തവർ",
+      "unlock": "അൺലോക്ക് ചെയ്തു",
+      "logout": "സൈൻ ഔട്ട് ചെയ്തവർ",
+      "inventory_adjust": "സ്റ്റോക്ക് ക്രമീകരിച്ചു",
+      "takeover": "ഏറ്റെടുത്തു",
+      "handover": "കൈമാറി",
+      "discard_override": "ഓവർറൈഡ് ഒഴിവാക്കി",
+      "request_access": "ആക്സസ് അഭ്യർത്ഥിച്ചു"
+    },
+    "entity": {
+      "admin": "ടീം",
+      "brand": "ബ്രാൻഡ്",
+      "brands": "ബ്രാൻഡുകൾ",
+      "business_rfqs": "ബിസിനസ് RFQ-കൾ",
+      "campaign": "ക്യാമ്പെയ്ൻ",
+      "campaigns": "ക്യാമ്പെയ്‌നുകൾ",
+      "cash_sale": "ക്യാഷ് സെയിൽ",
+      "categories": "വിഭാഗങ്ങൾ",
+      "category": "വിഭാഗം",
+      "coupons": "കൂപ്പണുകൾ",
+      "customer": "ഉപഭോക്താവ്",
+      "email_campaigns": "ഇമെയിൽ കാമ്പെയ്നുകൾ",
+      "homepage": "ഹോംപേജ്",
+      "inventory": "ഇൻവെന്ററി",
+      "invoice": "ഇൻവോയ്സ്",
+      "invoices": "ഇൻവോയ്സുകൾ",
+      "mailer": "മെയിലർ",
+      "offer": "ഓഫർ",
+      "order": "ഓർഡർ",
+      "order_items": "ഓർഡർ ഇനങ്ങൾ",
+      "orders": "ഓർഡറുകൾ",
+      "product": "ഉൽപ്പന്നം",
+      "product_images": "ഉൽപ്പന്ന ചിത്രങ്ങൾ",
+      "product_media": "ഉൽപ്പന്ന മീഡിയ",
+      "products": "ഉൽപ്പന്നങ്ങൾ",
+      "purchase_orders": "പർച്ചേസ് ഓർഡറുകൾ",
+      "quotation": "ക്വട്ടേഷൻ",
+      "quotations": "ക്വട്ടേഷനുകൾ",
+      "review_forms": "റിവ്യൂ ഫോമുകൾ",
+      "scenario": "സാഹചര്യം",
+      "scenarios": "സിനാരിയോകൾ",
+      "shelf_locations": "ഷെൽഫ് സ്ഥാനങ്ങൾ",
+      "site_builder": "സൈറ്റ് ബിൽഡർ",
+      "supplier": "വിതരണക്കാരൻ",
+      "suppliers": "സപ്ലയർമാർ",
+      "system": "സിസ്റ്റം",
+      "tenant": "സ്റ്റോർ",
+      "users": "ഉപഭോക്താക്കൾ",
+      "business_profiles": "ബിസിനസ് പ്രൊഫൈലുകൾ",
+      "custom_scenarios": "കസ്റ്റം സിനാരിയോകൾ",
+      "dashboard_activity": "ഡാഷ്ബോർഡ് പ്രവർത്തനങ്ങൾ",
+      "expense_payments": "ചെലവ് പേയ്‌മെന്റുകൾ",
+      "expenses": "ചെലവുകൾ",
+      "gallery_images": "ഗാലറി ചിത്രങ്ങൾ",
+      "google_ads_campaign": "Google Ads ക്യാമ്പെയ്ൻ",
+      "google_workspace": "Google Workspace",
+      "grn_items": "GRN ഇനങ്ങൾ",
+      "grns": "GRN",
+      "price_inflation_log": "വില വർധന ലോഗ്",
+      "product_faqs": "ഉൽപ്പന്നത്തിന്റെ പതിവ് ചോദ്യങ്ങൾ",
+      "product_sub_variants": "ഉൽപ്പന്ന സബ്-വേരിയന്റുകൾ",
+      "product_variants": "ഉൽപ്പന്ന വേരിയന്റുകൾ",
+      "purchase_order_items": "പർച്ചേസ് ഓർഡർ ഇനങ്ങൾ",
+      "quotation_items": "ക്വട്ടേഷൻ ഇനങ്ങൾ",
+      "rfq_reply": "RFQ മറുപടി",
+      "shelf_stock": "ഷെൽഫ് സ്റ്റോക്ക്",
+      "tenant_admin_cert": "അഡ്മിൻ സർട്ടിഫിക്കറ്റ്",
+      "variant_images": "വേരിയന്റ് ചിത്രങ്ങൾ",
+      "warehouses": "വെയർഹൗസുകൾ"
+    },
+    "logKind": {
+      "order": "ഓർഡർ",
+      "campaign": "ക്യാമ്പെയ്ൻ",
+      "business": "ബിസിനസ്",
+      "invoice": "ഇൻവോയ്സ്",
+      "quotation": "ക്വട്ടേഷൻ",
+      "support": "സപ്പോർട്ട്",
+      "purchase_order": "പർച്ചേസ് ഓർഡർ",
+      "variant_change_requested": "വേരിയന്റ് മാറ്റം അഭ്യർത്ഥിച്ചിരിക്കുന്നു",
+      "welcome": "സ്വാഗതം",
+      "subscription": "സബ്‌സ്ക്രിപ്ഷൻ",
+      "order_confirmed": "ഓർഡർ സ്ഥിരീകരിച്ചു",
+      "order_delivered": "ഓർഡർ ഡെലിവർ ചെയ്തു",
+      "order_shipped": "ഓർഡർ അയച്ചു",
+      "order_cancelled": "ഓർഡർ റദ്ദാക്കി",
+      "inbound": "ഇൻബൗണ്ട്",
+      "provisioning_alert": "സജ്ജീകരണ അലർട്ട്",
+      "automation": "ഓട്ടോമേഷൻ",
+      "otp": "സൈൻ-ഇൻ കോഡ്",
+      "admin_notification": "ടീം അറിയിപ്പ്",
+      "daily_briefing": "ദൈനംദിന ബ്രീഫിംഗ്",
+      "ecom": "സ്റ്റോർ പ്ലാറ്റ്‌ഫോം",
+      "gmc_alert": "Google Merchant അലർട്ട്",
+      "social_alert": "സോഷ്യൽ അലർട്ട്",
+      "support_reply": "സപ്പോർട്ട് മറുപടി",
+      "address_change_approved": "വിലാസം മാറ്റാൻ അംഗീകരിച്ചു",
+      "merchant_sync_report": "Merchant സിങ്ക് റിപ്പോർട്ട്",
+      "amazon_alert": "Amazon അലർട്ട്",
+      "abandoned_cart": "ഉപേക്ഷിച്ച കാർട്ട്"
+    },
+    "summary": {
+      "anotherAdmin": "മറ്റൊരു അഡ്മിൻ",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "image": "\"{name}\" എന്നതിന്റെ ചിത്രം {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "variantImage": "\"{product}\" / {variant} വേരിയന്റിന്റെ ചിത്രം {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}"
+      },
+      "customerErased": "ഉപഭോക്താവിന്റെ അക്കൗണ്ടും വ്യക്തിഗത ഡാറ്റയും മായ്ച്ചു",
+      "siteBuilderOn": "സൈറ്റ് ബിൽഡർ ഓണാക്കി ({count, plural, one {{count} ലേഔട്ട്} other {{count} ലേഔട്ടുകൾ}} ഇറക്കുമതി ചെയ്തു)",
+      "siteBuilderOff": "സൈറ്റ് ബിൽഡർ ഓഫാക്കി",
+      "siteBuilderPublished": "സൈറ്റ് ബിൽഡർ ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിച്ചു ({pages, plural, one {{pages} പേജ്} other {{pages} പേജുകൾ}}{theme, select, yes {, തീം} other {}})",
+      "rolledBack": "{key}: പതിപ്പ് {version}-ലേക്ക് തിരികെ മാറ്റി",
+      "adminThemeOn": "അഡ്മിൻ പാനൽ ഇപ്പോൾ സൈറ്റ് തീം ഉപയോഗിക്കുന്നു",
+      "adminThemeOff": "അഡ്മിൻ പാനൽ വീണ്ടും സ്വന്തം രൂപത്തിൽ",
+      "offerUpdated": "ഓഫർ പ്രദർശനം പുതുക്കി: {title}",
+      "adsConversionApi": "Google Ads കൺവേർഷൻ അപ്‌ലോഡുകൾ ഇപ്പോൾ {api, select, ads_api {Google Ads API} other {Data Manager API}} ഉപയോഗിക്കുന്നു",
+      "sheetImportQueued": "Google Sheet ഉൽപ്പന്ന ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
+      "sheetDisconnected": "Google Sheet വിച്ഛേദിച്ചു; സമന്വയിപ്പിച്ച {count, plural, one {{count} ഉൽപ്പന്നം} other {{count} ഉൽപ്പന്നങ്ങൾ}} ഇപ്പോൾ സ്വമേധയാ കൈകാര്യം ചെയ്യുന്നു",
+      "sheetCreated": "ഉൽപ്പന്ന ഇറക്കുമതി ടെംപ്ലേറ്റിൽ നിന്ന് Google Sheet സൃഷ്ടിച്ചു",
+      "sheetConnected": "Google Sheet സമന്വയം {mode, select, oauth {സ്വന്തം OAuth ക്ലയന്റ്} other {സർവീസ് അക്കൗണ്ട്}} ഉപയോഗിച്ച് ബന്ധിപ്പിച്ചു",
+      "templateDownloaded": "ഉൽപ്പന്ന ബൾക്ക്-ഇംപോർട്ട് ടെംപ്ലേറ്റ് ഡൗൺലോഡ് ചെയ്തു ({format})",
+      "importQueued": "ഉൽപ്പന്നങ്ങളുടെ ബൾക്ക് ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
+      "stockAdjusted": "\"{product}\" സ്റ്റോക്ക് {before}-ൽ നിന്ന് {after} ആയി ക്രമീകരിച്ചു{entered, select, none {} other { (നൽകിയത്: {entered})}}{scope, select, sub { (സബ്-വേരിയന്റ്)} variant { (വേരിയന്റ്)} other {}}",
+      "invoiceCancelled": "ഇൻവോയ്സ് {number} റദ്ദാക്കി",
+      "paymentStatus": "{override, select, yes {{number} പേയ്‌മെന്റ് നില ഓവർറൈഡ്: {before} → {after}} other {{number} പേയ്‌മെന്റ് നില: {before} → {after}}}",
+      "vaultAccess": "{number}-ലെ വോൾട്ട് ആക്സസ് {action, select, grant {വീണ്ടും നൽകി} other {പിൻവലിച്ചു}} ({count, plural, one {{count} വരി} other {{count} വരികൾ}})",
+      "deliveryCharge": "ഡെലിവറി ചാർജ് {kind, select, corrected {തിരുത്തി} other {നിശ്ചയിച്ചു}}: ₹{total} (ക്വോട്ട് ചെയ്തത് ₹{quoted}) — {basis, select, entered {നൽകിയത്} other {{kg} കിലോയ്ക്ക് കണക്കാക്കിയത്}}",
+      "homepageDraftDiscarded": "ഹോംപേജ് ഡ്രാഫ്റ്റ് ഉപേക്ഷിച്ചു",
+      "homepageDraftPublished": "ഹോംപേജ് ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിച്ചു",
+      "draft": {
+        "started": "{entity} ഡ്രാഫ്റ്റ് എഡിറ്റ് ചെയ്യാൻ തുടങ്ങി",
+        "discarded": "{entity} ഡ്രാഫ്റ്റ് ഉപേക്ഷിച്ചു ({owner})",
+        "released": "{entity} ഡ്രാഫ്റ്റ് റിലീസ് ചെയ്തു",
+        "handedOver": "{entity} ഡ്രാഫ്റ്റ് കൈമാറി: {owner}",
+        "tookOver": "{entity} ഡ്രാഫ്റ്റ് ഏറ്റെടുത്തു",
+        "requested": "{entity} ഡ്രാഫ്റ്റിന് അഭ്യർത്ഥിച്ചു ({owner})",
+        "requestApproved": "അഭ്യർത്ഥന പ്രകാരം {entity} ഡ്രാഫ്റ്റ് {owner}-ന് കൈമാറി",
+        "requestDeclined": "{entity} ഡ്രാഫ്റ്റിനായുള്ള {owner}-ന്റെ അഭ്യർത്ഥന നിരസിച്ചു",
+        "requestCancelled": "{owner}-ന്റെ {entity} ഡ്രാഫ്റ്റിനായുള്ള അഭ്യർത്ഥന പിൻവലിച്ചു",
+        "requestExpired": "{entity} ഡ്രാഫ്റ്റിനായുള്ള {owner}-ന്റെ അഭ്യർത്ഥന കാലഹരണപ്പെട്ടു"
+      },
+      "signIn": {
+        "failed": "{surface}-ലേക്ക് സൈൻ-ഇൻ ചെയ്യുമ്പോൾ {factor} പരാജയപ്പെട്ടു",
+        "stepUpFailed": "{factor} സ്റ്റെപ്പ്-അപ്പ് പരാജയപ്പെട്ടു",
+        "stepUp": "{factor} ഉപയോഗിച്ച് സ്ഥിരീകരിച്ചു (സ്റ്റെപ്പ്-അപ്പ്)",
+        "order": "സൈൻ-ഇൻ ക്രമം: {order}",
+        "orderDefault": "സൈൻ-ഇൻ ക്രമം: ഡിഫോൾട്ട്",
+        "passkeyAdded": "പാസ്‌കീ \"{name}\" ചേർത്തു",
+        "passkeyRenamed": "ഒരു പാസ്‌കീയുടെ പേര് മാറ്റി",
+        "passkeyRemoved": "പാസ്‌കീ \"{name}\" നീക്കം ചെയ്തു",
+        "totpReplaced": "ഓതന്റിക്കേറ്റർ ആപ്പ് മാറ്റി",
+        "totpSetUp": "ഓതന്റിക്കേറ്റർ ആപ്പ് സജ്ജീകരിച്ചു",
+        "totpRemoved": "ഓതന്റിക്കേറ്റർ ആപ്പ് നീക്കം ചെയ്തു",
+        "recoveryCodes": "പുതിയ റിക്കവറി കോഡുകൾ സൃഷ്ടിച്ചു",
+        "reset": "{target}-ന്റെ സൈൻ-ഇൻ രീതികൾ റീസെറ്റ് ചെയ്തു",
+        "signedIn": "{factors} ഉപയോഗിച്ച് {surface}-ലേക്ക് സൈൻ ഇൻ ചെയ്തു",
+        "reviewCode": "റിവ്യൂ കോഡ് ഉപയോഗിച്ച് അഡ്മിൻ പാനലിലേക്ക് സൈൻ ഇൻ ചെയ്തു",
+        "recoveryUsed": "സൈൻ ഇൻ ചെയ്യാൻ റിക്കവറി കോഡ് ഉപയോഗിച്ചു",
+        "passkeyAddedAtSignIn": "സൈൻ-ഇൻ സമയത്ത് പാസ്‌കീ \"{name}\" ചേർത്തു",
+        "totpSetUpAtSignIn": "സൈൻ-ഇൻ സമയത്ത് ഓതന്റിക്കേറ്റർ ആപ്പ് സജ്ജീകരിച്ചു"
+      },
+      "adsAccountUnlinked": "Google Ads {account} പ്ലാറ്റ്ഫോം മാനേജരിൽ നിന്ന് അൺലിങ്ക് ചെയ്തു",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} പ്ലാറ്റ്ഫോം മാനേജരിൽ നിന്ന് അൺലിങ്ക് ചെയ്തു; വിച്ഛേദിച്ചവ: {names}",
+      "certIssued": "{tenant}-ന്റെ അഡ്മിൻ സർട്ടിഫിക്കറ്റ് {serial} {email}-ന് നൽകി",
+      "certIssuedRevoked": "{tenant}-ന്റെ അഡ്മിൻ സർട്ടിഫിക്കറ്റ് {serial} {email}-ന് നൽകി; റദ്ദാക്കിയവ: {revoked}",
+      "billingReconciled": "{tenant}-ന്റെ Delhivery ബില്ലിംഗ് പൊരുത്തപ്പെടുത്തി ({period}): {summary}",
+      "walletCredited": "{tenant} സ്റ്റോറിന്റെ വാലറ്റിൽ ₹{amount} ക്രെഡിറ്റ് ചെയ്തു",
+      "walletUnlimitedOn": "{tenant} സ്റ്റോറിന് പരിധിയില്ലാത്ത വാലറ്റ് നൽകി",
+      "walletUnlimitedOff": "{tenant} സ്റ്റോറിൽ നിന്ന് പരിധിയില്ലാത്ത വാലറ്റ് പിൻവലിച്ചു",
+      "exported": "{rows} {entity} {format}-ലേക്ക് എക്സ്പോർട്ട് ചെയ്തു",
+      "exportedCancelled": "{rows} {entity} {format}-ലേക്ക് എക്സ്പോർട്ട് ചെയ്തു (റദ്ദാക്കി)",
+      "adsAccountCreated": "പ്ലാറ്റ്ഫോം മാനേജരുടെ കീഴിൽ Google Ads അക്കൗണ്ട് {account} സൃഷ്ടിച്ചു",
+      "adsAccountCreatedInvited": "പ്ലാറ്റ്ഫോം മാനേജരുടെ കീഴിൽ Google Ads അക്കൗണ്ട് {account} സൃഷ്ടിച്ച് {email}-നെ ക്ഷണിച്ചു",
+      "bulkMail": "ഓർഡർ ലിസ്റ്റ് ഇമെയിൽ \"{subject}\": {total} ഓർഡറുകളിൽ {sent}-ന് ഇമെയിൽ അയച്ചു{reasons}."
+    },
+    "factor": {
+      "passkey": "പാസ്‌കീ",
+      "totp": "ഓതന്റിക്കേറ്റർ ആപ്പ്",
+      "phone": "ടെക്സ്റ്റ് അല്ലെങ്കിൽ WhatsApp കോഡ്",
+      "email_otp": "ഇമെയിൽ കോഡ്",
+      "recovery_code": "റിക്കവറി കോഡ്"
+    },
+    "surface": {
+      "admin": "അഡ്മിൻ പാനൽ",
+      "controller": "കൺട്രോളർ"
+    },
+    "reason": {
+      "noEmail": "{count} എണ്ണത്തിന് ഇമെയിൽ ഇല്ല",
+      "missing": "{count} എണ്ണത്തിൽ ഇമെയിൽ ഉപയോഗിക്കുന്ന ടോക്കണിന് മൂല്യമില്ല",
+      "failed": "{count} പരാജയം"
     }
   },
   "dataSource": {
@@ -3159,6 +3402,9 @@
     "scopes": "സ്കോപ്പുകൾ",
     "allAccess": "പൂർണ്ണ ആക്സസ്",
     "noScopes": "സ്കോപ്പുകളൊന്നും നൽകിയിട്ടില്ല",
+    "language": {
+      "hint": "അഡ്മിൻ പാനലും നിങ്ങൾക്ക് അയയ്ക്കുന്ന ഇമെയിലുകളും ഈ ഭാഷയിലായിരിക്കും."
+    },
     "twoFactor": {
       "title": "ടു-ഫാക്ടർ ഓതന്റിക്കേഷൻ",
       "regenerateFailed": "വീണ്ടും സൃഷ്ടിക്കാനായില്ല",
@@ -6408,6 +6654,716 @@
       "mr": "മറാത്തി",
       "bn": "ബംഗാളി",
       "gu": "ഗുജറാത്തി"
+    },
+    "content": {
+      "title": "ഉള്ളടക്ക ഭാഷ",
+      "hint": "നിങ്ങൾ ഉൽപ്പന്നങ്ങളുടെ പേരുകളും വിവരണങ്ങളും പേജ് ടെക്സ്റ്റും എഴുതുന്ന ഭാഷ. മറ്റ് ഭാഷകൾ ഇതിൽ നിന്നാണ് വിവർത്തനം ചെയ്യുന്നത്.",
+      "label": "നിങ്ങൾ എഴുതുന്ന ഭാഷ",
+      "sameAsDefault": "ഡിഫോൾട്ട് ഭാഷ തന്നെ ({language})",
+      "currentHint": "{language} ഭാഷയിലാണ് എഴുതുന്നത്",
+      "needsTwo": "നിങ്ങളുടെ ഉള്ളടക്കം വിവർത്തനം ചെയ്യാൻ മുകളിൽ രണ്ടാമതൊരു ഭാഷ ചേർക്കുക.",
+      "changeWarning": "നിങ്ങളുടെ നിലവിലെ ടെക്സ്റ്റ് ഇതിനകം എഴുതിയിരിക്കുന്ന ഭാഷ തിരഞ്ഞെടുക്കുക. ഇത് മാറ്റുന്നത് ഒന്നും വിവർത്തനം ചെയ്യുകയോ വീണ്ടും എഴുതുകയോ ചെയ്യില്ല: ഈ ഭാഷ ഉപയോഗിക്കുന്ന ഉപഭോക്താക്കൾ നിങ്ങളുടെ ടെക്സ്റ്റ് അതുപോലെ കാണും; മറ്റ് ഭാഷകൾ ഇതിൽ നിന്ന് വിവർത്തനം ചെയ്യപ്പെടും.",
+      "saved": "ഉള്ളടക്ക ഭാഷ സേവ് ചെയ്തു",
+      "saveFailed": "ഉള്ളടക്ക ഭാഷ സേവ് ചെയ്യാനായില്ല",
+      "backfillTitle": "നിലവിലുള്ള ഉള്ളടക്കം വിവർത്തനം ചെയ്യുക",
+      "backfillHint": "നിങ്ങളുടെ സ്റ്റോറിൽ ഇതിനകം ഉള്ളത് നിങ്ങൾ നൽകുന്ന ഭാഷകളിലേക്ക് വിവർത്തനം ചെയ്യുക. പുതിയതും തിരുത്തിയതുമായ ഉള്ളടക്കം സ്വയം വിവർത്തനം ചെയ്യപ്പെടും.",
+      "status": {
+        "title": "വിവർത്തന നില",
+        "hint": "{language} ഭാഷയിൽ നിന്ന് വിവർത്തനം ചെയ്തത്. ഓരോ ഫീൽഡിനും ഭാഷയ്ക്കും ഒരു എണ്ണം.",
+        "unavailable": "വിവർത്തന നില ഇതുവരെ ലഭ്യമല്ല.",
+        "noTargets": "വിവർത്തന നില കാണാൻ രണ്ടാമതൊരു ഭാഷ ചേർക്കുക.",
+        "paused": "നിർത്തിവച്ചു",
+        "ready": "വിവർത്തനം ചെയ്തത്",
+        "pending": "പുരോഗമിക്കുന്നു",
+        "failed": "പരാജയപ്പെട്ടു",
+        "month": "ഈ മാസത്തെ AI ചെലവ്",
+        "language": "ഭാഷ",
+        "stale": "അവലോകനം ആവശ്യം",
+        "human": "കൈകൊണ്ട് തിരുത്തിയത്",
+        "entityRow": "{ready} വിവർത്തനം ചെയ്തത് · {pending} പുരോഗമിക്കുന്നു · {failed} പരാജയം"
+      }
     }
+  },
+  "aiFeatures": {
+    "text": "ടെക്സ്റ്റ് (മറ്റുള്ളവ)",
+    "embed": "തിരയൽ എംബെഡിംഗുകൾ",
+    "social_caption": "സോഷ്യൽ ക്യാപ്ഷൻ",
+    "social_hashtags": "സോഷ്യൽ ഹാഷ്ടാഗുകൾ",
+    "social_image": "സോഷ്യൽ ചിത്രം",
+    "social_video": "സോഷ്യൽ വീഡിയോ",
+    "product_image": "ഉൽപ്പന്ന ചിത്രം",
+    "product_copy": "ഉൽപ്പന്ന കോപ്പി",
+    "enrichment": "കാറ്റലോഗ് എൻറിച്ച്മെന്റ്",
+    "content_translation": "ഉള്ളടക്ക വിവർത്തനം",
+    "ads_image": "പരസ്യ ചിത്രം",
+    "email_hero": "ഇമെയിൽ ഹീറോ ചിത്രം",
+    "email_copy": "ഇമെയിൽ കോപ്പി",
+    "hero_image": "ഹോംപേജ് ഹീറോ ചിത്രം",
+    "offer_image": "ഓഫർ ബാനർ ചിത്രം",
+    "meta_ads_image": "Meta പരസ്യ ചിത്രം",
+    "generate_image": "ചിത്ര ജനറേഷൻ",
+    "homepage_image": "ഹോംപേജ് ചിത്രം",
+    "homepage_video": "ഹോംപേജ് വീഡിയോ",
+    "offer_video": "ഓഫർ വീഡിയോ",
+    "brand_image": "ബ്രാൻഡ് ലോഗോ",
+    "category_image": "വിഭാഗ ചിത്രം",
+    "logo_image": "സ്റ്റോർ ലോഗോ",
+    "campaign_image": "കാമ്പയിൻ ചിത്രം",
+    "template_image": "ടെംപ്ലേറ്റ് ഹെഡർ ചിത്രം",
+    "template_video": "ടെംപ്ലേറ്റ് ഹെഡർ വീഡിയോ",
+    "admin_agent": "അഡ്മിൻ ഏജന്റ്",
+    "storefront_assistant": "സ്റ്റോർഫ്രണ്ട് അസിസ്റ്റന്റ്",
+    "storefront_pitch": "ഉൽപ്പന്ന പേജ് പിച്ച്",
+    "storefront_cart_insight": "കാർട്ട് ഇൻസൈറ്റ്",
+    "storefront_recap": "ചെക്ക്ഔട്ട് സംഗ്രഹം",
+    "storefront_affirmation": "ഓർഡർ സ്ഥിരീകരണ കുറിപ്പ്",
+    "review_draft": "റിവ്യൂ ഡ്രാഫ്റ്റ്",
+    "recommendations": "ശുപാർശകൾ",
+    "customer_summary": "ഉപഭോക്തൃ സംഗ്രഹം",
+    "daily_briefing": "ദിനംപ്രതി ബ്രീഫിംഗ്",
+    "icon_suggest": "വിഭാഗ ഐക്കൺ",
+    "support_agent": "സപ്പോർട്ട് അസിസ്റ്റന്റ്",
+    "support_translate": "സപ്പോർട്ട് വിവർത്തനം",
+    "owner_support_draft": "ഉടമയുടെ സപ്പോർട്ട് മറുപടി ഡ്രാഫ്റ്റ്",
+    "reply_reader": "ഉപഭോക്തൃ മറുപടി വായന",
+    "campaign_scenario": "കാമ്പയിൻ സാഹചര്യം",
+    "form_fill": "AI ഫോം പൂരിപ്പിക്കൽ",
+    "site_builder": "സൈറ്റ് ബിൽഡർ AI",
+    "outreach_call": "ഔട്ട്റീച്ച് കോളുകൾ",
+    "outreach_sketch_image": "ഔട്ട്റീച്ച് സ്കെച്ച് ചിത്രങ്ങൾ",
+    "site_generation": "സൈറ്റ് ജനറേഷൻ",
+    "showcase_generation": "ഷോകേസ് ജനറേഷൻ",
+    "vision": "വിഷൻ / OCR",
+    "quotation_ocr": "ക്വട്ടേഷൻ OCR",
+    "wa_inbox_analyze": "WhatsApp ഇൻബോക്സ്: സന്ദേശങ്ങൾ വായിക്കൽ",
+    "wa_inbox_transcribe": "WhatsApp ഇൻബോക്സ്: വോയ്സ് നോട്ടുകൾ",
+    "wa_inbox_vision": "WhatsApp ഇൻബോക്സ്: ചിത്രങ്ങൾ",
+    "wa_inbox_reply": "WhatsApp ഇൻബോക്സ്: നിർദ്ദേശിച്ച മറുപടികൾ",
+    "wa_inbox_summary": "WhatsApp ഇൻബോക്സ്: ചാറ്റ് സംഗ്രഹം",
+    "wa_inbox_followup": "WhatsApp ഇൻബോക്സ്: ഫോളോ-അപ്പുകൾ",
+    "wa_inbox_quote": "WhatsApp ഇൻബോക്സ്: ചാറ്റിൽ നിന്നുള്ള ക്വട്ടേഷൻ"
+  },
+  "aiCapabilities": {
+    "text": "ടെക്സ്റ്റ്",
+    "embed": "എംബെഡിംഗുകൾ",
+    "vision": "വിഷൻ",
+    "image": "ചിത്രങ്ങൾ",
+    "video": "വീഡിയോ",
+    "audio": "ഓഡിയോ"
+  },
+  "walletDetail": {
+    "aiUsage": "AI ഉപയോഗം",
+    "aiNote": "AI: {label}",
+    "email": "ഇമെയിൽ",
+    "units": {
+      "tokensIn": "{amount} ഇൻപുട്ട്",
+      "tokensOut": "{amount} ഔട്ട്പുട്ട്",
+      "images": "{count, plural, one {{count} ചിത്രം} other {{count} ചിത്രങ്ങൾ}}",
+      "video": "{amount} സെക്കൻഡ് വീഡിയോ",
+      "audio": "{amount} മിനിറ്റ് ഓഡിയോ",
+      "chars": "{amount} അക്ഷരങ്ങൾ",
+      "calls": "{count, plural, one {{count} കോൾ} other {{count} കോളുകൾ}}"
+    },
+    "entry": {
+      "shippingForward": "ഷിപ്പിംഗ് — ഫോർവേഡ്",
+      "shippingRvp": "ഷിപ്പിംഗ് — റിട്ടേൺ പിക്കപ്പ്",
+      "shippingCorrection": "ഷിപ്പിംഗ് — തിരുത്തൽ",
+      "shippingCancelCredit": "ഷിപ്പിംഗ് — റദ്ദാക്കി (ക്രെഡിറ്റ്)",
+      "recharge": "റീചാർജ്",
+      "goodwillCredit": "ഗുഡ്‌വിൽ ക്രെഡിറ്റ്",
+      "campaign": "ക്യാമ്പെയ്ൻ",
+      "email": "ഇമെയിൽ",
+      "media": "മീഡിയ",
+      "adFree": "പരസ്യരഹിതം",
+      "messagingAddon": "SMS & WhatsApp ആഡ്-ഓൺ",
+      "domain": "ഡൊമെയ്ൻ",
+      "infra": "സെർവറുകൾ",
+      "showcase": "ഷോകേസ് സൈറ്റ്",
+      "adjustment": "ക്രമീകരണം",
+      "debit": "ചാർജ്",
+      "ai": "AI ഉപയോഗം",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ഇമെയിൽ"
+    },
+    "status": {
+      "ok": "ശരി",
+      "sent": "അയച്ചു",
+      "delivered": "ഡെലിവർ ചെയ്തു",
+      "read": "വായിച്ചു",
+      "pending": "തീർപ്പാക്കാത്തത്",
+      "queued": "ക്യൂവിൽ",
+      "unpaid": "പണമടച്ചിട്ടില്ല",
+      "paid": "പണമടച്ചു",
+      "failed": "പരാജയപ്പെട്ടു",
+      "undelivered": "ഡെലിവർ ആയില്ല",
+      "error": "പിശക്",
+      "received": "ലഭിച്ചു",
+      "skipped": "ഒഴിവാക്കി",
+      "accepted": "സ്വീകരിച്ചു",
+      "sending": "അയയ്ക്കുന്നു",
+      "bounced": "ബൗൺസ് ആയി",
+      "complained": "പരാതി"
+    }
+  },
+  "suggest": {
+    "orders": "{count, plural, one {{count} ഓർഡർ} other {{count} ഓർഡറുകൾ}}",
+    "couponOff": "{kind, select, percentage {{value}% കിഴിവ്} other {₹{value} കിഴിവ്}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾ {days} ദിവസത്തെ ഡിസ്പാച്ച് സമയപരിധി കഴിഞ്ഞു} other {{count} ഓർഡറുകൾ {days} ദിവസത്തെ ഡിസ്പാച്ച് സമയപരിധി കഴിഞ്ഞു}}",
+        "sub": "സ്ഥിരീകരിച്ചു അല്ലെങ്കിൽ പ്രോസസ്സിംഗിലാണ്, ഇതുവരെ ഷിപ്പ് ചെയ്തിട്ടില്ല"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {അവലോകനം ചെയ്യേണ്ട {count} റദ്ദാക്കൽ അഭ്യർത്ഥനകൾ} other {അവലോകനം ചെയ്യേണ്ട {count} റദ്ദാക്കൽ അഭ്യർത്ഥനകൾ}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾ സ്ഥിരീകരണത്തിനായി ഒരു ദിവസത്തിലേറെയായി കാത്തിരിക്കുന്നു} other {{count} ഓർഡറുകൾ സ്ഥിരീകരണത്തിനായി ഒരു ദിവസത്തിലേറെയായി കാത്തിരിക്കുന്നു}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} ഷിപ്പ്‌മെന്റുകൾ വാഗ്ദാനം ചെയ്ത ഡെലിവറി തീയതി കഴിഞ്ഞു} other {{count} ഷിപ്പ്‌മെന്റുകൾ വാഗ്ദാനം ചെയ്ത ഡെലിവറി തീയതി കഴിഞ്ഞു}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾക്ക് റിട്ടേൺ അഭ്യർത്ഥനയുണ്ട്} other {{count} ഓർഡറുകൾക്ക് റിട്ടേൺ അഭ്യർത്ഥനയുണ്ട്}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} പ്രീപെയ്ഡ് ഓർഡറുകൾക്ക് ഒരു ദിവസത്തിലേറെയായി പണം നൽകിയിട്ടില്ല} other {{count} പ്രീപെയ്ഡ് ഓർഡറുകൾക്ക് ഒരു ദിവസത്തിലേറെയായി പണം നൽകിയിട്ടില്ല}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} സമർപ്പണങ്ങൾ അവലോകനത്തിനായി കാത്തിരിക്കുന്നു} other {{count} സമർപ്പണങ്ങൾ അവലോകനത്തിനായി കാത്തിരിക്കുന്നു}}",
+        "sub": "{days, plural, one {ഏറ്റവും പഴയത് {days} ദിവസം പഴക്കമുള്ളതാണ്; ഉപഭോക്താക്കൾ അവരുടെ കൂപ്പണിനായി കാത്തിരിക്കുന്നു.} other {ഏറ്റവും പഴയത് {days} ദിവസം പഴക്കമുള്ളതാണ്; ഉപഭോക്താക്കൾ അവരുടെ കൂപ്പണിനായി കാത്തിരിക്കുന്നു.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} സജീവ ഫോമുകൾക്ക് റിവാർഡ് കൂപ്പൺ ഇല്ല} other {{count} സജീവ ഫോമുകൾക്ക് റിവാർഡ് കൂപ്പൺ ഇല്ല}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} സജീവ ഫോമുകൾക്ക് ഈ കാലയളവിൽ സമർപ്പണങ്ങളൊന്നും ലഭിച്ചില്ല} other {{count} സജീവ ഫോമുകൾക്ക് ഈ കാലയളവിൽ സമർപ്പണങ്ങളൊന്നും ലഭിച്ചില്ല}}",
+        "sub": "സമീപകാല വാങ്ങുന്നവർക്ക് സന്ദേശത്തിൽ ഫോം ലിങ്ക് പങ്കിടുക."
+      }
+    },
+    "suppliers": {
+      "payablesOverdue": {
+        "title": "₹{amount} മൂല്യമുള്ള സപ്ലയർ ബില്ലുകൾ കാലാവധി കഴിഞ്ഞു",
+        "sub": "{count, plural, one {{count} ബില്ലുകൾ} other {{count} ബില്ലുകൾ}}"
+      },
+      "payablesDue": {
+        "sub": "{count, plural, one {{count} ബില്ലുകൾ} other {{count} ബില്ലുകൾ}}",
+        "title": "അടുത്ത {days} ദിവസത്തിനുള്ളിൽ സപ്ലയർമാർക്ക് ₹{amount} നൽകണം"
+      },
+      "poOverdue": {
+        "title": "{count, plural, one {{count} പർച്ചേസ് ഓർഡറുകൾ പ്രതീക്ഷിച്ച തീയതി കഴിഞ്ഞു} other {{count} പർച്ചേസ് ഓർഡറുകൾ പ്രതീക്ഷിച്ച തീയതി കഴിഞ്ഞു}}",
+        "sub": "ഏറ്റവും പുതിയത്: {po}, {days} ദിവസം വൈകി",
+        "subNamed": "ഏറ്റവും പുതിയത്: {po} ({supplier}), {days} ദിവസം വൈകി"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ഡ്രാഫ്റ്റ് PO-കൾ {days} ദിവസത്തിലേറെയായി അയച്ചിട്ടില്ല} other {{count} ഡ്രാഫ്റ്റ് PO-കൾ {days} ദിവസത്തിലേറെയായി അയച്ചിട്ടില്ല}}"
+      }
+    },
+    "agent": {
+      "pending": {
+        "title": "{count, plural, one {{count} ഏജന്റ് പ്രവർത്തനങ്ങൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു} other {{count} ഏജന്റ് പ്രവർത്തനങ്ങൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} അംഗീകരിച്ച പ്രവർത്തനങ്ങൾ ഈ കാലയളവിൽ പരാജയപ്പെട്ടു} other {{count} അംഗീകരിച്ച പ്രവർത്തനങ്ങൾ ഈ കാലയളവിൽ പരാജയപ്പെട്ടു}}"
+      },
+      "tools": {
+        "title": "{count, plural, one {അവലോകനം ചെയ്യേണ്ട {count} നിർദ്ദേശിച്ച ടൂളുകൾ} other {അവലോകനം ചെയ്യേണ്ട {count} നിർദ്ദേശിച്ച ടൂളുകൾ}}"
+      },
+      "errors": {
+        "title": "{percent}% ടൂൾ കോളുകളിൽ പിശക് സംഭവിച്ചു",
+        "sub": "{calls}-ൽ {errors}"
+      }
+    },
+    "campaigns": {
+      "waCap": {
+        "title": "{count, plural, one {{count} WhatsApp കാമ്പെയ്ൻ സന്ദേശങ്ങൾ Meta-യുടെ മാർക്കറ്റിംഗ് പരിധി (63049) കാരണം തടഞ്ഞുവച്ചു} other {{count} WhatsApp കാമ്പെയ്ൻ സന്ദേശങ്ങൾ Meta-യുടെ മാർക്കറ്റിംഗ് പരിധി (63049) കാരണം തടഞ്ഞുവച്ചു}}",
+        "sub": "അടുത്തിടെ നിങ്ങളോട് ചാറ്റ് ചെയ്യാത്തവർക്ക് Meta മാർക്കറ്റിംഗ് സന്ദേശങ്ങൾ പരിമിതപ്പെടുത്തുന്നു; ഇവയ്ക്ക് ബിൽ ചെയ്തിട്ടില്ല. പകരം ഇമെയിൽ അവരിലെത്തും."
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} കാമ്പെയ്ൻ WhatsApp/SMS അയയ്ക്കലുകൾ പരാജയപ്പെട്ടു} other {{count} കാമ്പെയ്ൻ WhatsApp/SMS അയയ്ക്കലുകൾ പരാജയപ്പെട്ടു}}"
+      },
+      "unsub": {
+        "title": "{name}: {rate}% പേർ അൺസബ്സ്ക്രൈബ് ചെയ്തു",
+        "sub": "ആവൃത്തിയും സന്ദേശവും പരിശോധിക്കുക."
+      },
+      "bounce": {
+        "title": "{name}: {rate}% ബൗൺസ് ആയി",
+        "sub": "ഉയർന്ന ബൗൺസുകൾ ഓരോ ഇമെയിലിനും അയയ്ക്കുന്നയാളുടെ പ്രതിച്ഛായയെ ബാധിക്കും."
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} സജീവ കാമ്പെയ്‌നുകൾ ഈ കാലയളവിൽ ഒന്നും അയച്ചില്ല} other {{count} സജീവ കാമ്പെയ്‌നുകൾ ഈ കാലയളവിൽ ഒന്നും അയച്ചില്ല}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} കൂടാതെ {more} എണ്ണം കൂടി}}"
+      }
+    },
+    "products": {
+      "sellersOut": {
+        "title": "{count, plural, one {{count} വിൽക്കുന്ന ഉൽപ്പന്നങ്ങൾ സ്റ്റോക്കില്ല} other {{count} വിൽക്കുന്ന ഉൽപ്പന്നങ്ങൾ സ്റ്റോക്കില്ല}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} കൂടാതെ {more} എണ്ണം കൂടി}}"
+      },
+      "noPrice": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് വിലയില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് വിലയില്ല}}",
+        "sub": "വാങ്ങുന്നവർക്ക് ഇവ വാങ്ങാൻ കഴിയില്ല"
+      },
+      "noTax": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് HSN കോഡോ GST നിരക്കോ ഇല്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് HSN കോഡോ GST നിരക്കോ ഇല്ല}}",
+        "sub": "{hsn} എണ്ണത്തിന് HSN ഇല്ല, {gst} എണ്ണത്തിന് GST നിരക്കില്ല; GST ഇൻവോയ്സുകൾക്ക് ആവശ്യമാണ്"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ചിത്രമില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ചിത്രമില്ല}}"
+      },
+      "noCost": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് കോസ്റ്റ് വിലയില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് കോസ്റ്റ് വിലയില്ല}}",
+        "sub": "ഇവയുടെ മാർജിൻ അളക്കാൻ കഴിയില്ല"
+      },
+      "noDescription": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് വിവരണമില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് വിവരണമില്ല}}"
+      },
+      "neverSold": {
+        "title": "{count, plural, one {{count} ഉൽപ്പന്നങ്ങൾ 30 ദിവസത്തിലേറെയായി ലിസ്റ്റ് ചെയ്തിട്ടും ഒരിക്കലും വിറ്റിട്ടില്ല} other {{count} ഉൽപ്പന്നങ്ങൾ 30 ദിവസത്തിലേറെയായി ലിസ്റ്റ് ചെയ്തിട്ടും ഒരിക്കലും വിറ്റിട്ടില്ല}}"
+      },
+      "outOfStock": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾ സ്റ്റോക്കില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾ സ്റ്റോക്കില്ല}}"
+      }
+    },
+    "customers": {
+      "flagged": {
+        "title": "{count, plural, one {{count} ഫ്ലാഗ് ചെയ്ത ഉപഭോക്താക്കൾ} other {{count} ഫ്ലാഗ് ചെയ്ത ഉപഭോക്താക്കൾ}}",
+        "sub": "അവരുടെ അടുത്ത ഓർഡർ ഷിപ്പ് ചെയ്യുന്നതിന് മുമ്പ് അവലോകനം ചെയ്യുക."
+      },
+      "newNoOrder": {
+        "title": "{count, plural, one {കഴിഞ്ഞ 30 ദിവസത്തെ {count} അക്കൗണ്ടുകളിൽ ഓർഡറില്ല} other {കഴിഞ്ഞ 30 ദിവസത്തെ {count} അക്കൗണ്ടുകളിൽ ഓർഡറില്ല}}",
+        "sub": "വെൽക്കം കൂപ്പണോ ഫോളോ-അപ്പോ അവരെ ഉപഭോക്താക്കളാക്കി മാറ്റാം."
+      },
+      "guests": {
+        "title": "{percent}% ഓർഡറുകൾ ഗസ്റ്റുകളിൽ നിന്നാണ്",
+        "sub": "ലോയൽറ്റി വഴിയോ കാമ്പെയ്‌നുകൾ വഴിയോ ഗസ്റ്റുകളെ സമീപിക്കാൻ കഴിയില്ല."
+      },
+      "signupsDrop": {
+        "title": "പുതിയ അക്കൗണ്ടുകൾ {from}-ൽ നിന്ന് {to} ആയി കുറഞ്ഞു"
+      }
+    },
+    "scan": {
+      "unscannable": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ബാർകോഡോ GTIN-ഓ ഇല്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ബാർകോഡോ GTIN-ഓ ഇല്ല}}",
+        "sub": "ഇവ SKU വഴി മാത്രമേ തിരിച്ചറിയൂ"
+      }
+    },
+    "labels": {
+      "noBarcode": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ബാർകോഡോ GTIN-ഓ ഇല്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ബാർകോഡോ GTIN-ഓ ഇല്ല}}",
+        "sub": "ലേബലുകൾ SKU-ലേക്ക് മടങ്ങും"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} ബാച്ചുകൾ {days} ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും} other {{count} ബാച്ചുകൾ {days} ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും}}",
+        "sub": "ഇപ്പോഴും സ്റ്റോക്കിലുണ്ട്"
+      }
+    },
+    "programs": {
+      "loyaltyOff": {
+        "title": "ലോയൽറ്റി ഓഫ് ആണ്, പക്ഷേ അംഗങ്ങളുടെ കൈവശം ഇപ്പോഴും പോയിന്റുകളുണ്ട്",
+        "sub": "{points} പോയിന്റുകൾ റിഡീം ചെയ്യാൻ കഴിയില്ല."
+      },
+      "referralsOff": {
+        "title": "റെഫർ & എർൺ ഓഫ് ആണ്"
+      },
+      "redeemable": {
+        "title": "{count, plural, one {{count} അംഗങ്ങൾക്ക് റിഡീം ചെയ്യാൻ മതിയായ പോയിന്റുകളുണ്ട്, ഈ കാലയളവിൽ ആരും റിഡീം ചെയ്തിട്ടില്ല} other {{count} അംഗങ്ങൾക്ക് റിഡീം ചെയ്യാൻ മതിയായ പോയിന്റുകളുണ്ട്, ഈ കാലയളവിൽ ആരും റിഡീം ചെയ്തിട്ടില്ല}}",
+        "sub": "കുറഞ്ഞത് {min} പോയിന്റുകൾ; ഒരു ഓർമ്മപ്പെടുത്തൽ കാമ്പെയ്ൻ അവരെ തിരികെ കൊണ്ടുവരാം."
+      },
+      "staleJoined": {
+        "title": "{count, plural, one {{count} റെഫർ ചെയ്ത സൈൻഅപ്പുകൾ {days} ദിവസത്തിനുള്ളിൽ ഓർഡർ ചെയ്തിട്ടില്ല} other {{count} റെഫർ ചെയ്ത സൈൻഅപ്പുകൾ {days} ദിവസത്തിനുള്ളിൽ ഓർഡർ ചെയ്തിട്ടില്ല}}"
+      },
+      "rejected": {
+        "title": "{count, plural, one {{count} റെഫറലുകൾ ഈ കാലയളവിൽ നിരസിക്കപ്പെട്ടു} other {{count} റെഫറലുകൾ ഈ കാലയളവിൽ നിരസിക്കപ്പെട്ടു}}"
+      },
+      "reversals": {
+        "title": "നൽകിയ {issued} പോയിന്റുകളിൽ {reversed} പോയിന്റുകൾ റിവേഴ്സ് ചെയ്തു",
+        "sub": "ഉയർന്ന റിവേഴ്സലുകൾ സാധാരണയായി ധാരാളം ഓർഡറുകൾ റദ്ദാക്കുകയോ തിരികെ നൽകുകയോ ചെയ്തതിനെ സൂചിപ്പിക്കുന്നു."
+      }
+    },
+    "packing": {
+      "late": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾ {days} ദിവസത്തെ ഡിസ്പാച്ച് സമയപരിധി കഴിഞ്ഞു} other {{count} ഓർഡറുകൾ {days} ദിവസത്തെ ഡിസ്പാച്ച് സമയപരിധി കഴിഞ്ഞു}}"
+      },
+      "toPack": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾ പായ്ക്ക് ചെയ്ത് ഷിപ്പ് ചെയ്യണം} other {{count} ഓർഡറുകൾ പായ്ക്ക് ചെയ്ത് ഷിപ്പ് ചെയ്യണം}}"
+      }
+    },
+    "coupons": {
+      "exhausted": {
+        "title": "{count, plural, one {{count} സജീവ കൂപ്പണുകൾ ഉപയോഗ പരിധിയിലെത്തി} other {{count} സജീവ കൂപ്പണുകൾ ഉപയോഗ പരിധിയിലെത്തി}}",
+        "sub": "ഉപഭോക്താക്കൾക്ക് ഇനി ഇവ ഉപയോഗിക്കാൻ കഴിയില്ല; പരിധി ഉയർത്തുക അല്ലെങ്കിൽ ഓഫ് ചെയ്യുക."
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} കൂപ്പണുകൾ 7 ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും} other {{count} കൂപ്പണുകൾ 7 ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും}}"
+      },
+      "nearLimit": {
+        "title": "{count, plural, one {{count} കൂപ്പണുകൾ ഉപയോഗ പരിധിയുടെ 80% കടന്നു} other {{count} കൂപ്പണുകൾ ഉപയോഗ പരിധിയുടെ 80% കടന്നു}}"
+      },
+      "discountRate": {
+        "title": "കൂപ്പൺ ഓർഡറുകളിൽ കൂപ്പണുകൾ വിലയുടെ {rate}% ഇളവ് നൽകി",
+        "sub": "മുകളിലെ പട്ടികയിലെ ഉയർന്ന മൂല്യമുള്ള കൂപ്പണുകൾ പരിശോധിക്കുക."
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} സജീവ കൂപ്പണുകൾ 14+ ദിവസമായി ഒരിക്കലും ഉപയോഗിച്ചിട്ടില്ല} other {{count} സജീവ കൂപ്പണുകൾ 14+ ദിവസമായി ഒരിക്കലും ഉപയോഗിച്ചിട്ടില്ല}}",
+        "sub": "ഇവ പ്രൊമോട്ട് ചെയ്യുക അല്ലെങ്കിൽ ഓഫ് ചെയ്യുക."
+      },
+      "expiredActive": {
+        "title": "{count, plural, one {{count} കാലഹരണപ്പെട്ട കൂപ്പണുകൾ ഇപ്പോഴും സജീവമായി അടയാളപ്പെടുത്തിയിരിക്കുന്നു} other {{count} കാലഹരണപ്പെട്ട കൂപ്പണുകൾ ഇപ്പോഴും സജീവമായി അടയാളപ്പെടുത്തിയിരിക്കുന്നു}}"
+      }
+    },
+    "team": {
+      "mfa": {
+        "title": "{count, plural, one {{count} സജീവ അംഗങ്ങൾക്ക് ടു-ഫാക്ടർ സൈൻ-ഇൻ ഇല്ല} other {{count} സജീവ അംഗങ്ങൾക്ക് ടു-ഫാക്ടർ സൈൻ-ഇൻ ഇല്ല}}"
+      },
+      "certs": {
+        "title": "{count, plural, one {{count} സർട്ടിഫിക്കറ്റുകൾ {days} ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും} other {{count} സർട്ടിഫിക്കറ്റുകൾ {days} ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും}}",
+        "sub": "കാലഹരണപ്പെടുന്നതിന് മുമ്പ് വീണ്ടും നൽകുക, അല്ലെങ്കിൽ അംഗം ലോക്ക് ആകും"
+      },
+      "recovery": {
+        "title": "{count, plural, one {{count} അംഗങ്ങൾക്ക് 3-ൽ താഴെ റിക്കവറി കോഡുകൾ മാത്രമേ ബാക്കിയുള്ളൂ} other {{count} അംഗങ്ങൾക്ക് 3-ൽ താഴെ റിക്കവറി കോഡുകൾ മാത്രമേ ബാക്കിയുള്ളൂ}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} സജീവ അംഗങ്ങൾ {days} ദിവസമായി സൈൻ ഇൻ ചെയ്തിട്ടില്ല} other {{count} സജീവ അംഗങ്ങൾ {days} ദിവസമായി സൈൻ ഇൻ ചെയ്തിട്ടില്ല}}",
+        "sub": "ഉപയോഗിക്കാത്ത അക്കൗണ്ടുകൾ നിർജ്ജീവമാക്കുന്നത് പരിഗണിക്കുക"
+      }
+    },
+    "cashSale": {
+      "cancelled": {
+        "title": "{count, plural, one {ഈ കാലയളവിൽ {count} ക്യാഷ് സെയിലുകൾ റദ്ദാക്കി} other {ഈ കാലയളവിൽ {count} ക്യാഷ് സെയിലുകൾ റദ്ദാക്കി}}",
+        "sub": "₹{amount} റിവേഴ്സ് ചെയ്തു",
+        "subRate": "₹{amount} റിവേഴ്സ് ചെയ്തു, ബില്ലുകളുടെ {rate}%"
+      },
+      "unlinked": {
+        "title": "{count, plural, one {{count} ലൈനുകൾ കാറ്റലോഗ് ഉൽപ്പന്നമില്ലാതെ വിറ്റു} other {{count} ലൈനുകൾ കാറ്റലോഗ് ഉൽപ്പന്നമില്ലാതെ വിറ്റു}}",
+        "sub": "₹{amount} സ്റ്റോക്കിനെതിരെ ട്രാക്ക് ചെയ്തിട്ടില്ല"
+      }
+    },
+    "tasks": {
+      "overdue": {
+        "title": "{count, plural, one {{count} ടാസ്ക്കുകൾ സമയപരിധി കഴിഞ്ഞു} other {{count} ടാസ്ക്കുകൾ സമയപരിധി കഴിഞ്ഞു}}",
+        "sub": "{urgent} ഉയർന്നതോ അടിയന്തരമോ"
+      },
+      "dueToday": {
+        "title": "{count, plural, one {{count} ടാസ്ക്കുകൾ ഇന്ന് തീർക്കണം} other {{count} ടാസ്ക്കുകൾ ഇന്ന് തീർക്കണം}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} തുറന്ന ടാസ്ക്കുകൾക്ക് അസൈനി ഇല്ല} other {{count} തുറന്ന ടാസ്ക്കുകൾക്ക് അസൈനി ഇല്ല}}"
+      }
+    },
+    "returns": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} റിട്ടേണുകൾ 2 ദിവസത്തിലധികമായി തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു} other {{count} റിട്ടേണുകൾ 2 ദിവസത്തിലധികമായി തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} റിട്ടേണുകൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു} other {{count} റിട്ടേണുകൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} റിട്ടേണുകൾ ലഭിച്ചു, പരിശോധനയ്ക്കായി കാത്തിരിക്കുന്നു} other {{count} റിട്ടേണുകൾ ലഭിച്ചു, പരിശോധനയ്ക്കായി കാത്തിരിക്കുന്നു}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} റിട്ടേണുകൾ പരിശോധിച്ചു, പക്ഷേ അടച്ചിട്ടില്ല} other {{count} റിട്ടേണുകൾ പരിശോധിച്ചു, പക്ഷേ അടച്ചിട്ടില്ല}}",
+        "sub": "അടയ്ക്കാൻ റീഫണ്ട് നൽകുക"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} റിട്ടേണുകൾ അംഗീകരിച്ചു, പക്ഷേ റിട്ടേൺ പിക്കപ്പ് ബുക്ക് ചെയ്തിട്ടില്ല} other {{count} റിട്ടേണുകൾ അംഗീകരിച്ചു, പക്ഷേ റിട്ടേൺ പിക്കപ്പ് ബുക്ക് ചെയ്തിട്ടില്ല}}"
+      }
+    },
+    "replacements": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} റീപ്ലേസ്മെന്റുകൾ 2 ദിവസത്തിലധികമായി തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു} other {{count} റീപ്ലേസ്മെന്റുകൾ 2 ദിവസത്തിലധികമായി തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} റീപ്ലേസ്മെന്റുകൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു} other {{count} റീപ്ലേസ്മെന്റുകൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} റീപ്ലേസ്മെന്റുകൾ ലഭിച്ചു, പരിശോധനയ്ക്കായി കാത്തിരിക്കുന്നു} other {{count} റീപ്ലേസ്മെന്റുകൾ ലഭിച്ചു, പരിശോധനയ്ക്കായി കാത്തിരിക്കുന്നു}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} റീപ്ലേസ്മെന്റുകൾ പരിശോധിച്ചു, പക്ഷേ അടച്ചിട്ടില്ല} other {{count} റീപ്ലേസ്മെന്റുകൾ പരിശോധിച്ചു, പക്ഷേ അടച്ചിട്ടില്ല}}",
+        "sub": "അടയ്ക്കാൻ റീപ്ലേസ്മെന്റ് ഷിപ്പ് ചെയ്യുക"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} റീപ്ലേസ്മെന്റുകൾ അംഗീകരിച്ചു, പക്ഷേ റിട്ടേൺ പിക്കപ്പ് ബുക്ക് ചെയ്തിട്ടില്ല} other {{count} റീപ്ലേസ്മെന്റുകൾ അംഗീകരിച്ചു, പക്ഷേ റിട്ടേൺ പിക്കപ്പ് ബുക്ക് ചെയ്തിട്ടില്ല}}"
+      }
+    },
+    "delhivery": {
+      "ndr": {
+        "title": "{count, plural, one {{count} ഷിപ്പ്മെന്റുകളിൽ ഡെലിവറി ശ്രമം പരാജയപ്പെട്ടു} other {{count} ഷിപ്പ്മെന്റുകളിൽ ഡെലിവറി ശ്രമം പരാജയപ്പെട്ടു}}",
+        "sub": "കൊറിയർ തിരികെ അയയ്ക്കുന്നതിന് മുമ്പ് ഉപഭോക്താവിനെ ബന്ധപ്പെടുക"
+      },
+      "pickups": {
+        "title": "{count, plural, one {{count} പിക്കപ്പ് അഭ്യർത്ഥനകൾ പരാജയപ്പെട്ടു അല്ലെങ്കിൽ നഷ്ടമായി} other {{count} പിക്കപ്പ് അഭ്യർത്ഥനകൾ പരാജയപ്പെട്ടു അല്ലെങ്കിൽ നഷ്ടമായി}}",
+        "sub": "{missed} പിക്കപ്പ് തീയതിക്ക് ശേഷവും ബാക്കിയുണ്ട്"
+      },
+      "awaitingPickup": {
+        "title": "{count, plural, one {{count} ഷിപ്പ്മെന്റുകൾക്ക് AWB ഉണ്ട്, പക്ഷേ ഒരു ദിവസത്തിലധികമായി പിക്കപ്പ് അഭ്യർത്ഥനയില്ല} other {{count} ഷിപ്പ്മെന്റുകൾക്ക് AWB ഉണ്ട്, പക്ഷേ ഒരു ദിവസത്തിലധികമായി പിക്കപ്പ് അഭ്യർത്ഥനയില്ല}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} ഷിപ്പ്മെന്റുകൾ വാഗ്ദാനം ചെയ്ത തീയതി കഴിഞ്ഞിട്ടും യാത്രയിലാണ്} other {{count} ഷിപ്പ്മെന്റുകൾ വാഗ്ദാനം ചെയ്ത തീയതി കഴിഞ്ഞിട്ടും യാത്രയിലാണ്}}"
+      },
+      "codStale": {
+        "title": "{count, plural, one {{count} COD ഓർഡറുകൾ {days} ദിവസം മുമ്പ് ശേഖരിച്ചിട്ടും കൈമാറിയിട്ടില്ല} other {{count} COD ഓർഡറുകൾ {days} ദിവസം മുമ്പ് ശേഖരിച്ചിട്ടും കൈമാറിയിട്ടില്ല}}"
+      },
+      "weight": {
+        "title": "{count, plural, one {{count} ഷിപ്പ്മെന്റുകൾക്ക് പറഞ്ഞതിനേക്കാൾ കൂടുതൽ ഭാരത്തിന് ബിൽ ചെയ്തു} other {{count} ഷിപ്പ്മെന്റുകൾക്ക് പറഞ്ഞതിനേക്കാൾ കൂടുതൽ ഭാരത്തിന് ബിൽ ചെയ്തു}}",
+        "sub": "തിരഞ്ഞെടുത്ത കാലയളവിൽ"
+      }
+    },
+    "names": {
+      "sub": "{more, plural, =0 {{names}} other {{names} കൂടാതെ {more} എണ്ണം കൂടി}}"
+    },
+    "audit": {
+      "failedAdmin": {
+        "title": "{count, plural, one {ടീം അംഗത്തിന്റെ ഇമെയിൽ ഉപയോഗിച്ച് {count} സൈൻ-ഇന്നുകൾ പരാജയപ്പെട്ടു} other {ടീം അംഗത്തിന്റെ ഇമെയിൽ ഉപയോഗിച്ച് {count} സൈൻ-ഇന്നുകൾ പരാജയപ്പെട്ടു}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {സ്റ്റോറിൽ {count} സൈൻ-ഇന്നുകൾ പരാജയപ്പെട്ടു} other {സ്റ്റോറിൽ {count} സൈൻ-ഇന്നുകൾ പരാജയപ്പെട്ടു}}",
+        "sub": "ക്രെഡൻഷ്യൽ സ്റ്റഫിംഗ് ഉണ്ടോ എന്ന് പരിശോധിക്കുക"
+      },
+      "deletes": {
+        "title": "{count, plural, one {ഈ കാലയളവിൽ {count} ഡിലീറ്റുകൾ} other {ഈ കാലയളവിൽ {count} ഡിലീറ്റുകൾ}}",
+        "sub": "അവ ബോധപൂർവം ചെയ്തതാണോ എന്ന് പരിശോധിക്കുക"
+      },
+      "risky": {
+        "title": "{count, plural, one {ഈ കാലയളവിൽ {count} അപകടസാധ്യതയുള്ള പ്രവർത്തനങ്ങൾ} other {ഈ കാലയളവിൽ {count} അപകടസാധ്യതയുള്ള പ്രവർത്തനങ്ങൾ}}"
+      }
+    },
+    "b2b": {
+      "pending": {
+        "title": "{count, plural, one {{count} ബിസിനസ് അപേക്ഷകൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു} other {{count} ബിസിനസ് അപേക്ഷകൾ അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു}}",
+        "sub": "ഏറ്റവും പഴയത്: {company}, {days} ദിവസം മുമ്പ്"
+      },
+      "overdue": {
+        "title": "B2B വാങ്ങുന്നവർ {days} ദിവസത്തിലധികമായി ₹{amount} നൽകാനുണ്ട്",
+        "sub": "{count, plural, one {{count} പണമടയ്ക്കാത്ത ഓർഡറുകൾ} other {{count} പണമടയ്ക്കാത്ത ഓർഡറുകൾ}}"
+      },
+      "dormant": {
+        "title": "{count, plural, one {{count} അംഗീകരിച്ച അക്കൗണ്ടുകൾ ഇതുവരെ ഓർഡർ ചെയ്തിട്ടില്ല} other {{count} അംഗീകരിച്ച അക്കൗണ്ടുകൾ ഇതുവരെ ഓർഡർ ചെയ്തിട്ടില്ല}}"
+      }
+    },
+    "rfq": {
+      "awaiting": {
+        "title": "{count, plural, one {{count} RFQ-കൾ മറുപടിക്കായി ഒരു ദിവസത്തിലധികമായി കാത്തിരിക്കുന്നു} other {{count} RFQ-കൾ മറുപടിക്കായി ഒരു ദിവസത്തിലധികമായി കാത്തിരിക്കുന്നു}}",
+        "sub": "ഏറ്റവും പഴയത്: {number}",
+        "subNamed": "ഏറ്റവും പഴയത്: {number}, {company}-ൽ നിന്ന്"
+      },
+      "waiting": {
+        "title": "{count, plural, one {{count} RFQ-കൾ മറുപടിക്കായി കാത്തിരിക്കുന്നു} other {{count} RFQ-കൾ മറുപടിക്കായി കാത്തിരിക്കുന്നു}}"
+      },
+      "offerAccepted": {
+        "title": "{count, plural, one {{count} സ്വീകരിച്ച ഓഫറുകൾ ക്വട്ടേഷനാക്കി മാറ്റണം} other {{count} സ്വീകരിച്ച ഓഫറുകൾ ക്വട്ടേഷനാക്കി മാറ്റണം}}"
+      },
+      "stale": {
+        "title": "{count, plural, one {{count} RFQ ക്വട്ടേഷനുകൾക്ക് {days} ദിവസത്തിനു ശേഷവും ഓർഡർ ലഭിച്ചിട്ടില്ല} other {{count} RFQ ക്വട്ടേഷനുകൾക്ക് {days} ദിവസത്തിനു ശേഷവും ഓർഡർ ലഭിച്ചിട്ടില്ല}}",
+        "sub": "വാങ്ങുന്നയാളെ ബന്ധപ്പെടുക"
+      }
+    },
+    "enrichment": {
+      "stale": {
+        "title": "{count, plural, one {{count} നിർദ്ദേശങ്ങൾ {days} ദിവസത്തിലധികമായി കാത്തിരിക്കുന്നു} other {{count} നിർദ്ദേശങ്ങൾ {days} ദിവസത്തിലധികമായി കാത്തിരിക്കുന്നു}}",
+        "sub": "ആകെ {pending} തീർപ്പാക്കാനുണ്ട്"
+      },
+      "pending": {
+        "title": "{count, plural, one {{count} നിർദ്ദേശങ്ങൾ അവലോകനത്തിനായി കാത്തിരിക്കുന്നു} other {{count} നിർദ്ദേശങ്ങൾ അവലോകനത്തിനായി കാത്തിരിക്കുന്നു}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {ഈ കാലയളവിൽ {count} എൻറിച്ച്‌മെന്റ് റണ്ണുകൾ പരാജയപ്പെട്ടു} other {ഈ കാലയളവിൽ {count} എൻറിച്ച്‌മെന്റ് റണ്ണുകൾ പരാജയപ്പെട്ടു}}"
+      },
+      "notEnriched": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾ ഇതുവരെ എൻറിച്ച് ചെയ്തിട്ടില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾ ഇതുവരെ എൻറിച്ച് ചെയ്തിട്ടില്ല}}",
+        "sub": "സൈറ്റ് തിരയലിൽ അവ താഴെയായി കാണിക്കും"
+      },
+      "reindex": {
+        "title": "{count, plural, one {{count} അംഗീകരിച്ച നിർദ്ദേശങ്ങൾ തിരയലിനായി ഇതുവരെ റീ-ഇൻഡെക്സ് ചെയ്തിട്ടില്ല} other {{count} അംഗീകരിച്ച നിർദ്ദേശങ്ങൾ തിരയലിനായി ഇതുവരെ റീ-ഇൻഡെക്സ് ചെയ്തിട്ടില്ല}}"
+      }
+    },
+    "categories": {
+      "inactive": {
+        "title": "{count, plural, one {{count} നിഷ്‌ക്രിയ വിഭാഗങ്ങളിൽ ഇപ്പോഴും സജീവ ഉൽപ്പന്നങ്ങളുണ്ട്} other {{count} നിഷ്‌ക്രിയ വിഭാഗങ്ങളിൽ ഇപ്പോഴും സജീവ ഉൽപ്പന്നങ്ങളുണ്ട്}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് വിഭാഗമില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് വിഭാഗമില്ല}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} സജീവ വിഭാഗങ്ങളിൽ ഉൽപ്പന്നങ്ങളില്ല} other {{count} സജീവ വിഭാഗങ്ങളിൽ ഉൽപ്പന്നങ്ങളില്ല}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} വിഭാഗങ്ങളിൽ {days} ദിവസമായി വിൽപ്പനയില്ല} other {{count} വിഭാഗങ്ങളിൽ {days} ദിവസമായി വിൽപ്പനയില്ല}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} വിഭാഗങ്ങളിൽ ഉൽപ്പന്നങ്ങളുണ്ട്, പക്ഷേ ചിത്രമില്ല} other {{count} വിഭാഗങ്ങളിൽ ഉൽപ്പന്നങ്ങളുണ്ട്, പക്ഷേ ചിത്രമില്ല}}"
+      }
+    },
+    "brands": {
+      "inactive": {
+        "title": "{count, plural, one {{count} നിഷ്‌ക്രിയ ബ്രാൻഡുകളിൽ ഇപ്പോഴും സജീവ ഉൽപ്പന്നങ്ങളുണ്ട്} other {{count} നിഷ്‌ക്രിയ ബ്രാൻഡുകളിൽ ഇപ്പോഴും സജീവ ഉൽപ്പന്നങ്ങളുണ്ട്}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ബ്രാൻഡില്ല} other {{count} സജീവ ഉൽപ്പന്നങ്ങൾക്ക് ബ്രാൻഡില്ല}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} സജീവ ബ്രാൻഡുകളിൽ ഉൽപ്പന്നങ്ങളില്ല} other {{count} സജീവ ബ്രാൻഡുകളിൽ ഉൽപ്പന്നങ്ങളില്ല}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} ബ്രാൻഡുകളിൽ {days} ദിവസമായി വിൽപ്പനയില്ല} other {{count} ബ്രാൻഡുകളിൽ {days} ദിവസമായി വിൽപ്പനയില്ല}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} ബ്രാൻഡുകളിൽ ഉൽപ്പന്നങ്ങളുണ്ട്, പക്ഷേ ലോഗോയില്ല} other {{count} ബ്രാൻഡുകളിൽ ഉൽപ്പന്നങ്ങളുണ്ട്, പക്ഷേ ലോഗോയില്ല}}"
+      }
+    },
+    "inflation": {
+      "never": {
+        "title": "ഇതുവരെ ബൾക്ക് വില മാറ്റം ഒന്നും നടത്തിയിട്ടില്ല"
+      },
+      "staleRun": {
+        "title": "അവസാന ബൾക്ക് വില മാറ്റം {days} ദിവസം മുമ്പായിരുന്നു"
+      },
+      "staleCategories": {
+        "title": "{count, plural, one {{count} വിഭാഗങ്ങളുടെ വില {days} ദിവസത്തിനുള്ളിൽ മാറ്റിയിട്ടില്ല} other {{count} വിഭാഗങ്ങളുടെ വില {days} ദിവസത്തിനുള്ളിൽ മാറ്റിയിട്ടില്ല}}"
+      },
+      "rollbacks": {
+        "title": "{count, plural, one {ഈ കാലയളവിൽ {count} വില റണ്ണുകൾ പിൻവലിച്ചു} other {ഈ കാലയളവിൽ {count} വില റണ്ണുകൾ പിൻവലിച്ചു}}"
+      }
+    },
+    "invoices": {
+      "overdue": {
+        "title": "{count, plural, one {{count} പണമടയ്ക്കാത്ത ഇൻവോയ്‌സുകൾ {days} ദിവസത്തിലധികം പഴക്കമുള്ളവ} other {{count} പണമടയ്ക്കാത്ത ഇൻവോയ്‌സുകൾ {days} ദിവസത്തിലധികം പഴക്കമുള്ളവ}}",
+        "sub": "₹{amount} കുടിശ്ശിക",
+        "subOld": "₹{amount} കുടിശ്ശിക, {old} എണ്ണം 60 ദിവസത്തിലധികം"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ഡ്രാഫ്റ്റ് ഇൻവോയ്‌സുകൾ അന്തിമമാക്കിയിട്ടില്ല} other {{count} ഡ്രാഫ്റ്റ് ഇൻവോയ്‌സുകൾ അന്തിമമാക്കിയിട്ടില്ല}}",
+        "sub": "ഡ്രാഫ്റ്റ് ഇൻവോയ്‌സുകൾക്ക് അന്തിമമാക്കുന്നതുവരെ നമ്പർ ഉണ്ടാകില്ല"
+      },
+      "irn": {
+        "title": "{count, plural, one {{count} B2B ഇൻവോയ്‌സുകൾക്ക് ഇ-ഇൻവോയ്‌സ് IRN ഇല്ല} other {{count} B2B ഇൻവോയ്‌സുകൾക്ക് ഇ-ഇൻവോയ്‌സ് IRN ഇല്ല}}",
+        "sub": "കഴിഞ്ഞ 90 ദിവസം, വാങ്ങുന്നയാളുടെ GSTIN ഉള്ള ഇൻവോയ്‌സുകൾ"
+      },
+      "voided": {
+        "title": "{count, plural, one {ഈ കാലയളവിൽ {count} ഇൻവോയ്‌സുകൾ റദ്ദാക്കി} other {ഈ കാലയളവിൽ {count} ഇൻവോയ്‌സുകൾ റദ്ദാക്കി}}"
+      }
+    },
+    "messaging": {
+      "stuck": {
+        "title": "{count, plural, one {{count} ബ്രോഡ്കാസ്റ്റുകൾ ഒരു മണിക്കൂറിലധികമായി അയച്ചുകൊണ്ടിരിക്കുന്നു} other {{count} ബ്രോഡ്കാസ്റ്റുകൾ ഒരു മണിക്കൂറിലധികമായി അയച്ചുകൊണ്ടിരിക്കുന്നു}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} ഷെഡ്യൂൾ ചെയ്ത ബ്രോഡ്കാസ്റ്റുകൾ അയയ്ക്കേണ്ട സമയം കഴിഞ്ഞു} other {{count} ഷെഡ്യൂൾ ചെയ്ത ബ്രോഡ്കാസ്റ്റുകൾ അയയ്ക്കേണ്ട സമയം കഴിഞ്ഞു}}"
+      },
+      "waCap": {
+        "title": "{count, plural, one {{count} WhatsApp സന്ദേശങ്ങൾ Meta-യുടെ മാർക്കറ്റിംഗ് പരിധി (63049) കാരണം തടഞ്ഞുവച്ചു} other {{count} WhatsApp സന്ദേശങ്ങൾ Meta-യുടെ മാർക്കറ്റിംഗ് പരിധി (63049) കാരണം തടഞ്ഞുവച്ചു}}",
+        "sub": "അടുത്തിടെ നിങ്ങളുമായി ചാറ്റ് ചെയ്യാത്തവർക്ക് Meta മാർക്കറ്റിംഗ് സന്ദേശങ്ങൾ പരിമിതപ്പെടുത്തുന്നു. ഇവയ്ക്ക് ബിൽ ചെയ്തിട്ടില്ല; ഈ ഉപഭോക്താക്കൾക്ക് പകരം ഇമെയിലോ SMS-ഓ അയയ്ക്കുക."
+      },
+      "failureRate": {
+        "title": "{rate}% സന്ദേശങ്ങൾ പരാജയപ്പെട്ടു",
+        "sub": "ഏറ്റവും സാധാരണം: {label}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ഡ്രാഫ്റ്റ് ബ്രോഡ്കാസ്റ്റുകൾ അയച്ചിട്ടില്ല} other {{count} ഡ്രാഫ്റ്റ് ബ്രോഡ്കാസ്റ്റുകൾ അയച്ചിട്ടില്ല}}"
+      }
+    },
+    "offers": {
+      "liveEmpty": {
+        "title": "{count, plural, one {{count} ലൈവ് ഓഫറുകളിൽ സജീവ ഉൽപ്പന്നങ്ങളില്ല} other {{count} ലൈവ് ഓഫറുകളിൽ സജീവ ഉൽപ്പന്നങ്ങളില്ല}}"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} ഓഫറുകൾ {days} ദിവസത്തിനുള്ളിൽ അവസാനിക്കുന്നു} other {{count} ഓഫറുകൾ {days} ദിവസത്തിനുള്ളിൽ അവസാനിക്കുന്നു}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} ലൈവ് അല്ലെങ്കിൽ ഷെഡ്യൂൾ ചെയ്ത ഓഫറുകൾക്ക് ചിത്രമില്ല} other {{count} ലൈവ് അല്ലെങ്കിൽ ഷെഡ്യൂൾ ചെയ്ത ഓഫറുകൾക്ക് ചിത്രമില്ല}}"
+      },
+      "starting": {
+        "title": "{count, plural, one {{count} ഓഫറുകൾ {days} ദിവസത്തിനുള്ളിൽ ആരംഭിക്കുന്നു} other {{count} ഓഫറുകൾ {days} ദിവസത്തിനുള്ളിൽ ആരംഭിക്കുന്നു}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ഓഫറുകളിൽ പ്രസിദ്ധീകരിക്കാത്ത മാറ്റങ്ങളുണ്ട്} other {{count} ഓഫറുകളിൽ പ്രസിദ്ധീകരിക്കാത്ത മാറ്റങ്ങളുണ്ട്}}"
+      },
+      "noneLive": {
+        "title": "സ്റ്റോർഫ്രണ്ടിൽ ഒരു ഓഫറും ലൈവ് അല്ല"
+      }
+    },
+    "po": {
+      "overdue": {
+        "title": "{count, plural, one {{count} പർച്ചേസ് ഓർഡറുകൾ പ്രതീക്ഷിച്ച തീയതി കഴിഞ്ഞു} other {{count} പർച്ചേസ് ഓർഡറുകൾ പ്രതീക്ഷിച്ച തീയതി കഴിഞ്ഞു}}",
+        "sub": "ഏറ്റവും പുതിയത്: {number} ({supplier}), {days} ദിവസം വൈകി",
+        "subNoSupplier": "ഏറ്റവും പുതിയത്: {number}, {days} ദിവസം വൈകി"
+      },
+      "stalled": {
+        "title": "{count, plural, one {{count} ഭാഗികമായി ലഭിച്ച PO-കൾക്ക് {days} ദിവസമായി ഡെലിവറി ഇല്ല} other {{count} ഭാഗികമായി ലഭിച്ച PO-കൾക്ക് {days} ദിവസമായി ഡെലിവറി ഇല്ല}}"
+      },
+      "noDate": {
+        "title": "{count, plural, one {{count} അയച്ച PO-കൾക്ക് പ്രതീക്ഷിക്കുന്ന ഡെലിവറി തീയതി ഇല്ല} other {{count} അയച്ച PO-കൾക്ക് പ്രതീക്ഷിക്കുന്ന ഡെലിവറി തീയതി ഇല്ല}}"
+      },
+      "payables": {
+        "title": "സപ്ലയർ ബില്ലുകൾ ₹{amount} കാലാവധി കഴിഞ്ഞു",
+        "sub": "{count, plural, one {{count} ബില്ലുകൾ} other {{count} ബില്ലുകൾ}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ഡ്രാഫ്റ്റ് PO-കൾ {days} ദിവസത്തിലധികമായി അയച്ചിട്ടില്ല} other {{count} ഡ്രാഫ്റ്റ് PO-കൾ {days} ദിവസത്തിലധികമായി അയച്ചിട്ടില്ല}}"
+      }
+    },
+    "quotations": {
+      "expiring": {
+        "title": "{count, plural, one {{count} തുറന്ന ക്വട്ടേഷനുകൾ ഈ ആഴ്ച കാലഹരണപ്പെടുന്നു} other {{count} തുറന്ന ക്വട്ടേഷനുകൾ ഈ ആഴ്ച കാലഹരണപ്പെടുന്നു}}",
+        "sub": "{days}-ാം ദിവസത്തിനു മുമ്പ് ₹{amount} ഫോളോ-അപ്പ് ചെയ്യണം"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ഡ്രാഫ്റ്റ് ക്വട്ടേഷനുകൾ {days} ദിവസത്തിലധികം പഴക്കമുള്ളവ} other {{count} ഡ്രാഫ്റ്റ് ക്വട്ടേഷനുകൾ {days} ദിവസത്തിലധികം പഴക്കമുള്ളവ}}",
+        "sub": "അന്തിമമാക്കി അയയ്ക്കുക, അല്ലെങ്കിൽ ഇല്ലാതാക്കുക"
+      },
+      "lapsed": {
+        "title": "{count, plural, one {{count} ക്വട്ടേഷനുകൾക്ക് {days} ദിവസത്തിനു ശേഷവും ഓർഡർ ലഭിച്ചിട്ടില്ല} other {{count} ക്വട്ടേഷനുകൾക്ക് {days} ദിവസത്തിനു ശേഷവും ഓർഡർ ലഭിച്ചിട്ടില്ല}}",
+        "sub": "₹{amount} ക്വട്ടേഷൻ നൽകി; വീണ്ടും ക്വോട്ട് ചെയ്യുക അല്ലെങ്കിൽ അടയ്ക്കുക"
+      }
+    },
+    "shelving": {
+      "setup": {
+        "title": "ഇതുവരെ ഷെൽഫ് ലൊക്കേഷനുകൾ ഇല്ല",
+        "sub": "സ്റ്റോക്ക് ഷെൽഫിൽ വയ്ക്കാൻ തുടങ്ങാൻ ഒരു വെയർഹൗസും അതിന്റെ ലൊക്കേഷനുകളും ചേർക്കുക"
+      },
+      "unshelved": {
+        "title": "{count, plural, one {{count} ഉൽപ്പന്നങ്ങളുടെ സ്റ്റോക്ക് ഷെൽഫിൽ ഇല്ല} other {{count} ഉൽപ്പന്നങ്ങളുടെ സ്റ്റോക്ക് ഷെൽഫിൽ ഇല്ല}}",
+        "sub": "{units} യൂണിറ്റുകൾ നിശ്ചയിച്ചിട്ടില്ല"
+      },
+      "over": {
+        "title": "{count, plural, one {{count} ഉൽപ്പന്നങ്ങൾക്ക് സ്റ്റോക്കിനേക്കാൾ കൂടുതൽ ഷെൽഫിലുണ്ട്} other {{count} ഉൽപ്പന്നങ്ങൾക്ക് സ്റ്റോക്കിനേക്കാൾ കൂടുതൽ ഷെൽഫിലുണ്ട്}}",
+        "sub": "ഷെൽഫ് കണക്കും കേന്ദ്ര സ്റ്റോക്കും യോജിക്കുന്നില്ല"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} ലൊക്കേഷനുകൾ ശൂന്യമാണ്} other {{count} ലൊക്കേഷനുകൾ ശൂന്യമാണ്}}"
+      }
+    },
+    "subscriptions": {
+      "halted": {
+        "title": "{count, plural, one {പുതുക്കൽ പരാജയപ്പെട്ടതിനെ തുടർന്ന് {count} സബ്സ്ക്രിപ്ഷനുകൾ നിർത്തി} other {പുതുക്കൽ പരാജയപ്പെട്ടതിനെ തുടർന്ന് {count} സബ്സ്ക്രിപ്ഷനുകൾ നിർത്തി}}",
+        "sub": "Razorpay വീണ്ടും ശ്രമിക്കുന്നത് നിർത്തി; ഉപഭോക്താവ് മാൻഡേറ്റ് അപ്ഡേറ്റ് ചെയ്യണം"
+      },
+      "retrying": {
+        "title": "{count, plural, one {{count} പുതുക്കലുകൾ പരാജയപ്പെട്ടു, വീണ്ടും ശ്രമിക്കുന്നു} other {{count} പുതുക്കലുകൾ പരാജയപ്പെട്ടു, വീണ്ടും ശ്രമിക്കുന്നു}}"
+      },
+      "due": {
+        "title": "{count, plural, one {അടുത്ത {days} ദിവസത്തിനുള്ളിൽ {count} പുതുക്കലുകൾ ഉണ്ട്} other {അടുത്ത {days} ദിവസത്തിനുള്ളിൽ {count} പുതുക്കലുകൾ ഉണ്ട്}}",
+        "sub": "₹{amount} പ്രതീക്ഷിക്കുന്നു; ഭൗതിക ഇനങ്ങൾക്ക് സ്റ്റോക്ക് പരിശോധിക്കുക"
+      },
+      "ending": {
+        "title": "{count, plural, one {{count} സജീവ സബ്സ്ക്രിപ്ഷനുകൾ സൈക്കിൾ അവസാനം റദ്ദാകാൻ സജ്ജമാക്കിയിരിക്കുന്നു} other {{count} സജീവ സബ്സ്ക്രിപ്ഷനുകൾ സൈക്കിൾ അവസാനം റദ്ദാകാൻ സജ്ജമാക്കിയിരിക്കുന്നു}}"
+      },
+      "abandoned": {
+        "title": "{count, plural, one {{count} ചെക്ക്ഔട്ടുകൾ ആരംഭിച്ചു, പക്ഷേ ഒരിക്കലും അംഗീകരിച്ചില്ല} other {{count} ചെക്ക്ഔട്ടുകൾ ആരംഭിച്ചു, പക്ഷേ ഒരിക്കലും അംഗീകരിച്ചില്ല}}"
+      }
+    }
+  },
+  "draftsPage": {
+    "title": "എന്റെ ഡ്രാഫ്റ്റുകൾ",
+    "description": "നിങ്ങളുടെ കൈവശമുള്ള ഡ്രാഫ്റ്റുകളും ഡ്രാഫ്റ്റ് കൈമാറാനുള്ള അഭ്യർത്ഥനകളും"
   }
 }

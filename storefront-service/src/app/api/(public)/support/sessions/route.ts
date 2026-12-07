@@ -6,6 +6,7 @@ import { parseBody } from '@/lib/shared/validate'
 import { createSession, getSessionDto, openSessionFor } from '@/lib/support/sessions'
 import { clientChannel, isV2, legacySession } from '@/lib/support/http'
 import { isSupportLanguage } from '@/lib/support/types'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ const postSchema = z.object({ lang: z.string().max(10).nullish(), productId: z.s
 
 // GET: the customer's open chat. POST: open one (the assistant answers first; a person joins only
 // when the assistant hands over).
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -46,3 +47,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Could not start the chat' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

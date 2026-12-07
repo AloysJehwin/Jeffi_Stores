@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { listInbox } from '@/lib/support/sessions'
 import { adminFor } from '@/lib/support/http'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,6 +14,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const [session] = await listInbox({ filter: 'open', adminId: admin.adminId, customerId: userId, limit: 1 })
     return NextResponse.json({ session: session ?? null })
   } catch {
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failed') }, { status: 500 })
   }
 }

@@ -12,6 +12,7 @@ import { updateProduct } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehindFor } from '@/lib/catalog/product-draft-id'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export default async function EditProductPage({
   params,
@@ -292,6 +293,7 @@ export default async function EditProductPage({
         subscriptionsEnabled={flags.subscriptionsEnabled}
         digitalProductsEnabled={flags.digitalProductsEnabled}
       />
+      <TranslationsPanel entity="product" id={id} />
     </FormPage>
     </MobileEditBlock>
   )

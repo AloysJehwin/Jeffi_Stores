@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { withPlan } from '@/lib/channels/route'
 import { listingsGet, listingsReport, listingsSave } from '@/lib/marketplace/catalog-routes'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,6 @@ export async function PUT(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const admin = await withPlan(await requireAdminScope(request, 'flipkart:write'), 'flipkart:write', 'Flipkart')
   if (admin instanceof NextResponse) return admin
-  if (request.nextUrl.searchParams.get('action') !== 'report') return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+  if (request.nextUrl.searchParams.get('action') !== 'report') return NextResponse.json({ error: await adminApi('unknownAction') }, { status: 400 })
   return listingsReport(request, 'flipkart', admin)
 }

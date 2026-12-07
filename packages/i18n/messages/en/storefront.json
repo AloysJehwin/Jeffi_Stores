@@ -555,7 +555,26 @@
       "new": "New",
       "featured": "Featured"
     },
-    "relatedProducts": "Related products"
+    "relatedProducts": "Related products",
+    "preview": {
+      "outOfFive": "{rating} out of 5",
+      "imageAlt": "{name} - Image {number}",
+      "ratingLine": "{rating} · {count, plural, one {{count} review} other {{count} reviews}}",
+      "addToCart": "Add to Cart",
+      "buyNow": "Buy Now",
+      "quantity": "Quantity",
+      "outOfStock": "Out of stock",
+      "enterPincode": "Enter pincode",
+      "check": "Check",
+      "size": "Size",
+      "colour": "Colour",
+      "policy": {
+        "delivery": "Delivery",
+        "returns": "Returns",
+        "genuine": "Genuine products",
+        "securePayment": "Secure payment"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "Nothing matches these filters. Try adjusting them.",
@@ -681,6 +700,9 @@
     "showing": "Showing {count, plural, one {{count} review} other {{count} reviews}} with {stars, plural, one {{stars} star} other {{stars} stars}}",
     "verified": "Verified",
     "readMore": "Read more",
+    "translatedFrom": "Translated from {language}",
+    "showOriginal": "Show original",
+    "showTranslation": "Show translation",
     "noneWithStars": "No {stars}-star reviews",
     "showMore": "Show more reviews ({count} remaining)",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "Scratch card: {prize}",
       "youGot": "You got",
       "scratchToReveal": "Scratch to reveal",
-      "reveal": "Reveal"
+      "reveal": "Reveal",
+      "couponDescription": "Rewards game: {prize}"
     },
     "preview": {
       "move": "↕ Move",
@@ -1511,5 +1534,28 @@
     "yourPhone": "Your phone number",
     "chatGreeting": "Hi! How can we help you today?",
     "typeMessage": "Type your message…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "Invalid rating",
+      "commentRequired": "Comment required",
+      "tokenExpired": "Token expired or invalid",
+      "alreadyReviewed": "Already reviewed"
+    },
+    "legal": {
+      "pdfFailed": "Failed to generate PDF"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "Invalid unsubscribe link.",
+    "pageTitle": "Unsubscribed — {brand}",
+    "you": "You",
+    "doneTitle": "You've been unsubscribed",
+    "doneBody": "{who} will no longer receive marketing emails from {brand}.",
+    "transactional": "You'll still get transactional emails (order confirmations, OTPs, etc.).",
+    "returnTo": "Return to {brand}",
+    "badTitle": "Link not recognised",
+    "badBody": "This unsubscribe link is invalid or expired. {signIn} to manage email preferences.",
+    "signIn": "Sign in"
   }
 }

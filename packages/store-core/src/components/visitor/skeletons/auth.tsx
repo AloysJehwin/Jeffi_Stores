@@ -45,7 +45,7 @@ function Channels() {
 }
 
 function Submit({ children }: { children: string }) {
-  return <div className="w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold text-center">{children}</div>
+  return <div className="ui-btn w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold text-center">{children}</div>
 }
 
 /** /login and /signup on the store: the centred card. */
@@ -179,15 +179,19 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
         <span className="hidden sm:inline-flex items-center text-sm text-foreground-secondary bg-surface/90 px-3 py-2 rounded-lg border border-border-default">
           {c.corner[0]}
         </span>
-        <span className="inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-semibold shadow-sm">
+        <span className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-semibold shadow-sm">
           {c.corner[1]}
         </span>
       </div>
       <aside className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${theme.panel}`}>
+        {/* theme-exempt: translucent white tints on the brand-filled panel */}
         <div aria-hidden className="absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full bg-white/10" />
+        {/* theme-exempt: same tints */}
         <div aria-hidden className="absolute -left-16 top-24 h-40 w-40 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3">
+          {/* theme-exempt: same tints */}
           <span aria-hidden className="sk block h-9 w-9 rounded-full bg-white/15" />
+          {/* theme-exempt: same tints */}
           <span aria-hidden className="sk block h-6 w-36 rounded bg-white/15" />
         </div>
         <div className="relative max-w-lg">

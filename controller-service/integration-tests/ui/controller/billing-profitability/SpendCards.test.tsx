@@ -157,6 +157,17 @@ describe('AiFeaturesCard', () => {
     expect(screen.getByText('240')).toBeInTheDocument()
   })
 
+  it('names a feature from the catalog, and keeps the sent label for one it does not know', () => {
+    const features = [
+      { feature: 'social_caption', label: 'sent label', calls: 3, cost: 90, providers: ['anthropic'] },
+      { feature: 'brand_new_thing', label: 'Sent as is', calls: 1, cost: 10, providers: ['google'] },
+    ]
+    render(<AiFeaturesCard spend={{ ...spend, ai: { ...spend.ai, features } }} />)
+    expect(screen.getByText('Social caption')).toBeInTheDocument()
+    expect(screen.queryByText('sent label')).toBeNull()
+    expect(screen.getByText('Sent as is')).toBeInTheDocument()
+  })
+
   it('stops at the limit', () => {
     render(<AiFeaturesCard spend={spend} limit={1} />)
     expect(screen.getByText('Image generation')).toBeInTheDocument()

@@ -7,6 +7,7 @@ import { loadCampaignList } from '@/lib/campaigns/list'
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { draftLockChips } from '@/lib/admin/draft-locks'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
           .toLowerCase()
           .replace(/[^a-z0-9_]/g, '_')
       : ''
-  if (!name || !kind) return NextResponse.json({ error: 'name and kind are required' }, { status: 400 })
+  if (!name || !kind) return NextResponse.json({ error: await adminApi('nameAndKindAreRequired') }, { status: 400 })
 
   const exists = await queryOne(`SELECT kind FROM campaigns WHERE kind = $1`, [kind])
   if (exists) return NextResponse.json({ error: 'A campaign with that kind already exists' }, { status: 409 })
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
 
   if (scenario_kind) {
     const scenarioExists = await queryOne(`SELECT kind FROM scenarios WHERE kind = $1`, [scenario_kind])
-    if (!scenarioExists) return NextResponse.json({ error: 'Unknown scenario_kind' }, { status: 400 })
+    if (!scenarioExists) return NextResponse.json({ error: await adminApi('unknownScenarioKind') }, { status: 400 })
   }
 
   const tplCheck = validateCampaignBodyTemplate(body_template, { kind, scenarioKind: scenario_kind })

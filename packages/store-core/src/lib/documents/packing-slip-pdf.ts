@@ -4,6 +4,9 @@ import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { unitConversion } from '@/lib/orders/unit-conversion'
+import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
+import { docText, documentLocale, type DocText, type LocaleFields } from '@jeffi/i18n/documents'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn, type ScriptFont } from '@jeffi/i18n/pdf-fonts'
 
 const PDFDocument = eval('require')('pdfkit')
 const QRCode = eval('require')('qrcode')
@@ -30,9 +33,9 @@ export interface PackingSlipItem {
   image_url?: string | null
 }
 
-function conversionText(item: PackingSlipItem): string | null {
+function conversionText(item: PackingSlipItem, t: DocText['t']): string | null {
   const c = unitConversion(item.quantity, item.sell_unit || item.buy_unit, item.sell_unit_factor)
-  return c ? `${c.perUnit} · ${c.total} to pack` : null
+  return c ? t('packingSlip.toPack', { perUnit: c.perUnit, total: c.total }) : null
 }
 
 export interface PackingSlipAddress {
@@ -46,7 +49,7 @@ export interface PackingSlipAddress {
   phone?: string | null
 }
 
-export interface PackingSlipOrder {
+export interface PackingSlipOrder extends LocaleFields {
   id: string
   order_number: string
   created_at: string
@@ -156,7 +159,8 @@ async function fetchImageBuffer(url: string): Promise<Buffer | null> {
   }
 }
 
-async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSettings): Promise<void> {
+async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSettings, text: DocText): Promise<void> {
+  const { t } = text
   let qrBuf: Buffer | null = null
   let barBuf: Buffer | null = null
   try {
@@ -199,13 +203,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     doc.text(addrLine, textX, hy, { width: textZoneW, lineBreak: false })
     hy += 11
   }
-  const contactParts = [store.phone && `Ph: ${store.phone}`, store.email].filter(Boolean)
+  const contactParts = [store.phone && t('packingSlip.phone', { phone: store.phone }), store.email].filter(Boolean)
   if (contactParts.length) {
     doc.text(contactParts.join('  |  '), textX, hy, { width: textZoneW, lineBreak: false })
     hy += 11
   }
   doc.font('Helvetica-Bold').fontSize(9).fillColor(TEXT_LIGHT)
-  doc.text('PACKING SLIP', textX, hy, { width: textZoneW, lineBreak: false })
+  doc.text(t('packingSlip.title'), textX, hy, { width: textZoneW, lineBreak: false })
 
   if (qrBuf) {
     try {
@@ -221,9 +225,9 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   box(doc, ML, y, CW, 24, LIGHT_BG)
   doc.rect(ML, y, CW, 24).lineWidth(0.4).strokeColor(RULE_COLOR).stroke()
   doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN_DARK)
-  doc.text(`ORDER: #${order.order_number}`, ML + 8, y + 8, { lineBreak: false })
+  doc.text(t('packingSlip.order', { number: order.order_number }), ML + 8, y + 8, { lineBreak: false })
   doc.font('Helvetica').fontSize(8).fillColor(TEXT_MID)
-  doc.text(`Date: ${fmtDate(order.created_at)}`, ML + 8 + 200, y + 8, { lineBreak: false })
+  doc.text(t('packingSlip.date', { date: text.date(order.created_at, () => fmtDate(order.created_at)) }), ML + 8 + 200, y + 8, { lineBreak: false })
   if (store.gstin) {
     doc.text(`GSTIN: ${store.gstin}`, ML + 8 + 350, y + 8, { width: CW - 362, align: 'right', lineBreak: false })
   }
@@ -252,7 +256,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   box(doc, ML, y, CW, HDR_ROW_H, LIGHT_BG)
   hRule(doc, ML, y + HDR_ROW_H, ML + CW, RULE_COLOR, 0.4)
   doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN_DARK)
-  doc.text('SHIP TO', ML + 8, y + 6, { lineBreak: false })
+  doc.text(t('packingSlip.shipTo'), ML + 8, y + 6, { lineBreak: false })
 
   let addrY = y + HDR_ROW_H + INNER_PAD
   if (addr) {
@@ -270,23 +274,23 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     }
     if (addr.landmark) {
       doc.fillColor(TEXT_MUTED)
-      doc.text(`Near: ${addr.landmark}`, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      doc.text(t('packingSlip.near', { landmark: addr.landmark }), ML + 8, addrY, { width: CW - 16, lineBreak: false })
       addrY += 12
       doc.fillColor('#333333')
     }
     doc.text(`${addr.city}, ${addr.state}`, ML + 8, addrY, { width: CW - 16, lineBreak: false })
     addrY += 12
-    doc.text(`PIN: ${addr.postal_code}`, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    doc.text(t('packingSlip.pin', { code: addr.postal_code }), ML + 8, addrY, { width: CW - 16, lineBreak: false })
     addrY += 12
 
     const phone = addr.phone || order.customer_phone
     if (phone) {
       doc.font('Helvetica-Bold').fontSize(8.5).fillColor(GREEN_DARK)
-      doc.text(`Ph: ${phone}`, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      doc.text(t('packingSlip.phone', { phone }), ML + 8, addrY, { width: CW - 16, lineBreak: false })
     }
   } else {
     doc.font('Helvetica').fontSize(8.5).fillColor('#999999')
-    doc.text('No shipping address on file', ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    doc.text(t('packingSlip.noAddress'), ML + 8, addrY, { width: CW - 16, lineBreak: false })
   }
 
   y += ADDR_SECTION_H + 10
@@ -318,7 +322,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     const nameH = doc.font('Helvetica').fontSize(8).heightOfString(item.product_name, { width: nameColW })
     let contentH = nameH + ROW_V_PAD
     if (item.variant_name) contentH += varLineH + 2
-    if (conversionText(item)) contentH += varLineH + 2
+    if (conversionText(item, t)) contentH += varLineH + 2
     return Math.max(contentH, IMG_SIZE + ROW_V_PAD)
   })
 
@@ -350,30 +354,30 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     const hdrY1 = atY + 3
     const hdrY2 = atY + 12
     // row 1
-    doc.text('PRODUCT', tblX + COL_IMG, hdrY1, { width: COL_PROD, lineBreak: false })
+    doc.text(t('packingSlip.product'), tblX + COL_IMG, hdrY1, { width: COL_PROD, lineBreak: false })
     doc.text('HSN/', tblX + COL_IMG + COL_PROD, hdrY1, { width: COL_HSN, align: 'center', lineBreak: false })
     doc.text('GST', tblX + COL_IMG + COL_PROD + COL_HSN, hdrY1, { width: COL_GST, align: 'center', lineBreak: false })
-    doc.text('QTY', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, hdrY1, {
+    doc.text(t('packingSlip.qty'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, hdrY1, {
       width: COL_QTY,
       align: 'center',
       lineBreak: false,
     })
-    doc.text('RATE', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, hdrY1, {
+    doc.text(t('packingSlip.rate'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, hdrY1, {
       width: COL_RATE,
       align: 'right',
       lineBreak: false,
     })
-    doc.text('DISC', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE, hdrY1, {
+    doc.text(t('packingSlip.disc'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE, hdrY1, {
       width: COL_DISC,
       align: 'center',
       lineBreak: false,
     })
-    doc.text('AMOUNT', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, hdrY1, {
+    doc.text(t('packingSlip.amount'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, hdrY1, {
       width: COL_AMT,
       align: 'right',
       lineBreak: false,
     })
-    doc.text('(Incl.Tax)', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, hdrY2, {
+    doc.text(t('packingSlip.inclTax'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, hdrY2, {
       width: COL_AMT,
       align: 'right',
       lineBreak: false,
@@ -381,7 +385,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     // row 2
     doc.text('SAC', tblX + COL_IMG + COL_PROD, hdrY2, { width: COL_HSN, align: 'center', lineBreak: false })
     doc.text('%', tblX + COL_IMG + COL_PROD + COL_HSN, hdrY2, { width: COL_GST, align: 'center', lineBreak: false })
-    doc.text('(Incl.Tax)', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, hdrY2, {
+    doc.text(t('packingSlip.inclTax'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, hdrY2, {
       width: COL_RATE,
       align: 'right',
       lineBreak: false,
@@ -398,7 +402,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   box(doc, ML, y, CW, HDR_ROW_H, LIGHT_BG)
   doc.rect(ML, y, CW, HDR_ROW_H).lineWidth(0.5).strokeColor(RULE_COLOR).stroke()
   doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN_DARK)
-  doc.text('ORDER ITEMS', ML + 8, y + 6, { lineBreak: false })
+  doc.text(t('packingSlip.items'), ML + 8, y + 6, { lineBreak: false })
 
   let iy = y + HDR_ROW_H
   let segTop = iy // top of the current page's row segment (for the border box)
@@ -422,7 +426,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     if (iy + rowH > CONTENT_BOTTOM) {
       closeItemsSegment()
       doc.font('Helvetica').fontSize(6).fillColor(TEXT_MUTED)
-      doc.text('Continued on next page…', ML, iy + 2, { width: CW, align: 'center', lineBreak: false })
+      doc.text(t('packingSlip.continued'), ML, iy + 2, { width: CW, align: 'center', lineBreak: false })
       doc.addPage()
       iy = HEADER_H + 8
       segTop = iy
@@ -482,7 +486,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       doc.text(item.variant_name, tblX + COL_IMG + 4, afterName, { width: COL_PROD - 4, lineBreak: false })
     }
 
-    const conv = conversionText(item)
+    const conv = conversionText(item, t)
     if (conv) {
       const afterPrev = doc.y + 2
       doc.font('Helvetica-Bold').fontSize(7).fillColor(TEXT_DARK)
@@ -510,7 +514,12 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       lineBreak: false,
     })
     // What the rate is for: pieces in a set/box (with the per-piece rate), or the length/weight unit.
-    const rateNote = factor > 1 ? `× ${Number((Number(item.quantity) * factor).toFixed(3))} PCS` : isWL ? `per ${unitLabel}` : ''
+    const rateNote =
+      factor > 1
+        ? t('packingSlip.pieces', { count: String(Number((Number(item.quantity) * factor).toFixed(3))) })
+        : isWL
+          ? t('packingSlip.per', { unit: unitLabel })
+          : ''
     if (rateNote) {
       doc.font('Helvetica').fontSize(6.5).fillColor(TEXT_MUTED)
       doc.text(rateNote, tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, midY + 10, { width: COL_RATE, align: 'right', lineBreak: false })
@@ -562,7 +571,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
   if (hasTax) {
     const taxable = order.taxable_amount ?? order.items.reduce((s, it) => s + (it.taxable_amount ?? 0), 0)
-    summaryRow('Taxable Amount', rs(taxable))
+    summaryRow(t('packingSlip.taxableAmount'), rs(taxable))
     if (isIgst) {
       summaryRow('IGST', rs(order.igst_amount || 0))
     } else {
@@ -570,15 +579,15 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       summaryRow('SGST', rs(order.sgst_amount || 0))
     }
   }
-  if (hasOrderDiscount) summaryRow('Discount', `-${rs(order.discount_amount!)}`, false, '#166534')
-  if (hasBizDiscount) summaryRow('Business Discount', `-${rs(order.business_discount_amount!)}`, false, '#166534')
-  if (hasShipping) summaryRow('Delivery Charges', rs(order.shipping_amount!))
+  if (hasOrderDiscount) summaryRow(t('packingSlip.discount'), `-${rs(order.discount_amount!)}`, false, '#166534')
+  if (hasBizDiscount) summaryRow(t('packingSlip.businessDiscount'), `-${rs(order.business_discount_amount!)}`, false, '#166534')
+  if (hasShipping) summaryRow(t('packingSlip.delivery'), rs(order.shipping_amount!))
 
   // Total bar (flows right after the summary rows)
   const totalBarY = iy
   box(doc, ML + 1, totalBarY, CW - 2, TOTAL_BAR_H, GREEN_MAIN)
   doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff')
-  doc.text('TOTAL', tblX, totalBarY + 7, { width: CW - 16 - COL_AMT - 4, align: 'right', lineBreak: false })
+  doc.text(t('packingSlip.total'), tblX, totalBarY + 7, { width: CW - 16 - COL_AMT - 4, align: 'right', lineBreak: false })
   doc.text(rs(order.total_amount), summaryAmtX, totalBarY + 7, { width: summaryAmtW, align: 'right', lineBreak: false })
   iy += TOTAL_BAR_H
 
@@ -596,7 +605,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
   const infoStartY = y
   doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN_DARK)
-  doc.text('SELLER DETAILS', ML, y, { lineBreak: false })
+  doc.text(t('packingSlip.seller'), ML, y, { lineBreak: false })
   y += 11
   doc.font('Helvetica').fontSize(7.5).fillColor(TEXT_MID)
 
@@ -610,20 +619,20 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     y = doc.y + 2
   }
   if (store.phone) {
-    doc.text(`Ph: ${store.phone}`, ML, y, { width: INFO_COL_W, lineBreak: false })
+    doc.text(t('packingSlip.phone', { phone: store.phone }), ML, y, { width: INFO_COL_W, lineBreak: false })
     y += 10
   }
   const sellerLine2Parts: string[] = []
-  if (store.email) sellerLine2Parts.push(`Email: ${store.email}`)
+  if (store.email) sellerLine2Parts.push(t('packingSlip.email', { email: store.email }))
   if (store.gstin) sellerLine2Parts.push(`GSTIN: ${store.gstin}`)
   if (sellerLine2Parts.length) {
     doc.text(sellerLine2Parts.join('   |   '), ML, y, { width: INFO_COL_W, lineBreak: false })
   }
 
   doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN_DARK)
-  doc.text('HANDLING INSTRUCTIONS', INFO_COL2_X, infoStartY, { width: CW - INFO_COL_W - 16, lineBreak: false })
+  doc.text(t('packingSlip.handling'), INFO_COL2_X, infoStartY, { width: CW - INFO_COL_W - 16, lineBreak: false })
   doc.font('Helvetica').fontSize(8).fillColor(TEXT_MID)
-  doc.text('Handle with care. Keep dry.\nDo not bend or compress.', INFO_COL2_X, infoStartY + 11, {
+  doc.text(t('packingSlip.handlingText'), INFO_COL2_X, infoStartY + 11, {
     width: CW - INFO_COL_W - 16,
   })
 
@@ -646,9 +655,9 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
   box(doc, 0, footerY, PAGE_W, FOOTER_H, GREEN_DARK)
   const footerParts = [
-    `Thank you for shopping with ${store.name}`,
+    t('packingSlip.thanks', { name: store.name }),
     store.web,
-    store.email ? `Questions? ${store.email}` : null,
+    store.email ? t('packingSlip.questions', { email: store.email }) : null,
   ]
     .filter(Boolean)
     .join('   —   ')
@@ -656,22 +665,40 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   doc.text(footerParts, ML, footerY + 9, { width: CW, align: 'center', lineBreak: false })
 }
 
+// The slip goes in the parcel: its words and line names are in the buyer's language, or in English where that
+// language's font is not installed (readable, where the script would print blank).
+async function prepare(order: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
+  const locale = drawableLocale(documentLocale(order), fonts)
+  const [text, names] = await Promise.all([docText(locale), nameTranslations(order.items.map(i => i.product_name), locale)])
+  if (!names.size) return { order, text }
+  const items = order.items.map(i => ({ ...i, product_name: withLocalName(i.product_name, i.product_name, names) }))
+  return { order: { ...order, items }, text }
+}
+
+const fontsFor = (orders: PackingSlipOrder[], store: StoreSettings) =>
+  scriptFonts([...new Set(orders.flatMap(o => scriptsIn(documentLocale(o), [o, store])))])
+
 export async function generatePackingSlipPDF(order: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+  const fonts = await fontsFor([order], store)
+  const page = await prepare(order, fonts)
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: true })
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
     doc.on('error', reject)
-    renderPage(doc, order, store)
+    renderPage(doc, page.order, store, page.text)
       .then(() => doc.end())
       .catch(reject)
   })
 }
 
 export async function generateBulkPackingSlipPDF(orders: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+  const fonts = await fontsFor(orders, store)
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false })
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -679,8 +706,9 @@ export async function generateBulkPackingSlipPDF(orders: PackingSlipOrder[], sto
 
     async function renderAll() {
       for (let i = 0; i < orders.length; i++) {
+        const page = await prepare(orders[i], fonts)
         doc.addPage()
-        await renderPage(doc, orders[i], store)
+        await renderPage(doc, page.order, store, page.text)
       }
       doc.end()
     }

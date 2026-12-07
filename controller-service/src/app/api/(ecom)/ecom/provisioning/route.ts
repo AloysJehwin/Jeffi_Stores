@@ -8,6 +8,7 @@ import { loadSetupOutcome } from '@/lib/tenant-registry/provisioning'
 import { closeStoreLines } from '@controller/lib/billing/subscription'
 import { triggerProvisioning, resolveRestoreKey } from '@controller/lib/provisioning/trigger'
 import { describePipeline, ownerPipelineView } from '@controller/lib/provisioning/pipeline-view'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,13 +37,13 @@ const Schema = z.object({
 export async function GET(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const tenantId = z.string().uuid().safeParse(request.nextUrl.searchParams.get('tenantId'))
   if (!tenantId.success) return NextResponse.json({ error: 'tenantId is required' }, { status: 400 })
   const tenants = await getOwnerTenants(owner.id)
   const tenant = tenants.find(t => t.id === tenantId.data)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   // First: a closed store's last job can still read done (stops made before they stuck were marked done).
   const outcome = await loadSetupOutcome(tenant, owner.id, tenants)
@@ -63,10 +64,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const raw = await request.json().catch(() => null)
-  if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!raw) return NextResponse.json({ error: await controllerApi('invalidJson') }, { status: 400 })
   const parsed = Schema.safeParse(raw)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
   const { action, tenantId } = parsed.data
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
   // Ownership check.
   const tenants = await getOwnerTenants(owner.id)
   const tenant = tenants.find(t => t.id === tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   if (action === 'deprovision') {
     if (!tenant.razorpay_subscription_id) {

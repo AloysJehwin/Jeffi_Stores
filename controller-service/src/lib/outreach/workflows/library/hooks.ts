@@ -46,6 +46,10 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'agent.team': { agentFields: ['agents'], agent: true, dryWait: { event: 'agent.finished', matchKey: 'jobId', minutes: 4320 } },
   'agent.router': { agentFields: ['agents'], ai: true },
   'call.place': { agentFields: ['skillId'], agent: true, dryWait: { event: 'call.ended', matchKey: 'callId', minutes: 60 } },
+  // Needs a live inbound call; its dry run parks in the executor.
+  'call.answer': { agentFields: ['skillId'], testAlone: false },
+  'agent.voice': { agentFields: ['skillId'] },
+  'tool.http': { keepSecrets: true },
   tool: { toolField: 'tool' },
   'http.request': { keepSecrets: true, dryRequest: true },
   'slack.message': { ...CHAT, secretFields: ['webhook'] },

@@ -459,6 +459,38 @@
       "addFailed": "উইশলিস্টে যোগ করা যায়নি",
       "removed": "পণ্যটি উইশলিস্ট থেকে সরানো হয়েছে",
       "removeFailed": "উইশলিস্ট থেকে সরানো যায়নি"
+    },
+    "sessions": {
+      "notFound": "সেশন পাওয়া যায়নি"
+    },
+    "notifications": {
+      "notFound": "বিজ্ঞপ্তি পাওয়া যায়নি"
+    },
+    "aiAssistant": {
+      "invalidSignal": "অবৈধ সংকেত",
+      "queryIdRequired": "aiQueryId প্রয়োজন",
+      "queryNotFound": "AI প্রশ্ন পাওয়া যায়নি"
+    },
+    "businessHome": {
+      "loadFailed": "আপনার ব্যবসার হোম লোড করা যায়নি"
+    },
+    "quotes": {
+      "pendingApproval": "অ্যাকাউন্ট অনুমোদনের অপেক্ষায়",
+      "itemRequired": "অন্তত একটি আইটেম প্রয়োজন",
+      "cannotEdit": "এই কোটেশন বদলানো যাবে না",
+      "closed": "বন্ধ কোটেশনে বার্তা পাঠানো যাবে না",
+      "messageRequired": "বার্তা প্রয়োজন",
+      "counterNotArray": "counter_items একটি array হতে হবে",
+      "counterInvalid": "প্রতিটি কাউন্টার আইটেমে rfq_item_id এবং ঋণাত্মক নয় এমন offered_price লাগবে",
+      "counterNotYours": "এক বা একাধিক কাউন্টার আইটেম এই RFQ-এর নয়",
+      "onlyRejectedResubmit": "শুধু প্রত্যাখ্যাত RFQ আবার জমা দেওয়া যায়",
+      "noItems": "মূল RFQ-তে কোনো আইটেম নেই"
+    },
+    "vault": {
+      "invalidFile": "অবৈধ ফাইল",
+      "downloadUnavailable": "ডাউনলোড উপলব্ধ নয়",
+      "openFailed": "ফাইল খোলা যায়নি",
+      "invalidProduct": "অবৈধ productId"
     }
   },
   "sidebar": {
@@ -534,9 +566,6 @@
       "update": "প্রোফাইল আপডেট করা যায়নি"
     }
   },
-  "language": {
-    "hint": "ইমেল ও মেসেজ আপনার বেছে নেওয়া ভাষায় আসবে।"
-  },
   "quotes": {
     "intro": "আপনার RFQ অনুরোধগুলি ট্র্যাক করুন। আমাদের টিম দেখে উত্তর দেবে।",
     "emptyTitle": "এখনও কোনো কোটেশন অনুরোধ নেই",
@@ -546,7 +575,9 @@
       "pending": "বাকি আছে",
       "reviewed": "দেখা হয়েছে",
       "converted": "কোটেশন তৈরি হয়েছে",
-      "rejected": "প্রত্যাখ্যাত"
+      "rejected": "প্রত্যাখ্যাত",
+      "negotiating": "দরদাম চলছে",
+      "offerAccepted": "অফার গৃহীত"
     },
     "items": "{count, plural, one {{count}টি পণ্য} other {{count}টি পণ্য}}",
     "submitted": "{date} তারিখে জমা দেওয়া হয়েছে",
@@ -649,7 +680,13 @@
     },
     "loadFailed": "আপনার রিওয়ার্ড লোড করা যায়নি",
     "unavailable": "এই অ্যাকাউন্টে রিওয়ার্ড উপলব্ধ নয়",
-    "back": "আমার অ্যাকাউন্টে ফিরে যান"
+    "back": "আমার অ্যাকাউন্টে ফিরে যান",
+    "tierNames": {
+      "bronze": "ব্রোঞ্জ",
+      "silver": "সিলভার",
+      "gold": "গোল্ড",
+      "platinum": "প্ল্যাটিনাম"
+    }
   },
   "coupons": {
     "status": {

@@ -8,6 +8,7 @@ import type { OutreachContact } from '../types'
 import type { RecipientDisplay } from './recipient'
 import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { triggerNode } from './graph'
+import { isTestRecipient } from './test-numbers'
 import {
   type RunAnnotation,
   type WorkflowActor,
@@ -123,16 +124,20 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!version || (input.versionId && version.workflow_id !== wf.id)) return { skipped: 'not_published' }
   let contact: OutreachContact | null = null
   let phone: string | null = null
+  // A test number skips every limit, the opt-out and lead-status blocks included.
+  let testNumber = false
   if (subject.type === 'phone') {
     phone = normalizePhone(subject.phone)
     if (!phone) return { skipped: 'bad_phone' }
+    testNumber = await isTestRecipient(phone, wf.settings)
     const rec = await import('./recipient')
-    if (!input.dry && (await rec.recipientRefusal(phone))) return { skipped: 'opted_out' }
-    if (input.isTest && !input.dry && !(await rec.isTestNumber(phone))) return { skipped: 'not_test_number' }
+    if (!input.dry && !testNumber && (await rec.recipientRefusal(phone))) return { skipped: 'opted_out' }
+    if (input.isTest && !input.dry && !testNumber) return { skipped: 'not_test_number' }
   } else if (subject.type === 'contact') {
     contact = await getContact(subject.id)
     if (!contact) return { skipped: 'no_contact' }
-    if (!input.dry && (await stopped(contact))) return { skipped: 'opted_out' }
+    testNumber = await isTestRecipient(contact.phone, wf.settings)
+    if (!input.dry && !testNumber && (await stopped(contact))) return { skipped: 'opted_out' }
   }
   const trigger = triggerNode(version.graph)
   if (!trigger) return { skipped: 'no_trigger' }
@@ -154,11 +159,11 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
       [wf.id, version.id, contact?.id ?? null, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null, !!input.dry]
     )
   let r = await insert()
-  // A new test on a number whose earlier test still waits replaces it.
-  if (!r.rows[0] && input.isTest && contact) {
+  // A new test, or any new run for a test number, replaces the earlier one that still waits.
+  if (!r.rows[0] && (input.isTest || testNumber) && contact) {
     const open = await outreachPool().query(
-      `SELECT id FROM workflow_runs WHERE workflow_id = $1 AND subject_type = 'contact' AND subject_id = $2 AND is_test AND status IN ('running', 'waiting')`,
-      [wf.id, contact.id]
+      `SELECT id FROM workflow_runs WHERE workflow_id = $1 AND subject_type = 'contact' AND subject_id = $2 AND (is_test OR $3) AND status IN ('running', 'waiting')`,
+      [wf.id, contact.id, testNumber]
     )
     let cancelled = 0
     for (const { id } of (open.rows ?? []) as { id: string }[]) if (await cancelRun(id, { id: null, label: 'workflow:test' }, 'replaced_by_new_test').catch(() => null)) cancelled++
@@ -171,7 +176,7 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   await logRunEvent(run.id, wf.id, {
     kind: 'run',
     message: input.parentRunId ? `Re-run of ${input.parentRunId}${input.startNodeId ? ` from ${input.startNodeId}` : ''}` : 'Run started',
-    data: { source: input.source, version: version.version, test: !!input.isTest, dry: !!input.dry, executionId: input.executionId ?? null, trigger: input.triggerData ?? {} },
+    data: { source: input.source, version: version.version, test: !!input.isTest, dry: !!input.dry, executionId: input.executionId ?? null, trigger: input.triggerData ?? {}, ...(testNumber ? { testNumber: true } : {}) },
   })
   if (input.advance !== false) {
     const { advanceRun } = await import('./engine')
@@ -458,7 +463,11 @@ export async function cancelRun(runId: string, actor: WorkflowActor, reason?: st
   )
   if (!r.rows[0]) return null
   const run = toRun(r.rows[0])
-  const jobId = (r.rows[0].prior_wait as { match?: { jobId?: unknown } } | null)?.match?.jobId
+  const prior = r.rows[0].prior_wait as { nodeId?: string; match?: { jobId?: unknown } } | null
+  // An agent node waits on its job; a call node waits on its call, with the job in its output. Either way the job ends,
+  // or its open AI conversation keeps the phone busy for the next run.
+  const waited = prior?.nodeId ? (run.context?.nodes?.[prior.nodeId] as { jobId?: unknown } | undefined) : undefined
+  const jobId = prior?.match?.jobId ?? waited?.jobId
   if (typeof jobId === 'string') {
     const { cancelJob } = await import('../agent/jobs')
     await cancelJob(jobId, actor.label, 'workflow_cancelled').catch(() => {})
@@ -475,6 +484,24 @@ export async function cancelRun(runId: string, actor: WorkflowActor, reason?: st
     } catch {}
   }
   return run
+}
+
+/**
+ * Advances a run parked on a hold (a busy phone, the calling hours, a cap) or a pause now, instead of at its wake time:
+ * the node's checks run again. For the run page's "Try again now"; a local dev server runs no workflow worker unless
+ * LOCAL_WORKFLOW_WORKER=1 (local-tick.ts). Null when the run is not parked that way.
+ */
+export async function continueRun(runId: string, actor: WorkflowActor): Promise<{ status: WorkflowRunStatus } | null> {
+  const r = await outreachPool().query(
+    `UPDATE workflow_runs SET wake_at = now(), updated_at = now()
+      WHERE id = $1 AND status = 'waiting' AND wait IS NULL AND wake_at IS NOT NULL AND (lease_until IS NULL OR lease_until < now()) RETURNING workflow_id`,
+    [runId]
+  )
+  if (!r.rows[0]) return null
+  const { logRunEvent } = await import('./run-log')
+  await logRunEvent(runId, r.rows[0].workflow_id, { kind: 'run', message: `Continued now by ${actor.label}`, nodeId: null }).catch(() => {})
+  const { advanceRun } = await import('./engine')
+  return (await advanceRun(runId)) ?? { status: 'waiting' }
 }
 
 // ---- WP3.4: annotations ----

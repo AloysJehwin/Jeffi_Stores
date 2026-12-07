@@ -111,10 +111,21 @@ describe('DraftConfirmModal', () => {
       expect(screen.getByRole('button', { name: 'Take over' })).toBeInTheDocument()
     })
 
-    it('requests access and shows a notice', async () => {
+    it('requests access with a note and shows a notice', async () => {
       await openHeld()
       fireEvent.click(screen.getByRole('button', { name: 'Request access' }))
+      fireEvent.change(screen.getByLabelText('Note for the holder'), { target: { value: '  need it for the sale ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
       expect(await screen.findByText('Asked Ravi for this draft')).toBeInTheDocument()
+      const post = fetchMock.mock.calls.find(c => c[1]?.method === 'POST' && String(c[0]).includes('draft-locks'))!
+      expect(JSON.parse(post[1].body)).toEqual({ action: 'request_access', message: 'need it for the sale' })
+    })
+
+    it('sends no message when the note is empty', async () => {
+      await openHeld()
+      fireEvent.click(screen.getByRole('button', { name: 'Request access' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+      await screen.findByText(/Asked Ravi for this draft/)
       const post = fetchMock.mock.calls.find(c => c[1]?.method === 'POST' && String(c[0]).includes('draft-locks'))!
       expect(JSON.parse(post[1].body)).toEqual({ action: 'request_access' })
     })
@@ -135,6 +146,35 @@ describe('DraftConfirmModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open read-only' }))
       expect(push).toHaveBeenCalledWith('/admin/products/p1/edit')
     })
+  })
+
+  it('uses the lock named in the 423 body for the lock API and the request', async () => {
+    fetchMock.mockImplementation((url: string, init?: any) => {
+      if (url.includes('/draft-locks/')) return Promise.resolve(res(200, init?.method === 'POST' ? {} : { canTakeOver: false }))
+      return Promise.resolve(res(423, { error: 'Locked', lock: { ownerName: 'Ravi', resourceType: 'product', resourceId: 'draft-77' } }))
+    })
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Draft & Edit' }))
+    await screen.findByText(/Draft by Ravi/)
+    const get = fetchMock.mock.calls.find(c => String(c[0]).includes('/draft-locks/'))!
+    expect(get[0]).toBe('/api/admin/draft-locks/product/draft-77')
+    fireEvent.click(screen.getByRole('button', { name: 'Request access' }))
+    fireEvent.change(screen.getByLabelText('Note for the holder'), { target: { value: 'hi' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    await screen.findByText(/Asked Ravi for this draft/)
+    const post = fetchMock.mock.calls.find(c => c[1]?.method === 'POST' && String(c[0]).includes('draft-locks'))!
+    expect(post[0]).toBe('/api/admin/draft-locks/product/draft-77')
+    expect(JSON.parse(post[1].body).message).toBe('hi')
+  })
+
+  it('falls back to the record lock when the 423 body names none', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/draft-locks/') ? res(200, {}) : res(423, { error: 'Locked', lock: { ownerName: 'Ravi' } }))
+    )
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Draft & Edit' }))
+    await screen.findByText(/Draft by Ravi/)
+    expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/draft-locks/product/p1')).toBe(true)
   })
 
   it('hides the create button without write permission', async () => {

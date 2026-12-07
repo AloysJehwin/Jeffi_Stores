@@ -5,7 +5,8 @@ import { agentCallQuota, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
 import type { OutreachContact } from '../../types'
 import type { ToolDef } from '../types'
-import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, nv, refusal, s, setCall, str, tryMove } from './common'
+import { outreachPool } from '../../db'
+import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
 
 /** An owner handed to the team also lands in the owner inbox, so staff see it where they answer owners. */
 async function raiseOwnerHandOff(contact: OutreachContact, reason: string): Promise<void> {
@@ -71,6 +72,14 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
   async run(ctx, a) {
     const { call, contact, language, now, limits, actor, run, channel } = ctx
     const L = LINES[language]
+    // A workflow re-dials by itself from the call's callback time: no dialler retry and no task, or the lead gets two calls.
+    if (ctx.job?.source_ref?.startsWith('workflow:')) {
+      if (!call) return { ok: false, error: 'no_call' }
+      const at = callbackTime(a.when, now, await callsAnyHour(contact))
+      if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
+      await setCall(call.id, { outcome: 'callback', callback_at: at })
+      return { ok: true, say: L.callback(spokenTime(at, language)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
+    }
     if (!isEngaged(contact)) {
       // Before any interest: the dialler's own retry path (status callback + next_attempt_at).
       if (contact.attempts >= limits.maxCallAttempts) {
@@ -79,8 +88,12 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       }
       const at = callbackTime(a.when, now, await callsAnyHour(contact))
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
+      if (!(await moveOrAlready(contact.id, 'callback', call?.id ?? null, { set: { next_attempt_at: at }, data: { callbackAt: at.toISOString() } }, actor))) {
+        return { ok: false, error: 'not_allowed', detail: { reason: 'transition_refused', from: contact.status, to: 'callback' } }
+      }
+      // Already waiting on a callback: only the time changes.
+      await outreachPool().query(`UPDATE outreach_contacts SET next_attempt_at = $2 WHERE id = $1 AND status = 'callback'`, [contact.id, at])
       if (call) await setCall(call.id, { outcome: 'callback', callback_at: at })
-      await tryMove(contact.id, 'callback', call?.id ?? null, { set: { next_attempt_at: at }, data: { callbackAt: at.toISOString() } }, actor)
       return { ok: true, say: L.callback(spokenTime(at, language)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString() } }
     }
     // An engaged contact: an agent task, counted against the agent's own call and task limits.

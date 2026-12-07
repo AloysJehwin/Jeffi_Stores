@@ -9,6 +9,8 @@ import { getSessionRow, type SessionRow } from '../sessions'
 import { listMessages, postMessage } from '../messages'
 import { publishSupportEvent } from '../events'
 import { handOffToHuman } from '../handoff'
+import { resolveRecipientLocale, type Translate } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { detectLang } from '../translate'
 import { languageLabel, type OrderCardPayload, type SupportMessage, type SupportPayload } from '../types'
 import { SUPPORT_TOOLS, runSupportTool, type SupportToolCtx } from './tools'
@@ -69,7 +71,7 @@ async function turn(sessionId: string): Promise<void> {
   await publishSupportEvent({ kind: 'typing', sessionId, who: 'ai', on: true })
   try {
     if (await storefrontAiAllowed().catch(() => false)) {
-      const ok = await aiTurn(s, listed.map(l => ({ m: l.message, t: l.translations })), brand)
+      const ok = await aiTurn(s, listed.map(l => ({ m: l.message, t: l.translations })), brand, lastCustomer.message)
       if (!ok) await assistantUnavailable(s, lastCustomer.message)
       return
     }
@@ -153,7 +155,7 @@ function mergePayloads(list: SupportPayload[]): SupportPayload[] {
   return [...(orders.size ? [{ type: 'orders' as const, orders: [...orders.values()].slice(0, 10) }] : []), ...rest]
 }
 
-async function aiTurn(s: SessionRow, rows: Array<{ m: SupportMessage; t: Record<string, string> }>, brand: string): Promise<boolean> {
+async function aiTurn(s: SessionRow, rows: Array<{ m: SupportMessage; t: Record<string, string> }>, brand: string, last: SupportMessage): Promise<boolean> {
   const ctx: SupportToolCtx = { session: s, userId: s.user_id, brand }
   const messages: AiChatMessage[] = [{ role: 'system', content: await systemPrompt(s, brand) }, ...transcript(rows, s.customer_lang)]
   const payloads: SupportPayload[] = []
@@ -208,42 +210,48 @@ async function aiTurn(s: SessionRow, rows: Array<{ m: SupportMessage; t: Record<
 
   text = text.trim()
   if (!text && !payloads.length && !handoff) return false
-  if (!text && handoff) text = 'I am bringing in a specialist from our team. They will join this chat shortly, and you can keep writing here meanwhile.'
-  const msg = await postMessage({
-    session: s,
-    sender: 'ai',
-    text,
-    payloads: mergePayloads(payloads),
-    lang: s.customer_lang ?? detectLang(text, null),
-  })
+  let lang = s.customer_lang ?? detectLang(text, null)
+  if (!text && handoff) {
+    const own = await ownWords(s, last)
+    text = own.t('support.handingOver')
+    lang = own.lang
+  }
+  const msg = await postMessage({ session: s, sender: 'ai', text, payloads: mergePayloads(payloads), lang })
   await attachActionsToMessage(msg.id, actionIds)
   if (handoff) await handOffToHuman(s.id, handoff.reason, handoff.summary)
   return true
 }
 
-export const ASSISTANT_UNAVAILABLE_TEXT = 'Our assistant is unavailable right now, so your message has gone to our team. A person will reply here.'
+/** Words we write ourselves, in the chat's language; one outside the catalog (Punjabi, Urdu, Odia) gets English. */
+async function ownWords(s: SessionRow, last: SupportMessage): Promise<{ lang: string; t: Translate }> {
+  const lang = resolveRecipientLocale({ preferred: s.customer_lang ?? detectLang(last.text, null) })
+  return { lang, t: await getTranslator(lang, 'messaging') }
+}
 
 /** No model could answer: say so and pass the chat to a person, never a scripted stand-in for the assistant. */
 async function assistantUnavailable(s: SessionRow, last: SupportMessage): Promise<void> {
-  await postMessage({ session: s, sender: 'system', text: ASSISTANT_UNAVAILABLE_TEXT, lang: 'en' })
+  const { lang, t } = await ownWords(s, last)
+  await postMessage({ session: s, sender: 'system', text: t('support.assistantUnavailable'), lang })
   await handOffToHuman(s.id, 'Assistant unavailable', `The AI could not answer. Customer wrote: "${last.text.slice(0, 300)}"`)
 }
 
 /** Menu bot for a store whose plan has no AI (no model involved). */
 async function botTurn(s: SessionRow, last: SupportMessage, history: SupportMessage[], brand: string): Promise<void> {
   const orders = s.user_id ? await fetchUserOrders(s.user_id).catch(() => []) : []
+  const { lang, t } = await ownWords(s, last)
   const p = getBotPayload(
     last.text,
     orders,
     history.map(h => ({ sender: h.sender, message: h.text })),
-    `${brand} Assistant`
+    t,
+    t('support.bot.assistantName', { brand })
   )
-  const { text, payloads, connect } = botToChat(p)
-  await postMessage({ session: s, sender: 'bot', text, payloads, lang: 'en' })
+  const { text, payloads, connect } = botToChat(p, t)
+  await postMessage({ session: s, sender: 'bot', text, payloads, lang })
   if (connect) await handOffToHuman(s.id, 'Customer asked for a person', `Customer wrote: "${last.text.slice(0, 300)}"`)
 }
 
-function botToChat(p: BotPayload): { text: string; payloads: SupportPayload[]; connect: boolean } {
+function botToChat(p: BotPayload, t: Translate): { text: string; payloads: SupportPayload[]; connect: boolean } {
   const payloads: SupportPayload[] = []
   let connect = false
   const actions = (list: Array<{ label: string; url?: string; query?: string }>) => {
@@ -270,14 +278,14 @@ function botToChat(p: BotPayload): { text: string; payloads: SupportPayload[]; c
     case 'text_actions':
       actions(p.actions)
       // The bot's own "connect" step: hand over straight away instead of asking for another tap.
-      return connect ? { text: 'Connecting you to a person from our team. They will reply here shortly.', payloads: [], connect } : { text: p.text, payloads, connect }
+      return connect ? { text: t('support.bot.connecting'), payloads: [], connect } : { text: p.text, payloads, connect }
     case 'order_list':
       payloads.push({ type: 'orders', orders: p.orders.map(card) })
       return { text: p.text, payloads, connect }
     case 'order_detail':
       payloads.push({ type: 'orders', orders: [card(p.order)] })
       actions(p.actions)
-      return { text: `Order #${p.order.order_number}`, payloads, connect: false }
+      return { text: t('support.bot.orderNumber', { number: p.order.order_number }), payloads, connect: false }
     case 'nav':
       actions(p.links)
       return { text: p.text, payloads, connect: false }

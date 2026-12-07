@@ -18,6 +18,7 @@ import Gradient from '../../src/components/account/Gradient'
 import AppLanguage from '../../src/components/account/AppLanguage'
 import BuyAgainRow from '../../src/components/account/BuyAgainRow'
 import { DobNudge, useDobNudge } from '../../src/components/account/ProfileCard'
+import { orderStatusLabel } from '../../src/components/account/ui'
 import { StoreSwitch } from '../../src/components/layout/StoreSwitch'
 import { useAccountNavItems, useAccountUser, useBusiness, useSignOut } from '../../src/components/account/hooks'
 import {
@@ -160,7 +161,7 @@ export default function AccountScreen() {
   if (!user) return <SignedOut />
 
   // i18n-keys: mobile.accountHome.status.*
-  const dashLabel = (s: string) => (tr.has(`status.${s}`) ? tr(`status.${s}`) : s.charAt(0).toUpperCase() + s.slice(1))
+  const dashLabel = (s: string) => (tr.has(`status.${s}`) ? tr(`status.${s}`) : orderStatusLabel(s))
 
   const spent = dashboard ? `₹${Number(dashboard.stats.total_spent).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—'
   const addr = dashboard?.defaultAddress

@@ -7,6 +7,7 @@ import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { getContact } from './contacts'
 import { isSuppressed } from './suppress'
+import { localValues } from './template-values'
 import type { OutreachContact } from './types'
 
 // WhatsApp to outreach contacts, from the flagship's customer number (sent as the platform). Templates go through
@@ -202,8 +203,8 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
   for (const [k, v] of Object.entries(input.variables ?? {})) if (VAR_RE.test(k) && v != null && String(v).trim()) variables[k] = String(v).trim().slice(0, 500)
   const logSlug = sms ? `sms:${slug}` : slug
   const kind = sms ? 'sms_out' : 'whatsapp_out'
-  // A store owner's language is their account's, found by sendByTemplate; a lead's is on the contact.
-  const locale = contact.kind === 'owner' ? undefined : resolveRecipientLocale({ preferred: contact.language })
+  // A store owner's language is their account's; a lead's is on the contact, else the account saved under the phone (both found by sendByTemplate).
+  const locale = contact.kind !== 'owner' && contact.language ? resolveRecipientLocale({ preferred: contact.language }) : undefined
   const base = { ...what, slug, to: contact.phone, variables, library: true, ...(locale ? { language: locale } : {}) }
   if (captureMode()) {
     const body = `[${logSlug}] ${Object.entries(variables).map(([k, v]) => `{{${k}}}=${v}`).join(' · ')}`
@@ -212,7 +213,8 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
   const res = await sendByTemplate({
-    channel: input.channel, slug, to: contact.phone, variables, locale, ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
+    channel: input.channel, slug, to: contact.phone, variables, locale, localize: (t, f) => localValues(variables, t, f),
+    ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
     asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'

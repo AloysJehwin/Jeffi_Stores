@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { inboxCounts, listInbox, type InboxFilter } from '@/lib/support/sessions'
 import { adminFor } from '@/lib/support/http'
 import type { SupportChannel } from '@/lib/support/types'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +30,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ sessions, counts })
   } catch (err) {
     console.error('[support] inbox', err)
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failed') }, { status: 500 })
   }
 }

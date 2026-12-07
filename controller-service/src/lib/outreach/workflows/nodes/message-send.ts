@@ -4,7 +4,8 @@ import { settingsProgram } from '../../agent/runtime'
 import { normalizePhone } from '../../phone'
 import { getProgramState } from '../../program-state'
 import { mayReach } from '../../reach'
-import { isTestNumber, recipientRefusal, upsertRecipient } from '../recipient'
+import { recipientRefusal, upsertRecipient } from '../recipient'
+import { nodeTestRecipient } from '../test-numbers'
 import type { NodeResult } from '../types'
 import { sendTemplate } from './library-send'
 import { sendOnce } from './send-once'
@@ -116,20 +117,22 @@ export const messageSend: NodeExecutor = {
     // A phone other than the run's: the contact row for it (a live test reaches only the test numbers), as the engine does for a channel node.
     const given = normalizePhone(text(ctx.config.to, 40))
     let c = ctx
+    let testNumber = !!ctx.testRecipient
     if (given && given !== ctx.contact.phone) {
-      if (ctx.run.is_test && !ctx.run.is_dry && !(await isTestNumber(given))) return { kind: 'fail', error: `not_test_number: ${given} is not a test number (Settings › Test numbers); run it dry or add it there` }
-      c = { ...ctx, contact: await upsertRecipient(given, { overwrite: !!ctx.run.is_test && !ctx.run.is_dry }) }
+      testNumber = await nodeTestRecipient(ctx, given)
+      if (ctx.run.is_test && !ctx.run.is_dry && !testNumber) return { kind: 'fail', error: `not_test_number: ${given} is not a test number (the workflow's Settings › Test numbers); run it dry or add it there` }
+      c = { ...ctx, contact: await upsertRecipient(given, { overwrite: !!ctx.run.is_test && !ctx.run.is_dry }), testRecipient: testNumber }
     }
     const plan = channelPlan(c.config, c.contact.phone)!
     const contact = c.contact
 
-    // Consent first: nothing goes out to someone who opted out, on any channel (mail included, as email.send).
-    if (contact.opted_out_at || contact.status === 'opted_out' || contact.status === 'suppressed') return { kind: 'end', outcome: 'opted_out' }
+    // Consent first: nothing goes out to someone who opted out, on any channel (mail included, as email.send). A test number is never blocked.
+    if (!testNumber && (contact.opted_out_at || contact.status === 'opted_out' || contact.status === 'suppressed')) return { kind: 'end', outcome: 'opted_out' }
     const tried: Tried[] = []
     const reachable = plan.filter(p => !p.skip)
     const phoneChannels = reachable.filter(p => p.channel !== 'email')
     let blockPhone: string | null = null
-    if (phoneChannels.length && contact.phone) {
+    if (phoneChannels.length && contact.phone && !testNumber) {
       if (await recipientRefusal(contact.phone)) return { kind: 'end', outcome: 'opted_out' }
       if (contact.handoff_at) return { kind: 'end', outcome: 'handed_off' }
       const state = await getProgramState(settingsProgram(contact)).catch(() => null)

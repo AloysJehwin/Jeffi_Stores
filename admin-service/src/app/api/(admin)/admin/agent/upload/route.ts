@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { formFile } from '@/lib/shared/form-file'
 import { MAX_ATTACHMENT_BYTES, resolveMime, unsupportedMessage } from '@/lib/admin-agent/file-types'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
   if (file.size === 0) return NextResponse.json({ error: 'Empty file' }, { status: 400 })
   if (file.size > MAX_ATTACHMENT_BYTES) {
-    return NextResponse.json({ error: `File too large (max ${MAX_ATTACHMENT_BYTES / (1024 * 1024)}MB)` }, { status: 413 })
+    return NextResponse.json({ error: await adminApi('fileTooLargeMaxMb', { value: String(MAX_ATTACHMENT_BYTES / (1024 * 1024)) }) }, { status: 413 })
   }
 
   const mime = resolveMime(file.name, file.type)

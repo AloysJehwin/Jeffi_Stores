@@ -272,6 +272,7 @@ export async function getCrmInsights({
       id: String(lr.id),
       rating: num(lr.rating),
       productName: lr.product_name,
+      productId: lr.product_id ?? null,
       userId: lr.user_id,
       name: personLabel(lr),
       createdAt: lr.created_at,

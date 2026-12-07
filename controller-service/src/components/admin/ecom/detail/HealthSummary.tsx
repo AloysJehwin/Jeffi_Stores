@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { Field, FieldGrid, Mono, Section } from '../EcomUI'
@@ -29,7 +30,7 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
       ? tr('tenantDetail.health.servingCustomers')
       : failed
         ? job?.status === 'failed'
-          ? tr('tenantDetail.health.provisioningFailedAt', { step: job.step })
+          ? tr('tenantDetail.health.provisioningFailedAt', { step: codeLabel(tr, 'provisioningSteps', job.step) })
           : row?.compute_status === 'failed'
             ? tr('tenantDetail.health.computeFailed')
             : tr('tenantDetail.health.dbPodNotReady')

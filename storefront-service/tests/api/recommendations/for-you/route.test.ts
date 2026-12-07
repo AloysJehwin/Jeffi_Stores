@@ -3,6 +3,8 @@ import { NextRequest } from 'next/server'
 
 // ── Mocks (must precede imports) ───────────────────────────────────────────
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizedCards: async (rows: unknown) => rows }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateUser: vi.fn() }))
 vi.mock('@/lib/catalog/recommendations', () => ({

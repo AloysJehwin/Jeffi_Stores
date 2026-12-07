@@ -4,6 +4,8 @@ import { invokeTool } from './agent/invoke'
 import { appendCallLog, toolLine } from './workflows/call-log'
 import type { OutreachLanguage } from './types'
 import { CONSENT_REFUSALS } from './agent/consent'
+import { runCustomTool } from './agent/custom-tools'
+import type { JobContext } from './agent/types'
 
 // POST /api/internal/outreach/calls/{callId}/tools/{tool}: a thin wrapper over agent/invoke.ts for the voice channel.
 // voice-service speaks `say` verbatim and does not run the LLM again for that turn, so every claim of success is a
@@ -27,11 +29,21 @@ export interface ToolResponse {
 }
 
 export async function runTool(callId: string, tool: string, rawArgs: unknown, now: Date = new Date()): Promise<ToolResponse> {
-  if (!getTool(tool)) return { status: 404, body: { ok: false, error: `Unknown tool: ${tool}` } }
+  const builtin = !!getTool(tool)
   const ctx = await voiceAgentContext(callId, now)
+  // A name outside the catalog may be a tool built on the canvas and attached to this call.
+  const attached = (ctx?.job?.context as Partial<JobContext> | undefined)?.agent
+  const custom = builtin ? undefined : attached?.custom.find(c => c.name === tool)
+  if (!builtin && !custom) return { status: 404, body: { ok: false, error: `Unknown tool: ${tool}` } }
   if (!ctx) return { status: 404, body: { ok: false, error: 'Unknown call' } }
   if (ctx.call.ended_at) return { status: 409, body: { ok: false, error: 'The call has ended' } }
   const startedAt = Date.now()
+  const runLogged = (ctx.call as { workflow_run_id?: string | null }).workflow_run_id
+  if (custom) {
+    const r = await runCustomTool({ spec: custom, args: rawArgs, timeoutS: attached?.meta[tool]?.timeoutS, contact: ctx.contact, call: ctx.call })
+    if (runLogged) await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok: r.ok, error: r.error, durationMs: Date.now() - startedAt }, now)])
+    return { status: 200, body: { ok: r.ok, ...(r.text ? { data: { result: r.text } } : {}), ...(r.error ? { error: r.error } : {}) } }
+  }
   const r = await invokeTool({
     channel: 'voice',
     actor: 'voice',
@@ -42,13 +54,15 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
     language: ctx.language,
     now,
     limits: ctx.limits,
+    ...(ctx.unlimited ? { unlimited: true } : {}),
     scriptVersion: ctx.skill.ref,
     name: tool,
     args: rawArgs ?? {},
-    allowed: ctx.skill.skill.meta.tools.voice,
+    // With an agent attached, only its tools are offered (the always-on ones are added by invokeTool).
+    allowed: attached ? [...attached.tools, ...(attached.outcomes?.length ? ['setOutcome'] : [])] : ctx.skill.skill.meta.tools.voice,
   })
   const { status, ok, say, end, redialLanguage, data, error } = r
-  if ((ctx.call as { workflow_run_id?: string | null }).workflow_run_id) {
+  if (runLogged) {
     await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok, say, end, redialLanguage, error, durationMs: Date.now() - startedAt }, now)])
   }
   // A spoken line is final (the LLM is not run again), so the error code only travels when there is no line; a consent

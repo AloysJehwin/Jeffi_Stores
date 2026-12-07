@@ -26,7 +26,7 @@ export default function YourCoupons({
   return (
     <div className="mt-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('yourCoupons.title')}</p>
+        <p className="ui-heading text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('yourCoupons.title')}</p>
         {coupons.length > SHOWN && (
           <LocaleLink
             href="/account/rewards#coupons"
@@ -42,7 +42,7 @@ export default function YourCoupons({
           return (
             <li
               key={coupon.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-3 py-2"
+              className="ui-card flex items-center justify-between gap-3 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-3 py-2"
             >
               <div className="min-w-0">
                 <p className="truncate font-mono text-sm font-bold text-accent-700 dark:text-accent-300">

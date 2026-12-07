@@ -11,6 +11,7 @@ vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 import { getLead, updateLead, logOutcome, markOutcome, recordConsent } from '@controller/lib/outreach/agent/tools/lead'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { LINES } from '@controller/lib/outreach/prompt'
+import { InvalidTransitionError } from '@controller/lib/outreach/state'
 
 const NOW = new Date('2026-11-27T06:00:00Z')
 const ctx = (o: Record<string, unknown> = {}, contact: Record<string, unknown> = {}) =>
@@ -94,6 +95,22 @@ describe('logOutcome / markOutcome', () => {
     expect(r).toMatchObject({ ok: true, say: LINES.ta.notInterested, end: true, data: { outcome: 'not_interested' } })
     expect(sqls().some(s => s.startsWith('UPDATE outreach_calls'))).toBe(false)
     expect(h.transition.mock.calls[0][1]).toBe('not_interested')
+  })
+})
+
+describe('markOutcome and a refused move', () => {
+  it('still records what they said on the call and ends politely when the state machine refuses', async () => {
+    h.transition.mockRejectedValueOnce(new InvalidTransitionError('claimed' as any, 'wrong_number'))
+    h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status: 'claimed' }] } : { rows: [], rowCount: 1 }))
+    const r = await markOutcome.run(ctx({ call: { id: 'c1' } }), { outcome: 'wrong_number' })
+    expect(r).toMatchObject({ ok: true, end: true })
+    expect(sqls().some(s => s.startsWith('UPDATE outreach_calls'))).toBe(true)
+  })
+
+  it('a contact already in the target state is ok', async () => {
+    h.transition.mockRejectedValueOnce(new InvalidTransitionError('not_interested' as any, 'not_interested'))
+    h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status: 'not_interested' }] } : { rows: [], rowCount: 1 }))
+    expect(await markOutcome.run(ctx({ call: { id: 'c1' } }), { outcome: 'not_interested' })).toMatchObject({ ok: true, end: true })
   })
 })
 

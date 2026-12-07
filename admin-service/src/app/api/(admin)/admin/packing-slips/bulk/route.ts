@@ -4,6 +4,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { generateBulkPackingSlipPDF, loadStoreSettings, PackingSlipOrder } from '@/lib/documents/packing-slip-pdf'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { adminApi } from '@/lib/i18n/api-text'
+import { localeColumns } from '@jeffi/i18n/documents'
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -13,7 +15,7 @@ export async function POST(request: NextRequest) {
 
   const { order_ids } = await request.json()
   if (!Array.isArray(order_ids) || order_ids.length === 0) {
-    return NextResponse.json({ error: 'order_ids required' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('orderIdsRequired') }, { status: 400 })
   }
   if (order_ids.length > 100) {
     return NextResponse.json({ error: 'Maximum 100 orders per bulk download' }, { status: 400 })
@@ -25,6 +27,7 @@ export async function POST(request: NextRequest) {
               o.total_amount, o.discount_amount, o.shipping_amount,
               o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
               (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
+              ${localeColumns('users.id = o.user_id')},
               row_to_json(a) AS shipping_address,
               json_agg(json_build_object(
                 'product_name', COALESCE(oi.product_name, p.name, 'Product'),
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
   ])
 
   if (!rows || rows.length === 0) {
-    return NextResponse.json({ error: 'No orders found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('noOrdersFound') }, { status: 404 })
   }
 
   // Digital lines are excluded above; an all-digital order then has nothing to pack.

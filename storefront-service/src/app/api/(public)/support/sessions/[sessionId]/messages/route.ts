@@ -10,6 +10,7 @@ import { settleCustomerLang } from '@/lib/support/translate'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { customerChat, clientChannel, isV2, legacyMessage } from '@/lib/support/http'
 import type { AttachmentKind } from '@/lib/support/types'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ const postSchema = z
   })
   .refine(b => !!b.message?.trim() || !!b.attachmentIds?.length, { message: 'Write a message or attach a file' })
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+async function get(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params
   try {
     const ctx = await customerChat(request, sessionId)
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params
   try {
     const ctx = await customerChat(request, sessionId)
@@ -98,3 +99,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

@@ -44,6 +44,8 @@ vi.mock('@/lib/messaging/library', () => ({ getLibraryTemplate: vi.fn(async () =
 vi.mock('@/lib/campaigns/kind-variables', () => ({ missingRequired: vi.fn(() => []) }))
 vi.mock('@/lib/templates/blocks', () => ({ renderBlocks: vi.fn(() => '') }))
 
+vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
+
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { GET, PATCH, DELETE } from '@admin/app/api/(admin)/admin/campaigns/[kind]/draft/route'

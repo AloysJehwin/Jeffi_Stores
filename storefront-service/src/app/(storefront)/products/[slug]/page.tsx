@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderPartsPage } from '@/components/visitor/site/code/parts/product/site-page'
@@ -30,7 +30,7 @@ import CustomersAlsoViewed from '@/components/visitor/pdp/CustomersAlsoViewed'
 import { getApprovedReviewSummary } from '@/lib/shared/review-summary'
 import { PDP_REVIEWS_ID } from '@/components/visitor/pdp/pdp'
 import { round2 } from '@/lib/catalog/gst'
-import { storeAlternates } from '@/lib/i18n/alternates'
+import { requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
@@ -38,10 +38,31 @@ import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/
 import { publicProduct } from '@/lib/catalog/public-product'
 import { cachedProductPage } from '@/lib/catalog/catalog-cache'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { linkSlugs, localizeProductCards, localizeProductPage } from '@/lib/i18n/content/entities/catalog-read'
+import { decodeSlugParam, localizedSlugs, slugPath, slugPaths, sourceSlugFor, withSearch } from '@/lib/i18n/content/entities/catalog-slugs'
 
 const gstFlag = async () => (await getFeatureFlags()).gstEnabled
 
-const getProductBySlug = cache((slug: string) => cachedProductPage(slug, gstFlag, gst => loadProduct(slug, gst)))
+// The cached row is the source text; the visitor's language is laid over it per request. A translated (or old) slug
+// finds the product too; the page then redirects to the slug of the request's language.
+const getProductBySlug = cache(async (param: string) => {
+  const slug = decodeSlugParam(param)
+  const load = (s: string) => cachedProductPage(s, gstFlag, gst => loadProduct(s, gst))
+  let row = await load(slug)
+  if (!row) {
+    const source = await sourceSlugFor('product', slug)
+    row = source && source !== slug ? await load(source) : null
+  }
+  if (!row) return null
+  const product = await localizeProductPage(row, await contentLocaleForRequest())
+  return product && { ...product, source_slug: row.slug as string }
+})
+
+/** The product's path in each language: its own slug where it has one. */
+async function productPaths(product: { id: string; source_slug: string }) {
+  return slugPaths('/products', product.source_slug, await localizedSlugs('product', product.id))
+}
 
 async function loadProduct(slug: string, gst?: boolean) {
   const product = await getProductRowBySlug(slug, gst)
@@ -63,7 +84,7 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
         'return_window_days',      COALESCE(c.return_window_days,      pc.return_window_days),
         'replacement_allowed',     COALESCE(c.replacement_allowed,     pc.replacement_allowed),
         'replacement_window_days', COALESCE(c.replacement_window_days, pc.replacement_window_days),
-        'parent_name', pc.name, 'parent_slug', pc.slug
+        'parent_id', pc.id, 'parent_name', pc.name, 'parent_slug', pc.slug
       ) AS categories,
       json_build_object('id', b.id, 'name', b.name, 'slug', b.slug,
         'return_allowed', b.return_allowed, 'return_window_days', b.return_window_days,
@@ -136,17 +157,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     product.has_variants && product.variant_min_price
       ? product.variant_min_price
       : pickUnitPrice({ inclusive: product.base_price || 0, exGst: product.price_ex_gst }, gstEnabled)
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
   const description = product.description?.slice(0, 160) || t('description', { name: product.name, store: identity.name })
+  const alternates = await storeAlternates(slugPath('/products', product.source_slug), await productPaths(product))
 
   return {
     title: `${product.name} | ${identity.name}`,
-    alternates: await storeAlternates(`/products/${product.slug}`),
+    alternates,
     description,
     openGraph: {
       title: product.name,
       description,
-      url: `${baseUrl}/products/${product.slug}`,
+      url: alternates.canonical,
       images: primaryImage ? [{ url: primaryImage.image_url, alt: product.name }] : [],
       type: 'website',
     },
@@ -180,7 +201,7 @@ function buildProductJsonLd(product: any, baseUrl: string) {
             v.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition,
           ...(returns && { hasMerchantReturnPolicy: returns }),
-          url: `${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(v.sku)}`,
+          url: `${baseUrl}${slugPath('/products', product.source_slug ?? product.slug)}?sku=${encodeURIComponent(v.sku)}`,
         }
       })
     : [
@@ -193,7 +214,7 @@ function buildProductJsonLd(product: any, baseUrl: string) {
             product.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition,
           ...(returns && { hasMerchantReturnPolicy: returns }),
-          url: `${baseUrl}/products/${product.slug}`,
+          url: `${baseUrl}${slugPath('/products', product.source_slug ?? product.slug)}`,
         },
       ]
 
@@ -362,11 +383,16 @@ export default async function ProductDetailPage({
   if (!product) {
     notFound()
   }
+  // Reached by another language's slug, an old one or the store's own: one URL per language.
+  if (product.slug !== decodeSlugParam(slug)) {
+    permanentRedirect(await requestLocalePath(withSearch(slugPath('/products', product.slug), resolvedSearchParams)))
+  }
 
   const { gstEnabled } = await getFeatureFlags()
+  const locale = await contentLocaleForRequest()
 
   const [relatedProducts, deliverySettings, reviewSummary] = await Promise.all([
-    getRelatedProducts(product.id, product.category_id, product.name),
+    getRelatedProducts(product.id, product.category_id, product.name).then(rows => localizeProductCards(rows, locale)),
     // Use the authoritative delivery setting (same one checkout uses), not the
     // stale separate 'free_shipping_threshold' key.
     (await import('@/lib/shipping/delivery-settings')).getDeliverySettings(),
@@ -377,12 +403,15 @@ export default async function ProductDetailPage({
   const jsonLd = buildProductJsonLd(product, baseUrl)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const cat = product.categories?.id ? product.categories : null
+  // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).
+  const catSlugs = await linkSlugs('category', [{ id: cat?.id, slug: cat?.slug }, { id: cat?.parent_id, slug: cat?.parent_slug }], locale)
+  const catPath = (id: unknown, slug: string) => slugPath('/categories', catSlugs.get(String(id)) ?? slug)
   const t = await getTranslations('storefront.product')
   const crumbLd = await breadcrumbJsonLd([
     { name: t('breadcrumb.home'), path: '/' },
     { name: t('breadcrumb.products'), path: '/products' },
-    ...(cat?.parent_slug ? [{ name: cat.parent_name, path: `/categories/${cat.parent_slug}` }] : []),
-    ...(cat ? [{ name: cat.name, path: `/categories/${cat.slug}` }] : []),
+    ...(cat?.parent_slug ? [{ name: cat.parent_name, path: catPath(cat.parent_id, cat.parent_slug) }] : []),
+    ...(cat ? [{ name: cat.name, path: catPath(cat.id, cat.slug) }] : []),
     { name: product.name },
   ])
   const skuParam = typeof resolvedSearchParams.sku === 'string' ? resolvedSearchParams.sku : undefined
@@ -645,7 +674,7 @@ export default async function ProductDetailPage({
               <>
                 <span className="text-foreground-muted hidden sm:inline">/</span>
                 <Link
-                  href={`/categories/${cat.parent_slug}`}
+                  href={catPath(cat.parent_id, cat.parent_slug)}
                   className="text-foreground-muted hover:text-accent-500 whitespace-nowrap hidden sm:inline"
                 >
                   {cat.parent_name}
@@ -656,7 +685,7 @@ export default async function ProductDetailPage({
               <>
                 <span className="text-foreground-muted">/</span>
                 <Link
-                  href={`/categories/${product.categories.slug}`}
+                  href={catPath(product.categories.id, product.categories.slug)}
                   className="text-foreground-muted hover:text-accent-500 whitespace-nowrap hidden sm:inline"
                 >
                   {product.categories.name}

@@ -10,6 +10,7 @@ import { TemplateScenarioRequest } from '@/lib/ai/template-scenario.schema'
 import { fillFromScenario, rateLimit, TemplateScenarioError } from '@/lib/ai/template-scenario'
 import { AiWalletError } from '@/lib/ai/billing'
 import { AiMediaError } from '@/lib/ai/media'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 // "Fill from scenario" for standard templates: the store admin's /admin/ai/template-scenario as the platform library
 // (isPlatformLibrary forced true; no store on this host, so text and image calls are the platform's own, at no wallet charge).
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid body' }, { status: 400 })
   const body = parsed.data
 
-  if (!rateLimit(admin.adminId, body.scenarioText)) return NextResponse.json({ error: 'please wait a few seconds before retrying this scenario' }, { status: 429 })
+  if (!rateLimit(admin.adminId, body.scenarioText)) return NextResponse.json({ error: await controllerApi('pleaseWaitAFewSecondsBeforeRetrying') }, { status: 429 })
 
   try {
     return NextResponse.json(await fillFromScenario(body, null, true, admin.email ?? null))

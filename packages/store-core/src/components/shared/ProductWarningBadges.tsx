@@ -54,8 +54,8 @@ export default function ProductWarningBadges({
 
   const cls =
     size === 'xs'
-      ? 'px-1 py-0.5 text-[8px] font-bold rounded gap-0.5'
-      : 'px-1.5 py-0.5 text-[10px] font-bold rounded gap-1'
+      ? 'ui-badge px-1 py-0.5 text-[8px] font-bold rounded gap-0.5'
+      : 'ui-badge px-1.5 py-0.5 text-[10px] font-bold rounded gap-1'
 
   return (
     <div className="flex flex-wrap gap-1">

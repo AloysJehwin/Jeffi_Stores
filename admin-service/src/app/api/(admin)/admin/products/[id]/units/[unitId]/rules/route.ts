@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,15 +45,15 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   if (!(await ensureUnit(id, unitId))) {
-    return NextResponse.json({ error: 'Unit not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 404 })
   }
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   const ruleType = String(body.rule_type || '')
   if (!(SUPPORTED as readonly string[]).includes(ruleType)) {
-    return NextResponse.json({ error: `rule_type must be one of: ${SUPPORTED.join(', ')}` }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('ruleTypeMustBeOneOf', { value: String(SUPPORTED.join(', ')) }) }, { status: 400 })
   }
   const validationError = validateConfig(ruleType, body.config)
   if (validationError) return NextResponse.json({ error: validationError }, { status: 400 })

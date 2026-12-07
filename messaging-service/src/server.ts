@@ -25,7 +25,7 @@ import * as wa from './wa-approval.js'
 import { applyStatus, startDeliverySync } from './delivery.js'
 import * as gov from './governance.js'
 import { render as renderVars, missingKeys } from './render.js'
-import { wrapEmail } from './mail-shell.js'
+import { shellIn, wrapEmail } from './mail-shell.js'
 import { hostMedia, hostUrl, MediaError } from './media.js'
 import { randomBytes } from 'node:crypto'
 import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, startWorker, BulkItemError } from '@jeffi/bulk'
@@ -447,7 +447,7 @@ app.post<{ Body: { channel: string; slug: string; locale?: string; versionId?: s
     let body = renderVars(t.version.body, vars, isEmail)
     const b = req.body as any
     const preheader = t.version.preheader ? renderVars(t.version.preheader, vars) : null
-    if (isEmail && t.version.layout !== 'none') body = wrapEmail(body, { brand: b.brand ?? req.claims.tenantSlug, kicker: b.kicker, footerContact: b.footer_contact, accent: b.accent, preheader })
+    if (isEmail && t.version.layout !== 'none') body = wrapEmail(body, { brand: b.brand ?? req.claims.tenantSlug, footerContact: b.footer_contact, accent: b.accent, preheader, ...(await shellIn(t.variant.locale, b.kicker)) })
     return { channel: t.template.channel, subject, body, missing, sampled: missing }
   }
 )

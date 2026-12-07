@@ -2,6 +2,7 @@ import { queryMany } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -287,8 +288,9 @@ export const abandonedCart: ScenarioModule<Params, Row> = {
     const user = await fetchUserContext(row.user_id)
     if (!user) return { ok: false, reason: 'no_user' }
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.slice(0, params.maxItemsPerEmail).map(i => ({
+      lines.items.slice(0, params.maxItemsPerEmail).map(i => ({
         name: i.name,
         quantity: i.quantity,
         price: i.price,
@@ -318,10 +320,10 @@ export const abandonedCart: ScenarioModule<Params, Row> = {
       },
     })
     if ((params as any).whatsappEnabled || (params as any).smsEnabled || params.pushEnabled) {
-      const names = items.map(i => i.name)
-      const summary = names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '')
+      const names = lines.names()
       const vars = {
-        items: summary,
+        items: names.value,
+        localized: { items: names.localized },
         imageUrl: items.find(i => i.image_url)?.image_url ?? undefined,
         url: `${user.baseUrl}/cart`,
         code: couponCode || '',
@@ -329,7 +331,7 @@ export const abandonedCart: ScenarioModule<Params, Row> = {
       }
       // Pass the cooldown so WhatsApp dedups per user within the window (stops the resend storm).
       if ((params as any).whatsappEnabled || (params as any).smsEnabled)
-        sendCampaignWhatsApp(campaign.kind, row.user_id, { items: vars.items, imageUrl: vars.imageUrl, url: vars.url }, cooldownMinutes(params)).catch(() => {})
+        sendCampaignWhatsApp(campaign.kind, row.user_id, { items: vars.items, localized: vars.localized, imageUrl: vars.imageUrl, url: vars.url }, cooldownMinutes(params)).catch(() => {})
       if (params.pushEnabled) sendCampaignPush(campaign.kind, row.user_id, vars, cooldownMinutes(params)).catch(() => {})
     }
     return emailResult

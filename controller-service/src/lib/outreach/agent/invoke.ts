@@ -67,7 +67,7 @@ export async function invokeTool(input: InvokeInput): Promise<InvokeOutcome> {
     return done(400, { ok: false, error: i ? `${i.path.join('.') || 'args'}: ${i.message}` : 'Invalid args' }, false)
   }
 
-  const refused = await contactGate(ctx.contact, tool)
+  const refused = ctx.unlimited ? null : await contactGate(ctx.contact, tool)
   if (refused) return done(200, { ok: false, error: refused, ...(voice ? { say: LINES[ctx.language].optedOut, end: true } : {}) })
 
   let runCtx = ctx

@@ -1,0 +1,403 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "inbound-call-router",
+    "name": "Inbound call router",
+    "description": "Takes every incoming call. A lead returning one of our calls goes to the call-back workflow that call named; anyone else gets a reception agent that finds out why they called and runs the workflow for that reason, or books a call-back. If no step can take the call, the team is alerted. Swap the two reason workflows for your own.",
+    "category": "Support",
+    "trigger": "trigger.call",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "callback-booking"
+      },
+      {
+        "kind": "workflow",
+        "name": "inbound-sales-enquiry"
+      },
+      {
+        "kind": "workflow",
+        "name": "inbound-support-request"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Inbound call router",
+    "description": "Takes every incoming call. A lead returning one of our calls goes to the call-back workflow that call named; anyone else gets a reception agent that finds out why they called and runs the workflow for that reason, or books a call-back. If no step can take the call, the team is alerted. Swap the two reason workflows for your own.",
+    "settings": {
+      "alertOnFailure": true,
+      "runTimeoutMinutes": 180
+    },
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.call",
+          "label": "Incoming call",
+          "config": {
+            "number": ""
+          },
+          "position": {
+            "x": 0,
+            "y": 300
+          }
+        },
+        {
+          "id": "returning",
+          "type": "logic.if",
+          "label": "Returning our call?",
+          "config": {
+            "value": "{{trigger.data.lastCall.callbackWorkflowId}}",
+            "op": "not_empty"
+          },
+          "position": {
+            "x": 260,
+            "y": 300
+          }
+        },
+        {
+          "id": "handover",
+          "type": "flow.subworkflow",
+          "label": "Hand to its call-back workflow",
+          "config": {
+            "workflowId": "{{trigger.data.lastCall.callbackWorkflowId}}",
+            "inputs": {
+              "callId": "{{trigger.data.callId}}"
+            },
+            "subject": "same",
+            "wait": false,
+            "timeoutMinutes": 60
+          },
+          "position": {
+            "x": 520,
+            "y": 120
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "config": {
+            "outcome": "handed_over"
+          },
+          "position": {
+            "x": 780,
+            "y": 120
+          }
+        },
+        {
+          "id": "reception",
+          "type": "call.answer",
+          "label": "Reception",
+          "config": {
+            "callId": "{{trigger.data.callId}}",
+            "skillId": "callback-booking",
+            "exits": "classic",
+            "context": {},
+            "timeoutMinutes": 60
+          },
+          "position": {
+            "x": 780,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_reception",
+          "type": "agent.voice",
+          "label": "Reception agent",
+          "config": {
+            "skillId": "callback-booking",
+            "greeting": "Hello, thanks for calling. How can I help you today?",
+            "instruction": "They called us; we did not call them. Ask what they are calling about, one question at a time. If they want to buy, get a price or a demo, run salesEnquiry with a short note of what they asked. If they need help with something they already have, run supportRequest with a short note of the problem. If neither fits, or they would rather talk to a person, offer a call-back from the team and book it with scheduleCallback. Before the call ends, record how it went with logOutcome.",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 780,
+            "y": 520
+          }
+        },
+        {
+          "id": "agent_reception_sales",
+          "type": "tool.workflow",
+          "config": {
+            "workflowId": "inbound-sales-enquiry",
+            "name": "salesEnquiry",
+            "description": "They want to buy, get a price or book a demo.",
+            "timeoutSeconds": 10
+          },
+          "position": {
+            "x": 400,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_support",
+          "type": "tool.workflow",
+          "config": {
+            "workflowId": "inbound-support-request",
+            "name": "supportRequest",
+            "description": "They need help with something they already have.",
+            "timeoutSeconds": 10
+          },
+          "position": {
+            "x": 590,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_getLead",
+          "type": "tool.getLead",
+          "config": {},
+          "position": {
+            "x": 780,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_updateLead",
+          "type": "tool.updateLead",
+          "config": {},
+          "position": {
+            "x": 970,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": 1160,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 1350,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_logOutcome",
+          "type": "tool.logOutcome",
+          "config": {},
+          "position": {
+            "x": 1540,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_markOutcome",
+          "type": "tool.markOutcome",
+          "config": {},
+          "position": {
+            "x": 1730,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_reception_endCall",
+          "type": "tool.endCall",
+          "config": {},
+          "position": {
+            "x": 1920,
+            "y": 720
+          }
+        },
+        {
+          "id": "answered",
+          "type": "end",
+          "config": {
+            "outcome": "answered"
+          },
+          "position": {
+            "x": 1040,
+            "y": 160
+          }
+        },
+        {
+          "id": "hung_up",
+          "type": "end",
+          "config": {
+            "outcome": "caller_hung_up"
+          },
+          "position": {
+            "x": 1040,
+            "y": 300
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "config": {
+            "title": "Incoming call not answered",
+            "message": "No step could take the call from {{trigger.data.from}}: {{nodes.reception.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1040,
+            "y": 440
+          }
+        },
+        {
+          "id": "missed",
+          "type": "end",
+          "config": {
+            "outcome": "missed"
+          },
+          "position": {
+            "x": 1300,
+            "y": 440
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>returning",
+          "from": "start",
+          "fromPort": "out",
+          "to": "returning"
+        },
+        {
+          "id": "returning.true>handover",
+          "from": "returning",
+          "fromPort": "true",
+          "to": "handover"
+        },
+        {
+          "id": "returning.false>reception",
+          "from": "returning",
+          "fromPort": "false",
+          "to": "reception"
+        },
+        {
+          "id": "handover.completed>handed",
+          "from": "handover",
+          "fromPort": "completed",
+          "to": "handed"
+        },
+        {
+          "id": "handover.failed>reception",
+          "from": "handover",
+          "fromPort": "failed",
+          "to": "reception"
+        },
+        {
+          "id": "agent_reception.agent>reception",
+          "from": "agent_reception",
+          "fromPort": "agent",
+          "to": "reception",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_reception_sales.tool>agent_reception",
+          "from": "agent_reception_sales",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_support.tool>agent_reception",
+          "from": "agent_reception_support",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_getLead.tool>agent_reception",
+          "from": "agent_reception_getLead",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_updateLead.tool>agent_reception",
+          "from": "agent_reception_updateLead",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_recordConsent.tool>agent_reception",
+          "from": "agent_reception_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_scheduleCallback.tool>agent_reception",
+          "from": "agent_reception_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_logOutcome.tool>agent_reception",
+          "from": "agent_reception_logOutcome",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_markOutcome.tool>agent_reception",
+          "from": "agent_reception_markOutcome",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_reception_endCall.tool>agent_reception",
+          "from": "agent_reception_endCall",
+          "fromPort": "tool",
+          "to": "agent_reception",
+          "kind": "tool"
+        },
+        {
+          "id": "reception.answered>answered",
+          "from": "reception",
+          "fromPort": "answered",
+          "to": "answered"
+        },
+        {
+          "id": "reception.no_answer>hung_up",
+          "from": "reception",
+          "fromPort": "no_answer",
+          "to": "hung_up"
+        },
+        {
+          "id": "reception.failed>alert",
+          "from": "reception",
+          "fromPort": "failed",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>missed",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "missed"
+        },
+        {
+          "id": "alert.error>missed",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "missed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "callback-booking"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [
+      "inbound-sales-enquiry",
+      "inbound-support-request"
+    ],
+    "secrets": []
+  }
+}

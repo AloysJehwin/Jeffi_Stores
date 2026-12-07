@@ -17,6 +17,22 @@ export const HARD_LIMITS: AgentLimits = {
   maxSpendPaisePerProgramDay: 50000,
 }
 
+/** A workflow test number: nothing may bite. */
+export const UNLIMITED_LIMITS: AgentLimits = {
+  maxCallAttempts: 1_000_000,
+  maxAgentCalls: 1_000_000,
+  maxAgentCallsPerDay: 1_000_000,
+  maxTemplatesPerDay: 1_000_000,
+  maxTemplatesPerWeek: 1_000_000,
+  maxTextsPerDay: 1_000_000,
+  maxTurnsPerDay: 1_000_000,
+  maxPendingTasks: 1_000_000,
+  followUpMinMinutes: 0,
+  followUpMaxDays: 3650,
+  maxSpendPaisePerContactDay: 1_000_000,
+  maxSpendPaisePerProgramDay: 1_000_000,
+}
+
 export const LIMIT_KEYS = Object.keys(HARD_LIMITS) as (keyof AgentLimits)[]
 
 /** snake_case frontmatter key -> AgentLimits key (max_agent_calls -> maxAgentCalls); also accepts camelCase. */

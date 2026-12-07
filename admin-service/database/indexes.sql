@@ -296,6 +296,68 @@ CREATE INDEX idx_ceu_user_id ON public.coupon_eligible_users USING btree (user_i
 
 
 --
+-- Name: idx_content_translations_queue; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_content_translations_queue ON public.content_translations USING btree (queued_at) WHERE ((status)::text = 'pending'::text);
+
+
+
+--
+-- Name: idx_content_translations_memory; Type: INDEX; Schema: public; Owner: -
+-- Translation memory: a ready translation of the same source text in the same language (lib/i18n/content/memory.ts).
+--
+
+CREATE INDEX idx_content_translations_memory ON public.content_translations USING btree (locale, source_hash) WHERE ((status)::text = 'ready'::text);
+
+
+
+--
+-- Name: idx_content_translations_read; Type: INDEX; Schema: public; Owner: -
+-- The overlay reads one language for a page of ids.
+--
+
+CREATE INDEX idx_content_translations_read ON public.content_translations USING btree (entity, locale, entity_id);
+
+
+
+--
+-- Name: idx_content_translations_search; Type: INDEX; Schema: public; Owner: -
+-- Storefront search in any language ('simple': no stemming, any script).
+--
+
+CREATE INDEX idx_content_translations_search ON public.content_translations USING gin (to_tsvector('simple'::regconfig, COALESCE(text, ''::text)));
+
+
+
+--
+-- Name: idx_catalog_terms_updated; Type: INDEX; Schema: public; Owner: -
+-- The translation job's change sweep.
+--
+
+CREATE INDEX idx_catalog_terms_updated ON public.catalog_terms USING btree (updated_at);
+
+
+
+--
+-- Name: idx_content_slugs_current; Type: INDEX; Schema: public; Owner: -
+-- One current slug per entity and language; the overlay reads them for a page of ids.
+--
+
+CREATE UNIQUE INDEX idx_content_slugs_current ON public.content_slugs USING btree (entity, locale, entity_id) WHERE is_current;
+
+
+
+--
+-- Name: idx_content_slugs_slug; Type: INDEX; Schema: public; Owner: -
+-- Resolving a slug of any language to its entity.
+--
+
+CREATE INDEX idx_content_slugs_slug ON public.content_slugs USING btree (entity, slug);
+
+
+
+--
 -- Name: idx_coupons_generated_for; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1806,6 +1868,11 @@ CREATE INDEX idx_editor_sessions_resource
 CREATE INDEX idx_draft_locks_owner ON public.draft_locks (owner_admin_id) WHERE closed_at IS NULL;
 CREATE INDEX idx_draft_locks_updated ON public.draft_locks (updated_at);
 CREATE INDEX idx_draft_presence_seen ON public.draft_presence (seen_at);
+-- One pending request per requester and draft; inbox / outbox reads; the sweep's pending scan.
+CREATE UNIQUE INDEX idx_draft_access_requests_pending
+  ON public.draft_access_requests (resource_type, resource_id, requester_admin_id) WHERE status = 'pending';
+CREATE INDEX idx_draft_access_requests_holder ON public.draft_access_requests (holder_admin_id, created_at DESC);
+CREATE INDEX idx_draft_access_requests_requester ON public.draft_access_requests (requester_admin_id, created_at DESC);
 CREATE INDEX idx_offer_drafts_updated ON public.offer_drafts (updated_at DESC);
 
 CREATE UNIQUE INDEX idx_campaign_drafts_kind ON public.campaign_drafts (kind);

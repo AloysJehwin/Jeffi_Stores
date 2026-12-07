@@ -11,6 +11,7 @@ import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { applyCategoryProfile, categoryContentOf, reorderIntervalDays } from '@/lib/catalog/category-draft'
 import { CATEGORY_PROFILE_FIELDS } from '@/lib/catalog/category-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
@@ -47,29 +48,36 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json(updated)
   }
 
+  const before = await queryOne<any>('SELECT * FROM categories WHERE id = $1', [id])
+  if (!before) return NextResponse.json({ error: await adminApi('categoryNotFound') }, { status: 404 })
+  // A body may carry only what changed (the list's status toggle, its policy row): every key it leaves out keeps the
+  // stored value, so the list never writes its translated name or description back.
   const {
-    name,
-    description,
-    parent_id,
-    display_order,
-    sku_prefix,
-    is_active,
-    google_product_category,
-    icon_name,
-    return_allowed,
-    return_window_days,
-    replacement_allowed,
-    replacement_window_days,
+    name = before.name,
+    description = before.description,
+    parent_id = before.parent_category_id,
+    display_order = before.display_order,
+    sku_prefix = before.sku_prefix,
+    is_active = before.is_active,
+    google_product_category = before.google_product_category,
+    icon_name = before.icon_name,
+    return_allowed = before.return_allowed,
+    return_window_days = before.return_window_days,
+    replacement_allowed = before.replacement_allowed,
+    replacement_window_days = before.replacement_window_days,
     hero_image_mobile,
     hero_image_desktop,
   } = body
 
-  if (!name?.trim()) return NextResponse.json({ error: 'name required' }, { status: 400 })
+  if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+  const slug =
+    'name' in body || !before.slug
+      ? name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+      : before.slug
   const skuPrefix = (sku_prefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '') || null
   const iconToUse =
     icon_name?.trim() ||
@@ -86,8 +94,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const retDays = return_allowed == null ? null : Math.max(1, parseInt(return_window_days) || 7)
   const replAllowed = replacement_allowed == null ? null : !!replacement_allowed
   const replDays = replacement_allowed == null ? null : Math.max(1, parseInt(replacement_window_days) || 7)
-
-  const before = await queryOne<any>('SELECT * FROM categories WHERE id = $1', [id])
 
   await query(
     `UPDATE categories SET
@@ -126,7 +132,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   revalidatePath('/admin/categories')
 
-  if (before && 'is_active' in body && before.is_active !== !!is_active) {
+  if ('is_active' in body && before.is_active !== !!is_active) {
     await query('UPDATE products SET is_active = $1 WHERE category_id = $2', [!!is_active, id])
     const subcatIds = await query<{ id: string }>('SELECT id FROM categories WHERE parent_category_id = $1', [id])
     for (const sub of subcatIds.rows) {
@@ -136,7 +142,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const updated = await queryOne<any>('SELECT * FROM categories WHERE id = $1', [id])
   // Drafts open on this category see who changed what when they publish.
-  if (before && updated)
+  if (updated)
     await recordDirectRevision({ type: 'category', id, before: categoryContentOf(before), after: categoryContentOf(updated), actorAdminId: admin.adminId })
 
   return NextResponse.json(updated)

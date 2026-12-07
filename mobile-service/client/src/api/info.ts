@@ -1,5 +1,5 @@
-import { getTranslations } from '../i18n'
-import { APP_USER_AGENT, BASE_URL, api, authHeaders } from './client'
+import { currentLocale, getTranslations } from '../i18n'
+import { BASE_URL, api, appHeaders, authHeaders } from './client'
 import type { SupportMessage, SupportSession, SupportUpload } from '../types/support'
 
 // Info pages: About categories, legal policies, and the support chat (same /api routes the web uses).
@@ -26,12 +26,15 @@ export interface Policy extends PolicySummary {
   sections: Array<{ heading: string; body: string | string[] }>
 }
 
+// Policies in the app's language; ?locale= also keeps a cached answer from serving another language.
+const inAppLanguage = () => `?locale=${encodeURIComponent(currentLocale())}`
+
 export function listPolicies(): Promise<PolicySummary[]> {
-  return api<{ policies: PolicySummary[] }>('/api/legal', { token: null }).then(d => d.policies)
+  return api<{ policies: PolicySummary[] }>(`/api/legal${inAppLanguage()}`, { token: null }).then(d => d.policies)
 }
 
 export function getPolicy(slug: string): Promise<Policy> {
-  return api<{ policy: Policy }>(`/api/legal/${encodeURIComponent(slug)}`, { token: null }).then(d => d.policy)
+  return api<{ policy: Policy }>(`/api/legal/${encodeURIComponent(slug)}${inAppLanguage()}`, { token: null }).then(d => d.policy)
 }
 
 // ── Support chat (Support 2.0: controller-service lib/support; ?v=2 asks for the new shapes) ──
@@ -93,7 +96,7 @@ export async function uploadSupportAttachment(
   file: { uri: string; name: string; type: string },
   onProgress: (pct: number) => void
 ): Promise<SupportUpload> {
-  const headers = { 'User-Agent': APP_USER_AGENT, ...(await authHeaders()) }
+  const headers = { ...appHeaders(), ...(await authHeaders()) }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${BASE_URL}${S}/${id}/attachments`)
@@ -130,7 +133,7 @@ export async function supportStream(id: string): Promise<{ url: string; headers:
 export const supportFileUrl = (url: string) => (url.startsWith('/') ? `${BASE_URL}${url}` : url)
 
 export async function supportFileHeaders(): Promise<Record<string, string>> {
-  return { 'User-Agent': APP_USER_AGENT, ...(await authHeaders()) }
+  return { ...appHeaders(), ...(await authHeaders()) }
 }
 
 /**

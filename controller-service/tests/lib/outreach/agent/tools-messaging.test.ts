@@ -50,6 +50,22 @@ describe('sendLink', () => {
     expect(JSON.stringify(r)).not.toContain('t=fresh')
   })
 
+  it('preview: already sent for this site is a no-op success, unless a resend is asked for', async () => {
+    h.getShowcaseById.mockResolvedValue({ slug: 'ravi-stores', status: 'draft', createdAt: '2026-11-27T01:00:00Z' })
+    h.query.mockImplementation(async (sql: string) => (sql.includes('outreach_messages') ? { rows: [{ '?column?': 1 }] } : { rows: [], rowCount: 1 }))
+    const r = await sendLink.run(ctx({ status: 'preview_sent' }), { kind: 'preview' })
+    expect(r).toMatchObject({ ok: true, data: { sent: false, alreadySent: true, kind: 'preview' } })
+    expect(h.send).not.toHaveBeenCalled()
+    expect(h.startDraft).not.toHaveBeenCalled()
+    const q = h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))!
+    expect(q[0]).toContain("template_slug = 'outreach/preview_ready'")
+    expect(q[0]).toContain("<> 'failed'")
+    expect(q[1]).toEqual(['k1', '2026-11-27T01:00:00Z'])
+    const again = await sendLink.run(ctx({ status: 'preview_sent' }), { kind: 'preview', resend: true })
+    expect(again.data).toEqual({ sent: true, kind: 'preview', mode: 'captured' })
+    expect(h.send).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses without a draft, and a preview once published', async () => {
     expect(await sendLink.run(ctx({ showcase_site_id: null }), { kind: 'preview' })).toMatchObject({ ok: false, error: 'no_draft' })
     expect(await sendLink.run(ctx({ status: 'published' }), { kind: 'preview' })).toMatchObject({ ok: false, error: 'already_published' })

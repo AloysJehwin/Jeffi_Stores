@@ -8,6 +8,7 @@ import { query } from '@/lib/shared/db'
 import { zUuid } from '@/lib/shared/validate'
 import { getDraftLockState } from '@/lib/admin/draft-locks'
 import { publishLockEvent } from '@/lib/admin/draft-lock-events'
+import { draftRequestsFor } from '@/lib/admin/draft-requests'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,7 @@ const schema = z.object({
 /**
  * Presence heartbeat from an open draft (every 20 s, on visibility change, and a sendBeacon with
  * `leaving` on pagehide). Display only and passive: it never extends the admin's idle window.
+ * Answers with the lock state and pending requests, so it doubles as the poll when the stream is down.
  */
 export async function POST(req: NextRequest) {
   const admin = await authenticateAdmin(req, { passive: true })
@@ -56,6 +58,6 @@ export async function POST(req: NextRequest) {
   const viewers = await listViewers(db, type, id)
   if (changed) await publishLockEvent({ type: 'presence', resourceType: type, resourceId: id, lock: null, viewers, by: admin.adminId })
   if (leaving) return NextResponse.json({ ok: true })
-  const state = await getDraftLockState(admin, type, id)
-  return NextResponse.json({ ...state, me: admin.adminId, viewers })
+  const [state, requests] = await Promise.all([getDraftLockState(admin, type, id), draftRequestsFor(admin.adminId, type, id)])
+  return NextResponse.json({ ...state, me: admin.adminId, viewers, requests })
 }

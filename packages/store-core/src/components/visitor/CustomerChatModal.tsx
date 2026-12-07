@@ -108,7 +108,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
               key={slug}
               href={`/products/${slug}`}
               onClick={onClose}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-500 transition-colors group min-w-0 overflow-hidden"
+              className="ui-card flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-500 transition-colors group min-w-0 overflow-hidden"
             >
               <div className="w-7 h-7 rounded-lg bg-accent-500/10 flex items-center justify-center shrink-0">
                 <svg
@@ -147,7 +147,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
               key={number}
               href={`/account/orders`}
               onClick={onClose}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors group min-w-0 overflow-hidden"
+              className="ui-card flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors group min-w-0 overflow-hidden"
             >
               <div className="w-7 h-7 rounded-lg bg-foreground/5 flex items-center justify-center shrink-0">
                 <svg
@@ -171,7 +171,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 </p>
               </div>
               <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize shrink-0 ${STATUS_STYLES[status] ?? STATUS_STYLES.pending}`}
+                className={`ui-badge text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize shrink-0 ${STATUS_STYLES[status] ?? STATUS_STYLES.pending}`}
               >
                 {STATUS_STYLES[status] ? t(`status.${status}`) : status}
               </span>
@@ -186,7 +186,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
 function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => void }) {
   const t = useTranslations('storefront.assistant')
   return (
-    <div role="status" className="rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm">
+    <div role="status" className="ui-card rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm">
       <p className="text-foreground-secondary">{msg.content}</p>
       {!!msg.results?.length && (
         <div className="mt-3">
@@ -199,7 +199,7 @@ function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => 
                 <Link
                   href={`/products/${p.slug}`}
                   onClick={onClose}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                  className="ui-card flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <span className="truncate text-foreground">{p.name}</span>
                   {p.price && <span className="shrink-0 text-xs text-foreground-muted">₹{p.price}</span>}
@@ -348,7 +348,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
           isOpen ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none'
         }`}
       >
-        <div className="bg-surface-elevated rounded-2xl border border-border-default shadow-2xl flex flex-col max-h-[min(700px,calc(100dvh-4rem))]">
+        <div className="ui-raised bg-surface-elevated rounded-2xl border border-border-default shadow-2xl flex flex-col max-h-[min(700px,calc(100dvh-4rem))]">
           {/* Header */}
           <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border-default shrink-0">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
@@ -365,7 +365,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+              className="ui-btn p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
               aria-label={tCommon('close')}
             >
               <X className="w-4 h-4" />
@@ -382,7 +382,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                     key={p}
                     type="button"
                     onClick={() => submit(t(`prompts.${p}`))}
-                    className="w-full text-left text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
+                    className="ui-btn w-full text-left text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
                     {t(`prompts.${p}`)}
                   </button>
@@ -424,7 +424,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                         type="button"
                         onClick={() => sendFeedback(msg.id, 'helpful')}
                         disabled={!!verdicts[msg.id]}
-                        className={`p-1 rounded transition-colors ${
+                        className={`ui-btn p-1 rounded transition-colors ${
                           verdicts[msg.id] === 'helpful'
                             ? 'bg-accent-100 text-accent-600 dark:bg-accent-900/40 dark:text-accent-400'
                             : 'text-foreground-muted hover:text-accent-500 hover:bg-surface disabled:opacity-30'
@@ -437,7 +437,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                         type="button"
                         onClick={() => sendFeedback(msg.id, 'not_helpful')}
                         disabled={!!verdicts[msg.id]}
-                        className={`p-1 rounded transition-colors ${
+                        className={`ui-btn p-1 rounded transition-colors ${
                           verdicts[msg.id] === 'not_helpful'
                             ? 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'
                             : 'text-foreground-muted hover:text-red-500 hover:bg-surface disabled:opacity-30'
@@ -500,7 +500,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               <button
                 type="submit"
                 disabled={loading || input.trim().length === 0}
-                className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="ui-btn p-2 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 aria-label={t('send')}
               >
                 <Send className="w-4 h-4" />

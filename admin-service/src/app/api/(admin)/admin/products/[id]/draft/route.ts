@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { normalizeExtraFields } from '@/lib/catalog/product-extra-fields'
-import { productErrorMessage, roundMoneyFields } from '@/lib/catalog/product-validation'
+import { productErrorText, roundMoneyFields } from '@/lib/catalog/product-validation'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { applyDraftSubVariantPrices, parseSubVariantPriceEntries } from '@/lib/subscriptions/sub-variant-prices'
 import {
@@ -17,6 +18,7 @@ import {
 import { productDraftIdFor, startProductDraft } from '@/lib/catalog/product-draft-id'
 import { closeProductSessions, discardProductDraft } from '@/lib/catalog/product-draft-discard'
 import { discardReply } from '@/lib/admin/discard-rows'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,7 +40,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       [id]
     )
     if (!product) {
-      return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+      return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
     }
 
     const body = await req.json().catch(() => ({}))
@@ -54,7 +56,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const locked = draftLockResponse(err)
     if (locked) return locked
     console.error('[product-draft] create failed for', id, err)
-    return NextResponse.json({ error: productErrorMessage(err, 'Failed to create draft') }, { status: 500 })
+    return NextResponse.json({ error: productErrorText(await getTranslations('admin.commerce'), err, await adminApi('failedToCreateDraft')) }, { status: 500 })
   }
 }
 
@@ -69,14 +71,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   try {
     const body = await req.json().catch(() => null)
-    if (!body) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    if (!body) return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
     const fields = body?.fields
     if (!fields || typeof fields !== 'object') {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
     }
 
     const draftId = await productDraftIdFor(req, id, admin.adminId)
-    if (!draftId) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+    if (!draftId) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
     Object.assign(fields, normalizeExtraFields(fields))
 
     // Build image snapshot: take live product_images, apply order/primary from client state
@@ -157,7 +159,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const locked = draftLockResponse(err)
     if (locked) return locked
     console.error('[product-draft] autosave failed for', id, err)
-    return NextResponse.json({ error: productErrorMessage(err, 'Autosave failed') }, { status: 500 })
+    return NextResponse.json({ error: productErrorText(await getTranslations('admin.commerce'), err, await adminApi('autosaveFailed')) }, { status: 500 })
   }
 }
 
@@ -175,6 +177,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return discardReply(await discardProductDraft(actor, id, draftId))
   } catch (err: unknown) {
     console.error('[product-draft] discard failed for', id, err)
-    return NextResponse.json({ error: productErrorMessage(err, 'Failed to discard draft') }, { status: 500 })
+    return NextResponse.json({ error: productErrorText(await getTranslations('admin.commerce'), err, await adminApi('failedToDiscardDraft')) }, { status: 500 })
   }
 }

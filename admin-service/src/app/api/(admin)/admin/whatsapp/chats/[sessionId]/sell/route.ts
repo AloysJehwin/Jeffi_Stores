@@ -4,6 +4,7 @@ import { adminChat, agentRef } from '@/lib/support/http'
 import { inboxErrorResponse, needScope } from '@/lib/support/inbox/errors'
 import { parseBody } from '@/lib/shared/validate'
 import { createChatOrder, priceCart, qrFirstSale, reorderPreview } from '@/lib/whatsapp/orders'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +40,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const res = inboxErrorResponse(err)
     if (res) return res
     console.error('[whatsapp] sell POST', err)
-    return NextResponse.json({ error: 'That could not be done.' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('thatCouldNotBeDone') }, { status: 500 })
   }
 }

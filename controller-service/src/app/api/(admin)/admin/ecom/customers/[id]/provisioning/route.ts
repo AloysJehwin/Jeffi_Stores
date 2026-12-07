@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, controlPlanePool } from '@/lib/tenant-registry'
 import { STEPS } from '@controller/lib/provisioning/steps'
 import { describePipeline } from '@controller/lib/provisioning/pipeline-view'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params
   const tenant = await getTenant(id)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const r = await controlPlanePool().query(
     `SELECT id, step, status, attempts, last_error, next_attempt_at, created_resources,

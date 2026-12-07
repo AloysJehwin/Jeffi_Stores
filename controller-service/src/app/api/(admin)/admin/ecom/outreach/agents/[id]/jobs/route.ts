@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createJob, JobError, listJobs } from '@controller/lib/outreach/agent/jobs'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
   const q = req.nextUrl.searchParams
   try {
     return NextResponse.json(await listJobs(id, { status: q.get('status') || undefined, outcome: q.get('outcome') || undefined, page: Number(q.get('page')) || 1 }))
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   const batch = 'rows' in parsed.data

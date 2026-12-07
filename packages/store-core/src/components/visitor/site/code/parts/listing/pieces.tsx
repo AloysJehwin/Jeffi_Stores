@@ -27,7 +27,7 @@ function QuickToggle({ param, label, count, basePath }: { param: string; label: 
       href={basePath + (qs ? `?${qs}` : '')}
       scroll={false}
       aria-pressed={active}
-      className={`shrink-0 inline-flex items-center gap-1.5 px-3 h-11 lg:h-9 rounded-lg text-xs font-medium border transition-colors ${active ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+      className={`ui-btn shrink-0 inline-flex items-center gap-1.5 px-3 h-11 lg:h-9 rounded-lg text-xs font-medium border transition-colors ${active ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
     >
       {label}
       {!active && <span className="text-foreground-muted">({count})</span>}

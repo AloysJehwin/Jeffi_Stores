@@ -116,7 +116,7 @@ describe('POST /api/admin/site-builder', () => {
     expect(await res.json()).toEqual({ enabled: true, imported: 3 })
     expect(setSiteBuilderEnabled).toHaveBeenCalledWith(true)
     expect(afterSiteChange).toHaveBeenCalled()
-    expect(logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ adminId: 'a1', entityType: 'site_builder', summary: 'Turned Site Builder on (3 layouts imported)' }))
+    expect(logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ adminId: 'a1', entityType: 'site_builder', summary: 'Turned Site Builder on (3 layouts imported)', i18n: { key: 'siteBuilderOn', params: { count: 3 } } }))
   })
 
   it('turning it off imports nothing and audits it', async () => {
@@ -124,7 +124,7 @@ describe('POST /api/admin/site-builder', () => {
     expect(await res.json()).toEqual({ enabled: false, imported: 0 })
     expect(importLegacyLayouts).not.toHaveBeenCalled()
     expect(setSiteBuilderEnabled).toHaveBeenCalledWith(false)
-    expect(logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Turned Site Builder off' }))
+    expect(logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Turned Site Builder off', i18n: { key: 'siteBuilderOff' } }))
   })
 
   it('still succeeds when the audit log write fails', async () => {

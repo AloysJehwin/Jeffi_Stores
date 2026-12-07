@@ -81,6 +81,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     entityType: 'site_builder',
     entityId: id,
     summary: `Published a Site Builder draft (${published.pages.length} pages${published.theme.length ? ', theme' : ''})`,
+    i18n: { key: 'siteBuilderPublished', params: { pages: published.pages.length, theme: published.theme.length > 0 } },
     metadata: { pages: published.pages, conflicts: published.conflicts },
     request,
   }).catch(() => {})

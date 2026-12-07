@@ -187,7 +187,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'pending' | 'saving' | 'saved'>('idle')
   const [isFinal, setIsFinal] = useState(false)
   // A draft quotation belongs to the admin editing it; everyone else sees it read-only.
-  const lock = useDraftLock({ resourceType: 'quotation', resourceId: view === 'editor' && editId && !isFinal ? editId : null })
+  const lock = useDraftLock({
+    resourceType: 'quotation',
+    resourceId: view === 'editor' && editId && !isFinal ? editId : null,
+    // Approving a request for any draft saves the pending autosave first.
+    flush: async () => {
+      if (autoSaveStatus === 'pending') await save()
+    },
+  })
   const [downloading, setDownloading] = useState(false)
   const [convertingInvoice, setConvertingInvoice] = useState(false)
   const [convertedOrderId, setConvertedOrderId] = useState<string | null>(null)

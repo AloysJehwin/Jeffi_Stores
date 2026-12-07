@@ -459,6 +459,38 @@
       "addFailed": "વિશલિસ્ટમાં ઉમેરી શકાયું નહીં",
       "removed": "આઇટમ વિશલિસ્ટમાંથી દૂર થઈ",
       "removeFailed": "વિશલિસ્ટમાંથી દૂર કરી શકાયું નહીં"
+    },
+    "sessions": {
+      "notFound": "સેશન મળ્યું નહીં"
+    },
+    "notifications": {
+      "notFound": "સૂચના મળી નહીં"
+    },
+    "aiAssistant": {
+      "invalidSignal": "અમાન્ય સંકેત",
+      "queryIdRequired": "aiQueryId જરૂરી છે",
+      "queryNotFound": "AI પ્રશ્ન મળ્યો નહીં"
+    },
+    "businessHome": {
+      "loadFailed": "તમારું બિઝનેસ હોમ લોડ થઈ શક્યું નહીં"
+    },
+    "quotes": {
+      "pendingApproval": "એકાઉન્ટ મંજૂરી માટે બાકી છે",
+      "itemRequired": "ઓછામાં ઓછી એક આઇટમ જરૂરી છે",
+      "cannotEdit": "આ ક્વોટેશન બદલી શકાતું નથી",
+      "closed": "બંધ ક્વોટેશન પર સંદેશ મોકલી શકાતો નથી",
+      "messageRequired": "સંદેશ જરૂરી છે",
+      "counterNotArray": "counter_items એક array હોવું જોઈએ",
+      "counterInvalid": "દરેક કાઉન્ટર આઇટમમાં rfq_item_id અને ઋણ ન હોય તેવી offered_price જોઈએ",
+      "counterNotYours": "એક અથવા વધુ કાઉન્ટર આઇટમ આ RFQની નથી",
+      "onlyRejectedResubmit": "ફક્ત નકારાયેલી RFQ ફરી મોકલી શકાય છે",
+      "noItems": "મૂળ RFQમાં કોઈ આઇટમ નથી"
+    },
+    "vault": {
+      "invalidFile": "અમાન્ય ફાઇલ",
+      "downloadUnavailable": "ડાઉનલોડ ઉપલબ્ધ નથી",
+      "openFailed": "ફાઇલ ખોલી શકાઈ નહીં",
+      "invalidProduct": "અમાન્ય productId"
     }
   },
   "sidebar": {
@@ -534,9 +566,6 @@
       "update": "પ્રોફાઇલ અપડેટ કરી શકાઈ નહીં"
     }
   },
-  "language": {
-    "hint": "ઈમેલ અને મેસેજ તમે પસંદ કરેલી ભાષામાં આવશે."
-  },
   "quotes": {
     "intro": "તમારી RFQ વિનંતીઓ ટ્રૅક કરો. અમારી ટીમ તપાસીને જવાબ આપશે.",
     "emptyTitle": "હજી સુધી કોઈ ક્વોટેશન વિનંતી નથી",
@@ -546,7 +575,9 @@
       "pending": "બાકી",
       "reviewed": "તપાસ્યું",
       "converted": "ક્વોટેશન બન્યું",
-      "rejected": "નકારાયું"
+      "rejected": "નકારાયું",
+      "negotiating": "વાટાઘાટ ચાલુ",
+      "offerAccepted": "ઑફર સ્વીકારાઈ"
     },
     "items": "{count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}",
     "submitted": "{date} ના રોજ મોકલ્યું",
@@ -649,7 +680,13 @@
     },
     "loadFailed": "તમારા રિવોર્ડ લોડ કરી શકાયા નહીં",
     "unavailable": "આ એકાઉન્ટ માટે રિવોર્ડ ઉપલબ્ધ નથી",
-    "back": "મારા એકાઉન્ટ પર પાછા જાઓ"
+    "back": "મારા એકાઉન્ટ પર પાછા જાઓ",
+    "tierNames": {
+      "bronze": "બ્રોન્ઝ",
+      "silver": "સિલ્વર",
+      "gold": "ગોલ્ડ",
+      "platinum": "પ્લેટિનમ"
+    }
   },
   "coupons": {
     "status": {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { revokeSession } from '@/lib/auth/auth-sessions'
 import { queryOne } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -12,7 +13,7 @@ interface Params {
 
 // Revoke one of the caller's own sessions. Ownership-checked: the target row's
 // principal must match the authenticated customer.
-export async function POST(request: NextRequest, { params }: Params) {
+async function post(request: NextRequest, { params }: Params) {
   const { id } = await params
   const auth = await authenticateUser(request)
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -29,3 +30,5 @@ export async function POST(request: NextRequest, { params }: Params) {
   await revokeSession(id)
   return NextResponse.json({ success: true })
 }
+
+export const POST = withApiErrors(post)

@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import type { Locale } from '@jeffi/i18n'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { insertUserCoupon } from '@/lib/loyalty/coupons'
 import { couponStatusSql, type CouponStatus } from './account-coupons'
@@ -56,6 +57,98 @@ export async function findLiveGame(gameKey: string): Promise<RewardsGameConfig |
     if (rewardsGamePlayable(game)) return game
   }
   return null
+}
+
+/** A prize label the store translated: its source text and the shopper's. */
+export type PrizeLabel = { source: string; text: string }
+
+/**
+ * The live game's prize labels in the shopper's language, by prize id: only those translated (the section rows'
+ * `config.prizes.<n>.label`, homepage_section entity). Empty for the content language.
+ */
+export async function prizeTranslations(gameKey: string, locale: Locale | null): Promise<Map<string, PrizeLabel>> {
+  const out = new Map<string, PrizeLabel>()
+  if (!locale) return out
+  const rows = await queryMany<Pick<HomepageSection, 'id' | 'type' | 'config'>>(
+    `SELECT id::text AS id, type, config FROM homepage_sections
+     WHERE type = 'rewards_game' AND is_active = true AND config->>'gameKey' = $1
+     ORDER BY updated_at DESC`,
+    [gameKey]
+  )
+  if (!rows.length) return out
+  const { localizeSectionRows } = await import('@/lib/i18n/content/site-content')
+  const shown = await localizeSectionRows(rows, locale)
+  rows.forEach((row, i) => {
+    const translated = new Map(rewardsGameConfig(shown[i]).prizes.map(p => [p.id, p.label]))
+    for (const p of rewardsGameConfig(row).prizes) {
+      const text = translated.get(p.id)
+      if (text && text !== p.label && !out.has(p.id)) out.set(p.id, { source: p.label, text })
+    }
+  })
+  return out
+}
+
+/** A play with its prize in the shopper's language; a prize renamed since the play keeps the label it was won with. */
+export function translatePlay<P extends Pick<GamePlay, 'prizeId' | 'prizeLabel'>>(play: P, labels: ReadonlyMap<string, PrizeLabel>): P
+export function translatePlay<P extends Pick<GamePlay, 'prizeId' | 'prizeLabel'>>(play: P | null, labels: ReadonlyMap<string, PrizeLabel>): P | null
+export function translatePlay<P extends Pick<GamePlay, 'prizeId' | 'prizeLabel'>>(play: P | null, labels: ReadonlyMap<string, PrizeLabel>): P | null {
+  const hit = play ? labels.get(play.prizeId) : undefined
+  return play && hit && hit.source === play.prizeLabel ? { ...play, prizeLabel: hit.text } : play
+}
+
+/** The game's state and result in the shopper's language. */
+export async function localizeGameState(state: GameState, gameKey: string, locale: Locale | null): Promise<GameState> {
+  if (!state.lastPlay || !locale) return state
+  return { ...state, lastPlay: translatePlay(state.lastPlay, await prizeTranslations(gameKey, locale)) }
+}
+
+export async function localizePlayResult(result: PlayResult, gameKey: string, locale: Locale | null): Promise<PlayResult> {
+  if (!locale) return result
+  return { ...result, play: translatePlay(result.play, await prizeTranslations(gameKey, locale)) }
+}
+
+type Translate = (key: string, values?: Record<string, string>) => string
+
+/** A won coupon's description, built from the catalog key: `t` is storefront.home.rewards in some language. */
+export function rewardCouponDescription(prizeLabel: string, t?: Translate | null): string {
+  return t ? t('couponDescription', { prize: prizeLabel }) : `Rewards game: ${prizeLabel}`
+}
+
+/** storefront.home.rewards in `locale`, else the store's content language (the coupon row is the store's record). */
+async function rewardsT(locale?: Locale | null): Promise<Translate | null> {
+  try {
+    const { getTranslations } = await import('next-intl/server')
+    const lang = locale ?? (await (await import('@/lib/i18n/content/source')).getContentLocales()).source
+    return (await getTranslations({ locale: lang, namespace: 'storefront.home.rewards' })) as unknown as Translate
+  } catch {
+    return null
+  }
+}
+
+/** Prize labels of won coupons in the shopper's language, by coupon id; only coupons a game issued. */
+export async function wonCouponLabels(couponIds: readonly string[], locale: Locale | null): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  if (!locale || !couponIds.length) return out
+  const plays = await queryMany<{ coupon_id: string; game_key: string; prize_id: string; prize_label: string }>(
+    `SELECT coupon_id::text AS coupon_id, game_key::text AS game_key, prize_id, prize_label
+     FROM reward_game_plays WHERE coupon_id = ANY($1::uuid[])`,
+    [couponIds]
+  )
+  const keys = [...new Set(plays.map(p => p.game_key))]
+  const byGame = new Map(await Promise.all(keys.map(async k => [k, await prizeTranslations(k, locale)] as const)))
+  for (const p of plays) {
+    const labels = byGame.get(p.game_key)
+    out.set(p.coupon_id, labels ? translatePlay({ prizeId: p.prize_id, prizeLabel: p.prize_label }, labels).prizeLabel : p.prize_label)
+  }
+  return out
+}
+
+/** Won coupons' descriptions in the shopper's language, by coupon id: the catalog line around the translated prize. */
+export async function wonCouponDescriptions(couponIds: readonly string[], locale: Locale | null): Promise<Map<string, string>> {
+  const labels = await wonCouponLabels(couponIds, locale)
+  if (!labels.size) return labels
+  const t = await rewardsT(locale)
+  return new Map([...labels].map(([id, label]) => [id, rewardCouponDescription(label, t)]))
 }
 
 /** SQL for the period a play counts against, evaluated in the store's timezone. */
@@ -162,6 +255,7 @@ export type PlayResult = { ok: true; play: GamePlay; repeated: boolean }
  */
 export async function playGame(game: RewardsGameConfig, userId: string): Promise<PlayResult> {
   const prize = pickPrize(game.prizes)
+  const t = prize.kind === 'none' ? null : await rewardsT()
   return withTransaction<PlayResult>(async client => {
     const claimed = await client.query<{ id: string }>(
       `INSERT INTO reward_game_plays (game_key, user_id, period_key, prize_id, prize_label)
@@ -183,7 +277,7 @@ export async function playGame(game: RewardsGameConfig, userId: string): Promise
       const validUntil = new Date(Date.now() + prize.validDays * 86_400_000)
       const coupon = await insertUserCoupon(client, {
         prefix: 'WIN',
-        description: `Rewards game: ${prize.label}`,
+        description: rewardCouponDescription(prize.label, t),
         discountType: prize.kind === 'percent' ? 'percentage' : 'fixed',
         value: prize.value,
         minPurchase: prize.minPurchase,

@@ -1,7 +1,8 @@
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
 import { normalizePhone } from '../../phone'
-import { isTestNumber, recipientRefusal, upsertRecipient } from '../recipient'
+import { recipientRefusal, upsertRecipient } from '../recipient'
+import { nodeTestRecipient } from '../test-numbers'
 import type { NodeResult } from '../types'
 import { FROM_DATA, saidYes } from './consent-answer'
 import { actorOf, errText } from './shared'
@@ -41,7 +42,8 @@ async function record(ctx: NodeContext): Promise<NodeResult> {
   if (!phone) return { kind: 'fail', error: 'no_contact' }
 
   if (!saidYes(ctx.config.consent)) return port('no', { consented: false, recorded: false, reason: 'not_given' })
-  if (await recipientRefusal(phone)) return blocked('opted_out')
+  const testNumber = await nodeTestRecipient(ctx, phone)
+  if (!testNumber && (await recipientRefusal(phone))) return blocked('opted_out')
 
   const evidence = {
     at: ctx.now.toISOString(),
@@ -59,12 +61,12 @@ async function record(ctx: NodeContext): Promise<NodeResult> {
 
   let contact = ctx.contact
   if (phone !== ctx.contact.phone) {
-    if (ctx.run.is_test && !(await isTestNumber(phone))) return { kind: 'fail', error: `not_test_number: ${phone} is not a test number (Settings › Test numbers); run it dry or add it there` }
+    if (ctx.run.is_test && !testNumber) return { kind: 'fail', error: `not_test_number: ${phone} is not a test number (the workflow's Settings › Test numbers); run it dry or add it there` }
     contact = await upsertRecipient(phone, { overwrite: !!ctx.run.is_test })
   }
   // A store's customer opts in with the store, not the platform.
   if (contact.kind === 'shopper' || contact.program === 'store') return blocked('store_customer')
-  if (isOut(contact)) return blocked('opted_out')
+  if (!testNumber && isOut(contact)) return blocked('opted_out')
   if (contact.consent_whatsapp_at) return port('yes', { consented: true, recorded: false, already: true, at: contact.consent_whatsapp_at })
 
   const r = await outreachPool().query(

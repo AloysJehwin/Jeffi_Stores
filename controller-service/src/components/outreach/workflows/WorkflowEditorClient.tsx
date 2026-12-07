@@ -9,7 +9,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, Copy, FlaskConical, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, StickyNote as StickyNoteIcon, TriangleAlert, Undo2, Upload, Webhook } from 'lucide-react'
+import { Activity, Copy, FlaskConical, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, TriangleAlert, Undo2, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -24,10 +24,10 @@ import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hoo
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
-import type { WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { changedNodeIds, connectEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, snap, triggerOf } from './graph-utils'
+import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, snap, subEdgeProps, subEdges, SUB_PREFIX, subKindOf, triggerOf } from './graph-utils'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
-import { NODE_WIDTH, COL_GAP, nodeHeight, tidyLayout } from './canvas/layout'
+import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
 import RunOverlay, { nodeRunsFrom, pinsFromSteps, useRunOverlay } from './canvas/RunOverlay'
 import { isTextTarget, matchShortcut } from './canvas/shortcuts'
@@ -40,6 +40,7 @@ import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
 import { RunsTable, RunView, runHighlights } from './RunsPanel'
 import TestRunForm from './TestRunForm'
+import AssistantPanel from './AssistantPanel'
 import VersionsPanel from './VersionsPanel'
 import WfNode, { type WfNodeData } from './WfNode'
 import WorkflowSettingsPanel from './WorkflowSettingsPanel'
@@ -55,7 +56,7 @@ const AUTOSAVE_MS = 1200
 const RETRY_MS = 5000
 
 type Panel = 'test' | 'webhook' | null
-type SidePanel = 'settings' | 'versions' | null
+type SidePanel = 'settings' | 'versions' | 'assistant' | null
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
 /** PATCH 409: someone else saved the draft since this tab loaded it. */
 type DraftConflict = { rev: number; saved_by: string | null; saved_at: string }
@@ -248,6 +249,8 @@ function Editor({ workflowId }: { workflowId: string }) {
   useEffect(() => {
     setRfEdges(cur =>
       graph.edges.map(e => {
+        const selected = cur.find(c => c.id === e.id)?.selected
+        if (!isMainEdge(e)) return { ...subEdgeProps(e), selected }
         const taken = takenEdges?.has(e.id)
         const label = [e.fromPort === 'out' ? '' : portName(graphRef.current.nodes.find(n => n.id === e.from), e.fromPort, tw), showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
         return {
@@ -296,9 +299,24 @@ function Editor({ workflowId }: { workflowId: string }) {
   const onConnect = useCallback(
     (c: Connection) => {
       if (!c.source || !c.target) return
+      if (c.sourceHandle?.startsWith(SUB_PREFIX) || c.targetHandle?.startsWith(SLOT_PREFIX)) {
+        const kind = subKindOf(graphRef.current.nodes.find(n => n.id === c.source)?.type ?? '')
+        if (!kind || connectRefusal(graphRef.current, c)) return
+        return edit(g => ({ ...g, edges: connectSubEdge(g.edges, c.source!, kind, c.target!) }))
+      }
       edit(g => ({ ...g, edges: connectEdge(g.edges, c.source!, c.sourceHandle || 'out', c.target!) }))
     },
     [edit]
+  )
+  // A refused drop onto a handle says why; dropping on empty canvas stays silent.
+  const onConnectEnd = useCallback(
+    (_: unknown, st: { isValid: boolean | null; fromHandle: { id?: string | null } | null; toHandle: { id?: string | null } | null; fromNode: { id: string } | null; toNode: { id: string } | null }) => {
+      if (st.isValid !== false || !st.toNode || !st.fromNode) return
+      const why = connectRefusal(graphRef.current, { source: st.fromNode.id, target: st.toNode.id, sourceHandle: st.fromHandle?.id, targetHandle: st.toHandle?.id })
+      // i18n-keys: controller.workflows.canvas.connect.*
+      if (why) toast.error(tw(`canvas.connect.${why}`))
+    },
+    [toast, tw]
   )
 
   const viewCentre = () => {
@@ -319,6 +337,18 @@ function Editor({ workflowId }: { workflowId: string }) {
     }
     const node = makeNode(type, graph.nodes.map(n => n.id), pos)
     pendingSelect.current = new Set([node.id])
+    const subKind = subKindOf(type)
+    if (subKind && !via?.edgeId) {
+      // A sub-node added while a parent with a free matching slot is picked hangs under it.
+      const parent = graph.nodes.find(n => n.id === (via?.after ?? selectedId))
+      const link = { source: node.id, target: parent?.id, sourceHandle: `${SUB_PREFIX}${subKind}`, targetHandle: `${SLOT_PREFIX}${subKind}` }
+      if (parent && !connectRefusal({ ...graph, nodes: [...graph.nodes, node] }, link)) {
+        const siblings = graph.edges.filter(e => e.kind === subKind && e.to === parent.id).length
+        const below = at ?? { x: parent.position.x + siblings * (SUB_WIDTH + GRID), y: parent.position.y + cardHeight(parent) + GRID * 3 }
+        return edit(g => ({ ...g, nodes: [...g.nodes, { ...node, position: { x: snap(below.x), y: snap(below.y) } }], edges: connectSubEdge(g.edges, node.id, subKind, parent.id) }))
+      }
+      return edit(g => ({ ...g, nodes: [...g.nodes, node] }))
+    }
     if (via?.edgeId) {
       if (isTrigger(node)) return toast.error(tw('editor.triggerMiddle'))
       return edit(g => insertOnEdge(g, via.edgeId!, node))
@@ -368,7 +398,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   // ---- undo, clipboard, layout, shortcuts ----
   const selectedNodeIds = () => rfNodes.filter(n => n.selected && n.type === 'wf').map(n => n.id)
   const selectedNoteIds = () => rfNodes.filter(n => n.selected && n.type === 'note').map(n => n.id.slice(NOTE_PREFIX.length))
-  const selectedEdgeId = rfEdges.find(e => e.selected)?.id ?? null
+  const selectedEdgeId = rfEdges.find(e => e.selected && graph.edges.some(x => x.id === e.id && isMainEdge(x)))?.id ?? null
 
   // History steps are applied whole: the graph comes back as it was, selection stays by id.
   function applyGraph(g: WorkflowGraph) {
@@ -431,7 +461,13 @@ function Editor({ workflowId }: { workflowId: string }) {
   function tidy() {
     if (!canWrite || !graph.nodes.length) return
     const origin = { x: Math.min(...graph.nodes.map(n => n.position.x)), y: Math.min(...graph.nodes.map(n => n.position.y)) }
-    const pos = tidyLayout(graph.nodes.map(n => ({ id: n.id, height: nodeHeight(nodePorts(n).length) })), graph.edges.map(e => ({ from: e.from, to: e.to })), origin)
+    // Main flow first, leaving sub-nodes out; then each parent's sub-nodes go in a row under it.
+    const sub = subEdges(graph.edges)
+    const main = graph.nodes.filter(n => !subKindOf(n.type))
+    const mainEdges = graph.edges.filter(isMainEdge).map(e => ({ from: e.from, to: e.to }))
+    const heights = Object.fromEntries(main.map(n => [n.id, cardHeight(n)]))
+    const pos = tidyLayout(main.map(n => ({ id: n.id, height: heights[n.id] + subExtra(n.id, sub) })), mainEdges, origin)
+    Object.assign(pos, placeSubNodes(Object.fromEntries(main.filter(n => pos[n.id]).map(n => [n.id, pos[n.id]])), heights, sub))
     edit(g => ({ ...g, nodes: g.nodes.map(n => (pos[n.id] ? { ...n, position: { x: snap(pos[n.id].x), y: snap(pos[n.id].y) } } : n)) }))
     setTimeout(() => flow.fitView({ duration: 300, maxZoom: 1 }), 60)
   }
@@ -726,6 +762,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           <div className="flex items-center gap-1">
             <IconButton icon={Settings} label={tw('workflowSettings.title')} onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
             <IconButton icon={History} label={tw('versions.title')} onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
+            <IconButton icon={Sparkles} label={tw('assistant.title')} onClick={() => setSide(p => (p === 'assistant' ? null : 'assistant'))} />
             <IconButton icon={FlaskConical} label={tw('editor.testRun')} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
             {hasWebhook && <IconButton icon={Webhook} label={tw('editor.webhook.title')} onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
           </div>
@@ -803,8 +840,9 @@ function Editor({ workflowId }: { workflowId: string }) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
-            onEdgeDoubleClick={(_, edge) => canWrite && setSearch({ edgeId: edge.id })}
-            isValidConnection={c => !!c.source && !!c.target && c.source !== c.target}
+            onConnectEnd={onConnectEnd}
+            onEdgeDoubleClick={(_, edge) => canWrite && graph.edges.some(e => e.id === edge.id && isMainEdge(e)) && setSearch({ edgeId: edge.id })}
+            isValidConnection={c => !!c.source && !!c.target && !connectRefusal(graph, c)}
             snapToGrid
             snapGrid={[GRID, GRID]}
             nodesDraggable={canWrite}
@@ -837,7 +875,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           {search && (
             <NodeSearch
               where={search.edgeId ? tw('editor.insertOnConnection') : tw('canvas.search.addNode')}
-              skip={search.edgeId ? type => isTrigger({ type }) : triggerOf(graph) ? type => isTrigger({ type }) : undefined}
+              skip={search.edgeId ? type => isTrigger({ type }) || !!subKindOf(type) : triggerOf(graph) ? type => isTrigger({ type }) : undefined}
               onClose={() => setSearch(null)}
               onPick={type => {
                 const via = search.edgeId ? { edgeId: search.edgeId } : selectedId && !isTrigger({ type }) ? { after: selectedId } : undefined
@@ -856,8 +894,10 @@ function Editor({ workflowId }: { workflowId: string }) {
             <WorkflowSettingsPanel workflowId={workflowId} settings={wf.settings} workflows={options.workflows ?? []} disabled={dis} onSaved={w => setDetail(d => (d ? { ...d, workflow: { ...d.workflow, ...w } } : d))} onClose={() => setSide(null)} />
           ) : side === 'versions' ? (
             <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
+          ) : side === 'assistant' ? (
+            <AssistantPanel workflowId={workflowId} graph={graph} selected={selected} disabled={dis} onApply={g => edit(() => g, 'assistant')} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : (
             <p className="text-sm text-foreground-muted">{tw('editor.emptyInspector')}</p>
           )}

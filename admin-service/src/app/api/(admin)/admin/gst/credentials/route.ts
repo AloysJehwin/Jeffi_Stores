@@ -14,6 +14,7 @@ import {
   storeGstin,
   validGstBaseUrl,
 } from '@/lib/shipping/gst-api-creds'
+import { adminApi, adminZod } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -25,10 +26,10 @@ export const runtime = 'nodejs'
 const provider = z.enum(['ewaybill', 'einvoice'])
 const PostBody = z.object({
   provider,
-  username: z.string().trim().min(1, 'Enter the API username'),
-  password: z.string().min(1, 'Enter the API password'),
-  clientId: z.string().trim().min(1, 'Enter the client ID'),
-  clientSecret: z.string().trim().min(1, 'Enter the client secret'),
+  username: z.string().trim().min(1, 'gstUsername'),
+  password: z.string().min(1, 'gstPassword'),
+  clientId: z.string().trim().min(1, 'gstClientId'),
+  clientSecret: z.string().trim().min(1, 'gstClientSecret'),
   baseUrl: z
     .string()
     .trim()
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'gst:write')
   if (admin instanceof NextResponse) return admin
   const parsed = PostBody.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminZod(parsed.error) }, { status: 400 })
   const b = parsed.data
   const tenantId = await gstApiStore()
   const config = {
@@ -88,7 +89,7 @@ export async function DELETE(request: NextRequest) {
   const admin = await requireAdminScope(request, 'gst:write')
   if (admin instanceof NextResponse) return admin
   const parsed = z.object({ provider }).safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Unknown provider' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminApi('unknownProvider') }, { status: 400 })
   const tenantId = await gstApiStore()
   await deleteIntegrationCredential(tenantId, parsed.data.provider)
   await audit(request, admin.adminId, `Removed the ${GST_API_LABEL[parsed.data.provider]} API credentials`)

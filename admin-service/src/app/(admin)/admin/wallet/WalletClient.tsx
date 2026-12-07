@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
-import { aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { aiFeatureText } from '@/lib/ai/feature-labels'
+import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
@@ -301,15 +302,16 @@ export default function WalletClient({
 
 /** One ledger entry in words: what it paid for, with the model / channel, units and status when the usage log has them. */
 function EntryWhat({ e }: { e: LedgerEntry }) {
+  const t = useTranslations('admin.core')
   const d = e.detail
   // The Category column already names the kind; with no detail or note there is nothing more to say.
-  const label = d?.label || e.note || '-'
-  const meta = d ? [d.model, d.channel && d.kind !== 'email' ? d.channel : null, d.units].filter(Boolean).join(' · ') : ''
+  const label = walletEntryLabel(t, d, e.note)
+  const meta = d ? [d.model, d.channel && d.kind !== 'email' ? walletChannelText(t, d.channel) : null, walletUnitsText(t, d)].filter(Boolean).join(' · ') : ''
   const status = d?.status
   return (
     <span className="block min-w-0">
       <span className="text-foreground">{label}</span>
-      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{status}</span>}
+      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
       {meta && <span className="block text-xs text-foreground-muted">{meta}</span>}
       {(e.order_ref || e.awb) && <span className="block text-xs text-foreground-muted md:hidden">{[e.order_ref, e.awb].filter(Boolean).join(' · ')}</span>}
     </span>
@@ -318,10 +320,11 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
 
 function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
   const t = useTranslations('admin.commerce')
+  const core = useTranslations('admin.core')
   const total = rows.reduce((a, r) => a + r.spent, 0)
   const unpaid = rows.reduce((a, r) => a + r.unpaid, 0)
   const cols: DataCol<AiSpendRow>[] = [
-    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureLabel(r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureLabel(r.feature)}{r.paidBy && <span className={`ml-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
+    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureText(core, r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureText(core, r.feature)}{r.paidBy && <span className={`ml-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
     { key: 'calls', label: t('wallet.col.calls'), num: true, sort: r => r.calls, render: r => <span className="text-foreground-secondary">{r.calls.toLocaleString('en-IN')}</span> },
     { key: 'spent', label: t('wallet.col.spent'), num: true, sort: r => r.spent, render: r => <span className="font-semibold text-foreground">{inr(r.spent)}</span> },
   ]

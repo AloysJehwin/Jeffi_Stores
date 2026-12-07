@@ -1,4 +1,4 @@
-import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from './types'
+import { edgeKind, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from './types'
 
 export interface GraphDiff {
   addedNodes: WorkflowNode[]
@@ -15,9 +15,9 @@ function sorted(v: unknown): unknown {
   return v
 }
 const nodeName = (n: WorkflowNode) => n.label?.trim() || n.type
-const edgeKey = (e: WorkflowEdge) => `${e.from}\u0000${e.fromPort}\u0000${e.to}`
+const edgeKey = (e: WorkflowEdge) => `${edgeKind(e)}\u0000${e.from}\u0000${e.fromPort}\u0000${e.to}`
 
-/** Nodes matched by id, edges by from + port + to; positions are ignored. */
+/** Nodes matched by id, edges by kind + from + port + to; positions are ignored. */
 export function diffGraphs(a: WorkflowGraph, b: WorkflowGraph): GraphDiff {
   const an = new Map(a.nodes.map(n => [n.id, n]))
   const bn = new Map(b.nodes.map(n => [n.id, n]))

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 let canWrite = true
@@ -10,6 +10,10 @@ import {
 } from '@/components/admin/kit/draft-lock'
 
 const now = new Date().toISOString()
+const request = (o: any = {}) => ({
+  id: 'r1', resourceType: 'product', resourceId: '1', requesterId: 'u2', requesterName: 'Asha', holderId: 'a1', holderName: 'Priya',
+  message: null, status: 'pending', response: null, createdAt: now, expiresAt: new Date(Date.now() + 5.5 * 3600e3).toISOString(), decidedAt: null, ...o,
+})
 const view = (o: any = {}) => ({
   resourceType: 'product', resourceId: '1', ownerId: 'a1', ownerName: 'Priya', ownerActive: true, ownerCanEdit: true,
   via: 'start', reason: null, epoch: 1, startedAt: now, acquiredAt: now, lastActiveAt: now, updatedAt: now,
@@ -22,7 +26,9 @@ function mkLock(o: any = {}): any {
     refresh: vi.fn(), markLocked: vi.fn(),
     claim: vi.fn().mockResolvedValue(true), release: vi.fn().mockResolvedValue(true),
     handover: vi.fn().mockResolvedValue(true), takeover: vi.fn().mockResolvedValue(true),
-    requestAccess: vi.fn().mockResolvedValue(true), discard: vi.fn().mockResolvedValue(true),
+    requestAccess: vi.fn().mockResolvedValue(true), cancelRequest: vi.fn().mockResolvedValue(true),
+    approve: vi.fn().mockResolvedValue(true), decline: vi.fn().mockResolvedValue(true),
+    requests: { incoming: [], mine: null }, discard: vi.fn().mockResolvedValue(true),
     candidates: vi.fn().mockResolvedValue([]), ...o,
   }
 }
@@ -82,14 +88,59 @@ describe('DraftLockBanner', () => {
     expect(screen.getByRole('button', { name: 'Hand over' })).toBeInTheDocument()
   })
 
-  it('someone else holds it: read-only text with Request access, and Take over when allowed', () => {
+  it('someone else holds it: read-only text with Request access, and Take over when allowed', async () => {
     const lock = mkLock({ canTakeOver: true, lock: view({ via: 'takeover', reason: 'urgent fix' }) })
     render(<DraftLockBanner lock={lock} scope="products" />)
     expect(screen.getByText('Read-only.')).toBeInTheDocument()
     expect(screen.getByText(/taken over: urgent fix/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Request access' }))
-    expect(lock.requestAccess).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send request' }))
+    await waitFor(() => expect(lock.requestAccess).toHaveBeenCalledWith(''))
     expect(screen.getByRole('button', { name: 'Take over' })).toBeInTheDocument()
+  })
+
+  it('Request access sends the typed note', async () => {
+    const lock = mkLock()
+    render(<DraftLockBanner lock={lock} scope="products" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Request access' }))
+    fireEvent.change(screen.getByPlaceholderText('Why you need it (optional)'), { target: { value: ' fixing a typo ' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send request' }))
+    await waitFor(() => expect(lock.requestAccess).toHaveBeenCalledWith('fixing a typo'))
+  })
+
+  it('a read-only viewer with a pending request sees it and can cancel it', () => {
+    const lock = mkLock({ requests: { incoming: [], mine: request({ message: 'please' }) } })
+    render(<DraftLockBanner lock={lock} scope="products" />)
+    expect(screen.getByText(/Requested just now · expires in 5h/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Request access' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel request' }))
+    expect(lock.cancelRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('the holder sees incoming requests and Approve calls lock.approve', () => {
+    const lock = mkLock({ isMine: true, readOnly: false, requests: { incoming: [request({ message: 'urgent' }), request({ id: 'r2', requesterName: 'Meera' })], mine: null } })
+    render(<DraftLockBanner lock={lock} scope="products" />)
+    expect(screen.getByText('You are editing this draft · 2 requests')).toBeInTheDocument()
+    expect(screen.getByText('Asha')).toBeInTheDocument()
+    expect(screen.getByText('“urgent”')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[1])
+    expect(lock.approve).toHaveBeenCalledWith('r2')
+  })
+
+  it('the holder can decline a request with a reply', async () => {
+    const lock = mkLock({ isMine: true, readOnly: false, requests: { incoming: [request()], mine: null } })
+    render(<DraftLockBanner lock={lock} scope="products" />)
+    expect(screen.getByText('You are editing this draft · 1 request')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
+    fireEvent.change(screen.getByPlaceholderText('Reply (optional)'), { target: { value: 'later' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline' }))
+    await waitFor(() => expect(lock.decline).toHaveBeenCalledWith('r1', 'later'))
+  })
+
+  it('incoming requests are hidden without write scope', () => {
+    canWrite = false
+    render(<DraftLockBanner lock={mkLock({ isMine: true, requests: { incoming: [request()], mine: null } })} scope="products" />)
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   })
 
   it('without write scope no action buttons show', () => {
@@ -110,8 +161,8 @@ describe('DraftLockBanner', () => {
   })
 
   it('a closed draft shows the closing summary', () => {
-    render(<DraftLockBanner lock={mkLock({ closed: true, lock: view({ closedAt: now, closedReason: 'Published', closedByName: 'Ravi' }) })} scope="products" />)
-    expect(screen.getByText(/Published by Ravi/)).toBeInTheDocument()
+    render(<DraftLockBanner lock={mkLock({ closed: true, lock: view({ closedAt: now, closedReason: 'published', closedByName: 'Ravi' }) })} scope="products" />)
+    expect(screen.getByText(/Ravi published this draft/)).toBeInTheDocument()
   })
 
   it('offers to copy unsaved changes to the clipboard', async () => {

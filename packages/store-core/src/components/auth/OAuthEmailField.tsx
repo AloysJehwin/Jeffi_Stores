@@ -88,7 +88,7 @@ export default function OAuthEmailField({
             onEmail(e.target.value)
             setSent(false)
           }}
-          className={`${INPUT} min-w-0 disabled:bg-surface-secondary disabled:text-foreground-muted`}
+          className={`ui-input ${INPUT} min-w-0 disabled:bg-surface-secondary disabled:text-foreground-muted`}
           // i18n-ignore: an example address
           placeholder="your@email.com"
         />
@@ -119,7 +119,7 @@ export default function OAuthEmailField({
             if (v.length === 6) verify(v)
           }}
           aria-label={t('oauthEmail.codeAria')}
-          className={`${INPUT} mt-2 text-center tracking-widest`}
+          className={`ui-input ${INPUT} mt-2 text-center tracking-widest`}
           placeholder={t('oauthEmail.codePlaceholder')}
         />
       )}

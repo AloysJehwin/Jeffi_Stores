@@ -7,6 +7,7 @@ import { parseBody } from '@/lib/shared/validate'
 import { controlPlanePool, getTenant } from '@/lib/tenant-registry'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { getTenantWallet, rechargeWallet } from '@/lib/payments/wallet'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ async function gate(request: NextRequest, tenantId: string) {
   if (!admin) return { res: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
   if (!isPlatformAdmin(admin.role)) return { res: NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }) }
   const tenant = await getTenant(tenantId)
-  if (!tenant) return { res: NextResponse.json({ error: 'Tenant not found' }, { status: 404 }) }
+  if (!tenant) return { res: NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 }) }
   return { admin, tenant }
 }
 
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     entityType: 'tenant',
     entityId: tenantId,
     summary: `Wallet credited ₹${amountInr} for tenant ${g.tenant.slug}`,
+    i18n: { key: 'walletCredited', params: { amount: amountInr, tenant: g.tenant.slug } },
     metadata: { tenantId, amountInr, note, source: 'platform-admin' },
     request,
   }).catch(() => {})
@@ -90,6 +92,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     entityType: 'tenant',
     entityId: tenantId,
     summary: `Unlimited wallet ${unlimited ? 'granted to' : 'withdrawn from'} tenant ${g.tenant.slug}`,
+    i18n: { key: unlimited ? 'walletUnlimitedOn' : 'walletUnlimitedOff', params: { tenant: g.tenant.slug } },
     metadata: { tenantId, unlimited, source: 'platform-admin' },
     request,
   }).catch(() => {})

@@ -4,20 +4,27 @@
   "template": {
     "id": "showcase-call",
     "name": "Showcase reach on call",
-    "description": "Call a lead; when they pick up, build the preview and send the link. No answer: try once more later.",
+    "description": "Calls a lead and lets what they say steer the run: a yes builds the site and sends the preview, a call-back is kept at the time they asked, no answer retries on a ladder, and a follow-up call two days later asks to go live. Each call has a voice agent attached, with the tools it may use. Failures alert the team.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "agent",
         "name": "showcase-offer"
+      },
+      {
+        "kind": "workflow",
+        "name": "showcase-callback"
       }
     ]
   },
   "workflow": {
     "name": "Showcase reach on call",
-    "description": "Call a lead; when they pick up, build the preview and send the link. No answer: try once more later.",
-    "settings": {},
+    "description": "Calls a lead and lets what they say steer the run: a yes builds the site and sends the preview, a call-back is kept at the time they asked, no answer retries on a ladder, and a follow-up call two days later asks to go live. Each call has a voice agent attached, with the tools it may use. Failures alert the team.",
+    "settings": {
+      "alertOnFailure": true,
+      "runTimeoutMinutes": 20160
+    },
     "graph": {
       "nodes": [
         {
@@ -118,24 +125,269 @@
           },
           "position": {
             "x": 0,
-            "y": 150
+            "y": 300
+          }
+        },
+        {
+          "id": "once",
+          "type": "flow.dedupe",
+          "label": "Once per lead",
+          "config": {
+            "window": 30,
+            "key": ""
+          },
+          "position": {
+            "x": 260,
+            "y": 300
+          }
+        },
+        {
+          "id": "reach",
+          "type": "contact.check",
+          "label": "Can we reach them?",
+          "config": {
+            "channel": "any"
+          },
+          "position": {
+            "x": 520,
+            "y": 300
+          }
+        },
+        {
+          "id": "init",
+          "type": "set",
+          "label": "Start counting",
+          "config": {
+            "values": {
+              "attempt": "0",
+              "followups": "0"
+            }
+          },
+          "position": {
+            "x": 780,
+            "y": 300
+          }
+        },
+        {
+          "id": "count",
+          "type": "data.math",
+          "label": "Count the call",
+          "config": {
+            "expression": "{{vars.attempt}} + 1",
+            "name": "attempt",
+            "decimals": 0
+          },
+          "position": {
+            "x": 1040,
+            "y": 300
+          }
+        },
+        {
+          "id": "cap",
+          "type": "logic.if",
+          "label": "Too many calls?",
+          "config": {
+            "value": "{{vars.attempt}}",
+            "op": "gt",
+            "compare": "5"
+          },
+          "position": {
+            "x": 1300,
+            "y": 300
+          }
+        },
+        {
+          "id": "repeat",
+          "type": "end",
+          "label": "Already contacted",
+          "config": {
+            "outcome": "already_contacted"
+          },
+          "position": {
+            "x": 520,
+            "y": 120
+          }
+        },
+        {
+          "id": "blocked",
+          "type": "end",
+          "label": "Not reachable",
+          "config": {
+            "outcome": "not_reachable"
+          },
+          "position": {
+            "x": 780,
+            "y": 120
+          }
+        },
+        {
+          "id": "gave_up",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Stopped calling {{input.business_name}}",
+            "message": "Called {{vars.attempt}} times without a result. Last call: {{nodes.call.outcome}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1560,
+            "y": 120
+          }
+        },
+        {
+          "id": "gave_up_end",
+          "type": "end",
+          "label": "Gave up",
+          "config": {
+            "outcome": "gave_up"
+          },
+          "position": {
+            "x": 1820,
+            "y": 120
           }
         },
         {
           "id": "call",
           "type": "call.place",
-          "label": "First call",
+          "label": "Showcase call",
           "config": {
             "to": "{{input.phone}}",
             "skillId": "showcase-offer",
+            "exits": "outcomes",
+            "outcomes": [
+              "interested",
+              "published",
+              "callback",
+              "not_interested",
+              "wrong_number",
+              "no_consent"
+            ],
             "context": {},
             "language": "{{input.language}}",
-            "instruction": "Mention their {{input.google_rating}}★ rating from {{input.review_count}} Google reviews and {{input.years_running}} years in business when it helps.",
-            "timeoutMinutes": 90
+            "timeoutMinutes": 60,
+            "callbackWorkflowId": "showcase-callback"
           },
           "position": {
-            "x": 280,
-            "y": 150
+            "x": 1560,
+            "y": 300
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 600,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "agent_call",
+          "type": "agent.voice",
+          "label": "Showcase agent",
+          "config": {
+            "skillId": "showcase-offer",
+            "language": "{{input.language}}",
+            "instruction": "If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: interested (they agreed to see their free preview and you started it with startPreview), published (they agreed to put the site live and you ran publishSite), callback (they asked for another time: book it with scheduleCallback first), not_interested (they said no), wrong_number (this is not the business), no_consent (open to it, but they did not agree to WhatsApp messages).",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 1560,
+            "y": 520
+          }
+        },
+        {
+          "id": "agent_call_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": 705,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_startPreview",
+          "type": "tool.startPreview",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "One moment, I am setting up your preview."
+          },
+          "position": {
+            "x": 895,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_addDetails",
+          "type": "tool.addDetails",
+          "config": {},
+          "position": {
+            "x": 1085,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_setAccountEmail",
+          "type": "tool.setAccountEmail",
+          "config": {},
+          "position": {
+            "x": 1275,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_requestChange",
+          "type": "tool.requestChange",
+          "config": {},
+          "position": {
+            "x": 1465,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_getSiteStatus",
+          "type": "tool.getSiteStatus",
+          "config": {},
+          "position": {
+            "x": 1655,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_publishSite",
+          "type": "tool.publishSite",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "Putting it live now, one moment."
+          },
+          "position": {
+            "x": 1845,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 2035,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_markOutcome",
+          "type": "tool.markOutcome",
+          "config": {},
+          "position": {
+            "x": 2225,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_call_switchLanguage",
+          "type": "tool.switchLanguage",
+          "config": {},
+          "position": {
+            "x": 2415,
+            "y": 720
           }
         },
         {
@@ -146,11 +398,241 @@
             "businessName": "{{input.business_name}}",
             "whatTheyDo": "{{input.category}}",
             "city": "{{input.city}}",
-            "timeoutMinutes": 30
+            "highlights": "{{input.notes}}",
+            "language": "{{input.language}}",
+            "timeoutMinutes": 45
           },
           "position": {
-            "x": 560,
+            "x": 2000,
             "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 300,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "cb_known",
+          "type": "logic.if",
+          "label": "Time given?",
+          "config": {
+            "value": "{{nodes.call.callbackAt}}",
+            "op": "not_empty"
+          },
+          "position": {
+            "x": 2000,
+            "y": 300
+          }
+        },
+        {
+          "id": "cb_wait",
+          "type": "flow.wait_until",
+          "label": "Wait for their time",
+          "config": {
+            "mode": "date",
+            "date": "{{nodes.call.callbackAt}}"
+          },
+          "position": {
+            "x": 2260,
+            "y": 300
+          }
+        },
+        {
+          "id": "soon",
+          "type": "delay",
+          "label": "Call back soon",
+          "config": {
+            "minutes": 20,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 2260,
+            "y": 480
+          }
+        },
+        {
+          "id": "ladder",
+          "type": "logic.if",
+          "label": "First try?",
+          "config": {
+            "value": "{{vars.attempt}}",
+            "op": "lt",
+            "compare": "2"
+          },
+          "position": {
+            "x": 2000,
+            "y": 660
+          }
+        },
+        {
+          "id": "later",
+          "type": "wait.any",
+          "label": "Wait 3 h, or take their call-back",
+          "config": {
+            "events": [
+              "call.incoming"
+            ],
+            "timeoutMinutes": 180
+          },
+          "position": {
+            "x": 2260,
+            "y": 660
+          }
+        },
+        {
+          "id": "ladder2",
+          "type": "logic.if",
+          "label": "Tries left?",
+          "config": {
+            "value": "{{vars.attempt}}",
+            "op": "lt",
+            "compare": "4"
+          },
+          "position": {
+            "x": 2260,
+            "y": 840
+          }
+        },
+        {
+          "id": "tomorrow",
+          "type": "flow.wait_until",
+          "label": "Try tomorrow",
+          "config": {
+            "mode": "time_of_day",
+            "time": "10:30"
+          },
+          "position": {
+            "x": 2520,
+            "y": 840
+          }
+        },
+        {
+          "id": "unreachable",
+          "type": "end",
+          "label": "Unreachable",
+          "config": {
+            "outcome": "unreachable"
+          },
+          "position": {
+            "x": 2520,
+            "y": 1020
+          }
+        },
+        {
+          "id": "declined",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 2000,
+            "y": 1020
+          }
+        },
+        {
+          "id": "wrong",
+          "type": "end",
+          "label": "Wrong number",
+          "config": {
+            "outcome": "wrong_number"
+          },
+          "position": {
+            "x": 2000,
+            "y": 1160
+          }
+        },
+        {
+          "id": "no_consent",
+          "type": "end",
+          "label": "No WhatsApp consent",
+          "config": {
+            "outcome": "no_consent"
+          },
+          "position": {
+            "x": 2000,
+            "y": 1300
+          }
+        },
+        {
+          "id": "call_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Showcase call failed: {{input.business_name}}",
+            "message": "{{nodes.call.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1560,
+            "y": 1300
+          }
+        },
+        {
+          "id": "call_failed",
+          "type": "end",
+          "label": "Call failed",
+          "config": {
+            "outcome": "call_failed"
+          },
+          "position": {
+            "x": 1560,
+            "y": 1460
+          }
+        },
+        {
+          "id": "went_live",
+          "type": "logic.if",
+          "label": "Live already?",
+          "config": {
+            "value": "{{nodes.call.outcome}}",
+            "op": "equals",
+            "compare": "published"
+          },
+          "position": {
+            "x": 2260,
+            "y": 0
+          }
+        },
+        {
+          "id": "build_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Showcase build failed: {{input.business_name}}",
+            "message": "{{nodes.build.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 2260,
+            "y": -180
+          }
+        },
+        {
+          "id": "build_failed",
+          "type": "end",
+          "label": "Build failed",
+          "config": {
+            "outcome": "build_failed"
+          },
+          "position": {
+            "x": 2520,
+            "y": -180
+          }
+        },
+        {
+          "id": "won",
+          "type": "end",
+          "label": "Site is live",
+          "config": {
+            "outcome": "published"
+          },
+          "position": {
+            "x": 3600,
+            "y": -180
           }
         },
         {
@@ -162,173 +644,1270 @@
             "link": "preview"
           },
           "position": {
-            "x": 840,
+            "x": 2520,
             "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 120,
+              "backoff": "exponential"
+            }
           }
         },
         {
-          "id": "sent",
-          "type": "end",
-          "label": "Preview sent",
+          "id": "send_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
           "config": {
-            "outcome": "preview_sent"
+            "title": "Preview not sent: {{input.business_name}}",
+            "message": "{{nodes.preview.error}}",
+            "severity": "warning"
           },
           "position": {
-            "x": 1120,
-            "y": 0
-          }
-        },
-        {
-          "id": "wait",
-          "type": "delay",
-          "label": "Try again later",
-          "config": {
-            "minutes": 240,
-            "callingHoursOnly": true
-          },
-          "position": {
-            "x": 560,
-            "y": 300
-          }
-        },
-        {
-          "id": "again",
-          "type": "call.place",
-          "label": "Second call",
-          "config": {
-            "to": "{{input.phone}}",
-            "skillId": "showcase-offer",
-            "context": {},
-            "language": "{{input.language}}",
-            "instruction": "Mention their {{input.google_rating}}★ rating from {{input.review_count}} Google reviews and {{input.years_running}} years in business when it helps.",
-            "timeoutMinutes": 90
-          },
-          "position": {
-            "x": 840,
-            "y": 300
-          }
-        },
-        {
-          "id": "unreachable",
-          "type": "end",
-          "label": "Unreachable",
-          "config": {
-            "outcome": "unreachable"
-          },
-          "position": {
-            "x": 1120,
-            "y": 300
-          }
-        },
-        {
-          "id": "broken",
-          "type": "end",
-          "label": "Build failed",
-          "config": {
-            "outcome": "build_failed"
-          },
-          "position": {
-            "x": 840,
-            "y": 150
-          }
-        },
-        {
-          "id": "failed",
-          "type": "end",
-          "label": "Call failed",
-          "config": {
-            "outcome": "call_failed"
-          },
-          "position": {
-            "x": 560,
-            "y": 450
+            "x": 2780,
+            "y": 180
           }
         },
         {
           "id": "unsent",
-          "type": "flow.stop",
+          "type": "end",
           "label": "Preview not sent",
           "config": {
-            "reason": "The preview link was not sent: {{nodes.preview.error}}"
+            "outcome": "preview_not_sent"
           },
           "position": {
-            "x": 1120,
-            "y": 150
+            "x": 3040,
+            "y": 180
+          }
+        },
+        {
+          "id": "watch",
+          "type": "wait.any",
+          "label": "Wait two days",
+          "config": {
+            "events": [
+              "site.published",
+              "whatsapp.reply",
+              "call.incoming"
+            ],
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 2780,
+            "y": 0
+          }
+        },
+        {
+          "id": "replied",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "{{input.business_name}} replied about their preview",
+            "message": "{{nodes.watch.text}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 3040,
+            "y": -180
+          }
+        },
+        {
+          "id": "in_chat",
+          "type": "end",
+          "label": "In conversation",
+          "config": {
+            "outcome": "replied"
+          },
+          "position": {
+            "x": 3300,
+            "y": -180
+          }
+        },
+        {
+          "id": "fcount",
+          "type": "data.math",
+          "label": "Count the follow-up",
+          "config": {
+            "expression": "{{vars.followups}} + 1",
+            "name": "followups",
+            "decimals": 0
+          },
+          "position": {
+            "x": 3040,
+            "y": 0
+          }
+        },
+        {
+          "id": "fcap",
+          "type": "logic.if",
+          "label": "Followed up enough?",
+          "config": {
+            "value": "{{vars.followups}}",
+            "op": "gt",
+            "compare": "2"
+          },
+          "position": {
+            "x": 3300,
+            "y": 0
+          }
+        },
+        {
+          "id": "warm",
+          "type": "notify.staff",
+          "label": "Hand to the team",
+          "config": {
+            "title": "Follow up by hand: {{input.business_name}}",
+            "message": "Saw the preview but has not gone live. Last call: {{nodes.nudge.outcome}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 3560,
+            "y": 360
+          }
+        },
+        {
+          "id": "warm_end",
+          "type": "end",
+          "label": "Warm lead",
+          "config": {
+            "outcome": "warm"
+          },
+          "position": {
+            "x": 3820,
+            "y": 360
+          }
+        },
+        {
+          "id": "nudge",
+          "type": "call.place",
+          "label": "Follow-up call",
+          "config": {
+            "to": "{{input.phone}}",
+            "skillId": "showcase-offer",
+            "exits": "outcomes",
+            "outcomes": [
+              "interested",
+              "published",
+              "callback",
+              "not_interested",
+              "wrong_number",
+              "no_consent"
+            ],
+            "context": {},
+            "language": "{{input.language}}",
+            "timeoutMinutes": 60,
+            "callbackWorkflowId": "showcase-callback"
+          },
+          "position": {
+            "x": 3560,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 600,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "agent_follow",
+          "type": "agent.voice",
+          "label": "Follow-up agent",
+          "config": {
+            "skillId": "showcase-offer",
+            "language": "{{input.language}}",
+            "instruction": "This is a follow-up: we sent them a free preview of their website about two days ago. Ask what they think, make any change they want with requestChange, and offer to put it live with publishSite. If they cannot find the link, send it again with sendLink; if there is no preview yet, start it with startPreview. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: interested (they agreed to see their free preview and you started it with startPreview), published (they agreed to put the site live and you ran publishSite), callback (they asked for another time: book it with scheduleCallback first), not_interested (they said no), wrong_number (this is not the business), no_consent (open to it, but they did not agree to WhatsApp messages).",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 3560,
+            "y": 220
+          }
+        },
+        {
+          "id": "agent_follow_getSiteStatus",
+          "type": "tool.getSiteStatus",
+          "config": {},
+          "position": {
+            "x": 2610,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_startPreview",
+          "type": "tool.startPreview",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "One moment, I am setting up your preview."
+          },
+          "position": {
+            "x": 2800,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_requestChange",
+          "type": "tool.requestChange",
+          "config": {},
+          "position": {
+            "x": 2990,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_addDetails",
+          "type": "tool.addDetails",
+          "config": {},
+          "position": {
+            "x": 3180,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_setAccountEmail",
+          "type": "tool.setAccountEmail",
+          "config": {},
+          "position": {
+            "x": 3370,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_publishSite",
+          "type": "tool.publishSite",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "Putting it live now, one moment."
+          },
+          "position": {
+            "x": 3560,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_sendLink",
+          "type": "tool.sendLink",
+          "config": {},
+          "position": {
+            "x": 3750,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": 3940,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 4130,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_markOutcome",
+          "type": "tool.markOutcome",
+          "config": {},
+          "position": {
+            "x": 4320,
+            "y": 420
+          }
+        },
+        {
+          "id": "agent_follow_switchLanguage",
+          "type": "tool.switchLanguage",
+          "config": {},
+          "position": {
+            "x": 4510,
+            "y": 420
+          }
+        },
+        {
+          "id": "fcb_known",
+          "type": "logic.if",
+          "label": "Time given?",
+          "config": {
+            "value": "{{nodes.nudge.callbackAt}}",
+            "op": "not_empty"
+          },
+          "position": {
+            "x": 3820,
+            "y": -360
+          }
+        },
+        {
+          "id": "fcb_wait",
+          "type": "flow.wait_until",
+          "label": "Wait for their time",
+          "config": {
+            "mode": "date",
+            "date": "{{nodes.nudge.callbackAt}}"
+          },
+          "position": {
+            "x": 4080,
+            "y": -360
+          }
+        },
+        {
+          "id": "fnext",
+          "type": "flow.wait_until",
+          "label": "Try tomorrow",
+          "config": {
+            "mode": "time_of_day",
+            "time": "11:00"
+          },
+          "position": {
+            "x": 4080,
+            "y": 180
+          }
+        },
+        {
+          "id": "back_later",
+          "type": "set",
+          "config": {
+            "values": {
+              "inboundCallId": "{{nodes.later.callId}}"
+            }
+          },
+          "position": {
+            "x": 2520,
+            "y": 840
+          },
+          "label": "Called back while we waited"
+        },
+        {
+          "id": "back_watch",
+          "type": "set",
+          "config": {
+            "values": {
+              "inboundCallId": "{{nodes.watch.callId}}"
+            }
+          },
+          "position": {
+            "x": 3040,
+            "y": -180
+          },
+          "label": "Called back about the preview"
+        },
+        {
+          "id": "back",
+          "type": "call.answer",
+          "config": {
+            "callId": "{{vars.inboundCallId}}",
+            "skillId": "showcase-offer",
+            "exits": "outcomes",
+            "outcomes": [
+              "interested",
+              "published",
+              "callback",
+              "not_interested",
+              "wrong_number",
+              "no_consent"
+            ],
+            "context": {},
+            "language": "{{input.language}}",
+            "timeoutMinutes": 60
+          },
+          "position": {
+            "x": 2780,
+            "y": 900
+          },
+          "label": "Answer their call-back"
+        },
+        {
+          "id": "agent_back",
+          "type": "agent.voice",
+          "config": {
+            "skillId": "showcase-offer",
+            "language": "{{input.language}}",
+            "greeting": "Hello, thanks for calling us back. How can I help?",
+            "instruction": "They are returning our call about a free website for their business. Thank them for calling back, then carry on as on the first call: get consent, set up or show the preview, make the changes they ask for, and offer to put it live. Never deny being an AI.",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 2780,
+            "y": 1080
+          },
+          "label": "Showcase agent (call-back)"
+        },
+        {
+          "id": "agent_back_getSiteStatus",
+          "type": "tool.getSiteStatus",
+          "config": {},
+          "position": {
+            "x": 2560,
+            "y": 1260
+          }
+        },
+        {
+          "id": "agent_back_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": 2670,
+            "y": 1260
+          }
+        },
+        {
+          "id": "agent_back_startPreview",
+          "type": "tool.startPreview",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "One moment, I am setting up your preview."
+          },
+          "position": {
+            "x": 2780,
+            "y": 1260
+          }
+        },
+        {
+          "id": "agent_back_addDetails",
+          "type": "tool.addDetails",
+          "config": {},
+          "position": {
+            "x": 2890,
+            "y": 1260
+          }
+        },
+        {
+          "id": "agent_back_setAccountEmail",
+          "type": "tool.setAccountEmail",
+          "config": {},
+          "position": {
+            "x": 3000,
+            "y": 1260
+          }
+        },
+        {
+          "id": "agent_back_requestChange",
+          "type": "tool.requestChange",
+          "config": {},
+          "position": {
+            "x": 2560,
+            "y": 1380
+          }
+        },
+        {
+          "id": "agent_back_publishSite",
+          "type": "tool.publishSite",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "Putting it live now, one moment."
+          },
+          "position": {
+            "x": 2670,
+            "y": 1380
+          }
+        },
+        {
+          "id": "agent_back_sendLink",
+          "type": "tool.sendLink",
+          "config": {},
+          "position": {
+            "x": 2780,
+            "y": 1380
+          }
+        },
+        {
+          "id": "agent_back_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 2890,
+            "y": 1380
+          }
+        },
+        {
+          "id": "agent_back_markOutcome",
+          "type": "tool.markOutcome",
+          "config": {},
+          "position": {
+            "x": 3000,
+            "y": 1380
           }
         }
       ],
       "edges": [
         {
-          "id": "start.out>call",
+          "id": "start.out>once",
           "from": "start",
           "fromPort": "out",
+          "to": "once"
+        },
+        {
+          "id": "once.first>reach",
+          "from": "once",
+          "fromPort": "first",
+          "to": "reach"
+        },
+        {
+          "id": "once.repeat>repeat",
+          "from": "once",
+          "fromPort": "repeat",
+          "to": "repeat"
+        },
+        {
+          "id": "reach.ok>init",
+          "from": "reach",
+          "fromPort": "ok",
+          "to": "init"
+        },
+        {
+          "id": "reach.blocked>blocked",
+          "from": "reach",
+          "fromPort": "blocked",
+          "to": "blocked"
+        },
+        {
+          "id": "init.out>count",
+          "from": "init",
+          "fromPort": "out",
+          "to": "count"
+        },
+        {
+          "id": "count.ok>cap",
+          "from": "count",
+          "fromPort": "ok",
+          "to": "cap"
+        },
+        {
+          "id": "count.error>gave_up",
+          "from": "count",
+          "fromPort": "error",
+          "to": "gave_up"
+        },
+        {
+          "id": "cap.true>gave_up",
+          "from": "cap",
+          "fromPort": "true",
+          "to": "gave_up"
+        },
+        {
+          "id": "gave_up.ok>gave_up_end",
+          "from": "gave_up",
+          "fromPort": "ok",
+          "to": "gave_up_end"
+        },
+        {
+          "id": "gave_up.error>gave_up_end",
+          "from": "gave_up",
+          "fromPort": "error",
+          "to": "gave_up_end"
+        },
+        {
+          "id": "agent_call.agent>call",
+          "from": "agent_call",
+          "fromPort": "agent",
+          "to": "call",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_call_recordConsent.tool>agent_call",
+          "from": "agent_call_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_startPreview.tool>agent_call",
+          "from": "agent_call_startPreview",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_addDetails.tool>agent_call",
+          "from": "agent_call_addDetails",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_setAccountEmail.tool>agent_call",
+          "from": "agent_call_setAccountEmail",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_requestChange.tool>agent_call",
+          "from": "agent_call_requestChange",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_getSiteStatus.tool>agent_call",
+          "from": "agent_call_getSiteStatus",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_publishSite.tool>agent_call",
+          "from": "agent_call_publishSite",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_scheduleCallback.tool>agent_call",
+          "from": "agent_call_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_markOutcome.tool>agent_call",
+          "from": "agent_call_markOutcome",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_call_switchLanguage.tool>agent_call",
+          "from": "agent_call_switchLanguage",
+          "fromPort": "tool",
+          "to": "agent_call",
+          "kind": "tool"
+        },
+        {
+          "id": "cap.false>call",
+          "from": "cap",
+          "fromPort": "false",
           "to": "call"
         },
         {
-          "id": "call.answered>build",
+          "id": "call.interested>build",
           "from": "call",
-          "fromPort": "answered",
+          "fromPort": "interested",
           "to": "build"
         },
         {
-          "id": "call.no_answer>wait",
+          "id": "call.published>build",
           "from": "call",
-          "fromPort": "no_answer",
-          "to": "wait"
+          "fromPort": "published",
+          "to": "build"
         },
         {
-          "id": "call.failed>failed",
+          "id": "call.callback>cb_known",
           "from": "call",
-          "fromPort": "failed",
-          "to": "failed"
+          "fromPort": "callback",
+          "to": "cb_known"
         },
         {
-          "id": "wait.out>again",
-          "from": "wait",
+          "id": "cb_known.true>cb_wait",
+          "from": "cb_known",
+          "fromPort": "true",
+          "to": "cb_wait"
+        },
+        {
+          "id": "cb_wait.out>count",
+          "from": "cb_wait",
           "fromPort": "out",
-          "to": "again"
+          "to": "count"
         },
         {
-          "id": "again.answered>build",
-          "from": "again",
-          "fromPort": "answered",
-          "to": "build"
+          "id": "call.ended>soon",
+          "from": "call",
+          "fromPort": "ended",
+          "to": "soon"
         },
         {
-          "id": "again.no_answer>unreachable",
-          "from": "again",
+          "id": "soon.out>count",
+          "from": "soon",
+          "fromPort": "out",
+          "to": "count"
+        },
+        {
+          "id": "call.no_answer>ladder",
+          "from": "call",
           "fromPort": "no_answer",
+          "to": "ladder"
+        },
+        {
+          "id": "call.busy>ladder",
+          "from": "call",
+          "fromPort": "busy",
+          "to": "ladder"
+        },
+        {
+          "id": "call.voicemail>ladder",
+          "from": "call",
+          "fromPort": "voicemail",
+          "to": "ladder"
+        },
+        {
+          "id": "call.timeout>ladder",
+          "from": "call",
+          "fromPort": "timeout",
+          "to": "ladder"
+        },
+        {
+          "id": "ladder.true>later",
+          "from": "ladder",
+          "fromPort": "true",
+          "to": "later"
+        },
+        {
+          "id": "cb_known.false>later",
+          "from": "cb_known",
+          "fromPort": "false",
+          "to": "later"
+        },
+        {
+          "id": "ladder.false>ladder2",
+          "from": "ladder",
+          "fromPort": "false",
+          "to": "ladder2"
+        },
+        {
+          "id": "ladder2.true>tomorrow",
+          "from": "ladder2",
+          "fromPort": "true",
+          "to": "tomorrow"
+        },
+        {
+          "id": "tomorrow.out>count",
+          "from": "tomorrow",
+          "fromPort": "out",
+          "to": "count"
+        },
+        {
+          "id": "ladder2.false>unreachable",
+          "from": "ladder2",
+          "fromPort": "false",
           "to": "unreachable"
         },
         {
-          "id": "again.failed>failed",
-          "from": "again",
-          "fromPort": "failed",
-          "to": "failed"
+          "id": "call.not_interested>declined",
+          "from": "call",
+          "fromPort": "not_interested",
+          "to": "declined"
         },
         {
-          "id": "build.ready>preview",
+          "id": "call.wrong_number>wrong",
+          "from": "call",
+          "fromPort": "wrong_number",
+          "to": "wrong"
+        },
+        {
+          "id": "call.no_consent>no_consent",
+          "from": "call",
+          "fromPort": "no_consent",
+          "to": "no_consent"
+        },
+        {
+          "id": "call.failed>call_alert",
+          "from": "call",
+          "fromPort": "failed",
+          "to": "call_alert"
+        },
+        {
+          "id": "call_alert.ok>call_failed",
+          "from": "call_alert",
+          "fromPort": "ok",
+          "to": "call_failed"
+        },
+        {
+          "id": "call_alert.error>call_failed",
+          "from": "call_alert",
+          "fromPort": "error",
+          "to": "call_failed"
+        },
+        {
+          "id": "build.ready>went_live",
           "from": "build",
           "fromPort": "ready",
+          "to": "went_live"
+        },
+        {
+          "id": "build.failed>build_alert",
+          "from": "build",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "build_alert.ok>build_failed",
+          "from": "build_alert",
+          "fromPort": "ok",
+          "to": "build_failed"
+        },
+        {
+          "id": "build_alert.error>build_failed",
+          "from": "build_alert",
+          "fromPort": "error",
+          "to": "build_failed"
+        },
+        {
+          "id": "went_live.true>won",
+          "from": "went_live",
+          "fromPort": "true",
+          "to": "won"
+        },
+        {
+          "id": "went_live.false>preview",
+          "from": "went_live",
+          "fromPort": "false",
           "to": "preview"
         },
         {
-          "id": "build.failed>broken",
-          "from": "build",
-          "fromPort": "failed",
-          "to": "broken"
-        },
-        {
-          "id": "preview.ok>sent",
-          "from": "preview",
-          "fromPort": "ok",
-          "to": "sent"
-        },
-        {
-          "id": "preview.error>unsent",
+          "id": "preview.error>send_alert",
           "from": "preview",
           "fromPort": "error",
+          "to": "send_alert"
+        },
+        {
+          "id": "send_alert.ok>unsent",
+          "from": "send_alert",
+          "fromPort": "ok",
           "to": "unsent"
+        },
+        {
+          "id": "send_alert.error>unsent",
+          "from": "send_alert",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "preview.ok>watch",
+          "from": "preview",
+          "fromPort": "ok",
+          "to": "watch"
+        },
+        {
+          "id": "watch.site.published>won",
+          "from": "watch",
+          "fromPort": "site.published",
+          "to": "won"
+        },
+        {
+          "id": "watch.whatsapp.reply>replied",
+          "from": "watch",
+          "fromPort": "whatsapp.reply",
+          "to": "replied"
+        },
+        {
+          "id": "replied.ok>in_chat",
+          "from": "replied",
+          "fromPort": "ok",
+          "to": "in_chat"
+        },
+        {
+          "id": "replied.error>in_chat",
+          "from": "replied",
+          "fromPort": "error",
+          "to": "in_chat"
+        },
+        {
+          "id": "watch.timeout>fcount",
+          "from": "watch",
+          "fromPort": "timeout",
+          "to": "fcount"
+        },
+        {
+          "id": "fcount.ok>fcap",
+          "from": "fcount",
+          "fromPort": "ok",
+          "to": "fcap"
+        },
+        {
+          "id": "fcount.error>warm",
+          "from": "fcount",
+          "fromPort": "error",
+          "to": "warm"
+        },
+        {
+          "id": "fcap.true>warm",
+          "from": "fcap",
+          "fromPort": "true",
+          "to": "warm"
+        },
+        {
+          "id": "warm.ok>warm_end",
+          "from": "warm",
+          "fromPort": "ok",
+          "to": "warm_end"
+        },
+        {
+          "id": "warm.error>warm_end",
+          "from": "warm",
+          "fromPort": "error",
+          "to": "warm_end"
+        },
+        {
+          "id": "agent_follow.agent>nudge",
+          "from": "agent_follow",
+          "fromPort": "agent",
+          "to": "nudge",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_follow_getSiteStatus.tool>agent_follow",
+          "from": "agent_follow_getSiteStatus",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_startPreview.tool>agent_follow",
+          "from": "agent_follow_startPreview",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_requestChange.tool>agent_follow",
+          "from": "agent_follow_requestChange",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_addDetails.tool>agent_follow",
+          "from": "agent_follow_addDetails",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_setAccountEmail.tool>agent_follow",
+          "from": "agent_follow_setAccountEmail",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_publishSite.tool>agent_follow",
+          "from": "agent_follow_publishSite",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_sendLink.tool>agent_follow",
+          "from": "agent_follow_sendLink",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_recordConsent.tool>agent_follow",
+          "from": "agent_follow_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_scheduleCallback.tool>agent_follow",
+          "from": "agent_follow_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_markOutcome.tool>agent_follow",
+          "from": "agent_follow_markOutcome",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_follow_switchLanguage.tool>agent_follow",
+          "from": "agent_follow_switchLanguage",
+          "fromPort": "tool",
+          "to": "agent_follow",
+          "kind": "tool"
+        },
+        {
+          "id": "fcap.false>nudge",
+          "from": "fcap",
+          "fromPort": "false",
+          "to": "nudge"
+        },
+        {
+          "id": "nudge.published>won",
+          "from": "nudge",
+          "fromPort": "published",
+          "to": "won"
+        },
+        {
+          "id": "nudge.interested>warm",
+          "from": "nudge",
+          "fromPort": "interested",
+          "to": "warm"
+        },
+        {
+          "id": "nudge.ended>warm",
+          "from": "nudge",
+          "fromPort": "ended",
+          "to": "warm"
+        },
+        {
+          "id": "nudge.no_consent>warm",
+          "from": "nudge",
+          "fromPort": "no_consent",
+          "to": "warm"
+        },
+        {
+          "id": "nudge.failed>warm",
+          "from": "nudge",
+          "fromPort": "failed",
+          "to": "warm"
+        },
+        {
+          "id": "nudge.callback>fcb_known",
+          "from": "nudge",
+          "fromPort": "callback",
+          "to": "fcb_known"
+        },
+        {
+          "id": "fcb_known.true>fcb_wait",
+          "from": "fcb_known",
+          "fromPort": "true",
+          "to": "fcb_wait"
+        },
+        {
+          "id": "fcb_wait.out>fcount",
+          "from": "fcb_wait",
+          "fromPort": "out",
+          "to": "fcount"
+        },
+        {
+          "id": "fcb_known.false>fnext",
+          "from": "fcb_known",
+          "fromPort": "false",
+          "to": "fnext"
+        },
+        {
+          "id": "nudge.no_answer>fnext",
+          "from": "nudge",
+          "fromPort": "no_answer",
+          "to": "fnext"
+        },
+        {
+          "id": "nudge.busy>fnext",
+          "from": "nudge",
+          "fromPort": "busy",
+          "to": "fnext"
+        },
+        {
+          "id": "nudge.voicemail>fnext",
+          "from": "nudge",
+          "fromPort": "voicemail",
+          "to": "fnext"
+        },
+        {
+          "id": "nudge.timeout>fnext",
+          "from": "nudge",
+          "fromPort": "timeout",
+          "to": "fnext"
+        },
+        {
+          "id": "fnext.out>fcount",
+          "from": "fnext",
+          "fromPort": "out",
+          "to": "fcount"
+        },
+        {
+          "id": "nudge.not_interested>declined",
+          "from": "nudge",
+          "fromPort": "not_interested",
+          "to": "declined"
+        },
+        {
+          "id": "nudge.wrong_number>wrong",
+          "from": "nudge",
+          "fromPort": "wrong_number",
+          "to": "wrong"
+        },
+        {
+          "id": "later.call.incoming>back_later",
+          "from": "later",
+          "fromPort": "call.incoming",
+          "to": "back_later"
+        },
+        {
+          "id": "later.timeout>count",
+          "from": "later",
+          "fromPort": "timeout",
+          "to": "count"
+        },
+        {
+          "id": "watch.call.incoming>back_watch",
+          "from": "watch",
+          "fromPort": "call.incoming",
+          "to": "back_watch"
+        },
+        {
+          "id": "back_later.out>back",
+          "from": "back_later",
+          "fromPort": "out",
+          "to": "back"
+        },
+        {
+          "id": "back_watch.out>back",
+          "from": "back_watch",
+          "fromPort": "out",
+          "to": "back"
+        },
+        {
+          "id": "agent_back.agent>back",
+          "from": "agent_back",
+          "fromPort": "agent",
+          "to": "back",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_back_getSiteStatus.tool>agent_back",
+          "from": "agent_back_getSiteStatus",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_recordConsent.tool>agent_back",
+          "from": "agent_back_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_startPreview.tool>agent_back",
+          "from": "agent_back_startPreview",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_addDetails.tool>agent_back",
+          "from": "agent_back_addDetails",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_setAccountEmail.tool>agent_back",
+          "from": "agent_back_setAccountEmail",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_requestChange.tool>agent_back",
+          "from": "agent_back_requestChange",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_publishSite.tool>agent_back",
+          "from": "agent_back_publishSite",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_sendLink.tool>agent_back",
+          "from": "agent_back_sendLink",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_scheduleCallback.tool>agent_back",
+          "from": "agent_back_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_back_markOutcome.tool>agent_back",
+          "from": "agent_back_markOutcome",
+          "fromPort": "tool",
+          "to": "agent_back",
+          "kind": "tool"
+        },
+        {
+          "id": "back.interested>build",
+          "from": "back",
+          "fromPort": "interested",
+          "to": "build"
+        },
+        {
+          "id": "back.published>build",
+          "from": "back",
+          "fromPort": "published",
+          "to": "build"
+        },
+        {
+          "id": "back.callback>cb_known",
+          "from": "back",
+          "fromPort": "callback",
+          "to": "cb_known"
+        },
+        {
+          "id": "back.ended>soon",
+          "from": "back",
+          "fromPort": "ended",
+          "to": "soon"
+        },
+        {
+          "id": "back.not_interested>declined",
+          "from": "back",
+          "fromPort": "not_interested",
+          "to": "declined"
+        },
+        {
+          "id": "back.wrong_number>wrong",
+          "from": "back",
+          "fromPort": "wrong_number",
+          "to": "wrong"
+        },
+        {
+          "id": "back.no_consent>no_consent",
+          "from": "back",
+          "fromPort": "no_consent",
+          "to": "no_consent"
+        },
+        {
+          "id": "back.no_answer>count",
+          "from": "back",
+          "fromPort": "no_answer",
+          "to": "count"
+        },
+        {
+          "id": "back.busy>count",
+          "from": "back",
+          "fromPort": "busy",
+          "to": "count"
+        },
+        {
+          "id": "back.voicemail>count",
+          "from": "back",
+          "fromPort": "voicemail",
+          "to": "count"
+        },
+        {
+          "id": "back.timeout>count",
+          "from": "back",
+          "fromPort": "timeout",
+          "to": "count"
+        },
+        {
+          "id": "back.failed>call_alert",
+          "from": "back",
+          "fromPort": "failed",
+          "to": "call_alert"
         }
       ]
     }
@@ -339,7 +1918,9 @@
     ],
     "lists": [],
     "templates": [],
-    "workflows": [],
+    "workflows": [
+      "showcase-callback"
+    ],
     "secrets": []
   }
 }

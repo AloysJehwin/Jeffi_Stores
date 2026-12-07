@@ -29,6 +29,7 @@ import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from
 import { runMeta } from './run-meta'
 import { showcaseBuild, showcasePublish } from './showcase'
 import { CALLABLE_EXECUTORS } from './callable'
+import { INBOUND_EXECUTORS } from './inbound'
 import { TRIGGER_NODES } from './triggers'
 import type { NodeExecutor } from './types'
 import { aiAgent, callPlace } from './voice'
@@ -40,6 +41,7 @@ import { waitWebhook, webhookRespond } from './webhook'
 export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...TRIGGER_NODES,
   ...CALLABLE_EXECUTORS,
+  ...INBOUND_EXECUTORS,
   ...MEMORY_EXECUTORS,
   ...CONNECTOR_EXECUTORS,
   'sheets.append': sheetsAppend,

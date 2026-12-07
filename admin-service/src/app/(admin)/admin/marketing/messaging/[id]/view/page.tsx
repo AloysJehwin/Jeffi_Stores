@@ -14,6 +14,7 @@ import { Card, DetailHeader, Field, Fields, Kpi, KpiGrid, PageBody, badgeCls } f
 import { campaignPushReport } from '@/lib/push/broadcast'
 import { pushReady } from '@/lib/push/send'
 import { ChangeLog } from '@/components/admin/change-log'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -292,6 +293,8 @@ export default async function CampaignDetailPage({
           </Card>
         </div>
       )}
+
+      {['draft', 'scheduled', 'sending'].includes(campaign.status) && <TranslationsPanel entity="broadcast" id={id} />}
 
       <ChangeLog kind="email_campaign" id={id} />
     </PageBody>

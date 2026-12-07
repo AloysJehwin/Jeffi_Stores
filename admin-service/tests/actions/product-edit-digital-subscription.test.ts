@@ -16,6 +16,7 @@ vi.mock('@/lib/catalog/product-draft', () => ({
 vi.mock('@/lib/shared/google-sheets', () => ({ syncProductToSheet: vi.fn(async () => {}) }))
 vi.mock('@/lib/merchant/sync', () => ({ syncProductToMerchant: vi.fn(async () => {}) }))
 vi.mock('@/lib/amazon/sync', () => ({ syncProductToAmazon: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
 vi.mock('@/lib/catalog/product-action-auth', () => ({ productsWriteError: vi.fn(async () => null) }))
 vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(async (fn: any) => fn({ query: (...a: any[]) => (query as any)(...a) })),

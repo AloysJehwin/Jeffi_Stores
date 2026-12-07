@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { parseBody, zIndianPin, zCurrency } from '@/lib/shared/validate'
 import { computeShippingRate } from '@/lib/shipping/shipping-rate'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const postSchema = z.object({
   destinationPin: zIndianPin,
@@ -10,7 +11,7 @@ const postSchema = z.object({
   subtotal: zCurrency.optional(),
 })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const { destinationPin, cartItems, subtotal, isCod } = await request.json()
@@ -31,3 +32,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.checkout.serverError') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

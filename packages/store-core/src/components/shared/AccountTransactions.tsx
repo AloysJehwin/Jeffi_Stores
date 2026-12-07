@@ -46,11 +46,20 @@ function getMethodLabel(method: string, gateway: string) {
   if (method === 'cod') return 'Cash on Delivery'
   if (method === 'bank_transfer') return 'Bank Transfer'
   if (method === 'upi') return 'UPI'
+  if (method === 'upi_qr') return 'UPI QR'
   return method ? method.charAt(0).toUpperCase() + method.slice(1) : 'N/A'
 }
 
 // getMethodLabel stays English (it is the filter value); these are translated for display.
-const METHOD_KEYS: Record<string, string> = { 'Cash on Delivery': 'cod', 'Bank Transfer': 'bankTransfer', 'N/A': 'unknown' }
+const METHOD_KEYS: Record<string, string> = {
+  'Cash on Delivery': 'cod',
+  'Bank Transfer': 'bankTransfer',
+  'N/A': 'unknown',
+  Card: 'card',
+  Netbanking: 'netbanking',
+  Wallet: 'wallet',
+  Emi: 'emi',
+}
 
 function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   const { user, isLoading: authLoading } = useAuth()
@@ -147,7 +156,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               <select
                 value={filterMethod}
                 onChange={e => setFilterMethod(e.target.value)}
-                className="text-xs px-3 py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
+                className="ui-input text-xs px-3 py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
               >
                 <option value="all">{tt('allMethods')}</option>
                 {availableMethods.map(m => (

@@ -12,13 +12,14 @@ import { verifyGoogleCredential } from '@/lib/auth/google-verify'
 import { normalizeDob, formatDob } from '@/lib/shared/format'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
 }
 
 // The Google token is re-verified here; the client's email is never trusted.
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('auth')
   try {
     const { idToken, accessToken, firstName, lastName, phone, dateOfBirth } = await request.json()
@@ -147,3 +148,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.createFailed'), detail: err?.message }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

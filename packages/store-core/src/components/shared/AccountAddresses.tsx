@@ -308,7 +308,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                     </span>
                   )}
                   <div className="mb-4">
-                    <span className="inline-block px-3 py-1 bg-surface-secondary text-foreground-secondary text-xs font-semibold rounded mb-3 capitalize">
+                    <span className="ui-badge inline-block px-3 py-1 bg-surface-secondary text-foreground-secondary text-xs font-semibold rounded mb-3 capitalize">
                       {typeTag(address.address_type)}
                     </span>
                     <p className="text-foreground font-medium">{address.full_name}</p>
@@ -325,14 +325,14 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                     <button
                       type="button"
                       onClick={() => handleEdit(address)}
-                      className="px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
+                      className="ui-btn px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
                     >
                       {tc('actions.edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(address.id)}
-                      className="px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
+                      className="ui-btn px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
                     >
                       {tc('actions.delete')}
                     </button>

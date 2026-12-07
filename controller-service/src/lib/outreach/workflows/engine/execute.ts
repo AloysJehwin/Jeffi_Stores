@@ -1,6 +1,8 @@
-import { phoneHolder } from '../../agent/jobs'
+import { maskPhone } from '../../agent/guards'
+import { cancelJob, LIVE_JOB_STATUSES, phoneHolder } from '../../agent/jobs'
+import { cancelTasks } from '../../agent/runs'
 import { settingsProgram } from '../../agent/runtime'
-import { outreachPool } from '../../db'
+import { outreachPool, type Queryable } from '../../db'
 import { normalizePhone } from '../../phone'
 import { getProgramState } from '../../program-state'
 import { mayReach } from '../../reach'
@@ -10,6 +12,7 @@ import { isAgentNode } from '../library/hooks'
 import { executorOf } from '../library/registry'
 import { NIL_UUID } from '../nodes/shared'
 import { withNodeSignal, type NodeContext } from '../nodes/types'
+import { currentRunLog } from '../run-log'
 import type { NodeResult } from '../types'
 import { dryNode, isDry } from '../dry-run'
 import { isTestNumber, NO_CONTACT, recipientRefusal, recipientScope, upsertRecipient } from '../recipient'
@@ -33,14 +36,21 @@ async function gate(contact: OutreachContact): Promise<NodeResult | null> {
  * number waits behind it. Agent nodes also refuse while any job or agent run holds the phone; other sends only while a
  * call is live, since an idle Showcase run is no reason to hold back a message.
  */
-async function withPhoneLock(contact: OutreachContact, type: string, fn: () => Promise<NodeResult>): Promise<NodeResult> {
+async function withPhoneLock(contact: OutreachContact, type: string, fn: () => Promise<NodeResult>, takeOver: () => Promise<boolean> = async () => false): Promise<NodeResult> {
   const client = await outreachPool().connect()
   try {
     await client.query('BEGIN')
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [contact.phone])
-    const heldBy = isAgentNode(type)
+    let heldBy = isAgentNode(type)
       ? await phoneHolder(contact.phone, NIL_UUID, client)
       : (await client.query(`SELECT 'call' AS kind, oc.id, oc.started_at AS since FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE c.phone = $1 AND oc.ended_at IS NULL LIMIT 1`, [contact.phone])).rows[0] ?? null
+    if (heldBy && isAgentNode(type) && (await takeOver())) {
+      const freed = await releaseTestPhone(contact.phone, client)
+      if (freed.length) {
+        currentRunLog()?.add({ level: 'warn', kind: 'node', message: `Test number ${maskPhone(contact.phone)}: closed ${freed.join(', ')} left on it, so this test can go ahead`, data: { freed } })
+        heldBy = await phoneHolder(contact.phone, NIL_UUID, client)
+      }
+    }
     if (heldBy) {
       await client.query('ROLLBACK')
       return { kind: 'delay', until: new Date(Date.now() + BUSY_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'phone_busy', heldBy: { ...heldBy } }
@@ -54,6 +64,31 @@ async function withPhoneLock(contact: OutreachContact, type: string, fn: () => P
   } finally {
     client.release()
   }
+}
+
+/**
+ * A live test on a test number takes the phone back from what earlier runs left on it (an old lead's AI conversation, a
+ * cancelled test's job), which would otherwise hold every test as phone_busy. A live call still holds it. Writes go
+ * through the pool, committed at once, so the node's own run insert never waits on this transaction.
+ */
+async function releaseTestPhone(phone: string, client: Queryable): Promise<string[]> {
+  const live = await client.query(`SELECT 1 FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE c.phone = $1 AND oc.ended_at IS NULL LIMIT 1`, [phone])
+  if (live.rows.length) return []
+  const freed: string[] = []
+  const pool = outreachPool()
+  const jobs = await client.query(`SELECT j.id FROM outreach_jobs j JOIN outreach_contacts c ON c.id = j.contact_id WHERE c.phone = $1 AND j.status = ANY($2)`, [phone, LIVE_JOB_STATUSES])
+  for (const j of jobs.rows) {
+    if (await cancelJob(j.id, 'workflow:test', 'taken_over_by_test').catch(() => null)) freed.push(`agent job ${String(j.id).slice(0, 8)}`)
+  }
+  const r = await pool.query(
+    `UPDATE outreach_agent_runs r SET status = 'stopped', updated_at = now(), ended_at = now() FROM outreach_contacts c WHERE c.id = r.contact_id AND c.phone = $1 AND r.status = 'active' RETURNING r.id, r.contact_id, r.skill_ref`,
+    [phone]
+  )
+  for (const x of r.rows ?? []) {
+    await cancelTasks(x.contact_id, 'taken_over_by_test').catch(() => 0)
+    freed.push(`the AI conversation ${x.skill_ref ?? String(x.id).slice(0, 8)}`)
+  }
+  return freed
 }
 
 /** Runs the node with its abort signal reachable from helpers that take no context. */
@@ -79,7 +114,8 @@ async function runNode(ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> {
   if (ctx.contact === NO_CONTACT || !ctx.contact.phone) return { kind: 'fail', error: "no_recipient: set the node's To or give the trigger a phone input" }
   const blocked = await gate(ctx.contact)
   if (blocked) return blocked
-  return withPhoneLock(ctx.contact, ctx.node.type, () => exec.execute(ctx))
+  const contact = ctx.contact
+  return withPhoneLock(contact, ctx.node.type, () => exec.execute(ctx), async () => !!ctx.run.is_test && !ctx.run.is_dry && (await isTestNumber(contact.phone)))
 }
 
 /** The node's time limit: `onTimeout` aborts its signal; a node that ignores the signal has its late answer dropped. */
@@ -95,5 +131,6 @@ export function withTimeout<T>(p: Promise<T>, ms: number, onTimeout?: () => void
   return Promise.race([p, limit]).finally(() => clearTimeout(timer))
 }
 
-// An error worth trying again: not a send whose delivery is unknown, not a bad configuration.
-export const retryable = (error: string) => !/^(send_unconfirmed|missing_secret|bad_header|invalid_result|unknown_node|node_missing)/.test(error)
+// An error worth trying again: not a send whose delivery is unknown, not a bad configuration, not a refusal that will not change.
+export const retryable = (error: string) =>
+  !/^(send_unconfirmed|missing_secret|bad_header|invalid_result|unknown_node|node_missing|blocked_too_long|dnd|suppressed|opted_out|program_disabled|call_limit|not_test_number|no_recipient)/.test(error)

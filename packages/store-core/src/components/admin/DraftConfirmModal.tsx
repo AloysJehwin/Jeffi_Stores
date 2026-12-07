@@ -23,6 +23,8 @@ interface HeldDraft {
   ownerName: string | null
   startedAt: string | null
   canTakeOver: boolean
+  /** Lock API of the held draft: a branch draft is locked by its own id, not the record's. */
+  api: string
 }
 
 interface Props {
@@ -56,6 +58,8 @@ export default function DraftConfirmModal({
   const [held, setHeld] = useState<HeldDraft | null>(null)
   const [reason, setReason] = useState('')
   const [notice, setNotice] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [note, setNote] = useState('')
   const lockType = LOCK_TYPE[entity] ?? entity
   const lockApi = `/api/admin/draft-locks/${lockType}/${productId}`
   const editUrl = `${apPrefix}/admin/${entity}/${productId}/edit${backUrl ? `?back=${encodeURIComponent(backUrl)}` : ''}`
@@ -79,7 +83,8 @@ export default function DraftConfirmModal({
         }
         // 423 = someone else holds the draft: offer read-only, request access, or (owners) take over
         if (res.status === 423) {
-          const st = await fetch(lockApi, { cache: 'no-store' })
+          const api = data.lock?.resourceType && data.lock?.resourceId ? `/api/admin/draft-locks/${data.lock.resourceType}/${data.lock.resourceId}` : lockApi
+          const st = await fetch(api, { cache: 'no-store' })
             .then(r => (r.ok ? r.json() : null))
             .catch(() => null)
           setHeld({
@@ -87,6 +92,7 @@ export default function DraftConfirmModal({
             ownerName: data.lock?.ownerName ?? null,
             startedAt: data.lock?.startedAt ?? null,
             canTakeOver: !!st?.canTakeOver,
+            api,
           })
           return
         }
@@ -107,7 +113,7 @@ export default function DraftConfirmModal({
     setLoading(true)
     setError('')
     try {
-      const res = await fetch(lockApi, {
+      const res = await fetch(held?.api ?? lockApi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -127,8 +133,10 @@ export default function DraftConfirmModal({
   }
 
   async function requestAccess() {
-    if (await lockAction({ action: 'request_access' }))
+    if (await lockAction({ action: 'request_access', message: note.trim() || undefined })) {
+      setAsking(false)
       setNotice(t('drafts.confirm.asked', { name: held?.ownerName ?? t('drafts.confirm.theHolder') }))
+    }
   }
 
   async function takeOver() {
@@ -242,7 +250,8 @@ export default function DraftConfirmModal({
               scope={`${lockType === 'review_form' ? 'review_forms' : lockType === 'supplier' ? 'inventory' : entity}:write`}
             >
               <button
-                onClick={() => void requestAccess()}
+                onClick={() => setAsking(a => !a)}
+                aria-expanded={asking}
                 disabled={loading || !!notice}
                 className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground hover:bg-surface-secondary transition-colors disabled:opacity-50"
               >
@@ -256,6 +265,29 @@ export default function DraftConfirmModal({
                 >
                   {t('drafts.takeOver')}
                 </button>
+              )}
+              {asking && (
+                <div className="w-full space-y-2">
+                  <textarea
+                    value={note}
+                    onChange={e => setNote(e.target.value)}
+                    rows={3}
+                    maxLength={500}
+                    autoFocus
+                    aria-label={t('drafts.confirm.noteLabel')}
+                    placeholder={t('drafts.confirm.notePlaceholder')}
+                    className="w-full resize-none rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => void requestAccess()}
+                      disabled={loading}
+                      className="control-md whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
+                    >
+                      {t('drafts.confirm.sendRequest')}
+                    </button>
+                  </div>
+                </div>
               )}
             </RequireWrite>
           </div>

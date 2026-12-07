@@ -61,7 +61,7 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subId, phase, attempt])
 
-  const btn = 'inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600'
+  const btn = 'ui-btn inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600'
 
   let icon = <Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />
   let title = t('subscribeReturn.confirmingTitle')
@@ -96,7 +96,7 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
         >
           {t('upi.checkAgain')}
         </button>
-        <LocaleLink href={subscriptionsPath} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+        <LocaleLink href={subscriptionsPath} className="ui-btn inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
           {t('subscribeReturn.mySubscriptions')}
         </LocaleLink>
       </div>
@@ -105,9 +105,9 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
 
   return (
     <div className="min-h-[70vh] bg-surface px-4 py-10 flex items-center justify-center">
-      <div className="mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-live="polite">
+      <div className="ui-card mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-live="polite">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary">{icon}</div>
-        <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+        <h1 className="ui-heading text-lg font-semibold text-foreground">{title}</h1>
         <p className="text-sm text-foreground-secondary">{body}</p>
         {action}
       </div>

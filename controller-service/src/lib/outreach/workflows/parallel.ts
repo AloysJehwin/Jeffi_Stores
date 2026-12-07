@@ -1,5 +1,5 @@
 import { nodePorts } from './node-manifest'
-import type { GraphIssue, WorkflowGraph } from './types'
+import { isMainEdge, type GraphIssue, type WorkflowGraph } from './types'
 
 // Structure of "Do at once" (flow.parallel) and Merge (flow.merge): pure reads over a graph, shared by the engine and validate.ts.
 
@@ -22,7 +22,7 @@ function walk(g: WorkflowGraph, parallelId: string): Walk {
   const p = byId.get(parallelId)
   if (!p) return w
   for (const exit of nodePorts(p)) {
-    const first = g.edges.find(e => e.from === parallelId && e.fromPort === exit)
+    const first = g.edges.find(e => isMainEdge(e) && e.from === parallelId && e.fromPort === exit)
     const members = new Set<string>()
     const merges = new Set<string>()
     w.members.set(exit, members)
@@ -46,7 +46,7 @@ function walk(g: WorkflowGraph, parallelId: string): Walk {
       const ports = nodePorts(n)
       const next = n.type === PARALLEL ? depth + 1 : n.type === MERGE ? depth - 1 : depth
       for (const port of ports) {
-        const e = g.edges.find(x => x.from === id && x.fromPort === port)
+        const e = g.edges.find(x => isMainEdge(x) && x.from === id && x.fromPort === port)
         if (e) stack.push([e.to, next])
         // A Merge without a time limit never leaves by "timeout".
         else if (port !== 'error' && port !== 'failed' && !(n.type === MERGE && port === 'timeout' && !(Number(n.config?.timeoutMinutes) > 0))) w.dangling.push({ nodeId: id, port })
@@ -80,7 +80,7 @@ export function parallelIssues(g: WorkflowGraph): GraphIssue[] {
     const exits = nodePorts(p)
     const named = Array.isArray(p.config?.branches) ? (p.config.branches as unknown[]).filter(v => typeof v === 'string' && v.trim()).length : 2
     if (named < 2 || named > 5) err(p.id, 'A "Do at once" step has two to five branches', 'branches')
-    for (const x of exits) if (!g.edges.some(e => e.from === p.id && e.fromPort === x)) err(p.id, `Connect the "${x}" branch`)
+    for (const x of exits) if (!g.edges.some(e => isMainEdge(e) && e.from === p.id && e.fromPort === x)) err(p.id, `Connect the "${x}" branch`)
     const w = walk(g, p.id)
     const found = new Set<string>()
     for (const s of w.merges.values()) for (const id of s) found.add(id)
@@ -88,7 +88,7 @@ export function parallelIssues(g: WorkflowGraph): GraphIssue[] {
     else if (found.size === 1) {
       const id = [...found][0]
       closes.set(id, [...(closes.get(id) ?? []), p.id])
-      for (const [exit, s] of w.merges) if (g.edges.some(e => e.from === p.id && e.fromPort === exit) && !s.has(id)) err(p.id, `The "${exit}" branch never reaches the Merge`)
+      for (const [exit, s] of w.merges) if (g.edges.some(e => isMainEdge(e) && e.from === p.id && e.fromPort === exit) && !s.has(id)) err(p.id, `The "${exit}" branch never reaches the Merge`)
       if (g.nodes.some(n => n.type === 'end' && [...w.members.values()].some(m => m.has(n.id)))) err(p.id, 'A branch that reaches the Merge cannot also end the run with an End node')
     }
     for (const d of w.dangling) err(d.nodeId, `The "${d.port}" exit goes nowhere inside a "Do at once" step: connect it to the Merge or to an End`)
@@ -101,7 +101,7 @@ export function parallelIssues(g: WorkflowGraph): GraphIssue[] {
     }
     const inside = new Set<string>([p.id])
     for (const s of w.members.values()) for (const id of s) inside.add(id)
-    for (const e of g.edges) if (inside.has(e.to) && e.to !== p.id && !inside.has(e.from)) err(e.to, 'A connection enters a "Do at once" branch from outside it')
+    for (const e of g.edges) if (isMainEdge(e) && inside.has(e.to) && e.to !== p.id && !inside.has(e.from)) err(e.to, 'A connection enters a "Do at once" branch from outside it')
   }
   for (const m of merges) {
     const by = closes.get(m.id) ?? []

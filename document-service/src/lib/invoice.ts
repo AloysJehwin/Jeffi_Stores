@@ -17,6 +17,7 @@ import {
 import { uploadInvoicePDF } from '@jeffi/tenancy'
 import { getFeatureFlags } from './site-controls'
 import { localeColumns } from './doc-text'
+import { inDocumentLanguage } from './item-names'
 
 /**
  * Creates a placeholder invoice row (status='draft', no invoice number) when an
@@ -279,7 +280,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     store_locale: order.store_locale,
   }
 
-  const invoiceItems: InvoiceOrderItem[] = (updatedItems || []).map((item: any) => ({
+  const namedItems = await inDocumentLanguage(updatedItems || [], invoiceOrder, 'product_name', 'both')
+  const invoiceItems: InvoiceOrderItem[] = namedItems.map((item: any) => ({
     product_name: item.product_name,
     hsn_code: item.hsn_code || null,
     gst_rate: parseFloat(item.gst_rate || '0'),

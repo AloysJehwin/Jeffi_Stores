@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany, queryCount } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const PAGE_SIZE = 10
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   try {
     const user = await authenticateUser(request)
     if (!user) {
@@ -57,3 +58,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)

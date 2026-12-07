@@ -5,18 +5,19 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import quote
 
 import httpx
 
 from .auth import callback_token
-from .calls import Call, CallRegistry, CallStatus, Outcome, StatusUpdate, end_detail, terminal_event
+from .calls import CapacityError, Call, CallRegistry, CallStatus, Outcome, StatusUpdate, end_detail, terminal_event
 from .config import Settings, normalize_number
 from .controller import ControllerClient, Session
 from .log import get_logger, mask_phone
 from .provider_config import ProviderConfigSource, VoiceConfig
+from .routing import ADVERTISE_EVERY_S, Directory
 from .transports import PlaceRequest, Transport, TransportError, build_transport
 from .transports.twilio import allowed_test_number
 
@@ -55,6 +56,19 @@ class Draining(ServiceError):
     status = 503
 
 
+class RoutingUnavailable(ServiceError):
+    status = 503
+
+
+class Elsewhere(Exception):
+    """The call, or (`spill`) a free slot, is on another pod (`addr`): the app forwards the request there."""
+
+    def __init__(self, addr: str, spill: bool = False) -> None:
+        super().__init__(addr)
+        self.addr = addr
+        self.spill = spill
+
+
 @dataclass
 class Runtime:
     """Per-call objects the registry's plain Call doesn't hold."""
@@ -65,6 +79,19 @@ class Runtime:
     session_task: asyncio.Task[Session] | None = None
     pipeline_rt: Any = None  # pipeline.CallRuntime while the media socket is up
     answered_sent: bool = False
+
+
+# Said when no workflow takes an incoming call and the controller gave no line of its own (unreachable, at capacity).
+INBOUND_SORRY = "Thanks for calling. We can't take your call right now. We'll call you back soon."
+
+
+@dataclass
+class InboundAnswer:
+    """A call coming in: the reserved call to stream (Twilio: to `stream_url`), or the line to say before hanging up."""
+
+    call: Call | None
+    say: str = INBOUND_SORRY
+    stream_url: str = ""
 
 
 TransportFactory = Callable[[VoiceConfig, httpx.AsyncClient], Transport]
@@ -80,6 +107,7 @@ class CallService:
         transport_factory: TransportFactory = build_transport,
         uploader: Any = None,
         clock: Callable[[], float] = time.time,
+        directory: Directory | None = None,
     ) -> None:
         self.settings = settings
         self.controller = controller
@@ -91,6 +119,9 @@ class CallService:
         self.registry = CallRegistry(settings.max_concurrent_calls, settings.state_dir)
         self.runtimes: dict[str, Runtime] = {}
         self.draining = False
+        self.directory = directory or Directory()
+        self.ready = True  # the app clears this until the models are preloaded; peers don't spill calls to it
+        self._adv_active, self._adv_at = -1, 0.0
         self._watchdog: asyncio.Task[None] | None = None
         self._bg: set[asyncio.Task[Any]] = set()
 
@@ -106,8 +137,10 @@ class CallService:
     async def begin_drain(self) -> None:
         """No new calls from here; the live ones carry on."""
         self.draining = True
+        await self.advertise(force=True)  # 0 slots: peers stop handing this pod new calls
 
     async def stop(self) -> None:
+        self.ready = False
         if self._watchdog:
             self._watchdog.cancel()
         for call in self.registry.active():
@@ -122,6 +155,8 @@ class CallService:
             call.outcome, call.error_reason = Outcome.ERROR, "restart"
             call.hangup_by, call.end_reason = call.hangup_by or "system", call.end_reason or "restart"
             await self._emit(call, "error", {"reason": "restart", "transcript": call.transcript, **end_detail(call)})
+        await self.directory.leave()
+        await self.directory.close()
 
     def _spawn(self, coro: Awaitable[Any]) -> None:
         t = asyncio.ensure_future(coro)
@@ -130,13 +165,19 @@ class CallService:
 
     # ── controller -> voice-service ──
 
-    async def place(self, call_id: str, to: str, from_: str, language: str) -> dict[str, Any]:
+    async def place(self, call_id: str, to: str, from_: str, language: str, spill: bool = True) -> dict[str, Any]:
+        """Raises Elsewhere when another pod owns this callId, or (with `spill`) when this pod is full and a peer
+        has a free slot."""
         if not call_id or not normalize_number(to):
             raise BadRequest("callId and to are required")
         existing = self.registry.get(call_id)
         if existing is not None:
             return await self._existing(existing)
         if self.draining:
+            # Never claim here: a peer with a free slot takes it, else 503.
+            peer = await self.directory.spare_peer() if spill else None
+            if peer:
+                raise Elsewhere(peer, spill=True)
             raise Draining("voice-service is shutting down: no new calls")
         missing = self.settings.missing_base()
         if missing:
@@ -157,12 +198,27 @@ class CallService:
                 raise Forbidden("twilio is for test calls only: this number is not on the test allowlist")
         try:
             call, created = self.registry.reserve(call_id, to_n, normalize_number(from_), language or "en", cfg.provider)
-        except Exception as e:
+        except CapacityError as e:
+            peer = await self.directory.spare_peer() if spill else None
+            if peer:
+                raise Elsewhere(peer, spill=True) from e
             raise AtCapacity(str(e)) from e
         if not created:
             return await self._existing(call)
         rt = Runtime(transport=self.transport_factory(cfg, self.http), cfg=cfg)
         self.runtimes[call_id] = rt
+        try:
+            owner = await self.directory.claim(call_id)
+        except Exception as e:  # noqa: BLE001
+            owner = None
+            log.warning("call routing unavailable", callId=call_id, error=type(e).__name__, alone=self.directory.alone)
+            if not self.directory.alone:
+                # Peers exist: a stream landing on one of them couldn't find this call. Ring nobody.
+                self._unreserve(call, rt)
+                raise RoutingUnavailable("call routing is unavailable") from e
+        if owner:
+            self._unreserve(call, rt)
+            raise Elsewhere(owner)
         token = callback_token(self.settings.service_secret, call_id)
         base = self.settings.public_base_url
         req = PlaceRequest(
@@ -177,13 +233,13 @@ class CallService:
         try:
             pid = await rt.transport.place_call(req)
         except TransportError as e:
-            self.registry.release_failed_placement(call)
-            self.runtimes.pop(call_id, None)
-            rt.placed.set()
+            self._unreserve(call, rt)
+            await self.directory.release(call_id)
             log.warning("placing failed", callId=call_id, provider=cfg.provider, error=str(e))
             why = {"providerStatus": e.status, "providerCode": e.code, "providerReason": e.reason}
             raise PlacementFailed(str(e), **{k: v for k, v in why.items() if v}) from e
         self.registry.bind_provider_id(call, pid)
+        await self.directory.bind(call_id, pid)
         rt.placed.set()
         # Fetch the session while it rings, so the greeting isn't held up when they answer.
         rt.session_task = asyncio.ensure_future(self.controller.get_session(call_id))
@@ -193,6 +249,11 @@ class CallService:
             call.ringing_sent = True
             self._spawn(self.controller.post_event(call_id, "ringing", {"provider": cfg.provider, "providerCallId": pid}))
         return {"providerCallId": pid}
+
+    def _unreserve(self, call: Call, rt: Runtime) -> None:
+        self.registry.release_failed_placement(call)
+        self.runtimes.pop(call.call_id, None)
+        rt.placed.set()
 
     async def _existing(self, call: Call) -> dict[str, Any]:
         rt = self.runtimes.get(call.call_id)
@@ -230,6 +291,72 @@ class CallService:
             call.hangup_by, call.end_reason = "operator", "operator_hangup"
             await rt.transport.hangup(call.provider_call_id)
         return {"ok": True}
+
+    # ── someone calls us ──
+
+    async def accept_inbound(self, provider: str, provider_call_id: str, from_: str, to: str) -> InboundAnswer:
+        """A call to one of our numbers. The controller decides whether a workflow answers it; a yes reserves the call
+        as answered (no ringing, no voicemail check) and prefetches its session, so the media stream then runs it like
+        a placed call. A provider's retry of the same call gets the same answer."""
+        existing = self.registry.by_provider_id(provider_call_id)
+        if existing is not None:
+            return self._inbound_answer(existing)
+        caller = normalize_number(from_)
+        if not caller or self.draining or self.settings.missing_base():
+            return InboundAnswer(None)
+        if self.registry.active_count() >= self.registry.max_concurrent:
+            log.warning("inbound call refused: at capacity", provider=provider, from_=mask_phone(caller))
+            return InboundAnswer(None)
+        cfg = replace(await self.provider_config.get(), provider=provider)
+        decision = await self.controller.inbound(provider, provider_call_id, caller, normalize_number(to))
+        call_id = str(decision.get("callId") or "") if decision.get("action") == "connect" else ""
+        if not call_id:
+            say = decision.get("say")
+            log.info("inbound call not taken", provider=provider, reason=decision.get("reason"), from_=mask_phone(caller))
+            return InboundAnswer(None, say if isinstance(say, str) and say.strip() else INBOUND_SORRY)
+        try:
+            call, created = self.registry.reserve(call_id, caller, normalize_number(to), "en", provider)
+        except Exception as e:  # noqa: BLE001
+            # The controller bound the call to a workflow: end it there too, or the run waits out its timeout.
+            log.warning("inbound call refused after routing", callId=call_id, error=str(e))
+            self._spawn(self.controller.post_event(call_id, "error", {"reason": "at_capacity", "terminal": True}))
+            return InboundAnswer(None)
+        if created:
+            call.inbound = True
+            rt = Runtime(transport=self.transport_factory(cfg, self.http), cfg=cfg)
+            rt.placed.set()
+            self.runtimes[call_id] = rt
+            self.registry.bind_provider_id(call, provider_call_id)
+            try:  # so a Twilio stream landing on another pod is forwarded here
+                await self.directory.claim(call_id)
+                await self.directory.bind(call_id, provider_call_id)
+            except Exception as e:  # noqa: BLE001
+                log.warning("inbound call routing unavailable", callId=call_id, error=type(e).__name__)
+            rt.session_task = asyncio.ensure_future(self.controller.get_session(call_id))
+            rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+            await self.mark_answered(call, self.clock())
+            log.info("inbound call taken", callId=call_id, provider=provider, from_=mask_phone(caller))
+        return self._inbound_answer(call)
+
+    def _inbound_answer(self, call: Call) -> InboundAnswer:
+        token = callback_token(self.settings.service_secret, call.call_id)
+        return InboundAnswer(call, "", f"{self.settings.ws_base_url}/ws/twilio/{quote(call.call_id)}/{token}")
+
+    async def refuse_inbound_stream(self, websocket: Any, provider: str, stream_id: str, provider_call_id: str, say: str) -> None:
+        """An incoming call's media stream no workflow took: say `say` with the default voice, then close."""
+        from . import pipeline as pl
+
+        try:
+            cfg = replace(await self.provider_config.get(), provider=provider)
+            serializer = self.transport_factory(cfg, self.http).serializer(stream_id, provider_call_id)
+            await pl.run_apology_only(websocket, serializer, cfg, self.settings, "en", text=say or INBOUND_SORRY)
+        except Exception:  # noqa: BLE001
+            log.exception("inbound refusal failed")
+        finally:
+            try:
+                await websocket.close()
+            except Exception:  # noqa: BLE001
+                pass
 
     # ── provider -> voice-service ──
 
@@ -283,24 +410,39 @@ class CallService:
         self.registry.mark_terminal(call)
         self.runtimes.pop(call.call_id, None)
         log.info("call finished", callId=call.call_id, event=type_, durationS=data.get("durationS"))
-        await self.controller.post_event(call.call_id, type_, {**data, "terminal": True}, attempts=5)
+        await self.controller.post_event(call.call_id, type_, {**data, "terminal": True})
 
     # ── media socket ──
 
-    async def find_streamed_call(self, provider_call_id: str, wait_s: float = 3.0) -> Call | None:
-        """The call a media stream belongs to, by the provider's call id (the placement response may still be in
-        flight when a fast answer opens the stream)."""
+    async def locate_stream(
+        self, provider_call_id: str, call_id: str | None = None, wait_s: float = 3.0
+    ) -> tuple[Call | None, str | None]:
+        """A media stream's call by the provider's call id: (call, None) when it is here, (None, owner) when another
+        pod placed it, else (None, None). Waits up to `wait_s`: a fast answer can open the stream before the
+        placement response is back."""
         end = time.monotonic() + wait_s
         while True:
             call = self.registry.by_provider_id(provider_call_id)
-            if call is not None or time.monotonic() >= end:
-                return call
+            if call is not None:
+                return call, None
+            owner = await self.elsewhere(call_id, provider_call_id)
+            if owner:
+                return None, owner
+            if time.monotonic() >= end:
+                return None, None
             await asyncio.sleep(0.1)
+
+    async def elsewhere(self, call_id: str | None = None, provider_call_id: str | None = None) -> str | None:
+        """The pod that owns a call this process doesn't hold, when calls are routed between pods."""
+        if not self.directory.enabled:
+            return None
+        owner = await self.directory.owner(call_id, provider_call_id)
+        return owner if owner and owner != self.directory.addr else None
 
     async def run_stream(self, websocket: Any, call: Call, stream_id: str) -> None:
         from . import pipeline as pl
         from .conversation import ProviderWatch, TurnState
-        from .voicemail import VoicemailDetector
+        from .voicemail import Verdict, VoicemailDetector
 
         rt = self.runtimes.get(call.call_id)
         if rt is None or call.stream_started_at is not None or call.terminal_sent:
@@ -338,7 +480,8 @@ class CallService:
                 cfg=rt.cfg,
                 deps=deps,
                 turn=TurnState(silence_s=float(session.silenceS or 14), dead_air_s=s.dead_air_s),
-                voicemail=VoicemailDetector(window_s=s.voicemail_window_s),
+                # They rang us: a person is on the line, so no voicemail window.
+                voicemail=VoicemailDetector(verdict=Verdict.HUMAN, reason="inbound") if call.inbound else VoicemailDetector(window_s=s.voicemail_window_s),
                 watch=ProviderWatch(stt_miss_speech_s=s.stt_miss_speech_s, llm_first_token_s=s.llm_first_token_s),
             )
             rt.pipeline_rt = prt
@@ -351,6 +494,9 @@ class CallService:
             rt.pipeline_rt = None
             call.stream_ended_at = self.clock()
             call.pipeline_done = True
+            if call.inbound and call.provider_status is None:
+                # An incoming call has no status callback: the stream closing is the end of the call.
+                call.provider_status, call.provider_terminal_at = CallStatus.COMPLETED, call.stream_ended_at
             if call.provider_call_id and call.outcome in (Outcome.VOICEMAIL, Outcome.ERROR):
                 try:
                     await rt.transport.hangup(call.provider_call_id)
@@ -368,7 +514,18 @@ class CallService:
             except Exception:  # noqa: BLE001
                 log.exception("watchdog sweep failed")
 
+    async def advertise(self, force: bool = False) -> None:
+        """This pod's free slots, for peers that are full (every ADVERTISE_EVERY_S, or when the count changes)."""
+        if not self.directory.enabled:
+            return
+        active, now = self.registry.active_count(), time.monotonic()
+        if not force and active == self._adv_active and now - self._adv_at < ADVERTISE_EVERY_S:
+            return
+        self._adv_active, self._adv_at = active, now
+        await self.directory.advertise(active, self.settings.max_concurrent_calls if self.ready and not self.draining else 0)
+
     async def sweep(self) -> None:
+        await self.advertise()
         now = self.clock()
         s = self.settings
         for call in self.registry.active():

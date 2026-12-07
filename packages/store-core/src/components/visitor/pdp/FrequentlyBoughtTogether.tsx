@@ -27,7 +27,7 @@ function Thumb({ product, dimmed }: { product: PdpCard; dimmed: boolean }) {
   const img = product.primaryImage
   return (
     <div
-      className={`w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg border border-border-default bg-surface overflow-hidden transition-opacity ${dimmed ? 'opacity-40' : ''}`}
+      className={`ui-media w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg border border-border-default bg-surface overflow-hidden transition-opacity ${dimmed ? 'opacity-40' : ''}`}
     >
       {img?.image_url ? (
         <ImgWithSkeleton
@@ -118,9 +118,9 @@ export default function FrequentlyBoughtTogether({
   return (
     <section
       aria-labelledby="fbt-heading"
-      className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4"
+      className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4"
     >
-      <h2 id="fbt-heading" className="text-lg sm:text-xl font-bold text-foreground mb-4">
+      <h2 id="fbt-heading" className="ui-heading text-lg sm:text-xl font-bold text-foreground mb-4">
         {t('bundle.title')}
       </h2>
       <div className="flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-8">
@@ -217,7 +217,7 @@ export default function FrequentlyBoughtTogether({
         </div>
 
         {showBuyBox && (
-          <div className="lg:w-64 shrink-0 rounded-lg border border-border-default bg-surface p-4">
+          <div className="ui-card lg:w-64 shrink-0 rounded-lg border border-border-default bg-surface p-4">
             <p className="text-sm text-foreground-secondary">
               {t('bundle.total', { count: picked.length })}
             </p>
@@ -229,11 +229,11 @@ export default function FrequentlyBoughtTogether({
               type="button"
               onClick={addSelected}
               disabled={adding || picked.length === 0}
-              className="mt-3 w-full inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ui-btn mt-3 w-full inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {adding && (
                 <span
-                  className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                  className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"
                   aria-hidden="true"
                 />
               )}

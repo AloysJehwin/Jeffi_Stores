@@ -47,6 +47,12 @@ describe('flow.dedupe', () => {
     expect(params[6].toISOString()).toBe('2026-11-25T06:00:00.000Z')
   })
 
+  it('a test number always comes through first and is never looked up', async () => {
+    const r: any = await flowDedupe.execute(ctx({ window: 30, key: 'k' }, { testRecipient: true }))
+    expect(r).toMatchObject({ port: 'first', output: { first: true, testNumber: true } })
+    expect(h.query).not.toHaveBeenCalled()
+  })
+
   it('a window of 0 looks at all time, and the key defaults to the workflow', async () => {
     const r: any = await flowDedupe.execute(ctx({ window: 0 }))
     expect(h.query.mock.calls[0][1][6]).toBeNull()

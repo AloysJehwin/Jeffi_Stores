@@ -33,6 +33,14 @@ describe('canTransition', () => {
     expect(canTransition('not_interested', 'published')).toBe(false)
   })
 
+  it('lets a call outcome land on a contact a workflow never moved to calling', () => {
+    for (const from of ['new', 'queued', 'no_answer', 'failed'] as const) {
+      for (const to of ['callback', 'not_interested', 'wrong_number'] as const) expect(canTransition(from, to), `${from}->${to}`).toBe(true)
+    }
+    expect(canTransition('new', 'callback')).toBe(true)
+    expect(canTransition('published', 'wrong_number')).toBe(false)
+  })
+
   it('lets suppress and opt-out in from anywhere live', () => {
     for (const from of ['new', 'queued', 'calling', 'interested', 'building', 'published', 'claimed', 'failed', 'dnd'] as const) {
       expect(canTransition(from, 'suppressed'), from).toBe(true)

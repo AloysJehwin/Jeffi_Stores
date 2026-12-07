@@ -3,11 +3,12 @@ import { normalizeOwnerPhone } from '@/lib/tenant-registry'
 import * as build from '../../build'
 import { missingOf, readBrief } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
+import { readFacts } from '../../build/facts'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendOutreachTemplate } from '../../whatsapp'
 import { sendQuota } from '../guards'
-import type { ToolDef } from '../types'
+import type { JobRow, ToolContext, ToolDef, ToolResult } from '../types'
 import { advance, ALL, isPublished, nv, s, setCall, siteOf, str } from './common'
 
 const getSiteStatusArgs = z.object({})
@@ -37,6 +38,28 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
   },
 }
 
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
+
+/**
+ * The job's inputs as the build's seed: the listing's real numbers (google_rating, review_count, years_running), the
+ * city and the category. The lead row's own address, notes and map link are read by the build from the contact.
+ */
+export function previewSeed(job: Pick<JobRow, 'inputs'> | null): build.BuildSeed | undefined {
+  const i = job?.inputs
+  if (!i || typeof i !== 'object') return undefined
+  const f = readFacts({ rating: i.google_rating ?? i.rating, reviewCount: i.review_count ?? i.reviewCount, yearsRunning: i.years_running ?? i.yearsRunning })
+  const out: build.BuildSeed = { ...f }
+  const city = text(i.city, 80)
+  const category = text(i.category, 120)
+  if (city) out.city = city
+  if (category) out.whatTheyDo = category
+  return Object.keys(out).length ? out : undefined
+}
+
+/** Contacts whose preview is being made now in this process: a second call meanwhile answers ok without a second build or link. */
+const previewing = new Set<string>()
+const publishing = new Set<string>()
+
 const startPreviewArgs = z.object({ business_name: s(120) })
 export const startPreview: ToolDef<typeof startPreviewArgs> = {
   name: 'startPreview',
@@ -45,17 +68,27 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
   effect: 'send',
   args: startPreviewArgs,
   inputSchema: { type: 'object', properties: { business_name: str('the business name as they confirmed it', 120) }, required: ['business_name'] },
-  async run({ call, contact, language, actor, channel, limits, now }, a) {
+  async run({ call, contact, job, language, actor, channel, limits, now }, a) {
     const L = LINES[language]
+    // Asked twice: the link was already sent (the preview was sent, or the site is live), or it is being made right now.
+    if (contact.status === 'preview_sent' || isPublished(contact) || previewing.has(contact.id))
+      return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } }
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.consentNeeded, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
-    const q = await sendQuota(contact.id, 'template', limits, now)
-    if (q) return { ok: false, say: L.failedSoft, error: q, detail: { reason: q } }
-    // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
-    const draft = await build.startDraft(contact.id, { businessName: a.business_name, language })
-    const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null })
-    if (!sent.ok) return { ok: false, say: L.failedSoft, error: sent.reason, detail: { siteId: draft.siteId, whatsapp: sent.reason } }
-    await advance(contact.id, 'preview_sent', call?.id ?? null, { siteId: draft.siteId }, actor)
-    return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: true, kind: 'preview', mode: sent.mode }), detail: { siteId: draft.siteId, messageId: sent.messageId, mode: sent.mode } }
+    previewing.add(contact.id)
+    try {
+      const q = await sendQuota(contact.id, 'template', limits, now)
+      if (q) return { ok: false, say: L.failedSoft, error: q, detail: { reason: q } }
+      // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
+      const input = { businessName: a.business_name, language }
+      const seed = previewSeed(job ?? null)
+      const draft = seed ? await build.startDraft(contact.id, input, seed) : await build.startDraft(contact.id, input)
+      const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null })
+      if (!sent.ok) return { ok: false, say: L.failedSoft, error: sent.reason, detail: { siteId: draft.siteId, whatsapp: sent.reason } }
+      await advance(contact.id, 'preview_sent', call?.id ?? null, { siteId: draft.siteId }, actor)
+      return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: true, kind: 'preview', mode: sent.mode }), detail: { siteId: draft.siteId, messageId: sent.messageId, mode: sent.mode } }
+    } finally {
+      previewing.delete(contact.id)
+    }
   },
 }
 
@@ -118,7 +151,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
     },
   },
-  async run({ contact, channel, language }, a) {
+  async run({ contact, channel, language, unlimited }, a) {
     const L = LINES[language]
     // A number that is no number is dropped; the rest of the details are still saved. Words for the number being called
     // ("this number") and use_called_number take the contact's own number.
@@ -154,7 +187,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     // A number that could not be saved is never confirmed: the say line asks for it again.
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
-    const r = await build.mergeBrief(contact.id, given)
+    const r = await build.mergeBrief(contact.id, given, undefined, { unlimited })
     const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo')) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
     const voiceData = design && design.design === 'sketch' ? { data: { ...design } } : {}
@@ -190,8 +223,8 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
   effect: 'write',
   args: requestChangeArgs,
   inputSchema: { type: 'object', properties: { instruction: str('the change they asked for') }, required: ['instruction'] },
-  async run({ contact, language, channel }, a) {
-    const r = await build.requestChange(contact.id, a.instruction)
+  async run({ contact, language, channel, unlimited }, a) {
+    const r = await build.requestChange(contact.id, a.instruction, { unlimited })
     if (r.ok) return { ok: true, say: LINES[language].changeDone, ...nv({ channel }, { changed: true, summary: r.summary }), detail: { summary: r.summary } }
     // build.ts words its refusals in English: spoken as they are on an English call.
     return { ok: false, say: language === 'en' && r.summary ? r.summary : LINES[language].changeFailed, error: 'change_failed', ...nv({ channel }, { summary: r.summary }), detail: { summary: r.summary } }
@@ -206,22 +239,37 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
   effect: 'send',
   args: publishSiteArgs,
   inputSchema: { type: 'object', properties: {} },
-  async run({ call, contact, language, actor, channel, limits, now }) {
+  async run(ctx) {
+    const { contact, language, channel } = ctx
     const L = LINES[language]
+    // Asked twice: already live (links went out then), already queued for the end of the design, or being published now.
+    if (isPublished(contact)) return { ok: true, say: L.published, ...nv({ channel }, { published: true, alreadyPublished: true }), detail: { alreadyPublished: true } }
+    if (readBuild(contact.extra).publishWhenReady || publishing.has(contact.id))
+      return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, alreadyQueued: true, design: 'designing' }), detail: { queued: true, alreadyQueued: true } }
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.publishNeedsConsent, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
-    // Over the template limit the site still goes live; the links wait for the team (publishedNoLinks).
-    const quota = await sendQuota(contact.id, 'template', limits, now)
-    // build.publish moves the contact to published. The claim link is a bearer credential: it goes only into the
-    // outreach/claim template, never into this reply or its audit row.
-    const r = await build.publishOrQueue(contact.id)
-    // Still being designed: it goes live when the build ends, and the links come on WhatsApp then (build/auto-publish.ts).
-    if (r.queued) return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, design: 'designing' }), detail: { queued: true, started: r.started } }
-    // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
-    if (call) await setCall(call.id, { outcome: 'published' })
-    void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
-    const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, language, actor, callId: call?.id ?? null })
-    const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, language, actor, callId: call?.id ?? null }) : { ok: true as const }
-    const linksSent = !!live?.ok && !!claim?.ok
-    return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design } }
+    publishing.add(contact.id)
+    try {
+      return await publishNow(ctx)
+    } finally {
+      publishing.delete(contact.id)
+    }
   },
+}
+
+async function publishNow({ call, contact, language, actor, channel, limits, now, unlimited }: ToolContext): Promise<ToolResult> {
+  const L = LINES[language]
+  // Over the template limit the site still goes live; the links wait for the team (publishedNoLinks).
+  const quota = await sendQuota(contact.id, 'template', limits, now)
+  // build.publish moves the contact to published. The claim link is a bearer credential: it goes only into the
+  // outreach/claim template, never into this reply or its audit row.
+  const r = await build.publishOrQueue(contact.id, { unlimited })
+  // Still being designed: it goes live when the build ends, and the links come on WhatsApp then (build/auto-publish.ts).
+  if (r.queued) return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, design: 'designing' }), detail: { queued: true, started: r.started } }
+  // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
+  if (call) await setCall(call.id, { outcome: 'published' })
+  void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
+  const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, language, actor, callId: call?.id ?? null })
+  const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, language, actor, callId: call?.id ?? null }) : { ok: true as const }
+  const linksSent = !!live?.ok && !!claim?.ok
+  return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design } }
 }

@@ -24,6 +24,8 @@ export interface HeroSlide {
   // Legacy category-derived fields (fallback path)
   name?: string
   slug?: string
+  /** The category's slug in the visitor's language; `slug` keys LEGACY_COPY. */
+  link_slug?: string
   hero_image_mobile?: string | null
   hero_image_desktop?: string | null
 }
@@ -73,7 +75,7 @@ function resolveSlide(s: HeroSlide, i: number, t: ReturnType<typeof useTranslati
   const badge = s.badge_text ?? (legacy ? t(`badges.${legacy.badge}`) : t('shopNow'))
   const badgeColor = s.badge_color ?? legacy?.badgeColor ?? 'bg-primary-500'
   const subtitle = s.subtitle ?? (legacy ? t(`subtitles.${legacy.subtitle}`) : '')
-  const href = s.href ?? (s.slug ? `/categories/${s.slug}` : '/products')
+  const href = s.href ?? (s.slug ? `/categories/${encodeURIComponent(s.link_slug ?? s.slug)}` : '/products')
   const mobileImg = s.image_url_mobile ?? s.image_url ?? s.hero_image_mobile ?? PLACEHOLDER
   const desktopImg = s.image_url ?? s.image_url_mobile ?? s.hero_image_desktop ?? s.hero_image_mobile ?? PLACEHOLDER
   // Mirrors the desktop image's fallback chain: the canvas sits under the <picture>, whose
@@ -120,11 +122,13 @@ export default function HeroCarousel({ slides }: Props) {
 
   return (
     <div className="bg-surface px-3 sm:px-6 md:px-8 pt-3 pb-0 md:pt-6 h-[clamp(20rem,60svh,32rem)] sm:h-[clamp(22rem,58svh,34rem)] lg:h-[clamp(24rem,56svh,38rem)]">
+      {/* The card hook sits on a wrapper: Slides' own root carries the keyboard focus ring, a box-shadow the hook would replace. */}
+      <div className="ui-card h-full w-full rounded-2xl shadow-2xl">
       <Slides
         layout="fade"
         ariaLabel={t('label')}
         autoplay={AUTO_ADVANCE_MS}
-        className="relative w-full rounded-2xl overflow-hidden shadow-2xl h-full select-none"
+        className="relative w-full rounded-[inherit] overflow-hidden h-full select-none"
       >
         {slides.map((raw, i) => {
           const s = resolveSlide(raw, i, t)
@@ -145,12 +149,12 @@ export default function HeroCarousel({ slides }: Props) {
               <div className="relative z-10 h-full flex flex-col justify-start pt-10 sm:pt-12 md:pt-14 px-6 sm:px-12 md:px-16 pb-16 max-w-[55%] sm:max-w-[50%] pointer-events-none">
                 {s.badge && (
                   <span
-                    className={`inline-block self-start ${s.badgeColor} text-white text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded mb-4 sm:mb-5`}
+                    className={`ui-badge inline-block self-start ${s.badgeColor} text-white text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded mb-4 sm:mb-5`}
                   >
                     {s.badge}
                   </span>
                 )}
-                <h1 className="font-black text-white leading-[0.9] tracking-tight whitespace-pre-line mb-3 sm:mb-4 text-[clamp(2rem,5vw,4rem)]">
+                <h1 className="ui-heading font-black text-white leading-[0.9] tracking-tight whitespace-pre-line mb-3 sm:mb-4 text-[clamp(2rem,5vw,4rem)]">
                   {s.title.replace(' ', '\n')}
                 </h1>
                 {s.subtitle && (
@@ -163,6 +167,7 @@ export default function HeroCarousel({ slides }: Props) {
           )
         })}
       </Slides>
+      </div>
     </div>
   )
 }

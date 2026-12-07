@@ -77,6 +77,13 @@ describe('a ring-back replaces the call a step waits on', () => {
     expect(JSON.parse(saved[4]).match).toEqual({ callId: 'c2' })
   })
 
+  it('a busy run is followed through the inbox: the event is stored for the call node to move its wait', async () => {
+    h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT * FROM workflow_runs') ? { rows: [structuredClone(parked)] } : { rows: [], rowCount: 0 }))
+    await followRingBack('k1', 'c1', 'c2')
+    const ins = h.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO workflow_events'))!
+    expect(ins[1].slice(0, 5)).toEqual(['call.ringback', 'contact', 'k1', JSON.stringify({ callId: 'c1', toCallId: 'c2' }), 'ringback:c1:c2'])
+  })
+
   it('does nothing when no run waits on the call', async () => {
     await followRingBack('k1', 'c1', 'c2')
     expect(h.query).toHaveBeenCalledTimes(1)

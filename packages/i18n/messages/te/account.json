@@ -459,6 +459,38 @@
       "addFailed": "విష్‌లిస్ట్‌లో చేర్చలేకపోయాం",
       "removed": "వస్తువు విష్‌లిస్ట్ నుంచి తొలగించబడింది",
       "removeFailed": "విష్‌లిస్ట్ నుంచి తొలగించలేకపోయాం"
+    },
+    "sessions": {
+      "notFound": "సెషన్ కనబడలేదు"
+    },
+    "notifications": {
+      "notFound": "నోటిఫికేషన్ కనబడలేదు"
+    },
+    "aiAssistant": {
+      "invalidSignal": "చెల్లని సంకేతం",
+      "queryIdRequired": "aiQueryId అవసరం",
+      "queryNotFound": "AI ప్రశ్న కనబడలేదు"
+    },
+    "businessHome": {
+      "loadFailed": "మీ వ్యాపార హోమ్‌ను లోడ్ చేయలేకపోయాం"
+    },
+    "quotes": {
+      "pendingApproval": "ఖాతా ఆమోదం కోసం వేచి ఉంది",
+      "itemRequired": "కనీసం ఒక ఐటమ్ అవసరం",
+      "cannotEdit": "ఈ కొటేషన్‌ను మార్చలేరు",
+      "closed": "మూసివేసిన కొటేషన్‌పై సందేశం పంపలేరు",
+      "messageRequired": "సందేశం అవసరం",
+      "counterNotArray": "counter_items ఒక array అయి ఉండాలి",
+      "counterInvalid": "ప్రతి కౌంటర్ ఐటమ్‌కు rfq_item_id మరియు రుణాత్మకం కాని offered_price అవసరం",
+      "counterNotYours": "ఒకటి లేదా అంతకంటే ఎక్కువ కౌంటర్ ఐటమ్‌లు ఈ RFQకి చెందవు",
+      "onlyRejectedResubmit": "తిరస్కరించిన RFQలను మాత్రమే మళ్లీ సమర్పించగలరు",
+      "noItems": "మూల RFQలో ఐటమ్‌లు లేవు"
+    },
+    "vault": {
+      "invalidFile": "చెల్లని ఫైల్",
+      "downloadUnavailable": "డౌన్‌లోడ్ అందుబాటులో లేదు",
+      "openFailed": "ఫైల్ తెరవలేకపోయాం",
+      "invalidProduct": "చెల్లని productId"
     }
   },
   "sidebar": {
@@ -534,9 +566,6 @@
       "update": "ప్రొఫైల్‌ను అప్‌డేట్ చేయలేకపోయాం"
     }
   },
-  "language": {
-    "hint": "ఈమెయిళ్లు, సందేశాలు మీరు ఎంచుకున్న భాషలో వస్తాయి."
-  },
   "quotes": {
     "intro": "మీ RFQ అభ్యర్థనలను ట్రాక్ చేయండి. మా టీమ్ పరిశీలించి స్పందిస్తుంది.",
     "emptyTitle": "ఇంకా కొటేషన్ అభ్యర్థనలు లేవు",
@@ -546,7 +575,9 @@
       "pending": "పెండింగ్",
       "reviewed": "పరిశీలించారు",
       "converted": "కొటేషన్‌గా మార్చారు",
-      "rejected": "తిరస్కరించారు"
+      "rejected": "తిరస్కరించారు",
+      "negotiating": "బేరసారాలు",
+      "offerAccepted": "ఆఫర్ అంగీకరించబడింది"
     },
     "items": "{count, plural, one {{count} వస్తువు} other {{count} వస్తువులు}}",
     "submitted": "{date}న సమర్పించారు",
@@ -649,7 +680,13 @@
     },
     "loadFailed": "మీ రివార్డులను లోడ్ చేయలేకపోయాం",
     "unavailable": "ఈ ఖాతాకు రివార్డులు అందుబాటులో లేవు",
-    "back": "నా ఖాతాకు తిరిగి వెళ్లండి"
+    "back": "నా ఖాతాకు తిరిగి వెళ్లండి",
+    "tierNames": {
+      "bronze": "కాంస్యం",
+      "silver": "వెండి",
+      "gold": "బంగారం",
+      "platinum": "ప్లాటినం"
+    }
   },
   "coupons": {
     "status": {

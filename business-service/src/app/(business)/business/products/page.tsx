@@ -20,6 +20,8 @@ import ProductGrid from '@/components/visitor/ProductGrid'
 import RecentlyViewed from '@/components/visitor/RecentlyViewed'
 import { bp } from '@/lib/shared/business-path'
 import { publicProducts } from '@/lib/catalog/public-product'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { OFFER } from '@/lib/i18n/content/entities/commerce'
 
 const PAGE_SIZE = 60
 
@@ -67,7 +69,7 @@ function buildListingConditions(searchParams: any) {
   paramIndex = filterClauses.nextIdx
 
   if (searchParams.search) {
-    const sc = buildProductSearchClause(searchParams.search, 'p.name', 'p.sku', 'p.search_vector', paramIndex)
+    const sc = buildProductSearchClause(searchParams.search, 'p.name', 'p.sku', 'p.search_vector', paramIndex, { idCol: 'p.id::text' })
     conditions.push(sc.clause)
     params.push(...sc.params)
     paramIndex = sc.nextIdx
@@ -133,7 +135,7 @@ async function getProducts(searchParams: any) {
     LIMIT ${PAGE_SIZE} OFFSET ${offset}
   `
 
-  const products = publicProducts(await queryMany(sql, [...params, ...rankParams]))
+  const products = await localizeRows(publicProducts(await queryMany(sql, [...params, ...rankParams])), await contentLocaleForRequest(), PRODUCT_CARD)
   return { products, total, page, totalPages: Math.ceil(total / PAGE_SIZE), gstEnabled }
 }
 
@@ -300,8 +302,9 @@ export default async function BusinessProductsPage({
     const next = await getProducts({ ...resolvedSearchParams, page: String(p) })
     return { rows: (next.products as any[]).map(product => ({ key: String(product.id), node: renderProductItem(product, next.gstEnabled, true) })), total: next.total }
   }
-  const [categories, brands] = await Promise.all([getCategories(), getBrands()])
-  const categoryBanners = await getCategoryBanners()
+  const locale = await contentLocaleForRequest()
+  const [categories, brands] = await Promise.all([getCategories().then(rows => localizeRows(rows, locale, CATEGORY)), getBrands()])
+  const categoryBanners = await localizeGroups(await getCategoryBanners(), locale, CATEGORY, 'products', PRODUCT_CARD)
 
   // Facets against the category+brand base only, so scalar-filter counts stay meaningful.
   const facetBaseConditions: string[] = ['p.is_active = true']
@@ -341,8 +344,8 @@ export default async function BusinessProductsPage({
   const facets = await getFilterFacets(facetBaseConditions, facetBaseParams)
 
   const [liveOffers, activeOffer] = await Promise.all([
-    listFilterOffers(),
-    resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)) : Promise.resolve(null),
+    listFilterOffers().then(rows => localizeRows(rows, locale, OFFER)),
+    resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)).then(o => localizeOne(o, locale, OFFER)) : Promise.resolve(null),
   ])
   const filterOffers =
     activeOffer && !liveOffers.some(o => o.slug === activeOffer.slug)

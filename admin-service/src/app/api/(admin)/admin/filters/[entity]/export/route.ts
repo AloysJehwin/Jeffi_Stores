@@ -40,6 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           action: 'export',
           entityType: entity.key,
           summary: `Exported ${rows.toLocaleString('en-IN')} ${entity.noun.toLowerCase()} to CSV${completed ? '' : ' (cancelled)'}`,
+          i18n: { key: completed ? 'exported' : 'exportedCancelled', params: { rows: rows.toLocaleString('en-IN'), format: 'CSV' } },
           metadata: { query, rows, capped, completed },
           request,
         }),

@@ -37,11 +37,14 @@ import {
   SeoContent,
   brandSocialLinks,
 } from '@/components/visitor/brand/BrandProfile'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { BRAND } from '@/lib/i18n/content/entities/catalog'
 
 const PAGE_SIZE = 25
 
+// The brand's name stays as it is in every language; its tagline, story and SEO text are translated.
 const getBrandBySlug = cache(async (slug: string) =>
-  queryOne('SELECT * FROM brands WHERE slug = $1 AND is_active = true LIMIT 1', [slug])
+  localizeOne(await queryOne<any>('SELECT * FROM brands WHERE slug = $1 AND is_active = true LIMIT 1', [slug]), await contentLocaleForRequest(), BRAND)
 )
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -93,16 +96,17 @@ async function getBrandProducts(brandId: string, page: number, gstEnabled: boole
     [brandId, PAGE_SIZE, offset]
   )
 
-  return { products: publicProducts(products), total }
+  return { products: await localizeRows(publicProducts(products), await contentLocaleForRequest(), PRODUCT_CARD), total }
 }
 
 /** The categories holding the brand's products, for its listing's category filter. */
 async function getBrandCategories(brandId: string) {
-  return queryMany<{ id: string; name: string }>(
+  const rows = await queryMany<{ id: string; name: string }>(
     `SELECT DISTINCT c.id, c.name, c.display_order FROM products p JOIN categories c ON c.id = p.category_id AND c.is_active = true
       WHERE p.brand_id = $1 AND p.is_active = true ORDER BY c.display_order, c.name`,
     [brandId]
   )
+  return localizeRows(rows, await contentLocaleForRequest(), CATEGORY)
 }
 
 const GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'

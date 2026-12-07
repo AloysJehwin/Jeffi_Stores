@@ -47,7 +47,7 @@ interface ProductCardProps {
 
 // Two columns on phones, two or three beside the filters on wider screens.
 const CARD_SIZES = '(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw'
-const IMAGE_BOX = 'ui-media border-2 border-gray-300 dark:border-gray-600 overflow-hidden rounded-lg mx-3 mt-3'
+const IMAGE_BOX = 'ui-media border-2 border-border-default overflow-hidden rounded-lg mx-3 mt-3'
 
 export default function ProductCard({
   id,
@@ -232,13 +232,13 @@ export default function ProductCard({
           {/* Business-offer ribbon takes precedence over SALE; SALE only when no % pill says it already.
                 Phones keep the corner for the wishlist button instead. */}
           {bizDiscountPct > 0 ? (
-            <div className="hidden sm:block absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10 overflow-hidden">
+            <div className="hidden sm:block absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
               {t('card.businessOffer')}
             </div>
           ) : (
             discountPct > 0 &&
             shownMrpDiscount <= 0 && (
-              <div className="hidden sm:block absolute top-4 right-[-16px] w-20 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10 overflow-hidden">
+              <div className="hidden sm:block absolute top-4 right-[-16px] w-20 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
                 {t('product.gallery.sale')}
               </div>
             )

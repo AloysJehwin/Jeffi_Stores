@@ -34,7 +34,7 @@ export default function CookieConsentBanner() {
     setCustomise(false)
   }
 
-  const btn = 'px-4 h-control text-sm font-medium rounded-lg transition-colors'
+  const btn = 'ui-btn px-4 h-control text-sm font-medium rounded-lg transition-colors'
   const secondary = `${btn} border border-border-secondary text-foreground hover:bg-surface-secondary`
 
   return (
@@ -44,8 +44,8 @@ export default function CookieConsentBanner() {
       aria-labelledby="cookie-consent-title"
       className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
     >
-      <div className="pointer-events-auto mx-auto max-w-3xl bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">
-        <h2 id="cookie-consent-title" className="text-base font-semibold text-foreground">
+      <div className="ui-raised pointer-events-auto mx-auto max-w-3xl bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">
+        <h2 id="cookie-consent-title" className="ui-heading text-base font-semibold text-foreground">
           {t('title')}
         </h2>
         <p className="mt-1 text-sm text-foreground-secondary">

@@ -39,7 +39,7 @@ export default function OrderAffirmation({ items, total }: Props) {
   if (!enabled || off || !text) return null
 
   return (
-    <div className="flex items-start gap-2.5 bg-surface-elevated border border-border-default rounded-xl px-4 py-3 mb-6">
+    <div className="ui-card flex items-start gap-2.5 bg-surface-elevated border border-border-default rounded-xl px-4 py-3 mb-6">
       <svg
         className="w-4 h-4 text-accent-500 flex-shrink-0 mt-0.5"
         fill="none"

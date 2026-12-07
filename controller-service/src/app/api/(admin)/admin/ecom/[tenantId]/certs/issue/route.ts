@@ -6,6 +6,7 @@ import { parseBody, zEmail } from '@/lib/shared/validate'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { getTenant } from '@/lib/tenant-registry'
 import { ensureOwnerAdmin } from '@controller/lib/tenancy/tenant-admin-provision'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   if (!tenant.rds_endpoint) return NextResponse.json({ error: 'This store has no database yet.' }, { status: 409 })
 
   const parsed = parseBody(Body, (await request.json().catch(() => null)) ?? {})
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     entityType: 'tenant_admin_cert',
     entityId: r.serial ?? null,
     summary: `Issued admin certificate ${r.serial} for ${tenant.slug} to ${r.email}${r.revoked.length ? `; revoked ${r.revoked.join(', ')}` : ''}`,
+    i18n: { key: r.revoked.length ? 'certIssuedRevoked' : 'certIssued', params: { serial: r.serial, tenant: tenant.slug, email: r.email, revoked: r.revoked.join(', ') } },
     metadata: { tenantId, email: r.email, revoked: r.revoked, emailed: r.emailed },
     request,
   })

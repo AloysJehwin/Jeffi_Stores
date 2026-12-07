@@ -578,6 +578,7 @@ jobs:
       - uses: ./.github/actions/node-setup
       - run: npm run check:component-tests
       - run: npm run check:route-tests
+      - run: npm run check:theme-classes
       - run: node scripts/component-owners.mjs --check
       - name: Every AI call goes through the AI gateway
         run: npm run check:ai-routing

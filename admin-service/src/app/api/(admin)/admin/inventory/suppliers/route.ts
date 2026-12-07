@@ -8,6 +8,7 @@ import { SUPPLIERS_ENTITY, SUPPLIER_SORTS } from '@/lib/filters/entities/supplie
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { entityDraftChips } from '@/lib/admin/draft-entity-chips'
 import { supplierDrafts } from '@/lib/admin/supplier-drafts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const PostSchema = z.object({
   name: zNonEmpty,
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const raw = await request.json().catch(() => null)
-    if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    if (!raw) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
     const parsed = parseBody(PostSchema, raw)
     if (!parsed.ok) return parsed.response
     const {

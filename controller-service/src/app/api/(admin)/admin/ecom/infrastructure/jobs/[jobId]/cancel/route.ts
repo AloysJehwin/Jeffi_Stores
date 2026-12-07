@@ -4,6 +4,7 @@ import { parseBody } from '@/lib/shared/validate'
 import { getProvisioningJob, getProvisioningJobById, stopProvisioningJob } from '@/lib/tenant-registry'
 import { requireInfrastructure } from '@controller/lib/infrastructure/access'
 import { auditInfrastructure } from '@controller/lib/infrastructure/audit'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,12 +22,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!parsed.ok) return parsed.response
 
   const job = await getProvisioningJobById(jobId)
-  if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
+  if (!job) return NextResponse.json({ error: await controllerApi('jobNotFound') }, { status: 404 })
   if (job.status !== 'pending' && job.status !== 'running') {
     return NextResponse.json({ error: `This job is ${job.status}; only a pending or running job can be cancelled.` }, { status: 409 })
   }
   const latest = await getProvisioningJob(job.tenant_id)
-  if (latest?.id !== job.id) return NextResponse.json({ error: 'A newer job exists for this store. Refresh the page.' }, { status: 409 })
+  if (latest?.id !== job.id) return NextResponse.json({ error: await controllerApi('aNewerJobExistsForThisStore') }, { status: 409 })
 
   const by = actor.email || 'controller'
   const reason = parsed.data.reason ? `: ${parsed.data.reason}` : ''

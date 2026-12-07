@@ -7,6 +7,7 @@ import { fileFor } from '@/lib/drive/listing'
 import { logDriveAccess, readFileBytes } from '@/lib/drive/files'
 import { denied, driveActor, reqMeta } from '@/lib/drive/http'
 import { MAX_ATTACHMENT_BYTES, resolveMime, unsupportedMessage } from '@/lib/admin-agent/file-types'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
   const mime = resolveMime(f.row.name, f.row.mime_type)
   if (!mime) return NextResponse.json({ error: unsupportedMessage(f.row.mime_type.toLowerCase()) }, { status: 415 })
   if (Number(f.row.size_bytes) > MAX_ATTACHMENT_BYTES)
-    return NextResponse.json({ error: `File too large (max ${MAX_ATTACHMENT_BYTES / (1024 * 1024)}MB)` }, { status: 413 })
+    return NextResponse.json({ error: await adminApi('fileTooLargeMaxMb', { value: String(MAX_ATTACHMENT_BYTES / (1024 * 1024)) }) }, { status: 413 })
 
   const buf = await readFileBytes(f.row)
   const inserted = await queryOne<{ id: string; expires_at: string }>(

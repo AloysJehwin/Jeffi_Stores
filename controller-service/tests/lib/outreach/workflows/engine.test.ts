@@ -36,6 +36,7 @@ vi.mock('@controller/lib/outreach/workflows/runs', () => ({
 vi.mock('@controller/lib/outreach/workflows/recipient', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/workflows/recipient')>()), upsertRecipient: (...a: unknown[]) => h.upsert(...a) }))
 
 import { advanceRun, emitWorkflowEvent, emitSiteEvent, findWaitingContactByPhone, runDueWorkflows, startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
+import { retryable } from '@controller/lib/outreach/workflows/engine/execute'
 import { drainInbox } from '@controller/lib/outreach/workflows/inbox'
 import { MAX_STEPS_PER_ADVANCE, MAX_STEPS_PER_RUN, type WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
@@ -444,6 +445,24 @@ describe('the gate for channel nodes', () => {
     await runDueWorkflows(min(70))
     expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'sent' })
     expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the error path once a node has been blocked longer than its maxBlockedMinutes', async () => {
+    h.state.mockResolvedValue({ enabled: false })
+    const m = { ...node('m', 'whatsapp.template', { template: 'details_needed' }), settings: { maxBlockedMinutes: 60 } }
+    addWorkflow(line([node('t', 'trigger.manual'), m, node('e', 'end', { outcome: 'sent' }), node('f', 'end', { outcome: 'gave_up' })], [edge('t', 'out', 'm'), edge('m', 'ok', 'e'), edge('m', 'error', 'f')]))
+    addRun()
+    await start()
+    expect(db.runs.r1.context.nodes.m).toMatchObject({ blocked: 'program_disabled', blockedN: 1 })
+    vi.setSystemTime(min(31))
+    await runDueWorkflows(min(31))
+    expect(db.runs.r1.context.nodes.m).toMatchObject({ blocked: 'program_disabled', blockedN: 2, blockedSince: NOW.toISOString() })
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'm' })
+    vi.setSystemTime(min(62))
+    await runDueWorkflows(min(62))
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'gave_up' })
+    expect(db.steps.find(x => x.node_id === 'm' && x.status === 'error')).toMatchObject({ error: 'blocked_too_long:program_disabled' })
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
   })
 
   it('with live outreach off, a test number is still reached', async () => {
@@ -931,4 +950,14 @@ describe('the event inbox (WP1.3)', () => {
     expect(db.events).toHaveLength(1)
   })
 
+})
+
+describe('retryable', () => {
+  it('does not retry a dial refusal that will not change, nor a node blocked too long', () => {
+    for (const e of ['dnd', 'suppressed', 'opted_out', 'program_disabled', 'call_limit', 'not_test_number', 'no_recipient', "no_recipient: set the node's To", 'blocked_too_long:phone_busy']) expect(retryable(e), e).toBe(false)
+  })
+
+  it('still retries what may pass: a timeout, a provider error', () => {
+    for (const e of ['node_timeout', 'dial_failed', 'voice service down', 'agent_not_found']) expect(retryable(e), e).toBe(true)
+  })
 })

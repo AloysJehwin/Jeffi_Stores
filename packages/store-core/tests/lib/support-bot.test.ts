@@ -1,4 +1,6 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { vi, describe, it, expect, beforeAll, beforeEach } from 'vitest'
+import type { Translate } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 
 vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
@@ -11,6 +13,12 @@ import { getBotPayload, getBotReply, fetchUserOrders, type SupportOrder, type Hi
 import { queryMany } from '@/lib/shared/db'
 
 const mockQueryMany = vi.mocked(queryMany)
+
+let t: Translate
+beforeAll(async () => {
+  t = await getTranslator('en', 'messaging')
+})
+const bot = (msg: string, orders: SupportOrder[], history: HistoryMessage[] = []) => getBotPayload(msg, orders, history, t)
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -57,15 +65,30 @@ describe('fetchUserOrders', () => {
 
 describe('getBotReply', () => {
   it('returns JSON-stringified BotPayload', () => {
-    const reply = getBotReply('hello', NO_ORDERS)
+    const reply = getBotReply('hello', NO_ORDERS, [], t)
     const parsed = JSON.parse(reply)
     expect(parsed).toHaveProperty('type')
   })
 })
 
+describe('getBotPayload — in the customer language', () => {
+  it('words replies and labels from the catalog, keeping chip queries English for the keywords', async () => {
+    const hi = await getTranslator('hi', 'messaging')
+    const p = getBotPayload('hello', NO_ORDERS, [], hi, 'Halo')
+    expect(p.type).toBe('chips')
+    if (p.type === 'chips') {
+      expect(p.text).toBe('नमस्ते! मैं Halo हूँ। बताइए, आज आपकी क्या मदद करें?')
+      expect(p.chips).toContainEqual({ label: 'मेरा ऑर्डर ट्रैक करें', query: 'track my order' })
+    }
+    const list = getBotPayload('my orders', TWO_ORDERS, [], hi)
+    expect(list.type).toBe('order_list')
+    if (list.type === 'order_list') expect(list.text).toMatch(/^ये रहे आपके पिछले 2 ऑर्डर/)
+  })
+})
+
 describe('getBotPayload — greeting', () => {
   it('hello → chips with quick-action topics', () => {
-    const p = getBotPayload('hello', NO_ORDERS)
+    const p = bot('hello', NO_ORDERS)
     expect(p.type).toBe('chips')
     if (p.type === 'chips') {
       expect(p.chips.length).toBeGreaterThan(0)
@@ -74,19 +97,19 @@ describe('getBotPayload — greeting', () => {
   })
 
   it('hi → chips response', () => {
-    const p = getBotPayload('hi there', NO_ORDERS)
+    const p = bot('hi there', NO_ORDERS)
     expect(p.type).toBe('chips')
   })
 
   it('hey → chips response', () => {
-    const p = getBotPayload('Hey!', NO_ORDERS)
+    const p = bot('Hey!', NO_ORDERS)
     expect(p.type).toBe('chips')
   })
 })
 
 describe('getBotPayload — all orders list', () => {
   it('my orders → order_list when user has orders', () => {
-    const p = getBotPayload('my orders', TWO_ORDERS)
+    const p = bot('my orders', TWO_ORDERS)
     expect(p.type).toBe('order_list')
     if (p.type === 'order_list') {
       expect(p.context).toBe('view')
@@ -95,27 +118,27 @@ describe('getBotPayload — all orders list', () => {
   })
 
   it('all orders → order_list', () => {
-    const p = getBotPayload('all orders', TWO_ORDERS)
+    const p = bot('all orders', TWO_ORDERS)
     expect(p.type).toBe('order_list')
   })
 
   it('order history → order_list', () => {
-    const p = getBotPayload('order history', TWO_ORDERS)
+    const p = bot('order history', TWO_ORDERS)
     expect(p.type).toBe('order_list')
   })
 
   it('purchase history → order_list', () => {
-    const p = getBotPayload('purchase history', TWO_ORDERS)
+    const p = bot('purchase history', TWO_ORDERS)
     expect(p.type).toBe('order_list')
   })
 
   it('list orders → order_list', () => {
-    const p = getBotPayload('list my orders', TWO_ORDERS)
+    const p = bot('list my orders', TWO_ORDERS)
     expect(p.type).toBe('order_list')
   })
 
   it('my orders → text_actions with browse link when no orders', () => {
-    const p = getBotPayload('my orders', NO_ORDERS)
+    const p = bot('my orders', NO_ORDERS)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.actions.some(a => a.url === '/products')).toBe(true)
@@ -125,18 +148,18 @@ describe('getBotPayload — all orders list', () => {
 
 describe('getBotPayload — tracking', () => {
   it('track a granted (digital) order → explains there is nothing to ship', () => {
-    const p = getBotPayload('track my order', [makeOrder({ status: 'granted' })])
+    const p = bot('track my order', [makeOrder({ status: 'granted' })])
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') expect(p.text).toMatch(/digital order/)
   })
 
   it('granted orders are not offered for return', () => {
-    const p = getBotPayload('return order #ORD-001', [makeOrder({ status: 'granted' })])
+    const p = bot('return order #ORD-001', [makeOrder({ status: 'granted' })])
     expect(JSON.stringify(p)).not.toMatch(/Request Return/i)
   })
 
   it('track my order → order_detail with view action', () => {
-    const p = getBotPayload('track my order', ONE_ORDER)
+    const p = bot('track my order', ONE_ORDER)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.url?.includes('/account/orders/'))).toBe(true)
@@ -145,7 +168,7 @@ describe('getBotPayload — tracking', () => {
 
   it('track with tracking_number → order_detail with delhivery track link', () => {
     const orderWithTracking = [makeOrder({ tracking_number: 'DLVRY12345' })]
-    const p = getBotPayload('track my shipment', orderWithTracking)
+    const p = bot('track my shipment', orderWithTracking)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.url?.includes('delhivery.com'))).toBe(true)
@@ -154,29 +177,29 @@ describe('getBotPayload — tracking', () => {
 
   it('shipping → prompts order selection when multiple orders and no tracking number', () => {
     // No specific order named, no context order, multiple orders, no tracking
-    const p = getBotPayload('track shipping', TWO_ORDERS)
+    const p = bot('track shipping', TWO_ORDERS)
     // With multiple orders and no specific one named → order_list for tracking context
     // OR order_detail for the first order — depends on whether tracking_number is set
     expect(['order_list', 'order_detail']).toContain(p.type)
   })
 
   it('track → text_actions when no orders', () => {
-    const p = getBotPayload('track my order', NO_ORDERS)
+    const p = bot('track my order', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('dispatch → order_detail', () => {
-    const p = getBotPayload('when will it be dispatched', ONE_ORDER)
+    const p = bot('when will it be dispatched', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('shipped → order_detail', () => {
-    const p = getBotPayload('has my order shipped?', ONE_ORDER)
+    const p = bot('has my order shipped?', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('track specific order number → order_detail for that order', () => {
-    const p = getBotPayload('track order #ORD-001', TWO_ORDERS)
+    const p = bot('track order #ORD-001', TWO_ORDERS)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-001')
@@ -186,7 +209,7 @@ describe('getBotPayload — tracking', () => {
 
 describe('getBotPayload — payment / invoice', () => {
   it('payment status with single order → order_detail', () => {
-    const p = getBotPayload('payment status', ONE_ORDER)
+    const p = bot('payment status', ONE_ORDER)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'View Invoice')).toBe(true)
@@ -195,22 +218,22 @@ describe('getBotPayload — payment / invoice', () => {
   })
 
   it('invoice → order_detail', () => {
-    const p = getBotPayload('show invoice', ONE_ORDER)
+    const p = bot('show invoice', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('receipt → order_detail', () => {
-    const p = getBotPayload('need receipt', ONE_ORDER)
+    const p = bot('need receipt', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('bill → order_detail', () => {
-    const p = getBotPayload('my bill', ONE_ORDER)
+    const p = bot('my bill', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('payment with multiple orders and no history context → order_list for payment', () => {
-    const p = getBotPayload('payment details', TWO_ORDERS)
+    const p = bot('payment details', TWO_ORDERS)
     expect(p.type).toBe('order_list')
     if (p.type === 'order_list') {
       expect(p.context).toBe('payment')
@@ -218,12 +241,12 @@ describe('getBotPayload — payment / invoice', () => {
   })
 
   it('payment with no orders → text_actions', () => {
-    const p = getBotPayload('payment status', NO_ORDERS)
+    const p = bot('payment status', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('payment with order number in message → skips prompt, shows detail', () => {
-    const p = getBotPayload('payment for order #ORD-001', TWO_ORDERS)
+    const p = bot('payment for order #ORD-001', TWO_ORDERS)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-001')
@@ -232,14 +255,14 @@ describe('getBotPayload — payment / invoice', () => {
 
   it('payment with order number in history → skips prompt', () => {
     const history: HistoryMessage[] = [{ sender: 'user', message: 'I need details for ORD-001' }]
-    const p = getBotPayload('paid status', TWO_ORDERS, history)
+    const p = bot('paid status', TWO_ORDERS, history)
     expect(p.type).toBe('order_detail')
   })
 })
 
 describe('getBotPayload — cancel', () => {
   it('cancel with cancellable order → order_detail with cancel action', () => {
-    const p = getBotPayload('cancel my order #ORD-001', [makeOrder({ status: 'pending' })])
+    const p = bot('cancel my order #ORD-001', [makeOrder({ status: 'pending' })])
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Request Cancellation')).toBe(true)
@@ -247,7 +270,7 @@ describe('getBotPayload — cancel', () => {
   })
 
   it('cancel with non-cancellable selected order → order_detail with view + contact actions', () => {
-    const p = getBotPayload('cancel order #ORD-001', [makeOrder({ status: 'delivered' })])
+    const p = bot('cancel order #ORD-001', [makeOrder({ status: 'delivered' })])
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'View Order')).toBe(true)
@@ -260,7 +283,7 @@ describe('getBotPayload — cancel', () => {
       makeOrder({ id: 'ord-1', order_number: 'ORD-001', status: 'pending' }),
       makeOrder({ id: 'ord-2', order_number: 'ORD-002', status: 'delivered' }),
     ]
-    const p = getBotPayload('cancel an order', orders)
+    const p = bot('cancel an order', orders)
     expect(p.type).toBe('order_list')
     if (p.type === 'order_list') {
       expect(p.context).toBe('cancel')
@@ -270,7 +293,7 @@ describe('getBotPayload — cancel', () => {
 
   it('cancel with no cancellable orders → text_actions explaining ineligibility', () => {
     const delivered = [makeOrder({ status: 'delivered' })]
-    const p = getBotPayload('cancel my order', delivered)
+    const p = bot('cancel my order', delivered)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.text).toMatch(/eligible|cancel/i)
@@ -278,7 +301,7 @@ describe('getBotPayload — cancel', () => {
   })
 
   it('cancel with all cancellable statuses: confirmed', () => {
-    const p = getBotPayload('cancel my order #ORD-001', [makeOrder({ status: 'confirmed' })])
+    const p = bot('cancel my order #ORD-001', [makeOrder({ status: 'confirmed' })])
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Request Cancellation')).toBe(true)
@@ -286,7 +309,7 @@ describe('getBotPayload — cancel', () => {
   })
 
   it('cancel with all cancellable statuses: processing', () => {
-    const p = getBotPayload('cancel order #ORD-001', [makeOrder({ status: 'processing' })])
+    const p = bot('cancel order #ORD-001', [makeOrder({ status: 'processing' })])
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Request Cancellation')).toBe(true)
@@ -296,7 +319,7 @@ describe('getBotPayload — cancel', () => {
 
 describe('getBotPayload — return / refund / exchange', () => {
   it('return with delivered order → order_detail with return action', () => {
-    const p = getBotPayload('return my order #ORD-001', [makeOrder({ status: 'delivered' })])
+    const p = bot('return my order #ORD-001', [makeOrder({ status: 'delivered' })])
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Request Return')).toBe(true)
@@ -304,7 +327,7 @@ describe('getBotPayload — return / refund / exchange', () => {
   })
 
   it('return with non-delivered selected order → view + contact actions', () => {
-    const p = getBotPayload('return order #ORD-001', [makeOrder({ status: 'processing' })])
+    const p = bot('return order #ORD-001', [makeOrder({ status: 'processing' })])
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'View Order')).toBe(true)
@@ -317,7 +340,7 @@ describe('getBotPayload — return / refund / exchange', () => {
       makeOrder({ id: 'ord-1', order_number: 'ORD-001', status: 'delivered' }),
       makeOrder({ id: 'ord-2', order_number: 'ORD-002', status: 'processing' }),
     ]
-    const p = getBotPayload('refund an order', orders)
+    const p = bot('refund an order', orders)
     expect(p.type).toBe('order_list')
     if (p.type === 'order_list') {
       expect(p.context).toBe('return')
@@ -326,7 +349,7 @@ describe('getBotPayload — return / refund / exchange', () => {
   })
 
   it('return with no delivered orders → text_actions', () => {
-    const p = getBotPayload('return something', [makeOrder({ status: 'processing' })])
+    const p = bot('return something', [makeOrder({ status: 'processing' })])
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.text).toMatch(/not.*eligible|don't have/i)
@@ -334,20 +357,20 @@ describe('getBotPayload — return / refund / exchange', () => {
   })
 
   it('exchange → returns same as return flow', () => {
-    const p = getBotPayload('exchange my item', [makeOrder({ status: 'delivered' })])
+    const p = bot('exchange my item', [makeOrder({ status: 'delivered' })])
     // No specific order named → returnable list
     expect(p.type).toBe('order_list')
   })
 
   it('replace → return flow', () => {
-    const p = getBotPayload('replace this item', [makeOrder({ status: 'delivered' })])
+    const p = bot('replace this item', [makeOrder({ status: 'delivered' })])
     expect(p.type).toBe('order_list')
   })
 })
 
 describe('getBotPayload — specific order named without intent', () => {
   it('order number mentioned → order_detail with view + applicable actions', () => {
-    const p = getBotPayload('details for order #ORD-001', ONE_ORDER)
+    const p = bot('details for order #ORD-001', ONE_ORDER)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-001')
@@ -357,7 +380,7 @@ describe('getBotPayload — specific order named without intent', () => {
 
   it('adds track action when order has tracking number', () => {
     const orders = [makeOrder({ tracking_number: 'TRK999' })]
-    const p = getBotPayload('order #ORD-001 details', orders)
+    const p = bot('order #ORD-001 details', orders)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.url?.includes('delhivery'))).toBe(true)
@@ -366,7 +389,7 @@ describe('getBotPayload — specific order named without intent', () => {
 
   it('adds cancel action for cancellable status', () => {
     const orders = [makeOrder({ status: 'pending' })]
-    const p = getBotPayload('tell me about order #ORD-001', orders)
+    const p = bot('tell me about order #ORD-001', orders)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Cancel Order')).toBe(true)
@@ -375,7 +398,7 @@ describe('getBotPayload — specific order named without intent', () => {
 
   it('adds return action for delivered status', () => {
     const orders = [makeOrder({ status: 'delivered' })]
-    const p = getBotPayload('details for #ORD-001', orders)
+    const p = bot('details for #ORD-001', orders)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Return Order')).toBe(true)
@@ -387,7 +410,7 @@ describe('getBotPayload — specific order named without intent', () => {
       makeOrder({ id: 'ord-1', order_number: 'ORD-123' }),
       makeOrder({ id: 'ord-2', order_number: 'RPL-ORD-123' }),
     ]
-    const p = getBotPayload('status of RPL-ORD-123', orders)
+    const p = bot('status of RPL-ORD-123', orders)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       // RPL-ORD-123 is longer and appears in the text → should win
@@ -398,7 +421,7 @@ describe('getBotPayload — specific order named without intent', () => {
 
 describe('getBotPayload — latest / recent order', () => {
   it('latest order → order_detail for most recent', () => {
-    const p = getBotPayload('my latest order', TWO_ORDERS)
+    const p = bot('my latest order', TWO_ORDERS)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       // latest = first element
@@ -407,23 +430,23 @@ describe('getBotPayload — latest / recent order', () => {
   })
 
   it('order status → order_detail for latest', () => {
-    const p = getBotPayload('order status', ONE_ORDER)
+    const p = bot('order status', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('where is my order → order_detail', () => {
-    const p = getBotPayload('where is my order', ONE_ORDER)
+    const p = bot('where is my order', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('status (without payment keyword) → order_detail', () => {
-    const p = getBotPayload('status update please', ONE_ORDER)
+    const p = bot('status update please', ONE_ORDER)
     expect(p.type).toBe('order_detail')
   })
 
   it('latest order adds cancel action when eligible', () => {
     const orders = [makeOrder({ status: 'confirmed' })]
-    const p = getBotPayload('last order', orders)
+    const p = bot('last order', orders)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.label === 'Cancel Order')).toBe(true)
@@ -431,7 +454,7 @@ describe('getBotPayload — latest / recent order', () => {
   })
 
   it('recent order → text_actions when no orders', () => {
-    const p = getBotPayload('recent order', NO_ORDERS)
+    const p = bot('recent order', NO_ORDERS)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.actions.some(a => a.url === '/products')).toBe(true)
@@ -441,7 +464,7 @@ describe('getBotPayload — latest / recent order', () => {
 
 describe('getBotPayload — delivery / ETA', () => {
   it('delivery → text_actions with delivery info', () => {
-    const p = getBotPayload('when is my delivery', NO_ORDERS)
+    const p = bot('when is my delivery', NO_ORDERS)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.text).toMatch(/3.{0,3}7 business days/i)
@@ -450,24 +473,24 @@ describe('getBotPayload — delivery / ETA', () => {
   })
 
   it('arrive → delivery text_actions', () => {
-    const p = getBotPayload('when will it arrive', NO_ORDERS)
+    const p = bot('when will it arrive', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('eta → delivery text_actions', () => {
-    const p = getBotPayload('ETA for my order', NO_ORDERS)
+    const p = bot('ETA for my order', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('when will → delivery text_actions', () => {
-    const p = getBotPayload('when will you deliver', NO_ORDERS)
+    const p = bot('when will you deliver', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 })
 
 describe('getBotPayload — account / profile', () => {
   it('account → nav with account links', () => {
-    const p = getBotPayload('my account', NO_ORDERS)
+    const p = bot('my account', NO_ORDERS)
     expect(p.type).toBe('nav')
     if (p.type === 'nav') {
       expect(p.links.some(l => l.url === '/account/orders')).toBe(true)
@@ -476,19 +499,19 @@ describe('getBotPayload — account / profile', () => {
   })
 
   it('profile → nav with account links', () => {
-    const p = getBotPayload('edit profile', NO_ORDERS)
+    const p = bot('edit profile', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 
   it('setting → nav with account links', () => {
-    const p = getBotPayload('account settings', NO_ORDERS)
+    const p = bot('account settings', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 })
 
 describe('getBotPayload — address', () => {
   it('address → nav with address link', () => {
-    const p = getBotPayload('change address', NO_ORDERS)
+    const p = bot('change address', NO_ORDERS)
     expect(p.type).toBe('nav')
     if (p.type === 'nav') {
       expect(p.links.some(l => l.url === '/account/addresses')).toBe(true)
@@ -496,19 +519,19 @@ describe('getBotPayload — address', () => {
   })
 
   it('pincode → nav with address link', () => {
-    const p = getBotPayload('check pincode', NO_ORDERS)
+    const p = bot('check pincode', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 
   it('location → nav with address link', () => {
-    const p = getBotPayload('update location', NO_ORDERS)
+    const p = bot('update location', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 })
 
 describe('getBotPayload — product / availability', () => {
   it('product → nav with browse + talk to agent', () => {
-    const p = getBotPayload('show me products', NO_ORDERS)
+    const p = bot('show me products', NO_ORDERS)
     expect(p.type).toBe('nav')
     if (p.type === 'nav') {
       expect(p.links.some(l => l.url === '/products')).toBe(true)
@@ -517,24 +540,24 @@ describe('getBotPayload — product / availability', () => {
   })
 
   it('available → product nav', () => {
-    const p = getBotPayload('is it available', NO_ORDERS)
+    const p = bot('is it available', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 
   it('stock → product nav', () => {
-    const p = getBotPayload('check stock', NO_ORDERS)
+    const p = bot('check stock', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 
   it('price → product nav', () => {
-    const p = getBotPayload('what is the price', NO_ORDERS)
+    const p = bot('what is the price', NO_ORDERS)
     expect(p.type).toBe('nav')
   })
 })
 
 describe('getBotPayload — connect to agent / escalation', () => {
   it('agent → text_actions with connect button', () => {
-    const p = getBotPayload('connect to agent', NO_ORDERS)
+    const p = bot('connect to agent', NO_ORDERS)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.actions.some(a => a.query === '__connect_agent__')).toBe(true)
@@ -542,7 +565,7 @@ describe('getBotPayload — connect to agent / escalation', () => {
   })
 
   it('human → escalation text_actions', () => {
-    const p = getBotPayload('talk to a human', NO_ORDERS)
+    const p = bot('talk to a human', NO_ORDERS)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.actions.some(a => a.query === '__connect_agent__')).toBe(true)
@@ -550,22 +573,22 @@ describe('getBotPayload — connect to agent / escalation', () => {
   })
 
   it('support → escalation', () => {
-    const p = getBotPayload('I need support', NO_ORDERS)
+    const p = bot('I need support', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('help me → escalation', () => {
-    const p = getBotPayload('help me please', NO_ORDERS)
+    const p = bot('help me please', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('talk to → escalation', () => {
-    const p = getBotPayload('talk to someone', NO_ORDERS)
+    const p = bot('talk to someone', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 
   it('person → escalation', () => {
-    const p = getBotPayload('speak to a person', NO_ORDERS)
+    const p = bot('speak to a person', NO_ORDERS)
     expect(p.type).toBe('text_actions')
   })
 })
@@ -573,7 +596,7 @@ describe('getBotPayload — connect to agent / escalation', () => {
 describe('getBotPayload — fallback', () => {
   it('unknown message → text_actions fallback with order + agent links', () => {
     // Use a message with no keywords that match any branch
-    const p = getBotPayload('zzzz unrelated 99999', NO_ORDERS)
+    const p = bot('zzzz unrelated 99999', NO_ORDERS)
     expect(p.type).toBe('text_actions')
     if (p.type === 'text_actions') {
       expect(p.actions.some(a => a.label === 'My Orders')).toBe(true)
@@ -590,7 +613,7 @@ describe('getBotPayload — history context', () => {
     // Since no specific order in message, falls to "filter cancellable" path
     // ORD-002 is 'delivered' (not cancellable) → ORD-001 is 'confirmed' (cancellable)
     // So it shows the cancellable list
-    const p = getBotPayload('cancel an order', TWO_ORDERS, history)
+    const p = bot('cancel an order', TWO_ORDERS, history)
     expect(p.type).toBe('order_list')
     if (p.type === 'order_list') {
       expect(p.context).toBe('cancel')
@@ -600,7 +623,7 @@ describe('getBotPayload — history context', () => {
   it('message-level order wins over history order', () => {
     const history: HistoryMessage[] = [{ sender: 'user', message: 'ORD-002 is late' }]
     // Message names ORD-001 explicitly → selectedOrder = ORD-001 wins
-    const p = getBotPayload('track order #ORD-001', TWO_ORDERS, history)
+    const p = bot('track order #ORD-001', TWO_ORDERS, history)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-001')
@@ -611,7 +634,7 @@ describe('getBotPayload — history context', () => {
     const history: HistoryMessage[] = [{ sender: 'user', message: 'I need invoice for ORD-002' }]
     // "payment" branch: no selected, multiple orders, but history has ORD-002
     // → skips the order-list prompt and shows order_detail
-    const p = getBotPayload('show invoice', TWO_ORDERS, history)
+    const p = bot('show invoice', TWO_ORDERS, history)
     expect(p.type).toBe('order_detail')
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-002')

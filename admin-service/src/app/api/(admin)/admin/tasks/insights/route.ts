@@ -3,6 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { getInsightsSeries } from '@/lib/queries'
 import { parseInsightsQuery } from '@/lib/insights/series'
 import { mergeInsightsSeries } from '@/lib/page-insights/merge'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,6 +27,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ series: mergeInsightsSeries([created, completed]) })
   } catch (err) {
     console.error('[tasks insights]', err)
-    return NextResponse.json({ error: 'Failed to load insights' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToLoadInsights') }, { status: 500 })
   }
 }

@@ -91,6 +91,7 @@ async function finish(request: Req, adminId: string, p: Progress, extraBody?: Re
     adminId,
     action: 'login',
     summary: `Signed in to ${SURFACE_NAME[surface]} with ${amr.map(m => FACTOR_LABELS[m as FactorMethod] ?? m).join(' + ')}`,
+    i18n: { key: 'signIn.signedIn', params: { surface, factors: amr.join(',') } },
     metadata: { surface, methods: amr },
     request,
   })
@@ -111,6 +112,7 @@ export async function signInReviewAccount(request: Req, admin: ResolvedAdmin, ce
     adminId: admin.id,
     action: 'login',
     summary: 'Signed in to the admin panel with the review code',
+    i18n: { key: 'signIn.reviewCode' },
     metadata: { surface: 'admin', methods: ['email_otp'], review: true },
     request,
   })
@@ -162,7 +164,7 @@ async function openStep(request: Req, ticket: unknown, surface: Surface): Promis
 
 async function failed(request: Req, s: Step, method: FactorMethod, surface: Surface): Promise<void> {
   await recordSecondFactorFailure(s.admin.id, surface)
-  void auditAuth({ adminId: s.admin.id, action: 'login', summary: `Failed ${FACTOR_LABELS[method]} at sign-in to ${SURFACE_NAME[surface]}`, metadata: { surface, method, outcome: 'failed' }, request })
+  void auditAuth({ adminId: s.admin.id, action: 'login', summary: `Failed ${FACTOR_LABELS[method]} at sign-in to ${SURFACE_NAME[surface]}`, i18n: { key: 'signIn.failed', params: { factor: method, surface } }, metadata: { surface, method, outcome: 'failed' }, request })
 }
 
 async function consumeRecoveryCode(adminId: string, raw: string): Promise<boolean> {
@@ -197,7 +199,7 @@ export async function verifySecondFactorCode(request: Req, body: { ticket?: unkn
   }
   await clearSecondFactorFailures(s.admin.id, surface)
   if (method === 'recovery_code') {
-    void auditAuth({ adminId: s.admin.id, action: 'login', summary: 'Used a recovery code to sign in', metadata: { surface, method }, request })
+    void auditAuth({ adminId: s.admin.id, action: 'login', summary: 'Used a recovery code to sign in', i18n: { key: 'signIn.recoveryUsed' }, metadata: { surface, method }, request })
   }
   const state = method === 'recovery_code' ? { ...s.state, recoveryRemaining: Math.max(0, s.state.recoveryRemaining - 1) } : s.state
   return finish(request, s.admin.id, { ...s.t, amr: [...(s.t.amr ?? [s.t.identity ?? 'email_otp']), method] }, undefined, state, s.policy)
@@ -269,7 +271,7 @@ export async function enrollPasskeyAtSignIn(request: Req, body: { ticket?: unkno
   if (!body.response) return json(await passkeyRegistrationOptions({ adminId: e.admin.id, userName: e.admin.email || e.admin.id, displayName: display, rp }))
   const r = await verifyPasskeyRegistration({ adminId: e.admin.id, challengeId: body.challengeId, response: body.response, name: body.name, rp })
   if (!r.ok) return json({ error: r.error }, 400)
-  void auditAuth({ adminId: e.admin.id, action: 'create', summary: `Added passkey "${r.name}" at sign-in`, metadata: { method: 'passkey', passkeyId: r.id }, request })
+  void auditAuth({ adminId: e.admin.id, action: 'create', summary: `Added passkey "${r.name}" at sign-in`, i18n: { key: 'signIn.passkeyAddedAtSignIn', params: { name: r.name } }, metadata: { method: 'passkey', passkeyId: r.id }, request })
   const codes = await ensureRecoveryCodes(e.admin.id, e.state)
   const state = await loadFactorState(e.admin.id)
   return finish(request, e.admin.id, { ...e.t, amr: [...(e.t.amr ?? [e.t.identity ?? 'email_otp']), 'passkey'] }, codes ? { recovery_codes: codes } : undefined, state, e.policy)
@@ -286,7 +288,7 @@ export async function enrollTotpAtSignIn(request: Req, body: { ticket?: unknown;
   if (!e.allowed.includes('totp')) return json({ error: 'An authenticator app cannot be set up from this step.' }, 400)
   const { encryptSecret } = await import('@/lib/auth/mfa')
   await query(`UPDATE admins SET mfa_secret_enc = $1, mfa_enabled = true, mfa_enrolled_at = now() WHERE id = $2`, [encryptSecret(String(body.secret)), e.admin.id])
-  void auditAuth({ adminId: e.admin.id, action: 'create', summary: 'Set up an authenticator app at sign-in', metadata: { method: 'totp' }, request })
+  void auditAuth({ adminId: e.admin.id, action: 'create', summary: 'Set up an authenticator app at sign-in', i18n: { key: 'signIn.totpSetUpAtSignIn' }, metadata: { method: 'totp' }, request })
   const codes = await ensureRecoveryCodes(e.admin.id, { ...e.state, recoveryRemaining: 0 })
   const state = await loadFactorState(e.admin.id)
   return finish(request, e.admin.id, { ...e.t, amr: [...(e.t.amr ?? [e.t.identity ?? 'email_otp']), 'totp'] }, codes ? { recovery_codes: codes } : undefined, state, e.policy)

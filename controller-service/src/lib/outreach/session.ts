@@ -105,4 +105,6 @@ export interface CallSession {
   scriptVersion: string
   /** The skill ref the run is pinned to ("<slug>@v<n>", or the builtin's script version). */
   skillRef: string
+  /** Tool calls the model may chain before it answers; set only for a call with an attached agent. */
+  maxToolCallsPerTurn?: number
 }

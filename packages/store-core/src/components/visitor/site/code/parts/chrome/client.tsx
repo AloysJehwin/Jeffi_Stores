@@ -54,7 +54,7 @@ export function SearchBoxPart({ variant = 'icon', placeholder = 'Search products
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={placeholder === 'Search products' ? t('inputLabel') : placeholder}
-          className="w-full rounded-full border border-border-secondary bg-surface pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+          className="ui-input w-full rounded-full border border-border-secondary bg-surface pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={searchGlyph} />
@@ -240,6 +240,7 @@ export function NewsletterFormPart({
       <div className="flex flex-wrap gap-2">
         <label className="contents">
           <span className="sr-only">{t('emailLabel')}</span>
+          {/* theme-exempt: the class is the design's own, or NEWSLETTER_INPUT, which carries ui-input */}
           <input
             type="email"
             autoComplete="email"

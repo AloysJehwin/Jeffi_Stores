@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSiteControls } from '@/lib/catalog/site-controls'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { localizeStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 
@@ -10,6 +12,7 @@ export const dynamic = 'force-dynamic'
 // Contains NO secrets — only display identity, feature toggles, storefront limits.
 export async function GET() {
   const c = await getSiteControls()
+  const storefront = await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())
   const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
   // Store slug so the client can namespace on-device AI artifacts (the LoRA adapter) per tenant
   // (#489). Non-secret; null on the platform/flagship host.
@@ -44,7 +47,7 @@ export async function GET() {
       storefront: {
         featuredLimit: c.storefront.featuredLimit,
         newArrivalsLimit: c.storefront.newArrivalsLimit,
-        metaTagline: c.storefront.metaTagline,
+        metaTagline: storefront.metaTagline,
       },
     },
     // No browser/CDN caching: flag changes must reach clients within the

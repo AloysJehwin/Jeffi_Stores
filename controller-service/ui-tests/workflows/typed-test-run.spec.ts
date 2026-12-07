@@ -17,7 +17,7 @@ let workflowId = ''
 test.describe('typed test run (UI)', () => {
   test.beforeAll(async ({ playwright }) => {
     const ctx = await playwright.request.newContext({ storageState: storageStatePath('controller') })
-    const res = await ctx.post(`${API}/templates`, { data: { key: 'showcase-call', name: `UI typed test ${Date.now()}`, choices: { 'agent:showcase-offer': { create: true } } } })
+    const res = await ctx.post(`${API}/templates`, { data: { key: 'showcase-call', name: `UI typed test ${Date.now()}`, choices: { 'agent:showcase-offer': { create: true }, 'workflow:showcase-callback': { leave: true } } } })
     expect(res.ok(), await res.text()).toBe(true)
     workflowId = (await res.json()).workflow.id
     await ctx.dispose()

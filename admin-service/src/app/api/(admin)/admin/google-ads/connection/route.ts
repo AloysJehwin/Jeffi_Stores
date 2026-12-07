@@ -15,6 +15,7 @@ import { GoogleAdsClient, GoogleAdsApiError, isValidCustomerId, normalizeCustome
 import { verifyAccount } from '@/lib/google-ads/accounts'
 import { getAdsConnectionStatus } from '@/lib/google-ads/connection'
 import { isAdsSyncRunning } from '@/lib/google-ads/sync'
+import { adminApi, adminZod } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -35,7 +36,7 @@ const clientId = z.preprocess(
   blank,
   z.string().trim().regex(/\.apps\.googleusercontent\.com$/, 'OAuth client ID ends with .apps.googleusercontent.com').optional()
 )
-const clientSecret = z.preprocess(blank, z.string().trim().min(10, 'Paste the OAuth client secret').optional())
+const clientSecret = z.preprocess(blank, z.string().trim().min(10, 'adsClientSecret').optional())
 
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('select'), customerId, loginCustomerId: optionalId }),
@@ -44,7 +45,7 @@ const Body = z.discriminatedUnion('action', [
       action: z.literal('manual'),
       customerId,
       loginCustomerId: optionalId,
-      refreshToken: z.string().trim().min(20, 'Paste the OAuth refresh token'),
+      refreshToken: z.string().trim().min(20, 'adsRefreshToken'),
       // The store's own API access; each one left out uses the platform's.
       developerToken,
       clientId,
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
+    return NextResponse.json({ error: await adminZod(parsed.error) }, { status: 400 })
   }
   const body = parsed.data
   const tenantKey = await adsTenantKey()
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
       const mgr = managerClient({ retryDelays: [] })
       if (!mgr) {
         return NextResponse.json(
-          { error: 'The platform manager account is not configured.' },
+          { error: await adminApi('thePlatformManagerAccountIsNotConfigured') },
           { status: 503 }
         )
       }
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
     } else {
       const existing = body.action === 'select' ? await readAdsConfig(tenantKey) : null
       const refreshToken = body.action === 'manual' ? body.refreshToken : existing?.oauth_refresh_token
-      if (!refreshToken) return NextResponse.json({ error: 'Sign in with Google first.' }, { status: 400 })
+      if (!refreshToken) return NextResponse.json({ error: await adminApi('signInWithGoogleFirst') }, { status: 400 })
       // A pending sign-in carries any own developer token it kept; manual entry brings its own.
       const own =
         body.action === 'manual'

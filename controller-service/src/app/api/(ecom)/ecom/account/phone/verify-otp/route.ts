@@ -3,6 +3,7 @@ import { verifyPhoneOTP } from '@/lib/auth/otp'
 import { normalizeOwnerPhone, setOwnerPhone } from '@/lib/tenant-registry'
 import { accountOwner } from '@controller/lib/ecom/phone-auth'
 import { attachOutreachSitesByPhone } from '@controller/lib/outreach/claim'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,18 +14,18 @@ export async function POST(request: NextRequest) {
     if (owner instanceof NextResponse) return owner
     const { phone, code } = await request.json().catch(() => ({}))
     const p = normalizeOwnerPhone(String(phone || ''))
-    if (!p || !code) return NextResponse.json({ error: 'Mobile number and code are required' }, { status: 400 })
+    if (!p || !code) return NextResponse.json({ error: await controllerApi('mobileNumberAndCodeAreRequired') }, { status: 400 })
 
     const result = await verifyPhoneOTP(p.local, String(code))
     if (!result.valid) return NextResponse.json({ error: result.message }, { status: 400 })
 
     const set = await setOwnerPhone(owner.id, p.e164, { verified: true })
     if (!set.ok) {
-      return NextResponse.json({ error: 'This mobile number is already in use by another account.' }, { status: 409 })
+      return NextResponse.json({ error: await controllerApi('thisMobileNumberIsAlreadyInUse') }, { status: 409 })
     }
     await attachOutreachSitesByPhone(owner.id, p.e164)
-    return NextResponse.json({ message: 'Mobile number verified', phone: p.e164, phoneVerified: true })
+    return NextResponse.json({ message: await controllerApi('mobileNumberVerified'), phone: p.e164, phoneVerified: true })
   } catch {
-    return NextResponse.json({ error: 'Failed to verify OTP' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToVerifyOtp') }, { status: 500 })
   }
 }

@@ -1,5 +1,10 @@
 {
   "language": "भाषा",
+  "preferredLanguage": {
+    "label": "पसंतीची भाषा",
+    "hint": "पेज, ईमेल आणि मेसेज तुम्ही निवडलेल्या भाषेत येतील.",
+    "single": "हे स्टोअर फक्त {language} भाषेत उपलब्ध आहे."
+  },
   "theme": {
     "label": "थीम",
     "toLight": "लाइट मोडवर जा",
@@ -41,11 +46,83 @@
     "phone": "योग्य फोन नंबर टाका",
     "tooShort": "किमान {min} अक्षरे टाका",
     "tooLong": "जास्तीत जास्त {max} अक्षरे टाका",
-    "number": "एक संख्या टाका"
+    "number": "एक संख्या टाका",
+    "tooFew": "किमान {min} आयटम जोडा",
+    "tooMany": "जास्तीत जास्त {max} आयटम जोडा",
+    "tooSmall": "किमान {min} असावे",
+    "tooSmallExclusive": "{min} पेक्षा जास्त असावे",
+    "tooLarge": "जास्तीत जास्त {max} असू शकते",
+    "tooLargeExclusive": "{max} पेक्षा कमी असावे",
+    "invalidValue": "अवैध मूल्य",
+    "invalidId": "अवैध आयडी",
+    "invalidUrl": "वैध URL टाका",
+    "invalidFormat": "अवैध स्वरूप",
+    "invalidOption": "परवानगी असलेला पर्याय नाही",
+    "pin": "नेमके 6 अंक असावेत",
+    "phoneIndian": "10 अंकी भारतीय मोबाइल नंबर असावा",
+    "notEmpty": "रिकामे असू नये",
+    "dob": "वैध जन्मतारीख टाका",
+    "noteRequired": "नोंद आवश्यक आहे"
   },
   "empty": {
     "title": "इथे अजून काहीही नाही",
     "noResults": "कोणतेही निकाल सापडले नाहीत",
     "error": "काहीतरी चूक झाली. कृपया पुन्हा प्रयत्न करा."
+  },
+  "apiErrors": {
+    "unauthorized": "अनधिकृत",
+    "forbidden": "परवानगी नाही",
+    "notFound": "सापडले नाही",
+    "internalError": "सर्व्हरमध्ये अंतर्गत त्रुटी",
+    "productNotFound": "उत्पादन सापडले नाही",
+    "categoryNotFound": "श्रेणी सापडली नाही",
+    "brandNotFound": "ब्रँड सापडला नाही",
+    "brandsLoadFailed": "ब्रँड लोड करता आले नाहीत",
+    "brandLoadFailed": "ब्रँड लोड करता आला नाही",
+    "productsLoadFailed": "उत्पादने लोड करता आली नाहीत",
+    "aiNotInPlan": "या स्टोअरच्या प्लॅनमध्ये AI समाविष्ट नाही",
+    "aiNoAnswer": "AI उत्तर देऊ शकले नाही. कृपया पुन्हा प्रयत्न करा.",
+    "aiUnavailable": "AI सध्या उपलब्ध नाही. कृपया नंतर पुन्हा प्रयत्न करा.",
+    "assistantUnavailable": "असिस्टंट सध्या उपलब्ध नाही. कृपया काही मिनिटांनी पुन्हा प्रयत्न करा.",
+    "failed": "अयशस्वी",
+    "missingToken": "टोकन नाही",
+    "invalidRequest": "अवैध विनंती",
+    "validationFailed": "तपासणी अयशस्वी",
+    "notAvailable": "उपलब्ध नाही",
+    "logoutFailed": "लॉगआउट झाले नाही",
+    "drive": {
+      "notAllowed": "या प्रकारच्या फाइलला परवानगी नाही",
+      "empty": "फाइल रिकामी आहे",
+      "tooBig": "फाइल जास्तीत जास्त {mb} MB ची असू शकते",
+      "mismatch": "फाइलमधील मजकूर तिच्या प्रकाराशी जुळत नाही",
+      "heic": "ही HEIC इमेज वाचता आली नाही; कृपया JPEG पाठवा",
+      "unreadable": "इमेज वाचता आली नाही",
+      "quota": "स्टोरेजची मर्यादा ओलांडली"
+    },
+    "fields": {
+      "sixDigits": "बरोबर 6 अंकी असावे",
+      "notEmpty": "रिकामे असू नये",
+      "mobile": "10 अंकी भारतीय मोबाइल नंबर असावा",
+      "productOrVariant": "एखादे उत्पादन किंवा व्हेरिएंट निवडा",
+      "product": "एखादे उत्पादन निवडा",
+      "autoDebitTerms": "कृपया ऑटो-डेबिटच्या अटी स्वीकारा",
+      "messageOrFile": "संदेश लिहा किंवा फाइल जोडा",
+      "atLeastOne": "किमान एक फील्ड भरा"
+    },
+    "translateFailed": "या मजकुराचे भाषांतर होऊ शकले नाही"
+  },
+  "apiMessages": {
+    "loginSuccessful": "लॉगिन झाले",
+    "loggedOut": "तुम्ही लॉग आउट झाला आहात",
+    "accountCreated": "खाते तयार झाले",
+    "businessAccountCreated": "व्यवसाय खाते तयार झाले",
+    "otpSent": "OTP पाठवला",
+    "mobileVerified": "मोबाइल नंबर पडताळला"
+  },
+  "translateText": {
+    "translate": "भाषांतर करा",
+    "showOriginal": "मूळ दाखवा",
+    "translating": "भाषांतर होत आहे…",
+    "failed": "भाषांतर होऊ शकले नाही. पुन्हा प्रयत्न करा"
   }
 }

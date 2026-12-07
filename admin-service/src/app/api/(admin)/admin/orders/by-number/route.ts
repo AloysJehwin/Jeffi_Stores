@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
     [q]
   )
 
-  if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
   return NextResponse.json({ order })
 }

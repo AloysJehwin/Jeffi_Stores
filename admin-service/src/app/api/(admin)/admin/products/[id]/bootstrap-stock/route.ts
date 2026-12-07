@@ -6,6 +6,7 @@ import { logStockMovement } from '@/lib/orders/inventory'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { resolveGrainUnit, serialSlotsForBaseQuantity } from '@/lib/catalog/selling-unit'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const assignmentSchema = z.object({
   variant_id: z.string().uuid().nullable().optional(),
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     `SELECT id, perishable, serialized, inventory_quantity FROM products WHERE id = $1`,
     [productId]
   )
-  if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!product) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   if (!product.perishable && !product.serialized) {
     return NextResponse.json({ error: 'Product is neither perishable nor serialized' }, { status: 400 })
   }

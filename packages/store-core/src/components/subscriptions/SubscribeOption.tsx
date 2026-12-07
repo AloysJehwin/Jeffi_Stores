@@ -141,7 +141,7 @@ export default function SubscribeOption({
       role="tab"
       aria-selected={mode === m}
       onClick={() => onModeChange(m)}
-      className={`flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
+      className={`ui-btn flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
         mode === m ? 'bg-primary-600 text-white' : 'text-foreground-secondary hover:bg-surface-hover'
       }`}
     >
@@ -150,7 +150,7 @@ export default function SubscribeOption({
   )
 
   return (
-    <div className="rounded-lg border border-border-default bg-surface p-3 space-y-3" data-testid="subscribe-option">
+    <div className="ui-card rounded-lg border border-border-default bg-surface p-3 space-y-3" data-testid="subscribe-option">
       <div role="tablist" className="flex gap-1 bg-surface-elevated rounded-lg p-1">
         {tab('once', t('subscribeOption.oneTime'))}
         {tab('subscribe', t('subscribeOption.subscribe'))}
@@ -167,7 +167,7 @@ export default function SubscribeOption({
                   type="button"
                   aria-pressed={interval === iv}
                   onClick={() => setCycle(iv)}
-                  className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                  className={`ui-btn px-3 py-1.5 rounded-full text-sm border transition-colors ${
                     interval === iv
                       ? 'bg-primary-600 text-white border-primary-600'
                       : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -192,7 +192,7 @@ export default function SubscribeOption({
                 aria-label={t('subscribeOption.qtyPerCycle')}
                 value={qty}
                 onChange={e => setQty(Number(e.target.value))}
-                className="border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground"
+                className="ui-input border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground"
               >
                 {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
                   <option key={n} value={n}>
@@ -232,7 +232,7 @@ export default function SubscribeOption({
             type="button"
             onClick={subscribe}
             disabled={disabled || !interval || !!needsChoice || !!quoteError}
-            className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
           >
             {t('subscribeOption.subscribe')}
           </button>

@@ -5,6 +5,7 @@ import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import { finishJsonDraft } from '@/lib/admin/json-drafts'
 import { SCENARIO_DRAFTS } from '@/lib/campaigns/scenario-drafts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   const parameters = body.parameters && typeof body.parameters === 'object' ? body.parameters : {}
   const kind = typeof body.kind === 'string' && body.kind.trim() ? slugify(body.kind) : slugify(name)
 
-  if (!name) return NextResponse.json({ error: 'name is required' }, { status: 400 })
+  if (!name) return NextResponse.json({ error: await adminApi('nameIsRequired') }, { status: 400 })
   if (!kind) return NextResponse.json({ error: 'kind is required' }, { status: 400 })
   if (!aiPrompt) return NextResponse.json({ error: 'ai_prompt is required' }, { status: 400 })
   if (!sql) return NextResponse.json({ error: 'generated_sql is required' }, { status: 400 })
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
   if (productSqlRaw) {
     const pv = validateScenarioSql(productSqlRaw, 'products')
     if (!pv.ok) {
-      return NextResponse.json({ error: `product_sql: ${pv.reason}`, productValidation: pv }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('productSql', { reason: String(pv.reason) }), productValidation: pv }, { status: 400 })
     }
     productSqlNormalized = pv.normalized
   }

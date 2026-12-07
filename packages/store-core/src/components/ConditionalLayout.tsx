@@ -6,6 +6,7 @@ import { CartProvider } from '@/contexts/CartContext'
 import { FlyToCartProvider } from '@/contexts/FlyToCartContext'
 import { WishlistProvider } from '@/contexts/WishlistContext'
 import { AuthProvider } from '@/contexts/AuthContext'
+import PreferredLocaleSync from '@/components/i18n/PreferredLocaleSync'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
@@ -99,6 +100,7 @@ export default function ConditionalLayout({
                     <NumberInputWheelGuard />
                     <div data-storefront data-app-root className="flex flex-col min-h-[100dvh] bg-surface">
                       <PageTracker />
+                      <PreferredLocaleSync />
                       {codeChrome?.header ?? <Header />}
                       <main className={`flex-1 bg-surface ${codeChrome?.header ? '' : 'pt-[calc(4rem+env(safe-area-inset-top,0px))] lg:pt-[calc(5rem+env(safe-area-inset-top,0px))]'}`}>
                         {codeChrome?.announcement ?? <AnnouncementBar />}

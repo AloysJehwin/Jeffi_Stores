@@ -15,14 +15,15 @@ const AGENTS = {
 }
 
 describe('builtin workflow templates', () => {
-  it('ships the thirty graphs', () => {
+  it('ships the thirty-two graphs', () => {
     expect(WORKFLOW_TEMPLATES.map(t => t.key)).toEqual([
       'showcase-whatsapp', 'showcase-call', 'review-after-delivery', 'cod-confirm', 'support-triage', 'lead-qualification-team', 'feedback-pulse', 'order-help-desk', 'hot-lead-routing',
       'owner-trial-ending', 'owner-wallet-low', 'owner-kyb-rejected', 'owner-setup-stalled', 'owner-whatsapp-unlinked',
       'abandoned-checkout-recovery', 'payment-failed-recovery', 'lead-nurture-drip', 'demo-booking-reminders', 'nps-survey', 'website-lead-capture', 'customer-reactivation', 'invoice-payment-reminders',
       'new-store-welcome-series', 'kyb-pending-chaser', 'store-inactive-winback', 'incident-escalation', 'workflow-failure-alerts', 'daily-ops-digest', 'new-signup-crm-sync', 'support-sla-escalation',
+      'showcase-callback', 'inbound-call-router',
     ])
-    expect(listWorkflowTemplates()).toHaveLength(30)
+    expect(listWorkflowTemplates()).toHaveLength(32)
     expect(getWorkflowTemplate('nope')).toBeNull()
   })
 
@@ -233,8 +234,19 @@ describe('templates on the generic input model', () => {
     expect(calls).toHaveLength(2)
     for (const c of calls) {
       expect(c.config).toMatchObject({ to: '{{input.phone}}', context: {}, language: '{{input.language}}' })
-      expect(c.config.instruction).toContain('{{input.google_rating}}')
+      // The agent hangs under the call, with the showcase tools; the instruction lives on it.
+      const agent = g.nodes.find(n => n.type === 'agent.voice' && g.edges.some(e => e.kind === 'agent' && e.from === n.id && e.to === c.id))!
+      expect(agent.config).toMatchObject({ skillId: 'agent-1', language: '{{input.language}}' })
+      expect(agent.config.instruction).toContain('{{input.google_rating}}')
+      const tools = g.edges.filter(e => e.kind === 'tool' && e.to === agent.id).map(e => g.nodes.find(n => n.id === e.from)!.type)
+      expect(tools).toContain('tool.startPreview')
+      expect(tools).toContain('tool.publishSite')
+      // What the lead said picks the exit; a call-back waits for the time they gave.
+      expect(c.config).toMatchObject({ exits: 'outcomes', outcomes: expect.arrayContaining(['interested', 'callback', 'not_interested']) })
+      const cb = g.edges.find(e => e.from === c.id && e.fromPort === 'callback')!
+      expect(g.nodes.find(n => n.id === cb.to)!.config.value).toBe(`{{nodes.${c.id}.callbackAt}}`)
     }
+    expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     expect(g.nodes.find(n => n.type === 'showcase.build')!.config).toMatchObject({ businessName: '{{input.business_name}}', whatTheyDo: '{{input.category}}', city: '{{input.city}}' })
   })
 

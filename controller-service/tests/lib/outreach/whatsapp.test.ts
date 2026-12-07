@@ -7,7 +7,7 @@ vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: h.sendByTempla
 vi.mock('@/lib/shared/whatsapp', () => ({ sendWhatsAppDirect: h.sendWhatsAppDirect }))
 
 import {
-  captureMode, missingText, readCapturedWhatsApp, recordInbound, sendOutreachTemplate, sendOutreachText, templateVariables, windowOpen,
+  captureMode, missingText, readCapturedWhatsApp, recordInbound, sendLibraryTemplate, sendOutreachTemplate, sendOutreachText, templateVariables, windowOpen,
 } from '@controller/lib/outreach/whatsapp'
 import { createFormatters } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
@@ -139,6 +139,28 @@ describe('sendOutreachTemplate', () => {
     expect(await sendOutreachTemplate(CONTACT.id, input)).toEqual({ ok: false, reason: 'failed', error: 'template not approved', messageId: 'm1' })
     expect(db.messages[0].status).toBe('failed')
     expect(db.events[0].data).toMatchObject({ mode: 'sent', status: 'failed', error: 'template not approved' })
+  })
+})
+
+describe('sendLibraryTemplate', () => {
+  it('leaves a lead with no language to the account saved under the phone, with values for a local copy', async () => {
+    vi.stubEnv('OUTREACH_TEST_MODE', '0')
+    db.contact!.language = null as any
+    h.sendByTemplate.mockResolvedValue({ status: 'sent', providerSid: 'wamid.3', body: 'Hi Ravi' })
+    const out = await sendLibraryTemplate(CONTACT.id, { channel: 'whatsapp', slug: 'demo/reminder', variables: { '1': 'Ravi', '2': 'in one hour' } })
+    expect(out).toMatchObject({ ok: true, mode: 'sent' })
+    const call = h.sendByTemplate.mock.calls[0][0]
+    expect(call).toMatchObject({ slug: 'demo/reminder', locale: undefined, variables: { '1': 'Ravi', '2': 'in one hour' }, asPlatform: true })
+    const [t, f] = [await getTranslator('ta', 'messaging'), createFormatters('ta')]
+    expect(call.localize(t, f)).toEqual({ '1': 'Ravi', '2': 'ஒரு மணி நேரத்தில்' })
+  })
+
+  it("sends in a lead's own language", async () => {
+    vi.stubEnv('OUTREACH_TEST_MODE', '0')
+    db.contact!.language = 'mr'
+    h.sendByTemplate.mockResolvedValue({ status: 'sent', providerSid: 'wamid.4', body: 'नमस्कार' })
+    await sendLibraryTemplate(CONTACT.id, { channel: 'whatsapp', slug: 'lead/intro', variables: { '1': 'Sharma Sweets' } })
+    expect(h.sendByTemplate).toHaveBeenCalledWith(expect.objectContaining({ locale: 'mr', localize: expect.any(Function) }))
   })
 })
 

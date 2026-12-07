@@ -44,7 +44,7 @@ export default function DealCountdown({ endsAt }: { endsAt: string }) {
       {parts.map(part => (
         <div
           key={part.id}
-          className="flex flex-col items-center min-w-[2.5rem] px-2 py-1 rounded-lg bg-primary-500 text-white"
+          className="ui-badge flex flex-col items-center min-w-[2.5rem] px-2 py-1 rounded-lg bg-primary-500 text-white"
         >
           <span className="text-sm md:text-base font-black leading-none tabular-nums">{part.value}</span>
           <span className="text-[9px] font-bold uppercase tracking-wider opacity-80 leading-none mt-0.5">

@@ -8,6 +8,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { authMessage } from '@storefront/lib/auth-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -27,7 +28,7 @@ async function recordFailedLogin(req: NextRequest, email: string, reason: string
   }
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('auth')
   try {
     const body = await request.json()
@@ -140,3 +141,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.loginFailed'), detail: err?.message }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

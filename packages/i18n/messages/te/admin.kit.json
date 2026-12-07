@@ -177,7 +177,39 @@
     "ownerLostAccess": "{name} ఇక ఈ డ్రాఫ్ట్‌ను సవరించలేరు.",
     "theEditor": "ఎడిటర్",
     "noEditor": "ఈ డ్రాఫ్ట్‌ను ఎవరూ సవరించడం లేదు.",
-    "unsaved": "మీ చివరి సేవ్ చేయని మార్పులు సేవ్ కాలేదు — <btn>వాటిని కాపీ చేయండి</btn>"
+    "unsaved": "మీ చివరి సేవ్ చేయని మార్పులు సేవ్ కాలేదు — <btn>వాటిని కాపీ చేయండి</btn>",
+    "mineWithRequests": "మీరు ఈ డ్రాఫ్ట్‌ను సవరిస్తున్నారు · {count, plural, one {{count} అభ్యర్థన} other {{count} అభ్యర్థనలు}}",
+    "closedToast": "{name} ఈ డ్రాఫ్ట్‌ను {reason}",
+    "closedSummary": "{name} ఈ డ్రాఫ్ట్‌ను {reason} · {ago}",
+    "closedReason": {
+      "published": "ప్రచురించారు",
+      "discarded": "రద్దు చేశారు",
+      "finalized": "ఖరారు చేశారు",
+      "sent": "పంపారు",
+      "converted": "మార్చారు",
+      "deleted": "తొలగించారు",
+      "other": "మూసివేశారు"
+    },
+    "tookOverToast": "{name} ఈ డ్రాఫ్ట్‌ను స్వాధీనం చేసుకున్నారు",
+    "tookOverReasonToast": "{name} ఈ డ్రాఫ్ట్‌ను స్వాధీనం చేసుకున్నారు: {reason}",
+    "nowHolds": "ఈ డ్రాఫ్ట్ ఇప్పుడు {name} దగ్గర ఉంది",
+    "lostHold": "ఈ డ్రాఫ్ట్ ఇక మీ దగ్గర లేదు",
+    "released": "డ్రాఫ్ట్ వదిలేశారు",
+    "handedOver": "డ్రాఫ్ట్ అప్పగించారు",
+    "nowHold": "ఇప్పుడు ఈ డ్రాఫ్ట్ మీ దగ్గర ఉంది",
+    "lockFailed": "డ్రాఫ్ట్ లాక్‌ను అప్‌డేట్ చేయలేకపోయాం",
+    "networkError": "నెట్‌వర్క్ లోపం",
+    "askedToast": "{name} ఈ డ్రాఫ్ట్ అడిగారు",
+    "askedToastWithNote": "{name} ఈ డ్రాఫ్ట్ అడిగారు: “{note}”",
+    "requestSent": "ఈ డ్రాఫ్ట్ కోసం {name} ను అడిగారు",
+    "handedTo": "డ్రాఫ్ట్‌ను {name} కు అప్పగించారు",
+    "declined": "అభ్యర్థనను తిరస్కరించారు",
+    "withdrawn": "అభ్యర్థనను ఉపసంహరించారు",
+    "deleted": "డ్రాఫ్ట్ తొలగించారు",
+    "unclaimed": "ఎవరూ క్లెయిమ్ చేయని డ్రాఫ్ట్",
+    "draftBy": "{name} యొక్క డ్రాఫ్ట్ · {ago} ప్రారంభమైంది",
+    "someone": "ఎవరో",
+    "anOwner": "ఒక యజమాని"
   },
   "form": {
     "show": "చూపండి",
@@ -1167,5 +1199,71 @@
     "badLink": "మీ స్టోర్‌లోని పేజీని వాడండి: / తో (ఉదా. /products) లేదా # తో ప్రారంభించండి.",
     "reading": "విభాగాన్ని చదువుతోంది…",
     "nothing": "ఈ విభాగానికి సొంత పదాలు, లింక్‌లు లేదా చిత్రాలు లేవు: ఇది మీ స్టోర్ డేటాను చూపిస్తుంది. దీన్ని మార్చమని AI ని అడగండి."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "పెండింగ్‌లో",
+      "confirmed": "నిర్ధారించబడింది",
+      "processing": "ప్రాసెస్ అవుతోంది",
+      "shipped": "షిప్ చేయబడింది",
+      "outForDelivery": "డెలివరీకి బయలుదేరింది",
+      "delivered": "డెలివరీ అయింది",
+      "granted": "యాక్సెస్ ఇవ్వబడింది",
+      "cancelRequested": "రద్దు కోరారు",
+      "cancelled": "రద్దయింది",
+      "returned": "తిరిగి వచ్చింది",
+      "refunded": "రీఫండ్ అయింది",
+      "cancelRejected": "రద్దు తిరస్కరించబడింది",
+      "returnRequested": "రిటర్న్ కోరారు",
+      "returnApproved": "రిటర్న్ ఆమోదించబడింది",
+      "returnReceived": "రిటర్న్ అందింది",
+      "returnRejected": "రిటర్న్ తిరస్కరించబడింది",
+      "draft": "డ్రాఫ్ట్"
+    },
+    "paymentStatus": {
+      "paid": "చెల్లించారు",
+      "codCollected": "COD వసూలైంది",
+      "partial": "పాక్షికంగా చెల్లించారు",
+      "pending": "పెండింగ్‌లో",
+      "cod": "COD",
+      "codPending": "COD పెండింగ్",
+      "unpaid": "చెల్లించలేదు",
+      "failed": "విఫలమైంది",
+      "refunded": "రీఫండ్ అయింది",
+      "cancelled": "రద్దయింది",
+      "completed": "పూర్తయింది"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "గమనిక జోడించండి (ఐచ్ఛికం)",
+    "cancel": "రద్దు చేయండి",
+    "sending": "పంపుతోంది…",
+    "status": {
+      "pending": "పెండింగ్",
+      "approved": "ఆమోదించబడింది",
+      "declined": "తిరస్కరించబడింది",
+      "cancelled": "ఉపసంహరించబడింది",
+      "expired": "గడువు ముగిసింది",
+      "superseded": "మూసివేయబడింది"
+    },
+    "anAdmin": "ఒక అడ్మిన్",
+    "theHolder": "ప్రస్తుతం దీన్ని పట్టుకున్నవారు",
+    "asked": "<b>{name}</b> ఈ డ్రాఫ్ట్ అడిగారు · {ago}",
+    "approve": "ఆమోదించండి",
+    "approveHint": "మీ మార్పులను సేవ్ చేసి, ఆపై డ్రాఫ్ట్‌ను అప్పగిస్తుంది",
+    "decline": "తిరస్కరించండి",
+    "declineTitle": "{name} ను తిరస్కరించండి",
+    "declineThisRequest": "ఈ అభ్యర్థనను తిరస్కరించండి",
+    "replyPlaceholder": "ప్రత్యుత్తరం (ఐచ్ఛికం)",
+    "requested": "{ago} అభ్యర్థించారు · {expiry}",
+    "cancelRequest": "అభ్యర్థనను రద్దు చేయండి",
+    "askTitle": "ఈ డ్రాఫ్ట్ కోసం {name} ను అడగండి",
+    "whyPlaceholder": "ఎందుకు కావాలి (ఐచ్ఛికం)",
+    "sendRequest": "అభ్యర్థనను పంపండి",
+    "expiry": {
+      "expired": "గడువు ముగిసింది",
+      "minutes": "{count} నిమిషాల్లో ముగుస్తుంది",
+      "hours": "{count} గంటల్లో ముగుస్తుంది"
+    }
   }
 }

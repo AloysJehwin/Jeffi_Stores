@@ -11,6 +11,7 @@ import { merchantLinkStatus } from '@/lib/google-ads/merchant-link'
 import { actorOf, adsErrorResponse, readJson, withCampaignPlan } from '@/lib/google-ads/manage-route'
 import { finishJsonDraft } from '@/lib/admin/json-drafts'
 import { ADS_CAMPAIGN_DRAFTS } from '@/lib/google-ads/campaign-drafts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       const { getSiteControls } = await import('@/lib/catalog/site-controls')
       const logo = (await getSiteControls()).identity.logoUrl || null
       images = await prepareImages(ad.imageIds, logo, undefined, { portrait: spec.type === 'DEMAND_GEN' })
-      if (spec.type === 'DEMAND_GEN' && !images.logo) return NextResponse.json({ error: 'Demand Gen ads need a logo: add a store logo in Site Controls.' }, { status: 400 })
+      if (spec.type === 'DEMAND_GEN' && !images.logo) return NextResponse.json({ error: await adminApi('demandGenAdsNeedALogoAdd') }, { status: 400 })
       if (!images.landscape.length) return NextResponse.json({ error: 'None of the chosen product images could be used.' }, { status: 400 })
     }
     const result = await createCampaign(

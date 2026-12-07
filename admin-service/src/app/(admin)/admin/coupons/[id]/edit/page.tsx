@@ -14,6 +14,7 @@ import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export const dynamic = 'force-dynamic'
 
@@ -246,6 +247,7 @@ export default async function EditCouponPage({
           />
 
         </Card>
+        {!coupon.auto_generated && <TranslationsPanel entity="coupon" id={coupon.id} />}
       </FormPage>
     </MobileEditBlock>
   )

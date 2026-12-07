@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { TenantStatus, dateIN, inr, inrHr } from '../cells'
 import { apiServices, instanceStateLabel, isDeployed, plannedPlacement, type DetailSection } from './labels'
@@ -32,9 +33,9 @@ export default function KpiStrip({ d, section }: { d: TenantDetailData; section:
   const status = <TenantStatus status={t.status} />
   const statusSub =
     job && (job.status === 'running' || job.status === 'pending')
-      ? tr('tenantDetail.kpi.provisioningStep', { step: job.step })
+      ? tr('tenantDetail.kpi.provisioningStep', { step: codeLabel(tr, 'provisioningSteps', job.step) })
       : job?.status === 'failed'
-        ? tr('tenantDetail.kpi.failedAt', { step: job.step })
+        ? tr('tenantDetail.kpi.failedAt', { step: codeLabel(tr, 'provisioningSteps', job.step) })
         : isDeployed(t)
           ? tr('tenantDetail.kpi.instanceIs', { state: tr.has(stateKey) ? tr(stateKey).toLowerCase() : t.instance_state })
           : instanceStateLabel(t, job, tr)
@@ -92,7 +93,7 @@ export default function KpiStrip({ d, section }: { d: TenantDetailData; section:
     status: [
       <Tile key="s" label={tr('tenantDetail.kpi.status')} value={status} sub={statusSub} />,
       <Tile key="sv" label={tr('tenantDetail.kpi.serving')} value={!fleetKnown ? '—' : fleet?.pods.total ? tr('tenantDetail.kpi.podCount', { ready: fleet.pods.ready, total: fleet.pods.total }) : tr('tenantDetail.kpi.noPods')} />,
-      <Tile key="j" label={tr('tenantDetail.kpi.provisioning')} value={word('jobState', job?.status)} sub={job?.step ? cap(job.step) : undefined} />,
+      <Tile key="j" label={tr('tenantDetail.kpi.provisioning')} value={word('jobState', job?.status)} sub={job?.step ? codeLabel(tr, 'provisioningSteps', job.step) : undefined} />,
       <Tile key="k" label={tr('tenantDetail.kpi.review')} value={d.kycPending ? tr('tenantDetail.kpi.pending') : word('reviewState', d.kyc?.status)} />,
     ],
     billing: [

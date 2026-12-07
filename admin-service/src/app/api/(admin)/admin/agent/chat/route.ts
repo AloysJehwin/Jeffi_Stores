@@ -7,6 +7,7 @@ import { startTurn, type PageContext } from '@/lib/admin-agent/conversations'
 import { cleanPageContext } from '@/lib/admin-agent/page-context'
 import { runTurn, type Emit, type TurnContext } from '@/lib/admin-agent/turn'
 import { storeTarget, withApproveTarget } from '@/lib/admin-agent/actions/shared'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
 
   const pageContext = cleanPageContext(body.pageContext)
   const conversationId = await startTurn(admin.adminId, body.conversationId, userMessage, pageContext)
-  if (!conversationId) return NextResponse.json({ error: 'Not your conversation' }, { status: 403 })
+  if (!conversationId) return NextResponse.json({ error: await adminApi('notYourConversation') }, { status: 403 })
 
   const last = body.retry
     ? await queryOne<{ role: string; content: string }>(

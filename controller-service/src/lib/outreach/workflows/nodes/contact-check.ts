@@ -15,6 +15,8 @@ export const contactCheck: NodeExecutor = {
     const asked = String(ctx.config.channel ?? 'any')
     const channel = (CHANNELS as readonly string[]).includes(asked) ? asked : 'any'
     const reasons: string[] = []
+    // A test number is reachable whatever its status, consent or the hour.
+    if (ctx.testRecipient) return { kind: 'next', port: 'ok', output: { ok: true, blocked: false, channel, reason: null, reasons, testNumber: true } }
     try {
       const { contactGate } = await import('../../agent/guards')
       const gate = await contactGate(c, { name: 'workflow.check', effect: 'send' } as unknown as ToolDef)

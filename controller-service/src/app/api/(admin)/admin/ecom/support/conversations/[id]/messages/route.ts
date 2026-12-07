@@ -5,6 +5,7 @@ import { supportGate } from '@controller/lib/owner-support/access'
 import { auditSupport } from '@controller/lib/owner-support/audit'
 import { postTeamMessage } from '@controller/lib/owner-support/service'
 import { MAX_BODY } from '@controller/lib/owner-support/types'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +22,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params
   const parsed = parseBody(Body, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
   const r = await postTeamMessage({ conversationId: id, kind: parsed.data.kind, body: parsed.data.body, authorId: p.controllerUserId, authorName: p.name, aiDrafted: parsed.data.aiDrafted })
-  if (!r) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+  if (!r) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
   if (parsed.data.kind === 'message') {
     await auditSupport(
       p,

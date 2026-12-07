@@ -6,10 +6,11 @@ import { useTranslations } from 'next-intl'
 import { Lock, Users } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { lockSummary, type DraftViewer, type UseDraftLockResult } from '@/hooks/useDraftLock'
-import { timeAgo, type DraftLockView } from '@/lib/client/draft-lock-client'
+import { NO_REQUESTS, timeAgo, type DraftLockView } from '@/lib/client/draft-lock-client'
 import { badgeCls } from './tones'
 import { Dialog } from './dialog'
 import { FormButton, TextArea } from './form'
+import { IncomingRequests, RequestControls } from './draft-request'
 
 // Draft-lock chrome: who holds a draft, who is looking, and the lock actions. The lock fetches
 // live in useDraftLock; these components only render and call its actions.
@@ -181,7 +182,8 @@ export function TakeoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
 
 /**
  * Lock state above an editor: holder, started / last active, live viewers, and the actions the
- * admin may take (Request access / Hand over / Release / Take over / Edit).
+ * admin may take (Request access / Hand over / Release / Take over / Edit). The holder answers
+ * pending requests here (Approve saves first, then hands over).
  */
 export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraftLockResult; scope: string; className?: string }) {
   const canWrite = useCanWrite(scope)
@@ -202,8 +204,16 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
   let tone = 'border-border-default bg-surface-elevated'
   let text: ReactNode = null
   const actions: ReactNode[] = []
+  // Older callers (and test doubles) may pass a lock without requests.
+  const requests = lock.requests ?? NO_REQUESTS
+  const incoming = lock.isMine && canWrite ? requests.incoming : []
   if (lock.isMine) {
-    text = <span className="text-foreground-secondary">{t('draftLock.mine')}</span>
+    text = (
+      <span className="text-foreground-secondary">
+        {incoming.length ? t('draftLock.mineWithRequests', { count: incoming.length }) : t('draftLock.mine')}
+      </span>
+    )
+    if (incoming.length) tone = 'border-accent-500/40 bg-accent-500/5'
     if (canWrite) {
       actions.push(
         <button key="handover" type="button" className={ghost} disabled={lock.busy} onClick={() => setDialog('handover')}>
@@ -216,11 +226,11 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
     }
   } else if (lock.closed) {
     tone = 'border-blue-500/30 bg-blue-500/5'
-    text = <span className="text-foreground-secondary">{lockSummary(l)}</span>
+    text = <span className="text-foreground-secondary">{lockSummary(l, t)}</span>
   } else if (l?.ownerId && !lock.claimable) {
     tone = 'border-amber-500/40 bg-amber-500/5'
     const parts = {
-      summary: lockSummary(l),
+      summary: lockSummary(l, t),
       when: timeAgo(l.lastActiveAt),
       b: (c: ReactNode) => <span className="font-semibold text-foreground">{c}</span>,
     }
@@ -231,9 +241,14 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
     )
     if (canWrite) {
       actions.push(
-        <button key="request" type="button" className={ghost} disabled={lock.busy} onClick={() => void lock.requestAccess()}>
-          {t('draftLock.requestAccess')}
-        </button>
+        <RequestControls
+          key="request"
+          mine={requests.mine}
+          holderName={l.ownerName}
+          busy={lock.busy}
+          onRequest={message => lock.requestAccess(message)}
+          onCancel={() => lock.cancelRequest()}
+        />
       )
       if (lock.canTakeOver)
         actions.push(
@@ -255,24 +270,31 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
   }
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-sm ${tone} ${className}`} role="status">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Lock className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
-        {text}
-        <ViewerAvatars viewers={lock.viewers} />
-        {lock.unsaved && (
-          <span className="text-foreground-secondary">
-            {t.rich('draftLock.unsaved', {
-              btn: c => (
-                <button type="button" className="font-semibold text-accent-500 underline" onClick={() => void copy()}>
-                  {c}
-                </button>
-              ),
-            })}
-          </span>
-        )}
+    <div className={`rounded-xl border px-4 py-2.5 text-sm ${tone} ${className}`} role="status">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Lock className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
+          {text}
+          <ViewerAvatars viewers={lock.viewers} />
+          {lock.unsaved && (
+            <span className="text-foreground-secondary">
+              {t.rich('draftLock.unsaved', {
+                btn: c => (
+                  <button type="button" className="font-semibold text-accent-500 underline" onClick={() => void copy()}>
+                    {c}
+                  </button>
+                ),
+              })}
+            </span>
+          )}
+        </div>
+        {actions.length > 0 && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions.length > 0 && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {incoming.length > 0 && (
+        <div className="mt-2 border-t border-border-default pt-2">
+          <IncomingRequests requests={incoming} busy={lock.busy} onApprove={id => lock.approve(id)} onDecline={(id, response) => lock.decline(id, response)} />
+        </div>
+      )}
       <HandoverDialog lock={lock} open={dialog === 'handover'} onClose={() => setDialog(null)} />
       <TakeoverDialog lock={lock} open={dialog === 'takeover'} onClose={() => setDialog(null)} />
     </div>

@@ -2,15 +2,17 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
+import { countryName } from '@/components/visitor/pdp/spec-groups'
 
-type FacetValue = { value: string; count: number }
+// `label` is the value in the shopper's language; filters and URLs use `value`.
+type FacetValue = { value: string; count: number; label?: string }
 
 type CategoryItem = { id: string; name: string; slug: string; parent_category_id: string | null }
-type ColorFacet = { value: string; hex: string | null; count: number }
+type ColorFacet = { value: string; hex: string | null; count: number; label?: string }
 type BrandFacet = { id: string; name: string; count: number }
 
 interface FilterSidebarProps {
@@ -33,7 +35,7 @@ interface FilterSidebarProps {
     priceMax: number
     variantTypes: FacetValue[]
     variantValues: FacetValue[]
-    specFacets: { key: string; values: FacetValue[] }[]
+    specFacets: { key: string; label?: string; values: FacetValue[] }[]
   }
 }
 
@@ -72,7 +74,7 @@ function Section({
   return (
     <div className="border-b border-border-default pb-4 mb-4 last:border-0 last:mb-0 last:pb-0">
       <button type="button" onClick={onToggle} className="w-full flex items-center justify-between mb-3 text-left">
-        <span className="font-semibold text-foreground text-sm">{title}</span>
+        <span className="ui-heading font-semibold text-foreground text-sm">{title}</span>
         <svg
           className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}
           fill="none"
@@ -135,6 +137,7 @@ export default function FilterSidebar({
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
+  const locale = useLocale()
 
   // Price inputs
   const currentMinPrice = searchParams.get('minPrice') || ''
@@ -283,7 +286,7 @@ export default function FilterSidebar({
           {visible.map(v => (
             <CheckboxRow
               key={v.value}
-              label={v.value}
+              label={v.label ?? v.value}
               count={v.count}
               active={selected.includes(v.value)}
               onToggle={() => toggleInList(param, v.value)}
@@ -304,9 +307,9 @@ export default function FilterSidebar({
   }
 
   return (
-    <div className={`bg-surface-elevated rounded-lg shadow-sm border border-border-default ${compact ? 'p-4' : 'p-4 sm:p-6'}`}>
+    <div className={`ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default ${compact ? 'p-4' : 'p-4 sm:p-6'}`}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-bold text-lg text-foreground">{t('filters')}</h2>
+        <h2 className="ui-heading font-bold text-lg text-foreground">{t('filters')}</h2>
         {anyFilterActive && (
           <button
             type="button"
@@ -330,7 +333,7 @@ export default function FilterSidebar({
                 <button
                   type="button"
                   onClick={() => apply({ category: null })}
-                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                  className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
                   {t('allCategories')}
                 </button>
@@ -348,7 +351,7 @@ export default function FilterSidebar({
                             : [...activeCats.filter(v => v !== cat.id && v !== cat.slug), cat.id]
                           apply({ category: next.length ? next.join(',') : null })
                         }}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors ${isActive || hasActiveChild ? 'text-accent-700 dark:text-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'text-foreground hover:bg-surface-secondary'}`}
+                        className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors ${isActive || hasActiveChild ? 'text-accent-700 dark:text-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'text-foreground hover:bg-surface-secondary'}`}
                       >
                         {(isActive || hasActiveChild) && <CheckIcon />}
                         {cat.name}
@@ -367,7 +370,7 @@ export default function FilterSidebar({
                                   : [...activeCats.filter(v => v !== sub.id && v !== sub.slug), sub.id]
                                 apply({ category: next.length ? next.join(',') : null })
                               }}
-                              className={`w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                              className={`ui-btn w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
                               {isSubActive && <CheckIcon />}
                               {sub.name}
@@ -397,7 +400,7 @@ export default function FilterSidebar({
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <span className="shrink-0 text-foreground-muted text-sm">–</span>
           <input
@@ -409,12 +412,12 @@ export default function FilterSidebar({
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <button
             type="button"
             onClick={applyPriceInputs}
-            className="shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
+            className="ui-btn shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
           >
             {t('go')}
           </button>
@@ -436,7 +439,7 @@ export default function FilterSidebar({
                     maxPrice: preset.max === null ? null : String(preset.max),
                   })
                 }}
-                className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
                   active
                     ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                     : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -469,7 +472,7 @@ export default function FilterSidebar({
         <button
           type="button"
           onClick={() => apply({ onSale: onSaleActive ? null : '1' })}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border transition-colors ${
+          className={`ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border transition-colors ${
             onSaleActive
               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium'
               : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -519,7 +522,7 @@ export default function FilterSidebar({
                     const next = active ? selected.filter(v => v !== b.id) : [...selected, b.id]
                     apply({ brand: next.length ? next.join(',') : null })
                   }}
-                  className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-surface-secondary text-left"
+                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-surface-secondary text-left"
                 >
                   <div
                     className={`shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${active ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -573,16 +576,17 @@ export default function FilterSidebar({
                     const next = active ? selectedColors.filter(v => v !== c.value) : [...selectedColors, c.value]
                     apply({ color: next.length ? next.join(',') : null })
                   }}
-                  title={`${c.value} (${c.count})`}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
+                  title={`${c.label ?? c.value} (${c.count})`}
+                  className={`ui-btn flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
                 >
                   {c.hex && (
                     <span
+                      // theme-exempt: hairline around a product colour swatch
                       className="w-3 h-3 rounded-full border border-white/20 shrink-0"
                       style={{ background: c.hex }}
                     />
                   )}
-                  {c.value}
+                  {c.label ?? c.value}
                 </button>
               )
             })}
@@ -597,7 +601,7 @@ export default function FilterSidebar({
       <FacetCheckboxSection id="Material" title={t('sections.material')} param="material" values={facets.materials} />
       <FacetCheckboxSection id="Finish" title={t('sections.finish')} param="finish" values={facets.finishes} />
       <FacetCheckboxSection id="Compliance Standard" title={t('sections.compliance')} param="compliance" values={facets.compliances} />
-      <FacetCheckboxSection id="Country of Origin" title={t('sections.origin')} param="origin" values={facets.origins} />
+      <FacetCheckboxSection id="Country of Origin" title={t('sections.origin')} param="origin" values={facets.origins.map(o => ({ ...o, label: o.label ?? countryName(o.value, locale) }))} />
 
       {/* 10. Variant Dimensions */}
       {facets.variantTypes.length > 0 && (
@@ -620,13 +624,13 @@ export default function FilterSidebar({
                       variantValue: null,
                     })
                   }
-                  className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                  className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
                     active
                       ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                       : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                   }`}
                 >
-                  {humanizeLabel(vt.value)}
+                  {vt.label ?? humanizeLabel(vt.value)}
                   {typeof vt.count === 'number' && <span className="ml-1 text-foreground-muted">{vt.count}</span>}
                 </button>
               )
@@ -641,13 +645,13 @@ export default function FilterSidebar({
                     key={vv.value}
                     type="button"
                     onClick={() => apply({ variantValue: active ? null : vv.value })}
-                    className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                    className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
                       active
                         ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                         : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                     }`}
                   >
-                    {humanizeLabel(vv.value)}
+                    {vv.label ?? humanizeLabel(vv.value)}
                     {typeof vv.count === 'number' && <span className="ml-1 text-foreground-muted">{vv.count}</span>}
                   </button>
                 )
@@ -665,7 +669,7 @@ export default function FilterSidebar({
             return (
               <Section
                 key={spec.key}
-                title={humanizeLabel(spec.key)}
+                title={spec.label ?? humanizeLabel(spec.key)}
                 open={sectionOpen(spec.key)}
                 onToggle={() => toggleSection(spec.key)}
               >
@@ -682,13 +686,13 @@ export default function FilterSidebar({
                             specValue: isActive ? null : sv.value,
                           })
                         }
-                        className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                        className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
                           isActive
                             ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                             : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                         }`}
                       >
-                        {humanizeLabel(sv.value)}
+                        {sv.label ?? humanizeLabel(sv.value)}
                         {typeof sv.count === 'number' && <span className="ml-1 text-foreground-muted">{sv.count}</span>}
                       </button>
                     )

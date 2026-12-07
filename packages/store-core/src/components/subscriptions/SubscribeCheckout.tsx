@@ -279,11 +279,11 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <h1 className="text-2xl font-bold text-foreground mb-4">{t('subscribe.title')}</h1>
+      <h1 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('subscribe.title')}</h1>
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <section className="lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
+        <section className="ui-card lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-foreground">
+            <h2 className="ui-heading font-semibold text-foreground">
               {quote?.isDigital ? t('subscribe.billingAddress') : t('subscribe.deliveryAddress')}
             </h2>
             <button
@@ -303,7 +303,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
               {addresses.map(a => (
                 <label
                   key={a.id}
-                  className={`flex gap-3 p-3 rounded-lg border cursor-pointer ${
+                  className={`ui-card flex gap-3 p-3 rounded-lg border cursor-pointer ${
                     selected?.id === a.id ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20' : 'border-border-default'
                   }`}
                 >
@@ -326,8 +326,8 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           )}
         </section>
 
-        <section className="lg:sticky lg:top-4 bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
-          <h2 className="font-semibold text-foreground">{t('subscribe.eachCycle')}</h2>
+        <section className="ui-card lg:sticky lg:top-4 bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
+          <h2 className="ui-heading font-semibold text-foreground">{t('subscribe.eachCycle')}</h2>
           {quote?.productName && <p className="text-sm text-foreground-secondary">{quote.productName}</p>}
           {quoteError ? (
             <p className="text-sm text-red-600 dark:text-red-400">{quoteError}</p>
@@ -392,7 +392,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
             type="button"
             onClick={pay}
             disabled={!canPay}
-            className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? t('subscribe.processing') : quote ? t('subscribe.payAndSubscribe', { amount: formatInr(quote.amount) }) : t('subscribeOption.subscribe')}
           </button>

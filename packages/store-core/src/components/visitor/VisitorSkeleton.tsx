@@ -8,7 +8,7 @@ export default function VisitorSkeleton({ variant = 'page' }: VisitorSkeletonPro
       <div className="max-w-md mx-auto px-4 py-12 animate-fade-in">
         <div className="h-8 w-40 bg-surface-secondary rounded animate-pulse mx-auto mb-3" />
         <div className="h-4 w-56 bg-surface-secondary rounded animate-pulse mx-auto mb-8 opacity-60" />
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-6 space-y-4 animate-pulse">
+        <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 space-y-4 animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} style={{ animationDelay: `${i * 60}ms` }}>
               <div className="h-3 w-20 bg-surface-secondary rounded mb-2" />
@@ -29,7 +29,7 @@ export default function VisitorSkeleton({ variant = 'page' }: VisitorSkeletonPro
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-20 bg-surface-elevated rounded-lg border border-border-default animate-pulse"
+              className="ui-card h-20 bg-surface-elevated rounded-lg border border-border-default animate-pulse"
               style={{ animationDelay: `${i * 60}ms` }}
             />
           ))}

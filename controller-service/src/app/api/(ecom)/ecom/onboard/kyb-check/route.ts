@@ -11,6 +11,7 @@ import { docNumberProblem } from '@controller/lib/kyb/requirements'
 import { checkUpload } from '@controller/lib/kyb/analyze'
 import { allow } from '@controller/lib/kyb/throttle'
 import { isKybDoc, kybExpected } from '@controller/app/(ecom)/ecom/onboard/kyb'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -30,12 +31,12 @@ const Body = z.object({
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const parsed = parseBody(Body, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   const { s3Key, docType, number, expiresOn } = parsed.data
-  if (!isKybDoc(docType)) return NextResponse.json({ error: 'Unknown document type' }, { status: 400 })
+  if (!isKybDoc(docType)) return NextResponse.json({ error: await controllerApi('unknownDocumentType') }, { status: 400 })
   if (!s3Key.startsWith(kycKeyPrefix(owner.id))) return NextResponse.json({ error: 'Upload the document again.' }, { status: 403 })
   if (expiresOn && !isIsoDate(expiresOn)) return NextResponse.json({ error: 'Check the expiry date.' }, { status: 400 })
   if (docType !== 'pan_card' && docType !== 'gst_cert') {

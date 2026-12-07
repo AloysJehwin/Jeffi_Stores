@@ -88,7 +88,7 @@ describe('toPortable / fromPortable', () => {
 
 describe('exportWorkflow', () => {
   it('builds the jeffi-workflow file with the error workflow named by slug', async () => {
-    h.getRow.mockResolvedValue({ id: 'w1', name: 'Showcase', description: 'd', audience: 'lead', draft_graph: graph, settings: { errorWorkflowId: W2, retentionDays: 7 } })
+    h.getRow.mockResolvedValue({ id: 'w1', name: 'Showcase', description: 'd', audience: 'lead', draft_graph: graph, settings: { errorWorkflowId: W2, retentionDays: 7, testNumbers: ['+919876543210'] } })
     const f = await exportWorkflow('w1')
     expect(f.format).toBe('jeffi-workflow')
     expect(f.v).toBe(1)
@@ -130,7 +130,7 @@ describe('importWorkflow', () => {
   })
 
   it('resolves the error workflow slug and refuses a foreign or duplicate-id file', async () => {
-    await importWorkflow(file({ settings: { errorWorkflow: 'error-handler', retentionDays: 5 } }) as any, actor)
+    await importWorkflow(file({ settings: { errorWorkflow: 'error-handler', retentionDays: 5, testNumbers: ['+919876543210'] } }) as any, actor)
     expect(h.insert.mock.calls[0][0].settings).toEqual({ retentionDays: 5, errorWorkflowId: W2 })
     await expect(importWorkflow({ ...file(), format: 'n8n' } as any, actor)).rejects.toMatchObject({ status: 422 })
     await expect(importWorkflow({ ...file(), v: 9 } as any, actor)).rejects.toMatchObject({ status: 422 })

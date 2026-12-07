@@ -14,6 +14,7 @@ import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { brandDrafts } from '@/lib/catalog/brand-draft'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 async function getBrand(id: string) {
   const data = await queryOne('SELECT * FROM brands WHERE id = $1', [id])
@@ -93,6 +94,7 @@ export default async function EditBrandPage({
           hasReturns={hasReturns}
           discardAction={isDraft ? updateBrand.bind(null, id, lockId) : undefined}
         />
+        <TranslationsPanel entity="brand" id={id} />
       </FormPage>
     </MobileEditBlock>
   )

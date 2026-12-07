@@ -62,7 +62,7 @@ export default function RazorpayOffers() {
             d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
           />
         </svg>
-        <span className="text-[10px] font-semibold text-foreground-secondary uppercase tracking-wide">
+        <span className="ui-heading text-[10px] font-semibold text-foreground-secondary uppercase tracking-wide">
           {t('offers.heading')}
         </span>
       </div>
@@ -73,7 +73,7 @@ export default function RazorpayOffers() {
         ariaLabel={t('offers.ariaLabel')}
         itemLabel="offer"
         autoplay={AUTO_MS}
-        className="relative rounded-lg overflow-hidden h-10"
+        className="ui-card relative rounded-lg overflow-hidden h-10"
         slideClassName="duration-500"
         dots={{ size: 'sm', label: i => t('offers.dot', { number: i + 1 }), className: 'absolute right-2 bottom-1.5 z-20' }}
       >

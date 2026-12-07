@@ -5,6 +5,7 @@ import { queryOne, query, resolveRequestTenant } from '@/lib/shared/db'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { cancelInvoicePaymentArtifacts } from '@/lib/payments/razorpay'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
        FROM orders WHERE id = $1`,
       [id]
     )
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     if (order.source !== 'offline') {
       return NextResponse.json({ error: 'Only offline invoices can be cancelled from here' }, { status: 400 })
     }
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       entityType: 'order',
       entityId: id,
       summary: `Invoice ${order.order_number} cancelled`,
+      i18n: { key: 'invoiceCancelled', params: { number: order.order_number } },
       diff: { status: { from: order.status, to: 'cancelled' } },
       metadata: { source: 'offline', payment_status: order.payment_status },
       request,

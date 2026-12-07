@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen जाहिरातींसाठी लोगो आवश्यक आहे: Site Controls मध्ये स्टोअर लोगो जोडा",
         "assetLogo": "Site Controls मध्ये स्टोअर लोगो जोडा, किंवा फक्त प्रॉडक्ट फीड वापरा"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "शोध",
+        "shopping": "खरेदी",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "डिस्प्ले",
+        "video": "व्हिडिओ",
+        "local": "स्थानिक",
+        "smart": "स्मार्ट"
+      },
+      "bidding": {
+        "maximizeConversions": "कन्व्हर्जन वाढवा",
+        "maximizeConversionValue": "कन्व्हर्जन मूल्य वाढवा",
+        "manualCpc": "मॅन्युअल CPC",
+        "maximizeClicks": "क्लिक वाढवा",
+        "targetSpend": "क्लिक वाढवा",
+        "targetCpa": "टार्गेट CPA",
+        "targetRoas": "टार्गेट ROAS",
+        "targetImpressionShare": "टार्गेट इंप्रेशन शेअर",
+        "manualCpm": "मॅन्युअल CPM",
+        "enhancedCpc": "एन्हान्स्ड CPC",
+        "percentCpc": "टक्केवारी CPC"
+      },
+      "experimentStatus": {
+        "setup": "सेट होत आहे",
+        "initiated": "सुरू होत आहे",
+        "enabled": "सुरू आहे",
+        "halted": "थांबलेले",
+        "removed": "काढले",
+        "unspecified": "अज्ञात",
+        "graduated": "ग्रॅज्युएट झाले",
+        "promoted": "प्रमोट केले"
+      },
+      "promoteStatus": {
+        "notApplicable": "लागू नाही",
+        "promoting": "प्रमोट होत आहे",
+        "promoteFailed": "प्रमोट करता आले नाही",
+        "promoted": "प्रमोट केले"
+      }
     }
   },
   "socialPosts": {
@@ -3587,6 +3628,10 @@
       "loadFailed": "FBA इन्व्हेंटरी लोड करता आली नाही",
       "note": "Amazon च्या गोदामांतील युनिट्स, फक्त माहितीसाठी: त्या तुमचा स्टॉक कधीही बदलत नाहीत. अपडेट: {time}.",
       "empty": "FBA स्टॉक सापडला नाही. हा दर 6 तासांनी, किंवा तुम्ही अहवाल गोळा करता तेव्हा (वर उजवीकडे) वाचला जातो."
+    },
+    "severity": {
+      "error": "त्रुटी",
+      "warning": "इशारा"
     }
   },
   "amazonAds": {
@@ -3715,6 +3760,16 @@
       "budget": "बजेट",
       "bid": "बोली",
       "preview": "पूर्वावलोकन"
+    },
+    "profileType": {
+      "seller": "विक्रेता",
+      "vendor": "वेंडर",
+      "agency": "एजन्सी"
+    },
+    "state": {
+      "enabled": "सुरू",
+      "paused": "थांबवलेले",
+      "archived": "संग्रहित"
     }
   },
   "metaAds": {

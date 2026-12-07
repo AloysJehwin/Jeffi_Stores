@@ -114,6 +114,8 @@ const INTERNAL_SPEC_KEYS: ReadonlySet<string> = new Set([
 ])
 
 const text = (value: unknown): string => specValues(value).join(', ')
+// store-core catalog.ts termId: the key of `term_labels`, spec names and values in the shopper's language.
+const termId = (raw: string): string => raw.replace(/[_\s]+/g, ' ').trim().toLowerCase()
 const list = (value: unknown): string[] => specValues(typeof value === 'string' ? value.split(',') : value)
 
 function numeric(value: unknown): number | null {
@@ -192,8 +194,11 @@ export function buildSpecGroups(p: Src): { handling: HandlingFlag[]; groups: Spe
   const tr = getTranslations('mobile.specs')
   const specs = readSpecifications(p.specifications)
   const byKey = new Map(specs.map(entry => [entry.key, entry]))
+  const labels: Record<string, string> | null = p.term_labels ?? null
+  const term = (...texts: string[]): string | undefined => (labels ? texts.map(x => labels[termId(x)]).find(Boolean) : undefined)
+  const tl = (value: string): string => term(value) ?? value
   const aliased = (column: AliasedColumn): string[] =>
-    specValues(COLUMN_SPEC_ALIASES[column].flatMap(key => byKey.get(key)?.values ?? []))
+    specValues(COLUMN_SPEC_ALIASES[column].flatMap(key => byKey.get(key)?.values ?? [])).map(tl)
   const columnOrSpec = (column: AliasedColumn): string => text(p[column]) || aliased(column).join(', ')
 
   const partNumber = columnOrSpec('brand_part_number') || text(p.mpn)
@@ -232,7 +237,7 @@ export function buildSpecGroups(p: Src): { handling: HandlingFlag[]; groups: Spe
       tr('group.technical'),
       specs
         .filter(e => !ALIASED_SPEC_KEYS.has(e.key) && !INTERNAL_SPEC_KEYS.has(e.key) && e.key !== 'dimensions')
-        .map(e => row(e.label, e.values.join(', ')))
+        .map(e => row(term(e.label, e.key) ?? e.label, e.values.map(tl).join(', ')))
     ),
     group('standards', tr('group.standards'), [
       row(tr('label.compliance'), compliance.join(', '), { chips: compliance }),

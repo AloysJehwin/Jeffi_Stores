@@ -9,10 +9,11 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { normalizeDob } from '@/lib/shared/format'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const body = await request.json()
     const { email, firstName, lastName, phone, companyName, gstNumber, businessAddress, industry, dateOfBirth } = body
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
     )
     if (existingUser) {
       await deleteOTP(email)
-      return NextResponse.json({ error: 'A business account with this email already exists' }, { status: 400 })
+      return NextResponse.json({ error: 'A business account with this email already exists', code: 'ACCOUNT_EXISTS' }, { status: 400 })
     }
 
     const newUser = await queryOne<any>(
@@ -118,3 +119,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

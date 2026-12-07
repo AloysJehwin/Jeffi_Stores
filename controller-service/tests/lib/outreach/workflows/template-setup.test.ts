@@ -78,8 +78,8 @@ describe('applyChoices', () => {
     expect(applyChoices(cod, {}, maps([]), []).unresolved).toEqual([{ kind: 'whatsapp_template', name: 'order/cod_confirm' }])
     expect(applyChoices(cod, { 'whatsapp_template:order/cod_confirm': { use: 'order_confirmed' } }, maps([]), []).graph.nodes.find(n => n.id === 'ask')!.config.template).toBe('order_confirmed')
     const call = getWorkflowTemplate('showcase-call')!.file
-    expect(applyChoices(call, { 'agent:showcase-offer': { create: true } }, maps([]), [], new Set(['showcase-offer'])).unresolved).toEqual([])
-    expect(applyChoices(call, { 'agent:showcase-offer': { create: true } }, maps([]), [], new Set()).unresolved).toHaveLength(1)
+    expect(applyChoices(call, { 'agent:showcase-offer': { create: true }, 'workflow:showcase-callback': { leave: true } }, maps([]), [], new Set(['showcase-offer'])).unresolved).toEqual([])
+    expect(applyChoices(call, { 'agent:showcase-offer': { create: true }, 'workflow:showcase-callback': { leave: true } }, maps([]), [], new Set()).unresolved).toHaveLength(1)
   })
 })
 
@@ -117,7 +117,7 @@ describe('createFromTemplate', () => {
     expect(libraryAgentSlugs()).toContain('showcase-offer')
     // The parked shopper agents have no library entry: those can only be picked.
     expect(libraryAgentSlugs()).not.toContain('customer-support')
-    await createFromTemplate({ key: 'showcase-call', choices: { 'agent:showcase-offer': { create: true } } }, actor)
+    await createFromTemplate({ key: 'showcase-call', choices: { 'agent:showcase-offer': { create: true }, 'workflow:showcase-callback': { leave: true } } }, actor)
     const arg = h.createSkill.mock.calls[0][0]
     expect(arg).toMatchObject({ tenantId: null, program: 'program-lead', actor })
     expect(arg.content).toContain('name: showcase-offer')
@@ -126,7 +126,7 @@ describe('createFromTemplate', () => {
 
   it('keeps the trigger inputs and the call parameters of the Showcase call, and passes no audience', async () => {
     installation(['showcase-offer'])
-    await createFromTemplate({ key: 'showcase-call' }, actor)
+    await createFromTemplate({ key: 'showcase-call', choices: { 'workflow:showcase-callback': { leave: true } } }, actor)
     const [input] = h.insert.mock.calls[0]
     expect(input).not.toHaveProperty('audience')
     expect(input.name).toBe('Showcase reach on call')

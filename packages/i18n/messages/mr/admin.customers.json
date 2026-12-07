@@ -2955,7 +2955,11 @@
       "cancel": "रद्द करा",
       "approve": "मंजूर करून नोंदवा",
       "reject": "नामंजूर करा",
-      "noun": "टूल"
+      "noun": "टूल",
+      "kind": {
+        "readonly_sql": "फक्त-वाचन क्वेरी",
+        "templated_email": "ईमेल टेम्पलेट"
+      }
     },
     "overview": {
       "kpi": {

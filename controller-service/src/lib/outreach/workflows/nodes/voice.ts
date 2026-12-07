@@ -1,17 +1,27 @@
-import { cancelJob, completeJob, createJob, failJob, setJobStatus } from '../../agent/jobs'
+import { cancelJob, completeJob, createJob, failJob, getJobById, setJobStatus } from '../../agent/jobs'
 import * as runs from '../../agent/runs'
 import { dialJobCall } from '../../agent/runtime'
 import { getAgent, loadJobSkill } from '../../agent/skill/store'
 import { outreachPool } from '../../db'
 import { normalizeTurns } from '../../turns'
+import { LANGUAGES } from '../../types'
+import type { AgentAttachment } from '../../agent/types'
+import { compileCallAgent } from '../attach'
+import { callableWorkflow } from '../attach-workflow'
 import { maskCallText } from '../call-log'
+import { callOutcomes } from '../node-manifest/voice'
+import { renderTemplateAsync } from '../template'
 import { at, actorOf, agentInputs, callContext, errText, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
-const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
-// One job per execution of the node, so a retry after a block never meets the job a failed attempt left behind.
-const jobRef = (ctx: NodeContext) => `workflow:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}`
-const actor = (ctx: NodeContext) => ({ id: null, label: actorOf(ctx) })
+export const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
+// One job per execution of the node: `steps` moves on for a failed attempt, the blocked count for a held-back one (its job is
+// cancelled when released), so a retry never meets a job a past attempt left behind. A replay of the same attempt reads the same ref.
+export const jobRef = (ctx: NodeContext) => {
+  const n = (ctx.run.context.nodes[ctx.node.id] as { blockedN?: unknown } | undefined)?.blockedN
+  return `workflow:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}${typeof n === 'number' && n > 0 ? `:b${n}` : ''}`
+}
+export const actor = (ctx: NodeContext) => ({ id: null, label: actorOf(ctx) })
 const jobIdOf = (ctx: NodeContext): string | null => {
   const o = ctx.run.context.nodes[ctx.node.id] as { jobId?: unknown } | undefined
   return typeof o?.jobId === 'string' ? o.jobId : null
@@ -72,7 +82,7 @@ async function callTrace(callId: string | null, data: Record<string, unknown>): 
   if (!callId) return {}
   let row: Record<string, any> | undefined
   try {
-    const r = await outreachPool().query(`SELECT duration_s, transcript, summary, error, recording_key, answered_at FROM outreach_calls WHERE id = $1`, [callId])
+    const r = await outreachPool().query(`SELECT duration_s, transcript, summary, error, recording_key, answered_at, callback_at FROM outreach_calls WHERE id = $1`, [callId])
     row = r.rows[0]
   } catch {
     return {}
@@ -105,7 +115,30 @@ async function callTrace(callId: string | null, data: Record<string, unknown>): 
     endReason: typeof data.endReason === 'string' ? data.endReason : null,
     error: row.error ? maskCallText(String(row.error)).slice(0, 300) : null,
     hasRecording: !!row.recording_key,
+    callbackAt: row.callback_at ? new Date(row.callback_at).toISOString() : null,
   }
+}
+
+/** The call's context; an attached agent's language and instruction win over the call node's, and the attachment travels in it. */
+export function attachedContext(ctx: NodeContext, attach: AgentAttachment | null) {
+  const base = callContext(ctx)
+  if (!attach) return base
+  const language = (LANGUAGES as readonly string[]).includes(attach.language ?? '') ? attach.language : undefined
+  return { ...base, ...(attach.instruction ? { instruction: attach.instruction } : {}), ...(language ? { language } : {}), agent: attach }
+}
+
+/**
+ * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome), then the call's
+ * own outcome (markOutcome, scheduleCallback) when it is declared, else "ended".
+ */
+async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: string | null): Promise<string> {
+  const status = String(d.status ?? '')
+  if (status === 'failed' || status === 'busy' || status === 'no_answer' || status === 'voicemail') return status
+  const declared = callOutcomes(ctx.config)
+  const recorded = jobId ? ((await getJobById(jobId).catch(() => null))?.outcome ?? '') : ''
+  if (declared.includes(recorded)) return recorded
+  const fromEvent = typeof d.outcome === 'string' ? d.outcome : ''
+  return declared.includes(fromEvent) ? fromEvent : 'ended'
 }
 
 /**
@@ -115,18 +148,21 @@ async function callTrace(callId: string | null, data: Record<string, unknown>): 
  */
 export const callPlace: NodeExecutor = {
   async execute(ctx) {
-    const skillId = String(ctx.config.skillId ?? '')
     if (!ctx.contact.phone) return { kind: 'next', port: 'failed', output: { error: 'no_recipient' } }
     let agent: Awaited<ReturnType<typeof getAgent>>
     let created: Awaited<ReturnType<typeof createJob>>
+    let skillId = String(ctx.config.skillId ?? '')
     try {
+      // The attached agent and tools are bound now, before the dial: the media socket needs them the moment the callee answers.
+      const attach = await compileCallAgent(ctx.graph, ctx.node.id, (n, cfg) => renderTemplateAsync(cfg, ctx.scope, n.type === 'tool.http' ? { keep: p => p.startsWith('secrets.') } : undefined), { workflow: callableWorkflow })
+      if (attach) skillId = attach.skillId
       agent = await getAgent(skillId)
       if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
       created = await createJob({
         skillId,
         phone: ctx.contact.phone,
         contactId: ctx.contact.id,
-        context: callContext(ctx),
+        context: attachedContext(ctx, attach),
         inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
         source: jobSource(ctx),
         sourceRef: jobRef(ctx),
@@ -155,12 +191,12 @@ export const callPlace: NodeExecutor = {
         await release('contact_in_run')
         return { kind: 'delay', until: at(ctx.now, 15).toISOString(), blocked: true, reason: 'contact_in_agent_run' }
       }
-      const r = await dialJobCall(ctx.contact, job, ctx.now, { runId: ctx.run.id, nodeId: ctx.node.id, seq: ctx.run.steps })
+      const r = await dialJobCall(ctx.contact, job, ctx.now, { runId: ctx.run.id, nodeId: ctx.node.id, seq: ctx.run.steps }, { unlimited: !!ctx.testRecipient })
       if ('callId' in r) {
         await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2 WHERE id = $1`, [r.callId, ctx.run.id]).catch(() => {})
         return {
           kind: 'wait',
-          wait: { event: 'call.ended', match: { callId: r.callId }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 60)).toISOString() },
+          wait: { event: 'call.ended', events: ['call.ringback'], match: { callId: r.callId }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 60)).toISOString() },
           output: { callId: r.callId, jobId: job.id },
         }
       }
@@ -176,16 +212,27 @@ export const callPlace: NodeExecutor = {
     const jobId = jobIdOf(ctx)
     if (event === 'timeout') {
       if (jobId) await failJob(jobId, 'timeout', 'workflow_timeout').catch(() => {})
-      return { port: 'no_answer', output: { timedOut: true, ...(await callTrace(callIdOf(ctx), {})) } }
+      return { port: ctx.config.exits === 'outcomes' ? 'timeout' : 'no_answer', output: { timedOut: true, callbackAt: null, ...(await callTrace(callIdOf(ctx), {})) } }
+    }
+    // A language ring-back replaced the call: keep waiting, on the new one.
+    if (event.kind === 'call.ringback') {
+      const toCallId = String(event.data.toCallId ?? '')
+      return toCallId ? { keepWaiting: true, match: { callId: toCallId }, progress: { callId: toCallId } } : { keepWaiting: true }
     }
     const d = event.data
-    const answered = d.answered === true
+    const outcomes = ctx.config.exits === 'outcomes'
+    // Read before the job is closed below.
+    const exit = outcomes ? await outcomePort(ctx, d, jobId) : null
+    // A carrier voicemail picks up like a person (the provider reports in-progress), so it is never "answered".
+    const answered = d.answered === true && d.status !== 'voicemail'
     if (jobId) {
       if (answered) await completeJob(jobId, 'call_ended', { actor: actorOf(ctx) }).catch(() => {})
       else await failJob(jobId, 'unreachable', 'call_unanswered').catch(() => {})
     }
-    const output = { callId: d.callId ?? null, answered, outcome: d.outcome ?? null, status: d.status ?? null, ...(await callTrace(typeof d.callId === 'string' ? d.callId : null, d)) }
-    return { port: answered ? 'answered' : d.status === 'failed' ? 'failed' : 'no_answer', output }
+    // With outcome exits, `outcome` is the exit taken, so later steps read the same thing the branch did.
+    const outcome = exit && callOutcomes(ctx.config).includes(exit) ? exit : (d.outcome ?? null)
+    const output = { callId: d.callId ?? null, answered, outcome, status: d.status ?? null, callbackAt: null, ...(await callTrace(typeof d.callId === 'string' ? d.callId : null, d)) }
+    return { port: exit ?? (answered ? 'answered' : d.status === 'failed' ? 'failed' : 'no_answer'), output }
   },
 }
 

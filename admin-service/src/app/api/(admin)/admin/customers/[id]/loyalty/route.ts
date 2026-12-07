@@ -7,6 +7,7 @@ import { adjustPoints, isLoyaltyEligible, type AdjustFailure } from '@/lib/loyal
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { tierName } from '@/lib/loyalty/tiers'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,11 +16,11 @@ const AdjustSchema = z.object({
   note: z.string().trim().min(1, 'A note is required').max(500),
 })
 
-const FAILURES: Record<AdjustFailure, { status: number; error: string }> = {
-  disabled: { status: 409, error: 'Loyalty is switched off' },
-  not_eligible: { status: 400, error: 'This account cannot earn points' },
-  invalid_delta: { status: 400, error: 'Enter a whole number of points other than zero' },
-  note_required: { status: 400, error: 'A note is required' },
+const FAILURES: Record<AdjustFailure, { status: number; key: string }> = {
+  disabled: { status: 409, key: 'loyaltyDisabled' },
+  not_eligible: { status: 400, key: 'loyaltyNotEligible' },
+  invalid_delta: { status: 400, key: 'loyaltyInvalidDelta' },
+  note_required: { status: 400, key: 'loyaltyNoteRequired' },
 }
 
 async function loadView(userId: string) {
@@ -44,12 +45,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!hasScope(admin.role, admin.scopes, 'customers:read')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
-  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
+  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: await adminApi('customerNotFound') }, { status: 404 })
 
   try {
     return NextResponse.json(await loadView(id))
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
   }
 }
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!hasScope(admin.role, admin.scopes, 'customers:write')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
-  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
+  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: await adminApi('customerNotFound') }, { status: 404 })
 
   const parsed = parseBody(AdjustSchema, await req.json().catch(() => null))
   if (!parsed.ok) return parsed.response
@@ -69,10 +70,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const result = await adjustPoints({ userId: id, ...parsed.data, adminId: admin.adminId })
     if (!result.ok) {
       const failure = FAILURES[result.reason]
-      return NextResponse.json({ error: failure.error, reason: result.reason }, { status: failure.status })
+      return NextResponse.json({ error: await adminApi(failure.key), reason: result.reason }, { status: failure.status })
     }
     return NextResponse.json(await loadView(id))
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
   }
 }

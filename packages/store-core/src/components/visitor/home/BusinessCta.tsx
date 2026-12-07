@@ -27,7 +27,7 @@ export default function BusinessCta({
   return (
     <div className="px-3 sm:px-6 md:px-8 py-3 md:py-6 bg-surface">
       <div
-        className="relative rounded-2xl overflow-hidden shadow-2xl min-h-[340px] md:min-h-[400px]"
+        className="ui-card relative rounded-2xl overflow-hidden shadow-2xl min-h-[340px] md:min-h-[400px]"
         style={{ background: '#0d0d0d' }}
       >
         {/* Background image — right portion only, matching HeroCarousel */}
@@ -43,7 +43,7 @@ export default function BusinessCta({
 
         {/* Content — matches HeroCarousel text layout */}
         <div className="relative z-10 h-full flex flex-col justify-start pt-10 sm:pt-12 md:pt-14 px-6 sm:px-12 md:px-16 pb-16 max-w-[58%] sm:max-w-[52%] pointer-events-none space-y-4">
-          <div className="inline-flex items-center gap-2 bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[10px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full w-fit">
+          <div className="ui-badge inline-flex items-center gap-2 bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[10px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full w-fit">
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path
                 strokeLinecap="round"
@@ -54,7 +54,7 @@ export default function BusinessCta({
             {flagshipCopy ? t('businessCta.eyebrow') : t('businessCta.tenantEyebrow')}
           </div>
 
-          <h2 className="text-2xl sm:text-3xl md:text-5xl font-black text-white leading-tight text-balance">
+          <h2 className="ui-heading text-2xl sm:text-3xl md:text-5xl font-black text-white leading-tight text-balance">
             {title || t('businessCta.title')}
           </h2>
 
@@ -93,7 +93,7 @@ export default function BusinessCta({
           <div className="flex flex-wrap gap-3 pt-1 pointer-events-auto">
             <Cta
               href={ctaUrl || businessSignupUrl}
-              className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
+              className="ui-btn inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
             >
               {ctaLabel || (flagshipCopy ? t('businessCta.cta') : t('businessCta.tenantCta'))}
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -102,7 +102,8 @@ export default function BusinessCta({
             </Cta>
             <a
               href={businessLandingUrl}
-              className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
+              // theme-exempt: white glass button over the dark photo
+              className="ui-btn inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
             >
               {t('learnMore')}
             </a>

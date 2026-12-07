@@ -31,13 +31,13 @@ export default function SocialStrip({ items, eyebrow, title, ctaLabel, ctaUrl }:
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
               {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
+            <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
           </div>
           {ctaUrl && (
             <Link
               href={ctaUrl}
               {...externalProps(ctaUrl)}
-              className="self-start sm:self-auto inline-flex items-center px-5 py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-sm font-bold transition-colors"
+              className="ui-btn self-start sm:self-auto inline-flex items-center px-5 py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-sm font-bold transition-colors"
             >
               {ctaLabel ?? t('follow')}
             </Link>

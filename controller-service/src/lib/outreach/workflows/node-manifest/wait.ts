@@ -4,6 +4,7 @@ import type { NodeSpec } from './types'
 const WAIT_EVENTS: readonly { value: WorkflowEventKind; label: string }[] = [
   { value: 'whatsapp.reply', label: 'WhatsApp reply' },
   { value: 'call.ended', label: 'Call ended' },
+  { value: 'call.incoming', label: 'They call in' },
   { value: 'site.ready', label: 'Showcase site ready' },
   { value: 'site.published', label: 'Showcase site published' },
   { value: 'agent.finished', label: 'AI agent finished' },

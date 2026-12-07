@@ -5,6 +5,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { parseInsightsQuery } from '@/lib/insights/series'
 import { mergeInsightsSeries } from '@/lib/page-insights/merge'
 import { poolInsightsSeries } from '@controller/lib/overviews/ecom-insights'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (ctx instanceof NextResponse) return ctx
   const { siteId } = await params
   const site = UUID_RE.test(siteId) ? await getOwnedShowcase(siteId, ctx.owner.id) : null
-  if (!site) return NextResponse.json({ error: 'Site not found.' }, { status: 404 })
+  if (!site) return NextResponse.json({ error: await controllerApi('siteNotFound') }, { status: 404 })
   const q = parseInsightsQuery(request.nextUrl.searchParams)
   if (!q.ok) return NextResponse.json({ error: q.error }, { status: 400 })
   try {
@@ -30,6 +31,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ series: mergeInsightsSeries([views, leads]) })
   } catch (err) {
     console.error('[ecom/showcase/analytics/insights]', site.id, err)
-    return NextResponse.json({ error: 'Failed to load insights' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToLoadInsights') }, { status: 500 })
   }
 }

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -36,6 +38,7 @@ import {
 } from '@/lib/shared/notify'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { getTranslations } from 'next-intl/server'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -61,7 +64,7 @@ const OrderPatchSchema = z.object({
   override_reason: z.string().trim().min(10).max(500).nullish(),
 })
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGet(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const t = await getTranslations('account')
   try {
@@ -129,7 +132,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
     }
 
-    const orderItems = await queryMany(
+    const rawItems = await queryMany(
       `
       SELECT oi.id, oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity, oi.unit_price, oi.total_price, oi.buy_mode, oi.buy_unit,
         oi.is_digital, oi.granted_at, oi.access_revoked_at,
@@ -161,6 +164,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     `,
       [orderId]
     )
+    const orderItems = await localizeOrderLines(rawItems, await contentLocaleForRequest(new URL(request.url).searchParams.get('locale')))
 
     // Pending variant-change request (admin-proposed swap awaiting this customer).
     const pendingVcr = await queryOne<any>(
@@ -304,7 +308,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       pendingVariantChange: pendingVcr
         ? {
             id: pendingVcr.id,
-            productName: pendingVcr.product_name,
+            productName: orderItems.find((i: any) => i.id === pendingVcr.order_item_id)?.product_name ?? pendingVcr.product_name,
             oldVariantName: pendingVcr.old_variant_name,
             newVariantName: pendingVcr.new_variant_name,
             oldUnitPrice: parseFloat(pendingVcr.old_unit_price),
@@ -335,7 +339,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   try {
     const admin = await requireAdminScope(request, 'orders:write')
@@ -738,7 +742,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const t = await getTranslations('account')
   try {
@@ -823,3 +827,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ error: t('errors.orders.deleteFailed') }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(handleGet)
+export const PATCH = withApiErrors(patch)
+export const DELETE = withApiErrors(handleDelete)

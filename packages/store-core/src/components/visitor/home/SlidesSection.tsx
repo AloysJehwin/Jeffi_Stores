@@ -89,7 +89,7 @@ export default function SlidesSection({ data, eyebrow, title, preview = false }:
             {eyebrow && (
               <p className="mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">{eyebrow}</p>
             )}
-            {title && <h2 className="text-2xl font-black tracking-tight text-foreground md:text-4xl">{title}</h2>}
+            {title && <h2 className="ui-heading text-2xl font-black tracking-tight text-foreground md:text-4xl">{title}</h2>}
           </div>
         </div>
       )}

@@ -12,12 +12,12 @@ export default function ProductFeatures({ product }: { product: Record<string, a
   if (!hasFeatures && !hasUseCases && !hasWhoUses && !hasApplication) return null
 
   return (
-    <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-      <h2 className="text-xl font-bold text-foreground mb-6">{t('title')}</h2>
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('title')}</h2>
       <div className="space-y-6">
         {hasFeatures && (
           <div>
-            <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('key')}</p>
+            <p className="ui-heading text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('key')}</p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
               {(p.ai_features as string[]).map((f: string, i: number) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -32,7 +32,7 @@ export default function ProductFeatures({ product }: { product: Record<string, a
           <>
             {hasFeatures && <div className="border-t border-border-default" />}
             <div>
-              <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('useCases')}</p>
+              <p className="ui-heading text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('useCases')}</p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
                 {(p.ai_use_cases as string[]).map((u: string, i: number) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-foreground">

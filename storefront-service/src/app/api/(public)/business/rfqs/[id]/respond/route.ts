@@ -15,7 +15,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { newStatus } = await respondToRfq(id, user.userId, action, { message, counterItems: counter_items })
     return NextResponse.json({ ok: true, action, newStatus })
   } catch (err: any) {
-    if (err instanceof RfqError) return NextResponse.json({ error: err.message }, { status: err.status })
+    if (err instanceof RfqError) {
+      return NextResponse.json({ error: err.message, ...(err.status === 404 ? { code: 'NOT_FOUND' } : {}) }, { status: err.status })
+    }
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }
 }

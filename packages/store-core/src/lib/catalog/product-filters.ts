@@ -124,12 +124,15 @@ export function buildProductFilterClauses(params: ProductFilterParams, paramInde
 export interface FilterFacetValue {
   value: string
   count: number
+  /** The value in the shopper's language, when it has a translation; filters and URLs keep `value`. */
+  label?: string
 }
 
 export interface ColorFacetValue {
   value: string
   hex: string | null
   count: number
+  label?: string
 }
 
 export interface BrandFacetValue {
@@ -152,7 +155,7 @@ export interface FilterFacets {
   priceMax: number
   variantTypes: FilterFacetValue[]
   variantValues: FilterFacetValue[]
-  specFacets: { key: string; values: FilterFacetValue[] }[]
+  specFacets: { key: string; label?: string; values: FilterFacetValue[] }[]
 }
 
 function facetQuery(column: string, baseWhere: string): string {

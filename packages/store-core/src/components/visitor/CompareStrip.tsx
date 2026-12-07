@@ -17,7 +17,7 @@ export default function CompareStrip() {
   }
 
   return (
-    <div className="mb-6 flex items-center gap-3 p-3 bg-accent-50 dark:bg-accent-900/20 border border-accent-200 dark:border-accent-800 rounded-xl">
+    <div className="ui-card mb-6 flex items-center gap-3 p-3 bg-accent-50 dark:bg-accent-900/20 border border-accent-200 dark:border-accent-800 rounded-xl">
       {/* Thumbnails */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <span className="text-xs font-semibold text-accent-700 dark:text-accent-300 whitespace-nowrap hidden sm:block">
@@ -26,7 +26,7 @@ export default function CompareStrip() {
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {compareList.map(p => (
             <div key={p.id} className="relative flex-shrink-0 group">
-              <div className="w-10 h-10 rounded-lg border border-accent-200 dark:border-accent-700 bg-surface overflow-hidden">
+              <div className="ui-media w-10 h-10 rounded-lg border border-accent-200 dark:border-accent-700 bg-surface overflow-hidden">
                 {p.image ? (
                   <img src={p.image} alt={p.name} className="w-full h-full object-contain p-0.5" />
                 ) : (
@@ -49,7 +49,7 @@ export default function CompareStrip() {
               </div>
               <button
                 onClick={() => removeFromCompare(p.id)}
-                className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                className="ui-btn absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                 aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -62,7 +62,7 @@ export default function CompareStrip() {
           {Array.from({ length: Math.max(0, 2 - compareList.length) }).map((_, i) => (
             <div
               key={`empty-${i}`}
-              className="flex-shrink-0 w-10 h-10 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 flex items-center justify-center"
+              className="ui-media flex-shrink-0 w-10 h-10 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 flex items-center justify-center"
             >
               <svg
                 className="w-3.5 h-3.5 text-accent-400"
@@ -90,7 +90,7 @@ export default function CompareStrip() {
         <button
           onClick={handleCompare}
           disabled={compareList.length < 2}
-          className="bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {compareList.length >= 2 ? t('compareCount', { count: compareList.length }) : t('compare')}
         </button>

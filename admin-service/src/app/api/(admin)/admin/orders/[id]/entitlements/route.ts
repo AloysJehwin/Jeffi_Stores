@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { grantOrderEntitlements, revokeOrderEntitlements } from '@/lib/orders/entitlements'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
   const { action, orderItemIds } = parsed.data
 
   try {
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       'SELECT id, order_number, user_id, payment_status FROM orders WHERE id = $1',
       [id]
     )
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
     if (action === 'grant') {
       if (!order.user_id) return NextResponse.json({ error: 'Order has no customer account' }, { status: 400 })
@@ -75,12 +76,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       entityType: 'order',
       entityId: id,
       summary: `${action === 'grant' ? 'Re-granted' : 'Revoked'} vault access on ${order.order_number} (${count} line${count === 1 ? '' : 's'})`,
+      i18n: { key: 'vaultAccess', params: { action, number: order.order_number, count } },
       metadata: { orderItemIds: orderItemIds ?? null },
       request,
     }).catch(() => {})
 
     return NextResponse.json({ success: true, count, entitlements: await listEntitlements(id) })
   } catch {
-    return NextResponse.json({ error: 'Failed to update access' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToUpdateAccess') }, { status: 500 })
   }
 }

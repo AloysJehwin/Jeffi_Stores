@@ -4,6 +4,7 @@ import { query } from '@/lib/shared/db'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { aiDenial } from '@/lib/auth/ai-scope'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}))
   const userPrompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
-  if (!userPrompt) return NextResponse.json({ error: 'prompt is required' }, { status: 400 })
+  if (!userPrompt) return NextResponse.json({ error: await adminApi('promptIsRequired') }, { status: 400 })
   if (userPrompt.length > 2000) return NextResponse.json({ error: 'prompt too long (max 2000 chars)' }, { status: 400 })
 
   let aiText = ''

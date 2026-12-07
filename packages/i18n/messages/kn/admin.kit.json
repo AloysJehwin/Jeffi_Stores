@@ -177,7 +177,39 @@
     "ownerLostAccess": "{name} ಇನ್ನು ಮುಂದೆ ಈ ಡ್ರಾಫ್ಟ್ ಸಂಪಾದಿಸಲಾರರು.",
     "theEditor": "ಸಂಪಾದಕರು",
     "noEditor": "ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಯಾರೂ ಸಂಪಾದಿಸುತ್ತಿಲ್ಲ.",
-    "unsaved": "ನಿಮ್ಮ ಕೊನೆಯ ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಉಳಿದಿಲ್ಲ — <btn>ಅವನ್ನು ಕಾಪಿ ಮಾಡಿ</btn>"
+    "unsaved": "ನಿಮ್ಮ ಕೊನೆಯ ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಉಳಿದಿಲ್ಲ — <btn>ಅವನ್ನು ಕಾಪಿ ಮಾಡಿ</btn>",
+    "mineWithRequests": "ನೀವು ಈ ಡ್ರಾಫ್ಟ್ ಸಂಪಾದಿಸುತ್ತಿದ್ದೀರಿ · {count, plural, one {{count} ವಿನಂತಿ} other {{count} ವಿನಂತಿಗಳು}}",
+    "closedToast": "{name} ಅವರು ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು {reason}",
+    "closedSummary": "{name} ಅವರು ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು {reason} · {ago}",
+    "closedReason": {
+      "published": "ಪ್ರಕಟಿಸಿದ್ದಾರೆ",
+      "discarded": "ತ್ಯಜಿಸಿದ್ದಾರೆ",
+      "finalized": "ಅಂತಿಮಗೊಳಿಸಿದ್ದಾರೆ",
+      "sent": "ಕಳುಹಿಸಿದ್ದಾರೆ",
+      "converted": "ಪರಿವರ್ತಿಸಿದ್ದಾರೆ",
+      "deleted": "ಅಳಿಸಿದ್ದಾರೆ",
+      "other": "ಮುಚ್ಚಿದ್ದಾರೆ"
+    },
+    "tookOverToast": "{name} ಅವರು ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ವಹಿಸಿಕೊಂಡಿದ್ದಾರೆ",
+    "tookOverReasonToast": "{name} ಅವರು ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ವಹಿಸಿಕೊಂಡಿದ್ದಾರೆ: {reason}",
+    "nowHolds": "ಈ ಡ್ರಾಫ್ಟ್ ಈಗ {name} ಅವರ ಬಳಿ ಇದೆ",
+    "lostHold": "ಈ ಡ್ರಾಫ್ಟ್ ಇನ್ನು ನಿಮ್ಮ ಬಳಿ ಇಲ್ಲ",
+    "released": "ಡ್ರಾಫ್ಟ್ ಬಿಡುಗಡೆ ಮಾಡಲಾಗಿದೆ",
+    "handedOver": "ಡ್ರಾಫ್ಟ್ ಹಸ್ತಾಂತರಿಸಲಾಗಿದೆ",
+    "nowHold": "ಈ ಡ್ರಾಫ್ಟ್ ಈಗ ನಿಮ್ಮ ಬಳಿ ಇದೆ",
+    "lockFailed": "ಡ್ರಾಫ್ಟ್ ಲಾಕ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
+    "networkError": "ನೆಟ್‌ವರ್ಕ್ ದೋಷ",
+    "askedToast": "{name} ಅವರು ಈ ಡ್ರಾಫ್ಟ್ ಕೇಳಿದ್ದಾರೆ",
+    "askedToastWithNote": "{name} ಅವರು ಈ ಡ್ರಾಫ್ಟ್ ಕೇಳಿದ್ದಾರೆ: “{note}”",
+    "requestSent": "ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು {name} ಬಳಿ ಕೇಳಲಾಗಿದೆ",
+    "handedTo": "ಡ್ರಾಫ್ಟ್ ಅನ್ನು {name} ಅವರಿಗೆ ಹಸ್ತಾಂತರಿಸಲಾಗಿದೆ",
+    "declined": "ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ",
+    "withdrawn": "ವಿನಂತಿಯನ್ನು ಹಿಂಪಡೆಯಲಾಗಿದೆ",
+    "deleted": "ಡ್ರಾಫ್ಟ್ ಅಳಿಸಲಾಗಿದೆ",
+    "unclaimed": "ಯಾರೂ ವಹಿಸಿಕೊಳ್ಳದ ಡ್ರಾಫ್ಟ್",
+    "draftBy": "{name} ಅವರ ಡ್ರಾಫ್ಟ್ · {ago} ಆರಂಭವಾಯಿತು",
+    "someone": "ಯಾರೋ",
+    "anOwner": "ಒಬ್ಬ ಮಾಲೀಕ"
   },
   "form": {
     "show": "ತೋರಿಸಿ",
@@ -1167,5 +1199,71 @@
     "badLink": "ನಿಮ್ಮ ಸ್ಟೋರ್‌ನ ಪುಟ ಬಳಸಿ: / (ಉದಾ. /products) ಅಥವಾ # ನಿಂದ ಆರಂಭಿಸಿ.",
     "reading": "ವಿಭಾಗ ಓದಲಾಗುತ್ತಿದೆ…",
     "nothing": "ಈ ವಿಭಾಗಕ್ಕೆ ತನ್ನದೇ ಪದಗಳು, ಲಿಂಕ್‌ಗಳು ಅಥವಾ ಚಿತ್ರಗಳಿಲ್ಲ: ಇದು ನಿಮ್ಮ ಸ್ಟೋರ್‌ನ ಡೇಟಾ ತೋರಿಸುತ್ತದೆ. ಬದಲಿಸಲು AI ಗೆ ಹೇಳಿ."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "ಬಾಕಿ",
+      "confirmed": "ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+      "processing": "ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿದೆ",
+      "shipped": "ರವಾನಿಸಲಾಗಿದೆ",
+      "outForDelivery": "ವಿತರಣೆಗೆ ಹೊರಟಿದೆ",
+      "delivered": "ತಲುಪಿಸಲಾಗಿದೆ",
+      "granted": "ಪ್ರವೇಶ ನೀಡಲಾಗಿದೆ",
+      "cancelRequested": "ರದ್ದತಿ ಕೋರಲಾಗಿದೆ",
+      "cancelled": "ರದ್ದಾಗಿದೆ",
+      "returned": "ಹಿಂತಿರುಗಿಸಲಾಗಿದೆ",
+      "refunded": "ಮರುಪಾವತಿಸಲಾಗಿದೆ",
+      "cancelRejected": "ರದ್ದತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "returnRequested": "ರಿಟರ್ನ್ ಕೋರಲಾಗಿದೆ",
+      "returnApproved": "ರಿಟರ್ನ್ ಅನುಮೋದಿಸಲಾಗಿದೆ",
+      "returnReceived": "ರಿಟರ್ನ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+      "returnRejected": "ರಿಟರ್ನ್ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "draft": "ಡ್ರಾಫ್ಟ್"
+    },
+    "paymentStatus": {
+      "paid": "ಪಾವತಿಸಲಾಗಿದೆ",
+      "codCollected": "COD ಸಂಗ್ರಹಿಸಲಾಗಿದೆ",
+      "partial": "ಭಾಗಶಃ ಪಾವತಿ",
+      "pending": "ಬಾಕಿ",
+      "cod": "COD",
+      "codPending": "COD ಬಾಕಿ",
+      "unpaid": "ಪಾವತಿಸಿಲ್ಲ",
+      "failed": "ವಿಫಲವಾಗಿದೆ",
+      "refunded": "ಮರುಪಾವತಿಸಲಾಗಿದೆ",
+      "cancelled": "ರದ್ದಾಗಿದೆ",
+      "completed": "ಪೂರ್ಣಗೊಂಡಿದೆ"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ (ಐಚ್ಛಿಕ)",
+    "cancel": "ರದ್ದುಮಾಡಿ",
+    "sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
+    "status": {
+      "pending": "ಬಾಕಿ",
+      "approved": "ಅನುಮೋದಿಸಲಾಗಿದೆ",
+      "declined": "ನಿರಾಕರಿಸಲಾಗಿದೆ",
+      "cancelled": "ಹಿಂಪಡೆಯಲಾಗಿದೆ",
+      "expired": "ಅವಧಿ ಮುಗಿದಿದೆ",
+      "superseded": "ಮುಚ್ಚಲಾಗಿದೆ"
+    },
+    "anAdmin": "ಒಬ್ಬ ಅಡ್ಮಿನ್",
+    "theHolder": "ಹೊಂದಿರುವವರ",
+    "asked": "<b>{name}</b> ಈ ಡ್ರಾಫ್ಟ್ ಕೇಳಿದ್ದಾರೆ · {ago}",
+    "approve": "ಅನುಮೋದಿಸಿ",
+    "approveHint": "ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ, ನಂತರ ಡ್ರಾಫ್ಟ್ ಹಸ್ತಾಂತರಿಸುತ್ತದೆ",
+    "decline": "ನಿರಾಕರಿಸಿ",
+    "declineTitle": "{name} ಅವರನ್ನು ನಿರಾಕರಿಸಿ",
+    "declineThisRequest": "ಈ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿ",
+    "replyPlaceholder": "ಉತ್ತರ (ಐಚ್ಛಿಕ)",
+    "requested": "{ago} ವಿನಂತಿಸಲಾಗಿದೆ · {expiry}",
+    "cancelRequest": "ವಿನಂತಿ ರದ್ದುಮಾಡಿ",
+    "askTitle": "ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು {name} ಅವರಲ್ಲಿ ಕೇಳಿ",
+    "whyPlaceholder": "ಇದು ಏಕೆ ಬೇಕು (ಐಚ್ಛಿಕ)",
+    "sendRequest": "ವಿನಂತಿ ಕಳುಹಿಸಿ",
+    "expiry": {
+      "expired": "ಅವಧಿ ಮುಗಿದಿದೆ",
+      "minutes": "{count} ನಿಮಿಷದಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ",
+      "hours": "{count} ಗಂಟೆಯಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ"
+    }
   }
 }

@@ -555,7 +555,26 @@
       "new": "নতুন",
       "featured": "বাছাই করা"
     },
-    "relatedProducts": "সম্পর্কিত পণ্য"
+    "relatedProducts": "সম্পর্কিত পণ্য",
+    "preview": {
+      "outOfFive": "5-এর মধ্যে {rating}",
+      "imageAlt": "{name} - ছবি {number}",
+      "ratingLine": "{rating} · {count}টি রিভিউ",
+      "addToCart": "কার্টে যোগ করুন",
+      "buyNow": "এখনই কিনুন",
+      "quantity": "পরিমাণ",
+      "outOfStock": "স্টকে নেই",
+      "enterPincode": "পিনকোড দিন",
+      "check": "যাচাই করুন",
+      "size": "সাইজ",
+      "colour": "রং",
+      "policy": {
+        "delivery": "ডেলিভারি",
+        "returns": "রিটার্ন",
+        "genuine": "আসল পণ্য",
+        "securePayment": "নিরাপদ পেমেন্ট"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "এই ফিল্টারগুলোর সঙ্গে কিছুই মিলছে না। সেগুলো বদলে দেখুন।",
@@ -681,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} স্টার} other {{stars} স্টার}} যুক্ত {count, plural, one {{count}টি রিভিউ} other {{count}টি রিভিউ}} দেখানো হচ্ছে",
     "verified": "যাচাইকৃত",
     "readMore": "আরও পড়ুন",
+    "translatedFrom": "{language} ভাষা থেকে অনূদিত",
+    "showOriginal": "মূল দেখুন",
+    "showTranslation": "অনুবাদ দেখুন",
     "noneWithStars": "কোনো {stars} স্টার রিভিউ নেই",
     "showMore": "আরও রিভিউ দেখান ({count}টি বাকি)",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "স্ক্র্যাচ কার্ড: {prize}",
       "youGot": "আপনি পেলেন",
       "scratchToReveal": "দেখতে স্ক্র্যাচ করুন",
-      "reveal": "দেখান"
+      "reveal": "দেখান",
+      "couponDescription": "পুরস্কার খেলা: {prize}"
     },
     "preview": {
       "move": "↕ সরান",
@@ -1511,5 +1534,28 @@
     "yourPhone": "আপনার ফোন নম্বর",
     "chatGreeting": "নমস্কার! আজ আমরা আপনাকে কীভাবে সাহায্য করতে পারি?",
     "typeMessage": "আপনার বার্তা লিখুন…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "অবৈধ রেটিং",
+      "commentRequired": "মন্তব্য প্রয়োজন",
+      "tokenExpired": "টোকেনের মেয়াদ শেষ বা অবৈধ",
+      "alreadyReviewed": "আগেই রিভিউ দেওয়া হয়েছে"
+    },
+    "legal": {
+      "pdfFailed": "PDF তৈরি করা যায়নি"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "আনসাবস্ক্রাইব লিংকটি অবৈধ।",
+    "pageTitle": "আনসাবস্ক্রাইব হয়েছে — {brand}",
+    "you": "আপনি",
+    "doneTitle": "আপনি আনসাবস্ক্রাইব করেছেন",
+    "doneBody": "{who}: এখন থেকে {brand} আর মার্কেটিং ইমেল পাঠাবে না।",
+    "transactional": "অর্ডার নিশ্চিতকরণ, OTP-র মতো লেনদেনের ইমেল আপনি পেতে থাকবেন।",
+    "returnTo": "{brand}-এ ফিরে যান",
+    "badTitle": "লিংকটি চেনা যায়নি",
+    "badBody": "এই আনসাবস্ক্রাইব লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ। ইমেল পছন্দ বদলাতে {signIn}।",
+    "signIn": "সাইন ইন করুন"
   }
 }

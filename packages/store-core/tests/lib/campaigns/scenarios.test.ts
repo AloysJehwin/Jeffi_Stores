@@ -9,6 +9,9 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+// Store content goes through the overlay now; an English-only store reads no translations.
+vi.mock('@/lib/i18n/store-locales', async importOriginal => ({ ...(await importOriginal<object>()), getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en'] }) }))
+
 // ---------------------------------------------------------------------------
 // Mock @/lib/shared/db BEFORE importing any scenario module
 // ---------------------------------------------------------------------------

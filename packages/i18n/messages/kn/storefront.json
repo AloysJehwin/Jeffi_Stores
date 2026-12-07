@@ -555,7 +555,26 @@
       "new": "ಹೊಸದು",
       "featured": "ವಿಶೇಷ"
     },
-    "relatedProducts": "ಸಂಬಂಧಿತ ಉತ್ಪನ್ನಗಳು"
+    "relatedProducts": "ಸಂಬಂಧಿತ ಉತ್ಪನ್ನಗಳು",
+    "preview": {
+      "outOfFive": "5ರಲ್ಲಿ {rating}",
+      "imageAlt": "{name} - ಚಿತ್ರ {number}",
+      "ratingLine": "{rating} · {count} ವಿಮರ್ಶೆಗಳು",
+      "addToCart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ",
+      "buyNow": "ಈಗಲೇ ಖರೀದಿಸಿ",
+      "quantity": "ಪ್ರಮಾಣ",
+      "outOfStock": "ಸ್ಟಾಕ್‌ನಲ್ಲಿ ಇಲ್ಲ",
+      "enterPincode": "ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ",
+      "check": "ಪರಿಶೀಲಿಸಿ",
+      "size": "ಗಾತ್ರ",
+      "colour": "ಬಣ್ಣ",
+      "policy": {
+        "delivery": "ಡೆಲಿವರಿ",
+        "returns": "ರಿಟರ್ನ್ಸ್",
+        "genuine": "ಅಸಲಿ ಉತ್ಪನ್ನಗಳು",
+        "securePayment": "ಸುರಕ್ಷಿತ ಪಾವತಿ"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "ಈ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಯಾವುದೂ ಹೊಂದುತ್ತಿಲ್ಲ. ಅವುಗಳನ್ನು ಬದಲಾಯಿಸಿ ನೋಡಿ.",
@@ -681,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} ಸ್ಟಾರ್} other {{stars} ಸ್ಟಾರ್}} ಇರುವ {count, plural, one {{count} ವಿಮರ್ಶೆ} other {{count} ವಿಮರ್ಶೆಗಳು}} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
     "verified": "ಪರಿಶೀಲಿತ",
     "readMore": "ಇನ್ನಷ್ಟು ಓದಿ",
+    "translatedFrom": "{language} ಭಾಷೆಯಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ",
+    "showOriginal": "ಮೂಲವನ್ನು ತೋರಿಸಿ",
+    "showTranslation": "ಅನುವಾದವನ್ನು ತೋರಿಸಿ",
     "noneWithStars": "{stars} ಸ್ಟಾರ್ ವಿಮರ್ಶೆಗಳಿಲ್ಲ",
     "showMore": "ಇನ್ನಷ್ಟು ವಿಮರ್ಶೆಗಳನ್ನು ತೋರಿಸಿ ({count} ಬಾಕಿ)",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "ಸ್ಕ್ರ್ಯಾಚ್ ಕಾರ್ಡ್: {prize}",
       "youGot": "ನಿಮಗೆ ಸಿಕ್ಕಿದ್ದು",
       "scratchToReveal": "ನೋಡಲು ಸ್ಕ್ರ್ಯಾಚ್ ಮಾಡಿ",
-      "reveal": "ತೋರಿಸಿ"
+      "reveal": "ತೋರಿಸಿ",
+      "couponDescription": "ಬಹುಮಾನ ಆಟ: {prize}"
     },
     "preview": {
       "move": "↕ ಸರಿಸಿ",
@@ -1511,5 +1534,28 @@
     "yourPhone": "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ",
     "chatGreeting": "ನಮಸ್ಕಾರ! ಇಂದು ನಾವು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
     "typeMessage": "ನಿಮ್ಮ ಸಂದೇಶ ಟೈಪ್ ಮಾಡಿ…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "ಅಮಾನ್ಯ ರೇಟಿಂಗ್",
+      "commentRequired": "ಅಭಿಪ್ರಾಯ ಅಗತ್ಯ",
+      "tokenExpired": "ಟೋಕನ್ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಅಮಾನ್ಯವಾಗಿದೆ",
+      "alreadyReviewed": "ಈಗಾಗಲೇ ವಿಮರ್ಶಿಸಲಾಗಿದೆ"
+    },
+    "legal": {
+      "pdfFailed": "PDF ರಚಿಸಲಾಗಲಿಲ್ಲ"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "ಅನ್‌ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ.",
+    "pageTitle": "ಅನ್‌ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಆಗಿದೆ — {brand}",
+    "you": "ನೀವು",
+    "doneTitle": "ನೀವು ಅನ್‌ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಆಗಿದ್ದೀರಿ",
+    "doneBody": "{who}: ಇನ್ನು ಮುಂದೆ {brand} ನಿಂದ ಮಾರ್ಕೆಟಿಂಗ್ ಇಮೇಲ್‌ಗಳನ್ನು ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.",
+    "transactional": "ಆರ್ಡರ್ ದೃಢೀಕರಣ, OTP ಮುಂತಾದ ವಹಿವಾಟು ಇಮೇಲ್‌ಗಳು ನಿಮಗೆ ಬರುತ್ತಲೇ ಇರುತ್ತವೆ.",
+    "returnTo": "{brand} ಗೆ ಹಿಂತಿರುಗಿ",
+    "badTitle": "ಲಿಂಕ್ ಗುರುತಿಸಲಾಗಿಲ್ಲ",
+    "badBody": "ಈ ಅನ್‌ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ಇಮೇಲ್ ಆದ್ಯತೆಗಳನ್ನು ಬದಲಾಯಿಸಲು {signIn}.",
+    "signIn": "ಸೈನ್ ಇನ್ ಮಾಡಿ"
   }
 }

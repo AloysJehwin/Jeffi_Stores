@@ -17,6 +17,7 @@ import InCartQtyHint from '@/components/shared/InCartQtyHint'
 import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 interface VariantImage {
   id: string
@@ -97,7 +98,7 @@ const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 
 const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const ICON_BTN =
-  'flex-shrink-0 w-11 h-11 sm:w-8 sm:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
+  'ui-btn flex-shrink-0 w-11 h-11 sm:w-8 sm:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
 
 /** Like (storefront only) + Share + Close for the quick-add popup header. */
 export function QuickAddHeaderActions({
@@ -172,25 +173,12 @@ export function QuickAddHeaderActions({
           onClose()
         }}
         aria-label={tc('actions.close')}
-        className="flex-shrink-0 w-11 h-11 -mr-2 sm:mr-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
+        className="ui-btn flex-shrink-0 w-11 h-11 -mr-2 sm:mr-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
       >
         &#215;
       </button>
     </div>
   )
-}
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
 }
 
 export default function QuickAddPicker({
@@ -455,7 +443,7 @@ export default function QuickAddPicker({
           <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-border-default bg-surface-secondary" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold text-foreground leading-snug line-clamp-2">{productName}</h3>
+          <h3 className="ui-heading text-base font-bold text-foreground leading-snug line-clamp-2">{productName}</h3>
           {brandName && <p className="text-sm text-foreground-secondary truncate">{brandName}</p>}
           {categoryName && <p className="text-sm text-foreground-secondary truncate">{categoryName}</p>}
         </div>
@@ -483,7 +471,7 @@ export default function QuickAddPicker({
                 </span>
               )}
               {discountPct != null && discountPct > 0 && (
-                <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white">
+                <span className="ui-badge rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white">
                   {t('product.price.off', { percent: discountPct })}
                 </span>
               )}
@@ -492,7 +480,7 @@ export default function QuickAddPicker({
           {inStock != null && (
             <div className="flex items-center gap-2 text-sm">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${
+                className={`ui-badge inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${
                   inStock
                     ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300'
                     : 'bg-surface-secondary text-foreground-muted'
@@ -542,7 +530,7 @@ export default function QuickAddPicker({
                     onStop(e)
                     setSelectedVariantId(v.id)
                   }}
-                  className={`px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
+                  className={`ui-btn px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                     selectedVariantId === v.id
                       ? 'bg-accent-500 text-white border-accent-500'
                       : v.stock_status !== 'Out of Stock'
@@ -574,7 +562,7 @@ export default function QuickAddPicker({
                       onStop(e)
                       setSelectedSubVariantId(sv.id)
                     }}
-                    className={`px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`ui-btn px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                       selectedSubVariantId === sv.id
                         ? 'bg-accent-500 text-white border-accent-500'
                         : sv.stock_status !== 'Out of Stock'
@@ -629,7 +617,7 @@ export default function QuickAddPicker({
               onConfirm()
             }}
             disabled={adding || (!isDigital && cap.full)}
-            className="w-full min-h-[44px] sm:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+            className="ui-btn w-full min-h-[44px] sm:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
           >
             {isDigital
               ? adding
@@ -662,7 +650,7 @@ export default function QuickAddPicker({
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
         onClick={onStop}
-        className="relative w-full sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] max-sm:max-h-[92dvh] max-sm:overflow-y-auto max-sm:overscroll-contain bg-surface-elevated rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 pb-[calc(1.25rem+max(0.75rem,env(safe-area-inset-bottom)))] sm:pb-5"
+        className="relative w-full sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] max-sm:max-h-[92dvh] max-sm:overflow-y-auto max-sm:overscroll-contain ui-raised bg-surface-elevated rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 pb-[calc(1.25rem+max(0.75rem,env(safe-area-inset-bottom)))] sm:pb-5"
       >
         <div className="w-10 h-1 bg-border-default rounded-full mx-auto mb-4 sm:hidden" />
         {body}

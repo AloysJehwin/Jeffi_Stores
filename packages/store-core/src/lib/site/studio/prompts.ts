@@ -2,9 +2,10 @@ import type { PageKey } from '@jeffi/site-blocks'
 import { HTML_TAGS, LIBRARY_MODULE } from '../code/allow'
 import { codeRules } from '../code/library'
 import { PRODUCT_FIELDS } from '../code/parts/common'
+import { factsText } from './facts'
 import { libraryText } from './library'
 import { SLIDE_RULES, isSlideLayout } from './slide-rules'
-import type { DesignDirection, PlannedPage, PlannedSection, StudioBrief } from './types'
+import type { DesignDirection, PlannedPage, PlannedSection, SectionRhythm, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
 import { utilityRules } from './utility'
 
@@ -59,7 +60,7 @@ const RADIUS = { none: 'rounded-none', sm: 'rounded-md', md: 'rounded-xl', lg: '
 
 export function themeRules(d: DesignDirection): string {
   const t = d.theme
-  return `Colours only from the theme: primary-50…900 (brand), accent-50…900, secondary-50…900 (the dark neutral: text and dark bands), the surface/foreground classes, white and black. Never arbitrary colours (no bg-[#…]); opacity modifiers (/80) work on the primary, secondary and accent scales only. Headings: font-display${t.headingCase === 'upper' ? ' uppercase' : ''}${t.headingTracking === 'wide' ? ' tracking-widest' : t.headingTracking === 'tight' ? ' tracking-tight' : ''}. Corners: ${RADIUS[t.radius] ?? 'rounded-xl'} for cards and pictures${t.buttonShape === 'pill' ? ', rounded-full buttons' : t.buttonShape === 'square' ? ', square buttons' : ''}. Cards: ${t.cardStyle === 'shadow' ? 'shadow-md' : t.cardStyle === 'outlined' ? 'a thin border' : 'flat, no border'}. Spacing: ${t.density === 'airy' ? 'generous (py-16 md:py-28)' : t.density === 'compact' ? 'tight (py-6 md:py-10)' : 'balanced (py-10 md:py-16)'}.`
+  return `Colours only from the theme: primary-50…900 (brand), accent-50…900, secondary-50…900 (the dark neutral: text and dark bands), the surface/foreground classes, white and black. Never arbitrary colours (no bg-[#…]); opacity modifiers (/80) work on the primary, secondary and accent scales only. Headings: font-display${t.headingCase === 'upper' ? ' uppercase' : ''}${t.headingTracking === 'wide' ? ' tracking-widest' : t.headingTracking === 'tight' ? ' tracking-tight' : ''}. Corners: ${RADIUS[t.radius] ?? 'rounded-xl'} for cards and pictures${t.buttonShape === 'pill' ? ', rounded-full buttons' : t.buttonShape === 'square' ? ', square buttons' : ''}. Cards: ${t.cardStyle === 'shadow' ? 'shadow-md' : t.cardStyle === 'outlined' ? 'a thin border' : 'flat, no border'}. Text on a bg-primary-* or bg-accent-* fill is text-white: the theme turns it into the readable ink for that colour, so never set another colour on those fills. Spacing: ${t.density === 'airy' ? 'generous (py-16 md:py-28)' : t.density === 'compact' ? 'tight (py-6 md:py-10)' : 'balanced (py-10 md:py-16)'}.`
 }
 
 export function sectionSystem(page: PageKey, d: DesignDirection): string {
@@ -109,6 +110,24 @@ export function directionText(d: DesignDirection): string {
   return `Design direction "${d.name}": ${d.layoutFeel}. Palette: primary ${t.primary}, accent ${t.accent}, neutral ${t.neutral}. Fonts: ${t.fontDisplay} for headings, ${t.fontBody} for text. Shape: ${t.radius} corners, ${t.buttonShape} ${t.buttonStyle} buttons, ${t.cardStyle} cards, ${t.shadow} shadows; ${t.density} spacing.`
 }
 
+const TONE_CLASS: Record<SectionRhythm['tone'], string> = {
+  light: 'a light band (bg-surface)',
+  tinted: 'a tinted band (bg-primary-50 or bg-surface-secondary)',
+  dark: 'a dark band (bg-secondary-900 with light text)',
+  brand: 'a brand band (bg-primary-600 with text-white)',
+}
+const rhythmLine = (r: SectionRhythm) => `${r.tone} tone, ${r.band}, picture ${r.image}, ${r.emphasis}`
+
+/** This section's place in the page's rhythm and its neighbours', for a Showcase plan that has one; '' otherwise. */
+function rhythmText(p: PlannedPage, s: PlannedSection, index: number): string {
+  const r = s.rhythm
+  if (!r) return ''
+  const near = (i: number) => (p.sections[i]?.rhythm ? `${p.sections[i].label} (${rhythmLine(p.sections[i].rhythm!)})` : '')
+  const before = near(index - 1)
+  const after = near(index + 1)
+  return `Rhythm for this section: ${TONE_CLASS[r.tone]}, ${r.band === 'full-bleed' ? 'the band runs edge to edge with the content in a max-w-6xl column' : 'the content sits in a contained max-w-6xl card or column on the page background'}; its picture: ${r.image}; weight: ${r.emphasis === 'airy' ? 'generous space, few elements' : r.emphasis === 'dense' ? 'compact and information-rich' : 'balanced'}.${before ? `\nThe section before it: ${before}.` : ''}${after ? `\nThe section after it: ${after}.` : ''}\nKeep this tone, band and weight so the page alternates; never repeat a neighbour's.`
+}
+
 export function sectionUser(b: StudioBrief, d: DesignDirection, p: PlannedPage, s: PlannedSection, index: number): string {
   const must = s.parts.length ? `It must contain: ${s.parts.map(x => `<${x}>`).join(', ')}${s.parts.includes('PaymentStep') ? ' (PaymentStep exactly once, as it is: it is the locked payment step)' : ''}.` : ''
   return `${briefText(b)}
@@ -120,7 +139,7 @@ The page's sections, in order:
 ${p.sections.map((x, i) => `${i === index ? '→' : ' '} ${i + 1}. ${x.label}: ${x.intent} (${x.layout})`).join('\n')}
 
 Write section ${index + 1}, "${s.label}": ${s.intent}
-Composition: ${s.layout}. Make it look different from its neighbours.
+Composition: ${s.layout}. ${s.rhythm ? rhythmText(p, s, index) : 'Make it look different from its neighbours.'}
 ${must}${isSlideLayout(s.layout) ? `\n\n${SLIDE_RULES}` : ''}`.trim()
 }
 
@@ -200,7 +219,7 @@ It repeats many times on every page: calm enough to repeat, and unmistakably thi
 
 const SHOWCASE_RULES = [
   'This site sells nothing online: there are no products, prices to buy at, cart, checkout or shop parts (Products, Categories, Brands, Reviews, Offers, Store, ProductCard are not available). Use only the Showcase parts below and the decoration parts (Image, Link, Icon, Carousel, Tabs, Accordion, Marquee, Reveal).',
-  "The business's details and content come only from its parts, so the page follows when the owner edits them: name, tagline, logo, about, phone, WhatsApp, email, address, hours and map from <Business>{b => …}</Business>; services and their prices from <Services>, work pictures from <Work>, client quotes from <Testimonials>, numbers from <Stats>, questions from <Faqs>, enquiries through <LeadForm />, social profiles with <SocialLinks />. Never type a name, phone number, email, address, hours, service, price, number, quote or question yourself.",
+  "The business's details and content come only from its parts, so the page follows when the owner edits them: name, tagline, logo, about, phone, WhatsApp, email, address, hours and map from <Business>{b => …}</Business>; services and their prices from <Services>, work pictures from <Work>, client quotes from <Testimonials>, numbers from <Stats>, questions from <Faqs>, enquiries through <LeadForm />, social profiles with <SocialLinks />. Never type a name, phone number, email, address, hours, service, price, number (but the real facts the brief lists, which you may state as written), quote or question yourself.",
   'Contact links only from <Business>: href={b.whatsappUrl}, href={b.phoneUrl}, href={b.emailUrl}, href={b.mapUrl}. The business may not have given each one: guard it, e.g. {b.whatsappUrl && <Link href={b.whatsappUrl} className="…">Chat on WhatsApp</Link>}.',
   'A detail the business did not give has no row at all: show hours, address, phone, WhatsApp and email only when given, guarding each row (b.hours && …) or drawing the rows from b.facts. Never write a stand-in for a missing one ("Call for today\'s hours", "Message us for timings", "In your neighbourhood", "Address on request", "Coming soon").',
   'One page, linked by anchors: give a section an id from top, about, services, work, reviews, faq, contact (<section id="services">) and link to it with <Link href="#services">. The header links only to the sections the plan has; a section that draws nothing takes its links with it, so never link to an id no section has.',
@@ -220,7 +239,7 @@ ${RESPONSIVE}
 
 ${themeRules(d)}
 
-Copy: Indian English, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
+Copy: Indian English, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
 
 Reply with one \`\`\`tsx code block and nothing else.
 
@@ -234,7 +253,7 @@ function showcaseBriefText(b: StudioBrief): string {
   const reach = [...Object.keys(b.contact ?? {}), ...Object.keys(b.socials ?? {})]
   return `Business: ${b.storeName}. ${b.summary}
 What they do: ${b.category}. Clients: ${b.audience}. Price level: ${b.priceTier}.
-Voice: ${b.voice}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}.${reach.length ? `\nWays to reach them (show them only from <Business>): ${reach.join(', ')}.` : ''}
+Voice: ${b.voice}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}.${factsText(b.facts) ? `\n${factsText(b.facts)} Mention the Google rating in the opening or the about section when it fits, in those words; <Stats> draws all of them.` : ''}${reach.length ? `\nWays to reach them (show them only from <Business>): ${reach.join(', ')}.` : ''}
 Mood: ${b.mood}. Pictures: ${b.artDirection}${st ? `\nDesign style the owner picked (follow it in every section): ${st.rules}` : ''}${
     refs.length
       ? `\nSites the owner likes (take their layout feel and rhythm, never their words or pictures): ${refs.map(r => `${r.url}: ${r.feel} ${r.density} spacing, ${r.imageLed ? 'picture-led' : 'type-led'}${r.uppercaseLabels ? ', uppercase labels' : ''}; sections ${r.patterns.slice(0, 6).join(', ')}`).join(' | ')}`

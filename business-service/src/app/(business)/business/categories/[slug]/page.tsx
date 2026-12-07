@@ -21,18 +21,22 @@ import { round2 } from '@/lib/catalog/gst'
 import { positiveInt, productOrderBy, type ProductSortQuery } from '@/lib/catalog/product-sort'
 import SortDropdown from '@/components/visitor/SortDropdown'
 import { publicProducts } from '@/lib/catalog/public-product'
+import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 
 const PAGE_SIZE = 24
 
 async function getCategoryBySlug(slug: string) {
-  return queryOne('SELECT * FROM categories WHERE slug = $1 AND is_active = true LIMIT 1', [slug])
+  const row = await queryOne('SELECT * FROM categories WHERE slug = $1 AND is_active = true LIMIT 1', [await storeSlug('category', slug)])
+  return localizeOne(row, await contentLocaleForRequest(), CATEGORY)
 }
 
 async function getSubcategories(parentId: string) {
-  return queryMany(
+  const rows = await queryMany(
     'SELECT * FROM categories WHERE parent_category_id = $1 AND is_active = true ORDER BY display_order ASC',
     [parentId]
   )
+  return localizeRows(rows, await contentLocaleForRequest(), CATEGORY)
 }
 
 async function getCategoryProducts(categoryId: string, subcategoryIds: string[], page: number, sort: ProductSortQuery) {
@@ -72,7 +76,7 @@ async function getCategoryProducts(categoryId: string, subcategoryIds: string[],
     [allCategoryIds, PAGE_SIZE, offset]
   )
 
-  return { products: publicProducts(products), total, totalPages: Math.ceil(total / PAGE_SIZE), gstEnabled }
+  return { products: await localizeRows(publicProducts(products), await contentLocaleForRequest(), PRODUCT_CARD), total, totalPages: Math.ceil(total / PAGE_SIZE), gstEnabled }
 }
 
 function categoryItem(product: any, gstEnabled: boolean): PagedNode {

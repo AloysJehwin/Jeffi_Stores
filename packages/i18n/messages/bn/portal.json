@@ -167,5 +167,18 @@
     "savedProfileShared": "নোটটি এখন {name}-এর প্রোফাইলে আছে এবং তাঁর সাথে শেয়ার করা হয়েছে।",
     "addAnother": "{name}-এর জন্য আরেকটি যোগ করুন",
     "newCustomer": "নতুন গ্রাহক"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "ফর্ম পাওয়া যায়নি",
+      "closed": "এই ফর্ম আর জমা নিচ্ছে না",
+      "invalidData": "অবৈধ ফর্ম ডেটা",
+      "emailRequired": "একটি বৈধ ইমেল ঠিকানা প্রয়োজন",
+      "screenshotRequired": "একটি স্ক্রিনশট ছবি প্রয়োজন",
+      "screenshotTooLarge": "স্ক্রিনশট 5MB-এর কম হতে হবে",
+      "fieldRequired": "\"{label}\" প্রয়োজন",
+      "alreadySubmitted": "এই ইমেল থেকে এই ফর্মে আগেই রিভিউ জমা দেওয়া হয়েছে",
+      "uploadFailed": "স্ক্রিনশট আপলোড করা যায়নি, আবার চেষ্টা করুন"
+    }
   }
 }

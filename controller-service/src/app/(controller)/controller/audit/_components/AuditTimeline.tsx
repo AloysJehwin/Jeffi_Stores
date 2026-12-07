@@ -13,6 +13,7 @@ import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { PLATFORM_AUDIT_ACTOR_KINDS, PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES, type PlatformAuditActorKind } from '@/lib/filters/fields/platform-audit'
 import type { AuditDetail, AuditDiff, AuditRow } from '@controller/lib/audit/queries'
+import { auditSummaryText } from '@/lib/admin/audit-summary'
 import { loadAuditEvent, loadAuditPage } from '../actions'
 
 // The platform timeline: the server's first page, later pages from loadAuditPage as the list scrolls (the URL is
@@ -187,7 +188,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                         <span className={badgeCls(actionTone(r.action))}>{actionText(t, r.action)}</span>
                       </td>
                       <td className="min-w-[16rem] px-3 py-2.5">
-                        <div className="text-foreground">{r.summary}</div>
+                        <div className="text-foreground">{auditSummaryText(t, { action: r.action, entity_type: r.entity_type, summary: r.summary, metadata: r.i18n ? { i18n: r.i18n } : null })}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                           <span>
                             {humanize(r.entity_type)}

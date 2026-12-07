@@ -3,6 +3,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { verifyPortalToken, PORTAL_COOKIE } from '@/lib/auth/portal-session'
 import { decryptPortalSecret } from '@/lib/tenancy/portal-certs'
 import { certNeedsMobileCheck, controllerCertRefusal, downloadableCert, inCertStore, isControllerCert } from '@controller/lib/auth/cert-mobile'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest, { params }: { params: Promise<{ serial: string }> }) {
   const { serial } = await params
   const session = await verifyPortalToken(request.cookies.get(PORTAL_COOKIE)?.value).catch(() => null)
-  if (!session) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!session) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const pool = controlPlanePool()
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [serial, session.email]
     )
     const row = existing.rows[0]
-    if (!row) return NextResponse.json({ error: 'Certificate not found for this account' }, { status: 404 })
+    if (!row) return NextResponse.json({ error: await controllerApi('certificateNotFoundForThisAccount') }, { status: 404 })
     if (row.revoked_at) return NextResponse.json({ error: 'This certificate has been revoked' }, { status: 410 })
     if (new Date(row.expires_at).getTime() <= Date.now())
       return NextResponse.json({ error: 'This certificate has expired' }, { status: 410 })

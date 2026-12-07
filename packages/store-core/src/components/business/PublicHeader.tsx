@@ -29,7 +29,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
       return (
         <Link
           href={bp('/business/products')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('continueToPortal')}
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -42,7 +42,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
       return (
         <Link
           href={bp('/business/pending')}
-          className="inline-flex items-center px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors"
         >
           {t('approvalPending')}
         </Link>
@@ -52,13 +52,13 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
       <>
         <Link
           href={bp('/business/signin')}
-          className="inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-foreground-secondary hover:text-foreground transition-colors"
+          className="ui-btn inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-foreground-secondary hover:text-foreground transition-colors"
         >
           {t('signIn')}
         </Link>
         <Link
           href={bp('/business/signup')}
-          className="inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('register')}
         </Link>
@@ -73,7 +73,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
         <Link
           onClick={close}
           href={bp('/business/products')}
-          className="flex items-center justify-center gap-1.5 w-full px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-base font-semibold transition-colors"
+          className="ui-btn flex items-center justify-center gap-1.5 w-full px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-base font-semibold transition-colors"
         >
           {t('continueToPortal')}
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -87,7 +87,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
         <Link
           onClick={close}
           href={bp('/business/pending')}
-          className="flex items-center justify-center w-full px-4 py-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-base font-semibold transition-colors"
+          className="ui-btn flex items-center justify-center w-full px-4 py-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-base font-semibold transition-colors"
         >
           {t('approvalPending')}
         </Link>
@@ -98,14 +98,14 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
         <Link
           onClick={close}
           href={bp('/business/signin')}
-          className="flex items-center justify-center px-4 py-3 rounded-lg border border-border-default text-foreground text-sm font-semibold hover:bg-surface-secondary transition-colors"
+          className="ui-btn flex items-center justify-center px-4 py-3 rounded-lg border border-border-default text-foreground text-sm font-semibold hover:bg-surface-secondary transition-colors"
         >
           {t('signIn')}
         </Link>
         <Link
           onClick={close}
           href={bp('/business/signup')}
-          className="flex items-center justify-center px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn flex items-center justify-center px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('register')}
         </Link>
@@ -165,7 +165,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           <button
             type="button"
             onClick={() => setMobileOpen(o => !o)}
-            className="lg:hidden -mr-1 p-2 rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
+            className="ui-btn lg:hidden -mr-1 p-2 rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
             aria-label={t('menu')}
             aria-expanded={mobileOpen}
           >
@@ -188,7 +188,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="lg:hidden fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out translate-x-0">
+          <div className="ui-raised lg:hidden fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out translate-x-0">
             <div className="flex items-center justify-between p-4 border-b border-border-default">
               <Link href={bp('/business')} className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
                 {identity.logoUrl && (
@@ -204,7 +204,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-2 text-foreground-muted hover:text-foreground rounded-lg"
+                className="ui-btn p-2 text-foreground-muted hover:text-foreground rounded-lg"
                 aria-label={t('closeMenu')}
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -217,21 +217,21 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
               <a
                 onClick={() => setMobileOpen(false)}
                 href="#advantages"
-                className="px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                className="ui-btn px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
               >
                 {t('whyBusiness')}
               </a>
               <a
                 onClick={() => setMobileOpen(false)}
                 href="#how-it-works"
-                className="px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                className="ui-btn px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
               >
                 {t('howItWorks')}
               </a>
               <a
                 onClick={() => setMobileOpen(false)}
                 href="#faq"
-                className="px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                className="ui-btn px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
               >
                 {t('faq')}
               </a>

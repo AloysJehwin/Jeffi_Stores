@@ -11,6 +11,7 @@ import {
   saveAlertSettings,
 } from '@/lib/google-ads/alerts'
 import { readJson } from '@/lib/google-ads/manage-route'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'google_ads:write')
   if (admin instanceof NextResponse) return admin
   const parsed = ActionSchema.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
   if (parsed.data.op === 'dismiss') await dismissAlert(parsed.data.id, admin.email ?? admin.adminId ?? null)
   else await runAdsAlerts()
   return NextResponse.json(await payload())

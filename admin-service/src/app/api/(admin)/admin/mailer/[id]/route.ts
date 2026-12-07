@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { deleteMailerMessage, discardReply } from '@/lib/admin/discard-rows'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const campaign = await queryOne('SELECT * FROM email_campaigns WHERE id = $1', [id])
-  if (!campaign) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!campaign) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
   const { searchParams } = new URL(request.url)
   const logPage = Math.max(1, parseInt(searchParams.get('logPage') || '1', 10))
@@ -38,7 +39,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const campaign = await queryOne<{ status: string }>('SELECT status FROM email_campaigns WHERE id = $1', [id])
-  if (!campaign) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!campaign) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   if (campaign.status === 'sent' || campaign.status === 'sending') {
     return NextResponse.json({ error: 'Cannot edit a campaign that has been sent or is sending' }, { status: 400 })
   }
@@ -93,6 +94,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (locked) return locked
     throw err
   }
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('broadcast', [id])
 
   return NextResponse.json({ success: true })
 }

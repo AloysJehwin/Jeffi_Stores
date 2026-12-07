@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { LOCALES, LOCALE_INFO, isLocale, type Locale } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -13,6 +14,7 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite 
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const toast = useActionToast()
+  const router = useRouter()
   const [fallback, setFallback] = useState<Locale>(defaultLocale)
   const [offered, setOffered] = useState<Locale[]>(enabled)
   const [saving, startSaving] = useTransition()
@@ -27,6 +29,7 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite 
       setFallback(result.defaultLocale)
       setOffered(result.enabled)
       toast.success(t('languages.saved'))
+      router.refresh()
     })
 
   // i18n-keys: admin.core.languages.names.*

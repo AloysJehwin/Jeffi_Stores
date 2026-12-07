@@ -32,14 +32,14 @@ export function CheckoutGate({ children }: { children: ReactNode }) {
   if (c.phase === 'verifying')
     return (
       <div className="min-h-screen bg-surface px-4 py-8 flex items-center justify-center">
-        <div className="max-w-md w-full bg-surface-elevated rounded-xl border border-border-default p-8 text-center space-y-4">
+        <div className="ui-card max-w-md w-full bg-surface-elevated rounded-xl border border-border-default p-8 text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center mx-auto">
             <svg className="w-6 h-6 text-accent-500 animate-spin" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground">{t('checkoutScreen.verifying.title')}</h2>
+          <h2 className="ui-heading text-lg font-semibold text-foreground">{t('checkoutScreen.verifying.title')}</h2>
           <p className="text-sm text-foreground-secondary">
             {t('checkoutScreen.verifying.text')}
           </p>
@@ -74,7 +74,7 @@ function BuiltInCheckout() {
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('checkoutScreen.title')}</h1>
+        <h1 className="ui-heading text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('checkoutScreen.title')}</h1>
 
         <CheckoutError c={c} />
 
@@ -83,7 +83,7 @@ function BuiltInCheckout() {
             <div className="lg:col-span-2">
               {/* Order Items Summary */}
               <div className={`${CARD} mb-8`}>
-                <h2 className="text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderItems')}</h2>
+                <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderItems')}</h2>
                 <OrderItemsList c={c} />
               </div>
 
@@ -109,7 +109,7 @@ function BuiltInCheckout() {
             {/* Order Summary & Contact */}
             <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
               <div className={CARD}>
-                <h2 className="text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderSummary')}</h2>
+                <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderSummary')}</h2>
 
                 <SummaryLines c={c} />
 

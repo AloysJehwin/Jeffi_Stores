@@ -9,3 +9,6 @@ boto3
 pydantic
 # MP3 encoding of the call recording (wheels bundle LAME; no ffmpeg in the image).
 lameenc
+# Call→pod directory when more than one replica runs (routing.py), and the media-socket forwarder (app.py).
+redis
+websockets

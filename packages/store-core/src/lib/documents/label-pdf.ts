@@ -16,6 +16,9 @@ import {
   type ShelfLabelData,
 } from '@/lib/documents/label-content'
 import { printAtActualSize } from '@/lib/documents/print-scaling'
+import { nameTranslations } from '@/lib/documents/item-names'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn, type ScriptFont } from '@jeffi/i18n/pdf-fonts'
 
 export { LABEL_SIZES, type LabelSize, type LabelSpec, type LabelCodes }
 
@@ -66,10 +69,11 @@ function drawLabel(doc: any, layout: LabelLayout, x: number, y: number) {
   fill()
 }
 
-function buildPdf(pageSize: [number, number] | 'A4', draw: (doc: any) => void): Promise<Buffer> {
+function buildPdf(pageSize: [number, number] | 'A4', draw: (doc: any) => void, fonts: ScriptFont[]): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: pageSize, margin: 0, autoFirstPage: false })
     printAtActualSize(doc)
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -100,7 +104,7 @@ async function layoutAll(contents: LabelContent[], widthMm: number, heightMm: nu
 }
 
 /** One label per page, for thermal printers. */
-async function thermalPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Promise<Buffer> {
+async function thermalPdf(contents: LabelContent[], copies: number, spec: LabelSpec, fonts: ScriptFont[] = []): Promise<Buffer> {
   const layouts = await layoutAll(contents, spec.widthMm, spec.heightMm)
   return buildPdf([spec.widthPt, spec.heightPt], doc => {
     for (const layout of layouts) {
@@ -109,11 +113,11 @@ async function thermalPdf(contents: LabelContent[], copies: number, spec: LabelS
         drawLabel(doc, layout, 0, 0)
       }
     }
-  })
+  }, fonts)
 }
 
 /** A4 pages laid out on the pre-cut stock for the size. */
-async function sheetPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Promise<Buffer> {
+async function sheetPdf(contents: LabelContent[], copies: number, spec: LabelSpec, fonts: ScriptFont[] = []): Promise<Buffer> {
   const stock = SHEET_STOCK[spec.size]
   const layouts = await layoutAll(contents, stock.labelW, stock.labelH, stock.pad)
   const all = layouts.flatMap(l => Array<LabelLayout>(copies).fill(l))
@@ -133,13 +137,25 @@ async function sheetPdf(contents: LabelContent[], copies: number, spec: LabelSpe
       }
       drawLabel(doc, layout, x, y)
     })
-  })
+  }, fonts)
 }
 
 const specOf = (size: LabelSize) => findLabelSpec(size)!
 
+// Product names print in the store's language: its translation of exactly that name, once the script's font is
+// installed. Prices, codes, dates, lot numbers and warnings stay as they are (regulated, and scanned).
+async function inStoreLanguage<T>(items: T[], key: keyof T & string): Promise<{ items: T[]; fonts: ScriptFont[] }> {
+  const { defaultLocale } = await getStoreLocales().catch(() => ({ defaultLocale: 'en' }))
+  const names = items.map(i => i[key] as unknown as string | null | undefined)
+  const fonts = await scriptFonts(scriptsIn(defaultLocale, names))
+  const translated = await nameTranslations(names, drawableLocale(defaultLocale, fonts))
+  if (!translated.size) return { items, fonts }
+  return { items: items.map(i => ({ ...i, [key]: translated.get(i[key] as unknown as string) ?? i[key] })), fonts }
+}
+
 export async function generateLabelPDF(products: LabelProduct[], size: LabelSize, copies: number): Promise<Buffer> {
-  return thermalPdf(products.map(productContent), copies, specOf(size))
+  const { items, fonts } = await inStoreLanguage(products, 'name')
+  return thermalPdf(items.map(productContent), copies, specOf(size), fonts)
 }
 
 export async function generateLabelSheetPDF(
@@ -147,11 +163,13 @@ export async function generateLabelSheetPDF(
   size: LabelSize,
   copies: number
 ): Promise<Buffer> {
-  return sheetPdf(products.map(productContent), copies, specOf(size))
+  const { items, fonts } = await inStoreLanguage(products, 'name')
+  return sheetPdf(items.map(productContent), copies, specOf(size), fonts)
 }
 
-export async function generateShelfLabelPDF(items: ShelfLabelItem[], copies: number): Promise<Buffer> {
-  return thermalPdf(items.map(shelfContent), copies, specOf('shelf-card'))
+export async function generateShelfLabelPDF(shelves: ShelfLabelItem[], copies: number): Promise<Buffer> {
+  const { items, fonts } = await inStoreLanguage(shelves, 'productName')
+  return thermalPdf(items.map(shelfContent), copies, specOf('shelf-card'), fonts)
 }
 
 // Batch and serial labels default to 50×30 mm; the shelf card is not offered for them.
@@ -159,20 +177,22 @@ function batchSpecFor(size?: string | null): LabelSpec {
   return (size !== 'shelf-card' && findLabelSpec(size)) || specOf('30x50')
 }
 
-export function generateBatchLabelPDF(
+export async function generateBatchLabelPDF(
   batches: LabelBatch[],
   copies: number,
   sheet: boolean,
   size?: string | null
 ): Promise<Buffer> {
-  return (sheet ? sheetPdf : thermalPdf)(batches.map(batchContent), copies, batchSpecFor(size))
+  const { items, fonts } = await inStoreLanguage(batches, 'productName')
+  return (sheet ? sheetPdf : thermalPdf)(items.map(batchContent), copies, batchSpecFor(size), fonts)
 }
 
-export function generateSerialLabelPDF(
+export async function generateSerialLabelPDF(
   serials: LabelSerial[],
   copies: number,
   sheet: boolean,
   size?: string | null
 ): Promise<Buffer> {
-  return (sheet ? sheetPdf : thermalPdf)(serials.map(serialContent), copies, batchSpecFor(size))
+  const { items, fonts } = await inStoreLanguage(serials, 'productName')
+  return (sheet ? sheetPdf : thermalPdf)(items.map(serialContent), copies, batchSpecFor(size), fonts)
 }

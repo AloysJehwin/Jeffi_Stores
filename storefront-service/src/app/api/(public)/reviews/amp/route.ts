@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { verifyReviewToken } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 function ampResponse(body: Record<string, unknown>, origin: string | null, status = 200) {
   return NextResponse.json(body, {
@@ -18,7 +19,7 @@ export async function OPTIONS(req: NextRequest) {
   return ampResponse({}, origin)
 }
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const origin = req.headers.get('origin')
 
   let token: string | undefined
@@ -80,3 +81,5 @@ export async function POST(req: NextRequest) {
 
   return ampResponse({ success: true }, origin)
 }
+
+export const POST = withApiErrors(post)

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    if (!expense) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!expense) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
     const payments = await queryMany<any>(
       `SELECT id, amount, payment_date, payment_method, reference, payout_id, payout_status, notes, created_at

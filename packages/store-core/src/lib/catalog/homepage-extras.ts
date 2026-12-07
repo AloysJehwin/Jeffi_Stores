@@ -2,6 +2,8 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { cardPropsFor, getProductCards, getProductCardsByIds } from '@/lib/catalog/product-cards'
 import { listOffersByIds, offerHref } from '@/lib/catalog/product-offers'
 import { VARIANT_STOCK_TOTAL_SQL } from '@/lib/queries'
+import { CATEGORY, CATEGORY_LINK, contentLocaleForRequest, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { localizeReviews, localizedCards, readerLocale } from '@/lib/i18n/content/entities/catalog-read'
 import {
   configId,
   configIds,
@@ -71,7 +73,7 @@ export async function getCountdownDeal(
   const raw = section.config?.endsAt
   const endsAt = typeof raw === 'string' && Number.isFinite(Date.parse(raw)) ? raw : null
   if (endsAt && Date.parse(endsAt) <= now) return null
-  const [product] = await getProductCardsByIds([productId], gstEnabled)
+  const [product] = await localizedCards(await getProductCardsByIds([productId], gstEnabled))
   return product ? { product, endsAt } : null
 }
 
@@ -82,6 +84,8 @@ function reviewerName(first: string | null, last: string | null): string {
   return l ? `${f} ${l[0].toUpperCase()}.` : f
 }
 
+const TESTIMONIAL_PRODUCT: LocalizeSpec[] = [{ entity: 'product', id: 'product_id', columns: { name: 'product_name', slug: 'product_slug' }, fields: ['name'], slug: true }]
+
 export async function getTestimonials(section: SectionShape): Promise<Testimonial[]> {
   const rows = await queryMany<{
     id: string
@@ -89,13 +93,14 @@ export async function getTestimonials(section: SectionShape): Promise<Testimonia
     title: string | null
     comment: string
     is_verified_purchase: boolean
+    product_id: string
     product_name: string
     product_slug: string
     first_name: string | null
     last_name: string | null
   }>(
     `SELECT r.id, r.rating, r.title, r.comment, r.is_verified_purchase,
-            p.name AS product_name, p.slug AS product_slug, u.first_name, u.last_name
+            p.id::text AS product_id, p.name AS product_name, p.slug AS product_slug, u.first_name, u.last_name
      FROM product_reviews r
      JOIN products p ON p.id = r.product_id AND p.is_active = true
      LEFT JOIN users u ON u.id = r.user_id
@@ -104,7 +109,10 @@ export async function getTestimonials(section: SectionShape): Promise<Testimonia
      LIMIT $2`,
     [configNumber(section, 'minRating', 4, 5), sectionLimit(section, 6)]
   )
-  return rows.map(r => ({
+  // Shown in the visitor's language: the review text, and the product's name and link.
+  const [reviews, locale] = await Promise.all([readerLocale().then(l => localizeReviews(rows, l)), contentLocaleForRequest()])
+  const local = await localizeRows(reviews, locale, TESTIMONIAL_PRODUCT)
+  return local.map(r => ({
     id: r.id,
     rating: Number(r.rating),
     title: r.title?.trim() || null,
@@ -140,15 +148,15 @@ export async function getCategoryTabs(section: SectionShape, gstEnabled: boolean
     )
   }
   const tabs = await Promise.all(
-    categories.slice(0, tabCount).map(async c => ({
+    (await localizeRows(categories.slice(0, tabCount), await contentLocaleForRequest(), CATEGORY)).map(async c => ({
       ...c,
-      products: await getProductCards({
+      products: await localizedCards(await getProductCards({
         where: `p.is_active = true AND p.category_id IN ${categoryTree('$1::uuid')}`,
         orderBy: 'p.sales_count DESC NULLS LAST, p.created_at DESC',
         params: [c.id],
         limit: sectionLimit(section, 8),
         gstEnabled,
-      }),
+      })),
     }))
   )
   return tabs.filter(t => t.products.length > 0)
@@ -158,13 +166,13 @@ export async function getCategoryTabs(section: SectionShape, gstEnabled: boolean
 export async function getBundles(section: SectionShape, gstEnabled: boolean): Promise<any[]> {
   const limit = sectionLimit(section, 4)
   const picked = configIds(section, 'productIds')
-  if (picked.length > 0) return (await getProductCardsByIds(picked, gstEnabled)).slice(0, limit)
-  return getProductCards({
+  if (picked.length > 0) return (await localizedCards(await getProductCardsByIds(picked, gstEnabled))).slice(0, limit)
+  return localizedCards(await getProductCards({
     where: 'p.is_active = true AND p.is_bundle = true',
     orderBy: 'p.is_featured DESC, p.sales_count DESC NULLS LAST, p.created_at DESC',
     limit,
     gstEnabled,
-  })
+  }))
 }
 
 /**
@@ -199,7 +207,7 @@ function restockEvents(days: string, product?: string): string {
  * (back-in-stock requests, wishlists) come first, then the most recent return to stock.
  */
 export async function getBackInStock(section: SectionShape, gstEnabled: boolean): Promise<any[]> {
-  return getProductCards({
+  return localizedCards(await getProductCards({
     where: `p.is_active = true AND ${IN_STOCK_SQL}
       AND p.id::text IN (SELECT r.product_key FROM ${restockEvents('$1::int')} r)`,
     orderBy: `((SELECT count(*) FROM back_in_stock_notify n WHERE n.product_id = p.id)
@@ -208,7 +216,7 @@ export async function getBackInStock(section: SectionShape, gstEnabled: boolean)
     params: [configNumber(section, 'days', 14, 90)],
     limit: sectionLimit(section, 8),
     gstEnabled,
-  })
+  }))
 }
 
 /** Live counts for the picked metrics; a metric that is still zero is left out. */
@@ -235,7 +243,7 @@ export interface SpotlightData {
 export async function getSpotlightProduct(section: SectionShape, gstEnabled: boolean): Promise<SpotlightData | null> {
   const { productId } = spotlightConfig(section)
   if (!productId) return null
-  const [product] = await getProductCardsByIds([productId], gstEnabled)
+  const [product] = await localizedCards(await getProductCardsByIds([productId], gstEnabled))
   return product ? { product } : null
 }
 
@@ -285,8 +293,10 @@ export async function getSlides(section: SectionShape, gstEnabled: boolean): Pro
   const { items, ...settings } = slidesConfig(section)
   const [offers, categories, productRows] = await Promise.all([
     listOffersByIds(unique(items.flatMap(i => (i.kind === 'offer' ? [i.offerId] : [])))),
-    getSlideCategories(unique(items.flatMap(i => (i.kind === 'category' ? [i.categoryId] : [])))),
-    getProductCardsByIds(unique(items.flatMap(i => (i.kind === 'product' ? [i.productId] : []))), gstEnabled),
+    getSlideCategories(unique(items.flatMap(i => (i.kind === 'category' ? [i.categoryId] : [])))).then(async rows =>
+      localizeRows(rows, await contentLocaleForRequest(), CATEGORY_LINK)
+    ),
+    getProductCardsByIds(unique(items.flatMap(i => (i.kind === 'product' ? [i.productId] : []))), gstEnabled).then(localizedCards),
   ])
   const offerById = new Map(offers.map(o => [o.id, o]))
   const categoryById = new Map(categories.map(c => [c.id, c]))

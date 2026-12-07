@@ -63,11 +63,11 @@ export default function FeaturedForYou({
   // drops into cart/checkout without changing the surrounding page rhythm.
   if (compact) {
     return (
-      <div className="mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+      <div className="ui-card mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em]">{t('featuredForYou.eyebrow')}</p>
-            <h3 className="text-lg font-bold text-foreground">{title || t('featuredForYou.title')}</h3>
+            <h3 className="ui-heading text-lg font-bold text-foreground">{title || t('featuredForYou.title')}</h3>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -85,7 +85,7 @@ export default function FeaturedForYou({
         <div className="flex items-end justify-between mb-7">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{t('featuredForYou.eyebrow')}</p>
-            <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">{title || t('featuredForYou.title')}</h2>
+            <h2 className="ui-heading text-2xl md:text-3xl font-black text-foreground tracking-tight">{title || t('featuredForYou.title')}</h2>
           </div>
           <Link
             href={href}

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { markRead } from '@/lib/push/inbox'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ const ReadSchema = z
   .object({ ids: z.array(zUuid).max(200).optional(), all: z.boolean().optional() })
   .refine(b => b.all === true || (b.ids?.length ?? 0) > 0, { message: 'Pass ids or all: true' })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -22,3 +23,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

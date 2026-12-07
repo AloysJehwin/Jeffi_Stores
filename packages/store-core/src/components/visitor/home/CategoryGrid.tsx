@@ -13,6 +13,7 @@ interface CategoryGridProps {
 }
 
 const TILE =
+  // theme-exempt: the tile's corners, border and shadow are sm: variants, which the ui-card hook does not key on
   'flex flex-col items-center text-center gap-1.5 sm:gap-2.5 p-1 sm:p-4 rounded-xl sm:rounded-2xl sm:bg-surface-elevated sm:border sm:border-border-default sm:hover:border-primary-400/60 sm:hover:bg-primary-50 dark:sm:hover:bg-primary-900/10 sm:hover:shadow-lg sm:hover:-translate-y-0.5 transition-all duration-200'
 
 export default function CategoryGrid({ categories, title, eyebrow, carousel = false, aspect }: CategoryGridProps) {
@@ -20,7 +21,7 @@ export default function CategoryGrid({ categories, title, eyebrow, carousel = fa
   const heading = title ?? t('listing.shopByCategory')
   // Phones: a compact 4-up icon grid (icon tile + label, no card); the card tile is sm and up.
   const items = categories.map(category => (
-    <Link key={category.id} href={`/categories/${category.slug}`} className="group">
+    <Link key={category.id} href={`/categories/${encodeURIComponent(category.link_slug ?? category.slug)}`} className="group">
       <div
         className={aspect ? `${TILE} shape-box justify-center overflow-hidden` : TILE}
         style={aspect ? { aspectRatio: aspect } : undefined}
@@ -53,7 +54,7 @@ export default function CategoryGrid({ categories, title, eyebrow, carousel = fa
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1.5">
               {eyebrow ?? t('home.categoryGrid.eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
+            <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <Link
             href="/categories"

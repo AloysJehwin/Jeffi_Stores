@@ -886,7 +886,10 @@
       "pending": "অপেক্ষমাণ",
       "failed": "ব্যর্থ",
       "refunded": "রিফান্ড হয়েছে",
-      "partial": "আংশিক"
+      "partial": "আংশিক",
+      "cod_pending": "COD বাকি",
+      "cod_collected": "COD সংগ্রহ হয়েছে",
+      "cancelled": "বাতিল"
     },
     "detail": {
       "payment": "পেমেন্ট: {status}",

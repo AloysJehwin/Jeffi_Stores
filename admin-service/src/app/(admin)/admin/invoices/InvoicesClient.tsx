@@ -267,7 +267,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   // An amendment draft (AMD-…) is published onto its original, never finalized as a new invoice.
   const [editIsAmendment, setEditIsAmendment] = useState(false)
   // A draft invoice belongs to the admin editing it; everyone else sees it read-only.
-  const lock = useDraftLock({ resourceType: 'invoice', resourceId: view === 'edit' && editIsDraft ? editId : null })
+  const lock = useDraftLock({
+    resourceType: 'invoice',
+    resourceId: view === 'edit' && editIsDraft ? editId : null,
+    // Approving a request for any draft saves the open draft first.
+    flush: async () => {
+      if (!autoSaveTimer.current) return
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+      await autoSaveDraft()
+    },
+  })
 
   // Delete the draft invoice: its holder, an unclaimed draft, or an owner role (audited).
   async function discardDraftInvoice() {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { refreshAmazonStatusSnapshot } from '@/lib/amazon/status'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 // Refresh can take a couple of minutes (pages through all Amazon listings).
@@ -27,10 +28,10 @@ function isSameOriginRequest(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
-    return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('crossOriginRequestRejected') }, { status: 403 })
   }
   if (request.headers.get('x-requested-with') !== 'jeffi-admin') {
-    return NextResponse.json({ error: 'Missing required header' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('missingRequiredHeader') }, { status: 403 })
   }
 
   const admin = await authenticateAdmin(request)
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await refreshAmazonStatusSnapshot()
     if ('locked' in result) {
-      return NextResponse.json({ error: 'A refresh is already in progress' }, { status: 409 })
+      return NextResponse.json({ error: await adminApi('aRefreshIsAlreadyInProgress') }, { status: 409 })
     }
     return NextResponse.json({ success: true, summary: result })
   } catch (err: any) {

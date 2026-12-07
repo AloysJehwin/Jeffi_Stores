@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { supportGate } from '@controller/lib/owner-support/access'
 import { draftReply } from '@controller/lib/owner-support/ai-draft'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,10 +11,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const p = await supportGate(request, 'reply')
   if (p instanceof NextResponse) return p
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
   try {
     const text = await draftReply(id, p.name)
-    if (text === null) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+    if (text === null) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
     return NextResponse.json({ text })
   } catch (err) {
     console.error('[owner-support] draft failed', err instanceof Error ? err.message : err)

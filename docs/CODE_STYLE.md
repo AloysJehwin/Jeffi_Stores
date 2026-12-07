@@ -77,6 +77,12 @@ Each app scans its own `src` and `packages/store-core/src/components`; every app
 
 Enforced by `[tailwind]` (warning).
 
+## Storefront theme
+
+Storefront components read the theme, never fixed looks: colour tokens instead of white/gray/black classes, and the `ui-*` hooks on fields, buttons, cards, popovers and headings (`docs/THEME_CONTRACT.md`).
+
+Enforced by `npm run check:theme-classes` (shrink-only allowlist, CI "Test ratchets").
+
 ## Secrets
 
 - No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.

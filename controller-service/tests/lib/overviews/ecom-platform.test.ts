@@ -78,6 +78,15 @@ describe('attention', () => {
     expect(buildAttention(rows, 'customers')[0].sub).toBe('A, B, C and 2 more')
     expect(buildAttention(rows, 'billing')).toEqual([])
   })
+
+  it('sends the parts the wording was built from', () => {
+    const rows = ['A', 'B', 'C', 'D', 'E'].map(n => ({ kind: 'storage_near_quota', id: n, name: n }))
+    expect(buildAttention(rows, 'instances')[0]).toMatchObject({ count: 5, names: 'A, B, C', more: 2, percent: 80 })
+    const one = buildAttention([{ kind: 'wallet_low', id: 'c', name: 'Charlie' }], 'overview')[0]
+    expect(one).toMatchObject({ count: 1, names: 'Charlie' })
+    expect(one).not.toHaveProperty('more')
+    expect(one).not.toHaveProperty('percent')
+  })
 })
 
 describe('page helpers', () => {

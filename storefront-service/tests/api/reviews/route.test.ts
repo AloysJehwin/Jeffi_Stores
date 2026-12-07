@@ -1,5 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizeReviews: async (rows: unknown) => rows, readerLocale: async () => null }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryOne: vi.fn(),
@@ -79,6 +81,21 @@ describe('GET /api/reviews', () => {
     expect(res.status).toBe(200)
     const json = await res.json()
     expect(json.reviews).toHaveLength(1)
+  })
+
+  it('reads approved reviews only for a guest', async () => {
+    mockQueryMany.mockResolvedValueOnce([])
+    await GET(makeGetRequest({ productId: PRODUCT_ID }) as any)
+    const [sql, params] = mockQueryMany.mock.calls[0]
+    expect(sql).toMatch(/pr\.is_approved = true OR/)
+    expect(params).toEqual([PRODUCT_ID, null])
+  })
+
+  it("adds the signed-in shopper's own pending review", async () => {
+    mockAuth.mockResolvedValueOnce({ userId: USER_ID } as any)
+    mockQueryMany.mockResolvedValueOnce([])
+    await GET(makeGetRequest({ productId: PRODUCT_ID }) as any)
+    expect(mockQueryMany.mock.calls[0][1]).toEqual([PRODUCT_ID, USER_ID])
   })
 
   it('returns empty array when no reviews', async () => {

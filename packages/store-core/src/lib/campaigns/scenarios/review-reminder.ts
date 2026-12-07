@@ -3,6 +3,7 @@ import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { generateReviewToken } from '@/lib/auth/jwt'
 import { apiBaseUrl } from '@/lib/shared/customer-links'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
+import { customerLines } from '@/lib/messaging/content'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
@@ -132,9 +133,10 @@ export const reviewReminder: ScenarioModule<Params, Row> = {
 
     // Each item opens its own review page (storefront only), signed for this order and customer.
     const storeBase = await apiBaseUrl()
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
       await Promise.all(
-        items.map(async i => ({
+        lines.items.map(async i => ({
           name: i.name,
           imageUrl: i.image_url,
           productUrl: i.product_id

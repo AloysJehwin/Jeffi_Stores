@@ -49,7 +49,8 @@ vi.mock('node:https', async orig => {
 })
 
 const PROGRAM = 'showcase-offer'
-const TYPES = Object.keys(NODE_MANIFEST)
+// Sub-nodes (agent, tools) are never steps of a run; the call and agent e2e tests run them under a call.
+const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode)
 /** The trigger's declared schema: the phone the run is about, and the plain fields the fixtures read (other row keys are kept as given). */
 const INPUTS = [
   { name: 'phone', label: 'Phone', type: 'phone', required: true },
@@ -122,6 +123,19 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     const exec = await executions.createExecution({ workflowId: wfId, mode: 'test', source: { kind: 'rows', rows: [{ phone, business_name: `E2E ${phone.slice(-4)}`, source: 'e2e', ...row }] } }, actor)
     const runs = (await q(`SELECT id FROM workflow_runs WHERE execution_id = $1`, [exec.id])).rows
     expect(runs, 'a test execution of one row makes exactly one run').toHaveLength(1)
+    return { exec, runId: runs[0].id as string }
+  }
+
+  /** A production run for a number that is not a test number, so limits such as flow.dedupe apply. */
+  async function startProduction(wfId: string, phone: string, row: Record<string, unknown> = {}) {
+    await recipient.upsertRecipient(phone, { display: { business_name: `E2E ${phone.slice(-4)}` }, overwrite: true })
+    const exec = await executions.createExecution({ workflowId: wfId, mode: 'production', source: { kind: 'rows', rows: [{ phone, business_name: `E2E ${phone.slice(-4)}`, source: 'e2e', ...row }] } }, actor)
+    // First in the tick even when other executions are due; the worker then advances the run.
+    await q(`UPDATE workflow_executions SET scheduled_at = '2000-01-01' WHERE id = $1`, [exec.id])
+    await executions.startDueExecutions(new Date())
+    const runs = (await q(`SELECT id FROM workflow_runs WHERE execution_id = $1`, [exec.id])).rows
+    expect(runs, 'a production execution of one row makes exactly one run').toHaveLength(1)
+    await dueNow(runs[0].id)
     return { exec, runId: runs[0].id as string }
   }
 
@@ -429,22 +443,31 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   describe('flow.dedupe and event.emit', () => {
     it('flow.dedupe lets a contact through once: the second run for the same contact takes repeat', async () => {
       const phone = nextPhone()
-      await leadContact(phone)
       const wf = await publish('dedupe twice', graphOf('flow.dedupe', { window: 30, key: 'once' }))
-      const first = await startTest(wf.id, phone)
+      const first = await startProduction(wf.id, phone)
       expect(await runOf(first.runId)).toMatchObject({ status: 'completed', outcome: 'port:first' })
-      const second = await startTest(wf.id, phone)
+      const second = await startProduction(wf.id, phone)
       expect(await runOf(second.runId)).toMatchObject({ status: 'completed', outcome: 'port:repeat' })
       expect((await stepsOf(second.runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ first: false, key: 'once' })
     }, 60_000)
 
-    it('a different key is a different turn', async () => {
+    it('a test number comes through first every time', async () => {
       const phone = nextPhone()
       await leadContact(phone)
+      const wf = await publish('dedupe test number', graphOf('flow.dedupe', { window: 30, key: 'once' }))
+      for (let i = 0; i < 2; i++) {
+        const { runId } = await startTest(wf.id, phone)
+        expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:first' })
+        expect((await stepsOf(runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ first: true, testNumber: true })
+      }
+    }, 60_000)
+
+    it('a different key is a different turn', async () => {
+      const phone = nextPhone()
       const wf = await publish('dedupe key', graphOf('flow.dedupe', { window: 30, key: '{{trigger.data.order}}' }))
-      const a = await startTest(wf.id, phone, { order: 'A1' })
-      const b = await startTest(wf.id, phone, { order: 'B2' })
-      const c = await startTest(wf.id, phone, { order: 'A1' })
+      const a = await startProduction(wf.id, phone, { order: 'A1' })
+      const b = await startProduction(wf.id, phone, { order: 'B2' })
+      const c = await startProduction(wf.id, phone, { order: 'A1' })
       expect((await runOf(a.runId)).outcome).toBe('port:first')
       expect((await runOf(b.runId)).outcome).toBe('port:first')
       expect((await runOf(c.runId)).outcome).toBe('port:repeat')

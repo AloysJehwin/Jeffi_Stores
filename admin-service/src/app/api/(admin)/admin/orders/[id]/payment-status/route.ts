@@ -5,6 +5,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { PAYMENT_STATUSES, manualPaymentStatusError, orderLockedError } from '@/lib/orders/status-flow'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,7 +50,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       'SELECT id, order_number, status, payment_status FROM orders WHERE id = $1',
       [id]
     )
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
     // Cancelled and returned orders settle money through refunds; a rejected cancel/return still owes payment.
     const ruleError =
@@ -67,6 +68,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       entityType: 'order',
       entityId: id,
       summary: `Payment status${override ? ' override' : ''} on ${order.order_number}: ${order.payment_status} → ${payment_status}`,
+      i18n: { key: 'paymentStatus', params: { override, number: order.order_number, before: order.payment_status, after: payment_status } },
       diff: { payment_status: { from: order.payment_status, to: payment_status } },
       metadata: {
         ...(override ? { override: true, reason, role: admin.role } : {}),

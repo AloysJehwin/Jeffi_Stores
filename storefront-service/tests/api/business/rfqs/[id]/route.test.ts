@@ -73,6 +73,7 @@ describe('GET /api/business/rfqs/[id]', () => {
     mockQueryOne.mockResolvedValue(null)
     const res = await GET(makeGet() as any, { params: Promise.resolve({ id: RFQ_ID }) })
     expect(res.status).toBe(404)
+    expect((await res.json()).code).toBe('NOT_FOUND')
   })
 
   it('returns rfq with items, discounts and null order when no converted order', async () => {

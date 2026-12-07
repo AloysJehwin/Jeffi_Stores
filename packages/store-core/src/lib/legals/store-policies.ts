@@ -57,6 +57,15 @@ async function load(): Promise<{ slug: string | null; value: Policy[]; info: Ten
   return { slug, value, info }
 }
 
+/** Settings a tenant's policy text is built from (tenantLegalInfo), minus the images. */
+export const POLICY_INPUT_KEYS = ['business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state']
+
+/** Drops this process's copy of the store's policies, after one of their inputs changed. */
+export function invalidateStorePolicies(slug?: string | null) {
+  if (slug) cache.delete(slug)
+  else cache.clear()
+}
+
 export async function getStorePolicies(): Promise<Policy[]> {
   return (await load()).value
 }

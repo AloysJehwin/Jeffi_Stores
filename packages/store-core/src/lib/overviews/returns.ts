@@ -53,12 +53,14 @@ export function returnsAttention(s: ReturnsSnapshot, type: RequestType): Attenti
   const noun = type === 'refund' ? 'return' : 'replacement'
   const base = type === 'refund' ? '/admin/returns?tab=list' : '/admin/replacements?tab=list'
   const pl = (k: number) => `${k} ${noun}${k === 1 ? '' : 's'}`
+  const ns = type === 'refund' ? 'returns' : 'replacements'
   const out: AttentionItem[] = []
   if (s.pendingApprovalStale)
     out.push({
       key: 'approval_stale',
       severity: 'critical',
       title: `${pl(s.pendingApprovalStale)} waiting over 2 days for a decision`,
+      i18n: { title: `${ns}.approvalStale.title`, params: { count: s.pendingApprovalStale } },
       href: base,
     })
   else if (s.pendingApproval)
@@ -66,6 +68,7 @@ export function returnsAttention(s: ReturnsSnapshot, type: RequestType): Attenti
       key: 'approval',
       severity: 'warning',
       title: `${pl(s.pendingApproval)} waiting for approval`,
+      i18n: { title: `${ns}.approval.title`, params: { count: s.pendingApproval } },
       href: base,
     })
   if (s.pendingInspection)
@@ -73,6 +76,7 @@ export function returnsAttention(s: ReturnsSnapshot, type: RequestType): Attenti
       key: 'inspection',
       severity: 'warning',
       title: `${pl(s.pendingInspection)} received and waiting for inspection`,
+      i18n: { title: `${ns}.inspection.title`, params: { count: s.pendingInspection } },
       href: base,
     })
   if (s.inspectedNotClosed)
@@ -81,6 +85,7 @@ export function returnsAttention(s: ReturnsSnapshot, type: RequestType): Attenti
       severity: 'warning',
       title: `${pl(s.inspectedNotClosed)} inspected but not closed`,
       sub: type === 'refund' ? 'Issue the refund to close' : 'Ship the replacement to close',
+      i18n: { title: `${ns}.close.title`, sub: `${ns}.close.sub`, params: { count: s.inspectedNotClosed } },
       href: base,
     })
   if (s.awaitingPickup)
@@ -88,6 +93,7 @@ export function returnsAttention(s: ReturnsSnapshot, type: RequestType): Attenti
       key: 'pickup',
       severity: 'info',
       title: `${pl(s.awaitingPickup)} approved without a return pickup booked`,
+      i18n: { title: `${ns}.pickup.title`, params: { count: s.awaitingPickup } },
       href: base,
     })
   return out

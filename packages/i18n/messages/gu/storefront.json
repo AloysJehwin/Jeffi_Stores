@@ -555,7 +555,26 @@
       "new": "નવું",
       "featured": "ખાસ"
     },
-    "relatedProducts": "સંબંધિત પ્રોડક્ટ"
+    "relatedProducts": "સંબંધિત પ્રોડક્ટ",
+    "preview": {
+      "outOfFive": "5માંથી {rating}",
+      "imageAlt": "{name} - ચિત્ર {number}",
+      "ratingLine": "{rating} · {count} સમીક્ષાઓ",
+      "addToCart": "કાર્ટમાં ઉમેરો",
+      "buyNow": "હમણાં ખરીદો",
+      "quantity": "જથ્થો",
+      "outOfStock": "સ્ટૉકમાં નથી",
+      "enterPincode": "પિનકોડ દાખલ કરો",
+      "check": "તપાસો",
+      "size": "સાઇઝ",
+      "colour": "રંગ",
+      "policy": {
+        "delivery": "ડિલિવરી",
+        "returns": "રિટર્ન",
+        "genuine": "અસલ ઉત્પાદનો",
+        "securePayment": "સુરક્ષિત ચુકવણી"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "આ ફિલ્ટર સાથે કંઈ મેળ ખાતું નથી. તેને બદલીને જુઓ.",
@@ -681,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} સ્ટાર} other {{stars} સ્ટાર}} વાળા {count, plural, one {{count} રિવ્યૂ} other {{count} રિવ્યૂ}} બતાવી રહ્યા છીએ",
     "verified": "ચકાસાયેલ",
     "readMore": "વધુ વાંચો",
+    "translatedFrom": "{language} ભાષામાંથી અનુવાદિત",
+    "showOriginal": "મૂળ બતાવો",
+    "showTranslation": "અનુવાદ બતાવો",
     "noneWithStars": "કોઈ {stars} સ્ટાર રિવ્યૂ નથી",
     "showMore": "વધુ રિવ્યૂ બતાવો ({count} બાકી)",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "સ્ક્રૅચ કાર્ડ: {prize}",
       "youGot": "તમને મળ્યું",
       "scratchToReveal": "જોવા માટે સ્ક્રૅચ કરો",
-      "reveal": "બતાવો"
+      "reveal": "બતાવો",
+      "couponDescription": "રિવોર્ડ ગેમ: {prize}"
     },
     "preview": {
       "move": "↕ ખસેડો",
@@ -1511,5 +1534,28 @@
     "yourPhone": "તમારો ફોન નંબર",
     "chatGreeting": "નમસ્તે! આજે અમે તમારી શું મદદ કરી શકીએ?",
     "typeMessage": "તમારો સંદેશ લખો…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "અમાન્ય રેટિંગ",
+      "commentRequired": "ટિપ્પણી જરૂરી છે",
+      "tokenExpired": "ટોકનની મુદત પૂરી થઈ છે અથવા અમાન્ય છે",
+      "alreadyReviewed": "પહેલેથી સમીક્ષા કરી છે"
+    },
+    "legal": {
+      "pdfFailed": "PDF બનાવી શકાઈ નહીં"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "અનસબ્સ્ક્રાઇબ લિંક અમાન્ય છે.",
+    "pageTitle": "અનસબ્સ્ક્રાઇબ થયું — {brand}",
+    "you": "તમે",
+    "doneTitle": "તમે અનસબ્સ્ક્રાઇબ થઈ ગયા છો",
+    "doneBody": "{who}: હવેથી {brand} તરફથી માર્કેટિંગ ઇમેઇલ મોકલવામાં આવશે નહીં.",
+    "transactional": "ઑર્ડરની પુષ્ટિ, OTP જેવા વ્યવહારના ઇમેઇલ તમને મળતા રહેશે.",
+    "returnTo": "{brand} પર પાછા જાઓ",
+    "badTitle": "લિંક ઓળખાઈ નહીં",
+    "badBody": "આ અનસબ્સ્ક્રાઇબ લિંક અમાન્ય છે અથવા તેની મુદત પૂરી થઈ ગઈ છે. ઇમેઇલ પસંદગીઓ બદલવા માટે {signIn}.",
+    "signIn": "સાઇન ઇન કરો"
   }
 }

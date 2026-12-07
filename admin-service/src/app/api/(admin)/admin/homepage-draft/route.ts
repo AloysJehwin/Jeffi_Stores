@@ -64,6 +64,7 @@ export async function DELETE(request: NextRequest) {
       entityType: 'homepage',
       entityId: draftId,
       summary: 'Discarded a homepage draft',
+      i18n: { key: 'homepageDraftDiscarded' },
       request,
     }).catch(() => {})
   }

@@ -11,7 +11,7 @@ import hashlib
 import hmac
 from collections.abc import Mapping
 from typing import Any
-from xml.sax.saxutils import quoteattr
+from xml.sax.saxutils import escape, quoteattr
 
 import httpx
 
@@ -55,6 +55,11 @@ def twiml(stream_url: str, call_id: str) -> str:
         "</Stream>"
         "</Connect></Response>"
     )
+
+
+def say_twiml(text: str) -> str:
+    """An incoming call no one takes: say the line, then hang up."""
+    return f'<?xml version="1.0" encoding="UTF-8"?><Response><Say>{escape(text)}</Say><Hangup/></Response>'
 
 
 def signature(auth_token: str, url: str, params: Mapping[str, str]) -> str:

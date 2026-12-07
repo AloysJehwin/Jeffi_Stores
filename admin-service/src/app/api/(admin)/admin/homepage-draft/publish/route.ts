@@ -50,12 +50,14 @@ export async function POST(request: NextRequest) {
   // The loading skeletons read the layout from Redis, which the storefront and business apps share.
   await invalidateHomepageLayoutCache().catch(() => {})
   await refreshStorefront(request)
+  await import('@/lib/i18n/content/site-content').then(m => m.queueHomepageTranslations()).catch(() => {})
   await logAdminAudit({
     adminId: admin.adminId,
     action: 'update',
     entityType: 'homepage',
     entityId: draftId,
     summary: 'Published a homepage draft',
+    i18n: { key: 'homepageDraftPublished' },
     metadata: { revision: published.revision },
     request,
   }).catch(() => {})

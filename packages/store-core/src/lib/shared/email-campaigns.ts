@@ -6,6 +6,7 @@ import { platformBrandName } from '@/lib/catalog/brand'
 import { getEmailLayout } from '@/lib/templates/email-layouts'
 import type { PushChannel } from '@/lib/push/copy'
 import type { MessagingEmail } from '@/lib/messaging/broadcast-shared'
+import type { LibraryTemplate } from '@/lib/messaging/library'
 import { sesConnections } from '@jeffi/mail-shell'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 import type { Translate } from '@jeffi/i18n'
@@ -513,13 +514,23 @@ export async function sendCampaign(
 
   // Legacy templates are email-only.
   const emailable = recipients.filter((x): x is Recipient & { email: string } => !!x.email)
+  const subjects = new Map<string, Promise<string>>()
+  const subjectIn = (locale: string) => {
+    if (!subjects.has(locale)) {
+      subjects.set(locale, (async () => {
+        const [{ oneForRecipient }, { BROADCAST_COPY }] = await Promise.all([import('@/lib/messaging/content'), import('@/lib/i18n/content/entities/messaging')])
+        return (await oneForRecipient({ id: campaign.id, subject: campaign.subject }, locale, BROADCAST_COPY)).subject
+      })())
+    }
+    return subjects.get(locale)!
+  }
 
   await eachLimited(emailable, concurrency, async recipient => {
     try {
-      let templateData: Record<string, string> = { ...campaign.template_data, subject: campaign.subject }
       const m = await mailFor('email.campaign', {
         kind: 'customer', userId: recipient.user_id, email: recipient.email, preferred: recipient.preferred_locale ?? null,
       })
+      let templateData: Record<string, string> = { ...campaign.template_data, subject: await subjectIn(m.locale) }
 
       if (sourceCoupon) {
         await query(
@@ -612,6 +623,57 @@ const alreadySent = (campaignId: string, channel: string, to: string) =>
     campaignId, channel, to,
   ])
 
+type EmailCopy = { email: MessagingEmail; template: LibraryTemplate | null; subject: string }
+
+// The broadcast's email in a recipient's language, once per language: the store's own subject, preheader
+// and composed body (the overlay), and the library template's copy in that language when it has one.
+function broadcastEmailIn(campaignId: string, email: MessagingEmail | undefined, english: LibraryTemplate | null, fallbackSubject: string) {
+  const byLocale = new Map<string, Promise<EmailCopy>>()
+  return (locale: string): Promise<EmailCopy> => {
+    if (!email) return Promise.resolve({ email: {} as MessagingEmail, template: english, subject: fallbackSubject })
+    let hit = byLocale.get(locale)
+    if (!hit) {
+      hit = (async () => {
+        const [{ oneForRecipient }, { BROADCAST_COPY }, { getLibraryTemplate }] = await Promise.all([
+          import('@/lib/messaging/content'), import('@/lib/i18n/content/entities/messaging'), import('@/lib/messaging/library'),
+        ])
+        const composed = email.mode === 'custom' && email.format !== 'blocks'
+        const [own, theirs] = await Promise.all([
+          oneForRecipient(
+            { id: campaignId, subject: fallbackSubject, email_subject: email.subject ?? '', email_preheader: email.preheader ?? '', ...(composed ? { email_body: email.body ?? '' } : {}) },
+            locale, BROADCAST_COPY
+          ),
+          english && email.slug && locale !== 'en' ? getLibraryTemplate('email', email.slug, locale).catch(() => null) : null,
+        ])
+        return {
+          email: { ...email, subject: own.email_subject || email.subject, preheader: own.email_preheader || email.preheader, ...(composed ? { body: own.email_body } : {}) },
+          template: theirs && theirs.locale === locale ? theirs : english,
+          subject: own.subject || fallbackSubject,
+        }
+      })()
+      byLocale.set(locale, hit)
+    }
+    return hit
+  }
+}
+
+// broadcastScenario's own English words ('there', '20% off') in the recipient's language.
+async function scenarioIn(vars: Record<string, string>, coupon: Coupon | null, locale: string | null | undefined): Promise<Record<string, string>> {
+  if (!locale || locale === 'en') return vars
+  const { getTranslator } = await import('@jeffi/i18n/load')
+  const t = await getTranslator(locale, 'messaging').catch(() => null)
+  if (!t) return vars
+  const out = { ...vars }
+  if (out.firstName === 'there') out.firstName = t('fallback.name')
+  if (coupon && out.discountLabel) {
+    const v = Number(coupon.discount_value)
+    out.discountLabel = coupon.discount_type === 'percentage'
+      ? t('campaignSms.percentOff', { percent: String(v) })
+      : t('campaignSms.amountOff', { amount: `₹${v.toLocaleString('en-IN')}` })
+  }
+  return out
+}
+
 // Messaging: each picked channel goes to every recipient that has that address. Email is a library template
 // or one written in the composer; both render through renderBroadcastEmail, like the preview and test send.
 async function sendLibraryMessaging(
@@ -658,6 +720,7 @@ async function sendLibraryMessaging(
   let emailProblem: string | null = !email ? null : !isCustomEmail(email) && !emailT ? 'Email template not found' : null
   const attachments = email && !emailProblem ? await loadAttachments(email.attachments).catch(e => ((emailProblem = String(e?.message ?? e)), [])) : []
   const apiBase = email ? await apiBaseUrl() : ''
+  const emailIn = broadcastEmailIn(campaignId, email, emailT, fallbackSubject)
 
   let sent = 0
   let failed = 0
@@ -676,8 +739,10 @@ async function sendLibraryMessaging(
         if (emailProblem) throw new Error(emailProblem)
         const unsubscribeUrl = r.unsubscribe_token ? buildUnsubscribeUrl(r.unsubscribe_token, 'messaging', apiBase) : null
         const m = await mailFor('email.marketing', { kind: 'customer', userId: r.user_id, email: r.email, preferred: r.preferred_locale ?? null })
+        const own = await emailIn(m.locale)
         const { subject, html } = renderBroadcastEmail({
-          email, template: emailT, scenario: scenario(email.vars), registered, baseUrl: ctx.baseUrl, fallbackSubject, unsubscribeUrl,
+          email: own.email, template: own.template, scenario: await scenarioIn(scenario(email.vars), coupon, m.locale), registered,
+          baseUrl: ctx.baseUrl, fallbackSubject: own.subject, unsubscribeUrl,
           words: { t: m.t, lang: m.locale },
         })
         await sendAuditedMail({
@@ -696,7 +761,7 @@ async function sendLibraryMessaging(
 
     if (channels.sms && r.phone && !(await alreadySent(campaignId, 'sms', r.phone))) {
       const sms = smsT ? await smsTemplate(channels.sms.slug, await recipientLocale({ userId: r.user_id })) : null
-      const body = sms?.template ? renderCampaignTemplate(sms.template.body, scenario(channels.sms.vars), registered, false) : ''
+      const body = sms?.template ? renderCampaignTemplate(sms.template.body, await scenarioIn(scenario(channels.sms.vars), coupon, sms.locale), registered, false) : ''
       const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id, locale: sms?.locale }))
       await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found', sms?.locale)
       tally(ok)

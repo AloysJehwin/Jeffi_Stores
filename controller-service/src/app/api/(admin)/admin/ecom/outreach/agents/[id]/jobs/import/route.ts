@@ -5,6 +5,7 @@ import { IMPORT_MAX_BYTES } from '@/lib/import/file-check'
 import { importJobs } from '@controller/lib/outreach/agent/jobs-import'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { ImportError } from '@controller/lib/outreach/import'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -18,13 +19,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
   try {
     const declared = Number(req.headers.get('content-length'))
-    if (declared > IMPORT_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: 'File is larger than 15 MB. Split it into smaller files.' }, { status: 413 })
+    if (declared > IMPORT_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: await controllerApi('fileIsLargerThan15MbSplit') }, { status: 413 })
     const form = await readForm(req, 'admin/ecom/outreach/agents/jobs/import')
     const file = formFile(form, 'file', 'admin/ecom/outreach/agents/jobs/import')
-    if (!file) return NextResponse.json({ error: 'No file received. Choose a .xlsx or .csv file.' }, { status: 400 })
+    if (!file) return NextResponse.json({ error: await controllerApi('noFileReceivedChooseAXlsxOr') }, { status: 400 })
     let raw: unknown = null
     try {
       raw = JSON.parse(String(form?.get('mapping') ?? ''))

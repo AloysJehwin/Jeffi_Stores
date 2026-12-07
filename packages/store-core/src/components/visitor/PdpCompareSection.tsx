@@ -111,9 +111,9 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
   const allOptions = [currentProduct, ...relatedProducts]
 
   return (
-    <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
       <div className="flex items-center justify-between mb-5">
-        <h2 className="text-xl font-bold text-foreground">{t('compare.similarTitle')}</h2>
+        <h2 className="ui-heading text-xl font-bold text-foreground">{t('compare.similarTitle')}</h2>
         <Link
           href={compareUrl}
           className="min-h-11 -my-3 text-sm text-accent-500 hover:text-accent-600 font-medium flex items-center gap-1.5 group"
@@ -149,7 +149,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
                   >
                     {/* Image */}
                     <div
-                      className={`mx-auto mb-2 w-16 h-16 rounded-lg border overflow-hidden bg-surface-secondary ${isCurrent ? 'border-accent-400 ring-2 ring-accent-200 dark:ring-accent-800' : 'border-border-default'}`}
+                      className={`ui-media mx-auto mb-2 w-16 h-16 rounded-lg border overflow-hidden bg-surface-secondary ${isCurrent ? 'border-accent-400 ring-2 ring-accent-200 dark:ring-accent-800' : 'border-border-default'}`}
                     >
                       {p.image ? (
                         <img src={p.image} alt={p.name} className="w-full h-full object-contain p-1" />
@@ -196,7 +196,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
 
                     {/* Current badge or swap control */}
                     {isCurrent ? (
-                      <span className="inline-block text-[10px] font-semibold text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-2 py-0.5 rounded-full">
+                      <span className="ui-badge inline-block text-[10px] font-semibold text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-2 py-0.5 rounded-full">
                         {t('compare.viewing')}
                       </span>
                     ) : (
@@ -260,7 +260,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
       <div className="mt-4 text-center">
         <Link
           href={compareUrl}
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white bg-accent-500 hover:bg-accent-600 px-5 py-2.5 rounded-xl transition-colors"
+          className="ui-btn inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white bg-accent-500 hover:bg-accent-600 px-5 py-2.5 rounded-xl transition-colors"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path
@@ -306,7 +306,7 @@ function SwapSelect({
         {t('compare.change')}
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 w-56 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
+        <div className="ui-raised absolute left-0 top-full mt-1.5 z-50 w-56 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
           {options.map(o => (
             <button
               key={o.id}

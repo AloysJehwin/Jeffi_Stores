@@ -20,7 +20,7 @@ export default function CheckoutRecapSummary({ items, total }: { items: CartLine
   if (!enabled || off || !text) return null
 
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 mb-4">
+    <div className="ui-card rounded-xl border border-border-default bg-surface-elevated p-4 mb-4">
       <div className="flex items-center gap-2 mb-1.5">
         <svg className="w-4 h-4 text-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />

@@ -49,7 +49,8 @@ export function resetFakes(upstream: () => any = () => up()) {
   vi.clearAllMocks()
   dbQuery.mockReset().mockImplementation(async (sql: string) => {
     if (sql.includes('gallery_images')) return GALLERY
-    if (sql.includes('site_settings')) return { rows: [{ key: 'business_name', value: 'Halo Audio' }, { key: 'feature_cod_enabled', value: 'false' }] }
+    if (sql.includes('site_settings'))
+      return { rows: [{ key: 'business_name', value: 'Halo Audio' }, { key: 'feature_cod_enabled', value: 'false' }, { key: 'locales_enabled', value: 'ta,hi' }] }
     return { rows: [] }
   })
   undiciMock.mockReset().mockImplementation(async (url: string) => (String(url).includes('/_next/image') ? up(200, '') : upstream()))

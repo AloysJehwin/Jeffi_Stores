@@ -19,13 +19,13 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
   const hasSubs = cat.subcategories.length > 0
 
   return (
-    <div className="border border-border-default rounded-xl bg-surface hover:border-accent-400 hover:shadow-sm transition-all">
+    <div className="ui-card border border-border-default rounded-xl bg-surface hover:border-accent-400 hover:shadow-sm transition-all">
       <div className="group flex items-center gap-4 p-4">
         <div className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 bg-accent-100 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400">
           <CategoryIcon iconName={cat.icon_name} categoryName={cat.name} className="w-6 h-6" />
         </div>
-        <Link href={cat.slug ? `/categories/${cat.slug}` : '/categories'} className="min-w-0 flex-1">
-          <h3 className="font-semibold text-foreground group-hover:text-accent-600 transition-colors truncate">
+        <Link href={cat.slug ? `/categories/${encodeURIComponent(cat.slug)}` : '/categories'} className="min-w-0 flex-1">
+          <h3 className="ui-heading font-semibold text-foreground group-hover:text-accent-600 transition-colors truncate">
             {cat.name}
           </h3>
           {hasSubs && (
@@ -42,7 +42,7 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
             }
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
-            className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary hover:text-accent-600 transition-colors"
+            className="ui-btn flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary hover:text-accent-600 transition-colors"
           >
             <svg
               className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`}
@@ -63,8 +63,8 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
             {cat.subcategories.map(sub => (
               <Link
                 key={sub.id}
-                href={sub.slug ? `/categories/${sub.slug}` : '/categories'}
-                className="inline-flex items-center text-xs px-2.5 py-1 rounded-full border border-border-default text-foreground-secondary hover:border-accent-400 hover:text-accent-600 hover:bg-surface-secondary transition-colors"
+                href={sub.slug ? `/categories/${encodeURIComponent(sub.slug)}` : '/categories'}
+                className="ui-badge inline-flex items-center text-xs px-2.5 py-1 rounded-full border border-border-default text-foreground-secondary hover:border-accent-400 hover:text-accent-600 hover:bg-surface-secondary transition-colors"
               >
                 {sub.name}
               </Link>

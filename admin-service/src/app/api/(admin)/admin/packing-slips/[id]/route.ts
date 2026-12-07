@@ -4,6 +4,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { generatePackingSlipPDF, loadStoreSettings, PackingSlipOrder } from '@/lib/documents/packing-slip-pdf'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { adminApi } from '@/lib/i18n/api-text'
+import { localeColumns } from '@jeffi/i18n/documents'
 
 async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
   const row = await queryOne(
@@ -11,6 +13,7 @@ async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
             o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
+            ${localeColumns('users.id = o.user_id')},
             row_to_json(a) AS shipping_address,
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
@@ -52,7 +55,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const [order, store] = await Promise.all([fetchOrder(id), loadStoreSettings()])
-  if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
   // Filter null items that json_agg produces when there are no matching rows
   order.items = (order.items || []).filter(Boolean)

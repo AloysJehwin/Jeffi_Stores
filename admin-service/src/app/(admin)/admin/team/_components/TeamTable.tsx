@@ -98,7 +98,7 @@ export default function TeamTable({
       hideBelow: 'xl',
       render: a => {
         const cert = (a.certificates as any[])?.[0]
-        return <span className="text-xs text-foreground-secondary whitespace-nowrap">{cert && !cert.is_revoked ? new Date(cert.expires_at).toLocaleDateString('en-IN') : '—'}</span>
+        return <span className="text-xs text-foreground-secondary whitespace-nowrap">{cert && !cert.is_revoked ? formatDate(cert.expires_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '—'}</span>
       },
     },
     {

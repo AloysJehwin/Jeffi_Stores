@@ -10,6 +10,7 @@ import {
   parseDocs,
   parseLabelSize,
 } from '@/lib/documents/order-documents'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -24,12 +25,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const sp = request.nextUrl.searchParams
   const docs = parseDocs(sp.get('docs') || 'packing_slip')
-  if (docs.length === 0) return NextResponse.json({ error: 'Choose at least one document' }, { status: 400 })
+  if (docs.length === 0) return NextResponse.json({ error: await adminApi('chooseAtLeastOneDocument') }, { status: 400 })
   if (missingDocScope(admin, docs)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   try {
     const result = await buildOrderDocuments({ orderIds: [id], docs, labelSize: parseLabelSize(sp.get('label')), admin })
-    if (!result) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!result) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     return documentsResponse(result, documentsFilename(docs, result.orderNumbers), sp.get('inline') === '1')
   } catch (e: any) {
     if (e instanceof NothingToDownload) return NextResponse.json({ error: e.message }, { status: 422 })

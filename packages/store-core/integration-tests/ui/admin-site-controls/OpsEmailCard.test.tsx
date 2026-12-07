@@ -49,9 +49,9 @@ describe('OpsEmailCard', () => {
     vi.stubGlobal('fetch', routedFetch())
     const cfg = { ...defaultOpsEmail(true), recipients: { mode: 'roles' as const, roles: [], adminIds: [], extra: [] } }
     render(<OpsEmailCard initial={cfg} admins={admins} lockedSections={{}} lockedAttachments={{}} />)
-    // Roles derived from admins, title-cased.
+    // Roles derived from admins, spelled out from the code.
     expect(screen.getByLabelText('Owner')).toBeInTheDocument()
-    expect(screen.getByLabelText('Ops Manager')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ops manager')).toBeInTheDocument()
   })
 
   it('shows the admin checkboxes only in admins mode', () => {

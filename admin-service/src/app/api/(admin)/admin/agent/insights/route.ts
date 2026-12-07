@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getInsightsSeries } from '@/lib/queries'
 import { parseInsightsQuery } from '@/lib/insights/series'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ series })
   } catch (err) {
     console.error('[agent insights]', err)
-    return NextResponse.json({ error: 'Failed to load insights' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToLoadInsights') }, { status: 500 })
   }
 }

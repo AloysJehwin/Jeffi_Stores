@@ -71,9 +71,11 @@ export async function PATCH(request: NextRequest) {
     entityType: 'campaign',
     entityId: offerId,
     summary: `Offer display updated: ${target.title}`,
+    i18n: { key: 'offerUpdated', params: { title: target.title } },
     metadata: { offerId, isVisible, titleOverride: titleOverride ?? null, displayOrder },
     request,
   }).catch(() => {})
 
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('payment_offer', [offerId])
   return NextResponse.json({ ok: true })
 }

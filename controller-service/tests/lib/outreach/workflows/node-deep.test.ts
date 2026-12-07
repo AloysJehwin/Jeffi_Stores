@@ -96,6 +96,8 @@ const ctx = (config: Record<string, unknown>, o: { contact?: Record<string, unkn
     workflow: { id: 'w1', slug: 'w1' },
     run: { id: 'r1', steps: o.steps ?? 3, source: o.source ?? 'manual', context: { trigger: { data: o.trigger ?? {} }, vars: {}, nodes: o.nodes ?? {}, ...(o.sends ? { _sends: o.sends } : {}) } },
     node: { id: 'n' },
+    graph: { nodes: [{ id: 'n', type: 'call.place', config }], edges: [] },
+    scope: {},
     allowedTools: [],
   }) as any
 
@@ -611,7 +613,7 @@ describe('call.place: retries, timeouts and what it leaves behind', () => {
 
   it('on timeout the job fails with "timeout" and the run takes no_answer; an answered call completes the job', async () => {
     const waiting = ctx({ skillId: AGENT_ID }, { nodes: { n: { callId: 'call1', jobId: 'job1' } } })
-    expect(await callPlace.resume!(waiting, 'timeout')).toEqual({ port: 'no_answer', output: { timedOut: true } })
+    expect(await callPlace.resume!(waiting, 'timeout')).toEqual({ port: 'no_answer', output: { timedOut: true, callbackAt: null } })
     expect(h.failJob).toHaveBeenCalledWith('job1', 'timeout', 'workflow_timeout')
     const ended = (data: Record<string, unknown>) => ({ kind: 'call.ended' as const, subjectType: 'contact' as const, subjectId: 'c1', data })
     expect(await callPlace.resume!(waiting, ended({ callId: 'call1', answered: true, outcome: 'sold' }))).toMatchObject({ port: 'answered' })
@@ -619,6 +621,46 @@ describe('call.place: retries, timeouts and what it leaves behind', () => {
     expect(await callPlace.resume!(waiting, ended({ callId: 'call1', answered: false, status: 'failed' }))).toMatchObject({ port: 'failed' })
     expect(await callPlace.resume!(waiting, ended({ callId: 'call1', answered: false, status: 'no-answer' }))).toMatchObject({ port: 'no_answer' })
     expect(h.failJob).toHaveBeenCalledWith('job1', 'unreachable', 'call_unanswered')
+  })
+})
+
+describe('call.place: timeout exit, call-back time, ring-back and the job key', () => {
+  const ended = (data: Record<string, unknown>) => ({ kind: 'call.ended' as const, subjectType: 'contact' as const, subjectId: 'c1', data })
+  const waiting = (o = {}) => ctx({ skillId: AGENT_ID, ...o }, { nodes: { n: { callId: 'call1', jobId: 'job1' } } })
+
+  it('outcomes mode times out by its own timeout exit; classic mode still takes no_answer', async () => {
+    expect(await callPlace.resume!(waiting({ exits: 'outcomes', outcomes: ['sold'] }), 'timeout')).toMatchObject({ port: 'timeout', output: { timedOut: true } })
+    expect(await callPlace.resume!(waiting(), 'timeout')).toMatchObject({ port: 'no_answer' })
+  })
+
+  it('puts the call back time in the output: the call\'s callback_at as an ISO string, else null', async () => {
+    h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT duration_s') ? [{ duration_s: 9, answered_at: null, callback_at: '2026-12-03T11:30:00+05:30', transcript: [] }] : [] }))
+    const r: any = await callPlace.resume!(waiting(), ended({ callId: 'call1', answered: true }))
+    expect(r.output.callbackAt).toBe('2026-12-03T06:00:00.000Z')
+    h.query.mockResolvedValue({ rows: [] })
+    expect(((await callPlace.resume!(waiting(), ended({ callId: 'call1', answered: true }))) as any).output.callbackAt).toBeNull()
+  })
+
+  it('waits on the ring-back event too, and a ring-back moves the wait to the new call', async () => {
+    h.createJob.mockResolvedValue({ job: { id: 'job1' }, created: true, errors: [] })
+    h.loadJobSkill.mockResolvedValue({ versionId: 'v1', ref: 'agent@v1' })
+    h.createRun.mockResolvedValue({ job_id: 'job1' })
+    h.dialJobCall.mockResolvedValue({ callId: 'call1' })
+    const r: any = await callPlace.execute(ctx({ skillId: AGENT_ID }))
+    expect(r.wait.events).toEqual(['call.ringback'])
+    const back = { kind: 'call.ringback' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { callId: 'call1', toCallId: 'call2' } }
+    expect(await callPlace.resume!(waiting(), back)).toEqual({ keepWaiting: true, match: { callId: 'call2' }, progress: { callId: 'call2' } })
+  })
+
+  it('a held-back attempt gets a job key of its own, a replay of the same attempt the same one', async () => {
+    h.createJob.mockResolvedValue({ job: { id: 'job1' }, created: true, errors: [] })
+    h.loadJobSkill.mockResolvedValue({ versionId: 'v1', ref: 'agent@v1' })
+    h.createRun.mockResolvedValue({ job_id: 'job1' })
+    h.dialJobCall.mockResolvedValue({ callId: 'call1' })
+    await callPlace.execute(ctx({ skillId: AGENT_ID }, { nodes: { n: { blocked: 'phone_busy', blockedN: 2 } } }))
+    await callPlace.execute(ctx({ skillId: AGENT_ID }, { nodes: { n: { blocked: 'phone_busy', blockedN: 2 } } }))
+    await callPlace.execute(ctx({ skillId: AGENT_ID }, { nodes: { n: { blocked: 'phone_busy', blockedN: 3 } } }))
+    expect(h.createJob.mock.calls.map(c => c[0].sourceRef)).toEqual(['workflow:r1:n:3:b2', 'workflow:r1:n:3:b2', 'workflow:r1:n:3:b3'])
   })
 })
 

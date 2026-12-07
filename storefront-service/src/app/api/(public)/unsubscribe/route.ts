@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { query, queryOne } from '@/lib/shared/db'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,23 +46,30 @@ async function unsubscribe(token: string, campaignKind: string | null): Promise<
   return { ok: true, email: user.email }
 }
 
-export async function GET(req: NextRequest) {
+// Text nodes only: apostrophes stay as typed.
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const attr = (s: string) => esc(s).replace(/"/g, '&quot;')
+
+async function get(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
   const campaign = req.nextUrl.searchParams.get('campaign')
+  const t = await getTranslations('storefront.unsubscribe')
 
   if (!token) {
-    return new NextResponse('Invalid unsubscribe link.', { status: 400, headers: { 'Content-Type': 'text/html' } })
+    return new NextResponse(esc(t('invalidLink')), { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
   }
 
   const result = await unsubscribe(token, campaign)
   const brand = await currentBrandNameAsync()
   const head = await tagHead(result.ok, campaign).catch(() => '')
+  const locale = await getLocale().catch(() => 'en')
+  const who = result.email ? `<strong>${esc(result.email)}</strong>` : esc(t('you'))
   const html = `
 <!DOCTYPE html>
-<html>
+<html lang="${attr(locale)}">
 <head>
   <meta charset="utf-8">
-  <title>Unsubscribed — ${brand}</title>
+  <title>${esc(t('pageTitle', { brand }))}</title>
   ${head}
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 480px; margin: 80px auto; padding: 24px; color: #18181b; text-align: center; }
@@ -72,23 +81,23 @@ export async function GET(req: NextRequest) {
 <body>
   ${
     result.ok
-      ? `<h1>You've been unsubscribed</h1>
-       <p>${result.email ? `<strong>${result.email}</strong>` : 'You'} will no longer receive marketing emails from ${brand}.</p>
-       <p>You'll still get transactional emails (order confirmations, OTPs, etc.).</p>
-       <p style="margin-top:24px;"><a href="/">Return to ${brand}</a></p>`
-      : `<h1>Link not recognised</h1>
-       <p>This unsubscribe link is invalid or expired. <a href="/account">Sign in</a> to manage email preferences.</p>`
+      ? `<h1>${esc(t('doneTitle'))}</h1>
+       <p>${esc(t('doneBody', { who: '{{who}}', brand })).replace('{{who}}', who)}</p>
+       <p>${esc(t('transactional'))}</p>
+       <p style="margin-top:24px;"><a href="/">${esc(t('returnTo', { brand }))}</a></p>`
+      : `<h1>${esc(t('badTitle'))}</h1>
+       <p>${esc(t('badBody', { signIn: '{{signIn}}' })).replace('{{signIn}}', `<a href="/account">${esc(t('signIn'))}</a>`)}</p>`
   }
 </body>
 </html>`
 
   return new NextResponse(html, {
     status: result.ok ? 200 : 404,
-    headers: { 'Content-Type': 'text/html' },
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
   })
 }
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
   const campaign = req.nextUrl.searchParams.get('campaign')
 
@@ -98,3 +107,7 @@ export async function POST(req: NextRequest) {
   const result = await unsubscribe(token, campaign)
   return NextResponse.json({ success: result.ok })
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

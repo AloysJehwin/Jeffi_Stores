@@ -38,6 +38,7 @@ import { siteBuilderEnabled } from '@/lib/site/store'
 import { storeHasApp } from '@/lib/site/app-surface'
 import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
 import { Badge, PageHeader, TabStrip } from '@/components/admin/kit'
+import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 import { resnapshotHomepageSession, startHomepageDraft } from './actions'
 
 // The kit's tabCls is client-only; same classes, usable from this server page.
@@ -350,6 +351,7 @@ export default async function HomepagePage({
             liveHref={base}
           />
         )}
+        {!draftId && <SiteTranslationsCard scope="homepage" />}
           </>
         )}
       </div>

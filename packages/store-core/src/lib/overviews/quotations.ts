@@ -119,6 +119,7 @@ export function quotationAttention(
       severity: 'warning',
       title: `${p.expiring} open quotation${p.expiring === 1 ? '' : 's'} expiring this week`,
       sub: `${rs(p.expiringValue)} to follow up before day ${QUOTE_VALID_DAYS}`,
+      i18n: { title: 'quotations.expiring.title', sub: 'quotations.expiring.sub', params: { count: p.expiring, amount: Math.round(p.expiringValue).toLocaleString('en-IN'), days: QUOTE_VALID_DAYS } },
       href: listHref('expiring', query),
     })
   if (p.staleDrafts)
@@ -127,6 +128,7 @@ export function quotationAttention(
       severity: 'info',
       title: `${p.staleDrafts} draft quotation${p.staleDrafts === 1 ? '' : 's'} older than ${STALE_DRAFT_DAYS} days`,
       sub: 'Finalize and send, or delete',
+      i18n: { title: 'quotations.drafts.title', sub: 'quotations.drafts.sub', params: { count: p.staleDrafts, days: STALE_DRAFT_DAYS } },
       href: listHref('stale_draft', query),
     })
   if (p.lapsed)
@@ -135,6 +137,7 @@ export function quotationAttention(
       severity: 'info',
       title: `${p.lapsed} quotation${p.lapsed === 1 ? '' : 's'} past ${QUOTE_VALID_DAYS} days without an order`,
       sub: `${rs(p.lapsedValue)} quoted; re-quote or close`,
+      i18n: { title: 'quotations.lapsed.title', sub: 'quotations.lapsed.sub', params: { count: p.lapsed, days: QUOTE_VALID_DAYS, amount: Math.round(p.lapsedValue).toLocaleString('en-IN') } },
       href: listHref('lapsed', query),
     })
   return out

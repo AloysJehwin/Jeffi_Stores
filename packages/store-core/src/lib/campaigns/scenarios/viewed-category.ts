@@ -2,6 +2,8 @@ import { queryMany } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
+import { CATEGORY } from '@/lib/i18n/content/overlay'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -225,11 +227,12 @@ export const viewedCategory: ScenarioModule<Params, Row> = {
     const user = await fetchUserContext(row.user_id)
     if (!user) return { ok: false, reason: 'no_user' }
 
-    const category = await queryMany<{ name: string; slug: string | null }>(
-      `SELECT name, slug FROM categories WHERE id = $1 LIMIT 1`,
+    const category = await queryMany<{ id: string; name: string; slug: string | null }>(
+      `SELECT id::text AS id, name, slug FROM categories WHERE id = $1 LIMIT 1`,
       [row.category_id]
     )
-    const categoryName = category[0]?.name || 'these products'
+    const cat = await customerLines(category, user, CATEGORY)
+    const categoryName = cat.items[0]?.name || 'these products'
     const categorySlug = category[0]?.slug || null
 
     const items = await queryMany<{
@@ -252,8 +255,9 @@ export const viewedCategory: ScenarioModule<Params, Row> = {
     )
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.map(i => ({
+      lines.items.map(i => ({
         name: i.name,
         price: i.price,
         imageUrl: i.image_url,
@@ -279,7 +283,8 @@ export const viewedCategory: ScenarioModule<Params, Row> = {
     })
 
     if (params.whatsappEnabled || (params as any).smsEnabled || params.pushEnabled) {
-      const msgVars = { items: categoryName, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: categorySlug ? `${user.baseUrl}/categories/${categorySlug}` : `${user.baseUrl}/products` }
+      const catName = cat.one()
+      const msgVars = { items: catName.value || 'these products', localized: { items: catName.localized }, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: categorySlug ? `${user.baseUrl}/categories/${categorySlug}` : `${user.baseUrl}/products` }
       if (params.whatsappEnabled || (params as any).smsEnabled) sendCampaignWhatsApp(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
       if (params.pushEnabled) sendCampaignPush(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
     }

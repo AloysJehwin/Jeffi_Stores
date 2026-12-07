@@ -132,7 +132,7 @@ export function BrandSocialLinks({ brand }: { brand: BrandProfile }) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block rounded-full border border-border-default bg-surface-secondary px-3 py-1 text-foreground-secondary hover:text-accent-600 hover:border-accent-500"
+            className="ui-badge inline-block rounded-full border border-border-default bg-surface-secondary px-3 py-1 text-foreground-secondary hover:text-accent-600 hover:border-accent-500"
           >
             {label}
           </a>
@@ -147,7 +147,7 @@ export function BrandStory({ brand }: { brand: BrandProfile }) {
   if (!text(brand.story)) return null
   return (
     <section className="mb-8">
-      <h2 className="text-xl font-bold text-foreground mb-3">{t('about', { name: brand.name })}</h2>
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-3">{t('about', { name: brand.name })}</h2>
       <Paragraphs text={brand.story} className="max-w-3xl" />
     </section>
   )
@@ -169,8 +169,8 @@ export function BrandWarrantyService({ brand }: { brand: BrandProfile }) {
   const pdf = httpUrl(brand.catalogue_pdf_url)
   if (!warranty && !terms && !phone && !email && !url && !pdf) return null
   return (
-    <section className="mb-8 rounded-lg border border-border-default bg-surface-elevated p-4 sm:p-6">
-      <h2 className="text-xl font-bold text-foreground mb-3">{t('warrantyService')}</h2>
+    <section className="ui-card mb-8 rounded-lg border border-border-default bg-surface-elevated p-4 sm:p-6">
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-3">{t('warrantyService')}</h2>
       <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
         {warranty && (
           <div>

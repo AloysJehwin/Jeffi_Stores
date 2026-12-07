@@ -4,6 +4,7 @@ import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getTenant, hasService } from '@/lib/tenant-registry'
 import { fetchService } from '@/lib/ecom/service-client'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const { id, path } = await params
   const tenant = await getTenant(id)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   if (!hasService(tenant, 'messaging')) return NextResponse.json({ error: 'Messaging is not enabled for this workspace' }, { status: 400 })
   const body = request.method === 'POST' || request.method === 'PUT' ? await request.json().catch(() => ({})) : undefined
   const res = await fetchService('messaging', { id: tenant.id, slug: tenant.slug }, '/' + path.map(encodeURIComponent).join('/') + request.nextUrl.search,

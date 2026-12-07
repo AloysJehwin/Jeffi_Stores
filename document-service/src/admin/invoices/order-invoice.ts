@@ -15,6 +15,7 @@ import { getFinancialYear } from '../../lib/gst'
 import { generateOrderInvoice } from '../../lib/invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
+import { inDocumentLanguage } from '../../lib/item-names'
 
 const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
@@ -130,7 +131,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       store_locale: order.store_locale,
     }
 
-    const invoiceItems: InvoiceOrderItem[] = (orderItems || []).map((item: any) => ({
+    const namedItems = await inDocumentLanguage(orderItems || [], order, 'product_name', 'both')
+    const invoiceItems: InvoiceOrderItem[] = namedItems.map((item: any) => ({
       product_name: item.product_name,
       hsn_code: item.hsn_code || null,
       gst_rate: parseFloat(item.gst_rate || '0'),
@@ -220,7 +222,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         store_locale: order.store_locale,
       }
 
-      const receiptItems: ReceiptItem[] = (orderItems || []).map((item: any) => ({
+      const receiptItems: ReceiptItem[] = namedItems.map((item: any) => ({
         product_name: item.product_name,
         quantity: item.quantity,
         unit_price: parseFloat(item.unit_price),

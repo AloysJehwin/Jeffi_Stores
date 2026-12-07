@@ -52,6 +52,8 @@ class Settings:
     test_numbers: frozenset[str] = field(default_factory=frozenset)
     # Telephony timing.
     ring_timeout_s: int = 35
+    # How long to wait for the controller's call session; a dev server compiling the route needs longer.
+    session_timeout_s: float = 5.0
     max_call_ceiling_s: int = 900
     # Speech + LLM.
     sarvam_api_key: str = ""
@@ -108,6 +110,9 @@ class Settings:
     ws_key: str = ""
     # SIGTERM: how long live calls may run on before the rest are ended (0 = stop at once, as plain uvicorn).
     drain_s: float = 20.0
+    # More than one replica (routing.py): both set = calls are routed between pods through Redis.
+    redis_url: str = ""
+    pod_ip: str = ""
     log_level: str = "INFO"
 
     @property
@@ -118,6 +123,10 @@ class Settings:
         if base.startswith("http://"):
             return "ws://" + base[len("http://") :]
         return base
+
+    @property
+    def routed(self) -> bool:
+        return bool(self.redis_url and self.pod_ip)
 
     def missing_base(self) -> list[str]:
         """Env the service itself needs (provider keys come from provider_config); /calls refuses while missing."""
@@ -143,6 +152,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_concurrent_calls=max(1, _int(e, "MAX_CONCURRENT_CALLS", 2)),
         test_numbers=parse_numbers(e.get("TEST_NUMBERS", "")),
         ring_timeout_s=_int(e, "VOICE_RING_TIMEOUT_S", 35),
+        session_timeout_s=float(max(1, _int(e, "VOICE_SESSION_TIMEOUT_S", 5))),
         max_call_ceiling_s=_int(e, "VOICE_MAX_CALL_S", 900),
         sarvam_api_key=e.get("SARVAM_API_KEY", ""),
         azure_speech_key=e.get("AZURE_SPEECH_KEY", "").strip(),
@@ -188,6 +198,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         state_dir=e.get("VOICE_STATE_DIR", "") or "/tmp/voice-service",
         ws_key=e.get("VOICE_WS_KEY", ""),
         drain_s=max(0.0, _num(e, "VOICE_DRAIN_S", _num(e, "SHUTDOWN_GRACE_MS", 20_000) / 1000)),
+        redis_url=e.get("REDIS_URL", "").strip(),
+        pod_ip=e.get("POD_IP", "").strip(),
         log_level=(e.get("LOG_LEVEL", "") or "INFO").upper(),
     )
 

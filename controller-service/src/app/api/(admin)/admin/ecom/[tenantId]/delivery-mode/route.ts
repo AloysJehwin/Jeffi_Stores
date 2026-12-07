@@ -7,6 +7,7 @@ import { parseBody } from '@/lib/shared/validate'
 import { getTenant, setOwnDelhivery } from '@/lib/tenant-registry'
 import { hasOwnDelhiveryToken } from '@/lib/integrations/resolve'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const parsed = parseBody(PatchSchema, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response

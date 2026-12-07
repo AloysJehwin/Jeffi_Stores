@@ -172,7 +172,7 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
     if (!Array.isArray(rows) || rows.length < 1) throw new ExecutionInputError('Give at least one row')
     const max = input.mode === 'test' ? TEST_MAX : ROWS_MAX
     if (rows.length > max) throw new ExecutionInputError(input.mode === 'test' ? `A test takes 1 to ${TEST_MAX} rows` : `At most ${ROWS_MAX} rows; use a list for more`)
-    inputs = await checkRows(rows.map(r => flatten(r && typeof r === 'object' ? r : {})), schema, { dry: !!input.dry, test: input.mode === 'test' })
+    inputs = await checkRows(rows.map(r => flatten(r && typeof r === 'object' ? r : {})), schema, { dry: !!input.dry, test: input.mode === 'test', settings: wf.settings })
     source = { kind: 'rows' }
     total = inputs.length
   }

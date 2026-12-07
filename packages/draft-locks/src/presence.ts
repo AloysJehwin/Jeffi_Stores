@@ -80,7 +80,8 @@ const LIST_SELECT = `
          oa.role AS owner_role, oa.scopes AS owner_scopes
     FROM draft_locks l LEFT JOIN admins oa ON oa.id = l.owner_admin_id LEFT JOIN users ou ON ou.id = oa.user_id`
 
-async function labels(c: SqlClient, rows: { resourceType: DraftResourceType; resourceId: string }[]) {
+/** Display label and edit-link ref of each draft, keyed `type:id`. */
+export async function draftLabels(c: SqlClient, rows: { resourceType: DraftResourceType; resourceId: string }[]) {
   const byType = new Map<DraftResourceType, string[]>()
   for (const r of rows) byType.set(r.resourceType, [...(byType.get(r.resourceType) ?? []), r.resourceId])
   const out = new Map<string, { label: string; ref: string | null }>()
@@ -146,10 +147,10 @@ export async function listDrafts(
     base = r.rows.map(row => ({ resourceType: row.resource_type, resourceId: row.resource_id, lock: toLock(row, hasScope), updatedAt: null }))
   }
   const total = base.length
-  let allNames: Awaited<ReturnType<typeof labels>> | null = null
+  let allNames: Awaited<ReturnType<typeof draftLabels>> | null = null
   if (opts.sort) {
     const { key, dir } = opts.sort
-    if (key === 'label') allNames = await labels(c, base)
+    if (key === 'label') allNames = await draftLabels(c, base)
     const counts = key === 'viewers' ? await viewerCounts(c, base.map(b => ({ type: b.resourceType, id: b.resourceId }))) : {}
     const value = (b: (typeof base)[number]): string | number | null => {
       const k = `${b.resourceType}:${b.resourceId}`
@@ -169,7 +170,7 @@ export async function listDrafts(
     base = keyed.map(k => k.b)
   }
   const page = base.slice(opts.offset, opts.offset + opts.limit)
-  const names = allNames ?? (await labels(c, page))
+  const names = allNames ?? (await draftLabels(c, page))
   return {
     total,
     rows: page.map(p => {

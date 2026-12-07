@@ -9,6 +9,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { formsHostForHost } from '@/lib/tenancy/forms-host'
 import { agentAttachments } from '@/lib/support/admin'
 import { sendDriveFileWhatsApp } from '@/lib/support/whatsapp'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -176,7 +177,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } else if ((text && String(text).trim()) || fileIds.length) {
     // Drive files the admin can open, as media after the text (all inside the 24h window).
     if (fileIds.length && !(await agentAttachments({ adminId: admin.adminId, role: admin.role, scopes: admin.scopes ?? [] }, fileIds).catch(() => null))) {
-      return NextResponse.json({ error: 'Attachment not found' }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('attachmentNotFound') }, { status: 400 })
     }
     ok = text && String(text).trim() ? await sendFreeTextWhatsApp({ phone, body: String(text).trim() }) : true
     for (const fid of fileIds) if (ok) ok = !!(await sendDriveFileWhatsApp(phone, fid, 'crm_whatsapp')).sid

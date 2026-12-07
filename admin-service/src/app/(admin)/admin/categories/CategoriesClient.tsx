@@ -166,14 +166,8 @@ function PolicyExpandRow({
       const res = await fetch(`/api/admin/categories/${category.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        // Only the policy: the row's name and description may be the staff member's translation, not the source.
         body: JSON.stringify({
-          name: category.name,
-          description: category.description || null,
-          parent_id: category.parent_category_id || null,
-          display_order: category.display_order,
-          sku_prefix: category.sku_prefix || null,
-          is_active: category.is_active,
-          icon_name: category.icon_name || null,
           return_allowed: overriding ? returnAllowed : null,
           return_window_days: overriding ? returnDays : null,
           replacement_allowed: overriding ? replacementAllowed : null,
@@ -752,7 +746,8 @@ export default function CategoriesClient({
   }
 
   const handleSaved = (updated: Category) => {
-    setCategories(prev => prev.map(c => (c.id === updated.id ? { ...c, ...updated } : c)))
+    // The saved row comes back in the source language; the list keeps the text it shows.
+    setCategories(prev => prev.map(c => (c.id === updated.id ? { ...c, ...updated, name: c.name, description: c.description } : c)))
     setPolicyOpenId(null)
     router.refresh()
   }
@@ -764,19 +759,7 @@ export default function CategoriesClient({
       const res = await fetch(`/api/admin/categories/${cat.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: cat.name,
-          description: cat.description || null,
-          parent_id: cat.parent_category_id || null,
-          display_order: cat.display_order,
-          sku_prefix: cat.sku_prefix || null,
-          is_active: next,
-          icon_name: cat.icon_name || null,
-          return_allowed: cat.return_allowed ?? null,
-          return_window_days: cat.return_window_days ?? null,
-          replacement_allowed: cat.replacement_allowed ?? null,
-          replacement_window_days: cat.replacement_window_days ?? null,
-        }),
+        body: JSON.stringify({ is_active: next }),
       })
       if (!res.ok) {
         setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))

@@ -4,6 +4,7 @@ import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne } from '@jeffi/tenancy'
 import { generateQuotationPDF, QuotationBusiness } from '../../lib/quotation-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../../lib/doc-text'
+import { inDocumentLanguage } from '../../lib/item-names'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       whatsapp: s.business_whatsapp || '',
     }
 
-    const pdfItems = (items || []).map((item: any) => ({
+    const pdfItems = (await inDocumentLanguage(items || [], qt, 'description', 'replace')).map((item: any) => ({
       description: item.description,
       hsn_code: item.hsn_code,
       gst_rate: Number(item.gst_rate),

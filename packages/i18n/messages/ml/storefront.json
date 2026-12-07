@@ -555,7 +555,26 @@
       "new": "പുതിയത്",
       "featured": "ഫീച്ചർ ചെയ്തത്"
     },
-    "relatedProducts": "അനുബന്ധ ഉൽപ്പന്നങ്ങൾ"
+    "relatedProducts": "അനുബന്ധ ഉൽപ്പന്നങ്ങൾ",
+    "preview": {
+      "outOfFive": "5-ൽ {rating}",
+      "imageAlt": "{name} - ചിത്രം {number}",
+      "ratingLine": "{rating} · {count} അവലോകനങ്ങൾ",
+      "addToCart": "കാർട്ടിലേക്ക് ചേർക്കുക",
+      "buyNow": "ഇപ്പോൾ വാങ്ങുക",
+      "quantity": "അളവ്",
+      "outOfStock": "സ്റ്റോക്കില്ല",
+      "enterPincode": "പിൻകോഡ് നൽകുക",
+      "check": "പരിശോധിക്കുക",
+      "size": "വലുപ്പം",
+      "colour": "നിറം",
+      "policy": {
+        "delivery": "ഡെലിവറി",
+        "returns": "റിട്ടേൺസ്",
+        "genuine": "യഥാർത്ഥ ഉൽപ്പന്നങ്ങൾ",
+        "securePayment": "സുരക്ഷിത പേയ്‌മെന്റ്"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "ഈ ഫിൽട്ടറുകളുമായി ഒന്നും പൊരുത്തപ്പെടുന്നില്ല. അവ മാറ്റി നോക്കൂ.",
@@ -681,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} സ്റ്റാർ} other {{stars} സ്റ്റാർ}} ഉള്ള {count, plural, one {{count} റിവ്യൂ} other {{count} റിവ്യൂകൾ}} കാണിക്കുന്നു",
     "verified": "പരിശോധിച്ചത്",
     "readMore": "കൂടുതൽ വായിക്കുക",
+    "translatedFrom": "{language} ഭാഷയിൽ നിന്ന് വിവർത്തനം ചെയ്തത്",
+    "showOriginal": "യഥാർത്ഥം കാണിക്കുക",
+    "showTranslation": "വിവർത്തനം കാണിക്കുക",
     "noneWithStars": "{stars} സ്റ്റാർ റിവ്യൂകളില്ല",
     "showMore": "കൂടുതൽ റിവ്യൂകൾ കാണിക്കുക ({count} ബാക്കി)",
     "words": {
@@ -1117,7 +1139,8 @@
       "scratchCardPrize": "സ്ക്രാച്ച് കാർഡ്: {prize}",
       "youGot": "നിങ്ങൾക്ക് കിട്ടിയത്",
       "scratchToReveal": "കാണാൻ സ്ക്രാച്ച് ചെയ്യൂ",
-      "reveal": "കാണിക്കുക"
+      "reveal": "കാണിക്കുക",
+      "couponDescription": "സമ്മാന ഗെയിം: {prize}"
     },
     "preview": {
       "move": "↕ നീക്കുക",
@@ -1511,5 +1534,28 @@
     "yourPhone": "നിങ്ങളുടെ ഫോൺ നമ്പർ",
     "chatGreeting": "ഹായ്! ഇന്ന് ഞങ്ങൾക്ക് നിങ്ങളെ എങ്ങനെ സഹായിക്കാം?",
     "typeMessage": "നിങ്ങളുടെ സന്ദേശം ടൈപ്പ് ചെയ്യുക…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "അസാധുവായ റേറ്റിംഗ്",
+      "commentRequired": "അഭിപ്രായം ആവശ്യമാണ്",
+      "tokenExpired": "ടോക്കൺ കാലഹരണപ്പെട്ടു അല്ലെങ്കിൽ അസാധുവാണ്",
+      "alreadyReviewed": "ഇതിനകം അവലോകനം ചെയ്തു"
+    },
+    "legal": {
+      "pdfFailed": "PDF സൃഷ്ടിക്കാനായില്ല"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "അൺസബ്സ്ക്രൈബ് ലിങ്ക് അസാധുവാണ്.",
+    "pageTitle": "അൺസബ്സ്ക്രൈബ് ചെയ്തു — {brand}",
+    "you": "നിങ്ങൾ",
+    "doneTitle": "നിങ്ങൾ അൺസബ്സ്ക്രൈബ് ചെയ്തു",
+    "doneBody": "{who}: ഇനി {brand}-ൽ നിന്ന് മാർക്കറ്റിംഗ് ഇമെയിലുകൾ അയയ്ക്കില്ല.",
+    "transactional": "ഓർഡർ സ്ഥിരീകരണം, OTP തുടങ്ങിയ ഇടപാട് ഇമെയിലുകൾ തുടർന്നും ലഭിക്കും.",
+    "returnTo": "{brand}-ലേക്ക് മടങ്ങുക",
+    "badTitle": "ലിങ്ക് തിരിച്ചറിഞ്ഞില്ല",
+    "badBody": "ഈ അൺസബ്സ്ക്രൈബ് ലിങ്ക് അസാധുവാണ് അല്ലെങ്കിൽ കാലഹരണപ്പെട്ടു. ഇമെയിൽ മുൻഗണനകൾ മാറ്റാൻ {signIn}.",
+    "signIn": "സൈൻ ഇൻ ചെയ്യുക"
   }
 }

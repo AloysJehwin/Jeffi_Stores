@@ -97,7 +97,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 w-72 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
+        <div className="ui-raised absolute left-0 top-full mt-1.5 z-50 w-72 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
           {/* Search input */}
           <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border-default">
             <svg
@@ -118,7 +118,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
               value={query}
               onChange={handleInput}
               placeholder={t('searchProduct')}
-              className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
+              className="ui-input flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
             />
             {loading && (
               <div className="w-3.5 h-3.5 border-2 border-accent-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
@@ -167,7 +167,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                     </p>
                   </div>
                   {r.category_id === categoryId && (
-                    <span className="text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
+                    <span className="ui-badge text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
                       {t('sameCategory')}
                     </span>
                   )}

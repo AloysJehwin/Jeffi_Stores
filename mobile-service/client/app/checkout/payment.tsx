@@ -155,7 +155,8 @@ export default function CheckoutPaymentScreen() {
         amount: String(rzp.amount),
         currency: rzp.currency,
         name: identity.name || 'Jeffi Stores',
-        description: 'Order Payment',
+        // In the shopper's language; Razorpay keeps it with the payment.
+        description: tr('razorpay.orderPayment'),
         order_id: rzp.razorpayOrderId,
         ...(absUrl(identity.logoUrl) ? { image: absUrl(identity.logoUrl)! } : {}),
         prefill: {

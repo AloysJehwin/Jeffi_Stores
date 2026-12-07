@@ -20,7 +20,13 @@ const STATUS_STYLES: Record<string, string> = {
 /** Request-a-quote card, and the business's open quotes beside it once signed in. */
 export default function BusinessQuotes({ section }: { section: BusinessSection }) {
   const t = useTranslations('storefront.home.business.quotes')
+  const ta = useTranslations('account')
   const locale = useLocale()
+  // i18n-keys: account.quotes.status.*
+  const statusLabel = (s: string) => {
+    const key = `quotes.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
+    return ta.has(key) ? ta(key) : humanizeLabel(s)
+  }
   const { status, data, href } = useBusinessHome()
   const pub = businessSectionPublic(section)
   if (!pub) return null
@@ -33,15 +39,15 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
       <div className="container mx-auto px-4">
         <div className={`grid gap-5 ${showList ? 'lg:grid-cols-5' : ''}`}>
           <div
-            className={`relative rounded-2xl overflow-hidden shadow-2xl p-6 sm:p-10 ${showList ? 'lg:col-span-2' : ''}`}
+            className={`ui-raised relative rounded-2xl overflow-hidden shadow-2xl p-6 sm:p-10 ${showList ? 'lg:col-span-2' : ''}`}
             style={{ background: '#0d0d0d' }}
           >
             <div className="absolute inset-0 bg-gradient-to-br from-accent-500/20 via-transparent to-transparent" />
             <div className="relative z-10 space-y-4">
-              <span className="inline-flex items-center gap-2 bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[10px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full w-fit">
+              <span className="ui-badge inline-flex items-center gap-2 bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[10px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full w-fit">
                 {section.eyebrow ?? t('eyebrow')}
               </span>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight text-balance">
+              <h2 className="ui-heading text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight text-balance">
                 {section.title ?? t('title')}
               </h2>
               <p className="text-white/60 text-xs sm:text-sm leading-relaxed max-w-md">
@@ -49,7 +55,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
               </p>
               <Link
                 href={href(member ? '/business/quotes/new' : '/business/signin')}
-                className="inline-flex min-h-12 items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
+                className="ui-btn inline-flex min-h-12 items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
               >
                 {section.cta_label ?? t('cta')}
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -60,9 +66,9 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
           </div>
 
           {showList && (
-            <div className="lg:col-span-3 bg-surface-elevated rounded-2xl border border-border-default p-5 sm:p-6">
+            <div className="ui-card lg:col-span-3 bg-surface-elevated rounded-2xl border border-border-default p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3 mb-4">
-                <h3 className="text-lg font-bold text-foreground">
+                <h3 className="ui-heading text-lg font-bold text-foreground">
                   {t('open')}
                   {data?.quotes && (
                     <span className="ml-2 text-sm font-semibold text-foreground-muted">{data.quotes.open}</span>
@@ -92,9 +98,9 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                         </p>
                       </div>
                       <span
-                        className={`px-2 py-0.5 text-xs font-semibold rounded-full shrink-0 ${STATUS_STYLES[q.status] || STATUS_STYLES.pending}`}
+                        className={`ui-badge px-2 py-0.5 text-xs font-semibold rounded-full shrink-0 ${STATUS_STYLES[q.status] || STATUS_STYLES.pending}`}
                       >
-                        {humanizeLabel(q.status)}
+                        {statusLabel(q.status)}
                       </span>
                     </Link>
                   ))

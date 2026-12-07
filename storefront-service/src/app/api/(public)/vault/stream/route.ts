@@ -3,6 +3,7 @@ import { query } from '@/lib/shared/db'
 import { getStorageDriver } from '@/lib/vault/storage'
 import { requireVaultSession } from '@/lib/vault/request-guard'
 import { ownedFileById, fileDownloadAllowed, safeContentType } from '@/lib/vault/entitled-files'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 // Mints a short-lived signed URL for an OWNED file. No media extension in the path (STATIC_ASSET_RE).
 // Inline by default; attachment only when master vaultDownloadsEnabled && file.downloadable.
@@ -22,7 +23,7 @@ function clientNet(request: NextRequest): string {
   return ip.replace(/\.\d+$/, '.0').slice(0, 64)
 }
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   try {
     const session = await requireVaultSession()
     if (!session) return json({ error: 'Unauthorized' }, 401)
@@ -66,3 +67,5 @@ export async function GET(request: NextRequest) {
     return json({ error: 'Failed to open file' }, 500)
   }
 }
+
+export const GET = withApiErrors(get)

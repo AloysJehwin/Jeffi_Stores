@@ -129,9 +129,10 @@ async function advanceDueRow(row: any, sum: DueRunsResult): Promise<void> {
 /**
  * Every run whose wake time has passed (a delay ends, a wait times out, a retry or a held run is due) or that is stuck
  * running with a lapsed lease, oldest first, 5 at a time. advanceRun's lease decides who advances a run, so overlapping
- * callers never double-advance. Takes batches until none is due, `max` runs are taken or `stop()` says so.
+ * callers never double-advance. Takes batches until none is due, `max` runs are taken or `stop()` says so. `testOnly`
+ * takes test runs only (the local tick, local-tick.ts).
  */
-export async function advanceDueRuns(now: Date = new Date(), o: { max?: number; concurrency?: number; stop?: () => boolean } = {}): Promise<DueRunsResult> {
+export async function advanceDueRuns(now: Date = new Date(), o: { max?: number; concurrency?: number; stop?: () => boolean; testOnly?: boolean } = {}): Promise<DueRunsResult> {
   const sum: DueRunsResult = { claimed: 0, advanced: 0, timedOut: 0, failed: 0 }
   const stop = o.stop ?? (() => false)
   const max = o.max ?? Infinity
@@ -141,7 +142,7 @@ export async function advanceDueRuns(now: Date = new Date(), o: { max?: number; 
       const due = await outreachPool().query(
         `SELECT * FROM workflow_runs
           WHERE status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $1) AND id <> ALL($3::uuid[])
-            AND ((wake_at IS NOT NULL AND wake_at <= $1) OR (status = 'running' AND wake_at IS NULL))
+            AND ((wake_at IS NOT NULL AND wake_at <= $1) OR (status = 'running' AND wake_at IS NULL))${o.testOnly ? ' AND is_test' : ''}
           ORDER BY COALESCE(wake_at, updated_at) LIMIT $2`,
         [now, Math.min(BATCH, max - sum.claimed), [...seen]]
       )

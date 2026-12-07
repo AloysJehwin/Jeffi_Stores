@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
@@ -10,13 +11,15 @@ import {
   UnitChangeBlockedError,
 } from '@/lib/catalog/product-draft'
 import {
-  productErrorMessage,
+  msgText,
+  productErrorText,
   ProductValidationError,
-  storedProductPublishErrors,
+  storedProductPublishMsgs,
 } from '@/lib/catalog/product-validation'
 import { actorOf, draftLockResponse, epochFrom, withDraftPublish } from '@/lib/admin/draft-locks'
 import { draftConflictResponse } from '@/lib/admin/draft-branches'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,22 +46,21 @@ export async function POST(req: NextRequest, { params }: Params) {
       const createDraft = await queryOne<{ id: string }>(`SELECT id FROM products WHERE id = $1 AND is_draft = true`, [
         id,
       ])
-      if (!createDraft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+      if (!createDraft) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
 
       // Same publish rules as the form: name, category, prices, weight / package dims.
-      const errors = await storedProductPublishErrors({ query }, id)
-      if (errors.length > 0) {
-        return NextResponse.json(
-          { error: `Cannot publish yet: ${errors[0]} Open the draft to complete it.`, details: errors },
-          { status: 400 }
-        )
+      const msgs = await storedProductPublishMsgs({ query }, id)
+      if (msgs.length > 0) {
+        const t = await getTranslations('admin.commerce')
+        const errors = msgs.map(m => msgText(t, m))
+        return NextResponse.json({ error: await adminApi('cannotPublishYet', { first: errors[0] }), details: errors }, { status: 400 })
       }
 
       const blockingCd = await openOrdersForProduct(id)
       if (blockingCd.length > 0) {
         return NextResponse.json(
           {
-            error: `Cannot publish: ${blockingCd.length} open order(s) (${blockingCd.join(', ')}) are pending/confirmed. Move them past 'confirmed' or cancel them first.`,
+            error: await adminApi('cannotPublishOpenOrderSArePending', { length: String(blockingCd.length), value: String(blockingCd.join(', ')) }),
             openOrders: blockingCd,
           },
           { status: 409 }
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (blocking.length > 0) {
       return NextResponse.json(
         {
-          error: `Cannot publish: ${blocking.length} open order(s) (${blocking.join(', ')}) are pending/confirmed. Move them past 'confirmed' or cancel them first.`,
+          error: await adminApi('cannotPublishOpenOrderSArePending', { length: String(blocking.length), value: String(blocking.join(', ')) }),
           openOrders: blocking,
         },
         { status: 409 }
@@ -102,6 +104,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         : err instanceof ProductValidationError
           ? 400
           : 500
-    return NextResponse.json({ error: productErrorMessage(err, 'Failed to publish draft') }, { status })
+    const t = await getTranslations('admin.commerce')
+    return NextResponse.json({ error: productErrorText(t, err, await adminApi('failedToPublishDraft')) }, { status })
   }
 }

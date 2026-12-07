@@ -1,6 +1,8 @@
 import { coerceRow, humanize, type FieldProblem, type WorkflowInput } from './inputs'
-import { isTestNumber, recipientRefusal } from './recipient'
+import { recipientRefusal } from './recipient'
 import { WorkflowError } from './store'
+import { isTestRecipient } from './test-numbers'
+import type { WorkflowSettings } from './types'
 
 // The checks typed rows pass before an execution is made from them. Nothing is written here.
 
@@ -25,10 +27,12 @@ export function flatten(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Why a coerced row cannot start, from its subject phone: null when it can. Reads, never writes. */
-export async function phoneRefusal(phone: unknown, o: { dry: boolean; test: boolean }): Promise<string | null> {
-  if (typeof phone !== 'string' || !phone) return null
-  if (!o.dry && (await recipientRefusal(phone))) return 'Opted out or suppressed'
-  if (o.test && !o.dry && !(await isTestNumber(phone))) return `${phone} is not a test number (Settings › Test numbers)`
+export async function phoneRefusal(phone: unknown, o: { dry: boolean; test: boolean; settings?: WorkflowSettings | null }): Promise<string | null> {
+  if (typeof phone !== 'string' || !phone || o.dry) return null
+  // A test number is never refused.
+  if (await isTestRecipient(phone, o.settings)) return null
+  if (await recipientRefusal(phone)) return 'Opted out or suppressed'
+  if (o.test) return `${phone} is not a test number (the workflow's Settings › Test numbers)`
   return null
 }
 
@@ -36,7 +40,7 @@ export async function phoneRefusal(phone: unknown, o: { dry: boolean; test: bool
  * Every row coerced against the schema, its subject phone checked (opt-out; a non-dry test only reaches test numbers).
  * Returns the coerced rows; throws ExecutionInputError naming every bad row.
  */
-export async function checkRows(rows: Record<string, unknown>[], schema: { inputs: WorkflowInput[]; subject: string | null }, o: { dry: boolean; test: boolean }): Promise<Record<string, unknown>[]> {
+export async function checkRows(rows: Record<string, unknown>[], schema: { inputs: WorkflowInput[]; subject: string | null }, o: { dry: boolean; test: boolean; settings?: WorkflowSettings | null }): Promise<Record<string, unknown>[]> {
   const out: Record<string, unknown>[] = []
   const bad: RowProblem[] = []
   for (const [i, raw] of rows.entries()) {

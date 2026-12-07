@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getClient, query } from '@/lib/shared/db'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     productValidation = validateScenarioSql(productSql, 'products')
     if (!productValidation.ok) {
       return NextResponse.json(
-        { error: `product_sql: ${productValidation.reason}`, productValidation },
+        { error: await adminApi('productSql', { reason: String(productValidation.reason) }), productValidation },
         { status: 400 }
       )
     }

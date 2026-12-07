@@ -46,7 +46,7 @@ export default function ProductRowSection({
   const heading = (
     <div>
       <p className={eyebrowClassName}>{eyebrow}</p>
-      <h2 className={headingClassName}>{title}</h2>
+      <h2 className={`ui-heading ${headingClassName}`}>{title}</h2>
     </div>
   )
 
@@ -106,7 +106,7 @@ export default function ProductRowSection({
           <div className="text-center mt-8">
             <Link
               href={footerCta.href}
-              className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary-500/20 text-sm md:text-base"
+              className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary-500/20 text-sm md:text-base"
             >
               {footerCta.label}
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
