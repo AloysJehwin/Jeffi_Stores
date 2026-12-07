@@ -92,7 +92,7 @@ export function PhoneInput({ value, onChange, defaultCountry = 'IN', countries, 
           }} />
       </div>
       {!ok && (
-        <p className="mt-1 text-[11px] text-[#8a2e1f]">
+        <p className="mt-1 text-[11px] org-burgundy-text">
           {t('phone.lengthError', {
             name: countryName(country),
             len: (country.len as readonly number[]).map(String).reduce((a, b) => t('phone.or', { a, b })),
