@@ -13,6 +13,7 @@ import { PageInsights } from '@/components/admin/insights'
 import { SHOWCASE_TABS, parseShowcaseTab, type ShowcaseTab, type ShowcaseTabData } from '@/lib/traffic/showcase-types'
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 import PageHeader from '../../../_components/PageHeader'
+import Truncate from '../../Truncate'
 import { Segmented } from '../../../../_ui/choice'
 import OverviewTab from './_components/OverviewTab'
 import AcquisitionTab from './_components/AcquisitionTab'
@@ -25,7 +26,7 @@ import AnalyticsTabLoading from './_components/AnalyticsLoading'
 import { showcaseInsights } from './_components/showcase-insights'
 
 const secondary =
-  'inline-flex items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
+  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
 
 /** The admin Traffic page's layout over one Showcase: tabs in ?tab, the period in ?from&to. */
 export default function AnalyticsClient({ siteId, name, host, status, tenantSlug }: { siteId: string; name: string; host: string; status: ShowcaseStatus; tenantSlug: string }) {
@@ -73,21 +74,23 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
 
   return (
     <>
-      <PageHeader
-        eyebrow={t('showcase.analytics.eyebrow')}
-        title={name}
-        description={t('showcase.analytics.description', { host })}
-        actions={
-          <>
-            <Link href={`/dashboard/showcase/${siteId}${query}`} className={secondary}>
-              <ArrowLeft className="h-4 w-4" /> {t('showcase.actions.site')}
-            </Link>
-            <Link href={`/dashboard/showcase/${siteId}/leads${query}`} className={secondary}>
-              <Inbox className="h-4 w-4" /> {t('showcase.actions.enquiries')}
-            </Link>
-          </>
-        }
-      />
+      <div className="break-words">
+        <PageHeader
+          eyebrow={t('showcase.analytics.eyebrow')}
+          title={name}
+          description={t('showcase.analytics.description', { host })}
+          actions={
+            <>
+              <Link href={`/dashboard/showcase/${siteId}${query}`} className={secondary}>
+                <ArrowLeft className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.site')}</Truncate>
+              </Link>
+              <Link href={`/dashboard/showcase/${siteId}/leads${query}`} className={secondary}>
+                <Inbox className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.enquiries')}</Truncate>
+              </Link>
+            </>
+          }
+        />
+      </div>
 
       <div className="space-y-5">
         {status !== 'live' && (

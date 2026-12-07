@@ -36,6 +36,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
   const sessCols: Col<Sess>[] = [
     {
       key: 'source',
+      wrap: true,
       label: cameFrom,
       render: r => (
         <span className="flex flex-col">

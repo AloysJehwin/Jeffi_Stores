@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { Check, Globe, Inbox, Share2 } from 'lucide-react'
 import { Display, Eyebrow, NumberBadge } from '../../_ui'
 import { Marquee, Reveal, Stagger, StaggerItem, Zari } from '../../_ui/motion'
+import Truncate from './Truncate'
 
 // The Showcase list's own content: what a first site holds and how it is made, and ideas once there is one.
 
@@ -73,12 +74,12 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
                   <span aria-hidden className="org-sage org-sage-text mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
                     <Check className="h-3 w-3" strokeWidth={3} />
                   </span>
-                  {p}
+                  <span className="min-w-0 break-words">{p}</span>
                 </li>
               ))}
             </ul>
-            <Link href={href} className="ecom-accent-bg ecom-sheen mt-7 inline-flex min-h-11 items-center rounded-full px-6 py-2.5 text-sm font-semibold text-white">
-              {t('showcase.list.create')}
+            <Link href={href} className="ecom-accent-bg ecom-sheen mt-7 inline-flex min-h-11 max-w-full items-center rounded-full px-6 py-2.5 text-sm font-semibold text-white">
+              <Truncate>{t('showcase.list.create')}</Truncate>
             </Link>
           </div>
           <SketchPage />
@@ -101,10 +102,10 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
           <Zari className="mt-5 w-40" />
         </Reveal>
         {/* i18n-keys: controller.ecom.showcase.home.steps.* */}
-        <Stagger className="mt-6 grid gap-4 md:grid-cols-3">
+        <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {STEPS.map((id, i) => (
             <StaggerItem key={id} className="min-w-0">
-              <div className="ecom-lift h-full rounded-[2rem] border border-border-default bg-surface-elevated p-6">
+              <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6">
                 <NumberBadge n={i + 1} className="!h-11 !w-11 !text-base" />
                 <h3 className="mt-4 font-display text-lg font-black text-foreground">{t(`showcase.home.steps.${id}.title`)}</h3>
                 <p className="mt-1.5 text-sm text-foreground-secondary">{t(`showcase.home.steps.${id}.body`)}</p>
@@ -128,10 +129,10 @@ export function StudioTips() {
         <Zari className="mt-5 w-40" />
       </Reveal>
       {/* i18n-keys: controller.ecom.showcase.home.tips.* */}
-      <Stagger className="mt-6 grid gap-4 md:grid-cols-3">
+      <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         {TIPS.map(({ id, icon: Icon }) => (
           <StaggerItem key={id} className="min-w-0">
-            <div className="ecom-lift h-full rounded-[2rem] border border-border-default bg-surface-elevated p-6">
+            <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6">
               <span aria-hidden className="org-rose org-burgundy-text inline-flex h-11 w-11 items-center justify-center rounded-full">
                 <Icon className="h-5 w-5" />
               </span>

@@ -26,19 +26,19 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
 
   const linkCols: Col<Link>[] = [
     { key: 'target', label: t('showcase.analytics.behaviour.cols.kind'), render: r => targetLabel(t, r.target), sort: r => r.target },
-    { key: 'label', label: t('showcase.analytics.behaviour.cols.whereTo'), render: r => <span className="break-all">{r.label || '-'}</span>, sort: r => r.label },
+    { key: 'label', wrap: true, label: t('showcase.analytics.behaviour.cols.whereTo'), render: r => <span className="break-all">{r.label || '-'}</span>, sort: r => r.label },
     { key: 'clicks', label: t('showcase.analytics.behaviour.cols.taps'), num: true, sort: r => r.clicks, render: r => count(r.clicks) },
     { key: 'sessions', label: visitsLabel, num: true, sort: r => r.sessions, render: r => count(r.sessions) },
   ]
   const landingCols: Col<Landing>[] = [
-    { key: 'path', label: t('showcase.analytics.behaviour.cols.landingPage'), render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
+    { key: 'path', wrap: true, label: t('showcase.analytics.behaviour.cols.landingPage'), render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
     { key: 'sessions', label: visitsLabel, num: true, sort: r => r.sessions, render: r => count(r.sessions) },
     { key: 'engaged', label: t('showcase.analytics.cols.engaged'), num: true, sort: r => ratio(r.engaged, r.sessions) ?? -1, render: r => rateText(r.engaged, r.sessions, 0) },
     { key: 'conv', label: t('showcase.analytics.cols.contactRate'), num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
     { key: 'leads', label: enquiries, num: true, sort: r => r.leads, render: r => count(r.leads) },
   ]
   const pageCols: Col<Page>[] = [
-    { key: 'path', label: t('showcase.analytics.behaviour.cols.page'), render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
+    { key: 'path', wrap: true, label: t('showcase.analytics.behaviour.cols.page'), render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
     { key: 'views', label: t('showcase.analytics.cols.views'), num: true, sort: r => r.views, render: r => count(r.views) },
     { key: 'sessions', label: visitsLabel, num: true, sort: r => r.sessions, render: r => count(r.sessions) },
   ]

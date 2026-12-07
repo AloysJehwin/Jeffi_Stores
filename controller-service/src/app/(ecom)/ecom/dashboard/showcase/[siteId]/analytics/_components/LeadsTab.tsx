@@ -8,6 +8,7 @@ import { chartColor } from '@/components/admin/traffic/charts'
 import { GrowBars, GrowHBars } from './charts'
 import type { LeadRow, ShowcaseLeads } from '@/lib/traffic/showcase-types'
 import { Note, bucketLabel, countryName, rateText, serverLabel, whenText } from './shared'
+import Truncate from '../../../Truncate'
 
 /** The report's key for leads with no matched visit. */
 const UNLINKED = 'Not linked to a visit'
@@ -35,12 +36,13 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
     { key: 'at', label: t('showcase.analytics.cols.received'), sort: r => r.createdAt, render: r => whenText(r.createdAt, locale) },
     {
       key: 'who',
+      wrap: true,
       label: t('showcase.analytics.cols.from'),
       sort: r => r.name.toLowerCase(),
       render: r => (
         <span className="flex flex-col">
-          <span className="font-medium text-foreground">{r.name}</span>
-          <span className="text-xs text-foreground-muted">{[r.phone, r.email].filter(Boolean).join(' · ') || '-'}</span>
+          <span className="break-words font-medium text-foreground">{r.name}</span>
+          <span className="break-all text-xs text-foreground-muted">{[r.phone, r.email].filter(Boolean).join(' · ') || '-'}</span>
         </span>
       ),
     },
@@ -92,11 +94,11 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
         title={t('showcase.analytics.leads.inPeriod')}
         action={
           <span className="flex flex-wrap gap-2">
-            <a href={csvHref} className={btnGhost} download>
-              <Download className="h-4 w-4" /> {t('showcase.analytics.leads.exportCsv')}
+            <a href={csvHref} className={`${btnGhost} max-w-full`} download>
+              <Download className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.analytics.leads.exportCsv')}</Truncate>
             </a>
-            <Link href={inboxHref} className={btnGhost}>
-              <Inbox className="h-4 w-4" /> {t('showcase.analytics.leads.openInbox')}
+            <Link href={inboxHref} className={`${btnGhost} max-w-full`}>
+              <Inbox className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.analytics.leads.openInbox')}</Truncate>
             </Link>
           </span>
         }

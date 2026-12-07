@@ -9,13 +9,14 @@ import DomainPurchase from '../../../DomainPurchase'
 import CustomDomains from '../../../CustomDomains'
 import { Reveal, Zari } from '../../../../_ui/motion'
 import DomainSteps from './DomainSteps'
+import Truncate from '../../Truncate'
 
 const secondary =
-  'inline-flex items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
+  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
 
 function Address({ host }: { host: string }) {
   return (
-    <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 break-all font-mono text-foreground underline-offset-2 hover:underline">
+    <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 max-w-full items-center gap-1 break-all font-mono text-foreground underline-offset-2 hover:underline">
       {host} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
     </a>
   )
@@ -45,16 +46,18 @@ export default function DomainClient({
   const query = `?tenant=${encodeURIComponent(tenantSlug)}`
   return (
     <>
-      <PageHeader
-        eyebrow={t('showcase.domain.eyebrow')}
-        title={name}
-        description={t('showcase.domain.description', { host })}
-        actions={
-          <Link href={`/dashboard/showcase${query}`} className={secondary}>
-            <ArrowLeft className="h-4 w-4" /> {t('showcase.actions.sites')}
-          </Link>
-        }
-      />
+      <div className="break-words">
+        <PageHeader
+          eyebrow={t('showcase.domain.eyebrow')}
+          title={name}
+          description={t('showcase.domain.description', { host })}
+          actions={
+            <Link href={`/dashboard/showcase${query}`} className={secondary}>
+              <ArrowLeft className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.sites')}</Truncate>
+            </Link>
+          }
+        />
+      </div>
 
       <div className="space-y-6">
         <Reveal>

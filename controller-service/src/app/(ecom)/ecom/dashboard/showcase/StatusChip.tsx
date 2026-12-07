@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 
 const TONE: Record<ShowcaseStatus, string> = {
@@ -8,10 +7,10 @@ const TONE: Record<ShowcaseStatus, string> = {
 }
 
 /** A site's status in a pill; a live one pulses. */
-export default function StatusChip({ status, children }: { status: ShowcaseStatus; children: ReactNode }) {
+export default function StatusChip({ status, children }: { status: ShowcaseStatus; children: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[status]}`}>
-      {status === 'live' && <span aria-hidden className="ecom-live-dot" />}
+    <span title={children} className={`inline-block max-w-full shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[status]}`}>
+      {status === 'live' && <span aria-hidden className="ecom-live-dot mr-1.5" />}
       {children}
     </span>
   )

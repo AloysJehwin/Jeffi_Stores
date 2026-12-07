@@ -7,6 +7,7 @@ import { ExternalLink, Image as ImageIcon, LayoutTemplate, Loader2, Store } from
 import { useToast } from '@/contexts/ToastContext'
 import PageHeader from '../../../_components/PageHeader'
 import DrawnCheck from '../../DrawnCheck'
+import Truncate from '../../Truncate'
 import { Segmented } from '../../../../_ui'
 import { noteCls, secondaryBtn } from '../../../../onboard/ui'
 import type { StudioView } from '../../../../onboard/_studio/api'
@@ -55,8 +56,8 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
         description={live ? t('showcase.edit.descriptionLive') : t('showcase.edit.descriptionDraft')}
         actions={
           live && (
-            <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
-              {t('showcase.actions.openSite')} <ExternalLink className="h-4 w-4" />
+            <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} max-w-full`}>
+              <Truncate>{t('showcase.actions.openSite')}</Truncate> <ExternalLink className="h-4 w-4 shrink-0" />
             </a>
           )
         }
@@ -66,18 +67,19 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
           ariaLabel={t('showcase.edit.tabsAria')}
           value={tab}
           onChange={setTab}
+          wrap="fill"
           options={[
             { value: 'design', label: t('showcase.edit.design'), icon: LayoutTemplate },
             { value: 'details', label: t('showcase.details'), icon: Store },
             { value: 'content', label: t('showcase.edit.content'), icon: ImageIcon },
           ]}
         />
-        <span className="inline-flex min-h-6 items-center gap-1.5 text-xs text-foreground-muted" aria-live="polite">
+        <span className="inline-flex min-h-6 min-w-0 max-w-full items-center gap-1.5 text-xs text-foreground-muted" aria-live="polite">
           {d.saveError && d.saveError.field !== 'slug' ? (
-            <span className="org-burgundy-text">{d.saveError.error}</span>
+            <span className="org-burgundy-text min-w-0 break-words">{d.saveError.error}</span>
           ) : d.saving ? (
             <>
-              <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> {t('showcase.saving')}
+              <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin" /> {t('showcase.saving')}
             </>
           ) : d.dirty ? (
             <>

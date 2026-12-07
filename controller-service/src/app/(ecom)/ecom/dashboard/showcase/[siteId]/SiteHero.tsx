@@ -17,8 +17,8 @@ const wash = 'rgb(255 255 255 / 0.07)'
 function Stat({ label, value, format }: { label: string; value: number; format?: 'inr' }) {
   return (
     <div className="flex min-w-0 flex-col-reverse justify-end rounded-2xl border p-4" style={{ borderColor: edge, background: wash }}>
-      <dt className="mt-1 text-xs">{label}</dt>
-      <dd className="font-display text-3xl font-black leading-none" style={{ color: 'var(--org-gold)' }}>
+      <dt className="mt-1 break-words text-xs">{label}</dt>
+      <dd className="font-display text-2xl font-black leading-none [overflow-wrap:anywhere] sm:text-3xl" style={{ color: 'var(--org-gold)' }}>
         <CountUp value={value} format={format} />
       </dd>
     </div>
@@ -40,7 +40,7 @@ function DraftSteps({ current }: { current: number }) {
           >
             {i < current ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 break-words">
             <span className="block text-sm font-bold">{t(`showcase.home.steps.${id}.title`)}</span>
             <span className="mt-0.5 block text-xs">{t(`showcase.home.steps.${id}.body`)}</span>
           </span>

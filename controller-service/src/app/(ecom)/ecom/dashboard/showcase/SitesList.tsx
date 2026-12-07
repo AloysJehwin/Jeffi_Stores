@@ -8,10 +8,11 @@ import { Reveal, Zari } from '../../_ui/motion'
 import { hostingText } from './hosting-text'
 import { LiveFrame, Tilt } from './SitePreview'
 import StatusChip from './StatusChip'
+import Truncate from './Truncate'
 
-const link = 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11'
-const primary = `${link} ecom-accent-bg ecom-sheen text-white`
-const secondary = `${link} border border-border-default text-foreground hover:bg-surface-secondary`
+const link = 'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11'
+const primary = `${link} border-transparent ecom-accent-bg ecom-sheen text-white`
+const secondary = `${link} border-border-default text-foreground hover:bg-surface-secondary`
 
 // i18n-keys: controller.ecom.showcase.status.*, controller.ecom.shared.serviceStatus.live
 function siteBadge(s: ShowcaseConsoleState): string {
@@ -94,30 +95,30 @@ export default function SitesList({ sites, tenantSlug }: { sites: ShowcaseConsol
                     <div className="flex flex-wrap gap-2 border-t border-border-default pt-4">
                       {next && (
                         <Link href={nextHref} className={primary}>
-                          <CreditCard className="h-4 w-4" /> {t(next)}
+                          <CreditCard className="h-4 w-4 shrink-0" /> <Truncate>{t(next)}</Truncate>
                         </Link>
                       )}
                       {s.status === 'draft' ? (
                         <Link href={`/onboard/showcase?site=${s.id}`} className={primary}>
-                          <Pencil className="h-4 w-4" /> {t('showcase.actions.continueSetup')}
+                          <Pencil className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.continueSetup')}</Truncate>
                         </Link>
                       ) : (
                         <Link href={`${base}/edit${query}`} className={next ? secondary : primary}>
-                          <Pencil className="h-4 w-4" /> {t('showcase.actions.edit')}
+                          <Pencil className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.edit')}</Truncate>
                         </Link>
                       )}
                       <Link href={`${base}/leads${query}`} className={secondary}>
-                        <Inbox className="h-4 w-4" /> {t('showcase.actions.enquiries')}
-                        {s.unreadLeads > 0 && <span className="rounded-full ecom-accent-bg px-2 py-0.5 text-xs font-semibold text-white">{t('showcase.actions.newCount', { count: s.unreadLeads })}</span>}
+                        <Inbox className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.enquiries')}</Truncate>
+                        {s.unreadLeads > 0 && <span className="shrink-0 whitespace-nowrap rounded-full ecom-accent-bg px-2 py-0.5 text-xs font-semibold text-white">{t('showcase.actions.newCount', { count: s.unreadLeads })}</span>}
                       </Link>
                       <Link href={`${base}/analytics${query}`} className={secondary}>
-                        <BarChart3 className="h-4 w-4" /> {t('showcase.actions.analytics')}
+                        <BarChart3 className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.analytics')}</Truncate>
                       </Link>
                       <Link href={`${base}/domain${query}`} className={secondary}>
-                        <Globe className="h-4 w-4" /> {t('showcase.actions.domain')}
+                        <Globe className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.domain')}</Truncate>
                       </Link>
                       <Link href={`${base}${query}`} className={secondary}>
-                        <CreditCard className="h-4 w-4" /> {t('showcase.actions.hosting')}
+                        <CreditCard className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.hosting')}</Truncate>
                       </Link>
                     </div>
                   </div>

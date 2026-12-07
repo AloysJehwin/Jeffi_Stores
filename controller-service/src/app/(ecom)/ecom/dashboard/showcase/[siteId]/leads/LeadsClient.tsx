@@ -8,6 +8,7 @@ import { useToast } from '@/contexts/ToastContext'
 import type { ShowcaseLead } from '@/lib/showcase/store'
 import { CountUp, Reveal } from '../../../../_ui/motion'
 import LeadCard from './LeadCard'
+import Truncate from '../../Truncate'
 
 interface Page {
   leads: ShowcaseLead[]
@@ -83,7 +84,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
             {summary.map(x => (
               <div key={x.id} className={`flex min-w-0 flex-col-reverse justify-end rounded-[1.5rem] p-3 sm:p-5 ${x.tone}`}>
                 <dt className="mt-1 break-words text-xs font-semibold text-foreground-secondary">{t(`showcase.leads.summary.${x.id}`)}</dt>
-                <dd className="font-display text-2xl font-black leading-none sm:text-4xl">
+                <dd className="font-display text-2xl font-black leading-none [overflow-wrap:anywhere] sm:text-4xl">
                   <CountUp value={x.value} />
                 </dd>
               </div>
@@ -93,7 +94,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex gap-0.5 rounded-full org-sand p-1">
+        <div className="inline-flex max-w-full gap-0.5 rounded-full org-sand p-1">
           {([false, true] as const).map(u => (
             <button
               key={String(u)}
@@ -101,15 +102,15 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
               onClick={() => filter(u)}
               disabled={busy === 'load'}
               aria-pressed={unreadOnly === u}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11 ${unreadOnly === u ? 'ecom-sel' : 'text-foreground-secondary hover:text-foreground'}`}
+              className={`inline-flex min-w-0 items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11 ${unreadOnly === u ? 'ecom-sel' : 'text-foreground-secondary hover:text-foreground'}`}
             >
-              {u ? t('showcase.leads.open', { count: page.unread }) : t('showcase.leads.all', { count: page.total })}
+              <Truncate>{u ? t('showcase.leads.open', { count: page.unread }) : t('showcase.leads.all', { count: page.total })}</Truncate>
             </button>
           ))}
         </div>
         {page.unread > 0 && (
-          <button type="button" onClick={() => mark('all', true)} disabled={!!busy} className="ml-auto text-sm font-semibold ecom-accent-text hover:underline disabled:opacity-50 max-sm:min-h-11">
-            {busy === 'all' ? t('showcase.leads.marking') : t('showcase.leads.markAll')}
+          <button type="button" onClick={() => mark('all', true)} disabled={!!busy} className="ml-auto inline-flex max-w-full items-center text-sm font-semibold ecom-accent-text hover:underline disabled:opacity-50 max-sm:min-h-11">
+            <Truncate>{busy === 'all' ? t('showcase.leads.marking') : t('showcase.leads.markAll')}</Truncate>
           </button>
         )}
       </div>
@@ -152,9 +153,9 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
             type="button"
             onClick={() => load({ unread: unreadOnly, offset: shown })}
             disabled={busy === 'load'}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-default px-5 py-2 text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50 max-sm:min-h-11"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-5 py-2 text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50 max-sm:min-h-11"
           >
-            {busy === 'load' && <Loader2 className="h-4 w-4 animate-spin" />} {t('showcase.leads.showMore', { count: Math.min(pageSize, (unreadOnly ? page.unread : page.total) - shown) })}
+            {busy === 'load' && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />} <Truncate>{t('showcase.leads.showMore', { count: Math.min(pageSize, (unreadOnly ? page.unread : page.total) - shown) })}</Truncate>
           </button>
         </div>
       )}

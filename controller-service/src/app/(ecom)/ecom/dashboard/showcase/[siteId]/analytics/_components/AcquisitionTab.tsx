@@ -71,7 +71,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
   ]
 
   const drillCols = (label: string): Col<ShowcaseDrillRow>[] => [
-    { key: 'key', label, render: r => <span className="break-all">{r.key}</span>, sort: r => r.key },
+    { key: 'key', label, wrap: true, render: r => <span className="break-all">{r.key}</span>, sort: r => r.key },
     { key: 'sessions', label: visits, num: true, sort: r => r.sessions, render: r => count(r.sessions) },
     { key: 'conv', label: contactRate, num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
     { key: 'leads', label: enquiries, num: true, sort: r => r.leads, render: r => count(r.leads) },

@@ -44,7 +44,7 @@ export function GrowHBars({ rows, color = 'var(--chart-bar)', empty }: { rows: {
         <div key={r.key}>
           <div className="mb-0.5 flex items-center justify-between gap-2 text-xs">
             <span className="min-w-0 truncate font-medium text-foreground" title={r.title ?? (typeof r.label === 'string' ? r.label : undefined)}>{r.label}</span>
-            <span className="whitespace-nowrap tabular-nums text-foreground-muted">{r.right ?? formatNumber(r.value)}</span>
+            <span className="max-w-[65%] shrink-0 truncate tabular-nums text-foreground-muted" title={typeof r.right === 'string' ? r.right : undefined}>{r.right ?? formatNumber(r.value)}</span>
           </div>
           <Fill share={Math.round((r.value / max) * 100)} color={color} className="h-1.5" />
         </div>
@@ -69,6 +69,9 @@ function Bars({ rows, series, label, height = 160, stacked }: BarsProps) {
   const [hover, setHover] = useState<number | null>(null)
   const max = Math.max(1, ...rows.map(r => (stacked ? series.reduce((a, s) => a + (r[s.key] || 0), 0) : Math.max(...series.map(s => r[s.key] || 0)))))
   const every = Math.ceil(rows.length / 12)
+  // A long range has no room between columns: the gaps alone would outgrow a phone.
+  const dense = rows.length > 40
+  const gap = dense ? 'gap-px' : 'gap-1'
   const grow = (i: number) => ({
     initial: reduce ? (false as const) : { scaleY: 0 },
     animate: { scaleY: drawn ? 1 : 0 },
@@ -76,11 +79,11 @@ function Bars({ rows, series, label, height = 160, stacked }: BarsProps) {
   })
   return (
     <div className="space-y-2">
-      <div ref={ref} className="flex items-end gap-1" style={{ height }}>
+      <div ref={ref} className={`flex items-end ${gap}`} style={{ height }}>
         {rows.map((r, i) => (
-          <div key={i} className="relative flex h-full flex-1 items-end justify-center gap-0.5" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+          <div key={i} className={`relative flex h-full min-w-0 flex-1 items-end justify-center ${dense ? '' : 'gap-0.5'}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             {hover === i && (
-              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-xl border border-border-default bg-surface-elevated px-2.5 py-1.5 text-[10px] text-foreground shadow-lg">
+              <div className={`pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap ${i < rows.length / 3 ? 'left-0' : i >= (rows.length * 2) / 3 ? 'right-0' : 'left-1/2 -translate-x-1/2'} rounded-xl border border-border-default bg-surface-elevated px-2.5 py-1.5 text-[10px] text-foreground shadow-lg`}>
                 <div className="font-semibold">{label(r)}</div>
                 {series.map(s => (
                   <div key={s.key}>
@@ -109,7 +112,7 @@ function Bars({ rows, series, label, height = 160, stacked }: BarsProps) {
         ))}
       </div>
       {/* With labels skipped, each spills into the blank cells beside it. */}
-      <div className="flex gap-1">
+      <div className={`flex ${gap}`}>
         {rows.map((r, i) => (
           <div key={i} title={every === 1 ? label(r) : undefined} className={`min-w-0 flex-1 text-center text-[9px] text-foreground-muted ${every === 1 ? 'truncate' : 'whitespace-nowrap'}`}>
             {i % every === 0 ? label(r) : ''}
@@ -177,7 +180,7 @@ function Ring({ segments, size = 120 }: RingProps) {
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
               <span className="truncate" title={seg.label}>{seg.label}</span>
             </span>
-            <span className="whitespace-nowrap tabular-nums text-foreground-muted">
+            <span className="shrink-0 whitespace-nowrap tabular-nums text-foreground-muted">
               {formatNumber(seg.value)} ({Math.round((seg.value / total) * 100)}%)
             </span>
           </div>

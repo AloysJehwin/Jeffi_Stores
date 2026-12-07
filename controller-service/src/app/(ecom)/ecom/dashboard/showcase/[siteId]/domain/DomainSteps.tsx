@@ -21,7 +21,7 @@ export default function DomainSteps({ published, connected, live }: { published:
     // i18n-keys: controller.ecom.showcase.domain.steps.*
     <ol className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-0">
       {steps.map((s, i) => (
-        <li key={s.id} aria-current={i === current ? 'step' : undefined} className="relative flex flex-1 items-center gap-3 sm:flex-col sm:px-2 sm:text-center">
+        <li key={s.id} aria-current={i === current ? 'step' : undefined} className="relative flex min-w-0 flex-1 items-center gap-3 sm:flex-col sm:px-2 sm:text-center">
           {i > 0 && (
             <span aria-hidden className="absolute right-1/2 top-5 hidden h-0.5 w-full overflow-hidden bg-surface-secondary sm:block">
               <motion.span
@@ -43,7 +43,7 @@ export default function DomainSteps({ published, connected, live }: { published:
           >
             {s.done ? <DrawnCheck className="h-5 w-5" delay={i * 0.35 + 0.2} /> : i + 1}
           </motion.span>
-          <span className={`min-w-0 text-sm ${i === current ? 'font-bold text-foreground' : 'text-foreground-secondary'}`}>{t(`showcase.domain.steps.${s.id}`)}</span>
+          <span className={`min-w-0 max-w-full break-words text-sm ${i === current ? 'font-bold text-foreground' : 'text-foreground-secondary'}`}>{t(`showcase.domain.steps.${s.id}`)}</span>
         </li>
       ))}
     </ol>
