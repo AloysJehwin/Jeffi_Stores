@@ -7,7 +7,8 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { checkSendPhoneOtpRateLimit, generateOTP, recordSendPhoneOtp, storePhoneOTP } from '@/lib/auth/otp'
 import { deliverPhoneOtp } from '@/lib/auth/phone-otp-delivery'
-import { normalizeOwnerPhone, type Owner } from '@/lib/tenant-registry'
+import { controlPlanePool, normalizeOwnerPhone, type Owner } from '@/lib/tenant-registry'
+import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 
 const TICKET_TTL_S = 900
 const IP_WINDOW_S = 3600
@@ -29,6 +30,30 @@ export async function readPhoneTicket(ticket: unknown): Promise<string | null> {
 
 export async function deletePhoneTicket(ticket: string): Promise<void> {
   await redis.del(`ecom:phone-ticket:${ticket}`)
+}
+
+/**
+ * The masked email of the account this number is loosely tied to: on an owner unverified (typed, imported, a call), or on
+ * an outreach contact whose call linked an owner. Shown after the phone is proven, so the person signs in to that
+ * account rather than making a second one. Never signs anyone in.
+ */
+export async function accountHintForPhone(phoneE164: string): Promise<string | null> {
+  const p = normalizeOwnerPhone(phoneE164)
+  if (!p) return null
+  const r = await controlPlanePool()
+    .query<{ email: string }>(
+      `(SELECT email FROM owners WHERE phone = $1 AND phone_verified_at IS NULL)
+       UNION ALL
+       (SELECT o.email FROM outreach_contacts c JOIN owners o ON o.id = c.owner_id
+         WHERE right(regexp_replace(c.phone, '\\D', '', 'g'), 10) = $2 ORDER BY c.updated_at DESC)
+       LIMIT 1`,
+      [p.e164, p.local]
+    )
+    .catch(() => null)
+  const email = r?.rows[0]?.email
+  if (!email || isSystemOwnerEmail(email)) return null
+  const [user, domain] = email.split('@')
+  return domain ? `${user.slice(0, 2)}${'•'.repeat(Math.max(1, Math.min(6, user.length - 2)))}@${domain}` : null
 }
 
 /** The signed-in owner for /api/ecom/account/* (no tenant needed), or a 401. */
@@ -66,7 +91,8 @@ export async function sendPhoneCode(
   }
   const otp = generateOTP()
   await storePhoneOTP(phone.local, otp)
-  const channel = await deliverPhoneOtp({ phone: phone.local, otp, email: extra.email ?? null, name: extra.name ?? null })
+  // From the flagship's ecom number: its customer number may be a Meta one without the owner OTP template.
+  const channel = await deliverPhoneOtp({ phone: phone.local, otp, email: extra.email ?? null, name: extra.name ?? null, audience: 'ecom' })
   if (!channel) return { res: NextResponse.json({ error: 'Failed to send OTP. Please try again.' }, { status: 500 }) }
   await recordSendPhoneOtp(phone.local)
   return { phone, res: NextResponse.json({ message: 'OTP sent', channel, nextCooldown: rl.nextCooldown }) }

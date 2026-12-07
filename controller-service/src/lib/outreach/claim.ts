@@ -207,7 +207,7 @@ export async function attachOutreachSitesByPhone(ownerId: string, phone: string)
     const rows = (
       await controlPlanePool().query(
         `SELECT c.id FROM outreach_contacts c JOIN showcase_sites s ON s.id = c.showcase_site_id JOIN owners so ON so.id = s.owner_id
-          WHERE c.status <> 'claimed' AND lower(so.email) = $2 AND right(regexp_replace(c.phone, '\D', '', 'g'), 10) = $1`,
+          WHERE c.status <> 'claimed' AND lower(so.email) = $2 AND right(regexp_replace(c.phone, '\\D', '', 'g'), 10) = $1`,
         [local, outreachSystemEmail().toLowerCase()]
       )
     ).rows as { id: string }[]

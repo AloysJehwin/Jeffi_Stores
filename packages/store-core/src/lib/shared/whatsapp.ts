@@ -65,8 +65,8 @@ async function sendBySlug(
   return ok
 }
 
-export async function sendOTPWhatsApp(p: { phone?: string | null; otp: string }): Promise<boolean> {
-  return sendBySlug(p.phone, 'otp/verify', { '1': p.otp })
+export async function sendOTPWhatsApp(p: { phone?: string | null; otp: string; audience?: SenderAudience }): Promise<boolean> {
+  return sendBySlug(p.phone, 'otp/verify', { '1': p.otp }, undefined, p.audience)
 }
 
 export async function sendOrderConfirmedWhatsApp(p: { phone?: string | null; orderNumber: string; total: number }): Promise<boolean> {
