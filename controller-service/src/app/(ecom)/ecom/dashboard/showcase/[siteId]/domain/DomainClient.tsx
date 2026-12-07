@@ -7,13 +7,16 @@ import { SHOWCASE_HOST_PREFIX, type ShowcaseStatus } from '@/lib/showcase/types'
 import PageHeader from '../../../_components/PageHeader'
 import DomainPurchase from '../../../DomainPurchase'
 import CustomDomains from '../../../CustomDomains'
+import { Reveal, Zari } from '../../../../_ui/motion'
+import DomainSteps from './DomainSteps'
+import Truncate from '../../Truncate'
 
 const secondary =
-  'inline-flex items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary'
+  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
 
 function Address({ host }: { host: string }) {
   return (
-    <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 break-all font-mono text-foreground underline-offset-2 hover:underline">
+    <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 max-w-full items-center gap-1 break-all font-mono text-foreground underline-offset-2 hover:underline">
       {host} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
     </a>
   )
@@ -43,40 +46,55 @@ export default function DomainClient({
   const query = `?tenant=${encodeURIComponent(tenantSlug)}`
   return (
     <>
-      <PageHeader
-        eyebrow={t('showcase.domain.eyebrow')}
-        title={name}
-        description={t('showcase.domain.description', { host })}
-        actions={
-          <Link href={`/dashboard/showcase${query}`} className={secondary}>
-            <ArrowLeft className="h-4 w-4" /> {t('showcase.actions.sites')}
-          </Link>
-        }
-      />
+      <div className="break-words">
+        <PageHeader
+          eyebrow={t('showcase.domain.eyebrow')}
+          title={name}
+          description={t('showcase.domain.description', { host })}
+          actions={
+            <Link href={`/dashboard/showcase${query}`} className={secondary}>
+              <ArrowLeft className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.sites')}</Truncate>
+            </Link>
+          }
+        />
+      </div>
 
       <div className="space-y-6">
-        <section className="rounded-2xl border border-border-default bg-surface-elevated p-6 text-sm">
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.contact.address')}</h2>
-          {customDomain ? (
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-foreground-secondary">{t('showcase.domain.liveOn')}</span> <Address host={customDomain} />
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-                {t('showcase.domain.stillReachable')} <Address host={host} />
-              </div>
+        <Reveal>
+          <section className="rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8">
+            <DomainSteps published={status !== 'draft'} connected={!!customDomain} live={status === 'live'} />
+          </section>
+        </Reveal>
+
+        <Reveal delay={0.07}>
+          <section className="overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated text-sm">
+            <Zari />
+            <div className="p-5 sm:p-8">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.contact.address')}</h2>
+              {customDomain ? (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-lg">
+                    {status === 'live' && <span aria-hidden className="ecom-live-dot" />}
+                    <span className="text-foreground-secondary">{t('showcase.domain.liveOn')}</span> <Address host={customDomain} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+                    {t('showcase.domain.stillReachable')} <Address host={host} />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 text-lg">
+                  {status === 'live' && <span aria-hidden className="ecom-live-dot" />}
+                  <span className="text-foreground-secondary">{t('showcase.domain.siteIsAt')}</span> <Address host={host} />
+                </div>
+              )}
+              {status !== 'live' && (
+                <p className="mt-4 rounded-2xl org-peach px-4 py-3 text-foreground">
+                  {status === 'draft' ? t('showcase.domain.draftNote') : t('showcase.domain.pausedNote')}
+                </p>
+              )}
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-foreground-secondary">{t('showcase.domain.siteIsAt')}</span> <Address host={host} />
-            </div>
-          )}
-          {status !== 'live' && (
-            <p className="mt-3 rounded-xl org-peach px-4 py-3 text-foreground">
-              {status === 'draft' ? t('showcase.domain.draftNote') : t('showcase.domain.pausedNote')}
-            </p>
-          )}
-        </section>
+          </section>
+        </Reveal>
 
         {workspace ? (
           <>
@@ -84,7 +102,7 @@ export default function DomainClient({
             <CustomDomains tenantId={workspace.id} slug={`${SHOWCASE_HOST_PREFIX}${slug}`} maxDomains={1} siteId={siteId} />
           </>
         ) : (
-          <section className="rounded-2xl border border-border-default bg-surface-elevated p-6 text-sm text-foreground-secondary">
+          <section className="rounded-[2rem] border border-dashed border-border-default bg-surface-elevated p-6 text-sm text-foreground-secondary sm:p-8">
             {t('showcase.domain.publishFirst')}
           </section>
         )}

@@ -2,7 +2,8 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge, Kpi, KpiGrid, Section, Table, count, type Col } from '@/components/admin/channels/ui'
-import { CHART_MUTED, BarSeries, HBars, chartColor } from '@/components/admin/traffic/charts'
+import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
+import { GrowBars, GrowHBars } from './charts'
 import type { ShowcaseRealtime } from '@/lib/traffic/showcase-types'
 import { Note, countryName, serverLabel, targetLabel, whenText, type T } from './shared'
 
@@ -35,6 +36,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
   const sessCols: Col<Sess>[] = [
     {
       key: 'source',
+      wrap: true,
       label: cameFrom,
       render: r => (
         <span className="flex flex-col">
@@ -80,12 +82,12 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
       </KpiGrid>
 
       <Section title={t('showcase.analytics.realtime.perMinute')}>
-        <BarSeries rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('showcase.analytics.cols.views'), color: chartColor(2) }]} height={100} />
+        <GrowBars rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('showcase.analytics.cols.views'), color: chartColor(2) }]} height={100} />
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('showcase.analytics.realtime.whereFrom')}>
-          <HBars empty={t('showcase.analytics.realtime.nobody')} color={CHART_MUTED} rows={data.sources.map(s => ({ key: s.key, label: serverLabel(t, s.key), value: s.sessions }))} />
+          <GrowHBars empty={t('showcase.analytics.realtime.nobody')} color={CHART_MUTED} rows={data.sources.map(s => ({ key: s.key, label: serverLabel(t, s.key), value: s.sessions }))} />
         </Section>
         <Section title={t('showcase.analytics.realtime.whatDid')}>
           <Table rows={data.events} cols={evCols} rowKey={r => `${r.at}|${r.type}|${r.target}|${r.label}`} empty={t('showcase.analytics.realtime.noActivity')} />

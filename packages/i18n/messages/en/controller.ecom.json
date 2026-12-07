@@ -3650,7 +3650,14 @@
       "openEnquiries": "Open enquiries",
       "visitors": "Visitors",
       "visitorsBody": "Who visits your site, where they come from, what they tap and which visits bring enquiries.",
-      "openAnalytics": "Open analytics"
+      "openAnalytics": "Open analytics",
+      "stats": {
+        "title": "At a glance",
+        "newEnquiries": "New enquiries",
+        "daysPublished": "Days since publishing",
+        "freeDaysLeft": "Free days left",
+        "perMonth": "Per month"
+      }
     },
     "edit": {
       "metaTitle": "Edit your Showcase",
@@ -3674,7 +3681,12 @@
       "siteIsAt": "Your site is at",
       "draftNote": "This site is not published yet: visitors see it on its domain once you publish it.",
       "pausedNote": "This site is paused: its domain shows it offline until it is live again.",
-      "publishFirst": "Publish the site first. Its domain is paid from the wallet of the workspace its first publish sets up."
+      "publishFirst": "Publish the site first. Its domain is paid from the wallet of the workspace its first publish sets up.",
+      "steps": {
+        "publish": "Publish the site",
+        "connect": "Buy or connect a domain",
+        "live": "Visitors reach you on it"
+      }
     },
     "leads": {
       "description": "Messages from the contact form on {host}. Each one is also emailed to you; mark it handled once you have answered.",
@@ -3691,7 +3703,14 @@
       "handledAt": "Handled {date}",
       "reopen": "Reopen",
       "markHandled": "Mark handled",
-      "showMore": "Show {count} more"
+      "showMore": "Show {count} more",
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "summary": {
+        "toAnswer": "To answer",
+        "answered": "Answered",
+        "total": "Total"
+      }
     },
     "problem": {
       "name": "Give your business a name.",
@@ -4179,6 +4198,47 @@
         "enquiries24": "Enquiries in the last 24 hours",
         "noEnquiries24": "No enquiries in the last 24 hours",
         "refreshNote": "Refreshes every 30 seconds while this tab is open. Updated {time}."
+      }
+    },
+    "preview": {
+      "title": "Preview of {name}",
+      "draft": "Your preview appears here once you publish",
+      "offline": "The preview is back when the site is online"
+    },
+    "home": {
+      "holds": "What your page can hold",
+      "form": "Enquiry form",
+      "howEyebrow": "How it works",
+      "howTitle": "Online in three steps",
+      "steps": {
+        "tell": {
+          "title": "Tell us about your business",
+          "body": "Add your name, what you do and how customers can reach you."
+        },
+        "design": {
+          "title": "Shape your page",
+          "body": "Pick a look, then change the words, pictures and order of sections."
+        },
+        "publish": {
+          "title": "Publish",
+          "body": "Your page goes online at its own address, ready to share."
+        }
+      },
+      "tipsEyebrow": "Get more from it",
+      "tipsTitle": "Ideas for your site",
+      "tips": {
+        "share": {
+          "title": "Share your address",
+          "body": "Add it to your WhatsApp status, social profiles, bills and visiting cards."
+        },
+        "domain": {
+          "title": "Use your own domain",
+          "body": "Buy one here or connect one you already have, so the address carries your name."
+        },
+        "reply": {
+          "title": "Reply while it is fresh",
+          "body": "Call or message the person, then mark the enquiry handled."
+        }
       }
     }
   },
