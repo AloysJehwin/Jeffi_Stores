@@ -148,7 +148,7 @@ export const showcaseCopy: NodeExecutor = {
       await steps.recordStep(ctx.contact.id, 'copy', true, { siteId: r.siteId, tagline: r.tagline, services: r.services })
       return { kind: 'next', port: 'ok', output: r }
     } catch (e) {
-      await steps.recordStep(ctx.contact.id, 'copy', false, { error: codeOf(e) }).catch(() => {})
+      await recordFailure(ctx.contact.id, 'copy', codeOf(e))
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
@@ -165,7 +165,7 @@ export const showcasePictures: NodeExecutor = {
       await steps.recordStep(ctx.contact.id, 'pictures', true, output)
       return { kind: 'next', port: 'ok', output }
     } catch (e) {
-      await steps.recordStep(ctx.contact.id, 'pictures', false, { error: codeOf(e) }).catch(() => {})
+      await recordFailure(ctx.contact.id, 'pictures', codeOf(e))
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
@@ -177,6 +177,13 @@ async function pictureWarning(siteId: unknown): Promise<Record<string, unknown>>
   const n = await build.sitePictures(siteId, true).catch(() => null)
   if (typeof n !== 'number') return {}
   return n > 0 ? { pictures: n } : { pictures: 0, warning: 'no_pictures' }
+}
+
+// The failed exit still goes out when recording the failure fails too.
+async function recordFailure(contactId: string, step: steps.StepName, error: string) {
+  try {
+    await steps.recordStep(contactId, step, false, { error })
+  } catch {}
 }
 
 async function composed(contactId: string, output: Record<string, unknown>) {
@@ -207,7 +214,7 @@ export const showcaseCompose: NodeExecutor = {
       }
       return { kind: 'wait', wait: { event: 'site.ready', match: {}, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 30)).toISOString() }, output: { siteId, building: true } }
     } catch (e) {
-      await steps.recordStep(id, 'compose', false, { error: codeOf(e) }).catch(() => {})
+      await recordFailure(id, 'compose', codeOf(e))
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
@@ -236,7 +243,7 @@ export const showcaseQa: NodeExecutor = {
       await steps.recordStep(ctx.contact.id, 'qa', true, { checked: r.checked, found: r.found, fixed: r.fixed })
       return { kind: 'next', port: 'ok', output: { siteId: r.siteId, checked: r.checked, found: r.found, fixed: r.fixed, left: r.left } }
     } catch (e) {
-      await steps.recordStep(ctx.contact.id, 'qa', false, { error: codeOf(e) }).catch(() => {})
+      await recordFailure(ctx.contact.id, 'qa', codeOf(e))
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
