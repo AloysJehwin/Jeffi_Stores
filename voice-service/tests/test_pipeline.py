@@ -279,3 +279,74 @@ async def test_a_background_result_goes_in_after_the_wait_unless_they_talk(setti
     rt.turn.user_speaking = False
     await pl.flush_results(rt, now + pl.RESULT_MAX_WAIT_S + 2)
     assert len(rt.worker.frames) == 1 and rt.results == []
+
+
+def test_the_call_takes_only_the_model_settings_it_allows(settings: Settings) -> None:
+    cfg = merge(None, settings)
+    assert pl.llm_settings(None, cfg, settings) == (settings.llm_model, settings.llm_effort, settings.llm_max_tokens)
+    assert pl.llm_settings({"model": "claude-sonnet-5-5", "effort": "high", "maxTokens": 700}, cfg, settings) == ("claude-sonnet-5-5", "high", 700)
+    # an unknown model or effort keeps the configured one; the reply cap is clamped to 100-1000
+    assert pl.llm_settings({"model": "gpt-9", "effort": "max", "maxTokens": 5}, cfg, settings) == (settings.llm_model, settings.llm_effort, 100)
+    assert pl.llm_settings({"maxTokens": 9999}, cfg, settings)[2] == 1000
+    assert pl.llm_settings({"maxTokens": "lots"}, cfg, settings)[2] == settings.llm_max_tokens
+
+
+async def test_a_background_result_is_traced_when_it_arrives_and_again_when_told(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.queue_result("publishSite", "Background task publishSite finished: live")
+    assert [(i["kind"], i["tool"], i["step"]) for i in rt.activity] == [("tool_finished", "publishSite", "background")]
+    await pl.flush_results(rt, rt.results[0][2] + 1)
+    assert [i["kind"] for i in rt.activity] == ["tool_finished", "tool_result"]
+
+
+async def test_an_injected_result_is_one_developer_note_with_every_finished_task(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.queue_result("a", "A done")
+    rt.queue_result("b", "B done")
+    await pl.flush_results(rt, rt.results[0][2] + 1)
+    assert len(rt.worker.frames) == 1
+    body = rt.worker.frames[0].messages[0]["content"]
+    assert pl.BACKGROUND_RESULT_NOTE in body and "A done" in body and "B done" in body
+
+
+async def test_the_pipeline_wires_up_with_a_workflow_calls_speech_and_model(settings: Settings, monkeypatch: Any) -> None:
+    from unittest.mock import MagicMock
+
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    seen: list[Any] = []
+    real_stt, real_tts = pl.build_stt, pl.build_tts
+    monkeypatch.setattr(pl, "build_stt", lambda *a: seen.append(("stt", a[3])) or real_stt(*a))
+    monkeypatch.setattr(pl, "build_tts", lambda *a: seen.append(("tts", a[5])) or real_tts(*a))
+    speech = {"stt": {"language": "ta", "model": "saarika:v2.5", "mode": "translate"}, "tts": {"voice": "ritu", "speed": 1.3, "language": "en"}}
+    rt = runtime(settings, speech=speech, llm={"model": "claude-sonnet-5-5", "effort": "medium", "maxTokens": 300})
+    rt.worker = None
+    pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    assert seen == [("stt", speech["stt"]), ("tts", speech["tts"])]
+    assert rt.call.usage["llm"]["model"] == "claude-sonnet-5-5"
+    assert rt.call.usage["stt"]["model"] == "saarika:v2.5"
+    assert rt.tts._settings.voice == "ritu" and rt.tts._settings.pace == 1.3
+
+
+async def test_a_tool_the_dispatcher_runs_reaches_the_call_trace(settings: Settings) -> None:
+    from unittest.mock import MagicMock
+
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    rt = runtime(settings, tools=[{"name": "ping", "description": "d", "input_schema": {"type": "object", "properties": {}}}])
+    rt.worker = None
+    pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    await rt.dispatcher.dispatch("ping", {})
+    assert [i["kind"] for i in rt.activity] == ["tool_started", "tool_finished"]
+    assert rt.activity[0]["tool"] == "ping" and rt.activity[0]["step"] == "wait" and rt.activity[1]["detail"] == "ok"
+
+
+def test_the_session_limit_on_tool_calls_per_turn_reaches_the_dispatcher(settings: Settings) -> None:
+    from unittest.mock import MagicMock
+
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    rt = runtime(settings, maxToolCallsPerTurn=2)
+    rt.worker = None
+    pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    assert rt.dispatcher.max_per_turn == 2

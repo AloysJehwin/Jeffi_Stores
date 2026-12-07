@@ -55,6 +55,11 @@ def _provider(opts: dict[str, Any] | None, configured: str) -> str:
     return p if p in SPEECH_ENGINES else configured
 
 
+def chosen_engine(opts: dict[str, Any] | None, configured: str) -> str:
+    """The engine asked for: the node's provider when it names one, else Settings › Providers (logged beside the one that ran)."""
+    return _provider(opts, configured)
+
+
 def engine_order(chosen: str, cfg: VoiceConfig) -> list[str]:
     """Engines to try, best first: the chosen one when it has credentials, then the other one. With neither usable,
     just the chosen one (building it then fails loudly; `cfg.missing()` normally refuses the call earlier)."""

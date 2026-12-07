@@ -30,7 +30,7 @@ from .log import get_logger, mask_text
 from .provider_config import VoiceConfig
 from .recording import CallRecorder, RecordingGate, Uploader, store_recording
 from .config import LLM_EFFORTS, LLM_MODELS
-from .speech import build_stt, build_tts, speech_opts, stt_model, tts_model
+from .speech import build_stt, build_tts, chosen_engine, speech_opts, stt_model, tts_model
 from .tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 from .voicemail import Verdict, VoicemailDetector, is_beep
 
@@ -165,6 +165,7 @@ class CallRuntime:
     def queue_result(self, tool: str, text: str) -> None:
         """A background tool finished (POST /calls/{id}/inject): told at the next quiet moment by flush_results."""
         self.results.append((tool[:60], text[:600], time.monotonic()))
+        self.note("tool_finished", tool=tool[:60], step="background", detail="ok")
 
     async def nudge(self, note: str) -> None:
         from pipecat.frames.frames import LLMMessagesAppendFrame
@@ -479,7 +480,10 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     stt, stt_engine = build_stt(cfg, s, pipecat_language(str(stt_opts["language"])) if "language" in stt_opts else lang, stt_opts)
     tts, tts_engine = build_tts(cfg, s, pipecat_language(tts_code), tts_code, session.persona.voiceId, tts_opts)
     llm_model, llm_effort, llm_max_tokens = llm_settings(session.extra("llm"), cfg, s)
-    log.info("speech engines", callId=call.call_id, stt=stt_engine, tts=tts_engine, llm=llm_model)
+    log.info(
+        "speech engines", callId=call.call_id, stt=stt_engine, tts=tts_engine, llm=llm_model,
+        sttWanted=chosen_engine(stt_opts, cfg.stt_provider), ttsWanted=chosen_engine(tts_opts, cfg.tts_provider),
+    )
     call.usage = {
         "llm": {"provider": "anthropic", "model": llm_model, "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "requests": 0},
         "stt": {"provider": stt_engine, "model": stt_model(cfg, s, stt_opts) if stt_engine == "sarvam" else "azure-speech-stt", "seconds": 0.0},
@@ -543,6 +547,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         on_started=lambda: rt.turn.on_tool_started(time.monotonic()),
         on_finished=lambda: rt.turn.on_tool_finished(time.monotonic()),
         on_failed=lambda tool, reason: rt.note("tool_failed", tool=tool, reason=reason),
+        on_note=lambda kind, tool, step, detail: rt.note(kind, tool=tool, step=step, detail=detail),
     )
 
     async def on_tool(params: FunctionCallParams) -> None:
