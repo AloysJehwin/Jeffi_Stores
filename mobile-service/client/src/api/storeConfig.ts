@@ -12,6 +12,8 @@ export interface StoreConfig {
     subscriptionsEnabled: boolean
     /** UPI collection (PhonePe or the store's UPI ID) beside Razorpay; same flag as /api/feature-flags. */
     upiEnabled?: boolean
+    /** Transfer to the store's own account, with a proof sent afterwards. */
+    bankTransferEnabled?: boolean
   }
 }
 

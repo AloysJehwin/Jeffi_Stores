@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck, Info, QrCode } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Button, Notice, Text } from '../../ui'
 import { PaymentSections } from '../checkout/PaymentSections'
+import { BankTransferNotice } from './BankTransferNotice'
 import type { PayMethod } from '../checkout/checkoutStore'
 import type { Order } from './shared'
 
@@ -43,6 +44,10 @@ export function PaymentNotices({
     )
   }
   if (!notCancelled) return null
+  // A transfer to the store, or one made through Razorpay on the web and not yet arrived.
+  if (order.paymentMode === 'bank_transfer' || (order.paymentMode === 'razorpay' && order.paymentStatus === 'pending')) {
+    return <BankTransferNotice orderId={order.id} />
+  }
   const expired = tr('payment.expired')
   if (order.paymentStatus !== 'paid' && order.paymentMode === 'upi_qr' && order.razorpayQrImageUrl) {
     return (

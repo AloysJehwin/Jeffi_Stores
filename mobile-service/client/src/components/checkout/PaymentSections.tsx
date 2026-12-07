@@ -4,7 +4,7 @@ import { Label, Radio, cn } from '../../ui'
 import type { PayMethod } from './checkoutStore'
 
 // Mirror of the web's components/payments/PaymentSections: a "UPI" section (the app's own UPI flow) above
-// "Other payment methods" (Razorpay without UPI, COD, the business portal's manual payment). Without UPI
+// "Other payment methods" (Razorpay without UPI, bank transfer, COD, the business portal's manual payment). Without UPI
 // it's the flat "Payment Method" list. The host keeps its pay button.
 
 export function PaymentSections({
@@ -12,6 +12,7 @@ export function PaymentSections({
   onChange,
   upi,
   razorpay,
+  bank,
   cod,
   manual,
   compact,
@@ -21,6 +22,7 @@ export function PaymentSections({
   onChange: (method: PayMethod) => void
   upi: boolean
   razorpay: boolean
+  bank?: boolean
   cod?: boolean
   manual?: boolean
   /** Plain rows instead of bordered cards (inside a notice). */
@@ -40,6 +42,7 @@ export function PaymentSections({
           description={upi ? tr('methods.onlineWithUpi') : tr('methods.onlineNoUpi')}
         />
       )}
+      {bank && <Radio card={card} selected={value === 'bank_transfer'} onSelect={() => onChange('bank_transfer')} label={tr('methods.bank')} description={tr('methods.bankHint')} />}
       {cod && <Radio card={card} selected={value === 'cod'} onSelect={() => onChange('cod')} label={tr('methods.cod')} description={tr('methods.codHint')} />}
       {manual && (
         <Radio
@@ -67,7 +70,7 @@ export function PaymentSections({
         <Label>UPI</Label>
         <Radio card={card} selected={value === 'upi'} onSelect={() => onChange('upi')} label={tr('methods.upi')} description={tr('methods.upiHint')} />
       </View>
-      {(razorpay || cod || manual) && (
+      {(razorpay || bank || cod || manual) && (
         <View className="gap-2">
           <Label>{tr('methods.other')}</Label>
           {others}
