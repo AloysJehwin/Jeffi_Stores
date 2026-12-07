@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from 'motion/react'
 import clsx from 'clsx'
 import { Link2, ImagePlus, CalendarClock, Heart } from 'lucide-react'
 import ProductArt from '@controller/app/(ecom)/ecom/_demo/ProductArt'
-import { useSampleDate, Tag, rs, type DemoStep } from './kit'
-import { CARD, EASE, Film, Mini, Num, Press, Rise, TickRow, Typed, Week, useFilm } from './motion-b'
+import { useSampleDate, rs, type DemoStep } from './kit'
+import { CARD, EASE, Chip, Film, Mini, Num, Press, Rise, TickRow, Typed, Week, useFilm } from './motion-b'
 
 export default function SocialDemo() {
   const t = useTranslations('controller.ecom')
@@ -31,19 +31,19 @@ export default function SocialDemo() {
       {film.step === 'connect' && (
         <>
           <h3 className="font-display text-xl font-black">{t('apps.demos.social.connectTitle')}</h3>
-          <p className="text-sm text-foreground-secondary">{t('apps.demos.social.connectCopy')}</p>
+          <p className="text-xs text-foreground-secondary sm:text-sm">{t('apps.demos.social.connectCopy')}</p>
           {['Instagram', 'Facebook'].map((name, i) => (
             <TickRow key={name} state={b >= i + 2 ? 'done' : b >= 1 ? 'busy' : 'todo'}>{name}</TickRow>
           ))}
           <Press pressed={b >= 1} done={b >= 3} label={t('apps.demos.social.connect')} doneLabel={t('apps.demos.social.connected')} onClick={film.finish} />
-          <Rise show={b >= 3} y={6}><Tag tone="ok">{t('apps.demos.social.pageTag', { handle: '@novashop', name: 'Nova Shop' })}</Tag></Rise>
+          <Rise show={b >= 3} y={6}><Chip tone="ok">{t('apps.demos.social.pageTag', { handle: '@novashop', name: 'Nova Shop' })}</Chip></Rise>
         </>
       )}
 
       {film.step === 'post' && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="grid place-items-center rounded-2xl py-2 org-rose sm:py-8">
-            <ProductArt category="Electronics" className="h-24 w-24 sm:h-32 sm:w-32" />
+          <div className="grid place-items-center rounded-2xl py-1 org-rose sm:py-8">
+            <ProductArt category="Electronics" className="h-16 w-16 sm:h-32 sm:w-32" />
           </div>
           <div className="min-w-0 space-y-2">
             <div className={CARD}>
@@ -52,7 +52,7 @@ export default function SocialDemo() {
             </div>
             <Rise show={b >= 2} className={CARD}>
               <p className="text-[11px] text-foreground-muted">{t('apps.demos.social.link')}</p>
-              <p className="truncate font-mono text-xs">/products/wireless-headphones</p>
+              <p className="truncate font-mono text-xs" title="/products/wireless-headphones">/products/wireless-headphones</p>
             </Rise>
             <Rise show={b >= 3}>
               <p className="mb-1 text-[11px] text-foreground-muted">{t('apps.demos.social.hashtags')}</p>
@@ -78,7 +78,7 @@ export default function SocialDemo() {
             ) : undefined,
           })} />
           <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.social.scheduleAt', { when: `${sampleDate(10, 12, { weekday: 'short' })} 19:00` })} doneLabel={t('apps.words.scheduled')} onClick={film.finish} />
-          <Rise show={b >= 4} y={6}><Tag tone="ok">Instagram + Facebook</Tag></Rise>
+          <Rise show={b >= 4} y={6}><Chip tone="ok">Instagram + Facebook</Chip></Rise>
         </>
       )}
 
@@ -95,7 +95,7 @@ export default function SocialDemo() {
               {posts.slice(0, b).reverse().map(p => (
                 <motion.div key={p.id} layout initial={{ opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className={clsx(CARD, 'flex items-center gap-3')}>
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl org-rose"><ProductArt category={p.category} className="h-8 w-8" /></span>
-                  <span className="line-clamp-2 min-w-0 flex-1 text-xs">{p.text}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 break-words text-xs" title={p.text}>{p.text}</span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums"><Heart aria-hidden className="h-3.5 w-3.5 ecom-accent-text" />{p.likes}</span>
                 </motion.div>
               ))}

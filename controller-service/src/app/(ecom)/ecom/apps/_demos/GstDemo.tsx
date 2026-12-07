@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 import clsx from 'clsx'
 import { ShoppingBag, ReceiptText, Percent, FileSpreadsheet } from 'lucide-react'
 import { Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
-import { useSampleDate, Tag, rs, type DemoStep } from './kit'
-import { CARD, Film, Mini, Num, Press, Rise, Row, Seal, SplitBar, useFilm } from './motion-b'
+import { useSampleDate, rs, type DemoStep } from './kit'
+import { CARD, Chip, Film, Mini, Num, Press, Rise, Row, Seal, SplitBar, useFilm } from './motion-b'
 
 export default function GstDemo() {
   const t = useTranslations('controller.ecom')
@@ -28,15 +28,15 @@ export default function GstDemo() {
       {film.step === 'order' && orders.map((o, i) => (
         <Rise key={o.id} show={b >= i + 1} x={-24} y={0} className={CARD}>
           <div className="flex items-baseline justify-between gap-2">
-            <b className="text-sm">{o.id}</b>
-            <span className="min-w-0 truncate text-xs text-foreground-muted">{o.place}</span>
+            <b className="shrink-0 text-sm">{o.id}</b>
+            <span className="min-w-0 truncate text-xs text-foreground-muted" title={o.place}>{o.place}</span>
           </div>
           <div className="mt-2 space-y-1">
             <Row label={t('apps.demos.gst.taxable')} value={rs(o.taxable)} />
             <Row label="GST" value={rs(o.gst)} />
             <Row label={t('apps.words.total')} value={<Num on={b >= i + 1} value={o.total} />} strong />
           </div>
-          <Rise show={b >= 3} y={6} className="mt-2"><Tag tone="warn">{o.tax}</Tag></Rise>
+          <Rise show={b >= 3} y={6} className="mt-2"><Chip tone="warn">{o.tax}</Chip></Rise>
         </Rise>
       ))}
 
@@ -45,8 +45,8 @@ export default function GstDemo() {
           <Press pressed={b >= 1} done={b >= 2} label={t('apps.demos.gst.invoiceTitle')} doneLabel="INV-2024-0177" onClick={film.finish} />
           <Rise show={b >= 2} y={24} className={clsx(CARD, 'space-y-1.5')}>
             <Zari />
-            <p className="truncate text-xs text-foreground-muted">{'Nova Retail LLP · GSTIN 33AAGFN5678R1Z4'}</p>
-            <p className="text-sm font-semibold">{'Wireless Headphones · HSN 85183000'}</p>
+            <p className="break-words text-xs text-foreground-muted">{'Nova Retail LLP · GSTIN 33AAGFN5678R1Z4'}</p>
+            <p className="break-words text-sm font-semibold">{'Wireless Headphones · HSN 85183000'}</p>
             <Rise show={b >= 3} y={6}><Row label={t('apps.demos.gst.taxable')} value={rs(2118)} /></Rise>
             <Rise show={b >= 4} y={6} className="space-y-1.5">
               <Row label="CGST 9%" value="₹190.50" />
@@ -54,7 +54,7 @@ export default function GstDemo() {
               <Row label={t('apps.words.total')} value={<Num on={b >= 4} value={2499} />} strong />
             </Rise>
           </Rise>
-          <Rise show={b >= 5}><Tag tone="ok">{t('apps.demos.gst.emailed')}</Tag></Rise>
+          <Rise show={b >= 5}><Chip tone="ok">{t('apps.demos.gst.emailed')}</Chip></Rise>
           <p className="hidden text-sm text-foreground-secondary sm:block">{t('apps.demos.gst.invoiceCopy')}</p>
         </>
       )}
@@ -73,25 +73,23 @@ export default function GstDemo() {
             <Row label={t('apps.demos.gst.rate')} value="18%" />
             <Row label={t('apps.demos.gst.tax')} value={rs(381)} strong />
           </Rise>
-          <p className="text-sm text-foreground-secondary">{t('apps.demos.gst.splitNote')}</p>
+          <p className="text-xs text-foreground-secondary sm:text-sm">{t('apps.demos.gst.splitNote')}</p>
         </>
       )}
 
       {film.step === 'gstr' && (
         <>
-          <h3 className="font-display text-lg font-black">{t('apps.demos.gst.gstrTitle', { month: sampleDate(10, 1, { month: 'long' }) })}</h3>
-          <div className={clsx(CARD, 'space-y-1.5')}>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="min-w-0 break-words font-display text-lg font-black">{t('apps.demos.gst.gstrTitle', { month: sampleDate(10, 1, { month: 'long' }) })}</h3>
+            <Seal show={b >= 3} label={t('apps.demos.gst.sealReady')} />
+          </div>
+          <div className={clsx(CARD, 'space-y-1')}>
             <Row label={t('apps.demos.gst.invoices')} value={<Num on={b >= 1} value={38} format="number" />} />
             {returns.map(([label, v]) => <Row key={label} label={label} value={<Num on={b >= 1} value={v} />} />)}
             <Row label={t('apps.demos.gst.totalTax')} value={<Num on={b >= 2} value={28098} />} strong />
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-2">
-              <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.gst.exportGstr')} doneLabel={t('apps.words.exported')} onClick={film.finish} />
-              <Rise show={b >= 4} y={6}><Tag tone="ok">gstr1-2024-10.json</Tag></Rise>
-            </div>
-            <Seal show={b >= 3} label={t('apps.demos.gst.sealReady')} />
-          </div>
+          <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.gst.exportGstr')} doneLabel={t('apps.words.exported')} onClick={film.finish} />
+          <Rise show={b >= 4} y={6}><Chip tone="ok">gstr1-2024-10.json</Chip></Rise>
           <p className="hidden text-sm text-foreground-secondary sm:block">{t('apps.demos.gst.gstrCopy')}</p>
         </>
       )}

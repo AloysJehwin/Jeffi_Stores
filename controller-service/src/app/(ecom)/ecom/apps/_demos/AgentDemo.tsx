@@ -4,10 +4,10 @@ import { useTranslations } from 'next-intl'
 import { motion } from 'motion/react'
 import clsx from 'clsx'
 import { MessageSquare, ListTree, Play, CheckCircle2 } from 'lucide-react'
-import { Tag, type DemoStep } from './kit'
-import { CARD, Film, Press, Rise, TickRow, Typed, useFilm } from './motion-b'
+import { type DemoStep } from './kit'
+import { CARD, Chip, Film, Press, Rise, TickRow, Typed, useFilm } from './motion-b'
 
-const BUBBLE = 'rounded-2xl px-4 py-3 text-sm'
+const BUBBLE = 'break-words rounded-2xl px-4 py-3 text-sm'
 
 export default function AgentDemo() {
   const t = useTranslations('controller.ecom')
@@ -43,14 +43,14 @@ export default function AgentDemo() {
       {film.step === 'plan' && plan.map((p, i) => (
         <Rise key={p} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3 text-sm')}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold org-gold-soft">{i + 1}</span>
-          <span className="min-w-0">{p}</span>
+          <span className="min-w-0 break-words">{p}</span>
         </Rise>
       ))}
 
       {film.step === 'run' && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-black">{t('apps.demos.agent.runTitle')}</h3>
+            <h3 className="min-w-0 break-words font-display text-lg font-black">{t('apps.demos.agent.runTitle')}</h3>
             <Press pressed={b >= 1} done={b >= 5} label={t('apps.demos.agent.run')} doneLabel={t('apps.demos.agent.drafted', { count: 2 })} onClick={film.finish} />
           </div>
           {plan.map((p, i) => <TickRow key={p} state={state(i)}>{p}</TickRow>)}
@@ -62,11 +62,11 @@ export default function AgentDemo() {
           <Rise show={b >= 1} className={clsx(BUBBLE, 'bg-surface-elevated')}><Typed text={t('apps.demos.agent.summary')} on={b >= 1} /></Rise>
           {drafts.map(([po, items], i) => (
             <Rise key={po} show={b >= i + 2} x={24} y={0} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm org-sand">
-              <span className="min-w-0">
+              <span className="min-w-0 break-words">
                 <b className="block">{po}</b>
                 <span className="text-foreground-secondary">{items}</span>
               </span>
-              <Tag tone={b >= 4 ? 'ok' : 'warn'}>{b >= 4 ? t('apps.words.approved') : t('apps.demos.agent.awaiting')}</Tag>
+              <Chip tone={b >= 4 ? 'ok' : 'warn'}>{b >= 4 ? t('apps.words.approved') : t('apps.demos.agent.awaiting')}</Chip>
             </Rise>
           ))}
           <Press pressed={b >= 3} done={b >= 4} label={t('apps.words.approve')} doneLabel={t('apps.words.approved')} onClick={film.finish} />

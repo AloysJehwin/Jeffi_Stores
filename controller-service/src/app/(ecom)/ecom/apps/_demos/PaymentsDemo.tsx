@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'motion/react'
 import clsx from 'clsx'
 import { CreditCard, CheckCircle2, Split, Landmark, Check } from 'lucide-react'
-import { useSampleDate, Tag, rs, type DemoStep } from './kit'
-import { CARD, Film, Mini, Num, Press, Rise, SplitBar, useFilm } from './motion-b'
+import { useSampleDate, rs, type DemoStep } from './kit'
+import { CARD, Chip, Film, Mini, Num, Press, Rise, SplitBar, useFilm } from './motion-b'
 
 export default function PaymentsDemo() {
   const t = useTranslations('controller.ecom')
@@ -28,12 +28,14 @@ export default function PaymentsDemo() {
   return (
     <Film film={film} caption={film.step === 'checkout' ? 'novastore.jeffistores.in' : t('apps.demos.payments.caption')}>
       {film.step === 'checkout' && (
-        <div className="grid h-full place-items-center">
+        <div className="grid h-full grid-cols-1 place-items-center">
           <div className="w-full max-w-sm space-y-3 rounded-[2rem] org-sand p-4 sm:p-6">
             <p className="font-display text-xl font-black">{t('apps.demos.payments.pay', { amount: rs(2499) })}</p>
             <div className="grid grid-cols-2 gap-2">
               {methods.map((m, i) => (
-                <span key={m} className={clsx('rounded-full px-3 py-2 text-center text-sm transition-colors duration-500', i === 0 && b >= 1 ? 'org-burgundy-bg' : 'bg-surface-elevated')}>{m}</span>
+                <span key={m} className={clsx('flex min-w-0 items-center justify-center rounded-full px-2 py-2 text-center text-xs transition-colors duration-500 sm:px-3 sm:text-sm', i === 0 && b >= 1 ? 'org-burgundy-bg' : 'bg-surface-elevated')}>
+                  <span className="line-clamp-2 min-w-0 break-words" title={m}>{m}</span>
+                </span>
               ))}
             </div>
             <div className="flex h-28 items-center">
@@ -43,18 +45,18 @@ export default function PaymentsDemo() {
                   {state === 'pending' && (
                     <div className={clsx(CARD, 'flex items-center gap-3')}>
                       <span aria-hidden className="ecom-live-dot shrink-0" />
-                      <span className="min-w-0 flex-1 text-sm">{t('apps.demos.payments.waiting')}</span>
-                      <Tag tone="warn">{t('apps.words.pending')}</Tag>
+                      <span className="min-w-0 flex-1 break-words text-sm">{t('apps.demos.payments.waiting')}</span>
+                      <Chip side tone="warn">{t('apps.words.pending')}</Chip>
                     </div>
                   )}
                   {state === 'paid' && (
                     <div className={clsx(CARD, 'flex items-center gap-3')}>
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full org-sage org-sage-text"><Check aria-hidden className="h-5 w-5" /></span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold">{t('apps.demos.payments.received')}</span>
+                        <span className="block break-words text-sm font-semibold">{t('apps.demos.payments.received')}</span>
                         <span className="block truncate text-xs text-foreground-muted">pay_Nx82… · #1043</span>
                       </span>
-                      <Tag tone="ok">{t('apps.words.paid')}</Tag>
+                      <Chip side tone="ok">{t('apps.words.paid')}</Chip>
                     </div>
                   )}
                 </motion.div>
@@ -71,19 +73,19 @@ export default function PaymentsDemo() {
               <p className="text-sm font-semibold">#1043 · UPI</p>
               <p className="truncate text-xs text-foreground-muted">{t('apps.demos.payments.payment')} pay_Nx82…</p>
             </div>
-            <div className="shrink-0 text-right">
+            <div className="flex max-w-[55%] shrink-0 flex-col items-end text-right">
               <p className="text-sm font-bold tabular-nums">{rs(2499)}</p>
-              <Tag tone={b >= 2 ? 'ok' : 'warn'}>{b >= 2 ? t('apps.demos.payments.captured') : t('apps.words.pending')}</Tag>
+              <Chip tone={b >= 2 ? 'ok' : 'warn'}>{b >= 2 ? t('apps.demos.payments.captured') : t('apps.words.pending')}</Chip>
             </div>
           </Rise>
           <Rise show={b >= 3} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">#1042 · COD</p>
-              <p className="truncate text-xs text-foreground-muted">{t('apps.demos.payments.cashOnDelivery')}</p>
+              <p className="truncate text-xs text-foreground-muted" title={t('apps.demos.payments.cashOnDelivery')}>{t('apps.demos.payments.cashOnDelivery')}</p>
             </div>
-            <div className="shrink-0 text-right">
+            <div className="flex max-w-[55%] shrink-0 flex-col items-end text-right">
               <p className="text-sm font-bold tabular-nums">{rs(1198)}</p>
-              <Tag tone="warn">{t('apps.demos.payments.onDelivery')}</Tag>
+              <Chip tone="warn">{t('apps.demos.payments.onDelivery')}</Chip>
             </div>
           </Rise>
         </>
@@ -105,10 +107,10 @@ export default function PaymentsDemo() {
         <Rise key={s.id} show={b >= i + 1} y={20} className={CARD}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs text-foreground-muted">{t('apps.demos.payments.settlement')} {s.id}</p>
+              <p className="break-words text-xs text-foreground-muted">{t('apps.demos.payments.settlement')} {s.id}</p>
               <p className="font-display text-2xl font-black"><Num on={b >= i + 1} value={s.amount} /></p>
             </div>
-            <Tag tone={s.tone}>{s.tag}</Tag>
+            <Chip side tone={s.tone}>{s.tag}</Chip>
           </div>
           <p className="mt-1 text-xs text-foreground-secondary">{t('apps.words.dayRange', { from: s.from, to: s.to, month })} · {t('apps.demos.payments.to')}: Teak Bank ••4421</p>
         </Rise>

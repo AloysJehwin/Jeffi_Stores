@@ -34,7 +34,7 @@ export default function TrafficDemo() {
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold">
               <span aria-hidden className="ecom-live-dot shrink-0" />
-              <span className="truncate">{t('apps.demos.traffic.now')}</span>
+              <span className="truncate" title={t('apps.demos.traffic.now')}>{t('apps.demos.traffic.now')}</span>
             </span>
             <span className="font-display text-2xl font-black ecom-accent-text"><Num on={b >= 1} value={37} format="number" /></span>
           </div>
@@ -69,7 +69,7 @@ export default function TrafficDemo() {
           </div>
           {pages.map((p, i) => (
             <Rise key={p.path} show={b >= i + 1} x={-24} y={0} className={CARD}>
-              <Meter label={<span className="font-mono text-xs">{p.path}</span>} value={<Num on={b >= i + 1} value={p.views} format="number" />} pct={p.pct} on={b >= i + 1} />
+              <Meter label={<span className="font-mono text-xs" title={p.path}>{p.path}</span>} value={<Num on={b >= i + 1} value={p.views} format="number" />} pct={p.pct} on={b >= i + 1} />
               <p className="mt-1 text-xs text-foreground-muted">{t('apps.demos.traffic.avgTime')}: {p.time}</p>
             </Rise>
           ))}
@@ -79,7 +79,7 @@ export default function TrafficDemo() {
       {film.step === 'conv' && funnel.map(([name, pct], i) => (
         <Rise key={name} show={b >= i + 1}>
           <div className="mb-1 flex justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate">{name}</span>
+            <span className="min-w-0 truncate" title={name}>{name}</span>
             <span className="shrink-0 tabular-nums text-foreground-secondary">{pct}%</span>
           </div>
           <motion.div

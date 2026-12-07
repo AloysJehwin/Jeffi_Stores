@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl'
 import clsx from 'clsx'
 import { Building2, ShieldCheck, Tags, ShoppingBag } from 'lucide-react'
-import { Tag, rs, type DemoStep } from './kit'
-import { CARD, Film, Num, Press, Rise, Row, Seal, TickRow, Typed, useFilm } from './motion-b'
+import { rs, type DemoStep } from './kit'
+import { CARD, Chip, Film, Num, Press, Rise, Row, Seal, TickRow, Typed, useFilm } from './motion-b'
 
 export default function BusinessDemo() {
   const t = useTranslations('controller.ecom')
@@ -32,31 +32,31 @@ export default function BusinessDemo() {
           {application.map((f, i) => (
             <div key={f.label} className={CARD}>
               <p className="text-[11px] text-foreground-muted">{f.label}</p>
-              <p className="truncate text-sm"><Typed chars text={f.value} on={b >= i + 1} /></p>
+              <p className="truncate text-sm" title={f.value}><Typed chars text={f.value} on={b >= i + 1} /></p>
             </div>
           ))}
-          <Rise show={b >= 4} y={6}><Tag tone="warn">{t('apps.words.pendingApproval')}</Tag></Rise>
+          <Rise show={b >= 4} y={6}><Chip tone="warn">{t('apps.words.pendingApproval')}</Chip></Rise>
         </>
       )}
 
       {film.step === 'approve' && (
         <>
-          <h3 className="font-display text-lg font-black">{t('apps.demos.business.approveTitle', { name: 'Meridian Cafés' })}</h3>
+          <h3 className="break-words font-display text-lg font-black">{t('apps.demos.business.approveTitle', { name: 'Meridian Cafés' })}</h3>
           <TickRow state={b >= 2 ? 'done' : b >= 1 ? 'busy' : 'todo'}><span className="break-all font-mono text-xs">GSTIN 33AADCM4321K1ZP</span></TickRow>
           <p className="text-sm text-foreground-secondary">{t('apps.demos.business.approveCopy')}</p>
           <div className="flex items-center justify-between gap-3">
             <Press pressed={b >= 2} done={b >= 3} label={t('apps.words.approve')} doneLabel={t('apps.words.approved')} onClick={film.finish} />
             <Seal show={b >= 3} label={t('apps.words.approved')} />
           </div>
-          <Rise show={b >= 4} y={6}><Tag tone="ok">{t('apps.demos.business.welcomeSent')}</Tag></Rise>
+          <Rise show={b >= 4} y={6}><Chip tone="ok">{t('apps.demos.business.welcomeSent')}</Chip></Rise>
         </>
       )}
 
       {film.step === 'pricing' && products.map((p, i) => (
         <Rise key={p.name} show={b >= i + 1} x={-24} y={0} className={CARD}>
           <div className="flex items-center justify-between gap-3">
-            <b className="min-w-0 truncate text-sm">{p.name}</b>
-            <Tag>MOQ {p.moq}</Tag>
+            <b className="min-w-0 truncate text-sm" title={p.name}>{p.name}</b>
+            <Chip side>{`MOQ ${p.moq}`}</Chip>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <div className="min-w-0">
@@ -76,7 +76,7 @@ export default function BusinessDemo() {
           <div className={clsx(CARD, 'space-y-1.5')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <b className="text-sm">{t('apps.demos.business.quote', { id: 'QT-0214' })}</b>
-              <Tag tone={b >= 4 ? 'ok' : 'warn'}>{b >= 4 ? t('apps.words.approved') : t('apps.words.pendingApproval')}</Tag>
+              <Chip tone={b >= 4 ? 'ok' : 'warn'}>{b >= 4 ? t('apps.words.approved') : t('apps.words.pendingApproval')}</Chip>
             </div>
             <p className="text-xs text-foreground-muted">{t('apps.words.buyer')}: Meridian Cafés</p>
             <Rise show={b >= 1} y={6}><Row label="40 × Clay mug set" value={rs(30400)} /></Rise>
@@ -91,7 +91,7 @@ export default function BusinessDemo() {
               <Press pressed={b >= 3} done={b >= 4} label={t('apps.words.approve')} doneLabel={t('apps.words.approved')} onClick={film.finish} />
               <Rise show={b >= 5} y={6} className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                 {t('apps.words.orderRef', { id: '#1060' })}
-                <Tag tone="ok">{t('apps.demos.business.b2bInvoice')}</Tag>
+                <Chip tone="ok">{t('apps.demos.business.b2bInvoice')}</Chip>
               </Rise>
             </div>
             <Seal show={b >= 4} label={t('apps.words.approved')} />

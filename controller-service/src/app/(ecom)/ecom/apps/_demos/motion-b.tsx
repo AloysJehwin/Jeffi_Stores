@@ -6,13 +6,15 @@ import { useTranslations } from 'next-intl'
 import clsx from 'clsx'
 import { Check, Pause, Play } from 'lucide-react'
 import { CountUp } from '@controller/app/(ecom)/ecom/_ui/motion'
-import { AppDemoShell, useSampleDate, type DemoStep } from './kit'
+import { AppDemoShell, TONE, useSampleDate, type DemoStep } from './kit'
 
 // Self-playing demos: each step runs a few "beats", holds, then moves on, only while on screen.
 // Under reduced motion every step shows its finished state and nothing advances.
 
 export const EASE = [0.2, 0.7, 0.2, 1] as const
 export const CARD = 'min-w-0 rounded-2xl bg-surface-elevated px-3 py-2.5'
+// a cut-off label keeps its full text on hover
+const tip = (x: ReactNode) => (typeof x === 'string' ? x : undefined)
 const BEAT = 650
 const HOLD = 2400
 
@@ -107,8 +109,8 @@ export function Num({ on, value, format = 'inr', decimals = 0 }: { on: boolean; 
 export function Mini({ label, value, accent }: { label: ReactNode; value: ReactNode; accent?: boolean }) {
   return (
     <div className="min-w-0 rounded-2xl org-sand px-3 py-2">
-      <div className="truncate text-[11px] text-foreground-muted">{label}</div>
-      <div className={clsx('font-display text-lg font-black tabular-nums sm:text-xl', accent ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
+      <div className="truncate text-[11px] text-foreground-muted" title={tip(label)}>{label}</div>
+      <div className={clsx('truncate font-display text-lg font-black tabular-nums sm:text-xl', accent ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
   )
 }
@@ -116,7 +118,7 @@ export function Mini({ label, value, accent }: { label: ReactNode; value: ReactN
 export function Row({ label, value, strong }: { label: ReactNode; value: ReactNode; strong?: boolean }) {
   return (
     <div className={clsx('flex items-baseline justify-between gap-3 text-sm', strong && 'border-t border-border-default pt-1.5 font-bold')}>
-      <span className={clsx('min-w-0 truncate', !strong && 'text-foreground-secondary')}>{label}</span>
+      <span className={clsx('min-w-0 break-words', !strong && 'text-foreground-secondary')}>{label}</span>
       <span className="shrink-0 tabular-nums">{value}</span>
     </div>
   )
@@ -127,7 +129,7 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
   return (
     <div className="min-w-0">
       <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 truncate" title={tip(label)}>{label}</span>
         <span className="shrink-0 tabular-nums text-foreground-secondary">{value}</span>
       </div>
       <div className="h-2.5 overflow-hidden rounded-full org-sand">
@@ -145,7 +147,7 @@ export function Meter({ label, value, pct, on, delay = 0, gold }: { label: React
 
 const LINE = { burgundy: 'var(--org-burgundy)', gold: 'var(--org-gold)' }
 
-/** Lines that draw themselves; the first one gets a soft burgundy wash. */
+/** Lines that draw themselves left to right; the first gets a soft burgundy wash. Same height at any width. */
 export function LineChart({ series, on, labels }: { series: { values: number[]; tone: keyof typeof LINE }[]; on: boolean; labels?: string[] }) {
   const reduce = useReducedMotion()
   const W = 320
@@ -154,48 +156,29 @@ export function LineChart({ series, on, labels }: { series: { values: number[]; 
   const max = Math.max(...series.flatMap(s => s.values)) * 1.08
   const at = (v: number, i: number, n: number) => [PAD + (i * (W - PAD * 2)) / (n - 1), H - PAD - (v / max) * (H - PAD * 2)]
   const path = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${at(v, i, values.length).map(p => p.toFixed(1)).join(' ')}`).join(' ')
-  const first = series[0].values
+  const hidden = { clipPath: 'inset(0% 100% 0% 0%)' }
   return (
     <div className="min-w-0 shrink-0">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden>
-        {[0.25, 0.5, 0.75].map(f => <line key={f} x1={PAD} x2={W - PAD} y1={H * f} y2={H * f} stroke="var(--color-border)" strokeWidth={1} />)}
-        <motion.path
-          d={`${path(first)} L${W - PAD} ${H - PAD} L${PAD} ${H - PAD} Z`}
-          fill="var(--org-burgundy)"
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: on ? 0.1 : 0 }}
-          transition={{ duration: 0.8, delay: on ? 0.6 : 0 }}
-        />
-        {series.map((s, i) => (
-          <motion.path
-            key={s.tone}
-            d={path(s.values)}
-            fill="none"
-            stroke={LINE[s.tone]}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: on ? 1 : 0, opacity: on ? 1 : 0 }}
-            transition={{ duration: 1.3, delay: i * 0.2, ease: EASE }}
-          />
-        ))}
-        {series.map((s, i) => {
-          const [cx, cy] = at(s.values[s.values.length - 1], s.values.length - 1, s.values.length)
-          return (
-            <motion.circle
-              key={s.tone}
-              cx={cx}
-              cy={cy}
-              r={4}
-              fill={LINE[s.tone]}
-              initial={reduce ? false : { opacity: 0 }}
-              animate={{ opacity: on ? 1 : 0 }}
-              transition={{ duration: 0.3, delay: on ? 1.2 + i * 0.2 : 0 }}
-            />
-          )
+      <motion.div
+        aria-hidden
+        className="relative h-24 sm:h-40"
+        initial={reduce ? false : hidden}
+        animate={on ? { clipPath: 'inset(0% 0% 0% 0%)' } : hidden}
+        transition={{ duration: 1.3, ease: EASE }}
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-full w-full">
+          {[0.25, 0.5, 0.75].map(f => <line key={f} x1={PAD} x2={W - PAD} y1={H * f} y2={H * f} stroke="var(--color-border)" strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+          <path d={`${path(series[0].values)} L${W - PAD} ${H - PAD} L${PAD} ${H - PAD} Z`} fill="var(--org-burgundy)" opacity={0.1} />
+          {series.map(s => (
+            <path key={s.tone} d={path(s.values)} fill="none" stroke={LINE[s.tone]} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+        {/* the end dots are HTML, so the stretched drawing can't squash them */}
+        {series.map(s => {
+          const [x, y] = at(s.values[s.values.length - 1], s.values.length - 1, s.values.length)
+          return <span key={s.tone} className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, background: LINE[s.tone] }} />
         })}
-      </svg>
+      </motion.div>
       {labels && (
         <div aria-hidden className="mt-1 flex justify-between text-[10px] text-foreground-muted">
           {labels.map((l, i) => <span key={i}>{l}</span>)}
@@ -209,9 +192,9 @@ export function Legend({ items }: { items: { label: string; tone: keyof typeof L
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-secondary">
       {items.map(i => (
-        <span key={i.tone} className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: LINE[i.tone] }} />
-          {i.label}
+        <span key={i.tone} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: LINE[i.tone] }} />
+          <span className="min-w-0 break-words">{i.label}</span>
         </span>
       ))}
     </div>
@@ -257,23 +240,23 @@ export function Press({ pressed, done, label, doneLabel, onClick }: { pressed: b
       transition={{ duration: 0.2 }}
       className={clsx(
         // w-fit, not self-start: it must not stretch in a column nor leave the centre line in a row
-        'inline-flex min-h-11 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold sm:min-h-0',
+        'inline-flex min-h-11 w-fit min-w-0 max-w-full items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold sm:min-h-0',
         done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white'
       )}
     >
       {done && <Check aria-hidden className="h-4 w-4 shrink-0" />}
-      {done ? doneLabel : label}
+      <span className="truncate" title={tip(done ? doneLabel : label)}>{done ? doneLabel : label}</span>
     </motion.button>
   )
 }
 
 export function TickRow({ state, children }: { state: 'todo' | 'busy' | 'done'; children: ReactNode }) {
   return (
-    <div className={clsx(CARD, 'flex items-center gap-3 text-sm')}>
+    <div className={clsx(CARD, 'flex items-center gap-3 text-xs sm:text-sm')}>
       <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full', state === 'done' ? 'org-sage org-sage-text' : state === 'busy' ? 'org-rose' : 'org-sand')}>
         {state === 'done' ? <Check aria-hidden className="h-4 w-4" /> : state === 'busy' ? <span aria-hidden className="ecom-live-dot" /> : null}
       </span>
-      <span className={clsx('min-w-0', state === 'todo' && 'text-foreground-muted')}>{children}</span>
+      <span className={clsx('min-w-0 break-words', state === 'todo' && 'text-foreground-muted')}>{children}</span>
     </div>
   )
 }
@@ -283,13 +266,22 @@ export function Seal({ show, label }: { show: boolean; label: string }) {
   const away = { opacity: 0, scale: 1.7, rotate: -12 }
   return (
     <motion.div
-      className="grid h-20 w-20 shrink-0 place-items-center rounded-full border-4 border-double text-center ecom-accent-border ecom-accent-text sm:h-24 sm:w-24"
+      className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-double text-center ecom-accent-border ecom-accent-text sm:h-24 sm:w-24"
       initial={reduce ? false : away}
       animate={show ? { opacity: 1, scale: 1, rotate: -12 } : away}
       transition={{ duration: 0.4, ease: EASE }}
     >
-      <span className="px-1.5 text-xs font-black uppercase leading-tight">{label}</span>
+      <span className="min-w-0 break-words px-1 text-[10px] font-black uppercase leading-tight sm:text-xs">{label}</span>
     </motion.div>
+  )
+}
+
+/** The kit's tag, cut to one line when its label is long. `side`: it sits beside text that needs room too. */
+export function Chip({ tone = 'neutral', side, children }: { tone?: keyof typeof TONE; side?: boolean; children: string }) {
+  return (
+    <span className={clsx('inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold', side ? 'max-w-[45%] shrink-0' : 'min-w-0 max-w-full', TONE[tone])}>
+      <span className="truncate" title={children}>{children}</span>
+    </span>
   )
 }
 

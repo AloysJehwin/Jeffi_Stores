@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 import { motion } from 'motion/react'
 import clsx from 'clsx'
 import { LayoutTemplate, ListChecks, CalendarClock, FileBarChart, Mail } from 'lucide-react'
-import { useSampleDate, Tag, type DemoStep } from './kit'
-import { CARD, EASE, Film, LineChart, Mini, Num, Press, Rise, Row, Week, useFilm } from './motion-b'
+import { useSampleDate, type DemoStep } from './kit'
+import { CARD, EASE, Chip, Film, LineChart, Mini, Num, Press, Rise, Row, Week, useFilm } from './motion-b'
 
 // the film tries each template on and settles on the first
 const PICK = [0, 1, 2, 0, 0]
@@ -28,21 +28,21 @@ export default function MailerDemo() {
     <Film film={film} caption={t('apps.demos.mailer.caption')}>
       {film.step === 'template' && (
         <>
-          <div className="grid shrink-0 grid-cols-3 gap-2 pt-2">
+          <div className="grid shrink-0 grid-cols-3 gap-1.5 pt-2 sm:gap-2">
             {templates.map((name, i) => (
               <motion.div
                 key={name}
                 animate={{ y: PICK[b] === i ? -6 : 0 }}
                 transition={{ duration: 0.4, ease: EASE }}
-                className={clsx('flex h-48 min-w-0 flex-col gap-2 rounded-2xl border-2 p-2.5 transition-colors', PICK[b] === i ? 'ecom-accent-border org-rose' : 'border-border-default bg-surface-elevated')}
+                className={clsx('flex h-48 min-w-0 flex-col gap-2 rounded-2xl border-2 p-1.5 transition-colors sm:p-2.5', PICK[b] === i ? 'ecom-accent-border org-rose' : 'border-border-default bg-surface-elevated')}
               >
                 <span aria-hidden className="h-12 shrink-0 rounded-xl" style={{ background: HEADS[i] }} />
                 {[100, 80, 90, 55].map(w => <span key={w} aria-hidden className="h-1.5 shrink-0 rounded-full org-sand" style={{ width: `${w}%` }} />)}
-                <span className="mt-auto break-words font-display text-xs font-black sm:text-sm">{name}</span>
+                <span className="mt-auto break-words font-display text-[11px] font-black sm:text-sm" title={name}>{name}</span>
               </motion.div>
             ))}
           </div>
-          <Rise show={b >= 3}><Tag tone="warn">{t('apps.words.selected')} · {templates[0]}</Tag></Rise>
+          <Rise show={b >= 3}><Chip tone="warn">{`${t('apps.words.selected')} · ${templates[0]}`}</Chip></Rise>
         </>
       )}
 
@@ -64,7 +64,7 @@ export default function MailerDemo() {
       {film.step === 'schedule' && (
         <>
           <h3 className="font-display text-xl font-black">{t('apps.demos.mailer.newsletterTitle', { month: sampleDate(10, 1, { month: 'long' }) })}</h3>
-          <p className="text-sm text-foreground-secondary">{t('apps.demos.mailer.scheduleCopy')}</p>
+          <p className="text-xs text-foreground-secondary sm:text-sm">{t('apps.demos.mailer.scheduleCopy')}</p>
           <Week day={i => ({
             className: i === 4 && b >= 1 ? 'org-rose ecom-accent-text' : 'bg-surface-elevated',
             below: i === 4 ? (
@@ -72,7 +72,7 @@ export default function MailerDemo() {
             ) : undefined,
           })} />
           <Press pressed={b >= 2} done={b >= 3} label={t('apps.demos.mailer.scheduleFor', { when: friday })} doneLabel={t('apps.words.scheduled')} onClick={film.finish} />
-          <Rise show={b >= 4} y={6}><Tag tone="ok">{`${friday} IST`}</Tag></Rise>
+          <Rise show={b >= 4} y={6}><Chip tone="ok">{`${friday} IST`}</Chip></Rise>
         </>
       )}
 

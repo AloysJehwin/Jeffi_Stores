@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 import { motion } from 'motion/react'
 import clsx from 'clsx'
 import { User, HeartPulse, Users, Zap, Mail, MessageCircle } from 'lucide-react'
-import { useSampleDate, Tag, rs, type DemoStep } from './kit'
-import { Avatar, CARD, EASE, Film, Mini, Num, Press, Rise, useFilm } from './motion-b'
+import { useSampleDate, rs, type DemoStep } from './kit'
+import { Avatar, CARD, EASE, Chip, Film, Mini, Num, Press, Rise, useFilm } from './motion-b'
 
 export default function CrmDemo() {
   const t = useTranslations('controller.ecom')
@@ -42,21 +42,21 @@ export default function CrmDemo() {
           <div className={clsx(CARD, 'flex items-center gap-3')}>
             <Avatar name="Ananya Iyer" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">Ananya Iyer</p>
-              <p className="text-xs text-foreground-muted">{t('apps.words.orders')}: {t('apps.demos.crm.ordersSummary', { orders: 6, count: 12 })}</p>
+              <p className="truncate text-sm font-bold" title="Ananya Iyer">Ananya Iyer</p>
+              <p className="break-words text-xs text-foreground-muted">{t('apps.words.orders')}: {t('apps.demos.crm.ordersSummary', { orders: 6, count: 12 })}</p>
             </div>
-            <div className="shrink-0 text-right">
-              <p className="text-[11px] text-foreground-muted">{t('apps.demos.crm.lifetimeValue')}</p>
+            <div className="flex max-w-[45%] shrink-0 flex-col items-end text-right">
+              <p className="max-w-full truncate text-[11px] text-foreground-muted" title={t('apps.demos.crm.lifetimeValue')}>{t('apps.demos.crm.lifetimeValue')}</p>
               <p className="text-sm font-bold ecom-accent-text"><Num on={b >= 1} value={14230} /></p>
             </div>
           </div>
-          <div className="relative space-y-2 pl-6">
+          <div className="relative space-y-1.5 pl-6 sm:space-y-2">
             <span aria-hidden className="absolute bottom-3 left-2 top-3 w-px" style={{ background: 'var(--org-gold)' }} />
             {events.map((e, i) => (
               <Rise key={e.when} show={b >= i + 1} x={-16} y={0} className="relative">
                 <span aria-hidden className="absolute -left-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full org-burgundy-bg" />
                 <div className={clsx(CARD, '!py-1.5')}>
-                  <p className="text-sm">{e.text}</p>
+                  <p className="break-words text-xs sm:text-sm">{e.text}</p>
                   <p className="text-[11px] text-foreground-muted">{e.when}</p>
                 </div>
               </Rise>
@@ -99,10 +99,10 @@ export default function CrmDemo() {
       {film.step === 'segment' && segments.map((s, i) => (
         <Rise key={s.name} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold">{s.name}</p>
-            <p className="text-xs text-foreground-muted">{t('apps.demos.crm.customers')}: {s.count} · {t('apps.demos.crm.avgLtv')} {rs(s.ltv)}</p>
+            <p className="break-words text-sm font-bold">{s.name}</p>
+            <p className="break-words text-xs text-foreground-muted">{t('apps.demos.crm.customers')}: {s.count} · {t('apps.demos.crm.avgLtv')} {rs(s.ltv)}</p>
           </div>
-          <Tag tone={s.tone}>{s.health}</Tag>
+          <Chip side tone={s.tone}>{s.health}</Chip>
         </Rise>
       ))}
 
@@ -114,12 +114,12 @@ export default function CrmDemo() {
             return (
               <Rise key={j.text} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3 text-sm')}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-rose"><Icon aria-hidden className="h-4 w-4 ecom-accent-text" /></span>
-                <span className="min-w-0">{j.text}</span>
+                <span className="min-w-0 break-words">{j.text}</span>
               </Rise>
             )
           })}
           <Press pressed={b >= 3} done={b >= 4} label={t('apps.demos.crm.startJourney')} doneLabel={t('apps.demos.crm.journeyStarted')} onClick={film.finish} />
-          <Rise show={b >= 5} y={6}><Tag tone="ok">{t('apps.demos.crm.enrolled', { count: 64 })}</Tag></Rise>
+          <Rise show={b >= 5} y={6}><Chip tone="ok">{t('apps.demos.crm.enrolled', { count: 64 })}</Chip></Rise>
           <p className="hidden text-sm text-foreground-secondary sm:block">{t('apps.demos.crm.winBackCopy')}</p>
         </>
       )}

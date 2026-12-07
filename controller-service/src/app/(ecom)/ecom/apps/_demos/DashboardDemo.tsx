@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'motion/react'
 import clsx from 'clsx'
 import { IndianRupee, ShoppingBag, AlertTriangle, TrendingUp } from 'lucide-react'
-import { useSampleDate, Tag, rs, type DemoStep } from './kit'
-import { Avatar, CARD, EASE, Film, LineChart, Mini, Num, Rise, useFilm } from './motion-b'
+import { useSampleDate, rs, type DemoStep } from './kit'
+import { Avatar, CARD, EASE, Chip, Film, LineChart, Mini, Num, Rise, useFilm } from './motion-b'
 
 const BARS = [38, 52, 44, 61, 58, 74, 69, 83, 77, 91, 88, 96]
 
@@ -60,10 +60,10 @@ export default function DashboardDemo() {
               <motion.div key={o.id} layout initial={{ opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className={clsx(CARD, 'flex items-center gap-3')}>
                 <Avatar name={o.who} tone={orders.indexOf(o)} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{o.id} · {o.who}</p>
+                  <p className="truncate text-sm font-semibold" title={`${o.id} · ${o.who}`}>{o.id} · {o.who}</p>
                   <p className="text-xs tabular-nums text-foreground-muted">{rs(o.total)}</p>
                 </div>
-                <Tag tone={o.tone}>{o.status}</Tag>
+                <Chip side tone={o.tone}>{o.status}</Chip>
               </motion.div>
             ))}
           </AnimatePresence>
@@ -71,9 +71,9 @@ export default function DashboardDemo() {
       )}
 
       {film.step === 'attention' && alerts.map((a, i) => (
-        <Rise key={a.text} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center justify-between gap-3 text-sm')}>
-          <span className="min-w-0">{a.text}</span>
-          <Tag tone={a.tone}>{t('apps.demos.dashboard.open')}</Tag>
+        <Rise key={a.text} show={b >= i + 1} x={-24} y={0} className={clsx(CARD, 'flex items-center justify-between gap-3 text-xs sm:text-sm')}>
+          <span className="min-w-0 break-words">{a.text}</span>
+          <Chip side tone={a.tone}>{t('apps.demos.dashboard.open')}</Chip>
         </Rise>
       ))}
 

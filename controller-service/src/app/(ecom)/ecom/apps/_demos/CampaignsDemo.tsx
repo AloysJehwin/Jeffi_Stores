@@ -5,8 +5,8 @@ import { motion } from 'motion/react'
 import clsx from 'clsx'
 import { Users, PenLine, Send, BarChart3, Mail, MessageCircle } from 'lucide-react'
 import { Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
-import { useSampleDate, Tag, rs, type DemoStep } from './kit'
-import { Avatar, CARD, EASE, Film, Mini, Num, Press, Rise, Typed, useFilm } from './motion-b'
+import { useSampleDate, rs, type DemoStep } from './kit'
+import { Avatar, CARD, EASE, Chip, Film, Mini, Num, Press, Rise, Typed, useFilm } from './motion-b'
 
 // recipients around the sender, in % of the stage
 const FAN = [
@@ -46,7 +46,7 @@ export default function CampaignsDemo() {
           {filters.map((f, i) => (
             <Rise key={f.label} show={b >= i + 1} x={-24} y={0} className={CARD}>
               <p className="text-[11px] text-foreground-muted">{f.label}</p>
-              <p className="text-sm">{f.value}</p>
+              <p className="break-words text-sm">{f.value}</p>
             </Rise>
           ))}
           <div aria-hidden className="grid shrink-0 grid-cols-10 gap-1.5 sm:grid-cols-[repeat(20,minmax(0,1fr))]">
@@ -69,16 +69,16 @@ export default function CampaignsDemo() {
         <div className={clsx(CARD, 'space-y-1.5')}>
           <Zari />
           <p className="text-[11px] text-foreground-muted">{t('apps.demos.campaigns.subject')}</p>
-          <p className="text-sm font-bold"><Typed text={t('apps.demos.campaigns.subjectLine', { tag: b >= 4 ? 'Ananya' : '{{first_name}}' })} on={b >= 1} /></p>
+          <p className="break-words text-sm font-bold"><Typed text={t('apps.demos.campaigns.subjectLine', { tag: b >= 4 ? 'Ananya' : '{{first_name}}' })} on={b >= 1} /></p>
           <p className="text-[11px] text-foreground-muted">{t('apps.demos.campaigns.preview')}</p>
-          <p className="text-sm text-foreground-secondary"><Typed text={t('apps.demos.campaigns.previewText', { code: 'FESTIVE15', date: until })} on={b >= 2} /></p>
+          <p className="break-words text-sm text-foreground-secondary"><Typed text={t('apps.demos.campaigns.previewText', { code: 'FESTIVE15', date: until })} on={b >= 2} /></p>
           <Rise show={b >= 3} className="rounded-2xl p-3 text-sm org-rose">{t('apps.demos.campaigns.body', { name: 'Ananya', code: 'FESTIVE15', date: until })}</Rise>
         </div>
       )}
 
       {film.step === 'send' && (
         <>
-          <h3 className="font-display text-lg font-black">{t('apps.demos.campaigns.sendTo', { count: 412 })}</h3>
+          <h3 className="break-words font-display text-lg font-black">{t('apps.demos.campaigns.sendTo', { count: 412 })}</h3>
           <div aria-hidden className="relative h-44 shrink-0">
             <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full org-burgundy-bg"><Send className="h-6 w-6" /></span>
             {FAN.map((p, i) => {
@@ -110,7 +110,7 @@ export default function CampaignsDemo() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Press pressed={b >= 1} done={b >= 3} label={t('apps.demos.campaigns.scheduleSend')} doneLabel={t('apps.words.scheduled')} onClick={film.finish} />
-            <Rise show={b >= 4} y={6}><Tag tone="ok">{t('apps.demos.campaigns.tomorrowAt', { time: '10:00' })}</Tag></Rise>
+            <Rise show={b >= 4} y={6}><Chip tone="ok">{t('apps.demos.campaigns.tomorrowAt', { time: '10:00' })}</Chip></Rise>
           </div>
           <p className="hidden text-sm text-foreground-secondary sm:block">{t('apps.demos.campaigns.sendCopy')}</p>
         </>
@@ -128,7 +128,7 @@ export default function CampaignsDemo() {
             <Rise key={o.id} show={b >= i + 3} x={24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
               <Avatar name={o.who} tone={i + 1} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{o.id} · {o.who}</p>
+                <p className="truncate text-sm font-semibold" title={`${o.id} · ${o.who}`}>{o.id} · {o.who}</p>
                 <p className="truncate text-xs text-foreground-muted">{o.via}</p>
               </div>
               <b className="shrink-0 text-sm tabular-nums">{rs(o.amount)}</b>
