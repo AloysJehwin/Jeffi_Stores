@@ -7,7 +7,12 @@ import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 // Controller → voice: POST /calls, POST /calls/{id}/hangup at VOICE_SERVICE_URL.
 // Voice → controller: the internal outreach call routes accept a token whose `service` is "voice".
 
+/** Local runs only: answers dials with the scripted fake voice-service (workflows/simulate) instead of the real one. */
+export const callSimulatorOn = (): boolean => process.env.OUTREACH_CALL_SIMULATOR === '1' && process.env.NODE_ENV !== 'production'
+const simulator = async () => (await import('./workflows/simulate')).localSimulator()
+
 export const voiceServiceUrl = (): string | null => {
+  if (callSimulatorOn()) return 'http://call-simulator.invalid'
   const u = process.env.VOICE_SERVICE_URL?.trim()
   return u ? u.replace(/\/+$/, '') : null
 }
@@ -61,6 +66,7 @@ export interface PlaceCallInput {
 
 /** Asks voice-service to dial. Idempotent per callId on its side. */
 export async function placeCall(input: PlaceCallInput): Promise<{ providerCallId: string; duplicate: boolean }> {
+  if (callSimulatorOn()) return (await simulator()).placeCall(input)
   const { status, json } = await post('/calls', input, 25_000)
   if (status !== 200 || typeof json.providerCallId !== 'string') {
     const { error, ...detail } = json
@@ -70,12 +76,14 @@ export async function placeCall(input: PlaceCallInput): Promise<{ providerCallId
 }
 
 export async function hangupCall(callId: string): Promise<boolean> {
+  if (callSimulatorOn()) return (await simulator()).hangupCall(callId)
   const { status, json } = await post(`/calls/${encodeURIComponent(callId)}/hangup`, {}, 10_000)
   return status === 200 && json.ok === true
 }
 
 /** A background tool's result for the live call; false when the call is no longer live (voice-service answers 404). */
 export async function injectToolResult(callId: string, r: { tool: string; toolCallId?: string; text: string }): Promise<boolean> {
+  if (callSimulatorOn()) return (await simulator()).injectToolResult(callId, r)
   const { status, json } = await post(`/calls/${encodeURIComponent(callId)}/inject`, { tool: r.tool, toolCallId: r.toolCallId ?? null, text: r.text }, 10_000)
   return status === 200 && json.ok === true
 }

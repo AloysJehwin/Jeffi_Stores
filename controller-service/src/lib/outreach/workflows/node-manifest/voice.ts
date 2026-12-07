@@ -60,6 +60,7 @@ export const VOICE_NODES: Record<string, NodeSpec> = needContact({
       { key: 'transcript', help: 'Turns as {role: agent|caller, text, offsetS, interrupted}; phone numbers masked.' },
       { key: 'transcriptText', help: 'The same turns as "Agent: …" and "Caller: …" lines.' },
       { key: 'transcriptTruncated', help: 'True when only the latest turns of a long call are kept.' },
+      { key: 'backgroundResults', help: 'What background tools reported during the call, as {tool, ok, text, told}; absent when none ran.' },
       { key: 'summary', help: 'The call summary, when there is one.' },
       { key: 'hangupBy', help: 'caller, agent, system or operator.' },
       { key: 'endReason', help: 'Why the call ended.' },
