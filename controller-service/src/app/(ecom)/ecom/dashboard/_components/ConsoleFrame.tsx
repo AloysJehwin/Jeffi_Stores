@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Menu, X, LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 
 export function ConsoleBrand() {
   return (
@@ -18,7 +18,8 @@ export function ConsoleBrand() {
   )
 }
 
-export function ConsoleOwner({ owner }: { owner: { email: string; name: string | null } }) {
+/** `language`: for rails with no account page (onboarding); the dashboard has the field on its account page. */
+export function ConsoleOwner({ owner, language = false }: { owner: { email: string; name: string | null }; language?: boolean }) {
   const t = useTranslations('controller.ecom')
   const router = useRouter()
 
@@ -30,8 +31,7 @@ export function ConsoleOwner({ owner }: { owner: { email: string; name: string |
 
   return (
     <>
-      {/* The owner's account language: their emails and messages follow it. */}
-      <LanguageSwitcher showLabel className="flex justify-between px-1" />
+      {language && <PreferredLanguageField compact className="px-1" />}
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
           <div className="text-sm font-medium text-foreground truncate">{owner.name || owner.email}</div>

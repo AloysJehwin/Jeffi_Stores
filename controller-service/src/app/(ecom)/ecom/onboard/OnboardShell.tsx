@@ -132,7 +132,7 @@ export default function OnboardShell({
 
       <div className="mt-6 pt-4 border-t border-border-default space-y-2">
         {saving && <p className="px-1 text-xs text-foreground-muted">{t('onboard.shell.savingDraft')}</p>}
-        <ConsoleOwner owner={owner} />
+        <ConsoleOwner owner={owner} language />
       </div>
     </div>
   )

@@ -33,13 +33,13 @@ export async function switchLanguage(next: Locale, { defaultLocale, prefixed }: 
 }
 
 const SELECT = 'rounded-lg border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary-500'
-// `bar` is the dark top bar and drawer of the staff panels.
+// `bar` is a dark strip such as the storefront footer.
 const TONES = {
   surface: { label: 'text-foreground-secondary', select: 'border-border-default bg-surface text-foreground' },
   bar: { label: 'text-white/80', select: 'border-white/20 bg-transparent text-white [&>option]:text-gray-900' },
 }
 
-/** Hidden when there is only one language to offer. */
+/** For visitors without an account: footers and sign-in pages, never headers. Hidden when there is only one language. */
 export default function LanguageSwitcher({
   className = '',
   tone = 'surface',

@@ -487,7 +487,7 @@
   "packages/store-core/src/components/i18n/LanguageSwitcher.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/i18n/LocaleLink.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/i18n/LocaleRouting.tsx": ["controller","storefront","admin","business","showcase"],
-  "packages/store-core/src/components/i18n/PreferredLanguageField.tsx": ["storefront","admin","business"],
+  "packages/store-core/src/components/i18n/PreferredLanguageField.tsx": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/i18n/PreferredLocaleSync.tsx": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/media/MediaItemView.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/media/ModelViewer.tsx": ["controller","storefront","admin","business","showcase"],
