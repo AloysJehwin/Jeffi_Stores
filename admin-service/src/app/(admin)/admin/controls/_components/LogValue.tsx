@@ -38,5 +38,5 @@ export default function LogValue({ def, value }: { def?: OpDef; value: any }) {
   }
 
   const text = words()
-  return text ? <span className="text-foreground-muted ml-1">— {text}</span> : null
+  return text ? <span className="ml-1 text-foreground-muted [overflow-wrap:anywhere]">— {text}</span> : null
 }

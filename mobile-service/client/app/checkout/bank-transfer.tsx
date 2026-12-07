@@ -119,7 +119,7 @@ function Account({ data }: { data: BankTransferInfo }) {
         .filter(([, value]) => value)
         .map(([name, value, raw]) => (
           <View key={name} className="flex-row items-center gap-3 border-t border-border-default py-2">
-            <Text className="text-sm text-foreground-muted">{name}</Text>
+            <Text className="shrink-0 text-sm text-foreground-muted">{name}</Text>
             <Text selectable className="flex-1 text-right text-sm font-semibold text-foreground">
               {value}
             </Text>
@@ -184,6 +184,9 @@ function ProofForm({ data }: { data: BankTransferInfo }) {
   const submit = async () => {
     if (busy) return
     if (!files.length) return setError(tr('errors.files'))
+    if (!/^[A-Za-z0-9]{8,35}$/.test(utr.trim())) return setError(tr('errors.utr'))
+    if (!(Number(amount.trim()) > 0)) return setError(tr('errors.amount'))
+    if (!paidOn || paidOn > today()) return setError(tr('errors.date'))
     setBusy(true)
     setError('')
     try {
@@ -219,7 +222,7 @@ function ProofForm({ data }: { data: BankTransferInfo }) {
           <IconButton icon={X} label={tr('removeFile', { name: file.name })} size="sm" onPress={() => setFiles(files.filter((_, x) => x !== i))} />
         </View>
       ))}
-      <TextField label={tr('utrLabel')} value={utr} onChangeText={setUtr} autoCapitalize="characters" autoCorrect={false} maxLength={40} />
+      <TextField label={tr('utrLabel')} helper={tr('utrHint')} value={utr} onChangeText={setUtr} autoCapitalize="characters" autoCorrect={false} maxLength={35} />
       <TextField label={tr('amountField')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <View>
         <Label>{tr('dateLabel')}</Label>

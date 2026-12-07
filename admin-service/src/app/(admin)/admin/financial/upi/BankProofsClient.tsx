@@ -32,7 +32,7 @@ export default function BankProofsClient() {
   return (
     <Section title={t('financial.col.payments')}>
       <div className="mb-4 w-full max-w-[14rem]">
-        <AdminSelect sm value={status} onChange={setStatus} options={filters} />
+        <AdminSelect sm ariaLabel={t('financial.col.status')} value={status} onChange={setStatus} options={filters} />
       </div>
       {list.error ? (
         <ErrorState bare body={list.error} />

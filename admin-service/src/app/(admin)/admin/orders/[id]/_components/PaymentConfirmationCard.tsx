@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Card, fetchJson } from '@/components/admin/kit'
+import { Card, Sk, fetchJson } from '@/components/admin/kit'
 import BankProofReview, { type ProofRow } from '@admin/app/(admin)/admin/financial/upi/BankProofReview'
 import UpiConfirmationCard from './UpiConfirmationCard'
 
@@ -25,15 +25,24 @@ function OrderBankProof({ orderId, paid }: { orderId: string; paid: boolean }) {
   const t = useTranslations('admin.commerce')
   const router = useRouter()
   const [data, setData] = useState<{ proof: ProofRow | null; account: string | null } | null>(null)
+  const [loading, setLoading] = useState(true)
 
   const load = useCallback(() => {
     // Staff without financial:read are refused: the card stays hidden.
     fetchJson(`/api/admin/payments/bank-transfer?orderId=${encodeURIComponent(orderId)}&limit=1`)
       .then(d => setData({ proof: d.items?.[0] ?? null, account: d.bank?.accountNumber ?? null }))
       .catch(() => setData(null))
+      .finally(() => setLoading(false))
   }, [orderId])
   useEffect(load, [load])
 
+  if (loading && !data) {
+    return (
+      <Card title={t('orders.bankProof.title')}>
+        <Sk className="h-24 w-full rounded-lg" />
+      </Card>
+    )
+  }
   if (!data || (!data.proof && paid)) return null
   return (
     <Card title={t('orders.bankProof.title')}>

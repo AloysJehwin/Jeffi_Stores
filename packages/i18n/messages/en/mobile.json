@@ -2809,6 +2809,7 @@
     "filesHint": "Your bank’s receipt: JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
     "removeFile": "Remove {name}",
     "utrLabel": "UTR / reference number",
+    "utrHint": "In your bank app or SMS, next to this payment.",
     "amountField": "Amount transferred",
     "dateLabel": "Date of transfer",
     "submit": "Submit proof",
@@ -2839,7 +2840,10 @@
     },
     "errors": {
       "files": "Add between 1 and 5 files.",
-      "fileSize": "The files together can be up to 9 MB."
+      "fileSize": "The files together can be up to 9 MB.",
+      "utr": "Enter the UTR or reference number from your bank (8 to 35 letters and digits).",
+      "amount": "Enter the amount you transferred.",
+      "date": "Enter the date of the transfer; it cannot be in the future."
     },
     "gallery": "Photos",
     "chooseDate": "Choose the date"
