@@ -18,15 +18,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center px-4 py-12">
-      <h1 className="font-display text-3xl font-black text-foreground sm:text-4xl">{title}</h1>
-      <div className="mt-4 space-y-5 text-foreground-secondary">{children}</div>
+    <div className="relative isolate overflow-hidden">
+      <div aria-hidden className="ecom-float-slow org-sand absolute -top-24 -right-24 -z-10 h-72 w-72 rounded-[58%_42%_52%_48%/46%_56%_44%_54%]" />
+      <div aria-hidden className="ecom-float absolute bottom-12 -left-10 -z-10 h-28 w-28 rounded-full border-2 border-[var(--org-gold)]" />
+      <div className="mx-auto flex min-h-[70vh] w-full max-w-md min-w-0 flex-col justify-center px-4 py-12">
+        <h1 className="font-display text-3xl font-black text-foreground break-words sm:text-4xl">{title}</h1>
+        <div aria-hidden className="ecom-zari mt-4" />
+        <div className="mt-4 min-w-0 space-y-5 break-words text-foreground-secondary">{children}</div>
+      </div>
     </div>
   )
 }
 
 const signInHref = (token: string) => `/signin?next=${encodeURIComponent(`/claim/${token}`)}`
-const button = 'ecom-accent-bg inline-flex w-full items-center justify-center rounded-full px-6 py-3 font-display font-bold text-white'
+const button = 'ecom-accent-bg ecom-sheen inline-flex w-full items-center justify-center rounded-full px-6 py-3 font-display font-bold text-white'
 
 export default async function ClaimPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params

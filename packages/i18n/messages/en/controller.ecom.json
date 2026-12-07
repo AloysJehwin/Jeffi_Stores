@@ -509,7 +509,32 @@
       "perMonthGst": "/mo + GST",
       "paidPlans": "Paid monthly plans",
       "teaserBody": "The plan and your store's own server in one subscription, live 1–2 business days after review. Works with Razorpay and Delhivery for payments and shipping.",
-      "comparePlans": "Compare plans"
+      "comparePlans": "Compare plans",
+      "v2": {
+        "heroChip1": "Your own subdomain",
+        "heroChip2": "Razorpay and Delhivery built in",
+        "heroChip3": "GST-ready invoices",
+        "servicesEyebrow": "The whole platform",
+        "servicesTitle": "Everything your business sells, in one place",
+        "servicesBody": "Store apps, Showcase sites, messaging, documents, domains and your own server. Switch on only what you need.",
+        "servicesAll": "Browse every app",
+        "svcShowcase": "Showcase sites",
+        "svcWhatsapp": "WhatsApp API",
+        "svcSms": "SMS API",
+        "svcEmail": "Email API",
+        "svcDocuments": "Documents API",
+        "svcDomains": "Your own domain",
+        "svcServer": "Your own server",
+        "howTitle": "Live in four steps",
+        "howStep4Title": "Grow with the apps",
+        "howStep4Copy": "Add campaigns, B2B pricing, Showcase sites and messaging whenever you are ready.",
+        "bandEyebrow": "The platform in numbers",
+        "bandTitle": "One subscription, the whole business running",
+        "bandPlans": "Store plans",
+        "bandApps": "Store apps",
+        "bandGroups": "Areas covered",
+        "bandFrom": "Monthly price from"
+      }
     }
   },
   "auth": {

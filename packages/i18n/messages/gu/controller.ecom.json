@@ -509,7 +509,32 @@
       "perMonthGst": "/મહિનો + GST",
       "paidPlans": "માસિક પેઇડ પ્લાન",
       "teaserBody": "પ્લાન અને તમારા સ્ટોરનું પોતાનું સર્વર એક જ સબ્સ્ક્રિપ્શનમાં; ચકાસણી પછી 1–2 કામકાજના દિવસમાં લાઇવ. ચુકવણી અને શિપિંગ માટે Razorpay અને Delhivery સાથે કામ કરે છે.",
-      "comparePlans": "પ્લાનની સરખામણી કરો"
+      "comparePlans": "પ્લાનની સરખામણી કરો",
+      "v2": {
+        "heroChip1": "તમારું પોતાનું સબડોમેઇન",
+        "heroChip2": "Razorpay અને Delhivery પહેલેથી જોડાયેલા",
+        "heroChip3": "GST-તૈયાર ઇન્વૉઇસ",
+        "servicesEyebrow": "આખું પ્લેટફૉર્મ",
+        "servicesTitle": "તમારો બિઝનેસ જે કંઈ વેચે છે, એક જ જગ્યાએ",
+        "servicesBody": "સ્ટોર ઍપ, Showcase સાઇટ, મેસેજિંગ, દસ્તાવેજો, ડોમેઇન અને તમારું પોતાનું સર્વર. ફક્ત જે જોઈએ તે જ ચાલુ કરો.",
+        "servicesAll": "બધી ઍપ જુઓ",
+        "svcShowcase": "Showcase સાઇટ",
+        "svcWhatsapp": "WhatsApp API",
+        "svcSms": "SMS API",
+        "svcEmail": "ઇમેઇલ API",
+        "svcDocuments": "દસ્તાવેજ API",
+        "svcDomains": "તમારું પોતાનું ડોમેઇન",
+        "svcServer": "તમારું પોતાનું સર્વર",
+        "howTitle": "ચાર પગલાંમાં લાઇવ",
+        "howStep4Title": "ઍપ સાથે આગળ વધો",
+        "howStep4Copy": "તૈયાર થાઓ ત્યારે કૅમ્પેઇન, B2B પ્રાઇસિંગ, Showcase સાઇટ અને મેસેજિંગ ઉમેરો.",
+        "bandEyebrow": "પ્લેટફૉર્મ આંકડામાં",
+        "bandTitle": "એક સબ્સ્ક્રિપ્શન, આખો બિઝનેસ ચાલુ",
+        "bandPlans": "સ્ટોર પ્લાન",
+        "bandApps": "સ્ટોર ઍપ",
+        "bandGroups": "આવરી લીધેલા ક્ષેત્રો",
+        "bandFrom": "માસિક કિંમત શરૂ"
+      }
     }
   },
   "auth": {

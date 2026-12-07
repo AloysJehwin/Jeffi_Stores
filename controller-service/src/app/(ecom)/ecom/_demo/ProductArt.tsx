@@ -13,15 +13,15 @@ export function categoryTint(category: string): string {
     case 'Electronics':
       return ACCENT
     case 'Fashion':
-      return '#6b7f55'
+      return 'var(--org-sage-deep)'
     case 'Kitchen':
-      return '#a9552f'
+      return 'var(--org-burgundy-deep)'
     case 'Sports':
-      return '#8a4a1f'
+      return 'var(--org-gold-deep)'
     case 'Home':
-      return '#c46a46'
+      return 'var(--org-burgundy-bright)'
     case 'Beauty':
-      return '#d9a98e'
+      return 'var(--org-gold)'
     default:
       return ACCENT
   }
@@ -38,9 +38,9 @@ function normalizeCategory(category: string): string {
   return 'Other'
 }
 
-const INK = '#3d3a35'
-const MUTE = '#e3dacb'
-const PAPER = '#fffdf7'
+const INK = 'var(--color-foreground)'
+const MUTE = 'var(--color-border)'
+const PAPER = 'var(--color-surface-elevated)'
 
 export default function ProductArt({ category, className }: ProductArtProps) {
   const t = useTranslations('controller.ecom')
