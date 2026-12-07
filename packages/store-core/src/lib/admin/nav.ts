@@ -103,7 +103,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/myntra', label: 'Myntra', scope: 'myntra:read', group: 'Sales channels' },
   { href: '/admin/ajio', label: 'AJIO', scope: 'ajio:read', group: 'Sales channels' },
   { href: '/admin/financial', label: 'Financial', scope: 'financial:read', group: 'Finance' },
-  { href: '/admin/financial/upi', label: 'UPI confirmations', scope: 'financial:read', group: 'Finance' },
+  { href: '/admin/financial/upi', label: 'Payment confirmations', scope: 'financial:read', group: 'Finance' },
   { href: '/admin/invoices', label: 'Invoices', scope: 'invoices:read', group: 'Finance' },
   { href: '/admin/quotations', label: 'Quotations', scope: 'quotations:read', group: 'Finance' },
   { href: '/admin/cash-sale', label: 'Cash sale', scope: 'invoices:read', group: 'Finance' },

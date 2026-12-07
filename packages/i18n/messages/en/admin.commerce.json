@@ -3793,6 +3793,10 @@
       },
       "changeLog": "Change log",
       "statusHistory": "Status history"
+    },
+    "bankProof": {
+      "title": "Bank transfer",
+      "waiting": "Waiting for the customer to send proof of the transfer."
     }
   },
   "subscriptionBadge": {
@@ -5110,7 +5114,8 @@
     },
     "nouns": {
       "settlements": "settlements",
-      "payments": "payments"
+      "payments": "payments",
+      "proofs": "proofs"
     },
     "route": {
       "stage": {
@@ -5168,8 +5173,6 @@
       "noDisputes": "No disputes. A customer's bank raising a chargeback shows up here."
     },
     "upi": {
-      "title": "UPI confirmations",
-      "description": "Payments customers made to your UPI ID. Check the UTR against your bank statement, then approve or reject.",
       "status": {
         "awaiting": "Awaiting confirmation",
         "approved": "Approved",
@@ -5225,6 +5228,53 @@
         "alreadyPaid": "This order is already paid.",
         "status": "Unknown status.",
         "failed": "Something went wrong. Please try again."
+      },
+      "status": {
+        "pending": "To check",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "field": "Detail",
+      "expected": "Expected",
+      "onReceipt": "On the receipt",
+      "result": "Result",
+      "fields": {
+        "utr": "UTR / reference",
+        "amount": "Amount",
+        "date": "Transfer date",
+        "payee": "Paid into"
+      },
+      "check": {
+        "match": "Matches",
+        "mismatch": "Differs",
+        "notFound": "Not found"
+      },
+      "reading": "Reading the receipt…",
+      "unreadable": "The receipt could not be read automatically. Check the files yourself.",
+      "typedDiffers": "Customer entered {amount}, but the order total is {total}.",
+      "utrReused": "This reference is also quoted on {orders}.",
+      "files": "Files",
+      "fileGone": "File unavailable",
+      "submitted": "Sent {date}",
+      "reasonShown": "Rejected: {reason}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve bank transfer",
+      "approveMessage": "Approve only after you find {amount} with reference {utr} in your bank statement. The order is marked paid.",
+      "rejectTitle": "Reject this proof",
+      "reasonLabel": "Reason, sent to the customer",
+      "approved": "Payment of {amount} approved.",
+      "rejected": "Proof rejected. The customer can send it again.",
+      "updateFailed": "Could not update the payment",
+      "none": "No proofs are waiting",
+      "noneMatching": "No proofs here"
+    },
+    "confirmations": {
+      "title": "Payment confirmations",
+      "description": "Payments sent straight to you by UPI or bank transfer. Check each against your bank statement, then approve or reject.",
+      "tabs": {
+        "upi": "UPI",
+        "bank": "Bank transfer"
       }
     }
   },

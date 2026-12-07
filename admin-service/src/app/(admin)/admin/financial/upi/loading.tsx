@@ -5,10 +5,11 @@ export default function Loading() {
   const t = useTranslations('admin.commerce')
   return (
     <PageLoading
-      title={t('financial.upi.title')}
-      description={t('financial.upi.description')}
+      title={t('financial.confirmations.title')}
+      description={t('financial.confirmations.description')}
       back={t('financial.title')}
     >
+      <Sk className="h-control w-56 rounded-lg" />
       <LoadingSection title={t('financial.col.payments')}>
         <Sk className="mb-4 h-control w-48 rounded-lg" />
         <LoadingTable

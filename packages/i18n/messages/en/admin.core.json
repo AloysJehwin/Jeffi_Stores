@@ -610,7 +610,7 @@
       "reviewForms": "Review forms",
       "socialPosts": "Social posts",
       "financial": "Financial",
-      "upiConfirmations": "UPI confirmations",
+      "paymentConfirmations": "Payment confirmations",
       "invoices": "Invoices",
       "quotations": "Quotations",
       "cashSale": "Cash sale",
@@ -3867,7 +3867,7 @@
         },
         "upg": {
           "label": "Direct to your UPI ID",
-          "why": "No PhonePe account is connected, so customers pay your UPI ID from a QR code or their UPI app. A payment is confirmed automatically when your bank’s credit alert email reaches us (set up below); otherwise the customer enters the UTR and you approve it under Financial → UPI confirmations."
+          "why": "No PhonePe account is connected, so customers pay your UPI ID from a QR code or their UPI app. A payment is confirmed automatically when your bank’s credit alert email reaches us (set up below); otherwise the customer enters the UTR and you approve it under Financial → Payment confirmations."
         },
         "none": {
           "label": "Not set up",
@@ -3911,7 +3911,7 @@
       "vpaOwnerOnly": "Only the owner can change the UPI ID.",
       "businessVpa": "Use a business UPI ID (PhonePe Business, Google Pay for Business, Paytm Business or BharatPe). Google Pay and PhonePe refuse payments opened from your checkout to a personal UPI ID as risky; customers can then only pay by scanning the QR.",
       "bankAlerts": "Bank alerts",
-      "alertsOff": "Automatic confirmation isn't switched on for this platform yet, so payments can't be confirmed from your bank's alerts. Until it is, customers enter their UTR after paying and you approve it under Financial → UPI confirmations.",
+      "alertsOff": "Automatic confirmation isn't switched on for this platform yet, so payments can't be confirmed from your bank's alerts. Until it is, customers enter their UTR after paying and you approve it under Financial → Payment confirmations.",
       "connected": "connected",
       "notConnected": "not connected",
       "refresh": "Refresh",
@@ -3929,7 +3929,7 @@
       "nothingReceived": "Nothing received yet — it usually takes under a minute; press Refresh.",
       "stepFilter": "Keep \"Disable forwarding\" selected there, then under Filters and blocked addresses → <b>Create a new filter</b>: From = your bank's alert address, Has the words = <mono>{word}</mono> → Create filter → <b>Forward it to</b> the address above.",
       "stepTest": "Pay ₹1 to your UPI ID to test. The badge turns to connected when the first alert arrives.",
-      "trustNote": "Only alerts genuinely sent by a bank are trusted. Until alerts are connected, customers enter their UTR and you approve each payment under Financial → UPI confirmations.",
+      "trustNote": "Only alerts genuinely sent by a bank are trusted. Until alerts are connected, customers enter their UTR and you approve each payment under Financial → Payment confirmations.",
       "phonepeAccount": "PhonePe account",
       "phonepeHint": "Optional. Saving PhonePe Business credentials switches UPI collection to PhonePe at once; removing them switches back to paying your UPI ID directly.",
       "copyWebhook": "Copy webhook URL",
