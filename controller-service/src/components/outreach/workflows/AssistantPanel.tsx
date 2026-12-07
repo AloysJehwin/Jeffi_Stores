@@ -101,7 +101,9 @@ export default function AssistantPanel({ workflowId, graph, selected, disabled, 
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={tw('assistant.scope')}>
         {selected && (
-          <FormButton type="button" variant={scope === 'node' ? 'primary' : 'secondary'} onClick={() => setScope('node')}>{tw('assistant.scopeNode', { name: nodeLabel(selected) })}</FormButton>
+          <FormButton type="button" variant={scope === 'node' ? 'primary' : 'secondary'} onClick={() => setScope('node')} title={tw('assistant.scopeNode', { name: nodeLabel(selected) })} className="max-w-full min-w-0">
+            <span className="truncate">{tw('assistant.scopeNode', { name: nodeLabel(selected) })}</span>
+          </FormButton>
         )}
         <FormButton type="button" variant={scope === 'workflow' || !selected ? 'primary' : 'secondary'} onClick={() => setScope('workflow')}>{tw('assistant.scopeWorkflow')}</FormButton>
       </div>

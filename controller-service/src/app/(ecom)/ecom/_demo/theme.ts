@@ -1,11 +1,11 @@
-export const ACCENT = '#c46a46'
+export const ACCENT = 'var(--org-burgundy)'
 
 export const STATUS_CLASSES: Record<string, string> = {
-  pending: 'org-peach org-brown',
+  pending: 'org-rose org-burgundy-text',
   processing: 'org-sand text-foreground',
   shipped: 'org-sand text-foreground',
   delivered: 'org-sage org-sage-text',
-  cancelled: 'bg-[#f2d4cd] text-[#8a2e1f]',
+  cancelled: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
   paid: 'org-sage org-sage-text',
-  refunded: 'bg-[#f2d4cd] text-[#8a2e1f]',
+  refunded: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
 }

@@ -7,7 +7,7 @@ export default function Loading() {
   return (
     <div className="bg-surface text-foreground relative isolate overflow-hidden" aria-busy="true" aria-label={t('site.loading')}>
       <section className="relative">
-        <div aria-hidden className="org-sage absolute -top-24 -right-36 w-[300px] h-[300px] rounded-full opacity-80 sm:-top-40 sm:-right-24 sm:w-[560px] sm:h-[560px]" />
+        <div aria-hidden className="org-sand absolute -z-10 -top-24 -right-36 w-[300px] h-[300px] rounded-full opacity-80 sm:-top-40 sm:-right-24 sm:w-[560px] sm:h-[560px]" />
         <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-28 sm:pb-12">
           <Display as="h1" className="text-5xl sm:text-7xl lg:text-8xl max-w-4xl">
             {t('site.home.heroLine1')}
