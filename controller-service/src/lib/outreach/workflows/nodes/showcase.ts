@@ -2,6 +2,7 @@ import * as build from '../../build'
 import { readBrief } from '../../build/brief'
 import { contactFacts, readFacts } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
+import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
 import { InvalidTransitionError, transition } from '../../state'
 import { currentRunLog } from '../run-log'
@@ -66,20 +67,26 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
   return { ...(r.rating !== undefined ? { rating: r.rating } : {}), ...(r.reviewCount !== undefined ? { reviewCount: r.reviewCount } : {}), ...(r.yearsRunning !== undefined ? { yearsRunning: r.yearsRunning } : {}) }
 }
 
-/** Starts the preview from the node's business details (else what is on the contact) and waits for the build to end. */
+/** The brief and seed a node's details make: the category, the lead's notes and what the call learned as one account of the business (the planner reads it all); seed.whatTheyDo stays the short kind of business, the draft's profession line. */
+function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
+  const seed = { ...seedOf(ctx.config), ...triggerFacts(ctx.run.context?.trigger?.data) }
+  const kind = seed.whatTheyDo || ctx.contact.category || ''
+  const learned = readBrief(ctx.contact.extra).whatTheyDo
+  const whatTheyDo = composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
+  if (kind) seed.whatTheyDo = kind.slice(0, 120)
+  else delete seed.whatTheyDo
+  return { seed, whatTheyDo }
+}
+
+const codeOf = (e: unknown) => (e instanceof build.OutreachBuildError ? e.code : errText(e))
+
+/** The alias of the whole build for graphs saved before the steps: one call that does every step (docs/plans/WORKFLOW_BUILDER_NODES.md §7). Starts the preview from the node's business details (else what is on the contact) and waits for the build to end. */
 export const showcaseBuild: NodeExecutor = {
   async execute(ctx) {
     const actor = `workflow:${ctx.workflow.id}`
     try {
       await engage(ctx.contact.id, ctx.contact.status, actor)
-      const seed = { ...seedOf(ctx.config), ...triggerFacts(ctx.run.context?.trigger?.data) }
-      // The category, the lead's notes and what the call learned, as one account of the business (the planner reads it all).
-      // seed.whatTheyDo stays the short kind of business: it is the draft's profession line.
-      const kind = seed.whatTheyDo || ctx.contact.category || ''
-      const learned = readBrief(ctx.contact.extra).whatTheyDo
-      const whatTheyDo = composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
-      if (kind) seed.whatTheyDo = kind.slice(0, 120)
-      else delete seed.whatTheyDo
+      const { seed, whatTheyDo } = briefOf(ctx)
       const r = await build.mergeBrief(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed, { unlimited: !!ctx.testRecipient })
       const fresh = await getContact(ctx.contact.id)
       const state = readBuild(fresh?.extra)
@@ -95,7 +102,7 @@ export const showcaseBuild: NodeExecutor = {
         output: { siteId: fresh?.showcase_site_id ?? null, building: true },
       }
     } catch (e) {
-      return { kind: 'next', port: 'failed', output: { error: e instanceof build.OutreachBuildError ? e.code : errText(e) } }
+      return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
   async resume(ctx, event) {
@@ -109,6 +116,129 @@ export const showcaseBuild: NodeExecutor = {
     if (!siteId) return { port: 'failed', output: { error } }
     currentRunLog()?.add({ level: 'warn', kind: 'log', message: `The full design did not finish (${error}); the sketch goes out instead`, data: { siteId, error } })
     return { port: 'ready', output: { siteId, design: 'sketch', ...(await pictureCheck(siteId)), warning: error } }
+  },
+}
+
+/** Business facts: the draft, and the brief and listing numbers it is built from (node details, else the contact), saved without starting the design. */
+export const showcaseFacts: NodeExecutor = {
+  async execute(ctx) {
+    try {
+      await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
+      const { seed, whatTheyDo } = briefOf(ctx)
+      const r = await steps.runFacts(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed)
+      const output = { siteId: r.siteId, kind: seed.whatTheyDo ?? '', whatTheyDo: r.brief.whatTheyDo ?? '', language: r.brief.language ?? seed.language ?? '', ready: r.ready, missing: r.missing }
+      if (!r.ready) {
+        await steps.recordStep(ctx.contact.id, 'facts', false, { error: 'brief_incomplete', missing: r.missing })
+        return { kind: 'next', port: 'failed', output: { ...output, error: 'brief_incomplete' } }
+      }
+      await steps.recordStep(ctx.contact.id, 'facts', true, { siteId: r.siteId, missing: r.missing })
+      return { kind: 'next', port: 'ok', output }
+    } catch (e) {
+      return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
+    }
+  },
+}
+
+/** Write copy: tagline, story, services and numbers for the site from the saved brief. The kind of business and language come from the node (by default the previous step's output). */
+export const showcaseCopy: NodeExecutor = {
+  async execute(ctx) {
+    try {
+      const seed: build.BuildSeed = { whatTheyDo: str(ctx.config.whatTheyDo, 120), language: str(ctx.config.language, 20) }
+      const r = await steps.runCopy(ctx.contact.id, seed)
+      await steps.recordStep(ctx.contact.id, 'copy', true, { siteId: r.siteId, tagline: r.tagline, services: r.services })
+      return { kind: 'next', port: 'ok', output: r }
+    } catch (e) {
+      await steps.recordStep(ctx.contact.id, 'copy', false, { error: codeOf(e) })
+      return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
+    }
+  },
+}
+
+/** Find pictures. No pictures never stops the link: the step still exits ok, with a warning (only a missing site fails). */
+export const showcasePictures: NodeExecutor = {
+  async execute(ctx) {
+    try {
+      const r = await steps.runPictures(ctx.contact.id)
+      const none = r.pictures === 0
+      if (none) currentRunLog()?.add({ level: 'warn', kind: 'log', message: 'The site has no pictures (no image provider gave any); it goes out without them', data: { siteId: r.siteId } })
+      const output = { siteId: r.siteId, pictures: r.pictures, ...(none ? { warning: 'no_pictures' } : {}) }
+      await steps.recordStep(ctx.contact.id, 'pictures', true, output)
+      return { kind: 'next', port: 'ok', output }
+    } catch (e) {
+      await steps.recordStep(ctx.contact.id, 'pictures', false, { error: codeOf(e) })
+      return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
+    }
+  },
+}
+
+/** The site's pictures, sketch ones included: a warning only when it has none. */
+async function pictureWarning(siteId: unknown): Promise<Record<string, unknown>> {
+  if (typeof siteId !== 'string' || !siteId) return {}
+  const n = await build.sitePictures(siteId, true).catch(() => null)
+  if (typeof n !== 'number') return {}
+  return n > 0 ? { pictures: n } : { pictures: 0, warning: 'no_pictures' }
+}
+
+async function composed(contactId: string, output: Record<string, unknown>) {
+  await steps.recordStep(contactId, 'compose', true, output)
+  return output
+}
+
+/** Compose the site: the sections and the design, one background run that this step waits for. A design that does not land still exits ok with the sketch (the link can go out), as Build Showcase site does. */
+export const showcaseCompose: NodeExecutor = {
+  async execute(ctx) {
+    const id = ctx.contact.id
+    try {
+      await engage(id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
+      const style = str(ctx.config.style, 200)
+      const r = await build.mergeBrief(id, style ? { style } : {}, undefined, { unlimited: !!ctx.testRecipient })
+      const fresh = await getContact(id)
+      const state = readBuild(fresh?.extra)
+      const siteId = fresh?.showcase_site_id ?? null
+      if (!r.building && !isRunning(state)) {
+        if (state.builtAt) return { kind: 'next', port: 'ok', output: await composed(id, { siteId, design: 'design', alreadyBuilt: true, ...(await pictureWarning(siteId)) }) }
+        if (r.missing.includes('whatTheyDo')) {
+          await steps.recordStep(id, 'compose', false, { error: 'brief_incomplete' })
+          return { kind: 'next', port: 'failed', output: { error: 'brief_incomplete', missing: r.missing } }
+        }
+        if (siteId && build.sketchWillDo(state, ctx.testRecipient ? Infinity : undefined)) return { kind: 'next', port: 'ok', output: await composed(id, { siteId, design: 'sketch', ...(await pictureWarning(siteId)) }) }
+        await steps.recordStep(id, 'compose', false, { error: 'not_started' })
+        return { kind: 'next', port: 'failed', output: { error: 'not_started', missing: r.missing } }
+      }
+      return { kind: 'wait', wait: { event: 'site.ready', match: {}, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 30)).toISOString() }, output: { siteId, building: true } }
+    } catch (e) {
+      await steps.recordStep(id, 'compose', false, { error: codeOf(e) })
+      return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
+    }
+  },
+  async resume(ctx, event) {
+    const id = ctx.contact.id
+    if (event !== 'timeout' && event.data.ok !== false) {
+      const siteId = event.data.siteId ?? null
+      return { port: 'ok', output: await composed(id, { siteId, design: 'design', ...(await pictureWarning(siteId)) }) }
+    }
+    const error = event === 'timeout' ? 'timeout' : 'build_failed'
+    const siteId = (await getContact(id).catch(() => null))?.showcase_site_id ?? null
+    if (!siteId) {
+      await steps.recordStep(id, 'compose', false, { error })
+      return { port: 'failed', output: { error } }
+    }
+    currentRunLog()?.add({ level: 'warn', kind: 'log', message: `The full design did not finish (${error}); the sketch goes out instead`, data: { siteId, error } })
+    return { port: 'ok', output: await composed(id, { siteId, design: 'sketch', ...(await pictureWarning(siteId)), warning: error }) }
+  },
+}
+
+/** Design QA: the no-AI checks on the built page, fixing what is safe. Findings never stop the link; only a missing site fails. */
+export const showcaseQa: NodeExecutor = {
+  async execute(ctx) {
+    try {
+      const r = await steps.runQa(ctx.contact.id)
+      await steps.recordStep(ctx.contact.id, 'qa', true, { checked: r.checked, found: r.found, fixed: r.fixed })
+      return { kind: 'next', port: 'ok', output: { siteId: r.siteId, checked: r.checked, found: r.found, fixed: r.fixed, left: r.left } }
+    } catch (e) {
+      await steps.recordStep(ctx.contact.id, 'qa', false, { error: codeOf(e) })
+      return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
+    }
   },
 }
 

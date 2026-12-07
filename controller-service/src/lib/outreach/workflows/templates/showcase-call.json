@@ -243,7 +243,7 @@
           },
           "position": {
             "x": 2240,
-            "y": 120
+            "y": -180
           }
         },
         {
@@ -389,16 +389,15 @@
           }
         },
         {
-          "id": "build",
-          "type": "showcase.build",
-          "label": "Build the site",
+          "id": "site_facts",
+          "type": "showcase.facts",
+          "label": "Business facts",
           "config": {
             "businessName": "{{input.business_name}}",
             "whatTheyDo": "{{input.category}}",
             "city": "{{input.city}}",
             "highlights": "{{input.notes}}",
-            "language": "{{input.language}}",
-            "timeoutMinutes": 45
+            "language": "{{input.language}}"
           },
           "position": {
             "x": 2416,
@@ -410,6 +409,55 @@
               "delaySeconds": 300,
               "backoff": "exponential"
             }
+          }
+        },
+        {
+          "id": "site_copy",
+          "type": "showcase.copy",
+          "label": "Write copy",
+          "config": {},
+          "position": {
+            "x": 2736,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_pictures",
+          "type": "showcase.pictures",
+          "label": "Find pictures",
+          "config": {},
+          "position": {
+            "x": 3056,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_compose",
+          "type": "showcase.compose",
+          "label": "Compose site",
+          "config": {
+            "timeoutMinutes": 45
+          },
+          "position": {
+            "x": 3376,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 300,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "site_qa",
+          "type": "showcase.qa",
+          "label": "Design QA",
+          "config": {},
+          "position": {
+            "x": 3696,
+            "y": 0
           }
         },
         {
@@ -434,7 +482,7 @@
             "date": "{{nodes.call.callbackAt}}"
           },
           "position": {
-            "x": 2672,
+            "x": 4016,
             "y": 300
           }
         },
@@ -447,7 +495,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 2672,
+            "x": 4016,
             "y": 480
           }
         },
@@ -476,7 +524,7 @@
             "timeoutMinutes": 180
           },
           "position": {
-            "x": 2672,
+            "x": 4016,
             "y": 660
           }
         },
@@ -490,7 +538,7 @@
             "compare": "4"
           },
           "position": {
-            "x": 2672,
+            "x": 4016,
             "y": 840
           }
         },
@@ -503,7 +551,7 @@
             "time": "10:30"
           },
           "position": {
-            "x": 2944,
+            "x": 4288,
             "y": 840
           }
         },
@@ -515,7 +563,7 @@
             "outcome": "unreachable"
           },
           "position": {
-            "x": 2944,
+            "x": 4288,
             "y": 1020
           }
         },
@@ -591,7 +639,7 @@
             "compare": "published"
           },
           "position": {
-            "x": 2672,
+            "x": 4016,
             "y": 0
           }
         },
@@ -605,7 +653,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2672,
+            "x": 4016,
             "y": -180
           }
         },
@@ -617,7 +665,7 @@
             "outcome": "build_failed"
           },
           "position": {
-            "x": 2944,
+            "x": 4288,
             "y": -180
           }
         },
@@ -629,7 +677,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 5072,
+            "x": 6416,
             "y": -180
           }
         },
@@ -642,7 +690,7 @@
             "link": "preview"
           },
           "position": {
-            "x": 2944,
+            "x": 4288,
             "y": 0
           },
           "settings": {
@@ -663,7 +711,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 3408,
+            "x": 4752,
             "y": 180
           }
         },
@@ -675,7 +723,7 @@
             "outcome": "preview_not_sent"
           },
           "position": {
-            "x": 3872,
+            "x": 5216,
             "y": 180
           }
         },
@@ -692,7 +740,7 @@
             "timeoutMinutes": 2880
           },
           "position": {
-            "x": 3408,
+            "x": 4752,
             "y": 0
           }
         },
@@ -706,7 +754,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 3872,
+            "x": 5216,
             "y": -180
           }
         },
@@ -718,7 +766,7 @@
             "outcome": "replied"
           },
           "position": {
-            "x": 4128,
+            "x": 5472,
             "y": -180
           }
         },
@@ -732,7 +780,7 @@
             "decimals": 0
           },
           "position": {
-            "x": 3872,
+            "x": 5216,
             "y": 0
           }
         },
@@ -746,7 +794,7 @@
             "compare": "2"
           },
           "position": {
-            "x": 4128,
+            "x": 5472,
             "y": 0
           }
         },
@@ -760,7 +808,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4608,
+            "x": 5952,
             "y": 856
           }
         },
@@ -772,7 +820,7 @@
             "outcome": "warm"
           },
           "position": {
-            "x": 5280,
+            "x": 6624,
             "y": 360
           }
         },
@@ -795,7 +843,7 @@
             "callbackWorkflowId": "showcase-callback"
           },
           "position": {
-            "x": 4608,
+            "x": 5952,
             "y": 0
           },
           "settings": {
@@ -818,7 +866,7 @@
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 4624,
+            "x": 5968,
             "y": 368
           }
         },
@@ -827,7 +875,7 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 4448,
+            "x": 5792,
             "y": 492
           }
         },
@@ -839,7 +887,7 @@
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
-            "x": 4624,
+            "x": 5968,
             "y": 492
           }
         },
@@ -848,7 +896,7 @@
           "type": "tool.requestChange",
           "config": {},
           "position": {
-            "x": 4816,
+            "x": 6160,
             "y": 492
           }
         },
@@ -857,7 +905,7 @@
           "type": "tool.addDetails",
           "config": {},
           "position": {
-            "x": 4448,
+            "x": 5792,
             "y": 572
           }
         },
@@ -866,7 +914,7 @@
           "type": "tool.setAccountEmail",
           "config": {},
           "position": {
-            "x": 4624,
+            "x": 5968,
             "y": 572
           }
         },
@@ -878,7 +926,7 @@
             "filler": "Putting it live now, one moment."
           },
           "position": {
-            "x": 4816,
+            "x": 6160,
             "y": 572
           }
         },
@@ -887,7 +935,7 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 4448,
+            "x": 5792,
             "y": 652
           }
         },
@@ -896,7 +944,7 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 4624,
+            "x": 5968,
             "y": 652
           }
         },
@@ -905,7 +953,7 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 4816,
+            "x": 6160,
             "y": 652
           }
         },
@@ -914,7 +962,7 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 4448,
+            "x": 5792,
             "y": 732
           }
         },
@@ -923,7 +971,7 @@
           "type": "tool.switchLanguage",
           "config": {},
           "position": {
-            "x": 4624,
+            "x": 5968,
             "y": 732
           }
         },
@@ -936,7 +984,7 @@
             "op": "not_empty"
           },
           "position": {
-            "x": 5280,
+            "x": 6624,
             "y": -360
           }
         },
@@ -949,7 +997,7 @@
             "date": "{{nodes.nudge.callbackAt}}"
           },
           "position": {
-            "x": 5552,
+            "x": 6896,
             "y": -360
           }
         },
@@ -962,7 +1010,7 @@
             "time": "11:00"
           },
           "position": {
-            "x": 5552,
+            "x": 6896,
             "y": 180
           }
         },
@@ -975,7 +1023,7 @@
             }
           },
           "position": {
-            "x": 2944,
+            "x": 4288,
             "y": 936
           },
           "label": "Called back while we waited"
@@ -989,7 +1037,7 @@
             }
           },
           "position": {
-            "x": 3872,
+            "x": 5216,
             "y": 252
           },
           "label": "Called back about the preview"
@@ -1011,7 +1059,7 @@
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 3408,
+            "x": 4752,
             "y": 900
           },
           "label": "Answer their call-back"
@@ -1028,7 +1076,7 @@
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 3424,
+            "x": 4768,
             "y": 1280
           },
           "label": "Showcase agent (call-back)"
@@ -1038,7 +1086,7 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 3248,
+            "x": 4592,
             "y": 1404
           }
         },
@@ -1047,7 +1095,7 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 3424,
+            "x": 4768,
             "y": 1404
           }
         },
@@ -1059,7 +1107,7 @@
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
-            "x": 3616,
+            "x": 4960,
             "y": 1404
           }
         },
@@ -1068,7 +1116,7 @@
           "type": "tool.addDetails",
           "config": {},
           "position": {
-            "x": 3248,
+            "x": 4592,
             "y": 1484
           }
         },
@@ -1077,7 +1125,7 @@
           "type": "tool.setAccountEmail",
           "config": {},
           "position": {
-            "x": 3424,
+            "x": 4768,
             "y": 1484
           }
         },
@@ -1086,7 +1134,7 @@
           "type": "tool.requestChange",
           "config": {},
           "position": {
-            "x": 3616,
+            "x": 4960,
             "y": 1484
           }
         },
@@ -1098,7 +1146,7 @@
             "filler": "Putting it live now, one moment."
           },
           "position": {
-            "x": 3248,
+            "x": 4592,
             "y": 1564
           }
         },
@@ -1107,7 +1155,7 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 3424,
+            "x": 4768,
             "y": 1564
           }
         },
@@ -1116,7 +1164,7 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 3616,
+            "x": 4960,
             "y": 1564
           }
         },
@@ -1125,7 +1173,7 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 3248,
+            "x": 4592,
             "y": 1644
           }
         },
@@ -1158,7 +1206,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 4448,
+            "x": 5792,
             "y": 368
           }
         },
@@ -1169,7 +1217,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 4816,
+            "x": 6160,
             "y": 368
           }
         },
@@ -1180,7 +1228,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 3248,
+            "x": 4592,
             "y": 1280
           }
         },
@@ -1191,7 +1239,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 3616,
+            "x": 4960,
             "y": 1280
           }
         }
@@ -1347,16 +1395,16 @@
           "to": "call"
         },
         {
-          "id": "call.interested>build",
+          "id": "call.interested>site_facts",
           "from": "call",
           "fromPort": "interested",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call.published>build",
+          "id": "call.published>site_facts",
           "from": "call",
           "fromPort": "published",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "call.callback>cb_known",
@@ -1485,14 +1533,38 @@
           "to": "call_failed"
         },
         {
-          "id": "build.ready>went_live",
-          "from": "build",
-          "fromPort": "ready",
+          "id": "site_qa.ok>went_live",
+          "from": "site_qa",
+          "fromPort": "ok",
           "to": "went_live"
         },
         {
-          "id": "build.failed>build_alert",
-          "from": "build",
+          "id": "site_facts.failed>build_alert",
+          "from": "site_facts",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_copy.failed>build_alert",
+          "from": "site_copy",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_pictures.failed>build_alert",
+          "from": "site_pictures",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_compose.failed>build_alert",
+          "from": "site_compose",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_qa.failed>build_alert",
+          "from": "site_qa",
           "fromPort": "failed",
           "to": "build_alert"
         },
@@ -1898,16 +1970,16 @@
           "kind": "tool"
         },
         {
-          "id": "back.interested>build",
+          "id": "back.interested>site_facts",
           "from": "back",
           "fromPort": "interested",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "back.published>build",
+          "id": "back.published>site_facts",
           "from": "back",
           "fromPort": "published",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "back.callback>cb_known",
@@ -2010,6 +2082,30 @@
           "fromPort": "tts",
           "to": "back",
           "kind": "tts"
+        },
+        {
+          "id": "site_facts.ok>site_copy",
+          "from": "site_facts",
+          "fromPort": "ok",
+          "to": "site_copy"
+        },
+        {
+          "id": "site_copy.ok>site_pictures",
+          "from": "site_copy",
+          "fromPort": "ok",
+          "to": "site_pictures"
+        },
+        {
+          "id": "site_pictures.ok>site_compose",
+          "from": "site_pictures",
+          "fromPort": "ok",
+          "to": "site_compose"
+        },
+        {
+          "id": "site_compose.ok>site_qa",
+          "from": "site_compose",
+          "fromPort": "ok",
+          "to": "site_qa"
         }
       ],
       "groups": [
@@ -2072,6 +2168,17 @@
             "agent_back_sendLink",
             "agent_back_scheduleCallback",
             "agent_back_markOutcome"
+          ]
+        },
+        {
+          "id": "builder_site",
+          "label": "Showcase site",
+          "nodes": [
+            "site_facts",
+            "site_copy",
+            "site_pictures",
+            "site_compose",
+            "site_qa"
           ]
         }
       ]

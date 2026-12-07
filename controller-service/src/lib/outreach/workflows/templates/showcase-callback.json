@@ -4,7 +4,7 @@
   "template": {
     "id": "showcase-callback",
     "name": "Showcase callback",
-    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Call step's \"When they call back\".",
+    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Call step's \"When they call back\". Afterwards the Showcase site builder settles the build and checks the page.",
     "category": "Sales",
     "trigger": "trigger.workflow",
     "requirements": [
@@ -16,7 +16,7 @@
   },
   "workflow": {
     "name": "Showcase callback",
-    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Call step's \"When they call back\".",
+    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Call step's \"When they call back\". Afterwards the Showcase site builder settles the build and checks the page.",
     "settings": {
       "alertOnFailure": true,
       "runTimeoutMinutes": 180
@@ -80,8 +80,8 @@
             "outcome": "talked"
           },
           "position": {
-            "x": 928,
-            "y": 160
+            "x": 2528,
+            "y": -220
           }
         },
         {
@@ -236,6 +236,84 @@
             "x": 688,
             "y": 496
           }
+        },
+        {
+          "id": "site_facts",
+          "type": "showcase.facts",
+          "label": "Business facts",
+          "config": {},
+          "position": {
+            "x": 928,
+            "y": -220
+          }
+        },
+        {
+          "id": "site_copy",
+          "type": "showcase.copy",
+          "label": "Write copy",
+          "config": {},
+          "position": {
+            "x": 1248,
+            "y": -220
+          }
+        },
+        {
+          "id": "site_pictures",
+          "type": "showcase.pictures",
+          "label": "Find pictures",
+          "config": {},
+          "position": {
+            "x": 1568,
+            "y": -220
+          }
+        },
+        {
+          "id": "site_compose",
+          "type": "showcase.compose",
+          "label": "Compose site",
+          "config": {
+            "timeoutMinutes": 30
+          },
+          "position": {
+            "x": 1888,
+            "y": -220
+          }
+        },
+        {
+          "id": "site_qa",
+          "type": "showcase.qa",
+          "label": "Design QA",
+          "config": {},
+          "position": {
+            "x": 2208,
+            "y": -220
+          }
+        },
+        {
+          "id": "site_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Showcase site not ready after the call-back",
+            "message": "A step of the site build failed after the call: {{json.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 2528,
+            "y": -40
+          }
+        },
+        {
+          "id": "site_unready",
+          "type": "end",
+          "label": "Site not ready",
+          "config": {
+            "outcome": "site_not_ready"
+          },
+          "position": {
+            "x": 2848,
+            "y": -40
+          }
         }
       ],
       "edges": [
@@ -323,10 +401,10 @@
           "kind": "tool"
         },
         {
-          "id": "answer.answered>talked",
+          "id": "answer.answered>site_facts",
           "from": "answer",
           "fromPort": "answered",
-          "to": "talked"
+          "to": "site_facts"
         },
         {
           "id": "answer.no_answer>hung_up",
@@ -365,6 +443,78 @@
           "fromPort": "tts",
           "to": "answer",
           "kind": "tts"
+        },
+        {
+          "id": "site_facts.ok>site_copy",
+          "from": "site_facts",
+          "fromPort": "ok",
+          "to": "site_copy"
+        },
+        {
+          "id": "site_copy.ok>site_pictures",
+          "from": "site_copy",
+          "fromPort": "ok",
+          "to": "site_pictures"
+        },
+        {
+          "id": "site_pictures.ok>site_compose",
+          "from": "site_pictures",
+          "fromPort": "ok",
+          "to": "site_compose"
+        },
+        {
+          "id": "site_compose.ok>site_qa",
+          "from": "site_compose",
+          "fromPort": "ok",
+          "to": "site_qa"
+        },
+        {
+          "id": "site_qa.ok>talked",
+          "from": "site_qa",
+          "fromPort": "ok",
+          "to": "talked"
+        },
+        {
+          "id": "site_facts.failed>site_alert",
+          "from": "site_facts",
+          "fromPort": "failed",
+          "to": "site_alert"
+        },
+        {
+          "id": "site_copy.failed>site_alert",
+          "from": "site_copy",
+          "fromPort": "failed",
+          "to": "site_alert"
+        },
+        {
+          "id": "site_pictures.failed>site_alert",
+          "from": "site_pictures",
+          "fromPort": "failed",
+          "to": "site_alert"
+        },
+        {
+          "id": "site_compose.failed>site_alert",
+          "from": "site_compose",
+          "fromPort": "failed",
+          "to": "site_alert"
+        },
+        {
+          "id": "site_qa.failed>site_alert",
+          "from": "site_qa",
+          "fromPort": "failed",
+          "to": "site_alert"
+        },
+        {
+          "id": "site_alert.ok>site_unready",
+          "from": "site_alert",
+          "fromPort": "ok",
+          "to": "site_unready"
+        },
+        {
+          "id": "site_alert.error>site_unready",
+          "from": "site_alert",
+          "fromPort": "error",
+          "to": "site_unready"
         }
       ],
       "groups": [
@@ -386,6 +536,17 @@
             "agent_answer_sendLink",
             "agent_answer_scheduleCallback",
             "agent_answer_markOutcome"
+          ]
+        },
+        {
+          "id": "builder_site",
+          "label": "Showcase site",
+          "nodes": [
+            "site_facts",
+            "site_copy",
+            "site_pictures",
+            "site_compose",
+            "site_qa"
           ]
         }
       ]

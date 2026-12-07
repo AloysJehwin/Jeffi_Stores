@@ -10,6 +10,8 @@ export interface BuilderPart {
   type: string
   /** A sub-node: attached to the part `to` by an edge of `kind`. */
   attach?: { to: string; kind: SubNodeKind }
+  /** A step that runs after another part: joined by a main edge from that part's `ok` exit. */
+  after?: string
   /** Offset of the card's top-left from the first part's. */
   dx: number
   dy: number
@@ -30,6 +32,10 @@ const SPEECH_ROW = (main: string): BuilderPart[] => [
 ]
 const withMain = (type: string, key: string): BuilderPart[] => SPEECH_ROW(key).map(p => (p.key === key ? { ...p, type } : p))
 
+// Showcase steps in a row, 224px cards with 96px between.
+const STEPS = ['facts', 'copy', 'pictures', 'compose', 'qa']
+const SHOWCASE_PARTS: BuilderPart[] = STEPS.map((k, i) => ({ key: k, type: `showcase.${k}`, ...(i ? { after: STEPS[i - 1] } : {}), dx: i * 320, dy: 0 }))
+
 export const BUILDERS: Record<string, BuilderRecipe> = {
   'builder.call': {
     label: 'AI call',
@@ -40,6 +46,11 @@ export const BUILDERS: Record<string, BuilderRecipe> = {
     label: 'AI answer',
     description: 'Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder.',
     parts: withMain('call.answer', 'answer'),
+  },
+  'builder.showcase': {
+    label: 'Showcase site',
+    description: 'Business facts, Write copy, Find pictures, Compose site and Design QA, wired in a row in one builder.',
+    parts: SHOWCASE_PARTS,
   },
 }
 
@@ -89,6 +100,12 @@ export function instantiateBuilder(kind: string, graph: WorkflowGraph, at: { x: 
       const to = ids.get(p.attach!.to)!
       return { id: `e_${from}_${p.attach!.kind}_${to}`, from, fromPort: p.attach!.kind, to, kind: p.attach!.kind }
     })
+  for (const p of recipe.parts) {
+    if (!p.after) continue
+    const from = ids.get(p.after)!
+    const to = ids.get(p.key)!
+    edges.push({ id: `e_${from}_ok_${to}`, from, fromPort: 'ok', to })
+  }
   const group: NodeGroup = { id: freeId('builder', new Set((graph.groups ?? []).map(g => g.id))), label: recipe.label, nodes: nodes.map(n => n.id) }
   return { nodes, edges, group }
 }

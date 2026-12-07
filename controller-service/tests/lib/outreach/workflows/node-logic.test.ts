@@ -7,8 +7,9 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
 vi.mock('@controller/lib/outreach/db', () => ({}))
 vi.mock('@controller/lib/outreach/prompt', () => ({}))
-const b = vi.hoisted(() => ({ mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn() }))
+const b = vi.hoisted(() => ({ mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
 vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
+vi.mock('@controller/lib/outreach/build/steps', () => ({ runFacts: b.runFacts, runCopy: b.runCopy, runPictures: b.runPictures, runQa: b.runQa, recordStep: b.recordStep }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: b.readBuild, isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: b.getContact }))
 vi.mock('@controller/lib/outreach/state', () => ({ transition: vi.fn(), InvalidTransitionError: class extends Error {} }))
@@ -17,7 +18,7 @@ vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 import { compare, logicSwitch, logicIf, setValues } from '@controller/lib/outreach/workflows/nodes/logic'
 import { pickLabel } from '@controller/lib/outreach/workflows/nodes/classify'
 import { waitEvent, waitReply } from '@controller/lib/outreach/workflows/nodes/wait'
-import { showcaseBuild } from '@controller/lib/outreach/workflows/nodes/showcase'
+import { showcaseBuild, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
 
 const ctx = (config: Record<string, unknown>) => ({ config }) as any
 
@@ -108,5 +109,91 @@ describe('showcase.build resume', () => {
     expect(await run()).toMatchObject({ kind: 'next', port: 'ready', output: { siteId: 's1', design: 'sketch' } })
     b.getContact.mockResolvedValue({ showcase_site_id: null })
     expect(await run()).toMatchObject({ port: 'failed', output: { error: 'not_started' } })
+  })
+})
+
+describe('showcase step nodes', () => {
+  const sctx = (config: Record<string, unknown> = {}) => ({ config, workflow: { id: 'w' }, contact: { id: 'c', status: 'preview_sent', category: 'Sweets', extra: {} }, run: { context: {} }, now: new Date('2026-12-07T06:00:00.000Z') }) as any
+  const ev = (data: Record<string, unknown>) => ({ kind: 'site.ready' as const, subjectType: 'contact' as const, subjectId: 'c', data })
+
+  it('Business facts saves the brief without starting the design and exits ok when it says what they do', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: ['audience'], brief: { whatTheyDo: 'Sweets', language: 'ta' } })
+    const r: any = await showcaseFacts.execute(sctx({ businessName: 'Sri Ganesh', whatTheyDo: 'Sweet shop', language: 'ta' }))
+    expect(r).toMatchObject({ kind: 'next', port: 'ok', output: { siteId: 's1', kind: 'Sweet shop', language: 'ta', ready: true, missing: ['audience'] } })
+    expect(b.runFacts).toHaveBeenCalledWith('c', { whatTheyDo: expect.stringContaining('Sweet shop') }, expect.objectContaining({ whatTheyDo: 'Sweet shop', language: 'ta' }))
+    expect(b.recordStep).toHaveBeenCalledWith('c', 'facts', true, expect.objectContaining({ siteId: 's1' }))
+  })
+
+  it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
+    expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete', ready: false } })
+    b.runFacts.mockRejectedValue(new Error('db down'))
+    expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'db down' } })
+  })
+
+  it('Write copy takes the kind and language from its details, and fails when there is no site', async () => {
+    b.runCopy.mockResolvedValue({ siteId: 's1', tagline: 'Fresh', about: 'A', services: 4 })
+    expect(await showcaseCopy.execute(sctx({ whatTheyDo: 'Sweet shop', language: 'ta' }))).toMatchObject({ port: 'ok', output: { siteId: 's1', tagline: 'Fresh', services: 4 } })
+    expect(b.runCopy).toHaveBeenCalledWith('c', { whatTheyDo: 'Sweet shop', language: 'ta' })
+    expect(b.recordStep).toHaveBeenCalledWith('c', 'copy', true, expect.objectContaining({ tagline: 'Fresh' }))
+    b.runCopy.mockRejectedValue(new Error('no_site'))
+    expect(await showcaseCopy.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_site' } })
+    expect(b.recordStep).toHaveBeenCalledWith('c', 'copy', false, { error: 'no_site' })
+  })
+
+  it('Find pictures exits ok with a warning when there are none, and fails only without a site', async () => {
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 3, searched: true })
+    expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 3 } })
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true })
+    expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 0, warning: 'no_pictures' } })
+    expect(b.recordStep).toHaveBeenLastCalledWith('c', 'pictures', true, { siteId: 's1', pictures: 0, warning: 'no_pictures' })
+    b.runPictures.mockRejectedValue(new Error('no_site'))
+    expect(await showcasePictures.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_site' } })
+  })
+
+  it('Compose site waits for the design, and takes a finished or sketch-only site as ok', async () => {
+    b.mergeBrief.mockResolvedValue({ building: true, missing: [] })
+    b.readBuild.mockReturnValue({ state: 'running', builds: 1 })
+    b.getContact.mockResolvedValue({ showcase_site_id: 's1', extra: {} })
+    expect(await showcaseCompose.execute(sctx({ style: 'warm', timeoutMinutes: 10 }))).toMatchObject({ kind: 'wait', wait: { event: 'site.ready', timeoutAt: '2026-12-07T06:10:00.000Z' }, output: { siteId: 's1', building: true } })
+    expect(b.mergeBrief).toHaveBeenLastCalledWith('c', { style: 'warm' }, undefined, { unlimited: false })
+    b.mergeBrief.mockResolvedValue({ building: false, missing: ['audience'] })
+    b.readBuild.mockReturnValue({ state: 'done', builds: 1, builtAt: 'x' })
+    b.sitePictures.mockResolvedValue(2)
+    expect(await showcaseCompose.execute(sctx())).toMatchObject({ port: 'ok', output: { siteId: 's1', design: 'design', alreadyBuilt: true, pictures: 2 } })
+    b.readBuild.mockReturnValue({ state: 'failed', builds: 3 })
+    b.sketchWillDo.mockReturnValue(true)
+    expect(await showcaseCompose.execute(sctx())).toMatchObject({ port: 'ok', output: { siteId: 's1', design: 'sketch' } })
+  })
+
+  it('Compose site fails when the brief lacks what they do, or no design is coming and there is no site', async () => {
+    b.mergeBrief.mockResolvedValue({ building: false, missing: ['whatTheyDo'] })
+    b.readBuild.mockReturnValue({ state: 'idle', builds: 0 })
+    expect(await showcaseCompose.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete' } })
+    b.mergeBrief.mockResolvedValue({ building: false, missing: [] })
+    b.getContact.mockResolvedValue({ showcase_site_id: null, extra: {} })
+    expect(await showcaseCompose.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'not_started' } })
+    b.mergeBrief.mockRejectedValue(new Error('boom'))
+    expect(await showcaseCompose.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'boom' } })
+  })
+
+  it('Compose site resume: a finished design is ok, no pictures only warns, a failed or late one sends the sketch', async () => {
+    const ctx = sctx()
+    b.sitePictures.mockResolvedValueOnce(0)
+    expect(await showcaseCompose.resume!(ctx, ev({ siteId: 's1', ok: true }))).toMatchObject({ port: 'ok', output: { siteId: 's1', design: 'design', pictures: 0, warning: 'no_pictures' } })
+    b.sitePictures.mockResolvedValue(2)
+    b.getContact.mockResolvedValue({ showcase_site_id: 's1' })
+    expect(await showcaseCompose.resume!(ctx, ev({ ok: false }))).toMatchObject({ port: 'ok', output: { siteId: 's1', design: 'sketch', warning: 'build_failed' } })
+    expect(await showcaseCompose.resume!(ctx, 'timeout')).toMatchObject({ port: 'ok', output: { design: 'sketch', warning: 'timeout' } })
+    b.getContact.mockResolvedValue({ showcase_site_id: null })
+    expect(await showcaseCompose.resume!(ctx, 'timeout')).toMatchObject({ port: 'failed', output: { error: 'timeout' } })
+  })
+
+  it('Design QA reports what it found and fixed, and fails only without a site', async () => {
+    b.runQa.mockResolvedValue({ siteId: 's1', checked: true, found: 3, fixed: 2, left: ['x'] })
+    expect(await showcaseQa.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', checked: true, found: 3, fixed: 2, left: ['x'] } })
+    expect(b.recordStep).toHaveBeenLastCalledWith('c', 'qa', true, { checked: true, found: 3, fixed: 2 })
+    b.runQa.mockRejectedValue(new Error('no_site'))
+    expect(await showcaseQa.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_site' } })
   })
 })

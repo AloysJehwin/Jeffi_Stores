@@ -108,7 +108,7 @@ async function advance(c: Pick<OutreachContact, 'id' | 'status'>, to: ContactSta
 const STOPPED: ContactStatus[] = ['opted_out', 'suppressed', 'dnd']
 
 /** The contact, unless it is unknown or asked not to be contacted (nothing is built for those). */
-async function contactOrThrow(contactId: string): Promise<OutreachContact> {
+export async function contactOrThrow(contactId: string): Promise<OutreachContact> {
   const c = await getContact(contactId).catch(() => null)
   if (!c) throw new OutreachBuildError('no_contact', 'I could not find this business in our list.')
   if (c.opted_out_at || STOPPED.includes(c.status)) throw new OutreachBuildError('opted_out', 'This business asked us not to contact them, so nothing more is built.')
@@ -155,7 +155,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
 }
 
 /** The sketch follows the brief: details (shown live by the page), the studio's answers, and the look before the full design. */
-async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed): Promise<void> {
+export async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed, opts?: { photos?: boolean }): Promise<void> {
   const category = seedText(seed?.whatTheyDo) || c.category
   const city = seedText(seed?.city) || c.city
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
@@ -167,14 +167,15 @@ async function updateSketch(c: OutreachContact, brief: StoredBrief, build: Build
   const synced = await syncShowcaseStudio(session, fresh)
   // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
   if (build.builtAt) return
-  await fillSketch(fresh, brief, { id: c.id, category, city }, mergeFacts(contactFacts(c), seedFacts(seed))).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
+  await fillSketch(fresh, brief, { id: c.id, category, city }, mergeFacts(contactFacts(c), seedFacts(seed)), { photos: opts?.photos }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
   if (!brief.style || isRunning(build) || buildRunning(synced)) return
   const worn = wornTheme(synced.direction)
   const want = pickTheme(brief.style, c.id, worn)
   if (want !== worn) await applyTheme(synced, want, { replace: true })
 }
 
-export async function mergeBrief(contactId: string, partial: OutreachBrief, seed?: BuildSeed, opts?: { unlimited?: boolean }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
+/** `hold` saves the brief without starting the design and `sketch: false` leaves the sketch alone: the Business facts step (build/steps.ts). */
+export async function mergeBrief(contactId: string, partial: OutreachBrief, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
   const contact = await contactOrThrow(contactId)
   if (!contact.showcase_site_id) await startDraft(contactId, { businessName: seedText(seed?.businessName) || contact.business_name, language: seedText(seed?.language) || contact.language || 'en' }, seed)
   // The caller's own fields win over the seed's (the seed fills what it left out).
@@ -184,14 +185,14 @@ export async function mergeBrief(contactId: string, partial: OutreachBrief, seed
     const brief = mergeBriefs(readBrief(c.extra), partial ?? {})
     const build = readBuild(c.extra)
     // While the site AI is known down no run is started: the design waits on it (the sketch stays on the preview).
-    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
+    const plan = !opts?.hold && readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
     await writeExtra(tx, c.id, { brief, build: plan.next })
     await recordEvent(c.id, 'brief_updated', { actor: 'build', data: { keys: given } }, tx)
     if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
     return { contact: c, brief, plan }
   })
-  await updateSketch(r.contact, r.brief, r.plan.next, seed).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
+  if (opts?.sketch !== false) await updateSketch(r.contact, r.brief, r.plan.next, seed).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
   return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown() }
 }
@@ -222,9 +223,9 @@ export async function requestChange(contactId: string, instruction: string, opts
 export const sketchWillDo = (b: BuildState, maxBuilds = MAX_BUILDS) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= maxBuilds || siteAiKnownDown()
 
 /** Pictures on the site that are not sketch placeholders; null when there is no such site. */
-export async function sitePictures(siteId: string): Promise<number | null> {
+export async function sitePictures(siteId: string, withSketch = false): Promise<number | null> {
   const site = await getShowcaseById(siteId)
-  return site ? (site.content?.pictures ?? []).filter(p => !p.sketch).length : null
+  return site ? (site.content?.pictures ?? []).filter(p => withSketch || !p.sketch).length : null
 }
 
 /** claimUrl is null when the site already sits in the owner's own account (an email given on the call). design is what went live. */

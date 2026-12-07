@@ -425,6 +425,32 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     resume: { event: ev('site.ready', { siteId: 's1' }), port: 'ready' },
     e2e: { skip: 'starts a real site build; covered by outreach-build.test and node-logic.test', outcomes: [], status: [] },
   },
+  'showcase.facts': {
+    config: {},
+    happy: out('ok'),
+    e2e: { skip: 'starts a real site draft; covered by build-steps.test and node-logic.test', outcomes: [], status: [] },
+  },
+  'showcase.copy': {
+    config: {},
+    happy: out('ok'),
+    e2e: { skip: 'writes a real site; covered by build-steps.test and node-logic.test', outcomes: [], status: [] },
+  },
+  'showcase.pictures': {
+    config: {},
+    happy: out('ok'),
+    e2e: { skip: 'searches and generates real pictures; covered by build-steps.test and node-logic.test', outcomes: [], status: [] },
+  },
+  'showcase.compose': {
+    config: {},
+    happy: { kind: 'wait' },
+    resume: { event: ev('site.ready', { siteId: 's1' }), port: 'ok' },
+    e2e: { skip: 'starts a real site build; covered by outreach-build.test and node-logic.test', outcomes: [], status: [] },
+  },
+  'showcase.qa': {
+    config: {},
+    happy: out('ok'),
+    e2e: { skip: 'checks and fixes a real page; covered by build-steps.test and node-logic.test', outcomes: [], status: [] },
+  },
   'showcase.publish': {
     config: {},
     happy: out('ok'),

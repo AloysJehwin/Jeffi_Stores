@@ -1986,6 +1986,90 @@
     "voiceTts": {
       "label": "Text-to-speech",
       "description": "How the call sounds: the speech provider, voice, language, model and speed. Empty fields keep Settings › Providers."
+    },
+    "showcaseFacts": {
+      "label": "Business facts",
+      "description": "Starts the Showcase draft and saves what is known about the business (details you give, else the contact's): the brief and the listing numbers. Does not start the design.",
+      "fields": {
+        "businessName": {
+          "label": "Business name"
+        },
+        "whatTheyDo": {
+          "label": "What they do"
+        },
+        "city": {
+          "label": "City"
+        },
+        "address": {
+          "label": "Address"
+        },
+        "hours": {
+          "label": "Hours"
+        },
+        "highlights": {
+          "label": "Highlights",
+          "help": "One per line."
+        },
+        "language": {
+          "help": "e.g. '{{input.language}}'; empty: English."
+        }
+      },
+      "outputs": {
+        "siteId": "The Showcase site.",
+        "kind": "The short kind of business.",
+        "ready": "True when the brief says what the business does, which the design needs.",
+        "missing": "What the brief still lacks."
+      }
+    },
+    "showcaseCopy": {
+      "label": "Write copy",
+      "description": "Writes the site's tagline, story, services and numbers from the saved brief. Needs the draft (Business facts).",
+      "fields": {
+        "whatTheyDo": {
+          "help": "Empty: the contact's category."
+        },
+        "language": {
+          "help": "Empty: as saved in the brief."
+        }
+      },
+      "outputs": {
+        "siteId": "The Showcase site.",
+        "tagline": "The site tagline.",
+        "services": "How many services are listed."
+      }
+    },
+    "showcasePictures": {
+      "label": "Find pictures",
+      "description": "Finds photos for the site (stock first, then made ones for the gaps). No pictures never stops the link: the step goes on with a warning.",
+      "outputs": {
+        "siteId": "The Showcase site.",
+        "pictures": "How many pictures the site has.",
+        "warning": "'no_pictures' when the site has none."
+      }
+    },
+    "showcaseCompose": {
+      "label": "Compose site",
+      "description": "Plans the sections and designs the page, and waits until it is ready. If the design cannot finish, the ready-made sketch goes on as the site.",
+      "fields": {
+        "style": {
+          "label": "Look",
+          "help": "A look to aim for, e.g. luxury, bold or warm. Empty: chosen from the kind of business."
+        }
+      },
+      "outputs": {
+        "siteId": "The Showcase site.",
+        "design": "'design' for the finished design, 'sketch' for the ready-made one.",
+        "warning": "Why the sketch went out instead, or no_pictures."
+      }
+    },
+    "showcaseQa": {
+      "label": "Design QA",
+      "description": "Checks the built page with no AI (empty blocks, pale text, headings) and fixes what is safe. Findings never stop the link.",
+      "outputs": {
+        "checked": "False when there was no built page to check.",
+        "found": "How many problems were found.",
+        "fixed": "How many were fixed."
+      }
     }
   },
   "nodeFields": {
@@ -2244,6 +2328,10 @@
       "answer": {
         "label": "AI answer",
         "description": "Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder."
+      },
+      "showcase": {
+        "label": "Showcase site",
+        "description": "Business facts, Write copy, Find pictures, Compose site and Design QA, wired in a row in one builder."
       }
     }
   },
