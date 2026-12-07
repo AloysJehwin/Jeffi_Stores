@@ -19,6 +19,7 @@ import { bp } from '@/lib/shared/business-path'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
+import { useToast } from '@/contexts/ToastContext'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -233,6 +234,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
   const [order, setOrder] = useState<OrderDetails | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const { showToast } = useToast()
   const [isCancelling, setIsCancelling] = useState(false)
   const confirm = useConfirm()
   const [isPayingNow, setIsPayingNow] = useState(false)
@@ -279,7 +281,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         const data = await res.json().catch(() => null)
         await fetchOrder()
         await refreshCart()
-        if (data?.notice) setError(data.notice)
+        if (data?.notice) showToast(data.notice, 'info')
       }
     } catch {
     } finally {
@@ -346,7 +348,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
       if (!res.ok) throw new Error(data.error || t('order.detail.cancelFailed'))
       await fetchOrder()
       await refreshCart()
-      if (data.notice) setError(data.notice)
+      if (data.notice) showToast(data.notice, 'info')
     } catch (err: any) {
       setError(err.message)
     } finally {
