@@ -8,7 +8,7 @@
 #   --wif-key <pem>  the voice issuer's private key (voice-service/README.md, "Claude through federation", step 1)
 #   --rule <fdrl_…>  the voice federation rule (step 3), stored as ANTHROPIC_FEDERATION_RULE_ID
 #   --switch-url     sets VOICE_SERVICE_URL in jeffi/production (Secrets Manager, then Key Vault) to the in-cluster
-#                    service; the controller reads it when it starts.
+#                    service. Not needed in the cluster: platform/40-controller-service.yaml sets it, and env wins.
 # A provider key missing everywhere is listed; add it with scripts/set-secret.sh KEY --only production.
 # Usage: JEFFI_CLOUD=azure bash deploy/k8s/bootstrap/voice-secret.sh [--wif-key <pem>] [--rule <id>] [--switch-url] [--dry-run] [--yes]
 source "$(dirname "$0")/../db/lib.sh"

@@ -46,6 +46,7 @@ spec:
             - { name: CLIENT_CERT_PROXY, value: traefik }
             - { name: MESSAGING_URL, value: 'http://jeffi-stores-messaging-service.jeffi.svc.cluster.local:3101' }
             - { name: DOCUMENTS_URL, value: 'http://jeffi-stores-document-service.jeffi.svc.cluster.local:3102' }
+            - { name: VOICE_SERVICE_URL, value: 'http://jeffi-stores-voice-service.jeffi.svc.cluster.local:8080' }
             # The cron fan-out runs store jobs on the flagship's admin service and on each store's own
             # ({service}: admin-service, or controller-service while a store is on the old all-in-one app).
             - { name: CRON_FLAGSHIP_BASE, value: 'http://jeffi-stores-admin-service.jeffi.svc.cluster.local:3000' }
