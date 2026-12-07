@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { Empty, Section, Table, count, type Col } from '@/components/admin/channels/ui'
-import { HBars, Heatmap, chartColor } from '@/components/admin/traffic/charts'
+import { Heatmap, chartColor } from '@/components/admin/traffic/charts'
+import { GrowHBars } from './charts'
 import type { ShowcaseBehaviour } from '@/lib/traffic/showcase-types'
 import { Note, rateText, ratio, targetLabel } from './shared'
 
@@ -47,11 +48,11 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('showcase.analytics.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.ecom.showcase.analytics.behaviour.scroll.* */}
-          <HBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
+          <GrowHBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
         </Section>
         <Section title={t('showcase.analytics.behaviour.timeTitle')}>
           {/* i18n-keys: controller.ecom.showcase.analytics.behaviour.time.* */}
-          <HBars
+          <GrowHBars
             color={chartColor(1)}
             rows={data.engagement.map(r => ({ key: r.bucket, label: ENGAGE_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.time.${ENGAGE_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))}
           />
@@ -60,7 +61,7 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('showcase.analytics.behaviour.tapsByKind')}>
-          <HBars
+          <GrowHBars
             empty={noTapped}
             color={chartColor(3)}
             rows={data.clicks.map(k => ({ key: k.target, label: targetLabel(t, k.target), value: k.clicks, right: t('showcase.analytics.behaviour.tapsRight', { taps: count(k.clicks), share: rateText(k.sessions, visits, 1) }) }))}

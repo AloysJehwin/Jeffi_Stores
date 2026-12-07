@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { Empty, Kpi, KpiGrid, Section, Table, change, count, pct, type Col } from '@/components/admin/channels/ui'
-import { HBars, chartColor } from '@/components/admin/traffic/charts'
+import { chartColor } from '@/components/admin/traffic/charts'
+import { Fill, GrowHBars } from './charts'
 import type { ShowcaseFunnel, ShowcaseFunnelRow } from '@/lib/traffic/showcase-types'
 import { Note, PointChange, rateText, ratio, serverLabel, targetLabel } from './shared'
 
@@ -47,11 +48,11 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
               {i > 0 && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 pl-5 text-xs">
                   {s.dropOff > 0 ? (
-                    <span className="text-red-500 font-medium">
+                    <span className="org-burgundy-text font-medium">
                       {t('showcase.analytics.funnel.dropped', { count: count(s.dropOff), share: pct(s.stepRate == null ? null : 1 - s.stepRate, 0) })}
                     </span>
                   ) : (
-                    <span className="text-green-600 dark:text-green-400 font-medium">{t('showcase.analytics.funnel.noDrop')}</span>
+                    <span className="org-sage-text font-medium">{t('showcase.analytics.funnel.noDrop')}</span>
                   )}
                   <span className="text-foreground-muted">
                     {t('showcase.analytics.funnel.stepBefore', { step: pct(s.stepRate, 1), before: pct(s.prevStepRate, 1) })}
@@ -60,7 +61,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
                 </div>
               )}
               <div className="rounded-lg border border-border-default overflow-hidden">
-                <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface-secondary/50">
+                <div className="flex flex-wrap items-center gap-3 px-4 py-3 org-sand">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
                   {/* i18n-keys: controller.ecom.showcase.analytics.funnel.steps.* */}
                   <span className="text-sm font-semibold text-foreground flex-1 min-w-[140px]">{STEPS.includes(s.key) ? t(`showcase.analytics.funnel.steps.${s.key}`) : s.label}</span>
@@ -69,9 +70,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
                   <span className="font-bold text-foreground w-16 text-right tabular-nums">{pct(s.overallRate, 1)}</span>
                 </div>
                 <div className="px-4 py-2">
-                  <div className="h-2.5 bg-surface-secondary rounded-full overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${(s.overallRate ?? 0) * 100}%`, backgroundColor: COLORS[i] }} />
-                  </div>
+                  <Fill share={(s.overallRate ?? 0) * 100} color={COLORS[i]} className="h-2.5" />
                 </div>
               </div>
             </div>
@@ -83,7 +82,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
       </Section>
 
       <Section title={t('showcase.analytics.funnel.directTaps')}>
-        <HBars
+        <GrowHBars
           empty={t('showcase.analytics.funnel.noDirectTaps')}
           color={chartColor(1)}
           rows={data.contact.byTarget.map(k => ({ key: k.target, label: targetLabel(t, k.target), value: k.sessions, right: t('showcase.analytics.funnel.visitsTaps', { visits: count(k.sessions), taps: count(k.clicks) }) }))}

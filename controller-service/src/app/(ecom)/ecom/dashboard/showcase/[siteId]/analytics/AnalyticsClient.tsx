@@ -5,13 +5,15 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Inbox } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Tabs, btnGhost } from '@/components/admin/channels/ui'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { btnGhost } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { PageInsights } from '@/components/admin/insights'
 import { SHOWCASE_TABS, parseShowcaseTab, type ShowcaseTab, type ShowcaseTabData } from '@/lib/traffic/showcase-types'
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 import PageHeader from '../../../_components/PageHeader'
+import { Segmented } from '../../../../_ui/choice'
 import OverviewTab from './_components/OverviewTab'
 import AcquisitionTab from './_components/AcquisitionTab'
 import BehaviourTab from './_components/BehaviourTab'
@@ -23,11 +25,12 @@ import AnalyticsTabLoading from './_components/AnalyticsLoading'
 import { showcaseInsights } from './_components/showcase-insights'
 
 const secondary =
-  'inline-flex items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary'
+  'inline-flex items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
 
 /** The admin Traffic page's layout over one Showcase: tabs in ?tab, the period in ?from&to. */
 export default function AnalyticsClient({ siteId, name, host, status, tenantSlug }: { siteId: string; name: string; host: string; status: ShowcaseStatus; tenantSlug: string }) {
   const t = useTranslations('controller.ecom')
+  const reduce = useReducedMotion()
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -94,7 +97,7 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
         )}
 
         {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
-        <Tabs<ShowcaseTab> tabs={SHOWCASE_TABS.map(id => ({ id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} />
+        <Segmented<ShowcaseTab> options={SHOWCASE_TABS.map(id => ({ value: id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} ariaLabel={t('showcase.actions.analytics')} wrap="rows" />
 
         {live ? (
           <p className="text-xs text-foreground-muted">{t('showcase.analytics.liveNote')}</p>
@@ -104,10 +107,22 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
 
         {error ? (
           <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{t('showcase.analytics.tryAgain')}</button>} />
-        ) : !ready ? (
-          <AnalyticsTabLoading tab={tab} />
         ) : (
-          <TabBody key={key} tab={tab} data={ready} csvHref={`${base}&format=csv&from=${period.from}&to=${period.to}`} inboxHref={`/dashboard/showcase/${siteId}/leads${query}`} />
+          // One tab or range fades out before the next fades in; a refresh of the same one doesn't move.
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={ready ? key : `loading|${tab}`}
+              initial={reduce ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: reduce ? 0 : 0.4, ease: [0.2, 0.7, 0.2, 1] } }}
+              exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
+            >
+              {ready ? (
+                <TabBody tab={tab} data={ready} csvHref={`${base}&format=csv&from=${period.from}&to=${period.to}`} inboxHref={`/dashboard/showcase/${siteId}/leads${query}`} />
+              ) : (
+                <AnalyticsTabLoading tab={tab} />
+              )}
+            </motion.div>
+          </AnimatePresence>
         )}
       </div>
     </>

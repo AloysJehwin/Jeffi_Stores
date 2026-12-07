@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { Check, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { consoleShowcases, showcaseConsoleState } from '@controller/lib/showcase/state'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import PageHeader from '../_components/PageHeader'
 import SitesList from './SitesList'
+import { EmptyStudio, StudioTips } from './Studio'
 import { showcasePrice } from './hosting-text'
 
 export const dynamic = 'force-dynamic'
@@ -32,19 +33,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
     return (
       <>
         <PageHeader eyebrow={t('shared.serviceName.showcase')} title={t('showcase.list.emptyTitle')} description={t('showcase.list.emptyDescription')} />
-        <section className="max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-6">
-          <ul className="space-y-2.5 text-sm text-foreground-secondary">
-            {points.map(p => (
-              <li key={p} className="flex gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />
-                {p}
-              </li>
-            ))}
-          </ul>
-          <Link href={NEW_SITE} className="mt-6 inline-flex rounded-full ecom-accent-bg px-5 py-2 text-sm font-semibold text-white">
-            {t('showcase.list.create')}
-          </Link>
-        </section>
+        <EmptyStudio points={points} href={NEW_SITE} />
       </>
     )
   }
@@ -57,12 +46,13 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
         title={states.length === 1 ? t('showcase.yourSite') : t('showcase.yourSites')}
         description={t('showcase.list.description')}
         actions={
-          <Link href={NEW_SITE} className="inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 text-sm font-semibold text-white">
+          <Link href={NEW_SITE} className="inline-flex items-center gap-1.5 rounded-full ecom-accent-bg ecom-sheen px-5 py-2 text-sm font-semibold text-white max-sm:min-h-11">
             <Plus className="h-4 w-4" /> {t('showcase.list.newSite')}
           </Link>
         }
       />
       <SitesList sites={states} tenantSlug={tenant.slug} />
+      <StudioTips />
     </>
   )
 }

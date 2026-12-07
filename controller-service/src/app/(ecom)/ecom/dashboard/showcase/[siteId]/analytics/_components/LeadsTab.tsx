@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { Download, Inbox } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge, Kpi, KpiGrid, Section, Table, btnGhost, change, count, type Col } from '@/components/admin/channels/ui'
-import { BarSeries, HBars, chartColor } from '@/components/admin/traffic/charts'
+import { chartColor } from '@/components/admin/traffic/charts'
+import { GrowBars, GrowHBars } from './charts'
 import type { LeadRow, ShowcaseLeads } from '@/lib/traffic/showcase-types'
 import { Note, bucketLabel, countryName, rateText, serverLabel, whenText } from './shared'
 
@@ -17,7 +18,7 @@ function Breakdown({ title, rows, color, empty, asIs }: { title: string; rows: {
   const name = (k: string) => (asIs ? k : serverLabel(t, k))
   return (
     <Section title={title}>
-      <HBars empty={empty} color={color} rows={rows.map(r => ({ key: r.key, label: r.key === UNLINKED ? <span className="text-foreground-muted">{name(r.key)}</span> : name(r.key), value: r.leads }))} />
+      <GrowHBars empty={empty} color={color} rows={rows.map(r => ({ key: r.key, label: r.key === UNLINKED ? <span className="text-foreground-muted">{name(r.key)}</span> : name(r.key), value: r.leads }))} />
     </Section>
   )
 }
@@ -73,7 +74,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
       </KpiGrid>
 
       <Section title={data.period.bucket === 'week' ? t('showcase.analytics.leads.byWeek') : t('showcase.analytics.leads.byDay')}>
-        <BarSeries rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
+        <GrowBars rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
       </Section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -84,7 +85,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
       </div>
 
       <Section title={t('showcase.analytics.leads.byHour')}>
-        <BarSeries rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: enquiries, color: chartColor(1) }]} height={110} />
+        <GrowBars rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: enquiries, color: chartColor(1) }]} height={110} />
       </Section>
 
       <Section

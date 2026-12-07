@@ -14,22 +14,27 @@ import { Card, Row } from '../../_components/Card'
 import HostText from '../../_components/HostText'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { hostingText, showcaseDay, showcasePrice } from '../hosting-text'
+import StatusChip from '../StatusChip'
+import { Reveal } from '../../../_ui/motion'
+import SiteHero from './SiteHero'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
 
-const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-const primary = `${btn} ecom-accent-bg text-white`
+const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11'
+const primary = `${btn} ecom-accent-bg ecom-sheen text-white`
 const secondary = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
 
 function StatusPill({ s }: { s: ShowcaseConsoleState }) {
   const t = useTranslations('controller.ecom')
-  const [label, cls] =
+  const label =
     s.status === 'live'
-      ? [t('shared.serviceStatus.live'), 'bg-[var(--console-sage)] text-[var(--console-sage-deep)]']
+      ? t('shared.serviceStatus.live')
       : s.status === 'paused'
-        ? [s.pauseReason === 'unpaid' ? t('showcase.status.offlineUnpaid') : t('showcase.status.paused'), 'org-peach text-foreground']
-        : [t('showcase.status.draft'), 'org-sand text-foreground-secondary']
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{label}</span>
+        ? s.pauseReason === 'unpaid'
+          ? t('showcase.status.offlineUnpaid')
+          : t('showcase.status.paused')
+        : t('showcase.status.draft')
+  return <StatusChip status={s.status}>{label}</StatusChip>
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -231,104 +236,118 @@ export default function ShowcaseClient({ initial, tenantSlug, plans }: { initial
       <div className="space-y-6">
         {keep && <KeepOnline site={s} plans={plans} tenantSlug={tenantSlug} busy={busy === 'resume' || busy === 'autopay'} onKeep={() => act(s.status === 'paused' ? 'resume' : 'autopay', t('showcase.site.onSubscription'))} />}
 
-        <Card title={t('showcase.yourSite')}>
-          <div className="flex flex-wrap items-center gap-3">
-            <HostText host={s.host} className="min-w-0 font-mono text-sm text-foreground" />
-            <div className="ml-auto flex flex-wrap gap-2">
-              <CopyButton text={`https://${s.host}`} />
-              <a href={s.previewUrl} target="_blank" rel="noopener noreferrer" className={secondary}>
-                {t('showcase.actions.open')} <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-              <Link href={`${base}/domain${query}`} className={secondary}>
-                <Globe className="h-4 w-4" /> {t('showcase.actions.domain')}
-              </Link>
-            </div>
-          </div>
+        <SiteHero s={s} />
 
-          <div className="mt-5 border-t border-border-default pt-5">
-            {s.status === 'draft' && !s.hasPage && (
-              <div className="flex flex-wrap items-center gap-4">
-                <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">{t('showcase.site.notMade')}</p>
-                <Link href={editHref} className={primary}>
-                  {t('showcase.site.finishPage')}
+        <Reveal delay={0.07}>
+          <Card title={t('showcase.yourSite')}>
+            <div className="flex flex-wrap items-center gap-3">
+              <HostText host={s.host} className="min-w-0 font-mono text-sm text-foreground" />
+              <div className="ml-auto flex flex-wrap gap-2">
+                <CopyButton text={`https://${s.host}`} />
+                <a href={s.previewUrl} target="_blank" rel="noopener noreferrer" className={secondary}>
+                  {t('showcase.actions.open')} <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <Link href={`${base}/domain${query}`} className={secondary}>
+                  <Globe className="h-4 w-4" /> {t('showcase.actions.domain')}
                 </Link>
               </div>
-            )}
-            {s.status === 'draft' && s.hasPage && (
-              <div className="flex flex-wrap items-center gap-4">
-                <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-                  {t('showcase.site.notPublished', { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice() })}
-                </p>
-                <button type="button" onClick={() => act('publish', t('showcase.site.nowLive'))} disabled={!!busy} className={primary}>
-                  {spin('publish')} {t('showcase.site.publish')}
-                </button>
-              </div>
-            )}
-            {s.status === 'live' && (
-              <div className="flex flex-wrap items-center gap-4">
-                <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-                  {s.publishedAt ? t('showcase.site.onlineSince', { date: showcaseDay(s.publishedAt, locale) }) : t('showcase.site.online')}
-                </p>
-                <button type="button" onClick={() => act('pause', t('showcase.site.nowPaused'))} disabled={!!busy} className={secondary}>
-                  {spin('pause')} {t('showcase.site.pause')}
-                </button>
-              </div>
-            )}
-            {s.status === 'paused' && (
-              <div className="flex flex-wrap items-center gap-4">
-                <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-                  {unpaidOffline ? t('showcase.site.offlineUnpaid') : t('showcase.site.pausedNote')}
-                </p>
-                {!keep && (
-                  <button type="button" onClick={() => act('resume', t('showcase.site.liveAgain'))} disabled={!!busy} className={primary}>
-                    {spin('resume')} {t('showcase.site.goLive')}
+            </div>
+
+            <div className="mt-5 border-t border-border-default pt-5">
+              {s.status === 'draft' && !s.hasPage && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">{t('showcase.site.notMade')}</p>
+                  <Link href={editHref} className={primary}>
+                    {t('showcase.site.finishPage')}
+                  </Link>
+                </div>
+              )}
+              {s.status === 'draft' && s.hasPage && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
+                    {t('showcase.site.notPublished', { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice() })}
+                  </p>
+                  <button type="button" onClick={() => act('publish', t('showcase.site.nowLive'))} disabled={!!busy} className={primary}>
+                    {spin('publish')} {t('showcase.site.publish')}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
+              {s.status === 'live' && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
+                    {s.publishedAt ? t('showcase.site.onlineSince', { date: showcaseDay(s.publishedAt, locale) }) : t('showcase.site.online')}
+                  </p>
+                  <button type="button" onClick={() => act('pause', t('showcase.site.nowPaused'))} disabled={!!busy} className={secondary}>
+                    {spin('pause')} {t('showcase.site.pause')}
+                  </button>
+                </div>
+              )}
+              {s.status === 'paused' && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
+                    {unpaidOffline ? t('showcase.site.offlineUnpaid') : t('showcase.site.pausedNote')}
+                  </p>
+                  {!keep && (
+                    <button type="button" onClick={() => act('resume', t('showcase.site.liveAgain'))} disabled={!!busy} className={primary}>
+                      {spin('resume')} {t('showcase.site.goLive')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </Card>
+        </Reveal>
+
+        <div className={s.status === 'draft' ? '' : 'grid items-start gap-6 lg:grid-cols-2'}>
+          {s.status !== 'draft' && (
+            <Reveal className="min-w-0">
+              <Card title={t('showcase.actions.hosting')}>
+                <div className="space-y-2.5">
+                  <Row label={t('showcase.site.status')} value={<span className={hosting.tone === 'warn' ? 'org-burgundy-text' : ''}>{hostingLabel}</span>} />
+                  <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: showcasePrice(s.priceInr) })} />
+                  {hosting.kind !== 'unbilled' && <Row label={t('showcase.site.autopay')} value={autopayLabel} />}
+                </div>
+                <HostingAction s={s} kind={hosting.kind} busy={busy} spin={spin} query={query} onAutopay={() => act('autopay', t('showcase.site.autopaySet'))} onAutopayOff={autopayOff} />
+              </Card>
+            </Reveal>
+          )}
+
+          <div className="min-w-0 space-y-6">
+            <Reveal delay={0.07}>
+              <Card title={t('showcase.actions.enquiries')}>
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-rose org-burgundy-text">
+                    <Inbox className="h-5 w-5" />
+                  </span>
+                  <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
+                    {s.unreadLeads > 0 ? t('showcase.site.newEnquiries', { count: s.unreadLeads }) : t('showcase.site.enquiriesArrive')}
+                  </p>
+                  <Link href={`${base}/leads${query}`} className={secondary}>
+                    {t('showcase.site.openEnquiries')}
+                  </Link>
+                </div>
+              </Card>
+            </Reveal>
+
+            {s.status !== 'draft' && (
+              <Reveal delay={0.14}>
+                <Card title={t('showcase.site.visitors')}>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-gold-soft org-gold-text">
+                      <BarChart3 className="h-5 w-5" />
+                    </span>
+                    <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
+                      {t('showcase.site.visitorsBody')}
+                    </p>
+                    <Link href={analyticsHref} className={secondary}>
+                      {t('showcase.site.openAnalytics')}
+                    </Link>
+                  </div>
+                </Card>
+              </Reveal>
             )}
           </div>
-        </Card>
-
-        {s.status !== 'draft' && (
-          <Card title={t('showcase.actions.hosting')}>
-            <div className="space-y-2.5">
-              <Row label={t('showcase.site.status')} value={<span className={hosting.tone === 'warn' ? 'text-[#8a2e1f]' : ''}>{hostingLabel}</span>} />
-              <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: showcasePrice(s.priceInr) })} />
-              {hosting.kind !== 'unbilled' && <Row label={t('showcase.site.autopay')} value={autopayLabel} />}
-            </div>
-            <HostingAction s={s} kind={hosting.kind} busy={busy} spin={spin} query={query} onAutopay={() => act('autopay', t('showcase.site.autopaySet'))} onAutopayOff={autopayOff} />
-          </Card>
-        )}
-
-        <Card title={t('showcase.actions.enquiries')}>
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-sand">
-              <Inbox className="h-5 w-5 text-foreground" />
-            </span>
-            <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-              {s.unreadLeads > 0 ? t('showcase.site.newEnquiries', { count: s.unreadLeads }) : t('showcase.site.enquiriesArrive')}
-            </p>
-            <Link href={`${base}/leads${query}`} className={secondary}>
-              {t('showcase.site.openEnquiries')}
-            </Link>
-          </div>
-        </Card>
-
-        {s.status !== 'draft' && (
-          <Card title={t('showcase.site.visitors')}>
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-sand">
-                <BarChart3 className="h-5 w-5 text-foreground" />
-              </span>
-              <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-                {t('showcase.site.visitorsBody')}
-              </p>
-              <Link href={analyticsHref} className={secondary}>
-                {t('showcase.site.openAnalytics')}
-              </Link>
-            </div>
-          </Card>
-        )}
+        </div>
       </div>
     </>
   )

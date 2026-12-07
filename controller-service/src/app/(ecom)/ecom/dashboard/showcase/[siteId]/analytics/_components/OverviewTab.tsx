@@ -3,7 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { Empty, Kpi, KpiGrid, Section, change, count, pct } from '@/components/admin/channels/ui'
 import { AttentionList } from '@/components/admin/overview/kit'
-import { CHART_MUTED, BarSeries, HBars, chartColor } from '@/components/admin/traffic/charts'
+import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
+import { GrowBars, GrowHBars } from './charts'
 import type { ShowcaseOverview } from '@/lib/traffic/showcase-types'
 import { Note, bucketLabel, duration, rateText, ratio, serverLabel, targetLabel } from './shared'
 
@@ -45,7 +46,7 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
       <AttentionList items={data.attention} title={t('showcase.analytics.needsAttention')} empty={t('showcase.analytics.nothingNeedsAttention')} />
 
       <Section title={data.period.bucket === 'week' ? t('showcase.analytics.overview.byWeek') : t('showcase.analytics.overview.byDay')}>
-        <BarSeries
+        <GrowBars
           rows={data.trend}
           label={r => bucketLabel(r.bucket, data.period.bucket)}
           series={[
@@ -58,20 +59,20 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <Section title={t('showcase.analytics.overview.topSources')}>
-          <HBars
+          <GrowHBars
             empty={t('showcase.analytics.noVisitsYet')}
             rows={data.topSources.map(s => ({ key: s.channel, label: serverLabel(t, s.label), value: s.sessions, right: `${count(s.sessions)} · ${rateText(s.convertedSessions, s.sessions)}` }))}
           />
         </Section>
         <Section title={t('showcase.analytics.overview.tapsTitle')}>
-          <HBars
+          <GrowHBars
             empty={t('showcase.analytics.overview.noTaps')}
             color={chartColor(1)}
             rows={data.clicks.map(k => ({ key: k.target, label: targetLabel(t, k.target), value: k.clicks, right: t('showcase.analytics.overview.tapsRight', { taps: count(k.clicks), visits: count(k.sessions) }) }))}
           />
         </Section>
         <Section title={t('showcase.analytics.overview.referrers')}>
-          <HBars
+          <GrowHBars
             empty={t('showcase.analytics.overview.noReferrers')}
             color={chartColor(3)}
             rows={data.topReferrers.map(r => ({ key: r.key, label: r.key, value: r.sessions, right: t('showcase.analytics.overview.referrersRight', { visits: count(r.sessions), enquiries: count(r.leads) }) }))}
