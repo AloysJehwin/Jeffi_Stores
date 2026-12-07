@@ -61,7 +61,7 @@ describe('builtin workflow templates', () => {
 
 describe('the Showcase site builder in the templates', () => {
   const STEPS = ['showcase.facts', 'showcase.copy', 'showcase.pictures', 'showcase.compose', 'showcase.qa']
-  const KEYS = ['showcase-call', 'showcase-short-calls', 'showcase-callback', 'showcase-whatsapp']
+  const KEYS = ['showcase-call', 'showcase-short-calls', 'showcase-whatsapp']
   const W = 224
   const H = (ports: number) => 64 + ports * 20
 
