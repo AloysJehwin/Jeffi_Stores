@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Children, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
 import { Check, Pause, Play, Sparkles, Star } from 'lucide-react'
@@ -14,6 +14,7 @@ import { AppDemoShell, type DemoStep } from './kit'
 export const EASE = [0.2, 0.7, 0.2, 1] as const
 const BEAT_MS = 600
 const HOLD_MS = 2200
+const plain = (node: ReactNode) => Children.toArray(node).filter(c => typeof c === 'string' || typeof c === 'number').join('')
 
 export function Film({ steps, beats, caption, children }: {
   steps: DemoStep[]
@@ -61,11 +62,13 @@ export function Film({ steps, beats, caption, children }: {
       </AppDemoShell>
       {!reduce && (
         <div className="mt-1 flex items-center justify-center gap-3">
-          <button type="button" onClick={toggle} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
-            {running ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
-            {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}
+          <button type="button" onClick={toggle} className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
+            {running ? <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <Play className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+            <span className="truncate" title={running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}>
+              {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}
+            </span>
           </button>
-          <span aria-hidden className="h-1 w-24 overflow-hidden rounded-full org-sand">
+          <span aria-hidden className="h-1 w-24 shrink-0 overflow-hidden rounded-full org-sand">
             <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(beat / max) * 100}%`, background: 'var(--org-gold)' }} />
           </span>
         </div>
@@ -81,7 +84,7 @@ export function Show({ when, children, className, x = 0, y = 12, delay = 0 }: { 
   const away = { opacity: 0, x, y }
   return (
     <motion.div
-      className={className}
+      className={clsx('min-w-0', !className?.includes('max-w-') && 'max-w-full', className)}
       initial={reduce ? false : away}
       animate={when ? { opacity: 1, x: 0, y: 0 } : away}
       transition={reduce ? { duration: 0 } : { duration: 0.45, delay, ease: EASE }}
@@ -97,7 +100,7 @@ export function Stamp({ when, children, className, tilt = -6 }: { when: boolean;
   const away = { opacity: 0, scale: 1.7, rotate: tilt * 2 }
   return (
     <motion.span
-      className={clsx('inline-block', className)}
+      className={clsx('inline-block max-w-full', className)}
       initial={reduce ? false : away}
       animate={when ? { opacity: 1, scale: 1, rotate: tilt } : away}
       transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
@@ -212,7 +215,7 @@ export function Sparkle({ when, className }: { when: boolean; className?: string
   return (
     <motion.span
       aria-hidden
-      className={clsx('pointer-events-none inline-block org-gold-text', className)}
+      className={clsx('pointer-events-none inline-block shrink-0 org-gold-text', className)}
       initial={reduce ? false : away}
       animate={when ? { opacity: 1, scale: reduce ? 1 : [0.2, 1.35, 1] } : away}
       transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
@@ -232,8 +235,13 @@ const CHIP = {
 } as const
 export type Tone = keyof typeof CHIP
 
-export function Chip({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={clsx('inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:text-xs', CHIP[tone])}>{children}</span>
+export function Chip({ tone = 'neutral', icon: Icon, children }: { tone?: Tone; icon?: ComponentType<{ className?: string }>; children: ReactNode }) {
+  return (
+    <span className={clsx('inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:text-xs', CHIP[tone])}>
+      {Icon && <Icon className="h-3 w-3 shrink-0" />}
+      <span className="truncate" title={plain(children)}>{children}</span>
+    </span>
+  )
 }
 
 /** A chip that flips over to its new label. */
@@ -241,7 +249,7 @@ export function Status({ tone, label }: { tone: Tone; label: string }) {
   const reduce = useReducedMotion()
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.span key={label} className="inline-flex" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: reduce ? 0 : 0.18 }}>
+      <motion.span key={label} className="inline-flex min-w-0 max-w-full" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: reduce ? 0 : 0.18 }}>
         <Chip tone={tone}>{label}</Chip>
       </motion.span>
     </AnimatePresence>
@@ -249,19 +257,20 @@ export function Status({ tone, label }: { tone: Tone; label: string }) {
 }
 
 /** A button the film presses by itself: it dips on every `tick`, then reads as done. */
-export function Press({ label, done, doneLabel, tick = 0, icon: Icon }: { label: string; done?: boolean; doneLabel?: string; tick?: number; icon?: ComponentType<{ className?: string }> }) {
+export function Press({ label, done, doneLabel, tick = 0, icon: Icon, round }: { label: string; done?: boolean; doneLabel?: string; tick?: number; icon?: ComponentType<{ className?: string }>; round?: boolean }) {
   const reduce = useReducedMotion()
   const key = done ? 'done' : tick
+  const text = done ? (doneLabel ?? label) : label
   return (
     <motion.span
       key={key}
       initial={reduce || key === 0 ? false : { scale: 0.9 }}
       animate={{ scale: 1 }}
       transition={{ duration: 0.3, ease: EASE }}
-      className={clsx('inline-flex max-w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold sm:text-sm', done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white')}
+      className={clsx('inline-flex items-center justify-center gap-1.5 rounded-full font-semibold', round ? 'h-10 w-10 shrink-0 text-lg' : 'min-w-0 max-w-full px-4 py-2 text-xs sm:text-sm', done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white')}
     >
       {done ? <Check className="h-3.5 w-3.5 shrink-0" /> : Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
-      {done ? (doneLabel ?? label) : label}
+      <span className="truncate" title={text}>{text}</span>
     </motion.span>
   )
 }
@@ -284,7 +293,7 @@ export function Tick({ on = true }: { on?: boolean }) {
 export function Head({ title, right }: { title: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h3 className="min-w-0 font-display text-base font-black leading-tight text-foreground sm:text-lg">{title}</h3>
+      <h3 className="min-w-0 break-words font-display text-base font-black leading-tight text-foreground sm:text-lg">{title}</h3>
       {right}
     </div>
   )
@@ -295,10 +304,10 @@ export function Row({ lead, title, sub, right }: { lead?: ReactNode; title: Reac
     <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-surface-elevated px-3 py-2">
       {lead}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
-        {sub && <span className="block truncate text-xs text-foreground-muted">{sub}</span>}
+        <span className="block truncate text-sm font-semibold text-foreground" title={plain(title) || undefined}>{title}</span>
+        {sub && <span className="block truncate text-xs text-foreground-muted" title={plain(sub) || undefined}>{sub}</span>}
       </span>
-      {right && <span className="flex shrink-0 flex-col items-end gap-1">{right}</span>}
+      {right && <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1">{right}</span>}
     </div>
   )
 }
@@ -307,19 +316,19 @@ export function Cell({ label, hint, wrap, children }: { label: string; hint?: st
   return (
     <div className="min-w-0 rounded-xl bg-surface-elevated px-3 py-2">
       <span className="flex justify-between gap-2 text-[11px] font-medium text-foreground-muted">
-        <span className="min-w-0 truncate">{label}</span>
-        {hint && <span className="shrink-0">{hint}</span>}
+        <span className="min-w-0 truncate" title={label}>{label}</span>
+        {hint && <span className="max-w-[50%] shrink-0 truncate" title={hint}>{hint}</span>}
       </span>
-      <span className={clsx('block min-w-0 text-sm font-semibold text-foreground', wrap ? 'break-words leading-snug' : 'truncate')}>{children}</span>
+      <span className={clsx('block min-w-0 text-sm font-semibold text-foreground', wrap ? 'break-words leading-snug' : 'truncate')} title={wrap ? undefined : plain(children) || undefined}>{children}</span>
     </div>
   )
 }
 
-export function Figure({ label, value, format, accent }: { label: string; value: number; format?: 'inr' | 'number'; accent?: boolean }) {
+export function Figure({ label, value, format, accent, className }: { label: string; value: number; format?: 'inr' | 'number'; accent?: boolean; className?: string }) {
   return (
-    <div className="min-w-0 rounded-2xl org-sand p-2.5 sm:p-4">
+    <div className={clsx('min-w-0 rounded-2xl org-sand p-2.5 sm:p-4', className)}>
       <span className="block break-words text-[10px] font-medium uppercase leading-tight tracking-wide text-foreground-muted sm:text-[11px]">{label}</span>
-      <CountUp value={value} format={format} className={clsx('mt-1 block font-display text-lg font-black sm:text-2xl', accent ? 'ecom-accent-text' : 'text-foreground')} />
+      <CountUp value={value} format={format} className={clsx('mt-1 block font-display text-base font-black sm:text-xl xl:text-2xl', accent ? 'ecom-accent-text' : 'text-foreground')} />
     </div>
   )
 }
@@ -327,7 +336,7 @@ export function Figure({ label, value, format, accent }: { label: string; value:
 export function Stars({ n, className = 'h-4 w-4' }: { n: number; className?: string }) {
   const reduce = useReducedMotion()
   return (
-    <span className="inline-flex gap-0.5" role="img" aria-label={`${n}/5`}>
+    <span className="inline-flex shrink-0 gap-0.5" role="img" aria-label={`${n}/5`}>
       {[1, 2, 3, 4, 5].map(i => (
         <motion.span key={i} className="inline-flex" initial={false} animate={{ scale: i <= n && !reduce ? [0.6, 1.3, 1] : 1 }} transition={{ duration: 0.4 }}>
           <Star className={className} style={{ color: i <= n ? 'var(--org-gold-deep)' : 'var(--org-sand-deep)', fill: i <= n ? 'var(--org-gold)' : 'transparent' }} />
@@ -349,7 +358,7 @@ export function Timeline({ items, done }: { items: { label: string; meta?: strin
           )}
           <Tick on={i < done} />
           <span className={clsx('min-w-0 flex-1', i >= done && 'opacity-50')}>
-            <span className="block text-sm font-semibold leading-6 text-foreground">{it.label}</span>
+            <span className="block break-words text-sm font-semibold leading-6 text-foreground">{it.label}</span>
             {it.meta && <span className="block truncate text-xs leading-4 text-foreground-muted">{it.meta}</span>}
           </span>
         </li>
@@ -376,7 +385,7 @@ export function Printout({ lines, shown }: { lines: ReactNode[]; shown: number }
     <div className="mx-auto flex w-full max-w-72 flex-col items-center">
       <span aria-hidden className="relative z-10 h-3 w-full rounded-full" style={{ background: 'var(--org-band)' }} />
       <motion.div
-        className="-mt-1.5 w-[90%] space-y-1.5 rounded-b-xl bg-surface-elevated px-4 py-4 font-mono text-[11px] text-foreground"
+        className="-mt-1.5 w-[90%] space-y-1.5 break-words rounded-b-xl bg-surface-elevated px-4 py-4 font-mono text-[11px] text-foreground"
         initial={reduce ? false : { clipPath: 'inset(0% 0% 100% 0%)' }}
         animate={{ clipPath: `inset(0% 0% ${left}% 0%)` }}
         transition={{ duration: reduce ? 0 : 0.5, ease: 'linear' }}

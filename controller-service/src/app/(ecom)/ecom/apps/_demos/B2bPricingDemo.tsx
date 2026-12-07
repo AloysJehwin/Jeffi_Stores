@@ -49,8 +49,8 @@ export default function B2bPricingDemo() {
                     </div>
                     <Bar pct={beat > i ? tier.off * 3 : 0} className="mt-1.5" />
                     <p className="mt-1.5 flex justify-between gap-3 text-xs text-foreground-muted">
-                      <span>MOQ {tier.moq}</span>
-                      <span>{t('apps.demos.b2bPricing.buyers')}: {tier.buyers}</span>
+                      <span className="shrink-0">MOQ {tier.moq}</span>
+                      <span className="min-w-0 truncate">{t('apps.demos.b2bPricing.buyers')}: {tier.buyers}</span>
                     </p>
                   </Show>
                 ))}
@@ -80,21 +80,21 @@ export default function B2bPricingDemo() {
           )}
 
           {step === 'buyer' && (
-            <div className="grid h-full place-items-center">
+            <div className="grid h-full grid-cols-1 place-items-center">
               <div className="w-full max-w-xs rounded-[2rem] org-sand p-4">
                 <div className="relative grid h-36 place-items-center rounded-2xl org-rose">
                   <Art kind="lamp" className="h-28 w-28" />
                   <Stamp when={beat >= 2} className="absolute right-2 top-2"><Chip tone="bad">{distributor}</Chip></Stamp>
                 </div>
                 <p className="mt-3 font-display text-lg font-black leading-tight text-foreground">{item('lamp')}</p>
-                <div className="mt-1 flex items-baseline gap-2">
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
                   <CountUp value={beat >= 2 ? TIER_PRICE : LIST_PRICE} format="inr" duration={0.8} className="font-display text-2xl font-black ecom-accent-text" />
                   <s className="text-sm text-foreground-muted">{rs(LIST_PRICE)}</s>
                 </div>
                 <p className="text-xs text-foreground-muted">{t('apps.demos.b2bPricing.moqNote', { moq: MOQ })}</p>
                 <Show when={beat >= 3} className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-surface-elevated px-3 py-2">
-                  <span className="text-xs text-foreground-secondary">{t('apps.words.qty')} {MOQ} · {t('apps.words.total')}</span>
-                  <CountUp value={beat >= 4 ? TIER_PRICE * MOQ : 0} format="inr" className="text-sm font-bold text-foreground" />
+                  <span className="min-w-0 truncate text-xs text-foreground-secondary">{t('apps.words.qty')} {MOQ} · {t('apps.words.total')}</span>
+                  <CountUp value={beat >= 4 ? TIER_PRICE * MOQ : 0} format="inr" className="shrink-0 text-sm font-bold text-foreground" />
                 </Show>
               </div>
             </div>

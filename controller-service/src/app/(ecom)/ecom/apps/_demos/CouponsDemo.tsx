@@ -47,7 +47,7 @@ export default function CouponsDemo() {
       {(step, beat) => (
         <>
           {step === 'create' && (
-            <div className="mx-auto max-w-sm pt-3">
+            <div className="mx-auto max-w-sm px-3 pt-3">
               <div className="relative">
                 <Stamp when={beat >= 1} tilt={-2} className="w-full align-top">
                   <Ticket typing={beat >= 2} off={off} note={`${t('apps.demos.coupons.maxDiscount')} ${rs(500)}`} />
@@ -79,18 +79,18 @@ export default function CouponsDemo() {
           {step === 'live' && (
             <div className="mx-auto max-w-sm">
               <Show when={beat >= 1} y={-30} className="flex items-center justify-between gap-2 rounded-2xl org-burgundy-bg px-4 py-3">
-                <span className="min-w-0 truncate text-sm font-bold">{CODE} · {off}</span>
-                <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold"><span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-gold)' }} />{t('apps.demos.coupons.live')}</span>
+                <span className="min-w-0 truncate text-sm font-bold" title={`${CODE} · ${off}`}>{CODE} · {off}</span>
+                <span className="inline-flex max-w-[45%] shrink-0 items-center gap-2 text-xs font-semibold"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--org-gold)' }} /><span className="truncate">{t('apps.demos.coupons.live')}</span></span>
               </Show>
               <p className="mt-2 text-xs text-foreground-secondary">{t('apps.demos.coupons.liveCopy')}</p>
               <div className="mt-3 space-y-2 rounded-3xl org-sand p-4 text-sm">
-                <p className="flex justify-between gap-3"><span className="text-foreground-secondary">{t('apps.demos.coupons.cartTotal')}</span><span className="tabular-nums">{rs(CART)}</span></p>
+                <p className="flex justify-between gap-3"><span className="min-w-0 truncate text-foreground-secondary">{t('apps.demos.coupons.cartTotal')}</span><span className="shrink-0 tabular-nums">{rs(CART)}</span></p>
                 <Show when={beat >= 2} x={24} y={0}>
-                  <p className="flex justify-between gap-3 font-semibold org-sage-text"><span>{t('apps.demos.coupons.applied', { code: CODE })}</span><span className="tabular-nums">−{rs(SAVED)}</span></p>
+                  <p className="flex justify-between gap-3 font-semibold org-sage-text"><span className="min-w-0 truncate">{t('apps.demos.coupons.applied', { code: CODE })}</span><span className="shrink-0 tabular-nums">−{rs(SAVED)}</span></p>
                 </Show>
                 <p className="flex items-baseline justify-between gap-3 border-t border-border-secondary pt-2">
-                  <span className="font-semibold">{t('apps.words.total')}</span>
-                  <CountUp value={beat >= 3 ? CART - SAVED : CART} format="inr" duration={0.7} className="font-display text-2xl font-black ecom-accent-text" />
+                  <span className="min-w-0 truncate font-semibold">{t('apps.words.total')}</span>
+                  <CountUp value={beat >= 3 ? CART - SAVED : CART} format="inr" duration={0.7} className="shrink-0 font-display text-2xl font-black ecom-accent-text" />
                 </p>
               </div>
               <div className="mt-3 text-center">
@@ -102,13 +102,13 @@ export default function CouponsDemo() {
           {step === 'stats' && (
             <>
               <Head title={t('apps.demos.coupons.codeDays', { code: CODE, count: 7 })} />
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
                 <Figure label={t('apps.demos.coupons.redeemed')} value={beat >= 1 ? 86 : 0} accent />
-                <Figure label={t('apps.words.orders')} value={beat >= 1 ? 140000 : 0} format="inr" />
                 <Figure label={t('apps.demos.coupons.avgDiscount')} value={beat >= 1 ? 342 : 0} format="inr" />
+                <Figure label={t('apps.words.orders')} value={beat >= 1 ? 140000 : 0} format="inr" className="col-span-2 sm:col-span-1" />
               </div>
               <div className="my-3">
-                <div className="mb-1 flex justify-between text-xs text-foreground-muted"><span>{t('apps.demos.coupons.used', { used: 86, cap: 200 })}</span><span>43%</span></div>
+                <div className="mb-1 flex justify-between gap-3 text-xs text-foreground-muted"><span className="min-w-0 truncate">{t('apps.demos.coupons.used', { used: 86, cap: 200 })}</span><span className="shrink-0">43%</span></div>
                 <Bar pct={beat >= 2 ? 43 : 0} />
               </div>
               <div className="space-y-2">

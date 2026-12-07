@@ -31,13 +31,13 @@ export default function ReviewsDemo() {
                 <p className="mt-1 text-sm text-foreground">{t('apps.demos.reviews.requestCopy')}</p>
                 <div className="mt-3 flex items-center gap-3"><Tile kind="headphones" /><Stars n={0} className="h-5 w-5" /></div>
               </Show>
-              <div className="mt-4"><Press icon={MailCheck} label={t('apps.demos.reviews.sendRequest')} done={beat >= 2} doneLabel={t('apps.demos.reviews.requestSent')} /></div>
+              <div className="mt-4 max-w-full"><Press icon={MailCheck} label={t('apps.demos.reviews.sendRequest')} done={beat >= 2} doneLabel={t('apps.demos.reviews.requestSent')} /></div>
               <Show when={beat >= 3} className="mt-3"><Chip tone="ok">✓✓ {t('apps.demos.reviews.opened')}</Chip></Show>
             </div>
           )}
 
           {step === 'rate' && (
-            <div className="grid h-full place-items-center">
+            <div className="grid h-full grid-cols-1 place-items-center">
               <div className="w-full max-w-sm rounded-[2rem] org-sand p-6 text-center">
                 <p className="text-xs text-foreground-muted">Ananya Iyer · {product}</p>
                 <div className="mt-4"><Stars n={Math.min(beat, 5)} className="h-9 w-9" /></div>
@@ -74,7 +74,7 @@ export default function ReviewsDemo() {
             <div className="mx-auto max-w-md">
               <div className="flex items-center gap-3">
                 <Tile kind="headphones" />
-                <p className="min-w-0 font-display text-xl font-black leading-tight text-foreground">{product}</p>
+                <p className="min-w-0 break-words font-display text-xl font-black leading-tight text-foreground">{product}</p>
               </div>
               <div className="mt-3 flex items-center gap-4 rounded-3xl org-sand p-4">
                 <div className="shrink-0 text-center">

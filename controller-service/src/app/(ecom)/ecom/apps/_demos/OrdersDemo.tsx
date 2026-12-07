@@ -11,8 +11,8 @@ function Rail({ at, labels, title }: { at: number; labels: string[]; title: stri
   return (
     <div className="mb-3 rounded-2xl bg-surface-elevated p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</span>
-        <Status tone={tone} label={labels[at]} />
+        <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={title}>{title}</span>
+        <span className="flex max-w-[55%] shrink-0 justify-end"><Status tone={tone} label={labels[at]} /></span>
       </div>
       <div className="mt-2 flex gap-1">
         {labels.map((label, i) => (
@@ -57,10 +57,10 @@ export default function OrdersDemo() {
         <>
           {step === 'lands' && (
             <>
-              <div className="mb-3 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
                 <Figure label={t('apps.demos.orders.newToday')} value={beat >= 2 ? 7 : 6} accent />
                 <Figure label={t('apps.words.pending')} value={beat >= 2 ? 3 : 2} />
-                <Figure label={t('apps.demos.orders.revenue')} value={beat >= 2 ? 18240 : 15741} format="inr" />
+                <Figure label={t('apps.demos.orders.revenue')} value={beat >= 2 ? 18240 : 15741} format="inr" className="col-span-2 sm:col-span-1" />
               </div>
               <div className="space-y-2">
                 <Show when={beat >= 2} y={-24}>

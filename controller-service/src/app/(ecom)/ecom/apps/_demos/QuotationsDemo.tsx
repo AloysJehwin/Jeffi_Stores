@@ -32,7 +32,7 @@ export default function QuotationsDemo() {
           {step === 'build' && (
             <>
               <Head title="QT-0017 · Meridian Cafés" right={<Status tone="neutral" label={t('apps.demos.quotations.draft')} />} />
-              <div className="overflow-hidden rounded-2xl bg-surface-elevated">
+              <div className="overflow-x-auto overflow-y-hidden rounded-2xl bg-surface-elevated">
                 <div className={`${COLS} org-sand py-2 text-[11px] font-semibold text-foreground-secondary`}>
                   <span className="truncate">{t('apps.words.item')}</span>
                   <span className="truncate text-right">{t('apps.words.qty')}</span>
@@ -40,7 +40,7 @@ export default function QuotationsDemo() {
                   <span className="truncate text-right">{t('apps.words.total')}</span>
                 </div>
                 {LINES.map((l, i) => (
-                  <Show key={l.item} when={beat > i} x={24} y={0} className={`${COLS} border-t border-border-default py-2.5 text-xs tabular-nums`}>
+                  <Show key={l.item} when={beat > i} y={8} className={`${COLS} border-t border-border-default py-2.5 text-xs tabular-nums`}>
                     <span className="min-w-0">
                       <span className="line-clamp-2 font-semibold leading-snug text-foreground">{item(l.item)}</span>
                       <span className="text-[11px] text-foreground-muted">GST {GST}%</span>
@@ -52,8 +52,8 @@ export default function QuotationsDemo() {
                 ))}
               </div>
               <Show when={beat >= 4} className="relative mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-rose px-4 py-3">
-                <span className="text-sm font-semibold text-foreground-secondary">{t('apps.demos.quotations.grandTotal')}</span>
-                <CountUp value={beat >= 4 ? TOTAL : 0} format="inr" className="font-display text-2xl font-black ecom-accent-text sm:text-3xl" />
+                <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.demos.quotations.grandTotal')}</span>
+                <CountUp value={beat >= 4 ? TOTAL : 0} format="inr" className="shrink-0 font-display text-2xl font-black ecom-accent-text sm:text-3xl" />
                 <Sparkle when={beat >= 5} className="absolute -top-2 right-0 h-6 w-6" />
               </Show>
             </>
@@ -75,17 +75,17 @@ export default function QuotationsDemo() {
               </div>
               <h3 className="mt-4 font-display text-xl font-black text-foreground">{t('apps.demos.quotations.sendTitle')}</h3>
               <p className="mt-1 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.quotations.sendCopy')}</p>
-              <div className="mt-3"><Press icon={Send} label={t('apps.demos.quotations.sendQuote')} done={beat >= 2} doneLabel={t('apps.words.sent')} /></div>
+              <div className="mt-3 max-w-full"><Press icon={Send} label={t('apps.demos.quotations.sendQuote')} done={beat >= 2} doneLabel={t('apps.words.sent')} /></div>
               <Show when={beat >= 3} className="mt-3"><Chip tone="ok">{t('apps.demos.quotations.opened', { count: 2 })}</Chip></Show>
             </div>
           )}
 
           {step === 'accept' && (
-            <div className="grid h-full place-items-center">
+            <div className="grid h-full grid-cols-1 place-items-center">
               <div className="w-full max-w-sm rounded-[2rem] org-sand p-6 text-center">
                 <p className="text-xs uppercase tracking-widest text-foreground-muted">{t('apps.demos.quotations.response')}</p>
                 <Stamp when={beat >= 1} className="mt-5">
-                  <span className="block rounded-2xl border-4 border-double ecom-accent-border px-6 py-2 font-display text-2xl font-black uppercase org-burgundy-text">{t('apps.words.accepted')}</span>
+                  <span className="block rounded-2xl border-4 border-double ecom-accent-border break-words px-6 py-2 font-display text-2xl font-black uppercase org-burgundy-text">{t('apps.words.accepted')}</span>
                 </Stamp>
                 <Show when={beat >= 2} className="mt-5">
                   <p className="text-sm text-foreground-secondary">{t('apps.demos.quotations.acceptedDetail', { buyer: 'Meridian Cafés', quote: 'QT-0017', amount: rs(TOTAL) })}</p>

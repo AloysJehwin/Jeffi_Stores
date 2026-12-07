@@ -73,24 +73,24 @@ export default function CashSaleDemo() {
                 ))}
               </div>
               <div className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-sand px-4 py-3">
-                <span className="text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
-                <CountUp value={ITEMS.slice(0, beat).reduce((sum, i) => sum + i.price, 0)} format="inr" duration={0.5} className="font-display text-3xl font-black ecom-accent-text" />
+                <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
+                <CountUp value={ITEMS.slice(0, beat).reduce((sum, i) => sum + i.price, 0)} format="inr" duration={0.5} className="shrink-0 font-display text-3xl font-black ecom-accent-text" />
               </div>
             </>
           )}
 
           {step === 'collect' && (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <h3 className="font-display text-3xl font-black tabular-nums text-foreground">{t('apps.demos.cashSale.collect', { amount: rs(TOTAL) })}</h3>
+              <h3 className="max-w-full break-words font-display text-3xl font-black tabular-nums text-foreground">{t('apps.demos.cashSale.collect', { amount: rs(TOTAL) })}</h3>
               <p className="mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.cashSale.collectCopy')}</p>
               <div className="mt-4 grid w-full max-w-xs grid-cols-3 gap-2">
                 {methods.map((m, i) => {
                   const Icon = m.icon
                   const chosen = i === 0 && beat >= 1
                   return (
-                    <span key={m.label} className={clsx('grid place-items-center gap-1 rounded-2xl p-3 text-xs font-semibold transition-colors duration-300', chosen ? 'org-burgundy-bg' : 'org-sand text-foreground')}>
-                      <Icon className="h-6 w-6" />
-                      {m.label}
+                    <span key={m.label} className={clsx('grid min-w-0 grid-cols-1 content-start justify-items-center gap-1 rounded-2xl px-1.5 py-3 text-xs font-semibold transition-colors duration-300', chosen ? 'org-burgundy-bg' : 'org-sand text-foreground')}>
+                      <Icon className="h-6 w-6 shrink-0" />
+                      <span className="max-w-full break-words" title={m.label}>{m.label}</span>
                     </span>
                   )
                 })}

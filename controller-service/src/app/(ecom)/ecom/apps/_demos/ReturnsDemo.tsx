@@ -22,8 +22,8 @@ function Lane({ from, at, warehouse, customer }: { from: number; at: number; war
         </motion.span>
       </div>
       <div className="mt-1 flex justify-between gap-3 text-[11px] font-semibold text-foreground-secondary">
-        <span className="flex items-center gap-1"><Warehouse className="h-3.5 w-3.5 org-burgundy-text" />{warehouse}</span>
-        <span className="flex items-center gap-1"><UserRound className="h-3.5 w-3.5 org-burgundy-text" />{customer}</span>
+        <span className="flex min-w-0 items-center gap-1" title={warehouse}><Warehouse className="h-3.5 w-3.5 shrink-0 org-burgundy-text" /><span className="truncate">{warehouse}</span></span>
+        <span className="flex min-w-0 items-center gap-1" title={customer}><UserRound className="h-3.5 w-3.5 shrink-0 org-burgundy-text" /><span className="truncate">{customer}</span></span>
       </div>
     </div>
   )

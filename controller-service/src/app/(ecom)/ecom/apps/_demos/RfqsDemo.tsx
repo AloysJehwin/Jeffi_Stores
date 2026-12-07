@@ -41,7 +41,7 @@ export default function RfqsDemo() {
             <div className="mx-auto max-w-sm">
               <Show when={beat >= 1} y={-30} className="flex items-center gap-3 rounded-2xl org-burgundy-bg px-4 py-3">
                 <Inbox className="h-5 w-5 shrink-0" />
-                <span className="min-w-0 text-sm font-semibold">{t('apps.demos.rfqs.newRequest')}</span>
+                <span className="min-w-0 break-words text-sm font-semibold">{t('apps.demos.rfqs.newRequest')}</span>
               </Show>
               <Show when={beat >= 2} y={20} className="mt-3 rounded-3xl org-sand p-4">
                 <div className="flex items-center gap-3">
@@ -79,10 +79,10 @@ export default function RfqsDemo() {
 
           {step === 'offer' && (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <h3 className="font-display text-2xl font-black text-foreground">{t('apps.demos.rfqs.offerTitle', { price: rs(AGREED), qty: QTY })}</h3>
+              <h3 className="max-w-full break-words font-display text-2xl font-black text-foreground">{t('apps.demos.rfqs.offerTitle', { price: rs(AGREED), qty: QTY })}</h3>
               <CountUp value={beat >= 1 ? total : 0} format="inr" className="mt-3 font-display text-4xl font-black ecom-accent-text" />
               <p className="mt-3 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.rfqs.offerCopy')}</p>
-              <div className="mt-4"><Press icon={Handshake} label={t('apps.demos.rfqs.sendFinal')} done={beat >= 3} doneLabel={t('apps.words.accepted')} /></div>
+              <div className="mt-4 max-w-full"><Press icon={Handshake} label={t('apps.demos.rfqs.sendFinal')} done={beat >= 3} doneLabel={t('apps.words.accepted')} /></div>
               <Show when={beat >= 4} className="mt-3"><Chip tone="ok">{`${rs(total)} · ${t('apps.words.net30')}`}</Chip></Show>
             </div>
           )}

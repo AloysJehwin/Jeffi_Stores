@@ -36,7 +36,7 @@ export default function SuppliersDemo() {
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl org-burgundy-bg font-display text-sm font-black">K&amp;C</span>
                 <div className="min-w-0">
                   <p className="text-[11px] text-foreground-muted">{t('apps.demos.suppliers.supplier')}</p>
-                  <p className="font-display text-lg font-black leading-tight text-foreground"><Typed text="Kiln & Co. Ceramics" run={beat >= 1} ms={40} /></p>
+                  <p className="break-words font-display text-lg font-black leading-tight text-foreground"><Typed text="Kiln & Co. Ceramics" run={beat >= 1} ms={40} /></p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -59,8 +59,8 @@ export default function SuppliersDemo() {
                 ))}
               </div>
               <Show when={beat >= 3} className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-sand px-4 py-3">
-                <span className="text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
-                <CountUp value={beat >= 3 ? total : 0} format="inr" className="font-display text-2xl font-black ecom-accent-text" />
+                <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
+                <CountUp value={beat >= 3 ? total : 0} format="inr" className="shrink-0 font-display text-2xl font-black ecom-accent-text" />
               </Show>
             </>
           )}

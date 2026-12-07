@@ -40,7 +40,7 @@ export default function LabelsDemo() {
               <Show when={beat >= 2}><Row title={AWB} sub="AWB" /></Show>
               <Show when={beat >= 3}>
                 <Alarm on={beat >= 3} className="flex items-center justify-between gap-3 bg-surface-elevated px-4 py-3">
-                  <span className="text-sm font-semibold text-foreground">{t('apps.demos.labels.label')}</span>
+                  <span className="min-w-0 truncate text-sm font-semibold text-foreground">{t('apps.demos.labels.label')}</span>
                   <Chip tone="rose">{t('apps.demos.labels.notPrinted')}</Chip>
                 </Alarm>
               </Show>
@@ -75,7 +75,7 @@ export default function LabelsDemo() {
                 </div>
                 <p className="text-center font-mono text-sm text-foreground">{AWB}</p>
                 <p className="text-xs text-foreground-secondary">{to}</p>
-                <Stamp when={beat >= 2} className="absolute -right-2 -top-3">
+                <Stamp when={beat >= 2} className="absolute -top-3 right-0">
                   <span className="grid h-14 w-14 place-items-center rounded-full org-burgundy-bg"><ScanLine className="h-7 w-7" /></span>
                 </Stamp>
               </div>

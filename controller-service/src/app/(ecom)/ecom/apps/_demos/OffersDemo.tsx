@@ -37,7 +37,7 @@ export default function OffersDemo() {
                 <p className="text-[11px] uppercase tracking-widest">{t('apps.demos.offers.offer')}</p>
                 <p className="mt-1 min-h-8 font-display text-2xl font-black"><Typed text={t('apps.demos.offers.offerName')} run={beat >= 1} ms={45} /></p>
                 <Stamp when={beat >= 2} className="mt-3">
-                  <span className="block font-display text-4xl font-black" style={{ color: 'var(--org-gold)' }}>{t('apps.words.pctOff', { pct: '20%' })}</span>
+                  <span className="block break-words font-display text-4xl font-black" style={{ color: 'var(--org-gold)' }}>{t('apps.words.pctOff', { pct: '20%' })}</span>
                 </Stamp>
               </div>
               <Show when={beat >= 3} className="mt-3 grid grid-cols-2 gap-2">
@@ -84,10 +84,10 @@ export default function OffersDemo() {
               {ITEMS.map((i, n) => (
                 <Show key={i.item} when={beat > n} y={20} className="relative min-w-0 rounded-2xl org-sand p-2 sm:p-3">
                   <div className="grid aspect-square place-items-center rounded-xl org-rose"><Art kind={i.item} className="h-3/4 w-3/4" /></div>
-                  <Stamp when={beat > n + 1} className="absolute -left-0.5 -top-1 max-w-full">
+                  <Stamp when={beat > n + 1} className="absolute -top-1 left-0">
                     <span className="block rounded-full org-burgundy-bg px-2 py-0.5 text-[10px] font-bold leading-tight sm:text-xs">−20%</span>
                   </Stamp>
-                  <p className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-snug text-foreground">{item(i.item)}</p>
+                  <p className="mt-2 line-clamp-2 min-h-8 break-words text-xs font-medium leading-snug text-foreground">{item(i.item)}</p>
                   <CountUp value={beat > n + 1 ? sale(i.price) : i.price} format="inr" duration={0.6} className="block text-sm font-bold ecom-accent-text" />
                   <s className="text-[11px] text-foreground-muted">{rs(i.price)}</s>
                 </Show>

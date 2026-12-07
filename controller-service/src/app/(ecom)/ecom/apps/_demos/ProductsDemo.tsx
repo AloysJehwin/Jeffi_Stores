@@ -38,7 +38,7 @@ export default function ProductsDemo() {
                 <Art kind="headphones" className="h-16 w-16 sm:h-36 sm:w-36" />
               </Show>
               <div className="min-w-0 self-center sm:self-start">
-                <p className="font-display text-lg font-black leading-tight text-foreground sm:text-2xl">
+                <p className="break-words font-display text-lg font-black leading-tight text-foreground sm:text-2xl">
                   <Typed text={name} run={beat >= 2} />
                 </p>
                 <Show when={beat >= 2} className="mt-2 flex flex-wrap gap-1.5">
@@ -81,7 +81,7 @@ export default function ProductsDemo() {
           )}
 
           {step === 'media' && (
-            <div className="grid content-start gap-3 sm:grid-cols-2 sm:gap-5">
+            <div className="grid grid-cols-1 content-start gap-3 sm:grid-cols-2 sm:gap-5">
               <div className="grid grid-cols-6 content-start gap-1.5 sm:grid-cols-3 sm:gap-2">
                 {SHOTS.map((tone, i) => (
                   <Show key={i} when={beat >= 1 + Math.floor(i / 3)} delay={(i % 3) * 0.09} className={clsx('grid aspect-square place-items-center rounded-xl sm:rounded-2xl', tone)}>
@@ -110,13 +110,13 @@ export default function ProductsDemo() {
                 ))}
               </div>
               <p className="mt-3 max-w-xs text-xs text-foreground-secondary">{t('apps.demos.products.readyCopy', { count: 3 })}</p>
-              <div className="mt-3"><Press icon={Rocket} label={t('apps.demos.products.publishProduct')} done={beat >= 4} doneLabel={t('apps.words.published')} /></div>
+              <div className="mt-3 max-w-full"><Press icon={Rocket} label={t('apps.demos.products.publishProduct')} done={beat >= 4} doneLabel={t('apps.words.published')} /></div>
               <Show when={beat >= 5} className="mt-2"><Chip tone="rose">{t('apps.demos.products.seeOnStorefront')}</Chip></Show>
             </div>
           )}
 
           {step === 'live' && (
-            <div className="grid h-full place-items-center">
+            <div className="grid h-full grid-cols-1 place-items-center">
               <div className="w-full max-w-xs overflow-hidden rounded-[2rem] org-sand">
                 <div className="relative grid aspect-[16/10] place-items-center org-rose">
                   <Art kind="headphones" className="h-28 w-28" />
@@ -129,7 +129,7 @@ export default function ProductsDemo() {
                 </div>
                 <div className="p-4">
                   <span className="text-[11px] text-foreground-muted">{category}</span>
-                  <p className="font-display text-lg font-black leading-tight text-foreground">{name}</p>
+                  <p className="break-words font-display text-lg font-black leading-tight text-foreground">{name}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <CountUp value={beat >= 1 ? 2499 : 0} format="inr" className="text-base font-bold text-foreground" />
                     <s className="text-xs text-foreground-muted">{rs(3199)}</s>

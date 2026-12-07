@@ -54,7 +54,7 @@ export default function EnrichmentDemo() {
               <Bar pct={Math.min(100, (beat / 6) * 100)} className="mb-3" />
               <div className="relative rounded-3xl org-sand p-3">
                 <Sparkle when={beat >= 6} className="absolute -top-0.5 right-0 h-7 w-7" />
-                <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground"><Tile kind="throw" />{item('throw')}</p>
+                <p className="mb-2 flex min-w-0 items-center gap-2 pr-8 text-sm font-semibold text-foreground"><Tile kind="throw" /><span className="min-w-0 truncate">{item('throw')}</span></p>
                 <div className="space-y-2">
                   <Cell label={t('apps.demos.enrichment.description')} wrap><Typed text={text} run={beat >= 1} ms={18} /></Cell>
                   <Show when={beat >= 4}><Cell label={t('apps.words.seoTitle')}><Typed text={seo} run={beat >= 4} /></Cell></Show>
@@ -104,7 +104,7 @@ export default function EnrichmentDemo() {
               </span>
               <h3 className="mt-4 font-display text-2xl font-black text-foreground">{t('apps.demos.enrichment.applyTitle')}</h3>
               <p className="mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.enrichment.applyCopy')}</p>
-              <div className="mt-4"><Press icon={Check} label={t('apps.demos.enrichment.applyChanges')} done={beat >= 2} doneLabel={t('apps.demos.enrichment.updated')} /></div>
+              <div className="mt-4 max-w-full"><Press icon={Check} label={t('apps.demos.enrichment.applyChanges')} done={beat >= 2} doneLabel={t('apps.demos.enrichment.updated')} /></div>
               <Show when={beat >= 3} className="mt-3"><Chip tone="ok">{t('apps.demos.enrichment.enriched', { count: ITEMS.length })}</Chip></Show>
             </div>
           )}

@@ -45,7 +45,7 @@ export default function InventoryDemo() {
                     <Alarm key={r.sku} on={shown && low} className="bg-surface-elevated px-3 py-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate text-sm font-semibold text-foreground">{item(r.item)}</span>
-                        <Show when={shown} x={8} y={0} className="shrink-0">
+                        <Show when={shown} x={8} y={0} className="flex max-w-[55%] shrink-0 justify-end">
                           <Chip tone={r.qty === 0 ? 'bad' : low ? 'rose' : 'ok'}>
                             {r.qty === 0 ? t('apps.demos.inventory.outOfStock') : low ? t('apps.demos.inventory.low') : t('apps.words.inStock')}
                           </Chip>
@@ -78,7 +78,7 @@ export default function InventoryDemo() {
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 font-display text-base font-black leading-tight text-foreground">
                         <span className="ecom-live-dot shrink-0" />
-                        {t('apps.demos.inventory.runningLow', { product: mug })}
+                        <span className="min-w-0 break-words">{t('apps.demos.inventory.runningLow', { product: mug })}</span>
                       </p>
                       <p className="mt-1 text-sm text-foreground-secondary">{t('apps.demos.inventory.lowDetail', { left: 3, min: 8 })}</p>
                     </div>
@@ -96,9 +96,9 @@ export default function InventoryDemo() {
             <>
               <Head title={t('apps.demos.inventory.adjustTitle', { product: mug })} />
               <div className="mb-3 flex items-center justify-center gap-5 rounded-3xl org-sand py-3">
-                <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-surface-elevated text-lg font-bold">−</span>
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-elevated text-lg font-bold">−</span>
                 <CountUp value={3 + Math.min(beat, 2)} duration={0.4} className="w-14 text-center font-display text-4xl font-black text-foreground" />
-                <Press label="+" tick={Math.min(beat, 2)} />
+                <Press label="+" round tick={Math.min(beat, 2)} />
               </div>
               <div className="space-y-2">
                 {history.map((h, i) => (
@@ -147,9 +147,9 @@ export default function InventoryDemo() {
                   <b className="shrink-0 tabular-nums text-foreground">{rs(7440)}</b>
                 </div>
               </Show>
-              <div className="mt-4"><Press icon={ClipboardList} label={t('apps.demos.inventory.raisePo')} done={beat >= 2} doneLabel={t('apps.demos.inventory.poRaised', { id: 'PO-0031' })} /></div>
+              <div className="mt-4 max-w-full"><Press icon={ClipboardList} label={t('apps.demos.inventory.raisePo')} done={beat >= 2} doneLabel={t('apps.demos.inventory.poRaised', { id: 'PO-0031' })} /></div>
               <Show when={beat >= 3} x={-40} y={0} className="mt-3">
-                <Chip tone="ok"><Send className="h-3 w-3" /> {t('apps.demos.inventory.sentToSupplier')}</Chip>
+                <Chip tone="ok" icon={Send}>{t('apps.demos.inventory.sentToSupplier')}</Chip>
               </Show>
             </div>
           )}
