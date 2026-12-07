@@ -466,7 +466,8 @@
       "receipt": "Receipt",
       "label": "Label",
       "getKey": "Get an API key",
-      "footnote": "Documents from {price}. {credit} welcome credit, no store required."
+      "footnote": "Documents from {price}. {credit} welcome credit, no store required.",
+      "livePrices": "Live prices from our current rates."
     },
     "apiPoints": {
       "messaging": {
@@ -638,7 +639,7 @@
       "limitedQ": "Is the storefront limited on cheaper plans?",
       "limitedA": "No. Every plan — including Basic — ships with the complete storefront: full catalogue, cart, checkout, wishlist, compare and cash on delivery. Plans differ only in how much of the admin platform you unlock.",
       "includesQ": "What does the price include?",
-      "includesA": "One subscription for the plan and your store's own server. Prices are shown before GST; {gst} GST is added at checkout. The server is priced at its AWS cost — at cost on Basic, plus 20% on Grow, Pro and Enterprise. Prices shown are each plan's smallest size; you choose the size when you sign up. Your database runs on your server, or on any plan you can move it to a separate managed database; on Basic that prices your servers at AWS cost plus 20%.",
+      "includesA": "One subscription for the plan and your store's own server. Prices are shown before GST; {gst} GST is added at checkout. The server is priced from our live compute rates, with the margin set for each plan. Prices shown are each plan's smallest size; you choose the size when you sign up. Your database runs on your server, or you can move it to a separate managed database for an extra monthly price.",
       "yearlyQ": "Monthly vs yearly — what's the difference?",
       "yearlyA": "Yearly is charged once a year at 10× the monthly price, so you get 12 months for the price of 10. You can switch between monthly and yearly anytime from your billing dashboard — a downgrade takes effect at the next renewal, an upgrade is applied immediately with a prorated credit.",
       "payoutsQ": "How do payouts work?",
@@ -696,6 +697,18 @@
       "assistant": "AI admin assistant",
       "b2b": "B2B partner portal & RFQs",
       "activity": "Activity log & API access for your tools"
+    },
+    "heroEyebrow": "Simple, honest pricing",
+    "liveNote": "Prices are live from our current rates.",
+    "wasPrice": "Was {price}",
+    "included": "Included",
+    "notIncluded": "Not included",
+    "includes": {
+      "title": "What every plan includes",
+      "storefront": "The complete storefront: catalogue, cart and checkout",
+      "server": "Your own server, with its database",
+      "gst": "GST-ready invoices on every order",
+      "cancel": "Monthly or yearly, cancel anytime"
     }
   },
   "business": {

@@ -1,10 +1,11 @@
 import { Fragment } from 'react'
 import { useTranslations } from 'next-intl'
-import { Sk } from '@/components/admin/kit/skeleton'
 import { COMPARISON_ROWS } from '@/lib/tenant-registry'
 import { groupLabel, rowLabel } from './rows'
 
 const PLANS = 4
+
+const Sk = ({ className = '' }: { className?: string }) => <div aria-hidden className={`ecom-shimmer rounded-lg ${className}`} />
 
 export default function Loading() {
   const t = useTranslations('controller.ecom')
@@ -12,26 +13,27 @@ export default function Loading() {
   return (
     <div className="text-foreground" aria-busy="true" aria-label={t('pricing.loadingAria')}>
       <section className="relative overflow-hidden">
-        <div aria-hidden className="org-sage absolute -top-28 -right-32 -z-10 w-[300px] h-[300px] sm:-top-40 sm:-right-24 sm:w-[520px] sm:h-[520px] rounded-full opacity-70" />
+        <div aria-hidden className="absolute -top-28 -right-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
           <h1 className="font-display font-black text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
           <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">
             {t('pricing.intro')}
           </p>
         </div>
+        <div aria-hidden className="ecom-zari" />
       </section>
-      <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
+      <section className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-12 sm:pt-14 sm:pb-16">
         <div className="flex justify-center mb-8 sm:mb-10">
           <div className="inline-flex gap-0.5 rounded-full org-sand p-1">
             <span className="rounded-full px-4 py-1.5 text-sm font-semibold ecom-sel shadow-sm">{t('pricing.monthly')}</span>
             <span className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-foreground-secondary">
-              {t('pricing.yearly')} <span className="px-2 py-0.5 rounded-full text-[10px] font-bold org-sage org-sage-text">{t('pricing.saveTwoMonths')}</span>
+              {t('pricing.yearly')} <span className="px-2 py-0.5 rounded-full text-[10px] font-bold org-gold-soft org-gold-text">{t('pricing.saveTwoMonths')}</span>
             </span>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-5 w-full">
           {Array.from({ length: PLANS }).map((_, i) => (
-            <div key={i} className={`min-w-0 rounded-3xl sm:rounded-[2rem] p-6 sm:p-7 flex flex-col ${i === 1 ? 'org-peach' : 'org-sand'}`}>
+            <div key={i} className={`min-w-0 rounded-3xl sm:rounded-[2rem] p-6 sm:p-7 flex flex-col ${i === 1 ? 'org-rose' : 'org-sand'}`}>
               <Sk className="h-7 w-24" />
               <Sk className="mt-3 h-10 w-36" />
               <div className="text-xs text-foreground-secondary mt-2">{t('pricing.oneSubscription', { gst: '18%' })}</div>
