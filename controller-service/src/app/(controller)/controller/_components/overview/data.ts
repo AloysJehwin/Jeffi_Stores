@@ -10,4 +10,4 @@ export const getUsage = cache((from: string, to: string) => loadUsage(controlPla
 export const getTopStores = cache((from: string, to: string) => loadTopStores(controlPlanePool(), { from, to }))
 export const getAttention = cache(() => loadAttention(controlPlanePool()))
 export const getInfra = cache(() => loadInfra(controlPlanePool()))
-export const getActivity = cache(() => loadActivity(controlPlanePool()))
+export const getActivity = cache((from: string, to: string) => loadActivity(controlPlanePool(), 12, { from, to }))

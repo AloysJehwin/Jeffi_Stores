@@ -11,6 +11,12 @@ import { asPct } from './palette'
 import { SectionLink } from './SectionLink'
 import { attentionItems } from '../console-text'
 
+// Snapshot cards show the state right now, whatever period is picked.
+export function NowTag() {
+  const t = useTranslations('controller.console')
+  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('overview.now')}</span>
+}
+
 const SEV: Record<AttentionItem['severity'], { Icon: LucideIcon; cls: string }> = {
   critical: { Icon: AlertCircle, cls: 'text-red-500' },
   warning: { Icon: AlertTriangle, cls: 'text-amber-500' },
@@ -28,7 +34,7 @@ export function AttentionCard({ items, className = '' }: { items: AttentionItem[
   return (
     <DashCard
       className={`h-full ${className}`}
-      title={items.length ? t('overview.needsAttentionCount', { count: items.length }) : t('overview.needsAttention')}
+      title={<>{items.length ? t('overview.needsAttentionCount', { count: items.length }) : t('overview.needsAttention')}<NowTag /></>}
       hint={counts.length ? counts.map(([s, n]) => t(`overview.severityCount.${s}`, { count: n })).join(' · ') : undefined}
       action={<SectionLink href="/approvals" label={t('nav.approvals')} />}
     >
@@ -86,7 +92,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
   const fmt = createFormatters(useLocale())
   const b = (chunks: ReactNode) => <span className="font-medium">{chunks}</span>
   return (
-    <DashCard className="h-full" title={t('overview.cards.recentActivity')} hint={t('overview.activity.hint')} action={<SectionLink href="/tenants?tab=list" label={t('overview.allStores')} />}>
+    <DashCard className="h-full" title={t('overview.cards.recentActivity')} hint={`${t('overview.activity.hint')} · ${t('overview.thisPeriod')}`} action={<SectionLink href="/tenants?tab=list" label={t('overview.allStores')} />}>
       {rows.length === 0 ? (
         <p className="py-8 text-center text-xs text-foreground-muted">{t('overview.activity.empty')}</p>
       ) : (

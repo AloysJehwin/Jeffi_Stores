@@ -1,4 +1,4 @@
-import { getDashboardMetrics, getDashboardAnalytics, getDashboardActivity } from '@/lib/queries'
+import { getDashboardMetrics, getDashboardAnalytics, getDashboardActivity, getDashboardPeriod } from '@/lib/queries'
 import { staffDashboardAnalytics, staffTopProducts } from '@/lib/i18n/content/staff-lists'
 import { queryMany } from '@/lib/shared/db'
 import { headers, cookies } from 'next/headers'
@@ -120,10 +120,12 @@ export default async function AdminDashboard() {
   }
   const host = await getHost()
   const can = (scope: string) => hasScope(role, scopes, scope)
-  const [metrics, analytics, activity, setup] = await Promise.all([
-    getDashboardMetrics().then(staffTopProducts),
+  const [metrics, analytics, period, activity, periodActivity, setup] = await Promise.all([
+    getDashboardMetrics(),
     getDashboardAnalytics('30d').then(staffDashboardAnalytics),
+    getDashboardPeriod('30d').then(staffTopProducts),
     getDashboardActivity({ weeks: 26, channel: 'all' }).then(staffTopProducts).catch(() => null),
+    getDashboardActivity({ range: '30d', channel: 'all' }).then(staffTopProducts).catch(() => null),
     setupTenantId()
       .then(tenantId => getSetupGuide({ role, scopes }, tenantId))
       .catch(() => null),
@@ -327,7 +329,7 @@ export default async function AdminDashboard() {
   const footerBlock = (
     <div className="space-y-4">
       {canSeeTasks && <PendingTasksCard tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
-      <AttentionList items={attention} title={alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} empty={t('dashboard.attention.empty')} />
+      <AttentionList items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
     </div>
   )
 
@@ -335,7 +337,9 @@ export default async function AdminDashboard() {
     <div className="p-4 sm:p-6">
       <AnalyticsDashboardClient
         initial={analytics}
+        initialPeriod={period}
         activity={activity}
+        periodActivity={periodActivity}
         metrics={metrics}
         host={host}
         username={displayName}

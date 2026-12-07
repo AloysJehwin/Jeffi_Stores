@@ -3,28 +3,33 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/queries', () => ({ getDashboardAnalytics: vi.fn() }))
-vi.mock('@/lib/i18n/content/staff-lists', () => ({ staffDashboardAnalytics: vi.fn(async (a: unknown) => a) }))
+vi.mock('@/lib/queries', () => ({ getDashboardAnalytics: vi.fn(), getDashboardPeriod: vi.fn(), getDashboardActivity: vi.fn() }))
+vi.mock('@/lib/i18n/content/staff-lists', () => ({ staffDashboardAnalytics: vi.fn(async (a: unknown) => a), staffTopProducts: vi.fn(async (a: unknown) => a) }))
 
 import { GET } from '@admin/app/api/(admin)/admin/dashboard/analytics/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { getDashboardAnalytics } from '@/lib/queries'
+import { getDashboardAnalytics, getDashboardPeriod, getDashboardActivity } from '@/lib/queries'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
 const mockGet = vi.mocked(getDashboardAnalytics)
+const mockPeriod = vi.mocked(getDashboardPeriod)
+const mockActivity = vi.mocked(getDashboardActivity)
 
 const admin = { adminId: 'a1', username: 'admin', role: 'super_admin', scopes: ['dashboard'] }
 
-function makeReq(range?: string) {
+function makeReq(range?: string, channel?: string) {
   const url = new URL('http://localhost/api/admin/dashboard/analytics')
   if (range) url.searchParams.set('range', range)
+  if (channel) url.searchParams.set('channel', channel)
   return new NextRequest(url.toString())
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockPeriod.mockResolvedValue({ range: '30d', funnel: {}, topProducts: [], recentOrders: [] } as any)
+  mockActivity.mockResolvedValue({ channel: 'all' } as any)
 })
 
 describe('GET /api/admin/dashboard/analytics', () => {
@@ -47,8 +52,24 @@ describe('GET /api/admin/dashboard/analytics', () => {
     mockGet.mockResolvedValue({ range: '7d', rangeLabel: 'Last 7 days' } as any)
     const res = await GET(makeReq('7d'))
     expect(res.status).toBe(200)
-    expect((await res.json()).analytics.range).toBe('7d')
+    const body = await res.json()
+    expect(body.analytics.range).toBe('7d')
     expect(mockGet).toHaveBeenCalledWith('7d')
+    expect(mockPeriod).toHaveBeenCalledWith('7d')
+    expect(mockActivity).toHaveBeenCalledWith({ range: '7d', channel: 'all' })
+    expect(body.period).toBeDefined()
+    expect(body.activity).toEqual(body.weekActivity)
+  })
+
+  it('also loads the weekday bars for a chosen channel', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    mockGet.mockResolvedValue({ range: '7d' } as any)
+    mockActivity.mockImplementation((async (o: { channel: string }) => ({ channel: o.channel })) as any)
+    const body = await (await GET(makeReq('7d', 'cod'))).json()
+    expect(mockActivity).toHaveBeenCalledWith({ range: '7d', channel: 'cod' })
+    expect(body.activity.channel).toBe('all')
+    expect(body.weekActivity.channel).toBe('cod')
   })
 
   it('falls back to 30d for an invalid range', async () => {

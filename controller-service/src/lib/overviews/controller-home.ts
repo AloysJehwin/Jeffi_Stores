@@ -530,21 +530,23 @@ export interface ActivityRow {
   detail: string | null
 }
 
-export async function loadActivity(pool: Pool, limit = 12): Promise<ActivityRow[]> {
+export async function loadActivity(pool: Pool, limit = 12, cur?: Period): Promise<ActivityRow[]> {
+  // With a period only the events inside it (IST days, like every other section); without one, the latest overall.
+  const within = (col: string) => (cur ? ` AND ${inIst(col, 2, 3)}` : '')
   const r = await pool.query(
     `(SELECT 'signup' AS kind, t.created_at AS at, t.id AS tenant_id, t.display_name AS name, NULL::numeric AS amount, p.name AS detail
-        FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id WHERE ${NOT_PLATFORM} ORDER BY t.created_at DESC LIMIT $1)
+        FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id WHERE ${NOT_PLATFORM}${within('t.created_at')} ORDER BY t.created_at DESC LIMIT $1)
      UNION ALL
      (SELECT 'live', j.updated_at, t.id, t.display_name, NULL, NULL
-        FROM provisioning_jobs j JOIN tenants t ON t.id = j.tenant_id WHERE j.status = 'done' AND ${NOT_PLATFORM} ORDER BY j.updated_at DESC LIMIT $1)
+        FROM provisioning_jobs j JOIN tenants t ON t.id = j.tenant_id WHERE j.status = 'done' AND ${NOT_PLATFORM}${within('j.updated_at')} ORDER BY j.updated_at DESC LIMIT $1)
      UNION ALL
      (SELECT 'payment', c.at, t.id, t.display_name, c.amount, NULL
-        FROM (${SUBSCRIPTION_CHARGES_SQL}) c JOIN tenants t ON t.id = c.tenant_id WHERE ${NOT_PLATFORM} ORDER BY c.at DESC LIMIT $1)
+        FROM (${SUBSCRIPTION_CHARGES_SQL}) c JOIN tenants t ON t.id = c.tenant_id WHERE ${NOT_PLATFORM}${within('c.at')} ORDER BY c.at DESC LIMIT $1)
      UNION ALL
      (SELECT 'topup', wl.occurred_at, t.id, t.display_name, wl.amount, NULL
-        FROM wallet_ledger wl JOIN tenants t ON t.id = wl.tenant_id WHERE wl.entry_type = 'recharge' AND ${NOT_PLATFORM} ORDER BY wl.occurred_at DESC LIMIT $1)
+        FROM wallet_ledger wl JOIN tenants t ON t.id = wl.tenant_id WHERE wl.entry_type = 'recharge' AND ${NOT_PLATFORM}${within('wl.occurred_at')} ORDER BY wl.occurred_at DESC LIMIT $1)
      ORDER BY at DESC LIMIT $1`,
-    [limit]
+    cur ? [limit, cur.from, cur.to] : [limit]
   )
   return r.rows.map(x => ({
     kind: x.kind as ActivityKind,

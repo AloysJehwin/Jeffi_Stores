@@ -36,6 +36,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
         />
         <div className="flex items-center gap-2">
           <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{t('dashboard.tasks.title')}</p>
+          <span className="rounded-full border border-border-default px-1.5 py-px text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
           {tasks.length > 0 && (
             <span className="inline-flex items-center gap-1">
               <span className="text-xs font-semibold bg-surface-secondary text-foreground-secondary px-1.5 py-0.5 rounded-full">

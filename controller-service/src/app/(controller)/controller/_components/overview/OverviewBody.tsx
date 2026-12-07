@@ -70,8 +70,8 @@ export function OverviewBody({ period }: { period: Period }) {
 
       <GroupLabel title={t('overview.groups.activity.title')} hint={t('overview.groups.activity.hint')} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Suspense fallback={<CardLoading title={t('overview.cards.recentActivity')} rows={8} />}>
-          <ActivitySection />
+        <Suspense key={`activity:${k}`} fallback={<CardLoading title={t('overview.cards.recentActivity')} rows={8} />}>
+          <ActivitySection period={period} />
         </Suspense>
         <Suspense key={`top:${k}`} fallback={<CardLoading title={t('overview.cards.topStores')} rows={5} />}>
           <TopStoresSection period={period} />

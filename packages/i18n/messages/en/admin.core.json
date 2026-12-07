@@ -1460,6 +1460,7 @@
   },
   "dashboard": {
     "title": "Store analytics",
+    "now": "Now",
     "subtitle": "Revenue, orders and fulfilment · {range}",
     "welcome": "Welcome back, {name}",
     "dateRange": "Date range",
@@ -1536,11 +1537,11 @@
     "fulfilment": {
       "title": "Fulfilment",
       "openOrders": "· {count} open orders",
-      "week": "Orders this week",
-      "weekHint": "placed per day",
+      "week": "Orders by weekday",
+      "weekHint": "in this period; line = previous period",
       "weekUnavailable": "Weekly activity is unavailable right now.",
       "shipped": "Orders shipped",
-      "shippedHint": "last 26 weeks",
+      "shippedHint": "in this period",
       "shippedOpen": "Orders shipped, open details",
       "busiestDay": "Busiest day {value}",
       "streak": "Streak {days}d",

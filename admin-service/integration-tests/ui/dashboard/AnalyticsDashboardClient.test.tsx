@@ -32,7 +32,9 @@ const analytics = (over: Record<string, unknown> = {}): any => ({
   returns: { total: 4, rtoInTransit: 1, rtoDelivered: 2 },
   ...over,
 })
-const metrics: any = {
+const metrics: any = { funnel: { pending: 3, processing: 2 } }
+const period: any = {
+  range: '30d',
   funnel: { pending: 3, processing: 2, shipped: 4, outForDelivery: 1, delivered: 20, cancelled: 1 },
   topProducts: [{ id: 'p1', name: 'Cordless Drill', qty: 12, revenue: 24000 }],
   recentOrders: [
@@ -63,7 +65,7 @@ const activity = (over: Record<string, unknown> = {}): any => {
 }
 const fetchMock = vi.fn()
 const renderIt = (scopes: string[], over?: any, act: any = activity()) =>
-  render(asMember(<AnalyticsDashboardClient initial={analytics(over)} activity={act} metrics={metrics} host="store.test" username="Aloys" ops={<div>ops-slot</div>} footer={<div>footer-slot</div>} />, scopes))
+  render(asMember(<AnalyticsDashboardClient initial={analytics(over)} initialPeriod={period} activity={act} periodActivity={act} metrics={metrics} host="store.test" username="Aloys" ops={<div>ops-slot</div>} footer={<div>footer-slot</div>} />, scopes))
 
 describe('AnalyticsDashboardClient', () => {
   beforeEach(() => {
@@ -105,11 +107,27 @@ describe('AnalyticsDashboardClient', () => {
   })
 
   it('refetches analytics when the range changes and swaps the data', async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ analytics: analytics({ range: '7d', rangeLabel: 'Last 7 days' }) }) })
+    const next = { ...period, range: '7d', topProducts: [{ id: 'p2', name: 'Angle Grinder', qty: 3, revenue: 900 }] }
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ analytics: analytics({ range: '7d', rangeLabel: 'Last 7 days' }), period: next, activity: activity(), weekActivity: activity() }) })
     renderIt(['financial:read'])
     fireEvent.click(screen.getByRole('radio', { name: '7d' }))
     await waitFor(() => expect(screen.getByText(/Revenue, orders and fulfilment · last 7 days/)).toBeInTheDocument())
-    expect(fetchMock).toHaveBeenCalledWith('/api/admin/dashboard/analytics?range=7d', { credentials: 'include' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/dashboard/analytics?range=7d&channel=all', { credentials: 'include' })
+    expect(screen.getByText(/Angle Grinder/)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a slow reply for an older range once a newer one was picked', async () => {
+    let slow: (v: unknown) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise(r => (slow = r)))
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ analytics: analytics({ range: '90d', rangeLabel: 'Last 90 days' }), period, activity: activity(), weekActivity: activity() }) })
+    renderIt([])
+    fireEvent.click(screen.getByRole('radio', { name: '7d' }))
+    fireEvent.click(screen.getByRole('radio', { name: '90d' }))
+    await waitFor(() => expect(screen.getByText(/Revenue, orders and fulfilment · last 90 days/)).toBeInTheDocument())
+    slow({ ok: true, json: async () => ({ analytics: analytics({ range: '7d', rangeLabel: 'Last 7 days' }), period, activity: activity(), weekActivity: activity() }) })
+    await new Promise(r => setTimeout(r, 0))
+    expect(screen.getByText(/Revenue, orders and fulfilment · last 90 days/)).toBeInTheDocument()
   })
 
   it('keeps the previous data when the refetch fails', async () => {
@@ -156,7 +174,7 @@ describe('AnalyticsDashboardClient', () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ activity: activity({ channel: 'online' }) }) })
     renderIt([])
     fireEvent.click(screen.getByRole('radio', { name: 'COD' }))
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/dashboard/activity?weeks=26&channel=cod', { credentials: 'include' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/dashboard/activity?range=30d&channel=cod', { credentials: 'include' }))
   })
 
   it('shows an empty state and no drawer when activity is missing', () => {
