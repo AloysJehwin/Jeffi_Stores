@@ -1424,7 +1424,8 @@
       "checking": "Checking progress…",
       "paused": "Setup paused — our team has been notified",
       "ready": "Your store is ready",
-      "starting": "Starting…"
+      "starting": "Starting…",
+      "progressLabel": "Setup progress"
     },
     "closed": {
       "closedTitle": "Store closed",
@@ -1446,7 +1447,9 @@
       "setUpRestore": "Set up again and restore →",
       "setUp": "Set up again →",
       "support": "Contact support"
-    }
+    },
+    "breadcrumb": "Breadcrumb",
+    "menuLabel": "Menu"
   },
   "overview": {
     "metaTitle": "Dashboard",
@@ -1513,7 +1516,8 @@
       "apiKeys": "API keys",
       "showcaseSites": "Showcase sites",
       "walletTopUp": "Wallet & top-up",
-      "verification": "Business verification"
+      "verification": "Business verification",
+      "transactions": "Transactions"
     },
     "recent": {
       "title": "Recent transactions",
@@ -1568,7 +1572,6 @@
     "progress": "{done} of {total} done",
     "donePrefix": "Done:",
     "website": {
-      "title": "Your website",
       "body": "Edit your Showcase site, publish it and see the enquiries it brings in.",
       "cta": "Open your sites"
     },
@@ -1594,6 +1597,66 @@
       "title": "Add an online store",
       "body": "Sell online from this workspace, with the same wallet, API keys and business details. We review a store application in {time}.",
       "cta": "Add a store"
+    },
+    "hero": {
+      "greeting": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "greetingName": {
+        "morning": "Good morning, {name}",
+        "afternoon": "Good afternoon, {name}",
+        "evening": "Good evening, {name}"
+      },
+      "state": {
+        "live": "Your store is live at {host}.",
+        "building": "Your store is being set up. Follow each step below.",
+        "closed": "Your store is not online right now. See what happened below.",
+        "waiting": "Your store is not live yet.",
+        "steps": "{done} of {total} setup steps done.",
+        "apiLive": "Your API workspace is live. Messages and documents are paid from your wallet.",
+        "inReview": "Your setup is in. We are reviewing your request."
+      }
+    },
+    "sections": {
+      "services": "Your services",
+      "servicesHint": "Where each one stands right now."
+    },
+    "actions": {
+      "hint": {
+        "domains": "Your store address and your own domain",
+        "delivery": "Ship with your delivery account",
+        "payoutBank": "Where your sales are paid out",
+        "apiKeys": "Keys your apps send with",
+        "walletTopUp": "Add money for messages and usage",
+        "showcaseSites": "Edit pages and read enquiries",
+        "verification": "Business details and documents",
+        "transactions": "Every order payment and your share"
+      }
+    },
+    "service": {
+      "open": "Open",
+      "add": "Add",
+      "settingUp": "Setting up",
+      "offline": "Not online",
+      "plan": "{plan} plan",
+      "storeLine": "Sell online from this workspace.",
+      "ownDomain": "Your domain",
+      "jeffiAddress": "Jeffi address",
+      "notPublished": "Not published",
+      "sitesLive": "{count, plural, one {{live} of {count} site live} other {{live} of {count} sites live}}",
+      "enquiries": "{count, plural, =0 {No new enquiries} one {{count} new enquiry} other {{count} new enquiries}}",
+      "websiteLine": "A website for your business.",
+      "messagingLine": "WhatsApp, SMS and email by API.",
+      "documentsLine": "GST invoices and PDFs by API.",
+      "messagesIn30": "{count, plural, one {message in the last 30 days} other {messages in the last 30 days}}",
+      "documentsIn30": "{count, plural, one {document in the last 30 days} other {documents in the last 30 days}}",
+      "wallet": "Wallet",
+      "funded": "Funded",
+      "topUpNeeded": "Needs a top-up",
+      "minimum": "Minimum balance {amount}",
+      "walletLine": "Pays for messages, documents and usage."
     }
   },
   "billing": {
@@ -2935,7 +2998,8 @@
     "cancelled": "Job cancelled",
     "stopped": "Stopped: {error}",
     "filterAria": "Filter by status",
-    "nothing": "Nothing here."
+    "nothing": "Nothing here.",
+    "live": "Live"
   },
   "play": {
     "title": "Test live",

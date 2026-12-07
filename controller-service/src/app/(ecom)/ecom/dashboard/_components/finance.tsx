@@ -5,24 +5,25 @@ import type { TenantTransaction, LedgerEntry, LinkedPayout } from '@/lib/tenant-
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import type { CodeTranslator } from '@/lib/i18n/code-label'
 import { StatTile } from './Card'
+import { CountUp, Stagger, StaggerItem } from '../../_ui/motion'
 
 type T = ReturnType<typeof useTranslations>
 
 export const STATUS_PILL: Record<string, string> = {
   captured: 'org-sage org-sage-text',
-  settled: 'bg-[var(--console-sage)] text-[var(--console-sage-deep)]',
-  split: 'org-peach org-brown',
-  refunded: 'bg-[#f2d4cd] text-[#8a2e1f]',
-  failed: 'bg-[#f2d4cd] text-[#8a2e1f]',
+  settled: 'org-sage org-sage-text',
+  split: 'org-gold-soft org-brown',
+  refunded: 'org-rose text-[var(--org-burgundy-deep)]',
+  failed: 'org-rose text-[var(--org-burgundy-deep)]',
 }
 
 const LEDGER_COLORS: Record<string, string> = {
   order_capture: 'org-sage-text',
-  payout: 'text-[#8a2e1f]',
-  commission: 'text-orange-500',
-  gateway_fee: 'text-orange-400',
-  subscription_charge: 'text-purple-600',
-  refund: 'text-[#8a2e1f]',
+  payout: 'org-burgundy-text',
+  commission: 'org-gold-text',
+  gateway_fee: 'org-gold-text',
+  subscription_charge: 'org-brown',
+  refund: 'org-burgundy-text',
   adjustment: 'text-foreground-secondary',
   cod_remittance: 'org-brown',
 }
@@ -128,8 +129,13 @@ export function salesNextStep(t: T, tenant: { slug: string; status: string; serv
 }
 
 const TH = 'px-4 py-3 text-xs font-semibold text-foreground-muted uppercase tracking-widest'
-const TR = 'border-t border-border-default/60 hover:bg-surface-secondary/40'
+const TR = 'border-t border-border-default/60 ecom-hover transition-colors'
 const WRAP = 'rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto'
+
+/** `fmt`, counting up. */
+export function Money({ value }: { value: number }) {
+  return <CountUp format="inr" decimals={2} value={Math.abs(value)} />
+}
 
 /**
  * The store's money at a glance. `balance` names its own label: Overview shows the prepaid wallet (tenant_wallets,
@@ -144,17 +150,19 @@ export function MoneyTiles({
 }) {
   const t = useTranslations('controller.ecom')
   const tiles = [
-    { label: balance.label, value: fmt(balance.value), accent: true },
-    { label: t('transactions.tiles.gross'), value: fmt(totals.gross) },
-    { label: t('transactions.tiles.earnings'), value: fmt(totals.tenantShare) },
-    { label: t('transactions.tiles.fees'), value: fmt(totals.commission + totals.fees) },
+    { label: balance.label, value: balance.value, accent: true },
+    { label: t('transactions.tiles.gross'), value: totals.gross },
+    { label: t('transactions.tiles.earnings'), value: totals.tenantShare },
+    { label: t('transactions.tiles.fees'), value: totals.commission + totals.fees },
   ]
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-4">
       {tiles.map(tile => (
-        <StatTile key={tile.label} label={tile.label} value={tile.value} accent={tile.accent} />
+        <StaggerItem key={tile.label} className="min-w-0">
+          <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} />} accent={tile.accent} />
+        </StaggerItem>
       ))}
-    </div>
+    </Stagger>
   )
 }
 
@@ -255,7 +263,7 @@ export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[];
                     {ledgerEntryLabel(t, e.entry_type)}
                   </span>
                 </td>
-                <td className={`px-4 py-3 font-semibold ${amt >= 0 ? 'org-sage-text' : 'text-[#8a2e1f]'}`}>
+                <td className={`px-4 py-3 font-semibold ${amt >= 0 ? 'org-sage-text' : 'org-burgundy-text'}`}>
                   {amt >= 0 ? '+' : '-'}{fmt(amt)}
                 </td>
                 <td className="px-4 py-3 text-foreground-secondary text-xs">{e.note ?? '—'}</td>
@@ -266,7 +274,7 @@ export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[];
         <tfoot className="border-t-2 border-border-default bg-surface-secondary">
           <tr>
             <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('ledger.settlementBalance')}</td>
-            <td className={`px-4 py-3 font-bold ${balance >= 0 ? 'org-sage-text' : 'text-[#8a2e1f]'}`}>
+            <td className={`px-4 py-3 font-bold ${balance >= 0 ? 'org-sage-text' : 'org-burgundy-text'}`}>
               {balance >= 0 ? '+' : '-'}{fmt(balance)}
             </td>
             <td />
@@ -296,7 +304,7 @@ export function PayoutsTable({ payouts, empty }: { payouts: LinkedPayout[]; empt
         </thead>
         <tbody className="divide-y divide-border-default">
           {payouts.map(p => (
-            <tr key={p.id}>
+            <tr key={p.id} className="ecom-hover transition-colors">
               <td className="px-6 py-2.5 text-foreground-secondary whitespace-nowrap">{p.settled_at ? fmtDate(p.settled_at, locale) : '-'}</td>
               <td className="px-6 py-2.5 font-semibold tabular-nums org-sage-text">{fmt(Number(p.amount))}</td>
               <td className="px-6 py-2.5 tabular-nums text-foreground-secondary">{fmt(Number(p.fees))}</td>

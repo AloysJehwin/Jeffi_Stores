@@ -19,8 +19,9 @@ export function pageWindow(page: number, pages: number): Array<number | '…'> {
 export const pageParam = (v: string | string[] | undefined, pages: number) =>
   Math.min(Math.max(1, parseInt(String(v ?? '1'), 10) || 1), Math.max(1, pages))
 
-const BTN = 'ecom-focus inline-flex h-9 min-w-9 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors'
+const BTN = 'ecom-focus inline-flex h-9 min-w-9 max-sm:h-11 max-sm:min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition-all duration-200 hover:-translate-y-px active:scale-95 motion-reduce:transform-none motion-reduce:transition-none'
 export const PAGE_CLS = {
+  base: BTN,
   wrap: 'flex flex-wrap items-center justify-between gap-3 pt-4',
   info: 'text-xs text-foreground-muted tabular-nums',
   btn: `${BTN} org-sand org-sand-hover text-foreground`,
