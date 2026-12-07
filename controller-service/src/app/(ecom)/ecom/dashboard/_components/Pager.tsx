@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { motion, useReducedMotion } from 'motion/react'
 import { PAGE_CLS, pageWindow } from './Pagination'
 
 /** Client pager. With `total` it shows numbered pages; without (cursor APIs) just page N + prev/next. */
@@ -10,12 +11,14 @@ export default function Pager({ page, onPage, total, pageSize = 20, hasNext }: {
   page: number; onPage: (p: number) => void; total?: number; pageSize?: number; hasNext?: boolean
 }) {
   const t = useTranslations('controller.ecom')
+  const id = useId()
+  const reduce = useReducedMotion()
   const pages = total != null ? Math.ceil(total / pageSize) : null
   const canNext = pages != null ? page < pages : !!hasNext
   if ((pages ?? (hasNext || page > 1 ? 2 : 1)) <= 1) return null
   return (
     <nav className={PAGE_CLS.wrap} aria-label={t('console.pager.label')}>
-      <span className={PAGE_CLS.info}>
+      <span key={page} className={`${PAGE_CLS.info} animate-fade-in motion-reduce:animate-none`}>
         {total != null
           ? t('console.pager.range', { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, total), total: total.toLocaleString('en-IN') })
           : t('console.pager.page', { page })}
@@ -25,7 +28,13 @@ export default function Pager({ page, onPage, total, pageSize = 20, hasNext }: {
         {pages != null && pageWindow(page, pages).map((p, i) =>
           p === '…'
             ? <span key={`e${i}`} className="px-1 text-foreground-muted">…</span>
-            : <button key={p} type="button" onClick={() => onPage(p)} aria-current={p === page ? 'page' : undefined} className={p === page ? PAGE_CLS.active : PAGE_CLS.btn}>{p}</button>
+            : (
+              <button key={p} type="button" onClick={() => onPage(p)} aria-current={p === page ? 'page' : undefined} className={`relative ${p === page ? `${PAGE_CLS.base} text-[var(--sel-fg)]` : PAGE_CLS.btn}`}>
+                {/* The ink pill slides from the old page to the new one. */}
+                {p === page && <motion.span aria-hidden layoutId={`${id}-page`} className="absolute inset-0 bg-[var(--sel-bg)]" style={{ borderRadius: 9999 }} transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }} />}
+                <span className="relative z-10">{p}</span>
+              </button>
+            )
         )}
         <button type="button" onClick={() => onPage(page + 1)} disabled={!canNext} aria-label={t('console.pager.next')} className={canNext ? PAGE_CLS.btn : PAGE_CLS.disabled}><ChevronRight className="w-4 h-4" /></button>
       </div>

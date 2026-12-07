@@ -1,11 +1,13 @@
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Sk } from '@/components/admin/kit/skeleton'
 
 // Page-shaped loading pieces in the console's own frame (PageHeader, Card, sand tables): real headings,
 // labels and column names at once, shimmer only where data goes. Server-safe.
 
-export { Sk }
+/** A shimmering placeholder block; size it with className (h-*, w-*). */
+export function Sk({ className = '' }: { className?: string }) {
+  return <span aria-hidden className={`ecom-shimmer block rounded ${className}`} />
+}
 
 const widths = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-2/5', 'w-3/5']
 
@@ -22,13 +24,16 @@ export function ConsoleLoading({ eyebrow, title, description, actions, children 
 
 export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: { eyebrow?: string; title?: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-      <div className="min-w-0">
-        {eyebrow && <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted mb-1">{eyebrow}</div>}
-        {title ? <h1 className="font-display text-3xl sm:text-4xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-9 w-64 max-w-full" />}
-        {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl">{description}</p>}
+    <div className="mb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          {eyebrow && <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted mb-1">{eyebrow}</div>}
+          {title ? <h1 className="font-display text-3xl sm:text-4xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-9 w-64 max-w-full" />}
+          {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl">{description}</p>}
+        </div>
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
+      <span aria-hidden className="ecom-zari mt-4 block w-28" />
     </div>
   )
 }

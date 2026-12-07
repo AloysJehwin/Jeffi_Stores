@@ -1,0 +1,130 @@
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { BadgeCheck, KeyRound, PanelsTopLeft, Wallet } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { hasService, type TenantRow } from '@/lib/tenant-registry'
+import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
+import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
+import { secondaryBtn } from '../../../onboard/ui'
+import AddStoreClient from '../../add-store/AddStoreClient'
+import { Card, Row, StatTile } from '../Card'
+import { Money, fmt } from '../finance'
+import { CountUp, Reveal, Stagger, StaggerItem } from '../../../_ui/motion'
+import GetStarted, { API_SERVICES, type Step } from './GetStarted'
+import QuickActions, { type QuickAction } from './QuickActions'
+import ServiceCards, { type ServiceCardsProps } from './ServiceCards'
+import { fmtDay } from './StoreOverview'
+import type { WorkspaceData } from './data'
+
+// i18n-keys: controller.ecom.shared.serviceName.*
+// i18n-keys: controller.ecom.shared.serviceStatus.*
+const linkCls = 'ecom-accent-text mt-4 inline-block text-sm font-semibold hover:underline max-sm:py-3'
+
+export default function WorkspaceOverview({
+  tenant,
+  services,
+  data,
+  steps,
+  showcaseOnly,
+  balance,
+  cards,
+  addOns,
+  locale,
+}: {
+  tenant: TenantRow
+  services: Record<ApiService, ServiceState>
+  data: WorkspaceData
+  steps: Step[]
+  showcaseOnly: boolean
+  balance: number
+  cards: ServiceCardsProps
+  addOns: ReactNode
+  locale: string
+}) {
+  const t = useTranslations('controller.ecom')
+  const hasShowcase = hasService(tenant, 'showcase')
+  const { usage } = data
+  const ready = steps.every(s => s.done)
+
+  const tiles = [
+    { label: t('overview.walletBalance'), value: <Money value={balance} />, accent: true },
+    { label: t('overview.tiles.messages'), value: usage ? <CountUp value={usage.messages} /> : '—' },
+    { label: t('overview.tiles.documents'), value: usage ? <CountUp value={usage.documents} /> : '—' },
+    { label: t('overview.tiles.spent'), value: usage ? <Money value={Number(usage.spend_paise) / 100} /> : '—' },
+  ]
+  const actions: QuickAction[] = [
+    ...(hasShowcase ? [{ href: '/dashboard/showcase', label: t('overview.links.showcaseSites'), hint: t('overview.actions.hint.showcaseSites'), icon: PanelsTopLeft }] : []),
+    ...(showcaseOnly ? [] : [{ href: '/dashboard/api-keys', label: t('overview.links.apiKeys'), hint: t('overview.actions.hint.apiKeys'), icon: KeyRound }]),
+    { href: '/dashboard/wallet', label: t('overview.links.walletTopUp'), hint: t('overview.actions.hint.walletTopUp'), icon: Wallet },
+    { href: '/dashboard/business', label: t('overview.links.verification'), hint: t('overview.actions.hint.verification'), icon: BadgeCheck },
+  ]
+
+  return (
+    <>
+      {!ready && <GetStarted steps={steps} />}
+      {/* A store application in progress: where it stands. */}
+      {tenant.store_request && <AddStoreClient tenant={tenant} />}
+      {!ready && addOns}
+
+      {!showcaseOnly && (
+        <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {tiles.map(tile => (
+            <StaggerItem key={tile.label}>
+              <StatTile className="h-full" label={tile.label} value={tile.value} accent={tile.accent} />
+            </StaggerItem>
+          ))}
+        </Stagger>
+      )}
+
+      <QuickActions title={t('overview.quickLinks')} items={actions} />
+
+      <ServiceCards {...cards} />
+
+      {ready && addOns}
+
+      <Reveal className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title={t('overview.workspace.title')}>
+          <div className="space-y-2.5">
+            {API_SERVICES.map(s => (
+              <Row key={s} label={t(`shared.serviceName.${s}`)} value={t(`shared.serviceStatus.${services[s].status}`)} />
+            ))}
+            {hasShowcase && <Row label="Showcase" value={t('overview.workspace.added')} />}
+            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale)} />
+          </div>
+          <Link href="/dashboard/services" className={linkCls}>
+            {t('overview.workspace.manage')}
+          </Link>
+        </Card>
+
+        <Card title={t('overview.billing.title')}>
+          <div className="space-y-2.5">
+            <Row label={t('overview.plan')} value={<span className="font-semibold">{t('overview.billing.payAsYouGo')}</span>} />
+            {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmt(balance)} />}
+            {hasShowcase && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: String(SHOWCASE_PRICE_INR) })} />}
+          </div>
+          <p className="mt-3 text-sm text-foreground-secondary">
+            {hasShowcase ? t('overview.billing.noSubscriptionShowcase', { count: SHOWCASE_FREE_DAYS }) : t('overview.billing.noSubscription')}
+          </p>
+          <Link href="/dashboard/wallet" className={linkCls}>
+            {t('overview.billing.topUp')}
+          </Link>
+        </Card>
+      </Reveal>
+
+      {!tenant.store_request && (
+        <Reveal>
+          <Card zari title={t('overview.addStore.title')}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p className="max-w-xl text-sm text-foreground-secondary">
+                {t('overview.addStore.body', { time: t('shared.reviewTime') })}
+              </p>
+              <Link href="/dashboard/add-store" className={`${secondaryBtn} max-sm:min-h-11`}>
+                {t('overview.addStore.cta')}
+              </Link>
+            </div>
+          </Card>
+        </Reveal>
+      )}
+    </>
+  )
+}
