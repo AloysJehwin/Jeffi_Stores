@@ -9,6 +9,7 @@ vi.mock('@xyflow/react/dist/style.css', () => ({}))
 
 import StickyNoteNode, { newNote, renderNoteMarkdown } from '@controller/components/outreach/workflows/canvas/StickyNote'
 import BuilderGroupNode from '@controller/components/outreach/workflows/canvas/BuilderGroup'
+import ContextMenu from '@controller/components/outreach/workflows/canvas/ContextMenu'
 import NodeSearch, { searchNodes } from '@controller/components/outreach/workflows/canvas/NodeSearch'
 import ExecutionsSidebar from '@controller/components/outreach/workflows/canvas/ExecutionsSidebar'
 import RunOverlay from '@controller/components/outreach/workflows/canvas/RunOverlay'
@@ -37,6 +38,43 @@ describe('BuilderGroup', () => {
     expect(onRename).toHaveBeenCalledWith('builder', 'Ask call')
     fireEvent.click(screen.getByLabelText('Ungroup'))
     expect(onUngroup).toHaveBeenCalledWith('builder')
+  })
+
+  it('drags by the header only, and offers collapse and delete', () => {
+    const onToggle = vi.fn()
+    const onDelete = vi.fn()
+    render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, onToggle, onDelete }, selected: false } as any)} />)
+    expect(screen.getByTestId('wf-group-builder').firstElementChild!.className).toContain('wf-builder-handle')
+    expect(screen.getByLabelText('Collapse').getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByLabelText('Collapse'))
+    expect(onToggle).toHaveBeenCalledWith('builder')
+    fireEvent.click(screen.getByLabelText('Delete builder'))
+    expect(onDelete).toHaveBeenCalledWith('builder')
+  })
+
+  it('shows its status and errors on the header', () => {
+    render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, status: 'failed', errors: 2 }, selected: false } as any)} />)
+    expect(screen.getByText('Failed')).toBeTruthy()
+    expect(screen.getByTitle('2 nodes have errors')).toBeTruthy()
+  })
+
+  it('collapsed: one card with the count and overall status, and it expands again', () => {
+    const onToggle = vi.fn()
+    render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, collapsed: true, status: 'done', onToggle }, selected: false } as any)} />)
+    const card = screen.getByTestId('wf-group-builder')
+    expect(card.getAttribute('data-collapsed')).toBe('true')
+    expect(screen.getByText('AI call')).toBeTruthy()
+    expect(screen.getByText('4 nodes')).toBeTruthy()
+    expect(screen.getByText('Done')).toBeTruthy()
+    expect(screen.queryByLabelText('Ungroup')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Expand'))
+    expect(onToggle).toHaveBeenCalledWith('builder')
+  })
+
+  it('hides collapse and delete from a read only view without handlers', () => {
+    render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, readOnly: true }, selected: false } as any)} />)
+    expect(screen.queryByLabelText('Collapse')).toBeNull()
+    expect(screen.queryByLabelText('Delete builder')).toBeNull()
   })
 
   it('is read only without write access', () => {
@@ -173,5 +211,30 @@ describe('RunOverlay', () => {
   it('shows a load error', () => {
     render(<RunOverlay detail={null} error="Could not load the run" showCounts={false} countsReady={false} onToggleCounts={() => {}} onDebug={() => ({ pinned: 0, skipped: 0 })} onClose={() => {}} canWrite />)
     expect(screen.getByText('Could not load the run')).toBeTruthy()
+  })
+})
+
+describe('ContextMenu', () => {
+  it('lists its actions, runs one and closes', () => {
+    const onClose = vi.fn()
+    const onSelect = vi.fn()
+    render(<ContextMenu x={10} y={10} label="Canvas actions" onClose={onClose} items={[{ id: 'group', label: 'Group', onSelect }, { id: 'gone', label: 'Remove', danger: true, disabled: true, onSelect: vi.fn() }]} />)
+    expect(screen.getByRole('menu', { name: 'Canvas actions' })).toBeTruthy()
+    expect((screen.getByRole('menuitem', { name: 'Remove' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Group' }))
+    expect(onSelect).toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('closes on Escape and on a click outside, and shows nothing without items', () => {
+    const onClose = vi.fn()
+    const { unmount } = render(<ContextMenu x={0} y={0} label="m" onClose={onClose} items={[{ id: 'a', label: 'A', onSelect: vi.fn() }]} />)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.mouseDown(document.body)
+    expect(onClose).toHaveBeenCalledTimes(2)
+    unmount()
+    render(<ContextMenu x={0} y={0} label="m" onClose={onClose} items={[]} />)
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

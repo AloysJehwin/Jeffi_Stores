@@ -28,7 +28,7 @@ export interface WfNodeData extends Record<string, unknown> {
   dim?: boolean
 }
 
-const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-slate-400' }
+const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-border-secondary' }
 // i18n-keys: controller.workflows.canvas.slot.*
 // Literal class strings so Tailwind sees them.
 const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500', stt: 'border-t-teal-500', tts: 'border-t-orange-500' }

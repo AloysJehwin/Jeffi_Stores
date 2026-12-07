@@ -2245,6 +2245,12 @@
         "label": "AI answer",
         "description": "Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder."
       }
+    },
+    "section": {
+      "triggers": "Triggers",
+      "calls": "Calls",
+      "agent": "Agent",
+      "voice": "Voice"
     }
   },
   "inspector": {
@@ -2298,6 +2304,21 @@
     "builder": {
       "in": "In builder: {name}",
       "leave": "Take out"
+    },
+    "group": {
+      "number": "Who to call",
+      "incoming": "Incoming call",
+      "exits": "Exits",
+      "timing": "Timing",
+      "agent": "Agent",
+      "knows": "What it knows",
+      "model": "Model",
+      "memory": "Memory",
+      "engine": "Engine",
+      "language": "Language",
+      "voice": "Voice",
+      "tuning": "Tuning",
+      "more": "More"
     }
   },
   "canvas": {
@@ -2415,7 +2436,29 @@
       "name": "Builder name",
       "rename": "Double-click to rename",
       "count": "{count, plural, one {{count} node} other {{count} nodes}}",
-      "ungroup": "Ungroup"
+      "ungroup": "Ungroup",
+      "status": {
+        "failed": "Failed",
+        "waiting": "Waiting",
+        "running": "Running",
+        "done": "Done",
+        "partial": "Partly run",
+        "idle": "Not reached"
+      },
+      "errors": "{count, plural, one {{count} node has an error} other {{count} nodes have errors}}",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "delete": "Delete builder",
+      "deleteAsk": {
+        "title": "{count, plural, one {Delete this builder?} other {Delete these builders?}}",
+        "message": "{count, plural, one {It holds {count} node.} other {It holds {count} nodes.}} Keep them on the canvas, or delete them with the builder.",
+        "cancel": "Cancel",
+        "keep": "Keep the nodes",
+        "delete": "Delete the nodes too"
+      }
+    },
+    "menu": {
+      "label": "Canvas actions"
     }
   },
   "workflowSettings": {

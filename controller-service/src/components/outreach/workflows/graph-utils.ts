@@ -25,7 +25,7 @@ export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string
   message: { stripe: 'border-l-blue-500', tile: 'bg-blue-500/15 text-blue-700 dark:text-blue-400' },
   voice: { stripe: 'border-l-violet-500', tile: 'bg-violet-500/15 text-violet-700 dark:text-violet-400' },
   wait: { stripe: 'border-l-amber-500', tile: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
-  logic: { stripe: 'border-l-slate-500', tile: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' },
+  logic: { stripe: 'border-l-border-secondary', tile: 'bg-surface-secondary text-foreground-secondary' },
   flow: { stripe: 'border-l-indigo-500', tile: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400' },
   data: { stripe: 'border-l-cyan-500', tile: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400' },
   people: { stripe: 'border-l-rose-500', tile: 'bg-rose-500/15 text-rose-700 dark:text-rose-400' },
@@ -394,7 +394,7 @@ export function subNodeTitle(n: Pick<WorkflowNode, 'type' | 'label' | 'config'>,
 /** Edge props React Flow needs for a sub-node edge: dashed, muted, no arrowhead, no label. */
 export const subEdgeProps = (e: WorkflowEdge) => ({
   id: e.id, source: e.from, sourceHandle: `${SUB_PREFIX}${e.kind}`, target: e.to, targetHandle: `${SLOT_PREFIX}${e.kind}`,
-  style: { stroke: '#94a3b8', strokeWidth: 1.5, strokeDasharray: '5 4' }, selectable: true,
+  style: { stroke: 'var(--color-foreground-muted)', strokeWidth: 1.5, strokeDasharray: '5 4' }, selectable: true,
 })
 
 /** Palette groups for the tool nodes: the catalog area of the built-in tool a node offers. */

@@ -13,6 +13,7 @@ import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { attachedTo, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
+import { groupFields } from './inspector-groups'
 import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
 import NodeDataPanel from './ndv/NodeDataPanel'
@@ -244,6 +245,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   const paths = useMemo(() => inputPaths(graph, node.id, pathWords), [graph, node.id, pathWords])
   const declared = useMemo(() => workflowInputs(graph), [graph])
   if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">{tw('inspector.unknownType', { type: node.type })}</p>
+  // i18n-keys: controller.workflows.inspector.group.*
+  const sectionTitle = (id: string) => (tw.has(`inspector.group.${id}`) ? tw(`inspector.group.${id}`) : id)
   const setField = (key: string, v: unknown) => onChange({ config: { ...node.config, [key]: v } })
   const pick = (root: string, segments: (string | number)[]) => {
     const t = target.current
@@ -254,8 +257,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
     <div className="space-y-4" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">{words.label(node.type)}</p>
-          <p className="mt-0.5 text-xs text-foreground-muted">{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
+          <p className="truncate text-sm font-semibold text-foreground" title={words.label(node.type)}>{words.label(node.type)}</p>
+          <p className="mt-0.5 truncate text-xs text-foreground-muted" title={node.id}>{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
         </div>
         <div className="flex items-center gap-1">
           {!disabled && onAskAi && <IconButton icon={Sparkles} label={tw('assistant.askAboutNode')} onClick={onAskAi} />}
@@ -292,15 +295,20 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
         {tw('inspector.nameOnCanvas')}
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
-      {visibleFields(node, spec.fields).map(field => localField(node, field, words, tw)).map(f => (
-        <div key={f.key} className="space-y-1 text-xs text-foreground-muted">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span>{f.label}</span>
-            {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
-          </div>
-          <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} />
-          {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
-        </div>
+      {groupFields(node.type, visibleFields(node, spec.fields).map(field => localField(node, field, words, tw))).map(section => (
+        <section key={section.id} className={section.id ? 'space-y-3 border-t border-border-default pt-3' : 'space-y-4'} aria-label={section.id ? sectionTitle(section.id) : undefined} data-testid={section.id ? `inspector-group-${section.id}` : undefined}>
+          {section.id && <h4 className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{sectionTitle(section.id)}</h4>}
+          {section.fields.map(f => (
+            <div key={f.key} className="space-y-1 text-xs text-foreground-muted">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="min-w-0 truncate" title={f.label}>{f.label}</span>
+                {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
+              </div>
+              <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} />
+              {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
+            </div>
+          ))}
+        </section>
       ))}
       {isEventTrigger(node.type) && <EventInputsNote graph={graph} />}
       {isTrigger(node) && <TriggerListen workflowId={workflowId} nodeType={node.type} disabled={disabled} />}
