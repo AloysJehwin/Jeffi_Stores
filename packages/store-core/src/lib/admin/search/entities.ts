@@ -12,6 +12,7 @@ import {
   suggestQuotations,
   suggestSuppliers,
   type SuggestItem,
+  type SuggestOpts,
 } from '@/lib/admin/suggest-queries'
 import type { AdminEntityGroup, AdminEntityHit } from './types'
 
@@ -20,7 +21,7 @@ interface EntitySource {
   label: string
   /** The entity's own read scope; its detail page needs it too. */
   scope: string
-  run: (q: string) => Promise<SuggestItem[]>
+  run: (q: string, o?: SuggestOpts) => Promise<SuggestItem[]>
   href: (item: SuggestItem) => string
 }
 
@@ -74,7 +75,7 @@ export async function searchAdminEntities(q: string, role: string, scopes: strin
   const wantsOrders = sources.some(s => s.type === 'orders')
   const [exact, ...results] = await Promise.all([
     wantsOrders ? exactOrder(query).catch(() => null) : Promise.resolve(null),
-    ...sources.map(s => s.run(query).catch(() => [] as SuggestItem[])),
+    ...sources.map(s => s.run(query, { limit: PER_GROUP + 1, offset: 0 }).catch(() => [] as SuggestItem[])),
   ])
   const groups: AdminEntityGroup[] = []
   sources.forEach((s, i) => {

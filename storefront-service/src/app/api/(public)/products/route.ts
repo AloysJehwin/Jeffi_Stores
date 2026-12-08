@@ -65,7 +65,7 @@ async function get(request: NextRequest) {
     const rankParams: unknown[] = []
     let fallback: string | undefined
     if (search && !productSortSql(sortQuery, gstEnabled)) {
-      const rk = buildProductSearchRank(search, 'p.name', 'p.search_vector', idx)
+      const rk = buildProductSearchRank(search, 'p.name', 'p.search_vector', idx, 'p.sku')
       rankParams.push(...rk.params)
       fallback = `${rk.rank}, p.name ASC`
     }

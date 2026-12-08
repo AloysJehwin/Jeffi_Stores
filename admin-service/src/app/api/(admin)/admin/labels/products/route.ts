@@ -3,25 +3,39 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
+import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
+import { PRODUCTS_ENTITY, productQuickClauses } from '@/lib/filters/entities/products'
+
+// Labels, and the product picker of the quotation, invoice, order and stock line items.
+const PICKER_SCOPES = ['labels:read', 'products:read', 'quotations:read', 'invoices:read', 'orders:read', 'inventory:read']
 
 export async function GET(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'labels:read'))
+    if (!PICKER_SCOPES.some(s => hasScope(admin.role, admin.scopes, s)))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const { searchParams } = new URL(request.url)
     const q = searchParams.get('q')?.trim() || ''
-    const categoryId = searchParams.get('category_id')?.trim() || ''
     const productId = searchParams.get('product_id')?.trim() || ''
     const limit = Math.min(parseInt(searchParams.get('limit') || '40') || 40, 200)
+    const offset = Math.min(Math.max(parseInt(searchParams.get('offset') || '0') || 0, 0), 10000)
 
     let idx = 1
     const params: unknown[] = []
 
-    const catClause = categoryId ? `p.category_id = $${idx++}::uuid` : 'TRUE'
-    if (categoryId) params.push(categoryId)
+    // The product list's filters (category takes its sub-categories along); active products only.
+    const filters = PRODUCTS_ENTITY.custom?.normalize(searchParams) ?? {}
+    delete filters.is_active
+    const quick = productQuickClauses(filters, idx)
+    params.push(...quick.params)
+    idx = quick.nextIdx
+    const attr = buildAttributeFilterClauses(filters, idx)
+    params.push(...attr.params)
+    idx = attr.nextIdx
+    const filterConds = [...quick.conditions, ...attr.conditions]
+    const catClause = filterConds.length ? filterConds.join(' AND ') : 'TRUE'
 
     const productClause = productId ? `p.id = $${idx++}::uuid` : 'TRUE'
     if (productId) params.push(productId)
@@ -36,29 +50,30 @@ export async function GET(request: NextRequest) {
       params.push(...sc.params)
       idx = sc.nextIdx
 
-      const sc2 = buildProductSearchClause(q, 'p.name', 'pv.sku', 'p.search_vector', idx)
+      const sc2 = buildProductSearchClause(q, 'p.name', "concat_ws(' ', pv.sku, p.sku)", 'p.search_vector', idx)
       searchWherePv = sc2.clause
       params.push(...sc2.params)
       idx = sc2.nextIdx
 
-      const sc3 = buildProductSearchClause(q, 'p.name', 'ps.sku', 'p.search_vector', idx)
+      const sc3 = buildProductSearchClause(q, 'p.name', "concat_ws(' ', ps.sku, pv.sku, p.sku)", 'p.search_vector', idx)
       const svBaseClause = sc3.clause
       params.push(...sc3.params)
       idx = sc3.nextIdx
-      const svNameIdx = idx++
-      params.push(`%${q}%`)
-      const svVarIdx = idx++
-      params.push(`%${q}%`)
-      searchWhereSv = `(${svBaseClause} OR ps.sub_variant_name ILIKE $${svNameIdx} OR pv.variant_name ILIKE $${svVarIdx})`
+      const nameIdx = idx++
+      params.push(`%${q.replace(/[\\%_]/g, c => `\\${c}`)}%`)
+      searchWherePv = `(${searchWherePv} OR pv.variant_name ILIKE $${nameIdx})`
+      searchWhereSv = `(${svBaseClause} OR ps.sub_variant_name ILIKE $${nameIdx} OR pv.variant_name ILIKE $${nameIdx})`
 
-      const rk = buildProductSearchRank(q, 'name', 'p.search_vector', idx)
+      const rk = buildProductSearchRank(q, 'name', 'search_vector', idx, 'sku')
       rank = rk.rank
       params.push(...rk.params)
       idx = rk.nextIdx
     }
 
     const limitIdx = idx++
-    params.push(limit)
+    params.push(limit + 1)
+    const offsetIdx = idx++
+    params.push(offset)
 
     const rows = await queryMany(
       `SELECT * FROM (
@@ -82,7 +97,7 @@ export async function GET(request: NextRequest) {
            COALESCE(su.display_label, su.unit) AS sell_unit_label,
            NULL::uuid AS sub_variant_id,
            p.serialized,
-           p.fragile, p.hazardous, p.flammable
+           p.fragile, p.hazardous, p.flammable, p.search_vector
          FROM products p
          LEFT JOIN brands b ON b.id = p.brand_id
          LEFT JOIN product_units su ON su.id = p.sell_unit_id
@@ -110,7 +125,7 @@ export async function GET(request: NextRequest) {
            COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
            NULL::uuid AS sub_variant_id,
            p.serialized,
-           p.fragile, p.hazardous, p.flammable
+           p.fragile, p.hazardous, p.flammable, p.search_vector
          FROM product_variants pv
          JOIN products p ON p.id = pv.product_id
          LEFT JOIN brands b ON b.id = p.brand_id
@@ -141,7 +156,7 @@ export async function GET(request: NextRequest) {
            COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
            ps.id AS sub_variant_id,
            p.serialized,
-           p.fragile, p.hazardous, p.flammable
+           p.fragile, p.hazardous, p.flammable, p.search_vector
          FROM product_sub_variants ps
          JOIN product_variants pv ON pv.id = ps.variant_id
          JOIN products p ON p.id = pv.product_id
@@ -150,12 +165,16 @@ export async function GET(request: NextRequest) {
          LEFT JOIN product_units psu ON psu.id = p.sell_unit_id
          WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${catClause} AND ${productClause} AND ${searchWhereSv}
        ) results
-       ORDER BY ${rank}, name ASC, variant_name ASC NULLS FIRST
-       LIMIT $${limitIdx}`,
+       ORDER BY ${rank}, name ASC, variant_name ASC NULLS FIRST, id
+       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
       params
     )
 
-    return NextResponse.json({ products: rows || [] })
+    const list = rows || []
+    return NextResponse.json({
+      products: list.slice(0, limit).map(({ search_vector: _sv, ...row }: any) => row),
+      hasMore: list.length > limit,
+    })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed' }, { status: 500 })
   }

@@ -37,8 +37,8 @@ describe('buildProductSearchClause in other languages', () => {
   it('no longer matches everything for a query in an Indian script', () => {
     const sc = buildProductSearchClause('पेचकस', 'p.name', 'p.sku', 'p.search_vector', 1)
     expect(sc.clause).not.toBe('TRUE')
-    expect(sc.clause).toContain('p.name ILIKE $1')
-    expect(sc.params[0]).toBe('%पेचकस%')
+    expect(sc.clause).toContain('p.name ILIKE $2')
+    expect(sc.params[1]).toBe('%पेचकस%')
   })
 
   it('adds the translation match when given the id column', () => {
@@ -48,10 +48,10 @@ describe('buildProductSearchClause in other languages', () => {
     expect(sc.nextIdx).toBe(sc.params.length + 1)
   })
 
-  it('leaves English queries without the id column as before', () => {
+  it('leaves English queries without the id column untranslated', () => {
     const sc = buildProductSearchClause('drill', 'p.name', 'p.sku', 'p.search_vector', 1)
     expect(sc.clause).not.toContain('content_translations')
-    expect(sc.clause).not.toContain('ILIKE $1')
+    expect(sc.clause.startsWith('(p.sku ILIKE $1 OR')).toBe(true)
     expect(buildProductSearchClause('!!!', 'p.name', 'p.sku', 'p.search_vector', 1).clause).toBe('TRUE')
   })
 })

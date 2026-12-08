@@ -92,7 +92,7 @@ export const PRODUCTS_ENTITY: FilterEntity = {
   base: ['p.is_draft = false'],
   fields: [],
   sql: {},
-  search: { build: (q, idx) => buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx) },
+  search: { build: (q, idx) => buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx, { variantSkusOf: 'p.id' }) },
   sorts: PRODUCT_SORTS,
   tiebreak: 'p.id DESC',
   custom: {

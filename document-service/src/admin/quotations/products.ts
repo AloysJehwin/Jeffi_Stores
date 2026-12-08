@@ -34,12 +34,12 @@ export async function GET(request: NextRequest) {
       params.push(...sc.params)
       idx = sc.nextIdx
 
-      const sc2 = buildProductSearchClause(q, 'p.name', 'pv.sku', 'p.search_vector', idx)
+      const sc2 = buildProductSearchClause(q, 'p.name', "concat_ws(' ', pv.sku, p.sku)", 'p.search_vector', idx)
       searchWherePv = sc2.clause
       params.push(...sc2.params)
       idx = sc2.nextIdx
 
-      const rk = buildProductSearchRank(q, 'name', 'search_vector', idx)
+      const rk = buildProductSearchRank(q, 'name', 'search_vector', idx, 'sku')
       rank = rk.rank
       params.push(...rk.params)
       idx = rk.nextIdx

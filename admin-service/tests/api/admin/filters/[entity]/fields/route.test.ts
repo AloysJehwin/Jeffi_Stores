@@ -1,0 +1,45 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const auth = vi.hoisted(() => ({ admin: { adminId: 'a1', role: 'manager', scopes: ['invoices:read'] } as any }))
+vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn(async () => auth.admin) }))
+vi.mock('@/lib/queries/catalog', () => ({
+  getAllCategories: vi.fn(async () => [
+    { id: 'c1', name: 'Fasteners', parent_category_id: null },
+    { id: 'c2', name: 'Screws', parent_category_id: 'c1' },
+  ]),
+  getAllBrands: vi.fn(async () => [{ id: 'b1', name: 'TVS' }]),
+}))
+vi.mock('@/lib/catalog/product-attribute-filters', () => ({ getSpecFilterFields: vi.fn(async () => []) }))
+
+import { GET } from '@admin/app/api/(admin)/admin/filters/[entity]/fields/route'
+import { getAllCategories } from '@/lib/queries/catalog'
+
+const get = (entity: string) =>
+  GET(new NextRequest(`http://localhost/api/admin/filters/${entity}/fields`), { params: Promise.resolve({ entity }) })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  auth.admin = { adminId: 'a1', role: 'manager', scopes: ['invoices:read'] }
+})
+
+describe('GET /api/admin/filters/[entity]/fields', () => {
+  it('returns the product filter fields without Status, sub-categories under their parent', async () => {
+    const res = await get('products')
+    expect(res.status).toBe(200)
+    const { fields } = await res.json()
+    expect(fields.some((f: any) => f.name === 'is_active')).toBe(false)
+    const category = fields.find((f: any) => f.name === 'category_id')
+    expect(category.options.map((o: any) => o.label)).toEqual(['Fasteners', '— Screws'])
+  })
+
+  it('401 when signed out, 404 for another entity, 403 without a product or document scope', async () => {
+    auth.admin = null
+    expect((await get('products')).status).toBe(401)
+    auth.admin = { adminId: 'a1', role: 'manager', scopes: ['invoices:read'] }
+    expect((await get('orders')).status).toBe(404)
+    auth.admin.scopes = ['customers:read']
+    expect((await get('products')).status).toBe(403)
+    expect(getAllCategories).not.toHaveBeenCalled()
+  })
+})

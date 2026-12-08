@@ -21,23 +21,27 @@ describe('buildProductSearchClause', () => {
     expect(r.nextIdx).toBe(1)
   })
 
-  it('builds fts + fuzzy + sku + per-word clauses with sequential placeholders', () => {
+  it('builds sku + fts + name + per-word + phrase clauses with sequential placeholders', () => {
     const r = buildProductSearchClause('bolt m8', 'name', 'sku', 'vec', 1)
-    // placeholders: $1 fts, $2 whole-query sim, $3 sku ilike, $4 word "bolt", $5 word "m8"
-    expect(r.clause).toContain("vec @@ to_tsquery('english', $1)")
-    expect(r.clause).toContain('similarity(name, $2::text) > 0.12')
-    expect(r.clause).toContain('sku ILIKE $3')
-    expect(r.clause).toContain('word_similarity($4::text, name) > 0.5')
-    expect(r.clause).toContain('word_similarity($5::text, name) > 0.5')
+    expect(r.clause).toContain('sku ILIKE $1')
+    expect(r.clause).toContain("regexp_replace(lower(sku), '[^a-z0-9]', '', 'g') LIKE $2")
+    expect(r.clause).toContain("vec @@ to_tsquery('english', $3)")
+    expect(r.clause).toContain('name ILIKE $4')
+    expect(r.clause).toContain("(name ILIKE $5 OR vec @@ to_tsquery('english', $6) OR sku ILIKE $7 OR word_similarity($8::text, name) > 0.5)")
+    expect(r.clause).toContain('(name ILIKE $9 OR sku ILIKE $10)')
+    expect(r.clause).toContain('similarity(name, $11::text) > 0.3')
     expect(r.clause.startsWith('(')).toBe(true)
-    expect(r.params).toEqual(['bolt:* & m8:*', 'bolt m8', 'bolt m8%', 'bolt', 'm8'])
-    expect(r.nextIdx).toBe(6)
+    expect(r.params).toEqual([
+      '%bolt m8%', '%boltm8%', 'bolt:* & m8:*', '%bolt m8%',
+      '%bolt%', 'bolt:*', '%bolt%', 'bolt', '%m8%', '%m8%', 'bolt m8',
+    ])
+    expect(r.nextIdx).toBe(12)
   })
 
   it('honours a non-1 startIdx', () => {
     const r = buildProductSearchClause('bolt', 'n', 's', 'v', 5)
-    expect(r.clause).toContain("v @@ to_tsquery('english', $5)")
-    expect(r.nextIdx).toBe(9) // 5 fts, 6 sim, 7 sku, 8 word
+    expect(r.clause).toContain("v @@ to_tsquery('english', $6)")
+    expect(r.nextIdx).toBe(12)
   })
 })
 
@@ -46,25 +50,24 @@ describe('buildProductSearchRank', () => {
     expect(buildProductSearchRank('  ', 'name', 'vec', 1)).toEqual({ rank: '0', params: [], nextIdx: 1 })
   })
 
-  it('assembles tiered rank with stem/word/substring/fts/sim params', () => {
+  it('assembles tiered rank with name/stem/word/substring/fts/sim params', () => {
     const r = buildProductSearchRank('bolt m8', 'name', 'vec', 1)
-    // $1 stem q, $2 word bolt, $3 word m8, $4 substring, $5 tsq, $6 sim
-    expect(r.params).toEqual(['bolt m8', '\\mbolt', '\\mm8', '%bolt m8%', 'bolt:* & m8:*', 'bolt m8'])
-    expect(r.rank).toContain("plainto_tsquery('english', $1)")
-    expect(r.rank).toContain('LEAST(')
-    expect(r.rank).toContain('name ~* $2')
-    expect(r.rank).toContain('name ~* $3')
-    expect(r.rank).toContain('name ILIKE $4')
-    expect(r.rank).toContain("to_tsquery('english', $5)")
-    expect(r.rank).toContain('word_similarity($6::text, name)')
-    expect(r.nextIdx).toBe(7)
+    expect(r.params).toEqual(['bolt m8', 'bolt m8%', 'bolt m8', '\\mbolt', '\\mm8', '%bolt m8%', 'bolt:* & m8:*', 'bolt m8'])
+    expect(r.rank).toContain('lower(name) = $1')
+    expect(r.rank).toContain('name ILIKE $2')
+    expect(r.rank).toContain("plainto_tsquery('english', $3)")
+    expect(r.rank).toContain('name ~* $4')
+    expect(r.rank).toContain('name ~* $5')
+    expect(r.rank).toContain('name ILIKE $6')
+    expect(r.rank).toContain("to_tsquery('english', $7)")
+    expect(r.rank).toContain('word_similarity($8::text, name)')
+    expect(r.nextIdx).toBe(9)
   })
 
-  it('uses the "1" word-tier and empty tsq fallback when there are no words', () => {
+  it('uses the full word-miss tier and empty tsq fallback when there are no words', () => {
     // punctuation-only: searchWords() -> [], prefixTsQuery -> '' => "''"
     const r = buildProductSearchRank('!!!', 'name', 'vec', 1)
-    expect(r.rank).toContain('+ 1')
-    expect(r.rank).not.toContain('LEAST(')
+    expect(r.rank).toContain('+ 2')
     expect(r.params).toContain("''")
   })
 })

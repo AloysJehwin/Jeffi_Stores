@@ -592,7 +592,7 @@ export async function getStockValuation(
   if (sortCol) {
     productOrderBy = `ORDER BY MIN(${sortCol}) ${sortDir} NULLS LAST, MIN(rows.name)`
   } else if (search) {
-    const rk = buildProductSearchRank(search, 'rows.name', 'rows.search_vector', i)
+    const rk = buildProductSearchRank(search, 'rows.name', 'rows.search_vector', i, 'rows.row_sku')
     rankParams = rk.params
     productOrderBy = `ORDER BY MIN(${rk.rank}) ASC, MIN(rows.name)`
     i = rk.nextIdx

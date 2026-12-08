@@ -637,7 +637,7 @@ export async function getStockValuation(
   let rankParams: any[] = []
   let defaultSql = 'MIN(rows.name)'
   if (!spec && search) {
-    const rk = buildProductSearchRank(search, 'rows.name', 'rows.search_vector', i)
+    const rk = buildProductSearchRank(search, 'rows.name', 'rows.search_vector', i, 'rows.row_sku')
     rankParams = rk.params
     defaultSql = `MIN(${rk.rank}) ASC, MIN(rows.name)`
     i = rk.nextIdx

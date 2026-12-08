@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       const lotIdx = sc.nextIdx
       params.push(`%${q}%`)
       conditions.push(`(${sc.clause} OR pb.lot_number ILIKE $${lotIdx})`)
-      const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', lotIdx + 1)
+      const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', lotIdx + 1, 'p.sku')
       params.push(...rk.params)
       rank = rk.rank
     }

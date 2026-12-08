@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       const varIdx = sc.nextIdx
       params.push(`%${q}%`)
       searchClause = `(${sc.clause} OR pv.variant_name ILIKE $${varIdx})`
-      const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', varIdx + 1)
+      const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', varIdx + 1, 'p.sku')
       params.push(...rk.params)
       rank = rk.rank
     }

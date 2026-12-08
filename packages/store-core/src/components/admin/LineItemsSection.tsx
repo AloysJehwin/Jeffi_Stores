@@ -1,16 +1,18 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
-import { ScanBarcode } from 'lucide-react'
+import { ScanBarcode, SlidersHorizontal } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { toResolvableCode } from '@/lib/admin/scan-code'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
+import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
+import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { round3 } from '@/lib/shared/number-display'
@@ -491,10 +493,21 @@ export default function LineItemsSection({
 
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerItemId, setPickerItemId] = useState<string | null>(null)
-  const [pickerCatId, setPickerCatId] = useState('')
   const [pickerProducts, setPickerProducts] = useState<Suggestion[]>([])
   const [pickerLoading, setPickerLoading] = useState(false)
+  const [pickerLoadingMore, setPickerLoadingMore] = useState(false)
+  const [pickerHasMore, setPickerHasMore] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
+  // The popup's own filters; shared ones also write through to filterQuery.
+  const [pickerQuery, setPickerQuery] = useState('')
+  const [pickerShared, setPickerShared] = useState(false)
+  const [pickerFiltersOpen, setPickerFiltersOpen] = useState(false)
+  const [filterFields, setFilterFields] = useState<AdvancedFilterField[] | null>(null)
+  // Product filters applied from the advanced-filters popup; narrow every line's predictive search.
+  const [filterQuery, setFilterQuery] = useState('')
+  const pickerReq = useRef(0)
+  const pickerFilterCount = Array.from(new URLSearchParams(pickerQuery).values()).filter(Boolean).length
+  const filterCount = Array.from(new URLSearchParams(filterQuery).values()).filter(Boolean).length
 
   useEffect(() => {
     fetch('/api/categories', { credentials: 'include' })
@@ -541,36 +554,77 @@ export default function LineItemsSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items.map(i => i.id).join(',')])
 
-  function openPicker(itemId: string, catId: string) {
+  function openPicker(itemId: string, query: string, shared: boolean) {
     setPickerItemId(itemId)
-    setPickerCatId(catId)
+    setPickerQuery(query)
+    setPickerShared(shared)
     setPickerSearch('')
     setPickerProducts([])
+    setPickerHasMore(false)
+    setPickerLoading(true)
+    setPickerFiltersOpen(false)
     setPickerOpen(true)
-    loadPickerProducts(catId, '')
   }
 
-  async function loadPickerProducts(catId: string, q: string) {
-    if (!catId) return
-    setPickerLoading(true)
+  function changePickerQuery(q: string) {
+    setPickerQuery(q)
+    if (pickerShared) setFilterQuery(q)
+  }
+
+  async function fetchPickerPage(offset: number, query: string, q: string) {
+    const req = offset === 0 ? ++pickerReq.current : pickerReq.current
+    const params = new URLSearchParams(query)
+    if (q.trim()) params.set('q', q.trim())
+    params.set('offset', String(offset))
+    params.set('limit', '40')
+    if (offset === 0) setPickerLoading(true)
+    else setPickerLoadingMore(true)
     try {
-      const params = new URLSearchParams({ limit: '10000', category_id: catId })
-      if (q.trim()) params.set('q', q.trim())
       const res = await fetch(`/api/admin/labels/products?${params}`, { credentials: 'include' })
       const data = await res.json()
-      const raw: any[] = data.products || []
-      setPickerProducts(
-        raw.map(p => ({
-          ...p,
-          sub_variant_id: p.id?.startsWith('subvariant:') ? p.id.slice('subvariant:'.length) : null,
-        }))
-      )
+      if (req !== pickerReq.current) return
+      const rows: Suggestion[] = (data.products || []).map((p: any) => ({
+        ...p,
+        sub_variant_id: p.id?.startsWith('subvariant:') ? p.id.slice('subvariant:'.length) : null,
+      }))
+      setPickerProducts(prev => {
+        if (offset === 0) return rows
+        const seen = new Set(prev.map(x => x.id))
+        return [...prev, ...rows.filter(x => !seen.has(x.id))]
+      })
+      setPickerHasMore(!!data.hasMore && rows.length > 0)
     } catch {
-      setPickerProducts([])
+      if (req === pickerReq.current) {
+        if (offset === 0) setPickerProducts([])
+        setPickerHasMore(false)
+      }
     } finally {
-      setPickerLoading(false)
+      if (req === pickerReq.current) {
+        setPickerLoading(false)
+        setPickerLoadingMore(false)
+      }
     }
   }
+
+  function loadMorePicker() {
+    if (!pickerHasMore || pickerLoading || pickerLoadingMore) return
+    fetchPickerPage(pickerProducts.length, pickerQuery, pickerSearch)
+  }
+
+  useEffect(() => {
+    if (!pickerOpen) return
+    const timer = setTimeout(() => fetchPickerPage(0, pickerQuery, pickerSearch), pickerSearch ? 250 : 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickerOpen, pickerQuery, pickerSearch])
+
+  useEffect(() => {
+    if (!pickerOpen || filterFields) return
+    fetch('/api/admin/filters/products/fields', { credentials: 'include' })
+      .then(r => r.json())
+      .then(d => setFilterFields(d.fields || []))
+      .catch(() => setFilterFields([]))
+  }, [pickerOpen, filterFields])
 
   function buildLineItemFromSuggestion(it: LineItem, s: Suggestion): LineItem {
     const mrp = Number(s.mrp) || 0
@@ -950,6 +1004,28 @@ export default function LineItemsSection({
     )
   }
 
+  function filterButton(itemId: string) {
+    return (
+      <button
+        type="button"
+        onClick={() => openPicker(itemId, filterQuery, true)}
+        aria-label={t('lineItems.advancedFilters')}
+        title={t('lineItems.advancedFilters')}
+        className={`relative inline-flex h-control-sm w-10 shrink-0 items-center justify-center rounded-lg border bg-surface transition-colors hover:bg-surface-secondary ${filterCount > 0 ? 'border-accent-500 text-accent-600' : 'border-border-secondary text-foreground-secondary'}`}
+      >
+        <SlidersHorizontal className="h-4 w-4" aria-hidden />
+        {filterCount > 0 && (
+          <span
+            title={t('lineItems.filtersActive', { count: filterCount })}
+            className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-none text-white"
+          >
+            {filterCount}
+          </span>
+        )}
+      </button>
+    )
+  }
+
   // Free every scanned-serial dedupe entry that belongs to a line, so those physical
   // units can be scanned again after the line is removed or its product cleared.
   function freeScannedSerialsForLine(lineId: string) {
@@ -1310,6 +1386,8 @@ export default function LineItemsSection({
                         <div className="min-w-0 flex-1">
                           <AdminTypeahead
                             type="line_items"
+                            field="name"
+                            params={filterQuery}
                             value={nameInputs[item.id] ?? ''}
                             onChange={v => setNameInputs(p => ({ ...p, [item.id]: v }))}
                             onSelect={async s => {
@@ -1342,6 +1420,7 @@ export default function LineItemsSection({
                             placeholder={t('lineItems.namePlaceholder')}
                           />
                         </div>
+                        {filterButton(item.id)}
                         {cameraButton(item.id)}
                       </div>
                     )}
@@ -1351,6 +1430,8 @@ export default function LineItemsSection({
                         <div className="min-w-0 flex-1">
                           <AdminTypeahead
                             type="line_items"
+                            field="sku"
+                            params={filterQuery}
                             value={skuInputs[item.id] ?? ''}
                             onChange={v => setSkuInputs(p => ({ ...p, [item.id]: v }))}
                             onSelect={async s => {
@@ -1384,6 +1465,7 @@ export default function LineItemsSection({
                             placeholder={t('lineItems.skuPlaceholder')}
                           />
                         </div>
+                        {filterButton(item.id)}
                         {cameraButton(item.id)}
                       </div>
                     )}
@@ -1401,7 +1483,7 @@ export default function LineItemsSection({
                         <button
                           type="button"
                           disabled={!categoryIds[item.id]}
-                          onClick={() => openPicker(item.id, categoryIds[item.id] ?? '')}
+                          onClick={() => openPicker(item.id, `category_id=${encodeURIComponent(categoryIds[item.id] ?? '')}`, false)}
                           className="px-3 h-control-sm bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
                         >
                           {t('lineItems.selectProduct')}
@@ -1841,12 +1923,12 @@ export default function LineItemsSection({
         typeof document !== 'undefined' &&
         createPortal(
           <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50">
-            <div className="bg-surface-elevated border border-border-default rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            <div className="bg-surface-elevated border border-border-default rounded-xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col">
               <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border-default shrink-0">
                 <div className="min-w-0 break-words">
                   <h3 className="text-sm font-semibold text-foreground">{t('lineItems.selectProduct')}</h3>
                   <p className="text-xs text-foreground-muted mt-0.5">
-                    {categories.find(c => c.id === pickerCatId)?.name || t('lineItems.allProducts')}
+                    {categories.find(c => c.id === new URLSearchParams(pickerQuery).get('category_id'))?.name || t('lineItems.allProducts')}
                   </p>
                 </div>
                 <button
@@ -1861,26 +1943,71 @@ export default function LineItemsSection({
                 </button>
               </div>
 
+              <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+                <div className="shrink-0 border-b border-border-default md:w-[300px] md:border-b-0 md:border-r md:flex md:flex-col md:min-h-0">
+                  <button
+                    type="button"
+                    onClick={() => setPickerFiltersOpen(o => !o)}
+                    className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-foreground-secondary md:hidden"
+                  >
+                    <span>
+                      {pickerFiltersOpen ? t('lineItems.hideFilters') : t('lineItems.showFilters')}
+                      {pickerFilterCount > 0 && ` (${pickerFilterCount})`}
+                    </span>
+                  </button>
+                  <div className={`${pickerFiltersOpen ? 'block' : 'hidden'} max-h-[40vh] overflow-y-auto overscroll-contain px-3 pb-3 md:block md:max-h-none md:min-h-0 md:flex-1 md:pt-3`}>
+                    <p className="mb-2 hidden text-xs font-semibold uppercase tracking-wide text-foreground-muted md:block">
+                      {t('lineItems.filters')}
+                    </p>
+                    {filterFields === null ? (
+                      <p className="py-4 text-center text-xs text-foreground-muted">{t('lineItems.loading')}</p>
+                    ) : (
+                      <AdvancedFilterPanel
+                        fields={filterFields}
+                        mode="content"
+                        forceExpanded
+                        compact
+                        valuesEndpoint="/api/admin/filters/products/values"
+                        query={pickerQuery}
+                        onQueryChange={changePickerQuery}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <div className="px-4 py-3 border-b border-border-default shrink-0">
                 <input
                   type="text"
                   value={pickerSearch}
-                  onChange={e => {
-                    setPickerSearch(e.target.value)
-                    loadPickerProducts(pickerCatId, e.target.value)
-                  }}
+                  onChange={e => setPickerSearch(e.target.value)}
                   className={inputCls}
                   placeholder={t('lineItems.filterPlaceholder')}
                   autoFocus
                 />
               </div>
 
-              <div className="overflow-y-auto flex-1">
+              <div
+                className="overflow-y-auto overscroll-contain min-h-0 flex-1"
+                onScroll={e => {
+                  const el = e.currentTarget
+                  if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) loadMorePicker()
+                }}
+              >
                 {pickerLoading ? (
                   <div className="p-8 text-center text-foreground-muted text-sm">{t('lineItems.loading')}</div>
                 ) : pickerProducts.length === 0 ? (
-                  <div className="p-8 text-center text-foreground-muted text-sm">
-                    {t('lineItems.noProductsInCategory')}
+                  <div className="p-8 text-center text-foreground-muted text-sm space-y-2">
+                    <p>{t('lineItems.noMatchingProducts')}</p>
+                    {pickerFilterCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => changePickerQuery('')}
+                        className="text-xs font-semibold text-accent-500 hover:text-accent-600"
+                      >
+                        {t('lineItems.clearFilters')}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   (() => {
@@ -1906,7 +2033,7 @@ export default function LineItemsSection({
                         </thead>
                         <tbody>
                           {groups.map(g => (
-                            <>
+                            <Fragment key={g.productId}>
                               {g.items.length > 1 && (
                                 <tr key={`${g.productId}-header`}>
                                   <td
@@ -1941,13 +2068,18 @@ export default function LineItemsSection({
                                   </td>
                                 </tr>
                               ))}
-                            </>
+                            </Fragment>
                           ))}
                         </tbody>
                       </table>
                     )
                   })()
                 )}
+                {pickerLoadingMore && (
+                  <div className="py-3 text-center text-xs text-foreground-muted">{t('lineItems.loadingMore')}</div>
+                )}
+              </div>
+                </div>
               </div>
             </div>
           </div>,

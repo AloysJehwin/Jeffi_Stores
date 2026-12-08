@@ -17,7 +17,16 @@ export function prefixTsQuery(raw: string): string {
     .join(' & ')
 }
 
-/** Full-text prefix match on `vectorCol`, trigram similarity on `trgmCols`, substring on `exactCols` (escaped). */
+// Whole-query trigram similarity for a typo in a name. 0.12 let in a large share of rows for any short query.
+const PHRASE_SIM_THRESHOLD = 0.3
+
+/** One token with a digit ("INV-2024-0012", "98765"): matched as a code, never fuzzily. */
+export const isCodeLike = (raw: string) => !/\s/.test(raw.trim()) && /\d/.test(raw)
+
+/**
+ * Full-text prefix match on `vectorCol`, trigram similarity on `trgmCols` (not for a code-like query),
+ * substring on `exactCols` (escaped).
+ */
 export function buildVectorSearchClause(
   raw: string,
   vectorCol: string,
@@ -40,10 +49,12 @@ export function buildVectorSearchClause(
     i++
   }
 
-  for (const col of trgmCols) {
-    parts.push(`similarity(${col}, $${i}::text) > 0.12`)
-    params.push(q)
-    i++
+  if (!isCodeLike(q)) {
+    for (const col of trgmCols) {
+      parts.push(`similarity(${col}, $${i}::text) > ${PHRASE_SIM_THRESHOLD}`)
+      params.push(q)
+      i++
+    }
   }
 
   for (const col of exactCols) {
@@ -69,7 +80,10 @@ function trimNonWord(w: string): string {
   return w.slice(s, e)
 }
 
-/** Every word as an escaped substring somewhere across `columns`, or any word fuzzily (typos). */
+/**
+ * Every word has to match: as an escaped substring of any of `columns`, or, for a word of 4+ letters without
+ * digits, as a near-miss of a word in one of them (typos). Words may sit in different columns ("ravi 98765").
+ */
 export function buildSearchClause(raw: string, columns: string[], startIdx: number = 1): SearchClause {
   const words = raw
     .trim()
@@ -80,19 +94,16 @@ export function buildSearchClause(raw: string, columns: string[], startIdx: numb
 
   const params: unknown[] = []
   let idx = startIdx
-  const colClauses = columns.map(col => {
-    const wordClauses = words.map(word => {
-      params.push(`%${escapeLike(word)}%`)
-      return `${col} ILIKE $${idx++}`
-    })
-    return `(${wordClauses.join(' AND ')})`
+  const wordClauses = words.map(word => {
+    params.push(`%${escapeLike(word)}%`)
+    const li = idx++
+    const alts = columns.map(col => `${col} ILIKE $${li}`)
+    if (word.length >= 4 && !/\d/.test(word)) {
+      params.push(word)
+      const wi = idx++
+      for (const col of columns) alts.push(`word_similarity($${wi}::text, COALESCE(${col},'')) > ${WORD_SIM_THRESHOLD}`)
+    }
+    return `(${alts.join(' OR ')})`
   })
-  const trgmClauses: string[] = []
-  for (const word of words) {
-    params.push(word)
-    const wi = idx++
-    for (const col of columns)
-      trgmClauses.push(`word_similarity($${wi}::text, COALESCE(${col},'')) > ${WORD_SIM_THRESHOLD}`)
-  }
-  return { clause: `(${colClauses.join(' OR ')} OR ${trgmClauses.join(' OR ')})`, params, nextIdx: idx }
+  return { clause: `(${wordClauses.join(' AND ')})`, params, nextIdx: idx }
 }

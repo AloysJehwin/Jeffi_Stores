@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -27,6 +27,11 @@ interface Props {
   open?: boolean
   onClose?: () => void
   title?: string
+  /** Controlled mode: values come from this query string and changes go to onQueryChange, not the URL. */
+  query?: string
+  onQueryChange?: (query: string) => void
+  /** One field per row, for a narrow column. */
+  compact?: boolean
 }
 
 function fieldParamNames(f: AdvancedFilterField): string[] {
@@ -85,10 +90,12 @@ function FilterSection({
   title,
   activeCount,
   children,
+  compact,
 }: {
   title: string
   activeCount: number
   children: React.ReactNode
+  compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const isOpen = open || activeCount > 0
@@ -114,7 +121,7 @@ function FilterSection({
         )}
       </button>
       {isOpen && (
-        <div className="px-3 py-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3">{children}</div>
+        <div className={`px-3 py-2.5 grid ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'} gap-x-4 gap-y-3`}>{children}</div>
       )}
     </div>
   )
@@ -294,9 +301,19 @@ export default function AdvancedFilterPanel({
   open,
   onClose,
   title,
+  query,
+  onQueryChange,
+  compact,
 }: Props) {
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const urlParams = useSearchParams()
+  // Keyed by the query string, so the sync effect below runs only when the filters change.
+  const paramsKey = onQueryChange ? (query ?? '') : urlParams.toString()
+  const searchParams = useMemo(() => new URLSearchParams(paramsKey), [paramsKey])
+  const go = (params: URLSearchParams) => {
+    if (onQueryChange) onQueryChange(params.toString())
+    else router.push(`?${params.toString()}`)
+  }
   const t = useTranslations('admin.kit')
   const chipWords: ChipWords = {
     from: value => t('filters.chipFrom', { value }),
@@ -349,7 +366,7 @@ export default function AdvancedFilterPanel({
       if (v) params.set(k, v)
     })
     params.delete('page')
-    router.push(`?${params.toString()}`)
+    go(params)
     onClose?.()
   }
 
@@ -358,7 +375,7 @@ export default function AdvancedFilterPanel({
     allParams.forEach(n => params.delete(n))
     params.delete('page')
     setLocal({})
-    router.push(`?${params.toString()}`)
+    go(params)
     onClose?.()
   }
 
@@ -366,7 +383,7 @@ export default function AdvancedFilterPanel({
     const params = new URLSearchParams(searchParams.toString())
     fieldParamNames(f).forEach(n => params.delete(n))
     params.delete('page')
-    router.push(`?${params.toString()}`)
+    go(params)
   }
 
   const inputCls =
@@ -379,11 +396,11 @@ export default function AdvancedFilterPanel({
         const sectionFields = fields.filter(f => (f.section || 'General') === section)
         const sectionActive = sectionFields.filter(f => fieldIsActive(f, searchParams)).length
         return (
-          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive}>
+          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact}>
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
               return (
-                <div key={i} className={`flex min-w-0 flex-col justify-end ${isWide ? 'col-span-2' : ''}`}>
+                <div key={i} className={`flex min-w-0 flex-col justify-end ${isWide && !compact ? 'col-span-2' : ''}`}>
                   <label className="block break-words text-[11px] font-medium text-foreground-muted mb-1">{f.label}</label>
                   {renderField(f)}
                 </div>
