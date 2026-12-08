@@ -106,10 +106,11 @@ jobs:
       ocr: ${{ steps.affected.outputs.ocr }}
       voice: ${{ steps.affected.outputs.voice }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # the image tag and release notes read history
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20 }
       - id: affected
         name: What this change touches (everything on main, a manual run and the nightly)
@@ -217,7 +218,8 @@ jobs:
           - { app: api-manifest, run: npm run cli:check }
           - { app: api-test-mirror, run: node scripts/check-api-test-mirror.mjs }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - run: ${{ matrix.run }}
 
@@ -244,7 +246,8 @@ jobs:
           - { app: mobile-app, node: 22, install: npm --prefix mobile-service/client ci, run: npm --prefix mobile-service/client run typecheck }
           - { app: cli, run: npx tsc --noEmit -p packages/cli/tsconfig.json }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
         with:
           node-version: ${{ matrix.node || 20 }}
@@ -258,17 +261,18 @@ jobs:
     if: ${{ !cancelled() && needs.init.result == 'success' }}
     permissions: { contents: read, pull-requests: write } # pull-requests: the dependency review's comment
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       # A PR may not add or upgrade to a dependency with a known vulnerability, of any severity, in any manifest
       # (npm lockfiles, the PaddleOCR requirements). An exception goes in .github/audit-allowlist.json and in allow-ghsas.
       - name: No new vulnerable dependencies
         if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
         with:
           fail-on-severity: low
           allow-ghsas: GHSA-mrhx-c7xc-m3w5, GHSA-c6wh-w8c3-cv3g
           comment-summary-in-pr: on-failure
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20 }
       # Every lockfile stays clean, whatever the change: an advisory outside the allowlist fails the run.
       - name: npm audit (root, ai-platform, mobile app)
@@ -327,7 +331,8 @@ jobs:
           - { app: mobile, run: npm --prefix mobile-service test -- --coverage }
           - { app: ai-gateway, install: npm --prefix ai-platform ci, run: npm --prefix ai-platform test -- --coverage }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
         with:
           install: ${{ matrix.install }}
@@ -336,7 +341,7 @@ jobs:
         env:
           VITEST_PART: '1'
       - if: matrix.part
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: vitest-${{ matrix.part }}
           path: .vitest-reports/
@@ -351,9 +356,10 @@ jobs:
     needs: [test, security, integration, service-api, ratchets, ui-kit, voice] # stage 4: after stage 3's required suites
     if: ${{ !cancelled() && needs.test.result == 'success' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: vitest-*
           path: .vitest-reports
@@ -377,7 +383,8 @@ jobs:
       DELHIVERY_API_KEY: test-delhivery-key
       GOOGLE_CLIENT_ID: test-google-client-id
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - run: npx vitest run --config vitest.integration.config.ts --project ${{ matrix.app }} --passWithNoTests
 
@@ -409,7 +416,8 @@ jobs:
       DELHIVERY_API_KEY: test-delhivery-key
       GOOGLE_CLIENT_ID: test-google-client-id
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - name: Schema into jeffi_test (platform + control-plane sets, manifest order)
         run: |
@@ -454,14 +462,15 @@ jobs:
       SKIP_DB_CHECK: true
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test # the seeded administrator (scripts/seed-test-db.sql) may use controller.localhost
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - id: specs
         name: Does ${{ matrix.app }}-service have browser specs
         run: |
           n=$(find "${{ matrix.app }}-service/ui-tests" -name '*.spec.ts' 2>/dev/null | wc -l)
           echo "has=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ matrix.app }}-service/.next/cache
           key: next-${{ matrix.app }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
@@ -484,7 +493,7 @@ jobs:
           done
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/seed-test-db.sql
       - if: steps.specs.outputs.has == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -509,9 +518,10 @@ jobs:
     needs: [init, lint, typecheck, api-db-tests, test] # stage 3: after stage 2, whatever its result
     if: ${{ !cancelled() && needs.init.result == 'success' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -561,7 +571,8 @@ jobs:
       JWT_SECRET: test-jwt-secret-at-least-32-bytes!!
       SERVICE_AUTH_SECRET: test-service-auth-secret
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - run: npm --prefix ${{ matrix.service == 'documents' && 'document' || matrix.service }}-service test
       - run: npm run check:service-routes
@@ -576,7 +587,8 @@ jobs:
     needs: [init, lint, typecheck, api-db-tests, test] # stage 3: after stage 2, whatever its result
     if: ${{ !cancelled() && needs.init.result == 'success' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - run: npm run check:component-tests
       - run: npm run check:route-tests
@@ -595,10 +607,10 @@ jobs:
     if: ${{ !cancelled() && needs.init.result == 'success' }}
     permissions: { contents: read, pull-requests: read }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: github.event_name == 'pull_request'
-        with: { fetch-depth: 2 }
-      - uses: actions/setup-node@v4
+        with: { fetch-depth: 2, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: github.event_name == 'pull_request'
         with: { node-version: 20 }
       - name: House rules
@@ -624,8 +636,9 @@ jobs:
     continue-on-error: true
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
           cache: pip
@@ -642,8 +655,9 @@ jobs:
     if: ${{ !cancelled() && needs.init.result == 'success' && needs.init.outputs.voice == 'true' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
           cache: pip
@@ -686,7 +700,8 @@ jobs:
       SWEEP_BASE_URL: http://localhost:3000
       SWEEP_WORKERS: 2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - name: Schema into the job's Postgres (platform and control-plane sets, manifest order)
         run: |
@@ -712,7 +727,7 @@ jobs:
           [ -f tests/responsive/output/summary.md ] && cat tests/responsive/output/summary.md >> "$GITHUB_STEP_SUMMARY"
           tail -30 storefront.log business.log 2>/dev/null || true
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: responsive-sweep
           path: |
@@ -761,7 +776,8 @@ jobs:
       # The AI spec's stand-in gateway (tests/site-editor/ai-mock.ts), which it starts on this port.
       AI_GATEWAY_URL: http://localhost:8098
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
       - uses: ./.github/actions/node-setup
       - name: Schema + seed jeffi_test
         run: |
@@ -785,7 +801,7 @@ jobs:
         if: failure()
         run: tail -60 storefront.log admin.log router.log 2>/dev/null || true
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-editor-e2e
           path: tests/ui-output/test-results
@@ -810,9 +826,10 @@ jobs:
           - { app: ai-gateway, args: -f ai-platform/gateway/Dockerfile ai-platform }
           - { app: voice, args: -f voice-service/Dockerfile . }
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3 # exposes the cache endpoint buildx's gha cache needs
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3.1.0 (exposes the cache endpoint buildx's gha cache needs)
       - name: Image build (not pushed)
         run: docker buildx build --platform linux/arm64 --cache-from type=gha,scope=${{ matrix.app }} --cache-to type=gha,mode=max,scope=${{ matrix.app }} ${{ matrix.args }}
 
@@ -831,15 +848,16 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # image_sha is the last commit that changed the image contents
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_BUILD_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3 # exposes the cache endpoint buildx's gha cache needs
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3.1.0 (exposes the cache endpoint buildx's gha cache needs)
       - id: tag
         run: echo "tag=$(bash deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_OUTPUT"
       - name: Build and push (skipped when the tag already exists)
@@ -894,8 +912,8 @@ jobs:
       matrix:
         db: [flagship, tenants]
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # the release tag is computed from history
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false } # the release tag is computed from history
       - uses: ./.github/actions/release-setup
         with: { role-arn: "${{ secrets.AWS_ROLE_ARN }}", kubeconfig-b64: "${{ secrets.KUBECONFIG_B64 }}" }
       - name: Schema · ${{ matrix.db == 'flagship' && 'jeffi_stores (platform set diff, manual.sql, control-plane diff, plan seed)' || 'every store database (tenant set, in the release controller image)' }}
@@ -923,8 +941,8 @@ jobs:
       matrix:
         db: ${{ fromJSON(vars.FLAGSHIP_CLOUD == 'azure' && '["flagship","tenants"]' || '["flagship"]') }}
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false }
       - uses: ./.github/actions/azure-release-setup
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -950,8 +968,8 @@ jobs:
     concurrency: { group: deploy-production-deploy-prep, cancel-in-progress: false }
     permissions: { id-token: write, contents: read }
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # the release tag is computed from history
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false } # the release tag is computed from history
       - uses: ./.github/actions/release-setup
         with: { role-arn: "${{ secrets.AWS_ROLE_ARN }}", kubeconfig-b64: "${{ secrets.KUBECONFIG_B64 }}" }
       - name: jeffi/store from jeffi/production, without the control-plane keys (prints no values)
@@ -987,8 +1005,8 @@ jobs:
           - { service: ai-gateway, kind: platform }
           - { service: razer, kind: razer }
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # the release tag is computed from history
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false } # the release tag is computed from history
       - if: matrix.kind != 'razer'
         uses: ./.github/actions/release-setup
         with: { role-arn: "${{ secrets.AWS_ROLE_ARN }}", kubeconfig-b64: "${{ secrets.KUBECONFIG_B64 }}" }
@@ -1052,7 +1070,7 @@ jobs:
           MOBILE_URL: ${{ matrix.service == 'mobile' && steps.postdeploy.outputs.url || '' }}
         run: npx playwright test -c playwright.post-deploy.config.ts tests/post-deploy/${{ steps.postdeploy.outputs.spec }}.spec.ts
       - if: matrix.kind == 'razer'
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -1075,8 +1093,8 @@ jobs:
     concurrency: { group: deploy-production-deploy-prep-azure, cancel-in-progress: false }
     permissions: { id-token: write, contents: read }
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # the release tag is computed from history
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false } # the release tag is computed from history
       - uses: ./.github/actions/azure-release-setup
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -1090,7 +1108,7 @@ jobs:
         name: jeffi-store matches jeffi-production without the control-plane keys, in Key Vault (warns only; prints no values)
         run: bash deploy/k8s/bootstrap/store-secret.sh --check
       - if: vars.FLAGSHIP_CLOUD == 'azure'
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -1130,8 +1148,8 @@ jobs:
           - { service: showcase, kind: platform }
           - { service: ai-gateway, kind: platform }
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # the release tag is computed from history
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false } # the release tag is computed from history
       - uses: ./.github/actions/azure-release-setup
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -1203,7 +1221,7 @@ jobs:
     concurrency: { group: deploy-production-cdn, cancel-in-progress: false }
     permissions: { id-token: write, contents: read }
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -1229,8 +1247,9 @@ jobs:
     if: needs.init.outputs.release == 'true' && needs.init.outputs.mobile == 'true'
     environment: production-release
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22 # Expo SDK 58 needs Node 22.13+
           cache: npm

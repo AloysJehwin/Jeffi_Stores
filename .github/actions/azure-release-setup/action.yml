@@ -22,20 +22,20 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: azure/login@v2
+    - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
       with:
         client-id: ${{ inputs.client-id }}
         tenant-id: ${{ inputs.tenant-id }}
         subscription-id: ${{ inputs.subscription-id }}
     # --accept-routes: the core's advertised routes (deploy/azure/cloud-init/core.sh); Postgres no longer needs one.
-    - uses: tailscale/github-action@v3
+    - uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
       with:
         oauth-client-id: ${{ inputs.ts-oauth-client-id }}
         oauth-secret: ${{ inputs.ts-oauth-secret }}
         tags: tag:ci
         args: --accept-routes
     # scripts/db-files.mjs (the schema/migration manifest) runs in the DB stages; builtins only, no npm ci.
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with: { node-version: 20 }
     - name: Tools and kubeconfig
       shell: bash
