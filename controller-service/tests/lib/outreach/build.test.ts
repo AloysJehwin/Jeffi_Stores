@@ -22,6 +22,16 @@ const h = vi.hoisted(() => {
       const c = db.contacts.get(p[0])
       return { rows: c ? [structuredClone(c)] : [], rowCount: c ? 1 : 0 }
     }
+    // lead-facts.ts writeFacts: columns, then extra keys and provenance stamps merged in.
+    if (/^UPDATE outreach_contacts SET (business_name|owner_name|category|city|address|language) = /.test(q) || q.includes("jsonb_build_object('provenance'")) {
+      const c = db.contacts.get(p[0])
+      for (const m of q.matchAll(/(?:SET |, )(business_name|owner_name|category|city|address|language) = \$(\d+)/g)) c[m[1]] = p[Number(m[2]) - 1]
+      const patch = q.match(/extra = COALESCE\(extra, '\{\}'::jsonb\) \|\| \$(\d+)::jsonb/)
+      if (patch) c.extra = { ...c.extra, ...JSON.parse(p[Number(patch[1]) - 1]) }
+      const stamps = q.match(/jsonb_build_object\('provenance', .*?\|\| \$(\d+)::jsonb\)/)
+      if (stamps) c.extra = { ...c.extra, provenance: { ...c.extra.provenance, ...JSON.parse(p[Number(stamps[1]) - 1]) } }
+      return { rows: [], rowCount: 1 }
+    }
     if (q.startsWith("UPDATE outreach_contacts SET extra = COALESCE(extra, '{}'::jsonb) || $2::jsonb")) {
       const c = db.contacts.get(p[0])
       c.extra = { ...c.extra, ...JSON.parse(p[1]) }
@@ -107,6 +117,7 @@ vi.mock('@/lib/site/studio', () => ({
 
 import { mergeBrief, OutreachBuildError, publish, requestChange, startDraft } from '@controller/lib/outreach/build'
 import { directionOf } from '@controller/lib/outreach/build/sketch'
+import { photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 
 const contact = (over: Record<string, unknown> = {}) => ({
   id: CONTACT,
@@ -149,6 +160,24 @@ beforeEach(() => {
   h.updateStudioSession.mockImplementation(async (_id: string, patch: any) => (h.session = { ...h.session, ...patch }))
   h.pushPage.mockResolvedValue(true)
   h.createClaimToken.mockResolvedValue({ token: 'claim-tok', expiresAt: '2026-12-08T00:00:00.000Z', url: 'https://ecom.jeffistores.in/claim/claim-tok' })
+})
+
+// The live run of 2026-12-07: the inputs said a sweet shop in Madurai; the owner said refurbished phones in Whitefield.
+describe('what the caller says wins over the run’s inputs', () => {
+  const inputs = { businessName: 'Apple Store', whatTheyDo: 'Sweet shop', city: 'Madurai' }
+
+  it('builds for what they said, however often a node passes the inputs again', async () => {
+    h.db.contacts.set(CONTACT, contact({ business_name: 'Apple Store', category: 'Sweet shop', city: 'Madurai', language: 'en' }))
+    h.site = { ...h.site, business: { name: 'Apple Store', profession: 'Sweet shop', city: 'Madurai' } }
+    await mergeBrief(CONTACT, { whatTheyDo: 'We sell refurbished phones', city: 'Whitefield, Bangalore' }, undefined, { source: 'call' })
+    await mergeBrief(CONTACT, { whatTheyDo: 'Sweet shop.' }, inputs)
+    expect(row()).toMatchObject({ business_name: 'Apple Store', city: 'Whitefield, Bangalore', category: expect.stringMatching(/phone/i) })
+    expect(row().extra.brief.whatTheyDo).toBe('We sell refurbished phones')
+    expect(row().extra.provenance).toMatchObject({ city: { source: 'call', was: 'Madurai' }, whatTheyDo: { source: 'call', was: 'Sweet shop' } })
+    expect(h.site.business.city).toBe('Whitefield, Bangalore')
+    expect(JSON.stringify([h.site.business, h.site.content.services ?? []])).not.toMatch(/Madurai|sweet/i)
+    expect(photoQueries(row().category, row().extra.brief.whatTheyDo)!.flat().join(' ')).toMatch(/smartphones|electronics/i)
+  })
 })
 
 describe('startDraft', () => {

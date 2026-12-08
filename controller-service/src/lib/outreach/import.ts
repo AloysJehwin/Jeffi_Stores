@@ -6,6 +6,7 @@ import { listSheetTitles, readSheetValues, wholeSheetRange } from '@/lib/shared/
 import { extractSpreadsheetId } from '@/lib/import/google-sync'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
+import { unlessSaid, type FactKey } from './lead-facts'
 import { acquireSyncLock, createList, getList, markSynced, recordSync, releaseSyncLock, syncAsImportSummary, type SyncSummary } from './lists'
 import { normalizePhone } from './phone'
 import { suppressedAmong } from './suppress'
@@ -161,6 +162,8 @@ export function validateRow(
   }
 }
 
+const listed = (column: Parameters<typeof unlessSaid>[1], key: FactKey, incoming = `COALESCE(EXCLUDED.${column}, outreach_contacts.${column})`) => unlessSaid('outreach_contacts', column, key, incoming)
+
 /** Validates every row (duplicates inside the file count once) and upserts the good ones on (program, phone). */
 export async function importRows(
   listId: string,
@@ -193,18 +196,18 @@ export async function importRows(
   try {
     await client.query('BEGIN')
     for (const c of good) {
-      // Descriptive fields refresh; status and progress stay for anyone already past `new`.
+      // Descriptive fields refresh, except what a person said; status and progress stay for anyone already past `new`.
       const r = await client.query(
         `INSERT INTO outreach_contacts (list_id, program, phone, business_name, owner_name, category, city, address, language, source, extra, dnd_status, status, next_attempt_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'queued',now())
          ON CONFLICT (program, phone) DO UPDATE SET
            list_id = EXCLUDED.list_id,
-           business_name = EXCLUDED.business_name,
-           owner_name = COALESCE(EXCLUDED.owner_name, outreach_contacts.owner_name),
-           category = COALESCE(EXCLUDED.category, outreach_contacts.category),
-           city = COALESCE(EXCLUDED.city, outreach_contacts.city),
-           address = COALESCE(EXCLUDED.address, outreach_contacts.address),
-           language = COALESCE(EXCLUDED.language, outreach_contacts.language),
+           business_name = ${listed('business_name', 'businessName', 'EXCLUDED.business_name')},
+           owner_name = ${listed('owner_name', 'ownerName')},
+           category = ${listed('category', 'whatTheyDo')},
+           city = ${listed('city', 'city')},
+           address = ${listed('address', 'address')},
+           language = ${listed('language', 'language')},
            extra = outreach_contacts.extra || EXCLUDED.extra,
            status = CASE WHEN outreach_contacts.status = 'new' THEN 'queued' ELSE outreach_contacts.status END,
            next_attempt_at = CASE WHEN outreach_contacts.status = 'new' THEN now() ELSE outreach_contacts.next_attempt_at END,

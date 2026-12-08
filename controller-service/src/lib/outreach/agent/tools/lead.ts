@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
+import { setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { knownBrief } from '../../session'
 import { windowOpen } from '../../whatsapp'
@@ -89,24 +90,16 @@ export const updateLead: ToolDef<typeof updateLeadArgs> = {
       note: str('a short note worth keeping for later', 500),
     },
   },
-  async run({ contact, actor, call, now }, a) {
-    const sets: string[] = []
-    const params: unknown[] = [contact.id]
-    const fields: string[] = []
-    for (const k of ['owner_name', 'language', 'category', 'city'] as const) {
-      if (a[k] === undefined) continue
-      params.push(a[k])
-      sets.push(`${k} = $${params.length}`)
-      fields.push(k)
-    }
+  async run({ contact, actor, channel, call, now }, a) {
+    const fields: string[] = (['owner_name', 'language', 'category', 'city'] as const).filter(k => a[k] !== undefined)
+    if (fields.length) await setFacts(outreachPool(), contact, { ownerName: a.owner_name, language: a.language, category: a.category, city: a.city }, toolSource({ channel, actor }), { refresh: true })
     if (a.note) {
       const old = Array.isArray((contact.extra as { notes?: unknown })?.notes) ? ((contact.extra as { notes: unknown[] }).notes as unknown[]) : []
-      params.push(JSON.stringify([...old, { at: now.toISOString(), text: a.note }].slice(-20)))
-      sets.push(`extra = jsonb_set(COALESCE(extra, '{}'::jsonb), '{notes}', $${params.length}::jsonb)`)
+      const notes = JSON.stringify([...old, { at: now.toISOString(), text: a.note }].slice(-20))
+      await outreachPool().query(`UPDATE outreach_contacts SET extra = jsonb_set(COALESCE(extra, '{}'::jsonb), '{notes}', $2::jsonb), updated_at = now() WHERE id = $1`, [contact.id, notes])
       fields.push('note')
     }
-    if (!sets.length) return { ok: true, detail: { empty: true } }
-    await outreachPool().query(`UPDATE outreach_contacts SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params)
+    if (!fields.length) return { ok: true, detail: { empty: true } }
     await recordEvent(contact.id, 'lead_updated', { callId: call?.id ?? null, actor, data: { fields } })
     return { ok: true, data: { updated: fields } }
   },

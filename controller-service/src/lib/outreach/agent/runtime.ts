@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
+import { personSaid, type FactKey } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
@@ -125,25 +126,28 @@ const isTestJob = (job: Pick<JobRow, 'context'> | null | undefined): boolean => 
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
 
-/** The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block. */
+/** The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block. What they said themselves beats the call's facts. */
 function callSlots(job: JobRow | null, contact: OutreachContact) {
   const jc = (job?.context ?? {}) as Partial<JobContext>
   const f = jc.facts ?? {}
   const left = { ...f }
-  const pick = (keys: string[]): string | null => {
+  const pick = (keys: string[], key: FactKey, own: string | null): string | null => {
+    let found: string | null = null
     for (const k of keys) {
       if (f[k] !== undefined && f[k] !== null && String(f[k]) !== '') {
         delete left[k]
-        return String(f[k])
+        found = String(f[k])
+        break
       }
     }
-    return null
+    return personSaid(contact, key) && own ? own : (found ?? own)
   }
-  const business = pick(['business_name', 'store_name', 'business']) ?? contact.business_name ?? ''
-  const owner = pick(['owner_name', 'name']) ?? contact.owner_name
-  const category = pick(['category', 'business_type']) ?? contact.category
-  const city = pick(['city']) ?? contact.city
-  return { business, owner, category, city, facts: left, instruction: jc.instruction }
+  const business = pick(['business_name', 'store_name', 'business'], 'businessName', contact.business_name) ?? ''
+  const owner = pick(['owner_name', 'name'], 'ownerName', contact.owner_name)
+  const category = pick(['category', 'business_type'], 'whatTheyDo', contact.category)
+  const city = pick(['city'], 'city', contact.city)
+  const confirmed = personSaid(contact, 'whatTheyDo') && personSaid(contact, 'city')
+  return { business, owner, category, city, confirmed, facts: left, instruction: jc.instruction }
 }
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
@@ -193,6 +197,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       owner: slots.owner,
       category: slots.category,
       city: slots.city,
+      confirmed: slots.confirmed,
       status: contact.status,
       now,
       continuing,

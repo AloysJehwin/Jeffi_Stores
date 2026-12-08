@@ -4,6 +4,8 @@ import * as build from '../../build'
 import { missingOf, readBrief } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { readFacts } from '../../build/facts'
+import { outreachPool } from '../../db'
+import { setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendOutreachTemplate } from '../../whatsapp'
@@ -76,14 +78,22 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.consentNeeded, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
     previewing.add(contact.id)
     try {
-      const q = await sendQuota(contact.id, 'template', limits, now)
-      if (q) return { ok: false, say: L.failedSoft, error: q, detail: { reason: q } }
+      await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
       // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
       const input = { businessName: a.business_name, language }
       const seed = previewSeed(job ?? null)
       const draft = seed ? await build.startDraft(contact.id, input, seed) : await build.startDraft(contact.id, input)
-      const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null })
-      if (!sent.ok) return { ok: false, say: L.failedSoft, error: sent.reason, detail: { siteId: draft.siteId, whatsapp: sent.reason } }
+      // The draft is ready whatever WhatsApp does: a refused send is not a failed preview. The workflow's link step sends it later.
+      const later = (reason: string): ToolResult => ({
+        ok: true,
+        say: L.previewLater,
+        data: { previewReady: true, linkSent: false, reason },
+        detail: { siteId: draft.siteId, previewReady: true, linkSent: false, whatsapp: reason },
+      })
+      const q = await sendQuota(contact.id, 'template', limits, now)
+      if (q) return later(q)
+      const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null }).catch(() => ({ ok: false as const, reason: 'failed' as const }))
+      if (!sent.ok) return later(sent.reason)
       await advance(contact.id, 'preview_sent', call?.id ?? null, { siteId: draft.siteId }, actor)
       return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: true, kind: 'preview', mode: sent.mode }), detail: { siteId: draft.siteId, messageId: sent.messageId, mode: sent.mode } }
     } finally {
@@ -114,6 +124,9 @@ function designNote(design: string, aiDown: boolean | undefined, needsWhat: bool
 }
 
 const addDetailsArgs = z.object({
+  business_name: s(120).optional(),
+  owner_name: s(120).optional(),
+  city: s(120).optional(),
   what_they_do: s(500).optional(),
   audience: s(500).optional(),
   highlights: z.array(s(200)).max(6).optional(),
@@ -126,13 +139,16 @@ const addDetailsArgs = z.object({
 })
 export const addDetails: ToolDef<typeof addDetailsArgs> = {
   name: 'addDetails',
-  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
+  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. What we had about them may be wrong: when they correct the business name, owner, area or town, or what they do, pass the correction. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   args: addDetailsArgs,
   inputSchema: {
     type: 'object',
     properties: {
+      business_name: str('the business name, when they give or correct it', 120),
+      owner_name: str("the owner's name, when they give or correct it", 120),
+      city: str('the area or town they are in, whenever they say where they are', 120),
       what_they_do: str('what the business does or sells'),
       audience: str('who their customers are'),
       highlights: { type: 'array', items: str('one highlight', 200), maxItems: 6 },
@@ -151,7 +167,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
     },
   },
-  async run({ contact, channel, language, unlimited }, a) {
+  async run({ contact, channel, language, unlimited, actor }, a) {
     const L = LINES[language]
     // A number that is no number is dropped; the rest of the details are still saved. Words for the number being called
     // ("this number") and use_called_number take the contact's own number.
@@ -173,7 +189,10 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       if (called) contactIn.phone = called
       else dropped.push('phone')
     }
-    const brief: build.OutreachBrief = {
+    const brief: build.BriefPatch = {
+      businessName: a.business_name,
+      ownerName: a.owner_name,
+      city: a.city,
       whatTheyDo: a.what_they_do,
       audience: a.audience,
       highlights: a.highlights,
@@ -183,11 +202,11 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       style: a.style,
       language: a.language,
     }
-    const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.OutreachBrief
+    const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.BriefPatch
     // A number that could not be saved is never confirmed: the say line asks for it again.
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
-    const r = await build.mergeBrief(contact.id, given, undefined, { unlimited })
+    const r = await build.mergeBrief(contact.id, given, undefined, { unlimited, source: toolSource({ channel, actor }) })
     const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo')) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
     const voiceData = design && design.design === 'sketch' ? { data: { ...design } } : {}

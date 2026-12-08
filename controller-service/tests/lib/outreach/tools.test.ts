@@ -167,7 +167,8 @@ describe('startPreview', () => {
     h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
     h.send.mockResolvedValue({ ok: false, reason: 'failed', error: 'template not approved' })
     const r = await run('startPreview', { business_name: 'Ravi Stores' })
-    expect(r.body).toEqual({ ok: false, say: LINES.en.failedSoft })
+    // The preview is ready; only the link is still to come.
+    expect(r.body).toEqual({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason: 'failed' } })
     expect(moves()).not.toContain('preview_sent')
   })
 })
@@ -178,7 +179,7 @@ describe('addDetails / requestChange', () => {
     h.mergeBrief.mockResolvedValue({ building: true, missing: ['hours'] })
     const r = await run('addDetails', { what_they_do: 'sarees', highlights: ['handloom'] })
     expect(r.body).toEqual({ ok: true })
-    expect(h.mergeBrief).toHaveBeenCalledWith('k1', { whatTheyDo: 'sarees', highlights: ['handloom'] }, undefined, { unlimited: undefined })
+    expect(h.mergeBrief).toHaveBeenCalledWith('k1', { whatTheyDo: 'sarees', highlights: ['handloom'] }, undefined, { unlimited: undefined, source: 'call' })
     expect(moves()).toEqual([])
     expect(events().at(-1)!.data).toMatchObject({ tool: 'addDetails', ok: true, args: { what_they_do: 'sarees' } })
   })

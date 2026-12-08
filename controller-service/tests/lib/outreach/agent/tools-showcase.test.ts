@@ -51,12 +51,15 @@ describe('startPreview off a call', () => {
     expect(h.transition.mock.calls.map(c => c[1])).toEqual(['preview_sent'])
   })
 
-  it('needs consent, and reports a failed send honestly', async () => {
+  it('needs consent, and says the preview is ready but the link not sent when WhatsApp refuses or fails', async () => {
     expect(await startPreview.run(ctx({}, { consent_whatsapp_at: null }), { business_name: 'R' })).toMatchObject({ ok: false, error: 'no_whatsapp_consent' })
     expect(h.startDraft).not.toHaveBeenCalled()
     h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
-    h.send.mockResolvedValue({ ok: false, reason: 'window_closed' })
-    expect(await startPreview.run(ctx(), { business_name: 'Ravi' })).toMatchObject({ ok: false, error: 'window_closed' })
+    h.send.mockResolvedValueOnce({ ok: false, reason: 'template_not_approved' }).mockRejectedValueOnce(new Error('network'))
+    for (const reason of ['template_not_approved', 'failed']) {
+      const r = await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })
+      expect(r).toMatchObject({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason }, detail: { siteId: 's1' } })
+    }
     expect(h.transition).not.toHaveBeenCalled()
   })
 })
@@ -140,12 +143,19 @@ describe('addDetails data', () => {
   it('takes the number being called for "this number" and use_called_number', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
     const called = { phone: '+919840012345' }
+    const opts = { unlimited: undefined, source: 'chat' }
     await addDetails.run(ctx({}, called), { contact: { phone: 'this number, the one called (WhatsApp number on this call)' } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, { unlimited: undefined })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
     await addDetails.run(ctx({}, called), { contact: { use_called_number: true } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, { unlimited: undefined })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
     await addDetails.run(ctx({}, called), { contact: { whatsapp: 'same number', email: 'a@b.in' } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } }, undefined, { unlimited: undefined })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } }, undefined, opts)
+  })
+
+  it('passes what the caller corrects about the business, as said on the call', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    await addDetails.run(ctx({ channel: 'voice' }), { business_name: 'Refone', owner_name: 'Asha', city: 'Whitefield, Bangalore', what_they_do: 'We sell refurbished phones' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Refone', ownerName: 'Asha', city: 'Whitefield, Bangalore', whatTheyDo: 'We sell refurbished phones' }, undefined, { unlimited: undefined, source: 'call' })
   })
 
   it('never lets a dropped number look saved: it asks again', async () => {

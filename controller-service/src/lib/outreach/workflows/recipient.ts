@@ -1,5 +1,6 @@
 import { contactProgram, SHOWCASE_PROGRAM } from '../agent/jobs'
 import { outreachPool } from '../db'
+import { unlessSaid } from '../lead-facts'
 import { normalizePhone } from '../phone'
 import { getProgramState } from '../program-state'
 import { isSuppressed } from '../suppress'
@@ -24,8 +25,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : v == nu
 
 /**
  * The ledger row for a phone. A new number is inserted (source 'workflow', status 'new'). On an existing row the display
- * columns are overwritten from the non-empty given values when `overwrite`, else only blanks are filled; extra, status,
- * consent, opt-out, list and DND are never written.
+ * columns are overwritten from the non-empty given values when `overwrite`, else only blanks are filled; what a person
+ * said (lead-facts.ts) stays either way; extra, status, consent, opt-out, list and DND are never written.
  */
 export async function upsertRecipient(phone: string, opts: { display?: RecipientDisplay; overwrite?: boolean; kind?: 'lead' | 'shopper' } = {}): Promise<OutreachContact> {
   const e164 = normalizePhone(phone)
@@ -42,11 +43,11 @@ export async function upsertRecipient(phone: string, opts: { display?: Recipient
     `INSERT INTO outreach_contacts AS c (program, phone, business_name, kind, owner_name, category, city, language, source, status)
      VALUES ($1, $2, $10, $8, $4, $5, $6, $7, 'workflow', 'new')
      ON CONFLICT (program, phone) DO UPDATE SET
-       business_name = CASE WHEN $9::boolean OR NULLIF(c.business_name, '') IS NULL OR c.business_name = c.phone THEN COALESCE(NULLIF($3, ''), c.business_name) ELSE c.business_name END,
-       owner_name = CASE WHEN $9::boolean OR NULLIF(c.owner_name, '') IS NULL THEN COALESCE(NULLIF($4, ''), c.owner_name) ELSE c.owner_name END,
-       category = CASE WHEN $9::boolean OR NULLIF(c.category, '') IS NULL THEN COALESCE(NULLIF($5, ''), c.category) ELSE c.category END,
-       city = CASE WHEN $9::boolean OR NULLIF(c.city, '') IS NULL THEN COALESCE(NULLIF($6, ''), c.city) ELSE c.city END,
-       language = CASE WHEN $9::boolean OR NULLIF(c.language, '') IS NULL THEN COALESCE(NULLIF($7, ''), c.language) ELSE c.language END,
+       business_name = ${unlessSaid('c', 'business_name', 'businessName', `CASE WHEN $9::boolean OR NULLIF(c.business_name, '') IS NULL OR c.business_name = c.phone THEN COALESCE(NULLIF($3, ''), c.business_name) ELSE c.business_name END`)},
+       owner_name = ${unlessSaid('c', 'owner_name', 'ownerName', `CASE WHEN $9::boolean OR NULLIF(c.owner_name, '') IS NULL THEN COALESCE(NULLIF($4, ''), c.owner_name) ELSE c.owner_name END`)},
+       category = ${unlessSaid('c', 'category', 'whatTheyDo', `CASE WHEN $9::boolean OR NULLIF(c.category, '') IS NULL THEN COALESCE(NULLIF($5, ''), c.category) ELSE c.category END`)},
+       city = ${unlessSaid('c', 'city', 'city', `CASE WHEN $9::boolean OR NULLIF(c.city, '') IS NULL THEN COALESCE(NULLIF($6, ''), c.city) ELSE c.city END`)},
+       language = ${unlessSaid('c', 'language', 'language', `CASE WHEN $9::boolean OR NULLIF(c.language, '') IS NULL THEN COALESCE(NULLIF($7, ''), c.language) ELSE c.language END`)},
        updated_at = now()
      RETURNING c.*`,
     [kind === 'shopper' ? contactProgram('shopper') : SHOWCASE_PROGRAM, e164, business, owner, category, city, language, kind, !!opts.overwrite, insertBusiness]

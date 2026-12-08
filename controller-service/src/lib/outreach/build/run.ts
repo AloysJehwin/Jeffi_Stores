@@ -81,7 +81,7 @@ async function runOnce(contactId: string): Promise<RunResult> {
   const brief = readBrief(contact.extra)
   const session = (await getStudioSession(site.ownerId, 'showcase', site.id)) ?? (await startShowcaseStudio(site.ownerId, site))
   // The lead's real numbers and the look for its kind of business, fixed per lead (an earlier choice stays across runs).
-  const city = site.business.city ?? contact.city
+  const city = contact.city || site.business.city
   const facts = contactFacts(contact)
   const own = studioAnswersOf(brief, { seed: contactId, category: contact.category, facts: studioFactsOf(facts, city) })
   const kept = typeof session.answers?.uiStyle === 'string' && session.answers.uiStyle ? { uiStyle: session.answers.uiStyle } : {}

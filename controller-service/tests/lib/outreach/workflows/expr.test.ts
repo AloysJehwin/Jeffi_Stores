@@ -152,7 +152,7 @@ describe('templates with expressions', () => {
 describe('the scope names', () => {
   const full = { ...scope, input: { business_name: 'Sri Ganesh', rating: 4.6 }, json: { answered: true }, recipient: { phone: '+919000000012' } }
   it('are the documented set, input and json first', () => {
-    expect([...SCOPE_NAMES]).toEqual(['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'contact'])
+    expect([...SCOPE_NAMES]).toEqual(['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'lead', 'contact'])
   })
   it('input, json and recipient are readable in JSONata and listed as paths', async () => {
     expect(await evaluate('$input.business_name & " " & $input.rating', full)).toBe('Sri Ganesh 4.6')

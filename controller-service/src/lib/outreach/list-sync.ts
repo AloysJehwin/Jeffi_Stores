@@ -9,6 +9,7 @@ import { coerceInputs } from './agent/skill/inputs'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { columnKey, importRows, ImportError, MAX_ROWS, validateRow, type ImportSummary } from './import'
+import { unlessSaid } from './lead-facts'
 import { agentListSpec, missingRequired, resolveMapping, STATUS_COLUMNS, templateXlsx, type AgentListSpec } from './list-schema'
 import { acquireSyncLock, getList, markSynced, recordSync, releaseSyncLock, syncAsImportSummary, type SyncDetail, type SyncSummary } from './lists'
 import { normalizePhone } from './phone'
@@ -390,12 +391,13 @@ async function updateContactDetails(id: string, v: Record<string, string>): Prom
   if (v.google_maps_url) extra.google_maps_url = v.google_maps_url
   const lang = (v.language ?? '').toLowerCase()
   const p = [id, v.business_name || null, v.owner_name || null, v.category || null, v.city || null, v.address || null, LANG.has(lang) ? lang : null, JSON.stringify(extra)]
+  // The sheet refreshes everything a person has not said since.
+  const sets = ([['business_name', 'businessName'], ['owner_name', 'ownerName'], ['category', 'whatTheyDo'], ['city', 'city'], ['address', 'address'], ['language', 'language']] as const).map(
+    ([column, key], i) => [column, unlessSaid('outreach_contacts', column, key, `COALESCE($${i + 2}::text, ${column})`)]
+  )
   const r = await outreachPool().query(
-    `UPDATE outreach_contacts SET business_name = COALESCE($2::text, business_name), owner_name = COALESCE($3::text, owner_name), category = COALESCE($4::text, category),
-       city = COALESCE($5::text, city), address = COALESCE($6::text, address), language = COALESCE($7::text, language), extra = extra || $8::jsonb, updated_at = now()
-     WHERE id = $1 AND (business_name IS DISTINCT FROM COALESCE($2::text, business_name) OR owner_name IS DISTINCT FROM COALESCE($3::text, owner_name)
-       OR category IS DISTINCT FROM COALESCE($4::text, category) OR city IS DISTINCT FROM COALESCE($5::text, city) OR address IS DISTINCT FROM COALESCE($6::text, address)
-       OR language IS DISTINCT FROM COALESCE($7::text, language) OR NOT (extra @> $8::jsonb))`,
+    `UPDATE outreach_contacts SET ${sets.map(([column, to]) => `${column} = ${to}`).join(', ')}, extra = extra || $8::jsonb, updated_at = now()
+     WHERE id = $1 AND (${sets.map(([column, to]) => `${column} IS DISTINCT FROM ${to}`).join(' OR ')} OR NOT (extra @> $8::jsonb))`,
     p
   )
   return (r.rowCount ?? 0) > 0
@@ -422,9 +424,11 @@ async function updateJobDetails(spec: AgentListSpec, job: { id: string; contact_
   const name = nameKey ? (inputs[nameKey] as string | undefined) ?? null : null
   const lang = langKey ? (inputs[langKey] as string | undefined) ?? null : null
   if (name || lang) {
+    const owner = unlessSaid('outreach_contacts', 'owner_name', 'ownerName', 'COALESCE($2::text, owner_name)')
+    const speaks = unlessSaid('outreach_contacts', 'language', 'language', 'COALESCE($3::text, language)')
     const r = await pool.query(
-      `UPDATE outreach_contacts SET owner_name = COALESCE($2::text, owner_name), language = COALESCE($3::text, language), updated_at = now()
-        WHERE id = $1 AND (owner_name IS DISTINCT FROM COALESCE($2::text, owner_name) OR language IS DISTINCT FROM COALESCE($3::text, language))`,
+      `UPDATE outreach_contacts SET owner_name = ${owner}, language = ${speaks}, updated_at = now()
+        WHERE id = $1 AND (owner_name IS DISTINCT FROM ${owner} OR language IS DISTINCT FROM ${speaks})`,
       [job.contact_id, name, lang]
     )
     changed = changed || (r.rowCount ?? 0) > 0

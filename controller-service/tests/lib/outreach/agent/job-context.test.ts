@@ -75,8 +75,14 @@ describe('createJob with a call context', () => {
 describe('renderSystemPrompt facts', () => {
   it('lists the facts humanized and the instruction', () => {
     const p = render({ facts: { google_rating: 4.6, years_running: 12 }, instruction: 'Mention the reviews' })
-    expect(p).toContain('## What we know about them\n- Google rating: 4.6\n- Years running: 12')
+    expect(p).toContain('## What we know about them (from the lead list, not confirmed)\n- Google rating: 4.6\n- Years running: 12')
     expect(p).toContain('## For this call\nMention the reviews')
+  })
+
+  it('drops the unconfirmed mark once they have said it themselves', () => {
+    const p = render({ category: 'refurbished phones', city: 'Whitefield', confirmed: true, facts: { source: 'google_maps' } })
+    expect(p).toContain('refurbished phones, Whitefield.')
+    expect(p).not.toContain('not confirmed')
   })
 
   it('omits both blocks when there is nothing', () => {
@@ -97,7 +103,7 @@ describe('buildVoiceSession with a job context', () => {
     const s = (await session({ facts: FACTS, instruction: 'Pitch the 7-day trial' }))!
     expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }))
     expect(s.systemPrompt).toContain('Sri Ganesh Sweets')
-    expect(s.systemPrompt).toContain('Sweet shop, Madurai')
+    expect(s.systemPrompt).toContain('Sweet shop, Madurai (from the lead list, not confirmed)')
     expect(s.systemPrompt).toContain('- Google rating: 4.6')
     expect(s.systemPrompt).toContain('- Review count: 312')
     expect(s.systemPrompt).toContain('- Source: google_maps')
@@ -109,6 +115,17 @@ describe('buildVoiceSession with a job context', () => {
     const s = (await session({ facts: {}, language: 'ta' }))!
     expect(s.language).toBe('en')
     expect(s.persona.name).toBe('Priya')
+  })
+
+  it('a later call takes what they said on the phone over the job’s facts', async () => {
+    const said = { source: 'call', at: NOW.toISOString() }
+    const told = { ...contact, category: 'refurbished phones', city: 'Whitefield, Bangalore', extra: { provenance: { whatTheyDo: said, city: said } } }
+    h.loadCallContext.mockResolvedValue({ call: { id: CALL, contact_id: 'k1', language: 'en' }, contact: told })
+    h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [{ id: 'j1', skill_id: 's1', contact_id: 'k1', source: 'api', inputs: {}, refs: {}, context: { facts: FACTS }, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: null }] } : { rows: [] }))
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.systemPrompt).toContain('refurbished phones, Whitefield, Bangalore.')
+    expect(s.systemPrompt).not.toContain('Madurai')
+    expect(s.systemPrompt).not.toContain('Sweet shop')
   })
 
   it('a job without a context keeps the contact columns', async () => {
