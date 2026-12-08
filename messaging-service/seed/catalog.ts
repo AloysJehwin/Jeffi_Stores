@@ -650,6 +650,10 @@ export const CATALOG: TemplateSeed[] = [
     "{{1}} is your verification code. For your security, do not share this code.", 'AUTHENTICATION'),
   wa('cart/abandoned', 'Cart', 'automation',
     "You left {{1}} in your cart. Complete your order now at jeffistores.in/cart before they sell out\n— from {{brand_name}} team", 'MARKETING'),
+  // Only when they asked for the link in a chat or call; an unprompted cart reminder is MARKETING (cart/abandoned).
+  waLink('cart/link', 'Cart link',
+    "Here is the link to the cart you asked for: {{1}}. Tap the button below to finish your order.\n— from {{brand_name}} team",
+    'Open your cart', { '1': 'Steel drill bit 13mm × 2' }, 'en', ['agent']),
   wa('promo/offer', 'Promo', 'marketing',
     "Special offer: {{1}}! Use code {{2}} to get {{3}} off your next order. Shop now at jeffistores.in\n— from {{brand_name}} team", 'MARKETING'),
   wa('winback', 'Winback', 'marketing',

@@ -95,7 +95,7 @@ export async function sendStoreTemplate(contact: OutreachContact, input: StoreTe
   }
 
   const res = await withFlagshipStore(() =>
-    sendByTemplate({ channel: 'whatsapp', slug: input.slug, to: contact.phone, variables: input.variables, buttonUrl: input.buttonUrl, locale, audience: 'customer', reference: `outreach:${contact.id}` })
+    sendByTemplate({ channel: 'whatsapp', slug: input.slug, to: contact.phone, variables: input.variables, buttonUrl: input.buttonUrl, locale, audience: 'customer', reference: `outreach:${contact.id}`, requireUtility: true })
   )
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const full = res.body || `[${input.slug}]`

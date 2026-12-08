@@ -240,16 +240,17 @@ const checkoutLinkArgs = z.object({ channel: z.enum(['whatsapp', 'sms']).optiona
 const sendCheckoutLink: ToolDef<typeof checkoutLinkArgs> = {
   name: 'sendCheckoutLink',
   description:
-    "Send the customer a message with a link back to their cart or checkout (WhatsApp by default, or SMS). The link is added by the system. WhatsApp needs their consent; a promotional agent also needs them not to have opted out of marketing.",
+    "Send the customer a message with a link back to their cart or checkout when they ask for it (WhatsApp by default, or SMS; a follow-up they did not ask for goes by SMS). The link is added by the system. WhatsApp needs their consent; a promotional agent also needs them not to have opted out of marketing.",
   channels: ALL,
   effect: 'send',
   group: 'checkout',
   args: checkoutLinkArgs,
-  inputSchema: { type: 'object', properties: { channel: { type: 'string', enum: ['whatsapp', 'sms'], description: 'default whatsapp' } } },
+  inputSchema: { type: 'object', properties: { channel: { type: 'string', enum: ['whatsapp', 'sms'], description: 'default whatsapp (sms on a follow-up)' } } },
   async run(ctx, a) {
     if (!ctx.job) return noJob(ctx)
     const { sendShopperSms, sendShopperTemplate } = await import('../store/templates')
-    return a.channel === 'sms' ? sendShopperSms(ctx, 'cart/abandoned') : sendShopperTemplate(ctx, 'cart/abandoned')
+    const sms = a.channel === 'sms' || (!a.channel && ctx.channel === 'follow_up')
+    return sms ? sendShopperSms(ctx, 'cart/abandoned') : sendShopperTemplate(ctx, 'cart/abandoned')
   },
 }
 
