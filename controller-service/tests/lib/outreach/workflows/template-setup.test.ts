@@ -80,6 +80,10 @@ describe('applyChoices', () => {
     const call = getWorkflowTemplate('showcase-call')!.file
     expect(applyChoices(call, { 'agent:showcase-offer': { create: true }, 'workflow:showcase-callback': { leave: true } }, maps([]), [], new Set(['showcase-offer'])).unresolved).toEqual([])
     expect(applyChoices(call, { 'agent:showcase-offer': { create: true }, 'workflow:showcase-callback': { leave: true } }, maps([]), [], new Set()).unresolved).toHaveLength(1)
+    // The template's builders come along, every member still a node of the draft.
+    const set = applyChoices(call, { 'workflow:showcase-callback': { leave: true } }, maps(['showcase-offer']), []).graph
+    expect(set.groups?.map(g => g.id)).toEqual(call.workflow.graph.groups!.map(g => g.id))
+    expect(set.groups!.every(g => g.nodes.every(id => set.nodes.some(n => n.id === id)))).toBe(true)
   })
 })
 

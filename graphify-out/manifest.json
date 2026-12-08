@@ -27140,8 +27140,8 @@
     "semantic_hash": ""
   },
   ".claude/launch.json": {
-    "mtime": 1796761455.6904395,
-    "ast_hash": "dbf821d5fd6f91b5dfcc7513e6f6e4d9",
+    "mtime": 1796763239.5818849,
+    "ast_hash": "53a9ba07ef4b3754ab1ca9da47f11721",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/orders/_components/BulkOrderMailButton.tsx": {
@@ -49875,8 +49875,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/template-setup.ts": {
-    "mtime": 1796396338.1845622,
-    "ast_hash": "e5161912a1227fe6c1217377363bee47",
+    "mtime": 1796762925.627453,
+    "ast_hash": "d8a2bff40bed4544a23966e7ba39d8fa",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/cod-confirm.json": {
@@ -50190,8 +50190,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/template-setup.test.ts": {
-    "mtime": 1796646784.0754695,
-    "ast_hash": "f247a429524610bc8fd29d8d0005e253",
+    "mtime": 1796762936.4478104,
+    "ast_hash": "8e3d2c5563711c8be0e7132d2d4e66f7",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/tool-agent.test.ts": {
