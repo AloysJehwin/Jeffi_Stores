@@ -85,7 +85,7 @@ describe('what a review session reaches', () => {
   })
 
   it('opens the review pages only', () => {
-    for (const p of ['/admin/social-posts', '/admin/meta-ads', '/admin/google-ads/campaigns', '/admin/whatsapp', '/admin/data-source', '/admin/login']) {
+    for (const p of ['/admin/social-posts', '/admin/meta-ads', '/admin/google-ads/campaigns', '/admin/whatsapp', '/admin/data-source', '/admin/drive', '/admin/products/1/edit', '/admin/login']) {
       expect(reviewPageAllowed(p)).toBe(true)
     }
     for (const p of ['/admin', '/admin/dashboard', '/admin/orders', '/admin/customers/1', '/admin/team', '/admin/settings', '/admin/social-posts-x']) {
@@ -109,6 +109,18 @@ describe('what a review session reaches', () => {
     ['POST', '/api/admin/auth/email-otp/verify'],
     ['POST', '/api/admin/logout'],
     ['OPTIONS', '/api/admin/orders'],
+    ['GET', '/api/admin/drive'],
+    ['POST', '/api/admin/drive/folders'],
+    ['POST', '/api/admin/drive/files'],
+    ['GET', '/api/admin/drive/files/1/content'],
+    ['GET', '/api/admin/drive/google/connect'],
+    ['POST', '/api/admin/drive/google/finish'],
+    ['POST', '/api/admin/drive/google/disconnect'],
+    ['GET', '/api/admin/drive/google/files/1/preview'],
+    ['POST', '/api/admin/drive/google/docs'],
+    ['POST', '/api/admin/drive/google/save'],
+    ['POST', '/api/admin/drive/google/sync/1'],
+    ['DELETE', '/api/admin/drive/google/sync/1'],
   ])('allows %s %s', (method, path) => {
     expect(reviewApiAllowed(path, method)).toBe(true)
   })
@@ -140,6 +152,14 @@ describe('what a review session reaches', () => {
     ['POST', '/api/admin/session/continue'],
     ['GET', '/api/orders'],
     ['GET', '/api/user/profile'],
+    ['PUT', '/api/admin/products/1'],
+    ['GET', '/api/admin/drive/people'],
+    ['PATCH', '/api/admin/drive/folders/1'],
+    ['DELETE', '/api/admin/drive/files/1'],
+    ['POST', '/api/admin/drive/files/1/shares'],
+    ['POST', '/api/admin/drive/files/1/publish'],
+    ['GET', '/api/admin/drive/documents/invoices/1'],
+    ['GET', '/api/admin/agent/attach-drive'],
   ])('refuses %s %s', (method, path) => {
     expect(reviewApiAllowed(path, method)).toBe(false)
   })

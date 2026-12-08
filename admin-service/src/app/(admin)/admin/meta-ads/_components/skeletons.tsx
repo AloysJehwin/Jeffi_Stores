@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTabs, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Meta Ads console; server-safe so loading.tsx shares them.
 
@@ -61,13 +61,12 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
   }
 }
 
-/** Everything under the header: range and ad account line, tabs, the tab's content. */
+/** Everything under the header: ad account line, tabs, the tab's content. */
 export function MetaAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
   const t = useTranslations('admin.marketing')
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <RangeLoading />
         <Sk className="h-3.5 w-56" />
       </div>
       <LoadingTabs tabs={META_ADS_TABS.map(id => t(`metaAds.tabs.${id}`))} active={Math.max(0, META_ADS_TABS.indexOf(tab))} />

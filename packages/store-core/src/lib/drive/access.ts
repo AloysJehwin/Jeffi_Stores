@@ -14,6 +14,8 @@ export interface DriveActor {
   scopes: string[]
   /** The flagship's store owner: kept managing every folder, as the retired administrator role did (pending the founder's call). */
   flagshipOwner?: boolean
+  /** A review sign-in (lib/auth/admin-review.ts): only what it made itself, never team folders or shares. */
+  review?: boolean
 }
 
 const RANK: Record<DriveLevel, number> = { view: 1, edit: 2, manage: 3 }
@@ -46,6 +48,7 @@ export async function folderLevel(a: DriveActor, folderId: string): Promise<Driv
     [folderId]
   )
   if (!chain.length) return null
+  if (a.review) return capped(a, chain.some(f => f.owner_admin_id === a.adminId) ? 'manage' : null)
   let level: DriveLevel | null = null
   for (const f of chain) {
     if (f.owner_admin_id === a.adminId) level = max(level, 'manage')
@@ -65,6 +68,7 @@ export async function fileLevel(a: DriveActor, file: { id: string; folder_id: st
   if (isAdministrator(a)) return 'manage'
   let level: DriveLevel | null = file.folder_id ? await folderLevel(a, file.folder_id) : null
   if (file.uploaded_by_admin_id === a.adminId) level = max(level, 'manage')
+  if (a.review) return capped(a, level)
   const share = await queryOne<{ level: DriveLevel }>(
     `SELECT level FROM drive_shares WHERE file_id = $1 AND (grantee_admin_id = $2 OR grantee_role = $3)
       ORDER BY CASE level WHEN 'manage' THEN 3 WHEN 'edit' THEN 2 ELSE 1 END DESC LIMIT 1`,
@@ -77,6 +81,7 @@ export async function fileLevel(a: DriveActor, file: { id: string; folder_id: st
 export function visibleFolderSql(a: DriveActor, param: (v: unknown) => string): string {
   if (isAdministrator(a)) return 'true'
   const me = param(a.adminId)
+  if (a.review) return `f.owner_admin_id = ${me}`
   const role = param(a.role)
   return `(f.visibility = 'team' OR f.owner_admin_id = ${me} OR EXISTS (
             WITH RECURSIVE up AS (

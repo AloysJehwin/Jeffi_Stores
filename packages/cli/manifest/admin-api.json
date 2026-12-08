@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "cc8ec99180653fae1d74e426f55835ffbe3371a4270de63ab650bd8cd62f34ec",
+ "manifestHash": "dee9b1a856811011da3340342a792cb1b8570b3d9c994facca4a868ace9ee6c9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -7748,7 +7748,9 @@
     "is_active",
     "product_ids",
     "search",
-    "stock"
+    "stock",
+    "updated_from",
+    "updated_to"
    ],
    "queryParams": [
     {
@@ -7818,6 +7820,30 @@
        "low",
        "out"
       ]
+     }
+    },
+    {
+     "name": "updated_from",
+     "schema": {
+      "type": [
+       "array",
+       "string"
+      ],
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "name": "updated_to",
+     "schema": {
+      "type": [
+       "array",
+       "string"
+      ],
+      "items": {
+       "type": "string"
+      }
      }
     }
    ],

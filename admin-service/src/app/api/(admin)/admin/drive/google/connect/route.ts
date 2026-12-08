@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: t('api.drive.unknownFeature') }, { status: 400 })
   }
   try {
-    return NextResponse.redirect(await consentUrl(request, actor.adminId, feature))
+    return NextResponse.redirect(await consentUrl(request, actor.adminId, feature, actor.review))
   } catch (err) {
     return workspaceFailure(err, 'Google sign-in')
   }

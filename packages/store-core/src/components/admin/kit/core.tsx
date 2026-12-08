@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -139,8 +139,9 @@ export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   return mounted && ctx.el ? createPortal(children, ctx.el) : null
 }
 
-/** Tab bar with optional actions on the same line. Tabs scroll sideways when they overflow (no
- * visible scrollbar, edge fades show there is more); actions stay pinned on the right. */
+/** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) on the same line. Tabs
+ * scroll sideways when they overflow (no scrollbar, edge fades show there is more; a mouse wheel scrolls
+ * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ left: false, right: false })
@@ -176,12 +177,24 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     return () => ro.disconnect()
   }, [n])
   useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const before = el.scrollLeft
+      el.scrollLeft += e.deltaY
+      if (el.scrollLeft !== before) e.preventDefault()
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+  useEffect(() => {
     const t = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')
     if (t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected])
   return (
-    <div className="flex flex-wrap-reverse items-end justify-end gap-x-2 border-b border-border-default">
-      <div className="relative min-w-[min(100%,18rem)] flex-1">
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default">
+      <div className="relative min-w-[min(100%,7rem)] flex-1">
         <div
           ref={ref}
           onScroll={measure}
@@ -194,7 +207,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         {edges.right && <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-secondary to-transparent" />}
       </div>
       {(actions || slot) && (
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 pb-1.5">
+        <div className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5">
           {actions}
           {slot && <span ref={slotRef} className="contents" />}
         </div>
@@ -278,20 +291,54 @@ export function TabLinks<T extends string>({
   )
 }
 
-/** Primary text action for the tab line; icon only below sm so it never crowds the tabs. */
+// The page header's top-right corner (PageActionsTarget); the latest mounted header wins.
+const corners: HTMLElement[] = []
+const cornerSubs = new Set<() => void>()
+const onCorner = (f: () => void) => {
+  cornerSubs.add(f)
+  return () => void cornerSubs.delete(f)
+}
+const corner = () => corners[corners.length - 1] ?? null
+const cornersChanged = () => cornerSubs.forEach(f => f())
+
+/** The page header's action corner: every TabAction on the page renders here. */
+export function PageActionsTarget({ children }: { children?: React.ReactNode }) {
+  const mine = useRef<HTMLElement | null>(null)
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    const i = mine.current ? corners.indexOf(mine.current) : -1
+    if (i >= 0) corners.splice(i, 1)
+    mine.current = node
+    if (node) corners.push(node)
+    cornersChanged()
+  }, [])
+  return (
+    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden">
+      {children}
+    </div>
+  )
+}
+
+/** A page's primary action (Add, New…). It sits in the page header's top-right corner, inline where the page has no
+ * header (or with `inline`, e.g. an empty state's button); icon only below sm. Away from its place, nothing renders
+ * before mount, so the server and hydration agree. */
 export function TabAction({
   href,
   onClick,
   icon,
   label,
   disabled,
+  inline,
 }: {
   href?: string
   onClick?: () => void
   icon: React.ReactNode
   label: string
   disabled?: boolean
+  inline?: boolean
 }) {
+  const at = useSyncExternalStore(onCorner, corner, () => null)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const cls =
     'inline-flex h-control items-center gap-1.5 rounded-lg bg-accent-500 px-2 sm:px-3 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50 whitespace-nowrap'
   const inner = (
@@ -300,7 +347,7 @@ export function TabAction({
       <span className="hidden sm:inline">{label}</span>
     </>
   )
-  return href ? (
+  const el = href ? (
     <Link href={href} aria-label={label} title={label} className={cls}>
       {inner}
     </Link>
@@ -309,6 +356,9 @@ export function TabAction({
       {inner}
     </button>
   )
+  if (inline) return el
+  if (!mounted) return null
+  return at ? createPortal(el, at) : el
 }
 
 export interface Col<T> {

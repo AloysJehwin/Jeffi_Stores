@@ -1,8 +1,8 @@
-# Google OAuth scope justifications (draft, 4 Dec 2026)
+# Google OAuth scope justifications (updated 7 Dec 2026)
 
 Project `ageless-impulse-495206-d3` (658812117189). Google's 3 Dec review failed **Request minimum scopes**: the sensitive box only talked about Sheets, and the restricted box never mentioned `drive`. The code now requests `drive` and `documents` for the features below.
 
-Not pasted into the console yet. Pasting it is your call.
+Google's 7 Dec email (same Trust & Safety thread) rejected the justification for all nine sensitive and restricted scopes, asked for the console to match the code exactly, a new per-scope video and a test login without phone verification. Both boxes below are ready to paste but not saved. Saving Data access while the request is under review shows "Saving will update your verification request… may require previously verified information to be reviewed again", so do it in one save together with the new video link, then reply on the thread. In the same save: untick `.../auth/docs`, tick `.../auth/documents` (Google Docs API) in Add or remove scopes, and set the Drive feature picker to Drive productivity only.
 
 ## Before pasting
 
@@ -22,15 +22,15 @@ Not pasted into the console yet. Pasting it is your call.
 ## Box 1: sensitive scopes (paste as is)
 
 ```
-Jeffi Stores is a store admin panel. The owner links their own Google account; the token serves only that store.
-spreadsheets.readonly: reads the product sheet the owner picks to import products; drive.file cannot open a sheet made elsewhere.
-documents: "Edit in Google Docs" makes a doc from a product description, page text or quotation notes and reads the edits back; also imports a doc the owner links.
-adwords: Google Ads page lists campaigns, ads, keywords and reports, and creates, edits, pauses or enables them on save. No narrower scope.
+Jeffi Stores is a store admin panel. The owner links their own Google account; each feature asks for its scope only on first use; tokens are per store.
+spreadsheets.readonly: reads the product sheet the owner links to create or update products. Never writes; drive.file can't open a sheet made elsewhere.
+documents: "Edit in Google Docs" makes a doc from a product description, page text or quote notes and reads edits back; "Import" reads a doc the owner links.
+adwords: reports campaigns, ads and keywords; creates, edits, pauses or enables them on save. No narrower scope.
 datamanager: uploads ad-click purchases (order id, value, click id) and Customer Match lists (hashed email/phone of customers who allowed ads). Only scope.
-content: Merchant Center receives the store's products; we read approval status.
+content: sends the store's products to Merchant Center, reads their status. Only scope.
 youtube.upload: publishes the owner's product videos.
-youtube.readonly: reads channel and video stats.
-youtube.force-ssl: lists comments on those videos and posts the owner's replies; readonly cannot post.
+youtube.readonly: channel and video stats.
+youtube.force-ssl: lists comments on those videos, posts the owner's replies.
 ```
 
 ## Box 2: restricted scope `drive` (paste as is)
@@ -60,3 +60,26 @@ Everything starts with a click; there is no background mirroring. File contents 
 - **youtube.readonly**: Social posts > Insights reads channel and video statistics; Accounts shows which channel is linked.
 - **youtube.force-ssl**: Social posts > Inbox lists comment threads on the store's videos and posts the owner's replies. `youtube.readonly` cannot post a reply.
 - **business.manage** (non-sensitive): Social posts publishes updates and offers to the store's Business Profile, lists its locations, and reads and replies to reviews. It is the only scope for the Business Profile APIs.
+
+## Reply to Google (draft, send after the video is on YouTube)
+
+Reply on the "[Action Needed] OAuth Verification Request Acknowledgement" thread from admin@jeffistores.in.
+
+> Hello,
+>
+> Thank you for the review. We have made these changes:
+>
+> 1. **Scope alignment.** The console listed `https://www.googleapis.com/auth/docs`; our app requests `https://www.googleapis.com/auth/documents`. We replaced it, so the console now lists exactly what our OAuth client requests: `spreadsheets.readonly`, `drive.file`, `drive`, `documents`, `adwords`, `datamanager`, `content`, `youtube.upload`, `youtube.readonly`, `youtube.force-ssl` and `business.manage`.
+> 2. **Least privilege.** Jeffi Stores is an e-commerce platform where each store owner connects only the Google products they use. Every feature uses incremental authorization and asks only for its own scope the first time it is used, so nobody is asked for all of these at once. The per-scope detail is below.
+> 3. **Demo video:** <YouTube link>. For each scope it shows the consent screen with every permission expanded, the action in our admin panel, and the change in the owner's Google Sheets, Drive, Docs, Google Ads, Merchant Center and YouTube.
+> 4. **Test account.** Sign in at <admin sign-in URL> with <review email>; the sign-in code is <code> (no phone or email step). <Certificate and password if the admin host still needs them.>
+>
+> Per-scope detail:
+>
+> (paste the bullets of "Longer version for the reply email to Google" above)
+
+Before sending:
+
+- The review account reaches the pages in `REVIEW_PAGES` (`packages/store-core/src/lib/auth/admin-review.ts`): social posts, Meta and Google Ads, Merchant Center, data source, WhatsApp, Drive and the product editor. On the Team page, tick Drive (view and edit) for review@ too, or a review session gets no Drive access.
+- In Drive, a review session sees only the folders and files it made. Its Google sign-in is kept in its own slot (`google_workspace_review`), so it never uses or replaces the store's linked account, and its Docs links carry a `review:` prefix. Product saves stay refused, so "Pull" fills the form but the reviewer can't save it.
+- Fill the placeholders yourself; the code and any certificate password never go in this file.

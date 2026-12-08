@@ -262,7 +262,7 @@ const TARGET_PROPS: ToolInputSchema['properties'] = {
   attributes: {
     type: 'object',
     description:
-      'Attribute filters as on the Controls page, e.g. {"grade":"12.9","condition":"new|used","spec.thread_size":"M8"}. Keys: grade, material, finish, color, size, condition, shipping_class, tax_class, gst_percentage, hsn_code, country_of_origin, target_gender, brand_part_number, supplier, sell_unit, is_featured / is_searchable / has_variants / is_digital / inventory_sync ("true"|"false"), price_min / price_max, mrp_min / mrp_max, discount_min / discount_max, stock_min / stock_max (units on hand), weight_min / weight_max, handling_min / handling_max, warranty_min / warranty_max, created_from / created_to (YYYY-MM-DD), spec.<key> for technical specifications. Several values: pipe-separated or an array.',
+      'Attribute filters as on the Controls page, e.g. {"grade":"12.9","condition":"new|used","spec.thread_size":"M8"}. Keys: grade, material, finish, color, size, condition, shipping_class, tax_class, gst_percentage, hsn_code, country_of_origin, target_gender, brand_part_number, supplier, sell_unit, is_featured / is_searchable / has_variants / is_digital / inventory_sync ("true"|"false"), price_min / price_max, mrp_min / mrp_max, discount_min / discount_max, stock_min / stock_max (units on hand), weight_min / weight_max, handling_min / handling_max, warranty_min / warranty_max, created_from / created_to and updated_from / updated_to (YYYY-MM-DD), spec.<key> for technical specifications. Several values: pipe-separated or an array.',
   },
   status: {
     type: 'string',

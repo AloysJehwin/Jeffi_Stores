@@ -122,6 +122,7 @@ export const ADMIN_PRODUCT_FILTER_FIELDS: AdvancedFilterField[] = [
   vh('platform_compatibility', 'Platform Compatibility', 'Digital'),
 
   { name: ['created_from', 'created_to'], label: 'Added On', type: 'date-range', section: 'Dates' },
+  { name: ['updated_from', 'updated_to'], label: 'Modified On', type: 'date-range', section: 'Dates' },
 ]
 
 export function filterParamNames(field: AdvancedFilterField): string[] {

@@ -226,7 +226,6 @@ export function MarketplaceAdsLoadingPage({ channel }: { channel: AdsChannel }) 
   const t = useTranslations('admin.marketing')
   return (
     <PageLoading title={ADS_TITLE[channel]} description={t('marketplace.adsConsole.description')} actions={1}>
-      <RangeLoading />
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
       <LoadingTabs tabs={ADS_TABS.map(label => t(`marketplace.adsConsole.tabs.${label.toLowerCase()}`))} />
       <MarketplaceAdsTabLoading tab="overview" />

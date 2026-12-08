@@ -7,7 +7,7 @@ import { FileBarChart, RefreshCw } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, RangePresets, Tabs, api, lastDays } from '@/components/admin/channels/ui'
+import { Banner, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
@@ -77,6 +77,7 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
   }
 
   return (
+    <TabActionsHost>
     <div className="space-y-4">
       {/* i18n-keys: admin.marketing.merchant.tabs.* */}
       <Tabs
@@ -92,7 +93,13 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
           )
         }
       />
-      {RANGED.has(tab) && <RangePresets value={range} onChange={setRange} endOffset={1} />}
+      {RANGED.has(tab) && (
+        <TabActionsPortal>
+          <div className="shrink-0">
+            <RangePresets value={range} onChange={setRange} endOffset={1} />
+          </div>
+        </TabActionsPortal>
+      )}
       {error ? (
         <ErrorState body={error} />
       ) : DATA_TABS.has(tab) && !data ? (
@@ -101,6 +108,7 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
         <Body tab={tab} data={data} range={range} onChanged={reload} />
       )}
     </div>
+    </TabActionsHost>
   )
 }
 

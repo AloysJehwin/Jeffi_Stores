@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingFacts, LoadingKpis, LoadingLines, LoadingSection, Sk } from '@/components/admin/kit/skeleton'
-import { RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { TableSectionLoading } from '@/components/admin/channels/skeletons'
 import { humanize } from '@/lib/google-ads/format'
 
 // Loading shapes for the Google Ads console tabs, and the labels they share with the loaded tabs; server-safe so loading.tsx shares them.
@@ -28,21 +28,6 @@ export function statusText(t: T, status: string | null | undefined, ns: 'status'
   const key = `googleAds.${ns}.${String(status ?? '').replace(/_(\w)/g, (_, c) => c.toUpperCase())}`
   if (status && t.has(key)) return t(key)
   return ns === 'status' ? humanize(status) : String(status)
-}
-
-/** Preset buttons and the two date fields above the reports. */
-export function GoogleAdsRangeLoading() {
-  const t = useTranslations('admin.marketing')
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <RangeLoading />
-      <div className="flex items-center gap-2 text-xs text-foreground-muted">
-        <Sk className="h-control w-36 rounded-lg" />
-        {t('googleAds.page.rangeTo')}
-        <Sk className="h-control w-36 rounded-lg" />
-      </div>
-    </div>
-  )
 }
 
 /** Overview > Alerts card while its rules load. */

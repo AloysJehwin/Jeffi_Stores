@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChannelAlerts } from '@/components/admin/channels/ChannelPanels'
-import { Badge, Banner, Empty, Kpi, KpiGrid, RangePresets, Section, Tabs, api, btnGhost, btnPrimary, change, count, lastDays, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Empty, Kpi, KpiGrid, RangePresets, Section, TabActionsHost, TabActionsPortal, Tabs, api, btnGhost, btnPrimary, change, count, lastDays, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import ColumnMapper, { localizedFields } from './ColumnMapper'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -80,11 +80,18 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
   )
 
   return (
+    <TabActionsHost>
     <div className="space-y-5">
       <PageHeader title={info.title} description={t('marketplace.adsConsole.description')} actions={portalLink} />
-      {DATA_TABS.has(tab) && <RangePresets value={range} onChange={setRange} endOffset={1} />}
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
       <Tabs tabs={TAB_IDS.map(id => ({ id, label: t(`marketplace.adsConsole.tabs.${id}`) }))} value={tab} onChange={setTab} />
+      {DATA_TABS.has(tab) && (
+        <TabActionsPortal>
+          <div className="shrink-0">
+            <RangePresets value={range} onChange={setRange} endOffset={1} />
+          </div>
+        </TabActionsPortal>
+      )}
       {tab === 'import' ? (
         <ImportTab channel={channel} canWrite={canWrite} onDone={() => setReloadKey(k => k + 1)} />
       ) : tab === 'alerts' ? (
@@ -100,6 +107,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
         <Body tab={tab} d={data} info={info} channel={channel} range={range} portalLink={portalLink} onImport={canWrite ? () => setTab('import') : undefined} />
       )}
     </div>
+    </TabActionsHost>
   )
 }
 

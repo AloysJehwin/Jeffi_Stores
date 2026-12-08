@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
   }
   try {
-    const { email } = await finishConnect(actor.adminId, ticket)
+    const { email } = await finishConnect(actor.adminId, ticket, actor.review)
     await auditWorkspace(request, actor.adminId, 'update', 'Connected Google Workspace')
     return NextResponse.json({ ok: true, email })
   } catch (err) {

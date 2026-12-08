@@ -11,7 +11,7 @@ export async function driveActor(request: NextRequest, scope: 'drive:read' | 'dr
   if (!hasScope(admin.role, admin.scopes, scope)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
   const flagshipOwner = admin.role === 'super_admin' && !(await resolveTenantId().catch(() => 'unknown'))
-  return { adminId: admin.adminId, role: admin.role, scopes: admin.scopes ?? [], flagshipOwner }
+  return { adminId: admin.adminId, role: admin.role, scopes: admin.scopes ?? [], flagshipOwner, ...(admin.review ? { review: true } : {}) }
 }
 
 export const reqMeta = (request: NextRequest) => ({ ip: request.headers.get('x-forwarded-for'), userAgent: request.headers.get('user-agent') })

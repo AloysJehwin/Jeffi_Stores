@@ -58,7 +58,7 @@ async function editableFolder(actor: DriveActor, folderId: string) {
 export async function linkFolder(actor: DriveActor, folderId: string, googleFolderId: string): Promise<SyncLink> {
   await editableFolder(actor, folderId)
   if ((await folderLink(folderId))?.synced_under) throw new DriveError('This folder is already part of a synced folder', 409)
-  const token = await workspaceToken('drive')
+  const token = await workspaceToken('drive', actor.review)
   const g = await drive.getFile(token, googleFolderId)
   const root = await drive.getFile(token, 'root')
   // A folder, not a whole Drive.
@@ -309,7 +309,7 @@ export async function syncNow(actor: DriveActor, folderId: string, meta: Run['me
   if (running.has(lock)) throw new DriveError('A sync of this folder is already running', 409)
   running.add(lock)
   try {
-    const token = await workspaceToken('drive')
+    const token = await workspaceToken('drive', actor.review)
     const g = await drive.getFile(token, link.google_folder_id)
     if (g.trashed) throw new WorkspaceError('not_found', 'The Google Drive folder is in the trash. Unlink it or restore it in Google Drive.')
     const run: Run = { actor, token, rootId: link.synced_under ?? folderId, budget: MAX_ITEMS, meta, result: { pulled: 0, pushed: 0, linked: 0, skipped: [], more: false } }

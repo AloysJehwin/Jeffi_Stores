@@ -1,6 +1,5 @@
 import { useTranslations } from 'next-intl'
 import { LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
-import { RangeLoading } from '@/components/admin/channels/skeletons'
 import { MERCHANT_TABS, MerchantTabLoading } from './_components/skeletons'
 
 export default function Loading() {
@@ -19,7 +18,6 @@ export default function Loading() {
       <div className="space-y-4">
         {/* i18n-keys: admin.marketing.merchant.tabs.* */}
         <LoadingTabs tabs={MERCHANT_TABS.map(id => t(`merchant.tabs.${id}`))} />
-        <RangeLoading />
         <MerchantTabLoading tab="overview" />
       </div>
     </PageLoading>

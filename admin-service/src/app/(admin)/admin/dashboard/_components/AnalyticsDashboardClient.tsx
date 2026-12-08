@@ -10,7 +10,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics, DashboardPeriodCards, AnalyticsRange } from '@/lib/queries'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, rs, rsCompact, pctStr, numStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
-import { DashCard, SegmentedPills, DeltaChip, Sparkline, CompareArea, FlowStream, WeekdayBars, DotCalendar, ActivityLegend, MetricList, ActivityDrawer } from '@/components/admin/dashboard'
+import { DashCard, SegmentedPills, DeltaChip, Sparkline, CompareArea, FlowStream, WeekdayBars, DotCalendar, MetricList, ActivityDrawer } from '@/components/admin/dashboard'
 import type { ActivityChannel, DashboardActivity } from '@/lib/dashboard/activity-types'
 import OpsInsights from './OpsInsights'
 import ProductInsights from './ProductInsights'
@@ -320,12 +320,7 @@ export default function AnalyticsDashboardClient({
                       <span>{t('dashboard.fulfilment.busiestDay', { value: cal.totals.busiestDay ? numStr(cal.totals.busiestDay.count) : '–' })}</span>
                       <span>{t('dashboard.fulfilment.streak', { days: cal.totals.currentStreak })}</span>
                     </div>
-                    <div className="mt-3 overflow-hidden">
-                      <DotCalendar days={cal.days} />
-                    </div>
-                    <div className="mt-2">
-                      <ActivityLegend />
-                    </div>
+                    <DotCalendar days={cal.days} className="mt-3" />
                   </>
                 ) : (
                   <p className="py-8 text-center text-xs text-foreground-muted">{t('dashboard.fulfilment.shippedUnavailable')}</p>

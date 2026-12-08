@@ -25,6 +25,8 @@ import {
   Kpi,
   KpiGrid,
   RangePresets,
+  TabActionsHost,
+  TabActionsPortal,
   Section,
   Tabs,
   api,
@@ -177,9 +179,8 @@ export default function AmazonAdsConsole() {
       ) : !status.connected ? (
         <NotConnectedState provider="Amazon Ads" onOpen={() => setGearOpen(true)} />
       ) : (
-        <>
+        <TabActionsHost>
           <div className="flex items-center gap-3 flex-wrap">
-            <RangePresets value={range} onChange={setRange} endOffset={1} />
             <span className="flex-1 basis-40 min-w-0 truncate text-xs text-foreground-muted" title={`${status.profileName} (${status.countryCode})`}>
               {status.profileName} ({status.countryCode}) ·{' '}
               {status.connectedVia === 'manual' ? t('amazonAds.connect.viaManual') : t('amazonAds.connect.viaSignIn')}
@@ -192,6 +193,11 @@ export default function AmazonAdsConsole() {
             onChange={setTab}
             actions={canWrite && <IconButton icon={RefreshCw} label={t('amazonAds.page.syncNow')} busy={busy === 'sync'} onClick={sync} />}
           />
+          <TabActionsPortal>
+            <div className="shrink-0">
+              <RangePresets value={range} onChange={setRange} endOffset={1} />
+            </div>
+          </TabActionsPortal>
           {error ? (
             <ErrorState body={error} />
           ) : DATA_TABS.has(tab) && !data ? (
@@ -199,7 +205,7 @@ export default function AmazonAdsConsole() {
           ) : (
             <Body tab={tab} d={data} range={range} onChanged={reload} />
           )}
-        </>
+        </TabActionsHost>
       )}
     </div>
   )

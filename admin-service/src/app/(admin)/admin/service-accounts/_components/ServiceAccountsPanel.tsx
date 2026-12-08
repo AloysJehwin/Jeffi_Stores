@@ -73,7 +73,7 @@ export default async function ServiceAccountsPanel() {
               body={t('serviceAccounts.empty.body')}
               actionNode={
                 canWrite ? (
-                  <TabAction href={ap('/admin/service-accounts/add')} icon={<Plus className="w-4 h-4" />} label={t('serviceAccounts.empty.action')} />
+                  <TabAction inline href={ap('/admin/service-accounts/add')} icon={<Plus className="w-4 h-4" />} label={t('serviceAccounts.empty.action')} />
                 ) : undefined
               }
             />

@@ -175,7 +175,8 @@ export interface SiteControls {
   media: MediaLimits
 }
 
-export { MESSAGING_LOCK_HINT, type MessagingLock, type MessagingLocks } from '@/lib/billing/messaging-locks'
+// No `export … from` in this file: Turbopack dev then wraps it in a sync facade, and every
+// `await import()` of it (async through pg) reads undefined exports.
 
 // Defaults equal the pre-existing hardcoded / env-var values.
 const envBool = (v: string | undefined) => v === 'true'

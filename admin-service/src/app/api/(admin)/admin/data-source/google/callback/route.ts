@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const rawState = params.get('state')
   const verified = rawState ? verifyAdminState(rawState) : null
   // Google Workspace sign-ins (Drive page) share this registered redirect URI.
-  if (verified?.provider === 'google_workspace') {
+  if (verified?.provider === 'google_workspace' || verified?.provider === 'google_workspace_review') {
     const { workspaceCallback } = await import('@/lib/google-workspace/oauth')
     return workspaceCallback(params, verified)
   }

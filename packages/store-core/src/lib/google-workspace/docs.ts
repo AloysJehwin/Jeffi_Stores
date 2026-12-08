@@ -27,8 +27,8 @@ async function fetchDoc(token: string, docId: string): Promise<GoogleDocument> {
 }
 
 /** Open the field's doc, or make one holding `text`. An existing doc is never overwritten. */
-export async function editInDocs(input: { key: string | null; title: string; text: string; fresh: boolean; adminId: string }): Promise<DocLink & { existed: boolean }> {
-  const token = await workspaceToken('docs')
+export async function editInDocs(input: { key: string | null; title: string; text: string; fresh: boolean; adminId: string; review?: boolean }): Promise<DocLink & { existed: boolean }> {
+  const token = await workspaceToken('docs', input.review)
   if (input.key && !input.fresh) {
     const linked = await docLink(input.key)
     if (linked) {
@@ -51,13 +51,13 @@ export async function editInDocs(input: { key: string | null; title: string; tex
 }
 
 /** The doc's text. `link` is a pasted Google Docs address (import), which then becomes the field's doc. */
-export async function readDoc(input: { key: string | null; docId?: string | null; link?: string | null; adminId: string }): Promise<DocLink & { text: string }> {
+export async function readDoc(input: { key: string | null; docId?: string | null; link?: string | null; adminId: string; review?: boolean }): Promise<DocLink & { text: string }> {
   let docId = input.link != null ? docIdFrom(input.link) : (input.docId ?? (input.key ? (await docLink(input.key))?.docId : null))
   if (input.link != null && !docId) throw new WorkspaceError('invalid', 'Paste the address of a Google Doc')
   if (!docId) throw new WorkspaceError('invalid', 'No Google Doc is linked to this text yet')
   docId = docIdFrom(docId)
   if (!docId) throw new WorkspaceError('invalid', 'Invalid Google Doc')
-  const token = await workspaceToken('docs')
+  const token = await workspaceToken('docs', input.review)
   const doc = await fetchDoc(token, docId)
   const text = docToText(doc)
   if (text.length > MAX_DOC_CHARS) throw new WorkspaceError('invalid', 'This document is too long for this field')

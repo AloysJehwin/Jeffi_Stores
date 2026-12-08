@@ -10,6 +10,8 @@ export interface DocLink {
 
 /** product:<id>:description, quotation:<id>:notes, page-block:<id>:<field> */
 export const isDocKey = (v: unknown): v is string => typeof v === 'string' && /^(product|quotation|page-block):[A-Za-z0-9_-]{1,80}:[A-Za-z0-9_]{1,40}$/.test(v)
+/** A review sign-in keeps its own doc links, so it never replaces the store's. */
+export const docKeyFor = (key: string, review?: boolean) => (review ? `review:${key}` : key)
 
 export const docUrl = (id: string) => `https://docs.google.com/document/d/${id}/edit`
 

@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return actor
   try {
-    const { revoked } = await disconnectWorkspace()
+    const { revoked } = await disconnectWorkspace(actor.review)
     await auditWorkspace(request, actor.adminId, 'delete', 'Disconnected Google Workspace', { revoked })
     return NextResponse.json({ ok: true, revoked })
   } catch (err) {

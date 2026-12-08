@@ -271,7 +271,7 @@ export default async function EditProductPage({
         />
       }
     >
-      <RecordTabs translations={<TranslationsPanel entity="product" id={id} />}>
+      <RecordTabs nested translations={<TranslationsPanel entity="product" id={id} />}>
         {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('products.drafts.entity')} />}
         <ProductForm
           initialLock={initialLock}

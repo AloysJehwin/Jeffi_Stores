@@ -19,6 +19,7 @@ import ProductSupplierList, { SupplierRow } from './ProductSupplierList'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
 import AIEnrichButton from './AIEnrichButton'
+import { useTranslationsTab } from './translations/RecordTabs'
 import GoogleDocsActions from './google-docs/GoogleDocsActions'
 import AiMediaButton from './ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
@@ -2345,6 +2346,16 @@ export default function ProductForm({
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
   const activeTab: PfTab = visibleTabs.includes(tab) ? tab : 'basics'
+  const trTab = useTranslationsTab()
+  const trActive = !!trTab?.active
+  const shownTab = trActive ? null : activeTab
+  const pickTab = (id: PfTab | 'translations') => {
+    if (id === 'translations') return trTab?.setActive(true)
+    trTab?.setActive(false)
+    setTab(id)
+  }
+  const pickTabRef = useRef(pickTab)
+  pickTabRef.current = pickTab
   const errorMessages = error ? (errorDetails.length > 0 ? errorDetails : [error]) : []
   const errorCounts: Partial<Record<PfTab, number>> = {}
   const tabOf = (m: string) => tabHints.current.get(m)?.tab ?? errorTab(m, hasVariants)
@@ -2372,6 +2383,7 @@ export default function ProductForm({
       tabLabel(id)
     ),
   }))
+  const barItems = trTab ? [...tabItems, { id: trTab.id, label: trTab.label }] : tabItems
 
   // Interacting with a variant makes it the current one (seeds its auto SKU, targets the gallery picker).
   const focusVariant = (id: string | undefined) => {
@@ -2393,7 +2405,7 @@ export default function ProductForm({
   // A failed save opens the first tab holding an invalid field (the banner and toast still show).
   useEffect(() => {
     const first = errorMessages.map(tabOf).find(Boolean)
-    if (first) setTab(first)
+    if (first) pickTab(first)
     const isDigitalError = (m: string) => tabHints.current.get(m)?.digital ?? /^subscription|cycle/i.test(m.trim())
     if (first === 'details') setDetailsTab(errorMessages.some(isDigitalError) ? 'digital' : 'specs')
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2414,7 +2426,7 @@ export default function ProductForm({
       const panel = el.closest<HTMLElement>('[data-pf-tab]')
       const sub = el.closest<HTMLElement>('[data-pf-subtab]')
       if (!panel?.hidden && !sub?.hidden) return
-      if (panel?.hidden) setTab(panel.dataset.pfTab as PfTab)
+      if (panel?.hidden) pickTabRef.current(panel.dataset.pfTab as PfTab)
       if (sub?.hidden) setDetailsTab(sub.dataset.pfSubtab as DetailsTab)
       setTimeout(() => el.reportValidity?.(), 30)
     }
@@ -3270,7 +3282,7 @@ export default function ProductForm({
               type="button"
               onClick={() => {
                 setMediaScope({ variantId: variantPopupId })
-                setTab('media')
+                pickTab('media')
               }}
               className="text-xs font-medium text-accent-600 hover:text-accent-700"
             >
@@ -3363,7 +3375,7 @@ export default function ProductForm({
             type="button"
             onClick={() => {
               setSvVariantId(variantPopupId)
-              setTab('subvariants')
+              pickTab('subvariants')
             }}
             className="control-sm border border-border-default text-foreground hover:bg-surface-secondary"
           >
@@ -3786,9 +3798,10 @@ export default function ProductForm({
         <DraftLockBanner lock={lock} scope="products:write" />
         <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
           {backUrl && <input type="hidden" name="_back" value={backUrl} />}
-          <Tabs tabs={tabItems} value={activeTab} onChange={setTab} />
+          <Tabs tabs={barItems} value={trActive ? 'translations' : activeTab} onChange={pickTab} />
           {error && (
             <div
+              hidden={trActive}
               ref={topErrorRef}
               className="p-4 bg-red-500/5 border border-red-500/40 rounded-xl text-red-600 dark:text-red-400"
             >
@@ -3802,7 +3815,7 @@ export default function ProductForm({
               )}
             </div>
           )}
-          <div data-pf-tab="basics" role="tabpanel" hidden={activeTab !== 'basics'}>
+          <div data-pf-tab="basics" role="tabpanel" hidden={shownTab !== 'basics'}>
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 {/* Product Name */}
@@ -4049,7 +4062,7 @@ export default function ProductForm({
               </div>
             </section>
           </div>
-          <div data-pf-tab="pricing" role="tabpanel" hidden={activeTab !== 'pricing'}>
+          <div data-pf-tab="pricing" role="tabpanel" hidden={shownTab !== 'pricing'}>
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 {/* MRP — hidden when has variants */}
@@ -4417,7 +4430,7 @@ export default function ProductForm({
               </div>
             </section>
           </div>
-          <div data-pf-tab="media" role="tabpanel" hidden={activeTab !== 'media'}>
+          <div data-pf-tab="media" role="tabpanel" hidden={shownTab !== 'media'}>
             {useMediaTab && productId ? (
               <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
                 <MediaManager
@@ -4537,7 +4550,7 @@ export default function ProductForm({
             </section>
             )}
           </div>
-          <div data-pf-tab="details" role="tabpanel" hidden={activeTab !== 'details'}>
+          <div data-pf-tab="details" role="tabpanel" hidden={shownTab !== 'details'}>
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <div className="flex flex-col gap-5 md:flex-row">
               <nav aria-label={t('productForm.detailsNav')} className="admin-sticky-pane -mx-1 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:w-48 md:flex-col md:overflow-visible md:px-0 md:pb-0 lg:self-start" style={stickyAboveFooter}>
@@ -5707,7 +5720,7 @@ export default function ProductForm({
               </div>
             </section>
           </div>
-          <div data-pf-tab="seo" role="tabpanel" hidden={activeTab !== 'seo'}>
+          <div data-pf-tab="seo" role="tabpanel" hidden={shownTab !== 'seo'}>
             <section className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               {/* SEO */}
               <div className="md:col-span-2 border border-border-default rounded-xl overflow-hidden">
@@ -5782,7 +5795,7 @@ export default function ProductForm({
               <AiInsightsPanel product={product} />
             </section>
           </div>
-          <div data-pf-tab="variants" role="tabpanel" hidden={activeTab !== 'variants'}>
+          <div data-pf-tab="variants" role="tabpanel" hidden={shownTab !== 'variants'}>
             {variantGalleryOpen && (
               <GalleryPicker
                 mode="multi"
@@ -6437,7 +6450,7 @@ export default function ProductForm({
               </div>
             )}
           </div>
-          <div data-pf-tab="subvariants" role="tabpanel" hidden={activeTab !== 'subvariants'}>
+          <div data-pf-tab="subvariants" role="tabpanel" hidden={shownTab !== 'subvariants'}>
             {svParent && (() => {
               const svList = (svParent.id && subVariantsMap[svParent.id]) || []
               return (
@@ -6511,7 +6524,7 @@ export default function ProductForm({
               )
             })()}
           </div>
-          <div data-pf-tab="units" role="tabpanel" hidden={activeTab !== 'units'}>
+          <div data-pf-tab="units" role="tabpanel" hidden={shownTab !== 'units'}>
             {/* Selling Units (product-level — applies to every variant) */}
             {productId && isDigital && (
               <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
@@ -6535,6 +6548,7 @@ export default function ProductForm({
         </LockedFieldset>
 
         {/* Form Actions — shared editor bottom bar. See docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
+        <div className={trActive ? undefined : 'contents'} hidden={trActive}>
         <FormFooter
           sticky
           lock={lock}
@@ -6585,6 +6599,7 @@ export default function ProductForm({
             </div>
           </RequireWrite>
         </FormFooter>
+        </div>
       </form>
     </>
   )
