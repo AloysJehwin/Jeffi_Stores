@@ -19,6 +19,7 @@ import { isTransient } from './queue/classify.js'
 import { callProvider, markFailed, markSent, type SendJob } from './queue/deliver.js'
 import { claimDispatch, dedupeKeyOf, errorText, finishDispatch, queueRetry, releaseDispatch, retryEligible, RETRY_DELAYS_MS, stampDispatch, type Claim } from './queue/dispatch.js'
 import { startRetryWorker, type Track } from './queue/worker.js'
+import { CATALOG } from '../seed/catalog.js'
 
 export class SendError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -85,9 +86,9 @@ interface Ctx {
 // waProvider: the WhatsApp provider that will send; its own ref and approval decide whether the copy is live.
 // lang: the recipient's language (meta: a Meta number sends, so its own approvals count). Its approved copy goes
 // out, else English; `locale` and `fallback` say which happened.
-export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store', waProvider: tpl.WaProvider = 'twilio', lang: { locale?: string; meta?: boolean } = {}) {
+export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store', waProvider: tpl.WaProvider = 'twilio', lang: { locale?: string; meta?: boolean; utility?: boolean } = {}) {
   const wanted = resolveRecipientLocale({ override: lang.locale })
-  const own = wanted === 'en' ? [] : await translatedCopies(tenantId, channel, slug, wanted, space, lang.meta ? 'meta' : waProvider)
+  const own = wanted === 'en' ? [] : await translatedCopies(tenantId, channel, slug, wanted, space, lang.meta ? 'meta' : waProvider, lang.utility)
   // English is always a candidate: whether it can be sent is decided where it is read, as before.
   const { variant, locale, fallback } = pickTemplateVariant<Candidate>([...own, { slug, locale: 'en', approved: true }], slug, wanted)
   const found = variant?.found ?? (await englishTemplate(tenantId, channel, slug, space, waProvider))
@@ -109,7 +110,7 @@ async function contentOf(t: tpl.FullTemplate, pools: tpl.Pools, channel: string,
 
 // The first copy of a template in one language that its channel may send: Twilio/AWS approval per variant, a Meta number's
 // own wa_meta_templates row, an India DLT id for SMS; email needs none. The old `<slug>_hi` template is the Hindi copy.
-async function translatedCopies(tenantId: string, channel: string, slug: string, locale: Locale, space: tpl.Space, provider: tpl.WaProvider | 'meta'): Promise<Candidate[]> {
+async function translatedCopies(tenantId: string, channel: string, slug: string, locale: Locale, space: tpl.Space, provider: tpl.WaProvider | 'meta', utility?: boolean): Promise<Candidate[]> {
   const { pools } = await poolsForTenant(tenantId)
   const waProvider = provider === 'meta' ? 'twilio' : provider
   const settings = space === 'api' && tenantId !== tpl.PLATFORM_TENANT_ID ? await gov.getSettings(tenantId) : null
@@ -127,7 +128,9 @@ async function translatedCopies(tenantId: string, channel: string, slug: string,
         : channel === 'sms' ? !!t.variant.dlt?.dlt_template_id
         : provider === 'meta' ? !!metaRef
         : tpl.approvedOn(t.variant, waProvider)
-      if (approved) return [{ slug, locale, approved, found: { ...(await contentOf(t, pools, channel, waProvider)), metaSlug: key } }]
+      // A utility-only send skips a translation held as anything else; English goes out instead.
+      if (approved && (!utility || isUtility(await categoryOf(tenantId, key, locale, provider === 'meta', t.variant.meta_category))))
+        return [{ slug, locale, approved, found: { ...(await contentOf(t, pools, channel, waProvider)), metaSlug: key } }]
     }
   }
   return []
@@ -264,6 +267,22 @@ async function metaRefOf(tenantId: string, slug: string, locale: string): Promis
   return row?.ref ?? null
 }
 
+const isUtility = (category?: string | null) => category?.toUpperCase() === 'UTILITY'
+
+// A WhatsApp template's category: what Meta holds for the copy on the store's own number (it may move a utility one to
+// marketing), else the library's, else the catalog's.
+async function categoryOf(tenantId: string, slug: string, locale: string, meta: boolean, library?: string | null): Promise<string | null> {
+  const own = meta
+    ? await (await poolsForTenant(tenantId)).pools.tenant
+        .query<{ category: string | null }>(`SELECT category FROM wa_meta_templates WHERE slug=$1 AND locale=$2`, [slug, locale])
+        .then(r => r.rows[0]?.category)
+        .catch(() => undefined)
+    : undefined
+  return own ?? library ?? CATALOG.find(c => c.channel === 'whatsapp' && c.slug === slug)?.meta_category ?? null
+}
+
+const notUtility = (what: string) => new SendError(422, 'not_utility', `${what}; this send allows utility templates only`)
+
 /** Resolve template + variables into the final subject/body. */
 function sendVars(req: SendMessageRequest, defaults: Vars, locale: Locale): Vars {
   const given = { ...(req.variables ?? {}), ...(locale === 'en' ? {} : req.localized_variables) } as Vars
@@ -292,12 +311,15 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
   let waVars: Record<string, string> | null = null
   let waHeader: string | undefined
   let metaHeader: { url: string; filename?: string } | undefined
+  const utilityOnly = req.channel === 'whatsapp' && !!req.requireUtility
+  // A raw reference could name any template, so its category cannot be checked.
+  if (utilityOnly && req.provider_ref) throw notUtility('A raw template reference cannot be checked')
   if (req.template) {
     // The provider that will actually send picks the ref: the store's own sender's, else the tenant's policy.
     const waProvider: MessagingProvider = req.channel !== 'whatsapp' ? 'twilio'
       : (await outboundSender(ctx, 'whatsapp', req.audience ?? 'customer').catch(() => null))?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
     // A Meta number resolves the body like Twilio (catalog / tenant copy); its ref comes from the store's wa_meta_templates.
-    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider === 'meta' ? 'twilio' : waProvider, { locale: req.locale, meta: waProvider === 'meta' })
+    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider === 'meta' ? 'twilio' : waProvider, { locale: req.locale, meta: waProvider === 'meta', utility: utilityOnly })
     if (!t) throw new SendError(404, 'template_not_found', `No ${req.channel} template '${req.template}'`)
     locale = t.locale
     if (t.fallback) {
@@ -311,6 +333,10 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
     body = t.body
     preheader = t.preheader
     providerRef = providerRef ?? t.provider_ref ?? undefined
+    if (utilityOnly) {
+      const category = await categoryOf(ctx.tenantId, t.metaSlug ?? req.template, t.locale, waProvider === 'meta', t.meta_category)
+      if (!isUtility(category)) throw notUtility(category ? `'${req.template}' is a ${category.toLowerCase()} template` : `'${req.template}' is not a known utility template`)
+    }
     if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, t.metaSlug ?? req.template, t.locale)
     dlt = { templateId: dlt.templateId ?? t.dlt?.dlt_template_id, header: t.dlt?.dlt_header || undefined, messageType: aws.smsMessageType(t.dlt?.dlt_route, t.category) }
     layout = req.layout ?? ((t as any).layout === 'none' ? 'none' : 'store')

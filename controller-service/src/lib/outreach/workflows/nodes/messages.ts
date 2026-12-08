@@ -4,6 +4,7 @@ import { getAgent } from '../../agent/skill/store'
 import { transcript } from '../../agent/wa-lines'
 import { LINES } from '../../prompt'
 import { asLanguage } from '../../prompt'
+import { withRefusal } from '../../send-refusal'
 import type { NodeResult } from '../types'
 import { sendTemplate } from './library-send'
 import { sendOnce } from './send-once'
@@ -37,7 +38,7 @@ export const whatsappTemplate: NodeExecutor = {
 export const whatsappText: NodeExecutor = {
   execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
-    const out = await withSender(ctx.config.from, () => callTool(ctx, 'sendWhatsAppText', { text: ctx.config.text }))
+    const out = await withRefusal(() => withSender(ctx.config.from, () => callTool(ctx, 'sendWhatsAppText', { text: ctx.config.text })))
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
   }),
@@ -50,7 +51,7 @@ export const smsTemplate: NodeExecutor = {
 export const linkSend: NodeExecutor = {
   execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
-    const out = await callTool(ctx, 'sendLink', { kind: ctx.config.link })
+    const out = await withRefusal(() => callTool(ctx, 'sendLink', { kind: ctx.config.link }))
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
   }),
@@ -89,7 +90,7 @@ export const aiRespond: NodeExecutor = {
       const text = (r.content ?? '').trim().slice(0, 1000)
       if (!text) return { kind: 'next', port: 'error', output: { ok: false, error: 'empty_reply' } }
       if (deniesBeingAi(text)) return { kind: 'next', port: 'error', output: { ok: false, error: 'denies_ai', say: LINES[language].aiAnswer } }
-      const out = await callTool(ctx, 'sendWhatsAppText', { text })
+      const out = await withRefusal(() => callTool(ctx, 'sendWhatsAppText', { text }))
       if (out.ok) await sent(ctx, t0)
       const res = fromTool(out)
       return res.kind === 'next' && out.ok ? { ...res, output: { ...res.output, text } } : res

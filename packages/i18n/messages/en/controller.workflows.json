@@ -1458,13 +1458,12 @@
     },
     "storeCheckoutLink": {
       "label": "Send checkout link",
-      "description": "Sends the customer a link back to their cart or checkout, on WhatsApp or SMS.",
+      "description": "Sends the customer a link back to their cart or checkout by SMS.",
       "fields": {
         "via": {
           "label": "Send on",
-          "help": "WhatsApp needs the customer’s consent; SMS uses the cart template.",
+          "help": "SMS uses the cart template. A cart reminder is marketing on WhatsApp, which workflows never send.",
           "options": {
-            "whatsapp": "WhatsApp",
             "sms": "SMS"
           }
         }

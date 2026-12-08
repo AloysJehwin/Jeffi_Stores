@@ -31,6 +31,9 @@ function normalizePhone(phone: string | null | undefined): string | null {
   return null
 }
 
+// Outreach asks for utility templates only, and for messaging-service's refusal code back.
+type UtilityOpts = { requireUtility?: boolean; onRefused?: (code: string) => void }
+
 async function sendBySlug(
   phone: string | null | undefined,
   slug: string,
@@ -38,12 +41,14 @@ async function sendBySlug(
   reference?: string,
   audience?: SenderAudience,
   // Values that are words of ours, not data: written again when a translated variant goes out.
-  localize?: (t: Translate) => Record<string, string>
+  localize?: (t: Translate) => Record<string, string>,
+  opts?: UtilityOpts
 ): Promise<boolean> {
   const normalized = normalizePhone(phone)
   if (!normalized) return false
   if (!(await whatsappChannelEnabled())) return false
-  const res = await sendByTemplate({ channel: 'whatsapp', slug, to: normalized, variables, reference, audience, localize })
+  const res = await sendByTemplate({ channel: 'whatsapp', slug, to: normalized, variables, reference, audience, localize, requireUtility: opts?.requireUtility })
+  if (res.code) opts?.onRefused?.(res.code)
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   if (res.status !== 'skipped') {
     const scope = currentReplyScope()
@@ -129,8 +134,8 @@ export async function sendSupportTicketCreatedWhatsApp(p: { phone?: string | nul
   return sendBySlug(p.phone, 'support/ticket-created', { '1': p.ticket })
 }
 /** `audience`: the number the customer wrote to, so the reply lands in the same chat. */
-export async function sendSupportReplyWhatsApp(p: { phone?: string | null; message: string; audience?: SenderAudience }): Promise<boolean> {
-  return sendBySlug(p.phone, 'support/reply', { '1': p.message }, undefined, p.audience)
+export async function sendSupportReplyWhatsApp(p: { phone?: string | null; message: string; audience?: SenderAudience } & UtilityOpts): Promise<boolean> {
+  return sendBySlug(p.phone, 'support/reply', { '1': p.message }, undefined, p.audience, undefined, p)
 }
 export async function sendSupportResolvedWhatsApp(p: { phone?: string | null; ticket: string }): Promise<boolean> {
   return sendBySlug(p.phone, 'support/resolved', { '1': p.ticket })

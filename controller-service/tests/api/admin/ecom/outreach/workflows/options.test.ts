@@ -81,6 +81,25 @@ describe('GET /api/admin/ecom/outreach/workflows/options', () => {
     expect(body.smsTemplates).toEqual([{ slug: 's1', name: 'Sms one' }])
   })
 
+  it('offers only utility WhatsApp templates', async () => {
+    m.fetch.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => ({
+        items: url.includes('channel=whatsapp')
+          ? [
+              { slug: 'order/shipped', name: 'Shipped', meta_category: 'UTILITY', category: 'transactional' },
+              { slug: 'recategorised', name: 'Moved', meta_category: 'MARKETING', category: 'transactional' },
+              { slug: 'own/sale', name: 'Sale', category: 'marketing' },
+              { slug: 'cart/abandoned', name: 'Cart', category: 'automation' },
+              { slug: 'otp/verify', name: 'OTP', meta_category: 'AUTHENTICATION' },
+            ]
+          : [],
+      }),
+    }))
+    const body = await (await get()).json()
+    expect(body.whatsappTemplates.map((t: any) => t.slug)).toEqual(['order/shipped'])
+  })
+
   it('does not filter the agents by audience: lead, shopper and owner agents all list, only archived ones go', async () => {
     m.skills.mockResolvedValue([
       { id: 's1', slug: 'a', title: 'A', description: null, status: 'active', audience: 'lead', archived_at: null },

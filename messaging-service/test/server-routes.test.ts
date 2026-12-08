@@ -78,6 +78,16 @@ describe('server routes', () => {
     expect(bad.json().error).toBe('validation_error')
   })
 
+  it('POST /messages passes requireUtility through and answers 422 not_utility', async () => {
+    const payload = { channel: 'whatsapp', to: '+919999999999', template: 'order/shipped', requireUtility: true }
+    expect((await app.inject({ method: 'POST', url: '/messages', headers: auth(), payload })).statusCode).toBe(200)
+    expect(vi.mocked(send.sendMessage).mock.calls[0][1]).toMatchObject({ requireUtility: true })
+    vi.mocked(send.sendMessage).mockRejectedValueOnce(new (send.SendError as any)(422, 'not_utility', "'order/shipped' is a marketing template; this send allows utility templates only"))
+    const res = await app.inject({ method: 'POST', url: '/messages', headers: auth(), payload })
+    expect(res.statusCode).toBe(422)
+    expect(res.json()).toMatchObject({ error: 'not_utility' })
+  })
+
   it('POST /messages/batch counts accepted + rejected and stops on insufficient balance', async () => {
     vi.mocked(send.sendMessage)
       .mockResolvedValueOnce({ id: 'a', status: 'sent', error: null } as any)

@@ -86,7 +86,7 @@ export const listTemplates = (e: Executor, tenantId: string, channel?: string, s
   rows(e,
     `SELECT t.id, t.family_id, t.channel, t.status, t.current_variant_id, t.tenant_id,
             f.slug, f.name, f.category, f.tags${flagship === 'include' ? ', f.flagship_only' : ''},
-            v.id AS variant_id, v.locale, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status, v.review_status, v.review_note,
+            v.id AS variant_id, v.locale, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status, v.review_status, v.review_note, v.meta_category,
             ver.version AS current_version, ver.subject, ver.preheader,
             CASE WHEN $4 THEN ver.body END AS body, CASE WHEN $4 THEN ver.layout END AS layout
        FROM template t

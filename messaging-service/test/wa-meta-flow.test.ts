@@ -14,7 +14,7 @@ import { messagingProvider } from '../src/providers/policy'
 import { tenantSender } from '../src/providers/senders'
 import * as meta from '../src/providers/meta'
 import * as tpl from '../src/templates-v2'
-import { inboxCatalog, inboxTemplates, storeCatalog, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
+import { AUTO_SUBMIT_BATCH, FAILED_RETRY_MS, inboxCatalog, inboxTemplates, storeCatalog, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
 
 const sender = { provider: 'meta', config: { access_token: 't', waba_id: 'w', phone_number_id: 'p' } }
 let rows: any[]
@@ -125,6 +125,57 @@ describe('submitStoreTemplates', () => {
   })
 })
 
+describe('submitStoreTemplates, the periodic sync', () => {
+  const platform = tpl.PLATFORM_TENANT_ID
+  const names = () => vi.mocked(meta.createTemplate).mock.calls.map(c => (c[1] as any).name as string)
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+
+  it('submits what the WABA has no row for, one batch at a time, outreach and workflow templates first', async () => {
+    const res = await submitStoreTemplates(platform, { auto: true })
+    expect(res).toHaveLength(AUTO_SUBMIT_BATCH)
+    const first = new Set(storeCatalog(platform).filter(t => t.tags?.includes('outreach') || t.tags?.includes('workflows')).map(t => t.slug))
+    expect(res.every(r => first.has(r.slug))).toBe(true)
+    expect(res.map(r => r.slug)).toContain('outreach/preview_ready')
+  })
+
+  it('the next run takes the entries still missing', async () => {
+    const done = (await submitStoreTemplates(platform, { auto: true })).map(r => r.slug)
+    rows = storeCatalog(platform).filter(t => done.includes(t.slug)).map(e => rowFor(e, { status: 'pending' }))
+    const next = (await submitStoreTemplates(platform, { auto: true })).map(r => r.slug)
+    expect(next.length).toBeGreaterThan(0)
+    expect(next.filter(s => done.includes(s))).toEqual([])
+  })
+
+  it('retries a failed row only after six hours, and leaves rejected rows to Resync', async () => {
+    const cat = storeCatalog('t1')
+    rows = cat.map(e => rowFor(e))
+    rows[0] = rowFor(cat[0], { status: 'failed', submitted_at: ago(FAILED_RETRY_MS - 60_000) })
+    rows[1] = rowFor(cat[1], { status: 'failed', submitted_at: ago(FAILED_RETRY_MS + 60_000), meta_name: 'other_v2' })
+    rows[2] = rowFor(cat[2], { status: 'rejected', body: 'old body' })
+    const res = await submitStoreTemplates('t1', { auto: true })
+    expect(res.map(r => r.slug)).toEqual([cat[1].slug])
+    expect(names()[0]).toMatch(/_v2$/)
+  })
+
+  it('stops at a rate limit without recording a failure', async () => {
+    vi.mocked(meta.createTemplate)
+      .mockResolvedValueOnce({ id: 'm1', status: 'PENDING' })
+      .mockRejectedValueOnce(Object.assign(new Error('too many calls'), { status: 400, code: 80008 }))
+    const res = await submitStoreTemplates(platform, { auto: true })
+    expect(res).toHaveLength(1)
+    expect(meta.createTemplate).toHaveBeenCalledTimes(2)
+    expect(inserts()).toHaveLength(1)
+  })
+
+  it('records an ordinary refusal as failed with the name it tried, and goes on', async () => {
+    vi.mocked(meta.createTemplate).mockRejectedValueOnce(Object.assign(new Error('bad body'), { status: 400, code: 100 }))
+    const res = await submitStoreTemplates(platform, { auto: true })
+    expect(res).toHaveLength(AUTO_SUBMIT_BATCH)
+    expect(res[0]).toMatchObject({ status: 'failed', reason: 'bad body' })
+    expect(inserts()[0][1][2]).toMatch(/_v1$/)
+  })
+})
+
 describe('syncStoreTemplates', () => {
   it('returns early when nothing is tracked', async () => {
     expect(await syncStoreTemplates('t1')).toEqual([])
@@ -144,8 +195,23 @@ describe('syncStoreTemplates', () => {
     await syncStoreTemplates('t1')
     const ups = writes.filter(w => w[0] === 'UPDATE wa_meta_templates')
     expect(ups).toHaveLength(2)
-    expect(ups[0][1]).toEqual(['a', 'en', 'approved', null, '10'])
-    expect(ups[1][1]).toEqual(['b', 'en-US', 'rejected', 'SPAM', '11'])
+    expect(ups[0][1]).toEqual(['a', 'en', 'approved', null, '10', null])
+    expect(ups[1][1]).toEqual(['b', 'en-US', 'rejected', 'SPAM', '11', null])
+  })
+
+  it('stores the category Meta now reports, and leaves a failed row to its retry', async () => {
+    rows = [
+      { slug: 'a', locale: 'en', meta_name: 'a_v1', meta_template_id: '10', status: 'approved' },
+      { slug: 'f', locale: 'en', meta_name: 'f_v1', meta_template_id: null, status: 'failed' },
+    ]
+    vi.mocked(meta.listTemplates).mockResolvedValue([
+      { id: '10', name: 'a_v1', language: 'en', status: 'APPROVED', category: 'MARKETING' },
+      { id: '12', name: 'f_v1', language: 'en', status: 'APPROVED', category: 'UTILITY' },
+    ])
+    await syncStoreTemplates('t1')
+    const ups = writes.filter(w => w[0] === 'UPDATE wa_meta_templates')
+    expect(ups).toHaveLength(1)
+    expect(ups[0][1]).toEqual(['a', 'en', 'approved', null, '10', 'MARKETING'])
   })
 })
 
@@ -194,7 +260,7 @@ describe('startMetaTemplateSync', () => {
     expect(db.query).not.toHaveBeenCalled()
   })
 
-  it('syncs each in-scope store, logs per-store failures and the count', async () => {
+  it('syncs each in-scope store then submits its missing templates, logging per-store failures and the count', async () => {
     const log = vi.fn()
     vi.mocked(db.query).mockResolvedValue({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }, { tenant_id: 'c' }] } as any)
     vi.mocked(tenantSender).mockImplementation(async id => { if (id === 'a') throw new Error('bad creds'); return sender as any })
@@ -202,7 +268,17 @@ describe('startMetaTemplateSync', () => {
     await vi.advanceTimersByTimeAsync(20_000)
     expect(log).toHaveBeenCalledWith('meta template sync a: bad creds')
     expect(log).toHaveBeenCalledWith('meta template sync: 3 store(s)')
-    expect(poolsForTenant).toHaveBeenCalledTimes(2)
+    expect(log).toHaveBeenCalledWith(`meta templates b: submitted ${AUTO_SUBMIT_BATCH}, 0 failed`)
+    expect(poolsForTenant).toHaveBeenCalledTimes(4)
+  })
+
+  it("the platform's pod leaves out stores that run their own, but never the flagship", async () => {
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    const stop = startMetaTemplateSync(vi.fn(), { tenantId: null, skipStoreTenants: true })
+    await vi.advanceTimersByTimeAsync(20_000)
+    stop!()
+    const sql = String(vi.mocked(db.query).mock.calls[0][0])
+    expect(sql).toContain(`tenant_messaging_senders.tenant_id = '${tpl.PLATFORM_TENANT_ID}' OR NOT EXISTS`)
   })
 
   it('runs nothing after its stop', async () => {
@@ -212,11 +288,12 @@ describe('startMetaTemplateSync', () => {
     expect(db.query).not.toHaveBeenCalled()
   })
 
-  it('only touches the scoped tenant and logs a failed sweep', async () => {
+  it('only asks for the scoped tenant and logs a failed sweep', async () => {
     const log = vi.fn()
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }] } as any)
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'b' }] } as any)
     startMetaTemplateSync(log, { tenantId: 'b', skipStoreTenants: false } as any)
     await vi.advanceTimersByTimeAsync(20_000)
+    expect(vi.mocked(db.query).mock.calls[0]).toEqual([expect.stringContaining('tenant_messaging_senders.tenant_id = $1'), ['b']])
     expect(log).toHaveBeenCalledWith('meta template sync: 1 store(s)')
     vi.mocked(db.query).mockRejectedValueOnce(new Error('db down'))
     await vi.advanceTimersByTimeAsync(10 * 60_000)

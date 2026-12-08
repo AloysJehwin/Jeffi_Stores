@@ -1,3 +1,4 @@
+import { NON_UTILITY_WA_SLUGS, UTILITY_ONLY_MESSAGE } from '@jeffi/api-contracts/src/wa-utility'
 import { FROM_DATA } from '../nodes/consent-answer'
 import { evalMath } from '../nodes/math'
 import { allowedHostsHelp, secretNames, webhookAllowed, type ChatApp } from '../nodes/connector-hosts'
@@ -112,10 +113,23 @@ const emailSend: Rule = (_n, c, { err }) => {
   if (typeof to === 'string' && to.trim() && !hasTemplate(to) && !EMAIL.test(to.trim())) err('to', 'That is not an email address')
 }
 
+// Marketing and OTP templates are refused when a workflow sends them (nodes/library-send.ts).
+const utility = (c: Record<string, unknown>, key: string, err: Helpers['err']) => {
+  const slug = typeof c[key] === 'string' ? (c[key] as string).trim() : ''
+  if (NON_UTILITY_WA_SLUGS.includes(slug)) err(key, UTILITY_ONLY_MESSAGE)
+}
+
+const whatsappTemplate: Rule = (_n, c, { err }) => utility(c, 'template', err)
+
+const checkoutLink: Rule = (_n, c, { err }) => {
+  if (c.via === 'whatsapp') err('via', `${UTILITY_ONLY_MESSAGE}: send the cart link by SMS`)
+}
+
 const messageSend: Rule = (_n, c, { err, warn }) => {
   const o = c.order
   const order = o === undefined || o === '' ? ['whatsapp', 'sms', 'email'] : typeof o === 'string' && (MESSAGE_ORDERS as readonly string[]).includes(o.trim()) ? o.trim().split(',') : null
   if (!order) return err('order', 'Pick one of the listed channel orders')
+  if (order.includes('whatsapp')) utility(c, 'waTemplate', err)
   if (order.includes('sms') && empty(c.smsTemplate)) warn({ field: 'smsTemplate', message: 'SMS is in the order but has no SMS template, so it is skipped' })
   if (order.includes('email') && empty(c.email)) warn({ field: 'email', message: 'Email is in the order but has no email address, so it is skipped' })
   if (typeof c.email === 'string' && c.email.trim() && !hasTemplate(c.email) && !EMAIL.test(c.email.trim())) err('email', 'That is not an email address')
@@ -367,6 +381,8 @@ export const CHECKS: Record<string, CheckFn> = {
   'flow.wait_until': run(flowWaitUntil),
   'email.send': run(emailSend),
   'message.send': run(messageSend),
+  'whatsapp.template': run(whatsappTemplate),
+  'store.checkout_link': run(checkoutLink),
   'human.approval': run(humanApproval),
   'ai.extract': run(aiExtract),
   'data.transform': run(dataTransform),

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { CATALOG, ORDER_PAGE_VARS } from '../seed/catalog.js'
 import before from '../seed/email-catalog-v1.json' with { type: 'json' }
 import { tokenKeys } from '../src/render.js'
-import { metaSamples, placeholders, planSlots, validateForMeta } from '@jeffi/api-contracts'
+import { metaSamples, NON_UTILITY_WA_SLUGS, placeholders, planSlots, validateForMeta } from '@jeffi/api-contracts'
 
 // A send with an unfilled token fails (422), so a rewritten email may only use the tokens its callers
 // already pass, the ones every send gets, and on order-page templates the order's own details.
@@ -81,5 +81,17 @@ describe('outreach WhatsApp templates', () => {
       const hi = outreach.find(t => t.slug === `outreach/${s}_hi`)!
       expect(placeholders(hi.body)).toEqual(placeholders(en.body))
     }
+  })
+})
+
+describe('utility-only workflow templates', () => {
+  const wa = CATALOG.filter(t => t.channel === 'whatsapp')
+
+  it('everything a workflow or outreach picks is UTILITY', () => {
+    expect(wa.filter(t => t.tags?.some(x => x === 'workflows' || x === 'outreach') && t.meta_category !== 'UTILITY').map(t => t.slug)).toEqual([])
+  })
+
+  it("lists the catalog's other slugs for the workflow editor", () => {
+    expect([...NON_UTILITY_WA_SLUGS].sort()).toEqual(wa.filter(t => t.meta_category !== 'UTILITY').map(t => t.slug).sort())
   })
 })

@@ -4,23 +4,19 @@
   "template": {
     "id": "hot-lead-routing",
     "name": "Hot lead routing",
-    "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones a WhatsApp message, cold ones a tag.",
+    "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones an intro email, cold ones a tag.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "agent",
         "name": "lead-qualifier"
-      },
-      {
-        "kind": "whatsapp_template",
-        "name": "lead/intro"
       }
     ]
   },
   "workflow": {
     "name": "Hot lead routing",
-    "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones a WhatsApp message, cold ones a tag.",
+    "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones an intro email, cold ones a tag.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -71,6 +67,11 @@
                 "label": "City",
                 "type": "text",
                 "example": "Madurai"
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email"
               }
             ]
           },
@@ -110,14 +111,12 @@
         },
         {
           "id": "intro",
-          "type": "whatsapp.template",
-          "label": "WhatsApp intro",
+          "type": "email.send",
+          "label": "Intro email",
           "config": {
-            "to": "{{input.phone}}",
-            "template": "lead/intro",
-            "variables": {
-              "1": "{{input.business_name}}"
-            }
+            "to": "{{input.email}}",
+            "subject": "A simple website for {{input.business_name}}",
+            "body": "Hello,\n\nWe help local businesses like {{input.business_name}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, just reply to this email."
           },
           "position": {
             "x": 768,
@@ -204,7 +203,7 @@
           "type": "flow.stop",
           "label": "Intro not sent",
           "config": {
-            "reason": "The WhatsApp intro was not sent: {{nodes.intro.error}}"
+            "reason": "The intro email was not sent: {{nodes.intro.error}}"
           },
           "position": {
             "x": 1536,
@@ -360,9 +359,7 @@
       "lead-qualifier"
     ],
     "lists": [],
-    "templates": [
-      "lead/intro"
-    ],
+    "templates": [],
     "workflows": [],
     "secrets": []
   }

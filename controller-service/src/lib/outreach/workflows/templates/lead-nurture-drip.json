@@ -4,23 +4,19 @@
   "template": {
     "id": "lead-nurture-drip",
     "name": "Lead nurture drip",
-    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs the approved lead/intro and lead/nurture_followup WhatsApp templates; send the lead's email to include email follow-ups.",
+    "description": "Open with an intro email, wait for the lead to message you on WhatsApp and sort it. Interested leads are tagged hot and handed to sales; those who ask to be contacted later get that follow-up on WhatsApp three days on (by email if it cannot go); silent ones get a follow-up email; everyone else is tagged cold. A cold intro is marketing on WhatsApp, so it goes by email: add your WhatsApp link to it. Needs the approved lead/followup_requested WhatsApp template.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "lead/intro"
-      },
-      {
-        "kind": "whatsapp_template",
-        "name": "lead/nurture_followup"
+        "name": "lead/followup_requested"
       }
     ]
   },
   "workflow": {
     "name": "Lead nurture drip",
-    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs the approved lead/intro and lead/nurture_followup WhatsApp templates; send the lead's email to include email follow-ups.",
+    "description": "Open with an intro email, wait for the lead to message you on WhatsApp and sort it. Interested leads are tagged hot and handed to sales; those who ask to be contacted later get that follow-up on WhatsApp three days on (by email if it cannot go); silent ones get a follow-up email; everyone else is tagged cold. A cold intro is marketing on WhatsApp, so it goes by email: add your WhatsApp link to it. Needs the approved lead/followup_requested WhatsApp template.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -46,7 +42,8 @@
               {
                 "name": "email",
                 "label": "Email",
-                "type": "email"
+                "type": "email",
+                "required": true
               },
               {
                 "name": "category",
@@ -67,14 +64,12 @@
         },
         {
           "id": "intro",
-          "type": "whatsapp.template",
-          "label": "WhatsApp intro",
+          "type": "email.send",
+          "label": "Intro email",
           "config": {
-            "to": "{{input.phone}}",
-            "template": "lead/intro",
-            "variables": {
-              "1": "{{input.business}}"
-            }
+            "to": "{{input.email}}",
+            "subject": "A simple website for {{input.business}}",
+            "body": "Hello,\n\nWe help local businesses like {{input.business}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, send us a message on WhatsApp."
           },
           "position": {
             "x": 280,
@@ -179,19 +174,30 @@
           }
         },
         {
-          "id": "follow",
-          "type": "message.send",
-          "label": "Follow up",
+          "id": "asked",
+          "type": "whatsapp.template",
+          "label": "The follow-up they asked for",
           "config": {
-            "order": "whatsapp,email",
             "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "lead/nurture_followup",
+            "template": "lead/followup_requested",
             "variables": {
-              "1": "{{input.business}}"
-            },
+              "1": "{{input.business}}",
+              "2": "a website for your business"
+            }
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "follow",
+          "type": "email.send",
+          "label": "Follow-up email",
+          "config": {
+            "to": "{{input.email}}",
             "subject": "Following up",
-            "text": "Hi {{input.business}}, just following up. Reply here if you would like to go ahead or have any questions."
+            "body": "Hello,\n\nA quick follow-up on our earlier email about a simple website for {{input.business}}. If you would like to see a free preview, send us a message on WhatsApp. If now is not a good time, that is fine."
           },
           "position": {
             "x": 1400,
@@ -295,7 +301,7 @@
           "type": "flow.stop",
           "label": "Message not sent",
           "config": {
-            "reason": "The intro message was not sent: {{nodes.intro.error}}"
+            "reason": "The intro email was not sent: {{nodes.intro.error}}"
           },
           "position": {
             "x": 280,
@@ -383,10 +389,10 @@
           "to": "slow"
         },
         {
-          "id": "pause.out>follow",
+          "id": "pause.out>asked",
           "from": "pause",
           "fromPort": "out",
-          "to": "follow"
+          "to": "asked"
         },
         {
           "id": "follow.ok>second",
@@ -447,6 +453,18 @@
           "from": "person",
           "fromPort": "out",
           "to": "handed"
+        },
+        {
+          "id": "asked.ok>second",
+          "from": "asked",
+          "fromPort": "ok",
+          "to": "second"
+        },
+        {
+          "id": "asked.error>follow",
+          "from": "asked",
+          "fromPort": "error",
+          "to": "follow"
         }
       ]
     }
@@ -455,8 +473,7 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "lead/intro",
-      "lead/nurture_followup"
+      "lead/followup_requested"
     ],
     "workflows": [],
     "secrets": []

@@ -1,6 +1,6 @@
 import type pg from 'pg'
 import { formatMetaTemplateRef, metaSamples, parseAwsTemplateRef, placeholders, planSlots, validateForMeta, type WaBlocks } from '@jeffi/api-contracts'
-import { inScope, type ServiceScope } from '@jeffi/tenancy'
+import { scopeSql, type ServiceScope } from '@jeffi/tenancy'
 import { trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { db } from './db.js'
 import { poolsForTenant } from './pools.js'
@@ -33,12 +33,12 @@ const err = (status: number, code: string, message: string) => Object.assign(new
 export const inboxCatalog = (): TemplateSeed[] =>
   CATALOG.filter(t => t.channel === 'whatsapp' && t.meta_category === 'UTILITY' && !t.tags?.includes('outreach') && t.slug !== 'otp/verify' && !t.slug.startsWith('otp/'))
 
-const isOutreach = (t: TemplateSeed) => t.slug.startsWith('outreach/') || !!t.tags?.includes('outreach')
+const platformOnly = (t: TemplateSeed) => t.slug.startsWith('outreach/') || !!t.tags?.some(x => x === 'outreach' || x === 'platform-only')
 
 /** Everything a store's own number may send, so none of it fails once the number carries its WhatsApp: the inbox set plus
  *  OTP and marketing. Outreach goes out from the platform's number only. */
 export const storeCatalog = (tenantId: string): TemplateSeed[] =>
-  CATALOG.filter(t => t.channel === 'whatsapp' && (!isOutreach(t) || tenantId === tpl.PLATFORM_TENANT_ID))
+  CATALOG.filter(t => t.channel === 'whatsapp' && (!platformOnly(t) || tenantId === tpl.PLATFORM_TENANT_ID))
 
 export function mapMetaStatus(s: string | undefined | null): string {
   switch ((s ?? '').toUpperCase()) {
@@ -108,22 +108,42 @@ async function upsert(pool: Db, r: { slug: string; locale: string; meta_name: st
     [r.slug, r.locale, r.meta_name, r.ref, r.category, r.status, r.meta_template_id, r.reason, r.body])
 }
 
-const alreadyExists = (e: any) => /already exist|name.*in use|same name/i.test(String(e?.message ?? ''))
+const alreadyExists = (e: any) => /already exist|already .{0,40}content|name.*in use|same name/i.test(String(e?.message ?? ''))
 const lang = (locale: string) => locale.replace(/-/g, '_')
 
-/** Submits every store template it has no row for (or whose rejected/failed row needs another go) to its own WABA. */
-export async function submitStoreTemplates(tenantId: string) {
+// The periodic sync stays well inside Meta's template-creation limit: a batch per run, a failed one again after six hours.
+export const AUTO_SUBMIT_BATCH = 20
+export const FAILED_RETRY_MS = 6 * 60 * 60_000
+// Meta refusing the account (rate limit, dead token), not this template: stop the run and leave no failed row.
+const accountRefused = (e: any) => e?.status === 429 || [4, 190, 80007, 80008, 130429].includes(e?.code)
+
+type Due = { entry: TemplateSeed; row?: MetaTemplateRow }
+// Never tried before a retry; what workflows and outreach send before the rest, marketing last.
+const urgency = (t: TemplateSeed) => (t.tags?.some(x => x === 'outreach' || x === 'workflows') ? 0 : t.meta_category === 'UTILITY' ? 1 : 2)
+
+function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, now: number): Due[] {
+  const existing = new Map(rows.map(r => [`${r.slug}|${r.locale}`, r]))
+  const due = storeCatalog(tenantId)
+    .map((entry): Due => ({ entry, row: existing.get(`${entry.slug}|${entry.locale ?? 'en'}`) }))
+    .filter(({ entry, row }) => {
+      if (!row) return true
+      if (row.status === 'failed') return !auto || now - new Date(row.submitted_at ?? 0).getTime() >= FAILED_RETRY_MS
+      // rejected = Meta keeps the name, so a changed body goes out as the next version (Resync only).
+      return !auto && row.status === 'rejected' && row.body !== entry.body
+    })
+  if (!auto) return due
+  return due.sort((a, b) => Number(!!a.row) - Number(!!b.row) || urgency(a.entry) - urgency(b.entry)).slice(0, AUTO_SUBMIT_BATCH)
+}
+
+/** Submits every store template it has no row for (or whose rejected/failed row needs another go) to its own WABA.
+ *  `auto` (the periodic sync) takes missing rows and old failed ones only, one batch at a time. */
+export async function submitStoreTemplates(tenantId: string, opts: { auto?: boolean } = {}) {
   const sender = await metaSender(tenantId)
   const pool = (await poolsForTenant(tenantId)).pools.tenant
-  const existing = new Map((await rowsOf(pool)).map(r => [`${r.slug}|${r.locale}`, r]))
   const handles = new Map<string, string>()
   const results: Array<{ slug: string; status: string; reason?: string | null }> = []
-  for (const entry of storeCatalog(tenantId)) {
+  for (const { entry, row } of dueEntries(tenantId, await rowsOf(pool), !!opts.auto, Date.now())) {
     const locale = entry.locale ?? 'en'
-    const row = existing.get(`${entry.slug}|${locale}`)
-    const changed = !!row && row.body !== entry.body
-    // failed = never reached Meta (retry as is); rejected = Meta keeps the name, so a changed body goes out as the next version.
-    if (row && !(row.status === 'failed' || (row.status === 'rejected' && changed))) continue
     const version = row?.status === 'rejected' ? (Number(/_v(\d+)$/.exec(row.meta_name)?.[1] ?? 1) + 1) : Number(/_v(\d+)$/.exec(row?.meta_name ?? '')?.[1] ?? 1)
     const base = { slug: entry.slug, locale, body: entry.body }
     try {
@@ -155,8 +175,10 @@ export async function submitStoreTemplates(tenantId: string) {
         results.push({ slug: entry.slug, status: mapMetaStatus(found.status) })
       }
     } catch (e: any) {
+      if (opts.auto && accountRefused(e)) break
       const reason = String(e?.message ?? e).slice(0, 500)
-      await upsert(pool, { ...base, meta_name: row?.meta_name ?? rawNameFor(entry.slug), ref: null, category: entry.meta_category ?? 'UTILITY', status: 'failed', meta_template_id: null, reason })
+      // The name just tried, so the retry asks for the same version.
+      await upsert(pool, { ...base, meta_name: rawNameFor(entry.slug, version), ref: null, category: entry.meta_category ?? 'UTILITY', status: 'failed', meta_template_id: null, reason })
       results.push({ slug: entry.slug, status: 'failed', reason })
     }
   }
@@ -171,11 +193,14 @@ export async function syncStoreTemplates(tenantId: string): Promise<MetaTemplate
   if (!rows.length) return rows
   const list = await meta.listTemplates(sender)
   for (const r of rows) {
+    // A failed row has no send ref: its retry adopts what the WABA holds, ref included.
+    if (r.status === 'failed') continue
     const t = list.find(x => (r.meta_template_id && x.id === r.meta_template_id) || (x.name === r.meta_name && x.language === lang(r.locale)))
     if (!t) continue
+    // The category too: Meta may move a utility template to marketing, and utility-only sends must see it.
     await pool.query(
-      `UPDATE wa_meta_templates SET status=$3, reason=$4, meta_template_id=COALESCE(meta_template_id,$5), checked_at=now(), updated_at=now() WHERE slug=$1 AND locale=$2`,
-      [r.slug, r.locale, mapMetaStatus(t.status), t.rejected_reason && t.rejected_reason !== 'NONE' ? t.rejected_reason : null, t.id])
+      `UPDATE wa_meta_templates SET status=$3, reason=$4, meta_template_id=COALESCE(meta_template_id,$5), category=COALESCE($6,category), checked_at=now(), updated_at=now() WHERE slug=$1 AND locale=$2`,
+      [r.slug, r.locale, mapMetaStatus(t.status), t.rejected_reason && t.rejected_reason !== 'NONE' ? t.rejected_reason : null, t.id, t.category ?? null])
   }
   return rowsOf(pool)
 }
@@ -212,18 +237,25 @@ export async function inboxTemplates(tenantId: string): Promise<{ provider: stri
   return { provider, templates }
 }
 
-/** Every 10 minutes: refresh the template status of each store with a Meta number (best effort; the webhook also reports changes). Returns its stop. */
+/** Every 10 minutes, for each store with a Meta number: refresh the tracked templates (best effort; the webhook also reports
+ *  changes), then submit catalog ones its WABA does not have yet. Returns its stop. */
 export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceScope) {
   const every = Number(process.env.WA_APPROVAL_SYNC_MS || 10 * 60_000)
   if (!every) return
   let stopped = false
   const run = trackWork(onlyLeader(async () => {
     try {
-      const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active'`)).rows
-        .map(r => r.tenant_id).filter(id => inScope(scope, id))
+      // One pod per store: the platform's skip stores that run their own, or two would submit the same templates.
+      const w = scopeSql(scope, 'tenant_messaging_senders.tenant_id', 1)
+      const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active' AND ${w.sql}`, w.params)).rows
+        .map(r => r.tenant_id)
       for (const id of ids) {
         if (stopped) return
-        try { await syncStoreTemplates(id) } catch (e: any) { log(`meta template sync ${id}: ${e?.message}`) }
+        try {
+          await syncStoreTemplates(id)
+          const sent = await submitStoreTemplates(id, { auto: true })
+          if (sent.length) log(`meta templates ${id}: submitted ${sent.length}, ${sent.filter(s => s.status === 'failed').length} failed`)
+        } catch (e: any) { log(`meta template sync ${id}: ${e?.message}`) }
       }
       if (ids.length) log(`meta template sync: ${ids.length} store(s)`)
     } catch (e: any) { log(`meta template sync failed: ${e?.message}`) }

@@ -38,12 +38,16 @@ export interface SendByTemplateInput {
   /** whatsapp, Meta number: the file a document / image header template carries (uploaded to Meta per send), and a document's file name. */
   mediaUrl?: string
   mediaFilename?: string
+  /** whatsapp: refused (not_utility) unless the template is a Meta utility one. */
+  requireUtility?: boolean
 }
 
 export interface SendResult {
   id?: string
   status: string
   error?: string
+  /** messaging-service's refusal code, e.g. template_not_approved. */
+  code?: string
   /** The provider's own message id (Twilio SID / WhatsApp message id). */
   providerSid?: string | null
   body?: string
@@ -101,6 +105,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     button_url: i.channel === 'whatsapp' ? i.buttonUrl : undefined,
     media_url: i.channel === 'whatsapp' ? i.mediaUrl : undefined,
     media_filename: i.channel === 'whatsapp' ? i.mediaFilename : undefined,
+    requireUtility: i.channel === 'whatsapp' ? i.requireUtility : undefined,
     // Inside a reply scope the customer's email reply comes back to the record that asked.
     reply_to: i.channel === 'email' ? currentReplyScope()?.replyTo : undefined,
     ...extra,
@@ -113,7 +118,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
       cache: 'no-store',
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) return { status: 'failed', error: data?.message || data?.error || `HTTP ${res.status}` }
+    if (!res.ok) return { status: 'failed', error: data?.message || data?.error || `HTTP ${res.status}`, code: data?.error }
     if (data.provider_ref && data.status !== 'failed') {
       if (i.channel === 'email') {
         const ref = String(data.provider_ref)

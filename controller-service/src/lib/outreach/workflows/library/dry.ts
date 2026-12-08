@@ -67,7 +67,7 @@ export const DRY: Record<string, DryFn> = {
   'store.payment_link': wa('payment_link'),
   'store.review_request': wa('review_request'),
   'store.product_link': wa('product_link'),
-  'store.checkout_link': wa('checkout_link'),
+  'store.checkout_link': ctx => ({ channel: 'sms', kind: 'checkout_link', to: toOf(ctx) }),
   'slack.message': chat('slack'),
   'discord.message': chat('discord'),
   'teams.message': chat('teams', ctx => ({ title: str(ctx.config.title, 200) })),

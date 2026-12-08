@@ -4,17 +4,13 @@
   "template": {
     "id": "abandoned-checkout-recovery",
     "name": "Abandoned checkout recovery",
-    "description": "When a shopper leaves checkout, wait an hour, send the checkout link, nudge on the best channel a day later, let the stock abandoned-checkout agent talk to anyone who replies, and give your team a task if nobody does. Needs the abandoned-checkout agent and an approved cart WhatsApp template (cart/abandoned, plus its SMS copy).",
+    "description": "When a shopper leaves checkout, wait an hour, text them the checkout link, nudge by SMS a day later, let the stock abandoned-checkout agent talk to anyone who writes back, and give your team a task if nobody does. A cart reminder is marketing on WhatsApp, so it goes by SMS. Needs the abandoned-checkout agent and the cart SMS template (cart/abandoned).",
     "category": "Orders",
     "trigger": "trigger.event",
     "requirements": [
       {
         "kind": "agent",
         "name": "abandoned-checkout"
-      },
-      {
-        "kind": "whatsapp_template",
-        "name": "cart/abandoned"
       },
       {
         "kind": "sms_template",
@@ -24,7 +20,7 @@
   },
   "workflow": {
     "name": "Abandoned checkout recovery",
-    "description": "When a shopper leaves checkout, wait an hour, send the checkout link, nudge on the best channel a day later, let the stock abandoned-checkout agent talk to anyone who replies, and give your team a task if nobody does. Needs the abandoned-checkout agent and an approved cart WhatsApp template (cart/abandoned, plus its SMS copy).",
+    "description": "When a shopper leaves checkout, wait an hour, text them the checkout link, nudge by SMS a day later, let the stock abandoned-checkout agent talk to anyone who writes back, and give your team a task if nobody does. A cart reminder is marketing on WhatsApp, so it goes by SMS. Needs the abandoned-checkout agent and the cart SMS template (cart/abandoned).",
     "settings": {},
     "graph": {
       "nodes": [
@@ -56,9 +52,9 @@
         {
           "id": "link",
           "type": "store.checkout_link",
-          "label": "Send checkout link",
+          "label": "Text the checkout link",
           "config": {
-            "via": "whatsapp"
+            "via": "sms"
           },
           "position": {
             "x": 560,
@@ -81,14 +77,10 @@
         {
           "id": "nudge",
           "type": "message.send",
-          "label": "Nudge on the best channel",
+          "label": "Nudge by SMS",
           "config": {
-            "order": "whatsapp,sms",
+            "order": "sms",
             "to": "{{input.phone}}",
-            "waTemplate": "cart/abandoned",
-            "variables": {
-              "1": "your items"
-            },
             "smsTemplate": "cart/abandoned",
             "text": "Hi {{input.name}}, you left items in your cart. Your cart is saved: complete your order whenever you like."
           },
@@ -281,7 +273,6 @@
     ],
     "lists": [],
     "templates": [
-      "cart/abandoned",
       "cart/abandoned"
     ],
     "workflows": [],
