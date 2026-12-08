@@ -302,7 +302,8 @@ describe('templates on the generic input model', () => {
       expect(g.nodes.find(n => n.id === cb.to)!.config.value).toBe(`{{nodes.${c.id}.callbackAt}}`)
     }
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
-    expect(g.nodes.find(n => n.type === 'showcase.facts')!.config).toMatchObject({ businessName: '{{input.business_name}}', whatTheyDo: '{{input.category}}', city: '{{input.city}}' })
+    // After the call, steps read what is known about the lead (what they said beats the run's inputs).
+    expect(g.nodes.find(n => n.type === 'showcase.facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}' })
   })
 
   it('Showcase on WhatsApp: the same schema without the call-only fields', () => {

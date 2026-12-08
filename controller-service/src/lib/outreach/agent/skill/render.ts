@@ -22,6 +22,8 @@ const ownerAud = (ctx: RenderContext) => ctx.audience === 'owner'
 /** A store owner is spoken to by the platform team about their own store (ctx.business). */
 const ownerWho = (ctx: RenderContext) => `the owner of ${ctx.business ? `"${ctx.business}"` : 'a store'} on Jeffi Stores`
 const storeOf = (ctx: RenderContext) => ctx.store ?? STORE_NAME
+/** Marks what a lead call knows only from the list or the run's inputs. */
+const LISTED = '(from the lead list, not confirmed)'
 
 /** "2 hours ago", "yesterday"; "recently" when the time is unknown. */
 export function agoText(iso: string | null | undefined, now: Date): string {
@@ -170,7 +172,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     ? `You are ${ctx.personaName} of the platform team of Jeffi Stores, phoning ${ownerWho(ctx)}${ctx.owner ? ` (${ctx.owner})` : ''}.`
     : shopper(ctx)
     ? `You are ${ctx.personaName}, phoning on behalf of ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. This is an outbound call to ${ctx.owner || 'a customer'}.`
-    : `You are ${ctx.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${ctx.business}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}` : ''}.`
+    : `You are ${ctx.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${ctx.business}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}${ctx.confirmed ? '' : ` ${LISTED}`}` : ''}.`
   const languageBlock =
     `Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine.${naturally(ctx.language)} ` +
     (canSwitch
@@ -295,6 +297,7 @@ function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
 /** The system prompt for one channel: code supplies identity, language, safety and state; the skill fills the middle. */
 export function renderSystemPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const base = ctx.channel === 'voice' ? voicePrompt(skill, ctx) : ctx.channel === 'whatsapp' ? whatsappPrompt(skill, ctx) : followUpPrompt(skill, ctx)
-  const extra = factsBlock(ctx.facts, ctx.instruction)
+  const listed = ctx.channel === 'voice' && !shopper(ctx) && !ownerAud(ctx) && !ctx.confirmed
+  const extra = factsBlock(ctx.facts, ctx.instruction, listed ? LISTED : '')
   return extra ? `${base}\n\n${extra}` : base
 }

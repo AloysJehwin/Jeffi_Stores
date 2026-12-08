@@ -116,6 +116,7 @@ The scope (`engine/state.ts` `scopeOf`; JSONata `SCOPE_NAMES` in `expr/index.ts`
 | `trigger` | `{{trigger.data.x}}` | `$trigger.data.x` | kept for old graphs |
 | `vars`, `env`, `run` | unchanged | | |
 | `recipient` | `{{recipient.phone}}` | `$recipient.phone` | the run's subject number: `{ phone, language }`, or `{}` when there is no subject |
+| `lead` | `{{lead.city}}` | `$lead.city` | the lead's effective facts (§1.6), else the input's: `business_name, owner_name, category, what_they_do, city, address, hours, language, audience, highlights, notes` |
 | `contact` | deprecated alias | | `{ ...input, phone: recipient.phone }`. Validation warns `"contact.* is deprecated: use input.*"`. |
 
 `RunContext` gains `prev?: string | null`. `drive.ts` sets it to the id of the node whose port was just followed.
@@ -131,7 +132,8 @@ The scope (`engine/state.ts` `scopeOf`; JSONata `SCOPE_NAMES` in `expr/index.ts`
   - It is **never read as input data**.
   - Display columns (`owner_name`, `business_name`, `category`, `city`, `language`) are a cache for in-call tools:
     - they are overwritten only for a non-dry test (the number is then a program test number);
-    - otherwise only blanks are filled.
+    - otherwise only blanks are filled;
+    - a value the person gave is never overwritten (§1.6).
   - `extra`, `status`, consent, opt-out and `list_id` are never written.
 - **Per-node recipient.** Every channel node has a `to` parameter (§2.4).
   - Empty means the run's subject.
@@ -165,6 +167,31 @@ The scope (`engine/state.ts` `scopeOf`; JSONata `SCOPE_NAMES` in `expr/index.ts`
 | `resolveOwnerContact` | Workflows no longer call it: not `upsertWorkflowContact`, not `createJob` when the node passes `phone`. It stays for the agent-jobs page and the owner event source. |
 | CRM nodes (`contact.*`, `list.add`, `data.lookup kind=contact`) | Remain as explicit optional nodes acting on the recipient row. The `list.add` program/audience check is dropped. |
 | Lists | An optional row source for production executions and `trigger.list`. List columns map to input names (§4.3). |
+
+### 1.6 Which value wins
+
+What the person says beats what the run was started with, everywhere downstream. One rule in
+`src/lib/outreach/lead-facts.ts` (`planFacts`, written by `writeFacts` / `setFacts`):
+
+| Source | Written by | Priority |
+|---|---|---|
+| `staff` | a person editing in the controller (an `admin:` actor) | 2 |
+| `call` | the voice agent's tools | 1 |
+| `chat` | the WhatsApp agent's tools; against `call`, the later one wins | 1 |
+| `input` | list import, execution inputs, node parameters, workflow tool nodes | 0 |
+
+- A lower source only fills an empty fact; it never replaces a higher one. List and run upserts keep a person's value in
+  SQL (`unlessSaid`).
+- Facts: business name, owner name, what they do (the `category` column is its short form), city or area, address, hours,
+  language, site language, audience, highlights, style, contact. Who set each is in
+  `outreach_contacts.extra.provenance` (`{ source, at, was? }`); no record means `input`.
+- `addDetails` takes corrections to `business_name`, `owner_name`, `city` and `what_they_do`, which update the columns,
+  so later nodes, calls and WhatsApp template variables see them.
+- Once a person says the trade or the place is another one, the input's highlights, audience, notes and address of the
+  old one are dropped, and so are the sketch's photos.
+- Downstream nodes read lead facts as `{{lead.*}}`. The call's own context keeps the inputs, marked "from the lead list,
+  not confirmed" until the person has said what they do and where they are.
+- On a test number a person's facts outlive the run: reset the number before testing with different inputs.
 
 ## 2. Node library separation
 
@@ -322,7 +349,7 @@ Flow (`nodes/voice.ts` callPlace → `agent/jobs.ts` → `agent/runtime.ts`):
    - `coerceInputs` still validates declared inputs.
    - `context` is stored in the new `outreach_jobs.context jsonb NOT NULL DEFAULT '{}'`, added in `database/platform-only/tables/outreach.sql` with no migration.
 4. **Build the session.** `buildVoiceSession` reads `job.context`:
-   - **Prompt slots:** `business` = `facts.business_name ?? facts.store_name ?? facts.business ?? contact.business_name`; `owner` = `facts.owner_name ?? facts.name ?? contact.owner_name`; `category` = `facts.category ?? facts.business_type ?? contact.category`; `city` = `facts.city ?? contact.city`. The greeting uses the same values.
+   - **Prompt slots:** `business` = `facts.business_name ?? facts.store_name ?? facts.business ?? contact.business_name`; `owner` = `facts.owner_name ?? facts.name ?? contact.owner_name`; `category` = `facts.category ?? facts.business_type ?? contact.category`; `city` = `facts.city ?? contact.city`. A contact value the person gave comes before the fact (§1.6). The greeting uses the same values.
    - **Facts block:** `renderSystemPrompt` gets `facts` and `instruction`:
      - `facts` renders as a `## What we know about them` block, one `- <Humanized key>: <value>` line for every key not used as a slot;
      - `instruction` renders as a `## For this call` block.
@@ -340,7 +367,7 @@ Flow (`nodes/voice.ts` callPlace → `agent/jobs.ts` → `agent/runtime.ts`):
 - `language`
 - `timeoutMinutes`
 
-`nodes/showcase.ts` passes them as `seed` to `build.mergeBrief(contactId, seed)` / `startDraft`; the seed overrides the contact columns.
+`nodes/showcase.ts` passes them as `seed` to `build.mergeBrief(contactId, seed)` / `startDraft`. They are inputs: they only fill what the lead does not have (§1.6).
 
 Dry run of `call.place` (`library/dry.ts`) gives `wouldSend = { channel: 'voice', to: masked, agent: skillId, context: callContext(ctx).facts, instruction, language }`.
 

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
+import { setFacts, toolSource } from '../../lead-facts'
 import { asLanguage, LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import type { ToolDef } from '../types'
@@ -33,11 +34,11 @@ export const switchLanguage: ToolDef<typeof switchLanguageArgs> = {
   effect: 'write',
   args: switchLanguageArgs,
   inputSchema: { type: 'object', properties: { language: { type: 'string', enum: [...LANGUAGES] } }, required: ['language'] },
-  async run({ call, contact, language, actor }, a) {
+  async run({ call, contact, language, actor, channel }, a) {
     const to = asLanguage(a.language)
     if (to !== a.language.split('-')[0].toLowerCase()) return { ok: false, say: LINES[language].failedSoft, error: 'unsupported', detail: { reason: 'unsupported', language: a.language } }
     if (to === language) return { ok: true, detail: { unchanged: true } }
-    await outreachPool().query(`UPDATE outreach_contacts SET language = $2, updated_at = now() WHERE id = $1`, [contact.id, to])
+    await setFacts(outreachPool(), contact, { language: to }, toolSource({ channel, actor }), { refresh: true })
     await recordEvent(contact.id, 'language_switch', { callId: call?.id ?? null, actor, data: { from: language, to } })
     return { ok: true, say: LINES[to].switching, redialLanguage: to }
   },

@@ -1,5 +1,6 @@
 import { outreachPool, type Queryable } from '../db'
 import { recordEvent } from '../events'
+import { unlessSaid } from '../lead-facts'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
 import type { OutreachContact } from '../types'
@@ -76,8 +77,8 @@ async function upsertContact(program: string, audience: AgentAudience, phone: st
     `INSERT INTO outreach_contacts (program, phone, business_name, kind, owner_name, language, source, status)
      VALUES ($1, $2, $3, $4, $5, $6, 'agent_job', 'queued')
      ON CONFLICT (program, phone) DO UPDATE SET
-       owner_name = COALESCE(EXCLUDED.owner_name, outreach_contacts.owner_name),
-       language = COALESCE(EXCLUDED.language, outreach_contacts.language),
+       owner_name = ${unlessSaid('outreach_contacts', 'owner_name', 'ownerName', 'COALESCE(EXCLUDED.owner_name, outreach_contacts.owner_name)')},
+       language = ${unlessSaid('outreach_contacts', 'language', 'language', 'COALESCE(EXCLUDED.language, outreach_contacts.language)')},
        updated_at = now()
      RETURNING *`,
     [program, phone, audience === 'lead' ? name ?? phone : null, audience, name, language]

@@ -4,6 +4,7 @@ import { contactFacts, readFacts } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
 import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
+import { nameOf, personSaid } from '../../lead-facts'
 import { InvalidTransitionError, transition } from '../../state'
 import { currentRunLog } from '../run-log'
 import { at, callTool, errText, minutesOf } from './shared'
@@ -23,7 +24,7 @@ async function engage(contactId: string, status: string, actor: string): Promise
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, max) : '')
 
-/** The node's rendered business details as the build's seed (each overrides the contact's column). */
+/** The node's rendered business details as the build's seed: inputs, so they only fill what the lead does not have. */
 function seedOf(config: Record<string, unknown>): build.BuildSeed {
   const highlights = str(config.highlights, 1000).split(/\r?\n/).map(h => h.trim()).filter(Boolean)
   const seed: build.BuildSeed = {
@@ -67,12 +68,12 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
   return { ...(r.rating !== undefined ? { rating: r.rating } : {}), ...(r.reviewCount !== undefined ? { reviewCount: r.reviewCount } : {}), ...(r.yearsRunning !== undefined ? { yearsRunning: r.yearsRunning } : {}) }
 }
 
-/** The brief and seed a node's details make: the category, the lead's notes and what the call learned as one account of the business (the planner reads it all); seed.whatTheyDo stays the short kind of business, the draft's profession line. */
+/** The brief and seed a node's details make: the category, the lead's notes and what is stored as one account of the business (the planner reads it all); seed.whatTheyDo stays the short kind of business, the draft's profession line. Once they have said what they do, that account stands as it is. */
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
   const seed = { ...seedOf(ctx.config), ...triggerFacts(ctx.run.context?.trigger?.data) }
-  const kind = seed.whatTheyDo || ctx.contact.category || ''
+  const kind = ctx.contact.category || seed.whatTheyDo || ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
-  const whatTheyDo = composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
+  const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
   if (kind) seed.whatTheyDo = kind.slice(0, 120)
   else delete seed.whatTheyDo
   return { seed, whatTheyDo }
@@ -254,7 +255,9 @@ export const showcasePreview: NodeExecutor = {
   async execute(ctx) {
     try {
       await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
-      const r = await build.startDraft(ctx.contact.id, { businessName: str(ctx.config.businessName, 200) || ctx.contact.business_name, language: str(ctx.config.language, 20) || ctx.contact.language || 'en' })
+      const c = ctx.contact
+      const language = (personSaid(c, 'language') && c.language) || str(ctx.config.language, 20) || c.language || 'en'
+      const r = await build.startDraft(c.id, { businessName: nameOf(c) || str(ctx.config.businessName, 200) || c.business_name, language })
       return { kind: 'next', port: 'ok', output: { siteId: r.siteId, previewUrl: r.previewUrl } }
     } catch (e) {
       return { kind: 'next', port: 'error', output: { error: e instanceof build.OutreachBuildError ? e.code : errText(e) } }

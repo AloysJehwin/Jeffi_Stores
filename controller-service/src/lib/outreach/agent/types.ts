@@ -409,6 +409,8 @@ export interface RenderContext {
   owner: string | null
   category: string | null
   city: string | null
+  /** They said what they do and where they are themselves: neither is a list guess. */
+  confirmed?: boolean
   status: ContactStatus
   now: Date
   /** A previous answered call with this contact. */

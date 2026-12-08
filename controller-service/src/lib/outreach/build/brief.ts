@@ -20,8 +20,8 @@ export interface OutreachBrief {
   language?: string
 }
 
-/** What is stored: the brief plus change requests made before the full design (folded into the next build). */
-export type StoredBrief = OutreachBrief & { changes?: string[] }
+/** What is stored: the brief, change requests made before the full design (folded into the next build), and the name and place a person gave (lead-facts.ts). */
+export type StoredBrief = OutreachBrief & { changes?: string[]; said?: { businessName?: string; city?: string } }
 
 /** The order the caller asks in. `language` is never asked for. */
 export const ASK_ORDER = ['whatTheyDo', 'audience', 'highlights', 'contact', 'hours', 'address', 'style'] as const satisfies readonly (keyof OutreachBrief)[]
@@ -71,6 +71,12 @@ export function mergeBriefs(base: StoredBrief, partial: Partial<StoredBrief>): S
   if (Object.keys(contact).length) out.contact = contact
   const changes = union(base.changes, p.changes, MAX.change, CHANGES)
   if (changes.length) out.changes = changes
+  const said: NonNullable<StoredBrief['said']> = {}
+  for (const k of ['businessName', 'city'] as const) {
+    const v = text(rec(p.said)[k], 200) || text(rec(base.said)[k], 200)
+    if (v) said[k] = v
+  }
+  if (Object.keys(said).length) out.said = said
   return out
 }
 
@@ -84,7 +90,7 @@ export const readyToBuild = (b: OutreachBrief) => !!b.whatTheyDo
 /** What the design depends on; details shown live (contact, hours, address) don't count, so they never rebuild. */
 export const briefHash = (b: StoredBrief) =>
   createHash('sha256')
-    .update(JSON.stringify([b.whatTheyDo ?? '', b.audience ?? '', b.highlights ?? [], b.style ?? '', b.language ?? '', b.changes ?? []]))
+    .update(JSON.stringify([b.whatTheyDo ?? '', b.audience ?? '', b.highlights ?? [], b.style ?? '', b.language ?? '', b.changes ?? [], ...(b.said ? [b.said] : [])]))
     .digest('hex')
     .slice(0, 16)
 
@@ -138,12 +144,15 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
   }
 }
 
-/** The site's details with the brief's on top (cleaned as the Details step cleans them). The name stays. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one shown, undefined only fills an empty one. */
-export function businessWith(current: ShowcaseBusiness, b: OutreachBrief, category?: string | null): ShowcaseBusiness {
+/** The site's details with the brief's on top (cleaned as the Details step cleans them). The name and city stay unless a person gave them. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one shown, undefined only fills an empty one. */
+export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null): ShowcaseBusiness {
   const c = b.contact ?? {}
-  const copy = sketchCopy(b, { category, city: current.city, english: siteLanguage(b) === null })
+  const city = b.said?.city || current.city
+  const copy = sketchCopy(b, { category, city, english: siteLanguage(b) === null })
   return cleanBusiness({
     ...current,
+    ...(b.said?.businessName ? { name: b.said.businessName } : {}),
+    ...(b.said?.city ? { city: b.said.city } : {}),
     ...(copy.tagline ? { tagline: copy.tagline } : {}),
     ...(b.whatTheyDo || copy.about ? { about: copy.about } : {}),
     ...(copy.profession && (category !== undefined || !current.profession) ? { profession: copy.profession } : {}),

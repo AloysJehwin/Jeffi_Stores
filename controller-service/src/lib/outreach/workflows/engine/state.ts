@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
+import { leadScope } from '../../lead-facts'
 import type { OutreachContact } from '../../types'
 import { expandBuilders } from '../builders'
 import { graphTools, nodeById, withDefaults } from '../graph'
@@ -51,7 +52,7 @@ export async function freshContact(id: string | null): Promise<OutreachContact |
   return r.rows[0] ?? null
 }
 
-/** What templates see: the input item, the previous node's output, the recipient; `contact` is the deprecated alias of the input plus the recipient's row ids. */
+/** What templates see: the input item, the previous node's output, the recipient, and `lead`, what is known now about the one the run is about (what they said beats the input); `contact` is the deprecated alias of the input plus the recipient's row ids. */
 const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => {
   const input = run.context.trigger?.data ?? {}
   const prev = run.context.prev
@@ -59,6 +60,7 @@ const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => {
     input,
     json: prev ? (run.context.nodes[prev] as Record<string, unknown> | undefined) ?? {} : {},
     recipient: recipientScope(c),
+    lead: leadScope(c === NO_CONTACT ? null : c, input),
     contact: c === NO_CONTACT ? { ...input } : { ...input, phone: c.phone, id: c.id, language: c.language },
     trigger: run.context.trigger,
     vars: run.context.vars,

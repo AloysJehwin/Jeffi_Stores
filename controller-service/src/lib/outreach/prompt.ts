@@ -5,7 +5,7 @@ import { perLanguage, voiceText } from './voice-catalog'
 // itself (tool replies are spoken verbatim by voice-service, so success is only ever claimed from here, after ok).
 // The lines' words are in the `voice` catalog. Bump SCRIPT_VERSION on any wording change, here or there: consent
 // evidence cites it.
-export const SCRIPT_VERSION = 'showcase-offer/2026-11-30.2'
+export const SCRIPT_VERSION = 'showcase-offer/2026-12-09.1'
 
 /** The persona rule, word for word from the Outreach contract. */
 export const PERSONA_RULE =
@@ -54,6 +54,7 @@ export interface Lines {
   consentAsk: string
   aiAnswer: string
   previewSent: string
+  previewLater: string
   consentNeeded: string
   failedSoft: string
   changeDone: string
@@ -87,6 +88,7 @@ export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>(t => ({
   consentAsk: t('call.consentAsk'),
   aiAnswer: t('call.aiAnswer'),
   previewSent: t('call.previewSent'),
+  previewLater: t('call.previewLater'),
   consentNeeded: t('call.consentNeeded'),
   failedSoft: t('call.failedSoft'),
   changeDone: t('call.changeDone'),
@@ -162,10 +164,10 @@ export const humanizeKey = (k: string): string => {
 }
 
 /** The "What we know about them" and "For this call" blocks of a prompt; '' when there is nothing to say. */
-export function factsBlock(facts?: Record<string, string | number | boolean>, instruction?: string): string {
+export function factsBlock(facts?: Record<string, string | number | boolean>, instruction?: string, note = ''): string {
   const rows = Object.entries(facts ?? {}).map(([k, v]) => `- ${humanizeKey(k)}: ${v}`)
   const parts: string[] = []
-  if (rows.length) parts.push(`## What we know about them\n${rows.join('\n')}`)
+  if (rows.length) parts.push(`## What we know about them${note ? ` ${note}` : ''}\n${rows.join('\n')}`)
   if (instruction?.trim()) parts.push(`## For this call\n${instruction.trim()}`)
   return parts.join('\n\n')
 }

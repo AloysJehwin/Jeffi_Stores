@@ -64,7 +64,9 @@ describe('updateLead', () => {
     const up = h.query.mock.calls.find(c => String(c[0]).startsWith('UPDATE outreach_contacts SET owner_name'))!
     expect(String(up[0])).toContain('city = $3')
     expect(String(up[0])).not.toContain('status')
-    expect(up[1]).toEqual(['k1', 'Ravi K', 'Chennai'])
+    expect((up[1] as unknown[]).slice(0, 3)).toEqual(['k1', 'Ravi K', 'Chennai'])
+    // A WhatsApp reply is the person speaking: the facts are marked so no input replaces them.
+    expect(JSON.parse((up[1] as string[]).at(-1)!)).toMatchObject({ ownerName: { source: 'chat' }, city: { source: 'chat' } })
     expect(events()).toEqual([{ kind: 'lead_updated', data: { fields: ['owner_name', 'city'] } }])
   })
 

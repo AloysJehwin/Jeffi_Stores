@@ -2,7 +2,7 @@ import jsonata from 'jsonata'
 import { FUNCTIONS } from './functions'
 import { hasExpression } from './scan'
 
-// {{= expression }}: JSONata over $input, $json, $trigger, $vars, $nodes, $env, $run, $recipient and $contact, plus our functions. No host objects, no
+// {{= expression }}: JSONata over $input, $json, $trigger, $vars, $nodes, $env, $run, $recipient, $lead and $contact, plus our functions. No host objects, no
 // secrets (the scope is rebuilt from those names), a time box, a depth limit and a size cap. Browser-safe.
 
 export { hasExpression, wholeExpression, collectExpressions, scan } from './scan'
@@ -10,7 +10,7 @@ export type { Seg, FoundExpression } from './scan'
 
 export const EXPR_LIMITS = { timeoutMs: 20, depth: 250, sequence: 10000, resultBytes: 65536, sourceChars: 2000 } as const
 
-export const SCOPE_NAMES = ['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'contact'] as const
+export const SCOPE_NAMES = ['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'lead', 'contact'] as const
 
 export class ExprError extends Error {
   constructor(

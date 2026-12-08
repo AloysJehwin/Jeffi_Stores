@@ -162,6 +162,17 @@ export async function fetchPhotos(siteId: string, plan: string[][], ctx: { conta
   if (all.length > stock.length) await savePictures(siteId, stock, all)
 }
 
+/** Drops pictures the sketch searched for itself (never a design's or the owner's), so the next fill looks again. */
+export async function dropSketchPhotos(siteId: string): Promise<void> {
+  photos.delete(siteId)
+  await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = content - 'pictures', updated_at = now()
+     WHERE id = $1 AND jsonb_typeof(content->'pictures') = 'array'
+       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(content->'pictures') p WHERE COALESCE(p->>'sketch', '') <> 'true')`,
+    [siteId]
+  )
+}
+
 function startPhotos(site: ShowcaseSiteRow, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }): void {
   if (site.content.pictures?.length) return
   const st = photos.get(site.id) ?? { tries: 0, at: 0, running: false }
