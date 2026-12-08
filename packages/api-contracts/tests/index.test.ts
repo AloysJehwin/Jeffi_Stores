@@ -51,6 +51,12 @@ describe('HostMediaRequest refine — url xor data', () => {
 })
 
 describe('SendMessageRequest refines', () => {
+  it('carries the utility-only flag', () => {
+    const send = { channel: 'whatsapp', to: '+919876543210', template: 'order/shipped' }
+    expect(SendMessageRequest.parse({ ...send, requireUtility: true }).requireUtility).toBe(true)
+    expect(SendMessageRequest.parse(send).requireUtility).toBeUndefined()
+    expect(SendMessageRequest.safeParse({ ...send, requireUtility: 'yes' }).success).toBe(false)
+  })
   it('requires template or body', () => {
     expect(SendMessageRequest.safeParse({ channel: 'email', to: 'a@b.com' }).success).toBe(false)
     expect(SendMessageRequest.safeParse({ channel: 'email', to: 'a@b.com', body: 'hi' }).success).toBe(true)
