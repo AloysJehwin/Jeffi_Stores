@@ -2832,6 +2832,10 @@
       "showcase": {
         "label": "Showcase সাইট",
         "description": "ব্যবসার তথ্য, লেখা লিখুন, ছবি খুঁজুন, সাইট তৈরি করুন ও ডিজাইন QA, এক সারিতে জোড়া, একই বিল্ডারে।"
+      },
+      "showcase_agent": {
+        "label": "Showcase এজেন্ট",
+        "description": "Showcase অফার কল: ফলাফলের এক্সিটসহ একটি কল, স্পিচ-টু-টেক্সট, নিজের টুলসহ Showcase AI এজেন্ট ও টেক্সট-টু-স্পিচ।"
       }
     },
     "section": {
@@ -2891,7 +2895,28 @@
     },
     "builder": {
       "in": "বিল্ডারে: {name}",
-      "leave": "বের করে আনুন"
+      "leave": "বের করে আনুন",
+      "title": "বিল্ডার",
+      "description": "বিবরণ",
+      "descriptionHint": "এই বিল্ডারটি কিসের জন্য",
+      "colour": "রং",
+      "colours": {
+        "violet": "বেগুনি",
+        "blue": "নীল",
+        "emerald": "সবুজ",
+        "amber": "অ্যাম্বার",
+        "rose": "গোলাপি",
+        "slate": "ধূসর"
+      },
+      "settings": "সেটিংস",
+      "noSettings": "এখনও কোনো সেটিং নেই। এখান থেকেই বদলাতে এর কোনো নোডের একটি ফিল্ড যোগ করুন।",
+      "unused": "নোডের বর্তমান সেটিংসে ব্যবহৃত হয় না।",
+      "removeSetting": "সেটিং সরান: {name}",
+      "addSetting": "সেটিং যোগ করুন",
+      "settingNode": "একটি নোড বেছে নিন",
+      "settingField": "একটি ফিল্ড বেছে নিন",
+      "settingsFull": "একটি বিল্ডার সর্বোচ্চ {count}টি সেটিং দেখায়।",
+      "nodes": "নোড"
     },
     "group": {
       "number": "কাকে কল করবেন",
@@ -2928,7 +2953,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} সে",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} বার চেষ্টা · {time}"
+      "statusTriesTime": "{status} · {attempts} বার চেষ্টা · {time}",
+      "moreExits": "আরও +{count}টি এক্সিট",
+      "fewerExits": "কম এক্সিট দেখান"
     },
     "runStatus": {
       "ok": "সফল",
@@ -3278,7 +3305,10 @@
     "issues": "সমস্যা ({errors}টি ত্রুটি, {warnings}টি সতর্কতা)",
     "issuesHint": "সেই নোডে যেতে একটি সমস্যায় ক্লিক করুন।",
     "group": "বিল্ডারে গ্রুপ করুন",
-    "ungroup": "গ্রুপ ভাঙুন"
+    "ungroup": "গ্রুপ ভাঙুন",
+    "groupCalls": "কলের অংশগুলি গ্রুপ করুন",
+    "groupCallsHint": "{count, plural, one {একটি কল ও তার অংশগুলি কোনো বিল্ডারে নেই।} other {# টি কল ও সেগুলির অংশগুলি বিল্ডারে নেই।}}",
+    "hints": "পরামর্শ"
   },
   "ndv": {
     "noRunToRead": "এখনও পড়ার মতো কোনও রান নেই।",

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/admin/kit/core'
 import type { NodeGroup } from '@controller/lib/outreach/workflows/types'
 import { BUILDER_HANDLE, type BuilderStatus } from './builder-view'
+import { groupStyle } from './group-colors'
 
 export interface BuilderGroupData extends Record<string, unknown> {
   group: NodeGroup
@@ -28,9 +29,9 @@ const STATUS_TONE: Record<BuilderStatus, 'red' | 'amber' | 'blue' | 'green' | 'm
 const ICON_BTN = 'nodrag flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 
 /**
- * A builder on the canvas (docs/plans/WORKFLOW_BUILDER_NODES.md): one box drawn around its nodes, which stay ordinary nodes
- * inside it. Only the header takes the pointer (the node sets pointer-events none): dragging it moves them, the body lets
- * clicks through. Collapsed, it is one card with the node count and the overall status.
+ * A builder on the canvas (docs/plans/WORKFLOW_BUILDER_NODES.md): a tinted frame with a header bar around its nodes, which
+ * stay separate cards with their own edges. Only the header takes the pointer (the node sets pointer-events none): dragging
+ * it moves them, the body lets clicks through. Collapsed, it is one card with the node count and the overall status.
  */
 export default function BuilderGroupNode({ data, selected }: NodeProps) {
   const d = data as BuilderGroupData
@@ -38,6 +39,7 @@ export default function BuilderGroupNode({ data, selected }: NodeProps) {
   const tw = useTranslations('controller.workflows')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(g.label ?? '')
+  const style = groupStyle(g)
   const title = g.label?.trim() || tw('canvas.builder.untitled')
   const save = () => {
     setEditing(false)
@@ -69,14 +71,14 @@ export default function BuilderGroupNode({ data, selected }: NodeProps) {
       <div
         data-testid={`wf-group-${g.id}`}
         data-collapsed="true"
-        className={`pointer-events-auto relative h-full w-full rounded-xl border-2 border-dashed bg-surface-elevated text-violet-700 shadow-sm dark:text-violet-300 ${selected ? 'border-accent-500' : 'border-violet-400/60 dark:border-violet-500/50'}`}
+        className={`pointer-events-auto relative h-full w-full rounded-xl border-2 border-dashed bg-surface-elevated shadow-sm ${style.text} ${selected ? 'border-accent-500' : style.border}`}
       >
         <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />
         <Handle type="source" position={Position.Right} id="out" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-accent-500" />
         <div className="flex h-full flex-col justify-center gap-1 px-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold">
             <Boxes size={14} aria-hidden className="shrink-0" />
-            <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
+            <span className="min-w-0 flex-1 truncate" title={g.description || title}>{title}</span>
             {toggle}
           </div>
           <div className="flex items-center gap-2">
@@ -92,9 +94,9 @@ export default function BuilderGroupNode({ data, selected }: NodeProps) {
   return (
     <div
       data-testid={`wf-group-${g.id}`}
-      className={`h-full w-full rounded-xl border-2 border-dashed bg-violet-500/5 ${selected ? 'border-accent-500' : 'border-violet-400/60 dark:border-violet-500/50'}`}
+      className={`h-full w-full rounded-xl border-2 border-dashed ${style.fill} ${selected ? 'border-accent-500' : style.border}`}
     >
-      <div className={`${BUILDER_HANDLE} pointer-events-auto flex h-8 cursor-grab items-center gap-1.5 rounded-t-xl px-2 text-xs font-semibold text-violet-700 dark:text-violet-300`}>
+      <div className={`${BUILDER_HANDLE} pointer-events-auto flex h-8 cursor-grab items-center gap-1.5 rounded-t-[10px] border-b px-2 text-xs font-semibold ${style.header} ${style.text}`}>
         <Boxes size={14} aria-hidden className="shrink-0" />
         {editing && !d.readOnly ? (
           <input
@@ -117,13 +119,13 @@ export default function BuilderGroupNode({ data, selected }: NodeProps) {
         ) : (
           <button
             type="button"
-            disabled={d.readOnly}
-            title={d.readOnly ? title : `${title}: ${tw('canvas.builder.rename')}`}
+            title={g.description || (d.readOnly ? title : `${title}: ${tw('canvas.builder.rename')}`)}
             onDoubleClick={() => {
+              if (d.readOnly) return
               setDraft(g.label ?? '')
               setEditing(true)
             }}
-            className="min-w-0 flex-1 truncate rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:cursor-grab"
+            className="min-w-0 flex-1 cursor-grab truncate rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
           >
             {title}
           </button>

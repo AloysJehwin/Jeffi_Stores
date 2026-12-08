@@ -2832,6 +2832,10 @@
       "showcase": {
         "label": "Showcase સાઇટ",
         "description": "વ્યવસાયની માહિતી, લખાણ લખો, ચિત્રો શોધો, સાઇટ બનાવો અને ડિઝાઇન QA, એક હરોળમાં જોડેલા, એક જ બિલ્ડરમાં."
+      },
+      "showcase_agent": {
+        "label": "Showcase એજન્ટ",
+        "description": "Showcase ઑફર કૉલ: પરિણામ એક્ઝિટવાળો કૉલ, સ્પીચ-ટુ-ટેક્સ્ટ, તેના ટૂલ્સ સાથે Showcase AI એજન્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ."
       }
     },
     "section": {
@@ -2891,7 +2895,28 @@
     },
     "builder": {
       "in": "બિલ્ડરમાં: {name}",
-      "leave": "બહાર કાઢો"
+      "leave": "બહાર કાઢો",
+      "title": "બિલ્ડર",
+      "description": "વર્ણન",
+      "descriptionHint": "આ બિલ્ડર શા માટે છે",
+      "colour": "રંગ",
+      "colours": {
+        "violet": "જાંબલી",
+        "blue": "વાદળી",
+        "emerald": "લીલો",
+        "amber": "અંબર",
+        "rose": "ગુલાબી",
+        "slate": "રાખોડી"
+      },
+      "settings": "સેટિંગ્સ",
+      "noSettings": "હજુ કોઈ સેટિંગ નથી. અહીંથી જ બદલવા તેના કોઈ નોડનું ફીલ્ડ ઉમેરો.",
+      "unused": "નોડની હાલની સેટિંગ્સ સાથે વપરાતું નથી.",
+      "removeSetting": "સેટિંગ દૂર કરો: {name}",
+      "addSetting": "સેટિંગ ઉમેરો",
+      "settingNode": "નોડ પસંદ કરો",
+      "settingField": "ફીલ્ડ પસંદ કરો",
+      "settingsFull": "એક બિલ્ડર વધુમાં વધુ {count} સેટિંગ્સ બતાવે છે.",
+      "nodes": "નોડ"
     },
     "group": {
       "number": "કોને કૉલ કરવો",
@@ -2928,7 +2953,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} સે.",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} પ્રયાસ · {time}"
+      "statusTriesTime": "{status} · {attempts} પ્રયાસ · {time}",
+      "moreExits": "વધુ +{count} એક્ઝિટ",
+      "fewerExits": "ઓછા એક્ઝિટ બતાવો"
     },
     "runStatus": {
       "ok": "સફળ",
@@ -3278,7 +3305,10 @@
     "issues": "સમસ્યાઓ ({errors} ભૂલો, {warnings} ચેતવણીઓ)",
     "issuesHint": "કોઈ સમસ્યાના નોડ પર જવા માટે તેના પર ક્લિક કરો.",
     "group": "બિલ્ડરમાં જૂથ બનાવો",
-    "ungroup": "જૂથ છોડો"
+    "ungroup": "જૂથ છોડો",
+    "groupCalls": "કૉલના ભાગોનું જૂથ બનાવો",
+    "groupCallsHint": "{count, plural, one {એક કૉલ અને તેના ભાગો કોઈ બિલ્ડરમાં નથી.} other {# કૉલ અને તેમના ભાગો બિલ્ડરમાં નથી.}}",
+    "hints": "સૂચનો"
   },
   "ndv": {
     "noRunToRead": "હજી વાંચવા માટે કોઈ રન નથી.",

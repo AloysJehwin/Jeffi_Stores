@@ -51,7 +51,7 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]' }:
       position: n.position,
       draggable: false,
       hidden: hidden.has(n.id),
-      data: { node: n, summary: nodeSummary(n), run: runs[n.id], live: h.current === n.id, dim: steps.length > 0 && !h.visited.has(n.id) && !subKindOf(n.type) } satisfies WfNodeData,
+      data: { node: n, summary: nodeSummary(n), run: runs[n.id], live: h.current === n.id, dim: steps.length > 0 && !h.visited.has(n.id) && !subKindOf(n.type), wired: g.edges.flatMap(e => (e.from === n.id && isMainEdge(e) ? [e.fromPort] : [])) } satisfies WfNodeData,
     }))]
     const edges = g.edges.flatMap((e): Edge[] => {
       const ends = collapseEdge(e, hidden)

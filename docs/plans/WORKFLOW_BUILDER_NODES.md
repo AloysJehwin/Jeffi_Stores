@@ -42,26 +42,61 @@ On the AI Agent, `memory` takes one of three values:
 
 ## 3. Builders
 
-A builder is a box around nodes that make one thing, drawn as one composite node with its inner nodes inside.
+A builder is a group of nodes that make one thing: separate nodes, connected by their own edges, inside one frame that can be grouped and ungrouped.
 
-- Stored like sticky notes: `graph.groups?: NodeGroup[]`, each `{ id, label?, nodes: string[] }`. Layout only. `store.ts` cleans it (unknown members dropped, empty groups dropped, a node in one group at most). The zod schema bounds it.
-- The box is not stored. The canvas draws it around its members' bounding box.
-- Run time: the engine, validator and dry run never read `groups`. The inner nodes are ordinary nodes joined by ordinary edges, so a builder "expands" by doing nothing. It is one engine path with no special case. `expandBuilders` (builders.ts) is the explicit form: it returns the graph without groups.
-- Palette, section "Builders":
-  - "AI call" builds Call + Speech-to-text + AI Agent + Text-to-speech, wired, in a new builder.
-  - "AI answer" does the same around Answer call.
-  - The recipes live in `BUILDERS` (builders.ts), which the editor and Ask AI share.
-- Editing in place: clicking an inner node opens its Inspector as usual. Dropping a palette item inside a box adds it to that builder. A dropped sub-node with a free matching slot on the builder's call or agent is attached to it.
+### Stored
+
+`graph.groups?: NodeGroup[]`, like sticky notes: layout and editing only.
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `nodes` | The group and its member node ids. |
+| `label?` | Its name (80 characters). |
+| `description?` | What it is for (300 characters). |
+| `color?` | `violet` (default), `blue`, `emerald`, `amber`, `rose` or `slate`. |
+| `preset?` | The recipe it was made from (a key of `BUILDERS`). |
+| `exposed?` | At most 12 `{ node, field, label? }`: the builder's own settings. Each reads and writes that member's parameter; nothing is copied. |
+
+- `store.ts` cleans it (`cleanGroups`): unknown members and empty groups dropped, a node in one group at most, unknown colours and presets dropped, and a setting kept only when its node is a member and the field is in that node type's spec. The route's zod schema bounds the list.
+- A node that leaves a builder takes its settings with it. Undo, export and import keep every field. Copy and paste (when all of its nodes are copied) do too, with the settings pointing at the pasted nodes.
+- Run time: the engine, validator and dry run never read `groups`. The inner nodes are ordinary nodes joined by ordinary edges, so a builder "expands" by doing nothing. `expandBuilders` (builders.ts) is the explicit form: it returns the graph without groups.
+
+### On the canvas
+
+- The frame is not stored: it is drawn around the members' bounding box. Expanded, it has a dashed border, a light fill in its colour and a header bar; the node cards inside stay separate, with their agent, tool and speech edges visible. Collapsed (a view choice, not saved) it is one card with the node count and run status.
+- A card with more than six exits (a Call with outcomes) shows five, wired ones first, and one "+N more exits" row (`foldPorts`, canvas/layout.ts). Folded exits keep their edges on that row; opening it shows every exit and lets one be connected. Not stored, and not specific to builders.
+- Only the header takes the pointer, so the canvas still drags from inside a frame. Dragging the header moves every inner node. Dragging an inner node out grows the frame, and the node stays a member.
+
+### Selecting
+
+- A builder (its header, a click inside its frame, or its collapsed card) opens the Builder panel (`BuilderPanel.tsx`): name, description, colour; its settings, each drawn with the Inspector's field control and the node's name beside it; "Add setting" (a node, then one of its fields) and remove; the list of its nodes (a click selects one); Collapse or Expand, Ungroup, Delete.
+- A node inside a builder opens its own Inspector, with an "In builder" chip that selects the builder, and "Take out".
+
+### Palette
+
+Section "Builders"; the recipes live in `BUILDERS` (builders.ts), which the editor and Ask AI share. Each sets `label`, `preset` and its default `exposed` settings.
+
+| Recipe | Nodes | Settings shown |
+| --- | --- | --- |
+| `builder.call` AI call | Call, Speech-to-text, AI Agent, Text-to-speech | To; agent, instruction, greeting, language; voice |
+| `builder.answer` AI answer | The same around Answer call | Agent, instruction, greeting, language; voice |
+| `builder.showcase` Showcase site | The five site steps (section 7) | Business name, what they do, city, language; style, time limit |
+| `builder.showcase_agent` Showcase agent | Call with outcome exits (`interested`, `published`, `callback`, `not_interested`, `wrong_number`, `no_consent`), Speech-to-text, AI Agent with the `showcase-offer` skill, Text-to-speech, and a `tool.<name>` sub-node each for `recordConsent`, `startPreview`, `addDetails`, `setAccountEmail`, `requestChange`, `getSiteStatus`, `publishSite`, `scheduleCallback`, `markOutcome`, `switchLanguage` | To; greeting, instruction, language; voice |
+
+A recipe names the skill by slug; the editor and Ask AI put in this install's id, or leave it empty (the validator then asks for an agent).
+
+### Editing
+
+- Dropping a palette item inside a frame adds it to that builder. A dropped sub-node with a free matching slot on the builder's call or agent is attached to it.
 - Group: select nodes and press Ctrl/Cmd+G (or the toolbar Group button).
   - If a selected node is already in a builder, the others join that builder.
   - Otherwise a new builder is created.
   - A selected sub-node brings its parent's attached sub-nodes with it, so a call is never split from its agent.
-- Ungroup: Ctrl/Cmd+Shift+G, or the box's Ungroup button. The box goes and the nodes stay where they are.
+- Group call parts: for graphs drawn before builders. The toolbar button, or the suggestion under the issues, frames every call that has parts attached and nothing of it in a builder, one builder each, as one undo step (`groupCallParts`). The preset is `builder.showcase_agent` when the agent has the `showcase-offer` skill, else `builder.call` or `builder.answer`; the label is the call's name; the settings are the recipe's. Nothing is grouped on load.
+- Ungroup: Ctrl/Cmd+Shift+G, the header's button or the panel's. The frame goes and the nodes stay where they are.
 - Remove one node: the Inspector's "Take out" (a main node leaves with what is attached to it).
-- Delete: deleting the box deletes the builder and its inner nodes, like any node. Undo brings them back.
-- Moving: only the box's header takes the pointer; dragging it moves every inner node, and clicks on the body reach the nodes and the canvas. Dragging an inner node outside the box grows the box, and the node stays a member.
-- Copy and paste keep a builder when all of its nodes are copied. Export and import keep builders too.
-- Ask AI: the `group` op (`{op:'group', nodes, label?}`), `ungroup` (`{op:'ungroup', group}`) and `addBuilder` (`{op:'addBuilder', builder, after?}`); the prompt lists the builders and the graph's current ones. Sub-node attach kinds now include `stt` and `tts`.
+- Delete: asks whether to keep the nodes or delete them with the builder. Undo brings them back.
+- Ask AI: the `group` op (`{op:'group', nodes, label?, description?}`), `ungroup` (`{op:'ungroup', group}`) and `addBuilder` (`{op:'addBuilder', builder, after?}`); the prompt lists the builders and the graph's current ones. Sub-node attach kinds include `stt` and `tts`.
 
 ## 4. Validation
 

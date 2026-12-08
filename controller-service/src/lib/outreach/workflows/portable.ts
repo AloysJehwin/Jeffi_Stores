@@ -232,7 +232,7 @@ export async function exportWorkflow(id: string, opts: { includePinned?: boolean
   return {
     format: EXPORT_FORMAT,
     v: EXPORT_VERSION,
-    workflow: { name: w.name, description: w.description, settings, graph: { nodes: graph.nodes, edges: graph.edges } },
+    workflow: { name: w.name, description: w.description, settings, graph: { nodes: graph.nodes, edges: graph.edges, ...(graph.groups ? { groups: graph.groups } : {}) } },
     requires,
   }
 }

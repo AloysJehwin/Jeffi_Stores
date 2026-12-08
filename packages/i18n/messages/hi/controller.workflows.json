@@ -2832,6 +2832,10 @@
       "showcase": {
         "label": "Showcase साइट",
         "description": "व्यवसाय की जानकारी, कॉपी लिखें, तस्वीरें खोजें, साइट बनाएँ और डिज़ाइन QA, एक पंक्ति में जुड़े हुए, एक ही बिल्डर में।"
+      },
+      "showcase_agent": {
+        "label": "Showcase एजेंट",
+        "description": "Showcase ऑफ़र कॉल: नतीजों वाले निकास के साथ कॉल, स्पीच-टू-टेक्स्ट, अपने टूल्स के साथ Showcase AI एजेंट और टेक्स्ट-टू-स्पीच।"
       }
     },
     "section": {
@@ -2891,7 +2895,28 @@
     },
     "builder": {
       "in": "बिल्डर में: {name}",
-      "leave": "बाहर निकालें"
+      "leave": "बाहर निकालें",
+      "title": "बिल्डर",
+      "description": "विवरण",
+      "descriptionHint": "यह बिल्डर किस काम के लिए है",
+      "colour": "रंग",
+      "colours": {
+        "violet": "बैंगनी",
+        "blue": "नीला",
+        "emerald": "हरा",
+        "amber": "अंबर",
+        "rose": "गुलाबी",
+        "slate": "धूसर"
+      },
+      "settings": "सेटिंग्स",
+      "noSettings": "अभी कोई सेटिंग नहीं है। इसके किसी नोड का फ़ील्ड जोड़ें और उसे यहीं से बदलें।",
+      "unused": "नोड की मौजूदा सेटिंग्स के साथ इस्तेमाल नहीं होता।",
+      "removeSetting": "सेटिंग हटाएँ: {name}",
+      "addSetting": "सेटिंग जोड़ें",
+      "settingNode": "नोड चुनें",
+      "settingField": "फ़ील्ड चुनें",
+      "settingsFull": "एक बिल्डर ज़्यादा से ज़्यादा {count} सेटिंग्स दिखाता है।",
+      "nodes": "नोड"
     },
     "group": {
       "number": "किसे कॉल करें",
@@ -2928,7 +2953,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} से॰",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} कोशिशें · {time}"
+      "statusTriesTime": "{status} · {attempts} कोशिशें · {time}",
+      "moreExits": "+{count} और एग्ज़िट",
+      "fewerExits": "कम एग्ज़िट दिखाएँ"
     },
     "runStatus": {
       "ok": "सफल",
@@ -3278,7 +3305,10 @@
     "issues": "समस्याएँ ({errors} त्रुटियाँ, {warnings} चेतावनियाँ)",
     "issuesHint": "किसी समस्या के नोड पर जाने के लिए उस पर क्लिक करें।",
     "group": "बिल्डर में ग्रुप करें",
-    "ungroup": "ग्रुप हटाएँ"
+    "ungroup": "ग्रुप हटाएँ",
+    "groupCalls": "कॉल के हिस्से ग्रुप करें",
+    "groupCallsHint": "{count, plural, one {एक कॉल और उसके हिस्से किसी बिल्डर में नहीं हैं।} other {# कॉल और उनके हिस्से किसी बिल्डर में नहीं हैं।}}",
+    "hints": "सुझाव"
   },
   "ndv": {
     "noRunToRead": "पढ़ने के लिए अभी कोई रन नहीं।",

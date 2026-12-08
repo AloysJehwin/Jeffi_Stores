@@ -109,7 +109,7 @@ Op is one of:
 {"op":"connect","from":string,"port":string,"to":string,"kind"?:"main"|"agent"|"tool"|"stt"|"tts"}
 {"op":"disconnect","from":string,"port":string,"to":string}
 {"op":"addBuilder","builder":string (one of the builders listed),"after"?:{"from":string,"port":string}} (adds the builder's nodes, attached, in one box; then updateNode them by the ids the summary names)
-{"op":"group","nodes":string[],"label"?:string} (puts the nodes, with what is attached to them, in one builder)
+{"op":"group","nodes":string[],"label"?:string,"description"?:string} (puts the nodes, with what is attached to them, in one builder)
 {"op":"ungroup","group":string}`
 
 function buildUser(i: ProposeInput, validation: GraphValidation): string {
@@ -186,7 +186,8 @@ export async function proposeEdit(input: ProposeInput): Promise<Proposal> {
   ]
   const raw = await chat(messages)
   let parsed = parse(raw)
-  let result = applyOps(input.graph, parsed.ops)
+  const agents = Object.fromEntries((input.options?.agents ?? []).flatMap(a => (a.slug ? [[a.slug, a.id]] : [])))
+  let result = applyOps(input.graph, parsed.ops, { agents })
   let validation = check(result.graph)
 
   const fresh = validation.errors.filter(e => !known.has(key(e)))
@@ -200,7 +201,7 @@ export async function proposeEdit(input: ProposeInput): Promise<Proposal> {
           { role: 'user', content: `Applied, your edit leaves these validation errors that the workflow did not have before:\n${fresh.map(issueText).slice(0, 20).join('\n')}\nReturn the full corrected JSON object. It is applied to the original graph, not on top of your last answer.` },
         ])
       )
-      const r2 = applyOps(input.graph, again.ops)
+      const r2 = applyOps(input.graph, again.ops, { agents })
       parsed = again
       result = r2
       validation = check(r2.graph)
