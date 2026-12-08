@@ -36725,8 +36725,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-site-builder/AiSiteBuilder.test.tsx": {
-    "mtime": 1796493447.4301705,
-    "ast_hash": "6b7cbbc00614b07f4ac94d3cc7b0aeaa",
+    "mtime": 1796730792.7003145,
+    "ast_hash": "44055162ceb0a8fc62024d55c3685d78",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-site-builder/BlockInspector.test.tsx": {

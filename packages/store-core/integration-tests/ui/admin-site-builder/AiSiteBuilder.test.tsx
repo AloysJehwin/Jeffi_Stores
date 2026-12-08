@@ -22,6 +22,9 @@ function setup(who: 'writer' | 'reader' = 'writer') {
   return { onOpen, ...utils }
 }
 
+// The start button shows before the overview lands; wait for its quote so a click doesn't race it.
+const loaded = () => screen.findByText('Free: your store’s first full AI generation.')
+
 afterEach(() => {
   vi.useRealTimers()
 })
@@ -64,7 +67,7 @@ describe('AiSiteBuilder', () => {
   it('asks for a reference site once a style is chosen, and starts the build', async () => {
     const f = routeFetch([[SITE_AI, (_u: string, init?: RequestInit) => (init?.method === 'POST' ? res({ draftId: 'd1' }) : res(overview()))]])
     setup()
-    await screen.findByText('Redesign my whole site with AI')
+    await loaded()
     expect(screen.queryByPlaceholderText('https://')).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: new RegExp(UI_STYLES[0].name) }))
     fireEvent.change(screen.getByPlaceholderText('https://'), { target: { value: ' https://example.com ' } })
@@ -77,22 +80,25 @@ describe('AiSiteBuilder', () => {
   it('shows why a build could not start', async () => {
     routeFetch([[SITE_AI, (_u: string, init?: RequestInit) => (init?.method === 'POST' ? res({ error: 'Try later' }, false) : res(overview()))]])
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: 'Redesign my site' }))
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Redesign my site' }))
     expect(await screen.findByText('Try later')).toBeInTheDocument()
   })
 
   it('switches to the unavailable notice when starting reports ai_unavailable', async () => {
     routeFetch([[SITE_AI, (_u: string, init?: RequestInit) => (init?.method === 'POST' ? res({ code: 'ai_unavailable', error: 'Claude is down' }, false) : res(overview()))]])
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: 'Redesign my site' }))
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Redesign my site' }))
     expect(await screen.findByText(/AI site generation isn’t available right now/)).toBeInTheDocument()
   })
 
   it('updates the quote when the wallet turns out to be low', async () => {
     routeFetch([[SITE_AI, (_u: string, init?: RequestInit) => (init?.method === 'POST' ? res({ code: 'wallet_low', balanceInr: 5, neededInr: 40 }, false) : res(overview({ quote: { ...freeQuote, free: true } })))]])
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: 'Redesign my site' }))
-    expect(await screen.findByText(/Add ₹40.00 to your AI wallet/, {}, { timeout: 5000 })).toBeInTheDocument()
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Redesign my site' }))
+    expect(await screen.findByText(/Add ₹40.00 to your AI wallet/)).toBeInTheDocument()
   })
 
   it('picks up a running build on load and shows its page progress', async () => {
