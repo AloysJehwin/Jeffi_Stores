@@ -2954,7 +2954,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} সে",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} বার চেষ্টা · {time}"
+      "statusTriesTime": "{status} · {attempts} বার চেষ্টা · {time}",
+      "moreExits": "আরও +{count}টি এক্সিট",
+      "fewerExits": "কম এক্সিট দেখান"
     },
     "runStatus": {
       "ok": "সফল",
@@ -3304,7 +3306,10 @@
     "issues": "সমস্যা ({errors}টি ত্রুটি, {warnings}টি সতর্কতা)",
     "issuesHint": "সেই নোডে যেতে একটি সমস্যায় ক্লিক করুন।",
     "group": "বিল্ডারে গ্রুপ করুন",
-    "ungroup": "গ্রুপ ভাঙুন"
+    "ungroup": "গ্রুপ ভাঙুন",
+    "groupCalls": "কলের অংশগুলি গ্রুপ করুন",
+    "groupCallsHint": "{count, plural, one {একটি কল ও তার অংশগুলি কোনো বিল্ডারে নেই।} other {# টি কল ও সেগুলির অংশগুলি বিল্ডারে নেই।}}",
+    "hints": "পরামর্শ"
   },
   "ndv": {
     "noRunToRead": "এখনও পড়ার মতো কোনও রান নেই।",

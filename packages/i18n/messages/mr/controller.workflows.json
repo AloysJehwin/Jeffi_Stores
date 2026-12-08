@@ -2954,7 +2954,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} से",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} प्रयत्न · {time}"
+      "statusTriesTime": "{status} · {attempts} प्रयत्न · {time}",
+      "moreExits": "आणखी +{count} एक्झिट",
+      "fewerExits": "कमी एक्झिट दाखवा"
     },
     "runStatus": {
       "ok": "यशस्वी",
@@ -3304,7 +3306,10 @@
     "issues": "समस्या ({errors} त्रुटी, {warnings} इशारे)",
     "issuesHint": "त्या नोडवर जाण्यासाठी समस्येवर क्लिक करा.",
     "group": "बिल्डरमध्ये गट करा",
-    "ungroup": "गट काढा"
+    "ungroup": "गट काढा",
+    "groupCalls": "कॉलचे भाग गटात ठेवा",
+    "groupCallsHint": "{count, plural, one {एक कॉल आणि त्याचे भाग कोणत्याही बिल्डरमध्ये नाहीत.} other {# कॉल आणि त्यांचे भाग बिल्डरमध्ये नाहीत.}}",
+    "hints": "सूचना"
   },
   "ndv": {
     "noRunToRead": "अजून वाचण्यासाठी कोणताही रन नाही.",

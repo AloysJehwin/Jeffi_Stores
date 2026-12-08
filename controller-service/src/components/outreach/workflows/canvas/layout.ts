@@ -1,8 +1,18 @@
 export const NODE_WIDTH = 224
 export const COL_GAP = 96
 export const ROW_GAP = 40
+/** Most exit rows a card draws; with more exits the last row is "+N more". */
+export const PORT_ROWS = 6
 /** Card height: header plus a row per exit. */
-export const nodeHeight = (ports: number) => 64 + Math.max(0, ports) * 20
+export const nodeHeight = (ports: number) => 64 + Math.min(Math.max(0, ports), PORT_ROWS) * 20
+
+/** The exits such a card shows (wired ones first, in port order) and the ones that share the last row. */
+export function foldPorts(ports: string[], wired: readonly string[] = []): { shown: string[]; folded: string[] } {
+  if (ports.length <= PORT_ROWS) return { shown: ports, folded: [] }
+  const used = new Set(wired)
+  const pick = new Set([...ports.filter(p => used.has(p)), ...ports.filter(p => !used.has(p))].slice(0, PORT_ROWS - 1))
+  return { shown: ports.filter(p => pick.has(p)), folded: ports.filter(p => !pick.has(p)) }
+}
 
 export interface LayoutNode {
   id: string

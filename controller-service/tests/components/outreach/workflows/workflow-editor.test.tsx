@@ -113,4 +113,22 @@ describe('WorkflowEditorClient', () => {
     expect(JSON.parse(form.textContent!).workflowId).toBe('w1')
     expect(JSON.parse(form.textContent!).inputs).toContain('phone')
   })
+
+  it('offers to group a loose call with its parts, in one step that undo takes back', async () => {
+    const graph = { nodes: [node('t', 'trigger.manual'), node('call', 'call.place'), node('agent', 'agent.voice')], edges: [{ id: 'a', from: 'agent', fromPort: 'agent', to: 'call', kind: 'agent' }] }
+    const loose = { ...detail, workflow: { ...detail.workflow, draft_graph: graph } }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body = url.endsWith('/options') ? { agents: [], lists: [], templates: [], smsTemplates: [], tools: [] } : url.includes('/runs') ? { runs: [] } : loose
+        return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }
+      })
+    )
+    render(<WorkflowEditorClient workflowId="w1" />)
+    const hint = await screen.findByTestId('group-calls-hint')
+    fireEvent.click(hint.querySelector('button')!)
+    await waitFor(() => expect(screen.queryByTestId('group-calls-hint')).toBeNull())
+    fireEvent.click(screen.getByLabelText('Undo'))
+    expect(await screen.findByTestId('group-calls-hint')).toBeTruthy()
+  })
 })

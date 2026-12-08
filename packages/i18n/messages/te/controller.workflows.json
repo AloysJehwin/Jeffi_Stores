@@ -2954,7 +2954,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} s",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · ప్రయత్నాలు: {attempts} · {time}"
+      "statusTriesTime": "{status} · ప్రయత్నాలు: {attempts} · {time}",
+      "moreExits": "మరో +{count} ఎగ్జిట్‌లు",
+      "fewerExits": "తక్కువ ఎగ్జిట్‌లు చూపండి"
     },
     "runStatus": {
       "ok": "సరే",
@@ -3304,7 +3306,10 @@
     "issues": "సమస్యలు (లోపాలు: {errors}, హెచ్చరికలు: {warnings})",
     "issuesHint": "సమస్యను క్లిక్ చేస్తే దాని నోడ్‌కు వెళ్తారు.",
     "group": "బిల్డర్‌లో గ్రూప్ చేయండి",
-    "ungroup": "గ్రూప్ విడదీయండి"
+    "ungroup": "గ్రూప్ విడదీయండి",
+    "groupCalls": "కాల్ భాగాలను గ్రూప్ చేయండి",
+    "groupCallsHint": "{count, plural, one {ఒక కాల్, దాని భాగాలు ఏ బిల్డర్‌లోనూ లేవు.} other {# కాల్‌లు, వాటి భాగాలు బిల్డర్‌లలో లేవు.}}",
+    "hints": "సూచనలు"
   },
   "ndv": {
     "noRunToRead": "చదవడానికి ఇంకా ఏ రన్ లేదు.",

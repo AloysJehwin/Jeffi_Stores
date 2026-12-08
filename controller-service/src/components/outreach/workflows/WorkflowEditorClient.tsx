@@ -9,7 +9,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, ChevronDown, ChevronRight, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
+import { Activity, Boxes, ChevronDown, ChevronRight, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -21,7 +21,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
-import { groupNodes, groupOf, instantiateBuilder, isBuilder, MAX_GROUP_LABEL, patchGroup, removeFromGroups, ungroup, withAttached, type GroupPatch } from '@controller/lib/outreach/workflows/builders'
+import { groupCallParts, groupNodes, groupOf, instantiateBuilder, isBuilder, looseCalls, MAX_GROUP_LABEL, patchGroup, removeFromGroups, ungroup, withAttached, type GroupPatch } from '@controller/lib/outreach/workflows/builders'
 import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
@@ -195,6 +195,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   // ---- validation ----
   const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name) } : undefined), [graph, options.tools, optionsLoaded])
   const invalidIds = useMemo(() => new Set(validation.errors.map(i => i.nodeId).filter((x): x is string => !!x)), [validation])
+  const looseCount = useMemo(() => looseCalls(graph).length, [graph])
   const names = useMemo(
     () => ({
       agents: Object.fromEntries(options.agents.map(a => [a.id, a.title])),
@@ -287,7 +288,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         const run = nodeRuns?.[n.id]
         return {
           ...prev, id: n.id, type: 'wf', position: n.position, hidden: hidden.has(n.id), selected: pending?.has(n.id) ? true : pending ? false : prev?.selected,
-          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run) } satisfies WfNodeData,
+          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run), wired: graph.edges.flatMap(e => (e.from === n.id && isMainEdge(e) ? [e.fromPort] : [])) } satisfies WfNodeData,
         }
       })
       // Builders under everything; only their header takes the pointer.
@@ -445,9 +446,7 @@ function Editor({ workflowId }: { workflowId: string }) {
       const c = viewCentre()
       pos = { x: c.x - NODE_WIDTH / 2, y: c.y - 120 }
     }
-    // A recipe names its agent skill by slug; the draft stores the id.
-    const agents = Object.fromEntries(options.agents.flatMap(a => (a.slug ? [[a.slug, a.id]] : [])))
-    const b = instantiateBuilder(kind, graph, { x: snap(pos.x), y: snap(pos.y) }, { agents })
+    const b = instantiateBuilder(kind, graph, { x: snap(pos.x), y: snap(pos.y) }, { agents: agentsBySlug() })
     if (!b) return
     const [main, ...rest] = b.nodes
     pendingSelect.current = new Set([`${GROUP_PREFIX}${b.group.id}`])
@@ -458,6 +457,9 @@ function Editor({ workflowId }: { workflowId: string }) {
       return next
     })
   }
+
+  // A recipe names its agent skill by slug; the draft stores the id.
+  const agentsBySlug = () => Object.fromEntries(options.agents.flatMap(a => (a.slug ? [[a.slug, a.id]] : [])))
 
   function addNote() {
     if (!canWrite) return
@@ -607,6 +609,14 @@ function Editor({ workflowId }: { workflowId: string }) {
     const r = groupNodes(graphRef.current, ids)
     if (!r.groupId) return
     pendingSelect.current = new Set([`${GROUP_PREFIX}${r.groupId}`])
+    edit(() => r.graph)
+  }
+  /** One builder around each call and what is attached to it, as one undo step. */
+  function groupCalls() {
+    if (!canWrite) return
+    const r = groupCallParts(graphRef.current, { agents: agentsBySlug(), nameOf: n => words.name(n.type, n.label) })
+    if (!r.groupIds.length) return
+    pendingSelect.current = new Set(r.groupIds.map(id => `${GROUP_PREFIX}${id}`))
     edit(() => r.graph)
   }
   /** Ungroups the picked builders, else the builders the picked nodes are in. */
@@ -1055,6 +1065,7 @@ function Editor({ workflowId }: { workflowId: string }) {
                 <IconButton icon={LayoutGrid} label={tw('editor.tidy')} tooltipPosition="bottom" disabled={dis || !graph.nodes.length} onClick={tidy} />
                 <IconButton icon={Group} label={tw('editor.group')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'wf' || n.type === 'builder'))} onClick={groupSelection} />
                 {(graph.groups?.length ?? 0) > 0 && <IconButton icon={Ungroup} label={tw('editor.ungroup')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'builder' || (n.type === 'wf' && !!groupOf(graph, n.id))))} onClick={ungroupSelection} />}
+                {!dis && looseCount > 0 && <IconButton icon={Boxes} label={tw('editor.groupCalls')} tooltipPosition="bottom" onClick={groupCalls} />}
                 <IconButton icon={Maximize} label={tw('editor.fit')} tooltipPosition="bottom" onClick={fit} />
                 <IconButton icon={Activity} label={tw('canvas.executions.title')} tooltipPosition="bottom" onClick={() => setExecOpen(o => !o)} />
                 {selectedEdgeId && !dis && (
@@ -1124,8 +1135,15 @@ function Editor({ workflowId }: { workflowId: string }) {
         )
       })()}
 
-      {issues.length > 0 && (
-        <Card title={tw('editor.issues', { errors: validation.errors.length, warnings: validation.warnings.length })} hint={tw('editor.issuesHint')}>
+      {(issues.length > 0 || (!dis && looseCount > 0)) && (
+        <Card title={issues.length ? tw('editor.issues', { errors: validation.errors.length, warnings: validation.warnings.length }) : tw('editor.hints')} hint={issues.length ? tw('editor.issuesHint') : undefined}>
+          {!dis && looseCount > 0 && (
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-sm" data-testid="group-calls-hint">
+              <Boxes size={14} className="shrink-0 text-foreground-muted" aria-hidden />
+              <span className="min-w-0 flex-1 break-words text-foreground">{tw('editor.groupCallsHint', { count: looseCount })}</span>
+              <button type="button" className={btnGhost} onClick={groupCalls}>{tw('editor.groupCalls')}</button>
+            </div>
+          )}
           <ul className="space-y-1.5" data-testid="issues">
             {issues.map((i, n) => {
               const node = graph.nodes.find(x => x.id === i.nodeId)

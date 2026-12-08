@@ -64,6 +64,7 @@ A builder is a group of nodes that make one thing: separate nodes, connected by 
 ### On the canvas
 
 - The frame is not stored: it is drawn around the members' bounding box. Expanded, it has a dashed border, a light fill in its colour and a header bar; the node cards inside stay separate, with their agent, tool and speech edges visible. Collapsed (a view choice, not saved) it is one card with the node count and run status.
+- A card with more than six exits (a Call with outcomes) shows five, wired ones first, and one "+N more exits" row (`foldPorts`, canvas/layout.ts). Folded exits keep their edges on that row; opening it shows every exit and lets one be connected. Not stored, and not specific to builders.
 - Only the header takes the pointer, so the canvas still drags from inside a frame. Dragging the header moves every inner node. Dragging an inner node out grows the frame, and the node stays a member.
 
 ### Selecting
@@ -91,6 +92,7 @@ A recipe names the skill by slug; the editor and Ask AI put in this install's id
   - If a selected node is already in a builder, the others join that builder.
   - Otherwise a new builder is created.
   - A selected sub-node brings its parent's attached sub-nodes with it, so a call is never split from its agent.
+- Group call parts: for graphs drawn before builders. The toolbar button, or the suggestion under the issues, frames every call that has parts attached and nothing of it in a builder, one builder each, as one undo step (`groupCallParts`). The preset is `builder.showcase_agent` when the agent has the `showcase-offer` skill, else `builder.call` or `builder.answer`; the label is the call's name; the settings are the recipe's. Nothing is grouped on load.
 - Ungroup: Ctrl/Cmd+Shift+G, the header's button or the panel's. The frame goes and the nodes stay where they are.
 - Remove one node: the Inspector's "Take out" (a main node leaves with what is attached to it).
 - Delete: asks whether to keep the nodes or delete them with the builder. Undo brings them back.

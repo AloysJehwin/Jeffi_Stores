@@ -2954,7 +2954,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} வி.",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · முயற்சிகள்: {attempts} · {time}"
+      "statusTriesTime": "{status} · முயற்சிகள்: {attempts} · {time}",
+      "moreExits": "மேலும் +{count} எக்ஸிட்கள்",
+      "fewerExits": "குறைவான எக்ஸிட்களைக் காட்டு"
     },
     "runStatus": {
       "ok": "சரி",
@@ -3304,7 +3306,10 @@
     "issues": "சிக்கல்கள் (பிழைகள்: {errors}, எச்சரிக்கைகள்: {warnings})",
     "issuesHint": "ஒரு சிக்கலின் நோடுக்குச் செல்ல அதைக் கிளிக் செய்யவும்.",
     "group": "பில்டரில் குழுவாக்கு",
-    "ungroup": "குழுவைப் பிரி"
+    "ungroup": "குழுவைப் பிரி",
+    "groupCalls": "அழைப்பின் பகுதிகளைக் குழுவாக்கு",
+    "groupCallsHint": "{count, plural, one {ஓர் அழைப்பும் அதன் பகுதிகளும் எந்த பில்டரிலும் இல்லை.} other {# அழைப்புகளும் அவற்றின் பகுதிகளும் பில்டர்களில் இல்லை.}}",
+    "hints": "பரிந்துரைகள்"
   },
   "ndv": {
     "noRunToRead": "படிக்க இன்னும் இயக்கம் இல்லை.",

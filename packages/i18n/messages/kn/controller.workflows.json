@@ -2954,7 +2954,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} s",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · ಪ್ರಯತ್ನಗಳು: {attempts} · {time}"
+      "statusTriesTime": "{status} · ಪ್ರಯತ್ನಗಳು: {attempts} · {time}",
+      "moreExits": "ಇನ್ನೂ +{count} ಎಕ್ಸಿಟ್‌ಗಳು",
+      "fewerExits": "ಕಡಿಮೆ ಎಕ್ಸಿಟ್‌ಗಳನ್ನು ತೋರಿಸಿ"
     },
     "runStatus": {
       "ok": "ಸರಿ",
@@ -3304,7 +3306,10 @@
     "issues": "ಸಮಸ್ಯೆಗಳು (ದೋಷಗಳು: {errors}, ಎಚ್ಚರಿಕೆಗಳು: {warnings})",
     "issuesHint": "ಸಮಸ್ಯೆಯ ನೋಡ್‌ಗೆ ಹೋಗಲು ಅದನ್ನು ಕ್ಲಿಕ್ ಮಾಡಿ.",
     "group": "ಬಿಲ್ಡರ್‌ನಲ್ಲಿ ಗುಂಪು ಮಾಡಿ",
-    "ungroup": "ಗುಂಪು ಬಿಡಿಸಿ"
+    "ungroup": "ಗುಂಪು ಬಿಡಿಸಿ",
+    "groupCalls": "ಕರೆಯ ಭಾಗಗಳನ್ನು ಗುಂಪು ಮಾಡಿ",
+    "groupCallsHint": "{count, plural, one {ಒಂದು ಕರೆ ಮತ್ತು ಅದರ ಭಾಗಗಳು ಯಾವುದೇ ಬಿಲ್ಡರ್‌ನಲ್ಲಿಲ್ಲ.} other {# ಕರೆಗಳು ಮತ್ತು ಅವುಗಳ ಭಾಗಗಳು ಬಿಲ್ಡರ್‌ಗಳಲ್ಲಿಲ್ಲ.}}",
+    "hints": "ಸಲಹೆಗಳು"
   },
   "ndv": {
     "noRunToRead": "ಓದಲು ಇನ್ನೂ ಯಾವುದೇ ರನ್ ಇಲ್ಲ.",

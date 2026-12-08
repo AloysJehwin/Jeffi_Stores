@@ -40,7 +40,7 @@ const withMain = (type: string, key: string): BuilderPart[] => SPEECH_ROW(key).m
 const STEPS = ['facts', 'copy', 'pictures', 'compose', 'qa']
 const SHOWCASE_PARTS: BuilderPart[] = STEPS.map((k, i) => ({ key: k, type: `showcase.${k}`, ...(i ? { after: STEPS[i - 1] } : {}), dx: i * 320, dy: 0 }))
 
-// The Showcase call: its outcome exits make a 324px card, so speech and agent sit lower and the tools in three columns under them.
+// The Showcase call: speech and agent under its card (exits folded to six rows), the tools in three columns under them.
 export const SHOWCASE_OUTCOMES = ['interested', 'published', 'callback', 'not_interested', 'wrong_number', 'no_consent']
 export const SHOWCASE_TOOLS = ['recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'getSiteStatus', 'publishSite', 'scheduleCallback', 'markOutcome', 'switchLanguage']
 const SHOWCASE_INSTRUCTION = 'Before the call ends, record exactly one outcome with setOutcome: interested (they agreed to see their free preview and you started it with startPreview), published (they agreed to put the site live and you ran publishSite), callback (they asked for another time: book it with scheduleCallback first), not_interested (they said no), wrong_number (this is not the business), no_consent (open to it, but they did not agree to WhatsApp messages).'
@@ -51,10 +51,10 @@ const TOOL_CONFIG: Record<string, Record<string, unknown>> = {
 const COLUMNS = [-160, 32, 224]
 const SHOWCASE_AGENT_PARTS: BuilderPart[] = [
   { key: 'call', type: 'call.place', config: { exits: 'outcomes', outcomes: SHOWCASE_OUTCOMES, timeoutMinutes: 60 }, dx: 0, dy: 0 },
-  { key: 'stt', type: 'voice.stt', attach: { to: 'call', kind: 'stt' }, dx: COLUMNS[0], dy: 384 },
-  { key: 'agent', type: 'agent.voice', config: { skillId: 'showcase-offer', instruction: SHOWCASE_INSTRUCTION }, attach: { to: 'call', kind: 'agent' }, dx: COLUMNS[1], dy: 384 },
-  { key: 'tts', type: 'voice.tts', attach: { to: 'call', kind: 'tts' }, dx: COLUMNS[2], dy: 384 },
-  ...SHOWCASE_TOOLS.map((name, i): BuilderPart => ({ key: name, type: `tool.${name}`, config: TOOL_CONFIG[name], attach: { to: 'agent', kind: 'tool' }, dx: COLUMNS[i % 3], dy: 512 + Math.floor(i / 3) * 80 })),
+  { key: 'stt', type: 'voice.stt', attach: { to: 'call', kind: 'stt' }, dx: COLUMNS[0], dy: 264 },
+  { key: 'agent', type: 'agent.voice', config: { skillId: 'showcase-offer', instruction: SHOWCASE_INSTRUCTION }, attach: { to: 'call', kind: 'agent' }, dx: COLUMNS[1], dy: 264 },
+  { key: 'tts', type: 'voice.tts', attach: { to: 'call', kind: 'tts' }, dx: COLUMNS[2], dy: 264 },
+  ...SHOWCASE_TOOLS.map((name, i): BuilderPart => ({ key: name, type: `tool.${name}`, config: TOOL_CONFIG[name], attach: { to: 'agent', kind: 'tool' }, dx: COLUMNS[i % 3], dy: 392 + Math.floor(i / 3) * 80 })),
 ]
 
 const on = (part: string, ...fields: string[]) => fields.map(field => ({ part, field }))
@@ -252,6 +252,45 @@ export function groupNodes(graph: WorkflowGraph, ids: string[], label?: string, 
     ? rest.map(g => (g.id === id ? { ...g, nodes: [...new Set([...g.nodes, ...members])], ...named } : g))
     : [...rest, { id, ...named, nodes: members }]
   return { graph: { ...graph, groups: next }, groupId: id }
+}
+
+const CALL_TYPES = ['call.place', 'call.answer']
+const SHOWCASE_SKILL = 'showcase-offer'
+
+/** Calls with parts attached and none of it in a builder yet. Calls that share a part come as one. */
+export function looseCalls(graph: WorkflowGraph): { call: WorkflowNode; members: string[] }[] {
+  const taken = new Set((graph.groups ?? []).flatMap(g => g.nodes))
+  const out: { call: WorkflowNode; members: string[] }[] = []
+  for (const call of graph.nodes) {
+    if (!CALL_TYPES.includes(call.type)) continue
+    const members = withAttached(graph, [call.id])
+    if (members.length < 2 || members.some(id => taken.has(id))) continue
+    for (const id of members) taken.add(id)
+    out.push({ call, members })
+  }
+  return out
+}
+
+/** One builder per loose call, with its recipe's settings. `agents` is slug -> id; `nameOf` is the call's name on the canvas. */
+export function groupCallParts(graph: WorkflowGraph, opts: { agents?: Record<string, string>; nameOf?: (call: WorkflowNode) => string } = {}): { graph: WorkflowGraph; groupIds: string[] } {
+  const showcase = [SHOWCASE_SKILL, opts.agents?.[SHOWCASE_SKILL]].filter(Boolean)
+  let next = graph
+  const groupIds: string[] = []
+  for (const { call, members } of looseCalls(graph)) {
+    const parts = graph.nodes.filter(n => members.includes(n.id))
+    const preset = parts.some(n => showcase.includes(n.config?.skillId as string)) ? 'builder.showcase_agent' : call.type === 'call.answer' ? 'builder.answer' : 'builder.call'
+    const recipe = BUILDERS[preset]
+    const wanted = recipe.exposed.map(e => {
+      const type = recipe.parts.find(p => p.key === e.part)!.type
+      return { node: (CALL_TYPES.includes(type) ? call : parts.find(n => n.type === type))?.id, field: e.field }
+    })
+    const exposed = cleanExposed(wanted, new Map(parts.map(n => [n.id, n.type])))
+    const made = groupNodes(next, members, opts.nameOf?.(call) || call.label || recipe.label)
+    const id = made.groupId!
+    groupIds.push(id)
+    next = { ...made.graph, groups: made.graph.groups!.map(g => (g.id === id ? { ...g, preset, ...(exposed.length ? { exposed } : {}) } : g)) }
+  }
+  return { graph: next, groupIds }
 }
 
 /** Removes a builder; its nodes stay where they are. */

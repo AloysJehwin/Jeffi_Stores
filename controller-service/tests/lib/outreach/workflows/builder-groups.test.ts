@@ -10,7 +10,7 @@ vi.mock('@controller/lib/outreach/agent/guards', () => ({ istDayStart: () => new
 import { resolveOverlaps } from '@controller/components/outreach/workflows/canvas/overlap'
 import { applyOps } from '@controller/lib/outreach/workflows/assistant-ops'
 import {
-  BUILDERS, cleanExposed, copyGroup, instantiateBuilder, MAX_EXPOSED, patchGroup, removeFromGroups, SHOWCASE_OUTCOMES, SHOWCASE_TOOLS,
+  BUILDERS, cleanExposed, copyGroup, groupCallParts, instantiateBuilder, looseCalls, MAX_EXPOSED, patchGroup, removeFromGroups, SHOWCASE_OUTCOMES, SHOWCASE_TOOLS,
 } from '@controller/lib/outreach/workflows/builders'
 import { cleanGraph } from '@controller/lib/outreach/workflows/store'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
@@ -119,5 +119,48 @@ describe('builder.showcase_agent', () => {
       { node: 'tts', field: 'voice' },
     ])
     expect(cleanGraph(graph).groups).toEqual([made.group])
+  })
+})
+
+describe('grouping the calls of an existing graph', () => {
+  const sub = (from: string, to: string, kind: 'agent' | 'stt' | 'tts' | 'tool') => ({ id: `e_${from}_${to}`, from, fromPort: kind, to, kind })
+  const graph: WorkflowGraph = {
+    nodes: [
+      { ...node('offer', 'call.place'), label: 'Offer call' },
+      { ...node('a1', 'agent.voice'), config: { skillId: AGENT } },
+      node('tts', 'voice.tts'), node('tool', 'tool.startPreview'),
+      node('plain', 'call.place'), node('a2', 'agent.voice'),
+      node('answer', 'call.answer'), node('a3', 'agent.voice'),
+      node('bare', 'call.place'),
+    ],
+    edges: [sub('a1', 'offer', 'agent'), sub('tts', 'offer', 'tts'), sub('tool', 'a1', 'tool'), sub('a2', 'plain', 'agent'), sub('a3', 'answer', 'agent')],
+  }
+  const made = groupCallParts(graph, { agents: { 'showcase-offer': AGENT }, nameOf: n => n.label ?? `Call ${n.id}` })
+  const [offer, plain, answer] = made.graph.groups!
+
+  it('frames each call with all its parts, leaving a call with nothing attached alone', () => {
+    expect(looseCalls(graph).map(c => c.call.id)).toEqual(['offer', 'plain', 'answer'])
+    expect(made.groupIds).toEqual(made.graph.groups!.map(g => g.id))
+    expect(offer).toMatchObject({ label: 'Offer call', preset: 'builder.showcase_agent', nodes: ['offer', 'a1', 'tts', 'tool'] })
+    expect(plain).toMatchObject({ label: 'Call plain', preset: 'builder.call', nodes: ['plain', 'a2'] })
+    expect(made.graph.nodes).toBe(graph.nodes)
+    expect(made.graph.edges).toBe(graph.edges)
+  })
+
+  it('brings up the recipe settings its nodes have', () => {
+    expect(offer.exposed).toEqual([
+      { node: 'offer', field: 'to' },
+      { node: 'a1', field: 'greeting' },
+      { node: 'a1', field: 'instruction' },
+      { node: 'a1', field: 'language' },
+      { node: 'tts', field: 'voice' },
+    ])
+    expect(answer.preset).toBe('builder.answer')
+    expect(answer.exposed!.map(e => e.node)).toEqual(['a3', 'a3', 'a3', 'a3'])
+  })
+
+  it('offers nothing once they are grouped', () => {
+    expect(looseCalls(made.graph)).toEqual([])
+    expect(groupCallParts(made.graph).graph).toBe(made.graph)
   })
 })

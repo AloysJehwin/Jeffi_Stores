@@ -1,11 +1,13 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Bot, Clock, Mic, Pin, TriangleAlert, Volume2, Wrench } from 'lucide-react'
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { CATEGORY_ICON, CATEGORY_STYLE, isTrigger, portName, slotsOf, SLOT_PREFIX, SUB_PREFIX, subNodeTitle } from './graph-utils'
+import { foldPorts, PORT_ROWS } from './canvas/layout'
 import { useNodeText, type NodeText } from './node-text'
 import type { NodeRun } from './canvas/RunOverlay'
 
@@ -26,6 +28,8 @@ export interface WfNodeData extends Record<string, unknown> {
   live?: boolean
   /** Run page: the run never reached this node. */
   dim?: boolean
+  /** Exits with a connection: shown first on a card with many. */
+  wired?: string[]
 }
 
 const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-border-secondary' }
@@ -144,18 +148,48 @@ export default function WfNode({ data, selected }: NodeProps) {
           )}
         </div>
       </div>
-      {ports.length > 0 && (
+      {ports.length > PORT_ROWS ? (
+        <FoldedPorts node={n} ports={ports} wired={d.wired} tw={tw} />
+      ) : ports.length > 0 && (
         <ul className="border-t border-border-default py-1">
-          {ports.map(p => (
-            <li key={p} className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px] text-foreground-muted">
-              <span className="truncate" title={portName(n, p, tw)}>{portName(n, p, tw)}</span>
-              <Handle type="source" position={Position.Right} id={p} className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-accent-500" />
-            </li>
-          ))}
+          {ports.map(p => <PortRow key={p} node={n} port={p} tw={tw} />)}
         </ul>
       )}
       {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} />}
     </div>
+  )
+}
+
+const PORT_DOT = '!h-2.5 !w-2.5 !border-2 !border-border-default !bg-accent-500'
+
+function PortRow({ node, port, tw }: { node: WorkflowNode; port: string; tw: Tw }) {
+  return (
+    <li className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px] text-foreground-muted">
+      <span className="truncate" title={portName(node, port, tw)}>{portName(node, port, tw)}</span>
+      <Handle type="source" position={Position.Right} id={port} className={PORT_DOT} />
+    </li>
+  )
+}
+
+/** Many exits still make one normal card: the folded ones keep their edges on a shared row, and open to be connected. */
+function FoldedPorts({ node, ports, wired, tw }: { node: WorkflowNode; ports: string[]; wired?: string[]; tw: Tw }) {
+  const [open, setOpen] = useState(false)
+  const { shown, folded } = foldPorts(ports, wired)
+  const rows = open ? ports : shown
+  const layout = `${rows.join()}|${open ? '' : folded.join()}`
+  // Handles move without the card changing size, so React Flow is told to measure them again.
+  const measure = useUpdateNodeInternals()
+  useEffect(() => measure(node.id), [measure, node.id, layout])
+  return (
+    <ul className="border-t border-border-default py-1">
+      {rows.map(p => <PortRow key={p} node={node} port={p} tw={tw} />)}
+      <li className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px]">
+        <button type="button" className="nodrag truncate font-medium text-accent-600 hover:underline dark:text-accent-400" aria-expanded={open} title={open ? undefined : folded.map(p => portName(node, p, tw)).join(', ')} onClick={() => setOpen(o => !o)}>
+          {open ? tw('canvas.node.fewerExits') : tw('canvas.node.moreExits', { count: folded.length })}
+        </button>
+        {!open && folded.map(p => <Handle key={p} type="source" position={Position.Right} id={p} isConnectable={false} className={PORT_DOT} />)}
+      </li>
+    </ul>
   )
 }
 

@@ -2967,7 +2967,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} s",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} tries · {time}"
+      "statusTriesTime": "{status} · {attempts} tries · {time}",
+      "moreExits": "+{count} more exits",
+      "fewerExits": "Show fewer exits"
     },
     "runStatus": {
       "ok": "ok",
@@ -3304,7 +3306,10 @@
     "issues": "Issues ({errors} errors, {warnings} warnings)",
     "issuesHint": "Click an issue to jump to its node.",
     "group": "Group into a builder",
-    "ungroup": "Ungroup"
+    "ungroup": "Ungroup",
+    "groupCalls": "Group call parts",
+    "groupCallsHint": "{count, plural, one {A call and its parts are not in a builder.} other {# calls and their parts are not in builders.}}",
+    "hints": "Suggestions"
   },
   "ndv": {
     "noRunToRead": "No run to read yet.",

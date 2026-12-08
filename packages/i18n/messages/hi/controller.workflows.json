@@ -2954,7 +2954,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} से॰",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} कोशिशें · {time}"
+      "statusTriesTime": "{status} · {attempts} कोशिशें · {time}",
+      "moreExits": "+{count} और एग्ज़िट",
+      "fewerExits": "कम एग्ज़िट दिखाएँ"
     },
     "runStatus": {
       "ok": "सफल",
@@ -3304,7 +3306,10 @@
     "issues": "समस्याएँ ({errors} त्रुटियाँ, {warnings} चेतावनियाँ)",
     "issuesHint": "किसी समस्या के नोड पर जाने के लिए उस पर क्लिक करें।",
     "group": "बिल्डर में ग्रुप करें",
-    "ungroup": "ग्रुप हटाएँ"
+    "ungroup": "ग्रुप हटाएँ",
+    "groupCalls": "कॉल के हिस्से ग्रुप करें",
+    "groupCallsHint": "{count, plural, one {एक कॉल और उसके हिस्से किसी बिल्डर में नहीं हैं।} other {# कॉल और उनके हिस्से किसी बिल्डर में नहीं हैं।}}",
+    "hints": "सुझाव"
   },
   "ndv": {
     "noRunToRead": "पढ़ने के लिए अभी कोई रन नहीं।",
