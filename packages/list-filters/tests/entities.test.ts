@@ -122,7 +122,7 @@ describe('PURCHASE_ORDERS_ENTITY', () => {
   })
 
   it('search uses buildSearchClause over po_number + supplier name', () => {
-    const w = buildWhere(PURCHASE_ORDERS_ENTITY, { search: 'po-1' }, 1)
+    const w = buildWhere(PURCHASE_ORDERS_ENTITY, { search: 'acme' }, 1)
     expect(w.where).toContain('po.po_number ILIKE')
     expect(w.where).toContain('word_similarity')
   })

@@ -7,7 +7,6 @@ import { FlyToCartProvider } from '@/contexts/FlyToCartContext'
 import { WishlistProvider } from '@/contexts/WishlistContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import PreferredLocaleSync from '@/components/i18n/PreferredLocaleSync'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
@@ -110,7 +109,6 @@ export default function ConditionalLayout({
                       {codeChrome?.footer ? (
                         <>
                           {codeChrome.footer}
-                          <LanguageSwitcher showLabel className="flex justify-center bg-surface px-4 py-3" />
                           <PhotoCredits credits={photoCredits} className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted" />
                           {cookieConsent && (
                             <div className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted">

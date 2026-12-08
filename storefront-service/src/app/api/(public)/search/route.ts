@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     }
 
     const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', 1, { idCol: 'p.id::text' })
-    const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', sc.nextIdx)
+    const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', sc.nextIdx, 'p.sku')
     const catSc = buildSearchClause(q, ['name'], 1)
     // No ASCII word to match (a query in an Indian script): TRUE here would list any three.
     const noLatin = catSc.clause === 'TRUE'

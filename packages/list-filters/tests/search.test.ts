@@ -21,7 +21,7 @@ describe('buildVectorSearchClause', () => {
   it('builds fts + trgm + exact parts with correct placeholders and params', () => {
     const r = buildVectorSearchClause('hello', 'o.vec', ['o.name'], ['o.num'], 1, 'simple')
     expect(r.clause).toBe(
-      "(o.vec @@ to_tsquery('simple', $1) OR similarity(o.name, $2::text) > 0.12 OR o.num ILIKE $3)"
+      "(o.vec @@ to_tsquery('simple', $1) OR similarity(o.name, $2::text) > 0.3 OR o.num ILIKE $3)"
     )
     expect(r.params).toEqual(['hello:*', 'hello', '%hello%'])
     expect(r.nextIdx).toBe(4)
@@ -40,7 +40,7 @@ describe('buildVectorSearchClause', () => {
   it('no tsquery part when query has no word chars (only trgm/exact)', () => {
     const r = buildVectorSearchClause('---', 'v', ['c'], [], 1)
     // prefixTsQuery empty, so first param is the trgm one
-    expect(r.clause).toBe('(similarity(c, $1::text) > 0.12)')
+    expect(r.clause).toBe('(similarity(c, $1::text) > 0.3)')
     expect(r.params).toEqual(['---'])
     expect(r.nextIdx).toBe(2)
   })
@@ -62,22 +62,18 @@ describe('buildSearchClause', () => {
     expect(buildSearchClause('  ')).toEqual({ clause: 'TRUE', params: [], nextIdx: 1 })
   })
 
-  it('single word, single column: ILIKE AND word_similarity', () => {
-    const r = buildSearchClause('foo', ['c'], 1)
-    expect(r.clause).toBe("((c ILIKE $1) OR word_similarity($2::text, COALESCE(c,'')) > 0.5)")
-    expect(r.params).toEqual(['%foo%', 'foo'])
+  it('single word of 4+ letters, single column: ILIKE OR word_similarity', () => {
+    const r = buildSearchClause('bolt', ['c'], 1)
+    expect(r.clause).toBe("((c ILIKE $1 OR word_similarity($2::text, COALESCE(c,'')) > 0.5))")
+    expect(r.params).toEqual(['%bolt%', 'bolt'])
     expect(r.nextIdx).toBe(3)
   })
 
-  it('multi word, multi column: AND within a column, trgm per word×col', () => {
+  it('multi word, multi column: every word in any column; short words skip trgm', () => {
     const r = buildSearchClause('a b', ['c1', 'c2'], 1)
-    expect(r.clause).toBe(
-      "((c1 ILIKE $1 AND c1 ILIKE $2) OR (c2 ILIKE $3 AND c2 ILIKE $4) OR " +
-        "word_similarity($5::text, COALESCE(c1,'')) > 0.5 OR word_similarity($5::text, COALESCE(c2,'')) > 0.5 OR " +
-        "word_similarity($6::text, COALESCE(c1,'')) > 0.5 OR word_similarity($6::text, COALESCE(c2,'')) > 0.5)"
-    )
-    expect(r.params).toEqual(['%a%', '%b%', '%a%', '%b%', 'a', 'b'])
-    expect(r.nextIdx).toBe(7)
+    expect(r.clause).toBe('((c1 ILIKE $1 OR c2 ILIKE $1) AND (c1 ILIKE $2 OR c2 ILIKE $2))')
+    expect(r.params).toEqual(['%a%', '%b%'])
+    expect(r.nextIdx).toBe(3)
   })
 
   it('trims leading/trailing punctuation off words', () => {
@@ -88,6 +84,6 @@ describe('buildSearchClause', () => {
   it('respects a non-default startIdx', () => {
     const r = buildSearchClause('x', ['c'], 10)
     expect(r.clause).toContain('$10')
-    expect(r.nextIdx).toBe(12)
+    expect(r.nextIdx).toBe(11)
   })
 })

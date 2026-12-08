@@ -103,10 +103,10 @@ describe('GET /api/admin/labels/products', () => {
 
     await GET(makeReq('http://localhost/api/admin/labels/products?limit=500'))
 
-    // The route caps limit at 200; the last param pushed to queryMany should be 200
+    // The route caps limit at 200 and asks for one extra row to know whether another page exists
     const callArgs = vi.mocked(queryMany).mock.calls[0]
     const params = callArgs[1] as unknown[]
-    expect(params).toContain(200)
+    expect(params).toContain(201)
   })
 
   it('returns 401 when unauthenticated', async () => {

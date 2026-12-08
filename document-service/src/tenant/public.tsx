@@ -64,7 +64,8 @@ export async function publicRoutes(app: FastifyInstance) {
         const { buffer, filename } = docApp === 'invoice' ? await invoicePdf(data) : docApp === 'quotation' ? await quotationPdf(data) : await purchaseOrderPdf(data)
         return reply.headers({ 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${filename}"`, 'content-length': String(buffer.length) }).send(buffer)
       }
-      const token = req.params.token
+      // The PDF link is built from the stored token, not the request's.
+      const token = String((data.order ?? data.qt ?? data.po).view_token)
       // The page speaks the recipient's language, whoever opens the link.
       const text = await docText(documentLocale(data.order ?? data.qt ?? data.po ?? {}))
       const el =

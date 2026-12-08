@@ -257,7 +257,7 @@ export async function getFilteredProducts(filters: {
   const countParams = [...params]
 
   if (filters.search) {
-    const rk = buildProductSearchRank(filters.search, 'p.name', 'p.search_vector', i)
+    const rk = buildProductSearchRank(filters.search, 'p.name', 'p.search_vector', i, 'p.sku')
     params.push(...rk.params)
     i = rk.nextIdx
     // An exact name or SKU (what picking a suggestion searches for) always leads.

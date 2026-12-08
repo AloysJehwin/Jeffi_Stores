@@ -33,47 +33,48 @@ describe('buildProductSearchClause', () => {
     expect(result).toEqual({ clause: 'TRUE', params: [], nextIdx: 1 })
   })
 
-  it('builds clause for a single word at startIdx=1', () => {
-    const result = buildProductSearchClause('bolt', NAME, SKU, VEC, 1)
-    // tsq($1), similarity($2), sku ILIKE($3), per-word word_similarity($4)
-    expect(result.nextIdx).toBe(5)
-    expect(result.params).toEqual(['bolt:*', 'bolt', 'bolt%', 'bolt'])
-    expect(result.clause).toContain(`${VEC} @@ to_tsquery('english', $1)`)
-    expect(result.clause).toContain(`similarity(${NAME}, $2::text) > 0.12`)
-    expect(result.clause).toContain(`${SKU} ILIKE $3`)
-    expect(result.clause).toContain(`word_similarity($4::text, ${NAME}) > 0.5`)
+  it('single word: SKU substring, prefix FTS, name substring and a per-word group with typo tolerance', () => {
+    const result = buildProductSearchClause('  bolt  ', NAME, SKU, VEC, 1)
+    expect(result.params).toEqual(['%bolt%', 'bolt:*', '%bolt%', '%bolt%', 'bolt:*', '%bolt%', 'bolt'])
+    expect(result.nextIdx).toBe(8)
+    expect(result.clause).toContain(`${SKU} ILIKE $1`)
+    expect(result.clause).toContain(`${VEC} @@ to_tsquery('english', $2)`)
+    expect(result.clause).toContain(`${NAME} ILIKE $3`)
+    expect(result.clause).toContain(
+      `(${NAME} ILIKE $4 OR ${VEC} @@ to_tsquery('english', $5) OR ${SKU} ILIKE $6 OR word_similarity($7::text, ${NAME}) > 0.5)`
+    )
   })
 
   it('builds clause at a custom startIdx', () => {
     const result = buildProductSearchClause('bolt', NAME, SKU, VEC, 5)
-    expect(result.nextIdx).toBe(9)
-    expect(result.params).toEqual(['bolt:*', 'bolt', 'bolt%', 'bolt'])
-    expect(result.clause).toContain('$5')
-    expect(result.clause).toContain('$6')
-    expect(result.clause).toContain('$7')
-    expect(result.clause).toContain('$8')
+    expect(result.nextIdx).toBe(12)
+    expect(result.clause).toContain(`${SKU} ILIKE $5`)
+    expect(result.clause).toContain('word_similarity($11::text')
   })
 
-  it('builds tsQuery with multiple words joined by &', () => {
+  it('every word has to match; short words only by substring; a phrase similarity backs up typos', () => {
     const result = buildProductSearchClause('hex bolt', NAME, SKU, VEC, 1)
-    expect(result.params[0]).toBe('hex:* & bolt:*')
-    expect(result.params[1]).toBe('hex bolt')
-    expect(result.params[2]).toBe('hex bolt%')
-    // one per-word fuzzy param per word: 'hex' and 'bolt'
-    expect(result.params[3]).toBe('hex')
-    expect(result.params[4]).toBe('bolt')
-    expect(result.nextIdx).toBe(6)
+    expect(result.params[1]).toBe('hex:* & bolt:*')
+    expect(result.clause).toContain(`(${NAME} ILIKE $4 OR ${SKU} ILIKE $5) AND (${NAME} ILIKE $6`)
+    expect(result.clause).toContain(`similarity(${NAME}, $10::text) > 0.3`)
+    expect(result.nextIdx).toBe(11)
   })
 
-  it('strips non-word characters in tsQuery', () => {
-    const result = buildProductSearchClause('bolt!@#', NAME, SKU, VEC, 1)
-    expect(result.params[0]).toBe('bolt:*')
+  it('a code-like token matches as a code: SKU substring, separators ignored, never fuzzily', () => {
+    const result = buildProductSearchClause('TVS-SHCS-12.9', NAME, SKU, VEC, 1)
+    expect(result.params).toContain('%TVS-SHCS-12.9%')
+    expect(result.params).toContain('%tvsshcs129%')
+    expect(result.clause).toContain(`regexp_replace(lower(${SKU}), '[^a-z0-9]', '', 'g') LIKE $2`)
+    expect(result.clause).not.toContain('similarity')
+    expect(result.clause).not.toContain(' AND ')
   })
 
-  it('trims leading/trailing whitespace before building', () => {
-    const result = buildProductSearchClause('  nut  ', NAME, SKU, VEC, 1)
-    expect(result.params[1]).toBe('nut')
-    expect(result.params[2]).toBe('nut%')
+  it('field limits the match to names or SKUs; variantSkusOf adds the variant SKUs', () => {
+    const bySku = buildProductSearchClause('bolt', NAME, SKU, VEC, 1, { field: 'sku', variantSkusOf: 'p.id' })
+    expect(bySku.clause).not.toContain(NAME)
+    expect(bySku.clause).toContain('FROM product_variants sv WHERE sv.product_id = p.id')
+    const byName = buildProductSearchClause('bolt', NAME, SKU, VEC, 1, { field: 'name' })
+    expect(byName.clause).not.toContain(SKU)
   })
 })
 
@@ -97,52 +98,45 @@ describe('buildProductSearchRank', () => {
 
   it('builds rank for single word at startIdx=1', () => {
     const result = buildProductSearchRank('bolt', NAME, VEC, 1)
-    // params: [stem query, per-word word-boundary regex, substring, tsq, whole-query sim]
-    expect(result.nextIdx).toBe(6)
-    expect(result.params).toEqual(['bolt', '\\mbolt', '%bolt%', 'bolt:*', 'bolt'])
-    expect(result.rank).toContain(`${VEC} @@ plainto_tsquery('english', $1)`)
-    expect(result.rank).toContain('$2')
-    expect(result.rank).toContain(`${NAME} ILIKE $3`)
-    expect(result.rank).toContain(`${VEC}, to_tsquery('english', $4)`)
-    expect(result.rank).toContain(`word_similarity($5::text, ${NAME})`)
+    expect(result.params).toEqual(['bolt', 'bolt%', 'bolt', '\\mbolt', '%bolt%', 'bolt:*', 'bolt'])
+    expect(result.nextIdx).toBe(8)
+    expect(result.rank).toContain(`lower(${NAME}) = $1 THEN -10`)
+    expect(result.rank).toContain(`${NAME} ILIKE $2 THEN -6`)
+    expect(result.rank).toContain(`${VEC} @@ plainto_tsquery('english', $3)`)
+    expect(result.rank).toContain(`${NAME} ~* $4`)
+    expect(result.rank).toContain(`${NAME} ILIKE $5`)
+    expect(result.rank).toContain(`${VEC}, to_tsquery('english', $6)`)
+    expect(result.rank).toContain(`word_similarity($7::text, ${NAME})`)
   })
 
   it('builds rank at a custom startIdx', () => {
     const result = buildProductSearchRank('nut', NAME, VEC, 7)
-    expect(result.nextIdx).toBe(12)
+    expect(result.nextIdx).toBe(14)
     expect(result.rank).toContain('$7')
-    expect(result.rank).toContain('$8')
-    expect(result.rank).toContain('$9')
-    expect(result.rank).toContain('$10')
-    expect(result.rank).toContain('$11')
+    expect(result.rank).toContain('$13')
   })
 
   it('uses empty-tsq fallback for special-char-only input (tsq strips to "")', () => {
-    // '!!!' → tsQuery strips per-word non-word chars, filters empties → '' (falsy);
-    // words=[] too. rank params: [stem, substring, tsq||"''", whole-query sim].
     const result = buildProductSearchRank('!!!', NAME, VEC, 1)
-    // tsq is empty → falls back to "''" at params[2]
-    expect(result.params[2]).toBe("''")
+    expect(result.params[4]).toBe("''")
+    expect(result.rank).toContain('+ 2')
   })
 
-  it('builds correct tsQuery for multi-word input', () => {
-    const result = buildProductSearchRank('hex bolt', NAME, VEC, 1)
-    // [stem query, \m per-word x2, substring, tsq, whole-query sim]
-    expect(result.params[0]).toBe('hex bolt')
-    expect(result.params[1]).toBe('\\mhex')
-    expect(result.params[2]).toBe('\\mbolt')
-    expect(result.params[3]).toBe('%hex bolt%')
-    expect(result.params[4]).toBe('hex:* & bolt:*')
-    expect(result.params[5]).toBe('hex bolt')
-    expect(result.nextIdx).toBe(7)
+  it('multi-word input: a word-start test per word, as the share of words that miss', () => {
+    const result = buildProductSearchRank('hex 12.9', NAME, VEC, 1)
+    expect(result.params[3]).toBe('\\mhex')
+    expect(result.params[4]).toBe('\\m12\\.9')
+    expect(result.params[6]).toBe('hex:* & 129:*')
+    expect(result.rank).toContain('* 2 / 2')
+    expect(result.nextIdx).toBe(9)
   })
 
-  it('trims input before building', () => {
-    const result = buildProductSearchRank('  screw  ', NAME, VEC, 1)
-    // [stem query, \m per-word, substring, tsq, whole-query sim]
-    expect(result.params[0]).toBe('screw')
-    expect(result.params[1]).toBe('\\mscrew')
-    expect(result.params[2]).toBe('%screw%')
+  it('with skuCol, an exact SKU beats a SKU prefix beats a SKU substring', () => {
+    const result = buildProductSearchRank('  M16-50 ', NAME, VEC, 1, 'p.sku')
+    expect(result.params.slice(0, 3)).toEqual(['m16-50', 'M16-50%', '%M16-50%'])
+    expect(result.rank).toContain('lower(p.sku) = $1 THEN -40')
+    expect(result.rank).toContain('p.sku ILIKE $2 THEN -30')
+    expect(result.rank).toContain('p.sku ILIKE $3 THEN -20')
   })
 })
 
@@ -179,15 +173,15 @@ describe('buildVectorSearchClause', () => {
     const result = buildVectorSearchClause('bolt', VEC, ['c.name'], [], 1)
     expect(result.nextIdx).toBe(3)
     expect(result.params).toEqual(['bolt:*', 'bolt'])
-    expect(result.clause).toContain(`similarity(c.name, $2::text) > 0.12`)
+    expect(result.clause).toContain(`similarity(c.name, $2::text) > 0.3`)
   })
 
   it('builds clause with multiple trgmCols', () => {
     const result = buildVectorSearchClause('hex', VEC, ['c.name', 'c.slug'], [], 1)
     expect(result.nextIdx).toBe(4)
     expect(result.params).toEqual(['hex:*', 'hex', 'hex'])
-    expect(result.clause).toContain('similarity(c.name, $2::text) > 0.12')
-    expect(result.clause).toContain('similarity(c.slug, $3::text) > 0.12')
+    expect(result.clause).toContain('similarity(c.name, $2::text) > 0.3')
+    expect(result.clause).toContain('similarity(c.slug, $3::text) > 0.3')
   })
 
   it('builds clause with one exactCol', () => {
@@ -210,7 +204,7 @@ describe('buildVectorSearchClause', () => {
     expect(result.nextIdx).toBe(4)
     expect(result.params).toEqual(['nut:*', 'nut', '%nut%'])
     expect(result.clause).toContain(`${VEC} @@ to_tsquery('simple', $1)`)
-    expect(result.clause).toContain('similarity(c.name, $2::text) > 0.12')
+    expect(result.clause).toContain('similarity(c.name, $2::text) > 0.3')
     expect(result.clause).toContain('c.code ILIKE $3')
   })
 
@@ -233,7 +227,7 @@ describe('buildVectorSearchClause', () => {
     expect(result.params).toEqual(['!!!', '%!!!%'])
     expect(result.nextIdx).toBe(3)
     expect(result.clause).not.toContain('to_tsquery')
-    expect(result.clause).toContain('similarity(c.name, $1::text) > 0.12')
+    expect(result.clause).toContain('similarity(c.name, $1::text) > 0.3')
     expect(result.clause).toContain('c.code ILIKE $2')
   })
 })
@@ -253,14 +247,10 @@ describe('buildSearchClause', () => {
     expect(result).toEqual({ clause: 'TRUE', params: [], nextIdx: 1 })
   })
 
-  it('returns TRUE for empty columns array (no words to match)', () => {
-    // words exist but columns=[] → colClauses=[], trgmClauses=[], still builds
-    // Actually with columns=[] the output will have empty colClauses but still run
+  it('with no columns only the word params are bound', () => {
     const result = buildSearchClause('bolt', [])
-    // colClauses is empty array, trgmClauses is empty array → clause is "(  OR )"
-    // params = ['bolt'] (the trgm param), nextIdx = 2
-    expect(result.params).toEqual(['bolt'])
-    expect(result.nextIdx).toBe(2)
+    expect(result.params).toEqual(['%bolt%', 'bolt'])
+    expect(result.nextIdx).toBe(3)
   })
 
   it('builds clause for single word, single column at default startIdx', () => {
@@ -274,24 +264,19 @@ describe('buildSearchClause', () => {
 
   it('builds clause for single word, multiple columns', () => {
     const result = buildSearchClause('bolt', ['p.name', 'p.sku'])
-    expect(result.nextIdx).toBe(4)
-    // params: ['%bolt%', '%bolt%', 'bolt'] — ILIKE per column + one shared trgm param
-    expect(result.params).toEqual(['%bolt%', '%bolt%', 'bolt'])
+    expect(result.nextIdx).toBe(3)
+    expect(result.params).toEqual(['%bolt%', 'bolt'])
     expect(result.clause).toContain('p.name ILIKE $1')
-    expect(result.clause).toContain('p.sku ILIKE $2')
-    expect(result.clause).toContain("word_similarity($3::text, COALESCE(p.name,'')) > 0.5")
-    expect(result.clause).toContain("word_similarity($3::text, COALESCE(p.sku,'')) > 0.5")
+    expect(result.clause).toContain('p.sku ILIKE $1')
+    expect(result.clause).toContain("word_similarity($2::text, COALESCE(p.name,'')) > 0.5")
+    expect(result.clause).toContain("word_similarity($2::text, COALESCE(p.sku,'')) > 0.5")
   })
 
-  it('builds clause for multi-word input (AND within each column)', () => {
+  it('builds clause for multi-word input (every word has to match; short words skip the fuzzy match)', () => {
     const result = buildSearchClause('hex bolt', ['p.name'])
-    // 2 ILIKE params (one per word) + one per-word trgm param per word (hex, bolt)
-    expect(result.nextIdx).toBe(5)
-    expect(result.params).toEqual(['%hex%', '%bolt%', 'hex', 'bolt'])
-    expect(result.clause).toContain('p.name ILIKE $1')
-    expect(result.clause).toContain('p.name ILIKE $2')
-    // The word clauses for one column are AND-ed
-    expect(result.clause).toContain('AND')
+    expect(result.nextIdx).toBe(4)
+    expect(result.params).toEqual(['%hex%', '%bolt%', 'bolt'])
+    expect(result.clause).toBe("((p.name ILIKE $1) AND (p.name ILIKE $2 OR word_similarity($3::text, COALESCE(p.name,'')) > 0.5))")
   })
 
   it('respects custom startIdx', () => {
@@ -301,22 +286,19 @@ describe('buildSearchClause', () => {
     expect(result.clause).toContain('$6')
   })
 
-  it('multi-word, multi-column: params ordered column-first', () => {
+  it('multi-word, multi-column: each word may match a different column', () => {
     const result = buildSearchClause('hex bolt', ['p.name', 'p.sku'])
-    // p.name gets [%hex%, %bolt%], p.sku gets [%hex%, %bolt%], then one per-word trgm param per word
-    expect(result.params).toEqual(['%hex%', '%bolt%', '%hex%', '%bolt%', 'hex', 'bolt'])
-    expect(result.nextIdx).toBe(7)
+    expect(result.params).toEqual(['%hex%', '%bolt%', 'bolt'])
+    expect(result.clause).toContain('(p.name ILIKE $1 OR p.sku ILIKE $1) AND (p.name ILIKE $2 OR p.sku ILIKE $2 OR')
+    expect(result.nextIdx).toBe(4)
   })
 
   it('trgm params share the same index across all columns', () => {
     const result = buildSearchClause('bolt', ['p.name', 'p.sku', 'p.barcode'])
-    // 3 ILIKE params (one per col) + 1 trgm param shared
-    expect(result.params).toHaveLength(4)
-    expect(result.params[3]).toBe('bolt')
-    // All trgm clauses reference the same idx
-    expect(result.clause).toContain("word_similarity($4::text, COALESCE(p.name,'')) > 0.5")
-    expect(result.clause).toContain("word_similarity($4::text, COALESCE(p.sku,'')) > 0.5")
-    expect(result.clause).toContain("word_similarity($4::text, COALESCE(p.barcode,'')) > 0.5")
+    expect(result.params).toEqual(['%bolt%', 'bolt'])
+    expect(result.clause).toContain("word_similarity($2::text, COALESCE(p.name,'')) > 0.5")
+    expect(result.clause).toContain("word_similarity($2::text, COALESCE(p.sku,'')) > 0.5")
+    expect(result.clause).toContain("word_similarity($2::text, COALESCE(p.barcode,'')) > 0.5")
   })
 })
 
@@ -383,10 +365,10 @@ describe('buildProductSearchRank – empty tsq fallback', () => {
 
   it('uses "\'\'" as tsq when a word strips to empty (pure punctuation word)', () => {
     // '!!!' → tsQuery strips all non-word chars per word then filters empties → ''
-    // (falsy), so the `tsq || "''"` fallback fires and params[2] === "''".
+    // (falsy), so the `tsq || "''"` fallback fires and params[4] === "''".
     const result = buildProductSearchRank('!!!', NAME, VEC, 1)
-    expect(result.params[2]).toBe("''")
-    expect(result.nextIdx).toBe(5)
+    expect(result.params[4]).toBe("''")
+    expect(result.nextIdx).toBe(7)
   })
 
   it('rank uses "\'\'" when tsq resolves to empty (simulated by passing empty after trim)', () => {
@@ -408,7 +390,7 @@ describe('buildVectorSearchClause – tsq falsy path', () => {
     // so the `if (tsq)` vector branch is skipped and only the trgm part is built.
     const result = buildVectorSearchClause('!!!', VEC, ['c.name'], [], 1)
     expect(result.clause).not.toContain('to_tsquery')
-    expect(result.clause).toContain('similarity(c.name, $1::text) > 0.12')
+    expect(result.clause).toContain('similarity(c.name, $1::text) > 0.3')
     expect(result.params[0]).toBe('!!!')
   })
 

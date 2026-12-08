@@ -41,7 +41,7 @@ jobs:
           if [ -n "$APP_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::The export app isn't set up yet (oss/README.md, steps 3 and 5), so nothing was exported."; fi
       - if: steps.ready.outputs.ok
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 1
       - name: trufflehog (pinned, checksum-verified)
@@ -58,7 +58,7 @@ jobs:
       - name: Token for Jeffi-ERP (from the oss-export environment)
         if: steps.ready.outputs.ok
         id: app
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.OSS_EXPORT_APP_ID }}
           private-key: ${{ secrets.OSS_EXPORT_APP_KEY }}

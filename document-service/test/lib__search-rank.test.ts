@@ -17,22 +17,30 @@ describe('buildProductSearchRank', () => {
 
   it('builds the tiered rank and ordered params for a single word', () => {
     const r = buildProductSearchRank('lightning', 'p.name', 'p.sv', 1)
-    // params order: stem q, per-word \m boundary, substring %q%, tsq, sim q
-    expect(r.params).toEqual(['lightning', '\\mlightning', '%lightning%', 'lightning:*', 'lightning'])
-    expect(r.nextIdx).toBe(6) // startIdx 1 + 5 params
-    expect(r.rank).toContain("plainto_tsquery('english', $1)")
-    expect(r.rank).toContain('p.name ~* $2')
-    expect(r.rank).toContain('p.name ILIKE $3')
+    // name exact, name prefix, stem, per-word \m boundary, substring, tsq, sim
+    expect(r.params).toEqual(['lightning', 'lightning%', 'lightning', '\\mlightning', '%lightning%', 'lightning:*', 'lightning'])
+    expect(r.nextIdx).toBe(8)
+    expect(r.rank).toContain('lower(p.name) = $1')
+    expect(r.rank).toContain('p.name ILIKE $2')
+    expect(r.rank).toContain("plainto_tsquery('english', $3)")
+    expect(r.rank).toContain('p.name ~* $4')
+    expect(r.rank).toContain('p.name ILIKE $5')
     expect(r.rank).toContain('ts_rank_cd(p.sv, to_tsquery')
-    expect(r.rank).toContain('word_similarity($5::text, p.name)')
+    expect(r.rank).toContain('word_similarity($7::text, p.name)')
   })
 
   it('emits one word-boundary param per query word and advances nextIdx', () => {
     const r = buildProductSearchRank('red wire', 'name', 'sv', 10)
-    // stem(10) + \mred(11) + \mwire(12) + substring(13) + tsq(14) + sim(15) → next 16
-    expect(r.params).toEqual(['red wire', '\\mred', '\\mwire', '%red wire%', 'red:* & wire:*', 'red wire'])
-    expect(r.nextIdx).toBe(16)
-    expect(r.rank).toContain('LEAST(')
+    expect(r.params).toEqual(['red wire', 'red wire%', 'red wire', '\\mred', '\\mwire', '%red wire%', 'red:* & wire:*', 'red wire'])
+    expect(r.nextIdx).toBe(18)
+    expect(r.rank).toContain('* 2 / 2')
+  })
+
+  it('puts an exact SKU, then a SKU prefix, then a SKU substring ahead of name matches', () => {
+    const r = buildProductSearchRank('M16', 'name', 'sv', 1, 'sku')
+    expect(r.params.slice(0, 3)).toEqual(['m16', 'M16%', '%M16%'])
+    expect(r.rank).toContain('lower(sku) = $1 THEN -40')
+    expect(r.rank).toContain('sku ILIKE $2 THEN -30')
   })
 
   it("passes a safe tsq fallback when prefixTsQuery yields nothing", async () => {

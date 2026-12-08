@@ -5,7 +5,10 @@ import {
   buildProductSearchRank,
   buildVectorSearchClause,
   buildSearchClause,
+  type SearchField,
 } from '@/lib/catalog/search'
+import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
+import { productQuickClauses } from '@/lib/filters/entities/products'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTranslations } from 'next-intl/server'
 
@@ -16,28 +19,53 @@ export type SuggestItem = {
   href?: string
 }
 
-export async function suggestLineItems(q: string): Promise<SuggestItem[]> {
-  let idx = 1
+/** Paging for every handler; `field` and `filters` are read by the product line pickers. */
+export type SuggestOpts = { limit: number; offset: number; field?: SearchField; filters?: FilterParams }
+export const SUGGEST_PAGE = 20
+const DEFAULT_OPTS: SuggestOpts = { limit: SUGGEST_PAGE, offset: 0 }
+const page = (o: SuggestOpts) => `LIMIT ${Math.max(1, Math.trunc(o.limit))} OFFSET ${Math.max(0, Math.trunc(o.offset))}`
+const escapeLike = (v: string) => v.replace(/[\\%_]/g, c => `\\${c}`)
+
+/**
+ * Search, filter and rank SQL for the product / variant / sub-variant union pickers. A variant also matches its
+ * parent's SKU, so a product's own SKU finds all of its variants. Filters are the product list's (always active).
+ */
+function lineSearch(q: string, o: SuggestOpts) {
   const params: unknown[] = []
-  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx)
-  params.push(...sc.params)
-  idx = sc.nextIdx
-  const sc2 = buildProductSearchClause(q, 'p.name', 'pv.sku', 'p.search_vector', idx)
-  params.push(...sc2.params)
-  idx = sc2.nextIdx
-  const sc3 = buildProductSearchClause(q, 'p.name', 'ps.sku', 'p.search_vector', idx)
-  params.push(...sc3.params)
-  idx = sc3.nextIdx
-  const svNameIdx = idx++
-  params.push(`%${q}%`)
-  const svVarIdx = idx++
-  params.push(`%${q}%`)
-  const searchWhereSv = `(${sc3.clause} OR ps.sub_variant_name ILIKE $${svNameIdx} OR pv.variant_name ILIKE $${svVarIdx})`
-  const rk = buildProductSearchRank(q, 'name', 'search_vector', idx)
-  params.push(...rk.params)
-  idx = rk.nextIdx
-  const limitIdx = idx
-  params.push(10)
+  let idx = 1
+  const add = (c: { params: unknown[]; nextIdx: number }) => {
+    params.push(...c.params)
+    idx = c.nextIdx
+  }
+  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx, { field: o.field })
+  add(sc)
+  const sc2 = buildProductSearchClause(q, 'p.name', "concat_ws(' ', pv.sku, p.sku)", 'p.search_vector', idx, { field: o.field })
+  add(sc2)
+  const sc3 = buildProductSearchClause(q, 'p.name', "concat_ws(' ', ps.sku, pv.sku, p.sku)", 'p.search_vector', idx, { field: o.field })
+  add(sc3)
+  let variant = sc2.clause
+  let sub = sc3.clause
+  if (o.field !== 'sku' && q.trim()) {
+    const n = `$${idx++}`
+    params.push(`%${escapeLike(q.trim())}%`)
+    variant = `(${variant} OR pv.variant_name ILIKE ${n})`
+    sub = `(${sub} OR ps.sub_variant_name ILIKE ${n} OR pv.variant_name ILIKE ${n})`
+  }
+  let where = ''
+  if (o.filters && Object.keys(o.filters).length) {
+    const quick = productQuickClauses(o.filters as Record<string, string>, idx)
+    add(quick)
+    const attr = buildAttributeFilterClauses(o.filters, idx)
+    add(attr)
+    where = [...quick.conditions, ...attr.conditions].map(c => ` AND ${c}`).join('')
+  }
+  const rk = buildProductSearchRank(q, 'name', 'search_vector', idx, 'sku')
+  add(rk)
+  return { product: `${sc.clause}${where}`, variant: `${variant}${where}`, sub: `${sub}${where}`, rank: rk.rank, params }
+}
+
+export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const ls = lineSearch(q, o)
 
   const rows = await queryMany<{
     product_id: string
@@ -62,7 +90,7 @@ export async function suggestLineItems(q: string): Promise<SuggestItem[]> {
               COALESCE(p.discount_pct,0)::numeric AS discount_pct,
               p.search_vector
        FROM products p
-       WHERE p.is_active = true AND p.has_variants = false AND ${sc.clause}
+       WHERE p.is_active = true AND p.has_variants = false AND ${ls.product}
        UNION ALL
        SELECT p.id AS product_id, pv.id AS variant_id, NULL::uuid AS sub_variant_id,
               p.name, pv.variant_name, NULL AS sub_variant_name,
@@ -74,7 +102,7 @@ export async function suggestLineItems(q: string): Promise<SuggestItem[]> {
               p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id
-       WHERE pv.is_active = true AND p.is_active = true AND ${sc2.clause}
+       WHERE pv.is_active = true AND p.is_active = true AND ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
        SELECT p.id AS product_id, pv.id AS variant_id, ps.id AS sub_variant_id,
@@ -88,11 +116,11 @@ export async function suggestLineItems(q: string): Promise<SuggestItem[]> {
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id
-       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${searchWhereSv}
+       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${ls.sub}
      ) r
-     ORDER BY ${rk.rank}, name ASC, variant_name ASC NULLS FIRST
-     LIMIT $${limitIdx}`,
-    params
+     ORDER BY ${ls.rank}, name ASC, variant_name ASC NULLS FIRST
+     ${page(o)}`,
+    ls.params
   )
   return (rows || []).map(r => {
     const displayName = productLabel(
@@ -117,28 +145,8 @@ export async function suggestLineItems(q: string): Promise<SuggestItem[]> {
   })
 }
 
-export async function suggestPoLineItems(q: string): Promise<SuggestItem[]> {
-  let idx = 1
-  const params: unknown[] = []
-  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx)
-  params.push(...sc.params)
-  idx = sc.nextIdx
-  const sc2 = buildProductSearchClause(q, 'p.name', 'pv.sku', 'p.search_vector', idx)
-  params.push(...sc2.params)
-  idx = sc2.nextIdx
-  const sc3 = buildProductSearchClause(q, 'p.name', 'ps.sku', 'p.search_vector', idx)
-  params.push(...sc3.params)
-  idx = sc3.nextIdx
-  const svNameIdx = idx++
-  params.push(`%${q}%`)
-  const svVarIdx = idx++
-  params.push(`%${q}%`)
-  const searchWhereSv = `(${sc3.clause} OR ps.sub_variant_name ILIKE $${svNameIdx} OR pv.variant_name ILIKE $${svVarIdx})`
-  const rk = buildProductSearchRank(q, 'name', 'search_vector', idx)
-  params.push(...rk.params)
-  idx = rk.nextIdx
-  const limitIdx = idx
-  params.push(10)
+export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const ls = lineSearch(q, o)
 
   const rows = await queryMany<{
     product_id: string
@@ -162,7 +170,7 @@ export async function suggestPoLineItems(q: string): Promise<SuggestItem[]> {
               pu.dimension AS sell_unit_dimension
        FROM products p
        LEFT JOIN product_units pu ON pu.id = p.sell_unit_id
-       WHERE p.has_variants = false AND ${sc.clause}
+       WHERE p.has_variants = false AND ${ls.product}
        UNION ALL
        SELECT p.id AS product_id, pv.id AS variant_id, p.name, pv.variant_name, NULL AS sub_variant_name,
               pv.sku, COALESCE(pv.price, p.base_price) AS base_price,
@@ -175,7 +183,7 @@ export async function suggestPoLineItems(q: string): Promise<SuggestItem[]> {
        JOIN products p ON p.id = pv.product_id
        LEFT JOIN product_units vpu ON vpu.id = pv.sell_unit_id
        LEFT JOIN product_units ppu ON ppu.id = p.sell_unit_id
-       WHERE ${sc2.clause}
+       WHERE ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
        SELECT p.id AS product_id, ps.id AS variant_id,
@@ -191,11 +199,11 @@ export async function suggestPoLineItems(q: string): Promise<SuggestItem[]> {
        JOIN products p ON p.id = pv.product_id
        LEFT JOIN product_units vpu ON vpu.id = pv.sell_unit_id
        LEFT JOIN product_units ppu ON ppu.id = p.sell_unit_id
-       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${searchWhereSv}
+       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${ls.sub}
      ) r
-     ORDER BY ${rk.rank}, name ASC, variant_name ASC NULLS FIRST
-     LIMIT $${limitIdx}`,
-    params
+     ORDER BY ${ls.rank}, name ASC, variant_name ASC NULLS FIRST
+     ${page(o)}`,
+    ls.params
   )
   return (rows || []).map(r => {
     const displayName = productLabel(
@@ -217,13 +225,13 @@ export async function suggestPoLineItems(q: string): Promise<SuggestItem[]> {
   })
 }
 
-export async function suggestProducts(q: string): Promise<SuggestItem[]> {
-  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', 1)
-  const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', sc.nextIdx)
+export async function suggestProducts(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', 1, { field: o.field, variantSkusOf: 'p.id' })
+  const rk = buildProductSearchRank(q, 'p.name', 'p.search_vector', sc.nextIdx, 'p.sku')
   const rows = await queryMany<{ id: string; name: string; sku: string }>(
     `SELECT p.id, p.name, p.sku FROM products p
      WHERE p.is_active = true AND ${sc.clause}
-     ORDER BY ${rk.rank}, p.name ASC LIMIT 6`,
+     ORDER BY ${rk.rank}, p.name ASC ${page(o)}`,
     [...sc.params, ...rk.params]
   )
   return (rows || []).map(r => ({
@@ -234,11 +242,11 @@ export async function suggestProducts(q: string): Promise<SuggestItem[]> {
   }))
 }
 
-export async function suggestOrders(q: string): Promise<SuggestItem[]> {
+export async function suggestOrders(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(q, 'o.search_vector', ['o.customer_name'], ['o.order_number'], 1, 'simple')
   const rows = await queryMany<{ id: string; order_number: string; customer_name: string }>(
     `SELECT o.id, o.order_number, o.customer_name FROM orders o
-     WHERE ${sc.clause} ORDER BY o.created_at DESC LIMIT 6`,
+     WHERE ${sc.clause} ORDER BY o.created_at DESC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({
@@ -250,13 +258,13 @@ export async function suggestOrders(q: string): Promise<SuggestItem[]> {
 }
 
 // Whoever placed orders, guests included, most orders first; the id is the email the orders filter matches on.
-export async function suggestOrderCustomers(q: string): Promise<SuggestItem[]> {
+export async function suggestOrderCustomers(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['o.customer_name', 'o.customer_email', 'o.customer_phone'], 1)
   const rows = await queryMany<{ email: string; name: string | null; phone: string | null; n: string }>(
     `SELECT lower(o.customer_email) AS email, max(o.customer_name) AS name, max(o.customer_phone) AS phone, count(*) AS n
        FROM orders o
       WHERE o.status IS DISTINCT FROM 'draft' AND o.customer_email IS NOT NULL AND ${sc.clause}
-      GROUP BY lower(o.customer_email) ORDER BY count(*) DESC, max(o.created_at) DESC LIMIT 8`,
+      GROUP BY lower(o.customer_email) ORDER BY count(*) DESC, max(o.created_at) DESC ${page(o)}`,
     sc.params
   )
   const t = await getTranslations('admin.core')
@@ -267,7 +275,7 @@ export async function suggestOrderCustomers(q: string): Promise<SuggestItem[]> {
   }))
 }
 
-export async function suggestCustomers(q: string): Promise<SuggestItem[]> {
+export async function suggestCustomers(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['u.first_name', 'u.last_name', 'u.email', 'u.phone'], 1)
   const rows = await queryMany<{
     id: string
@@ -278,7 +286,7 @@ export async function suggestCustomers(q: string): Promise<SuggestItem[]> {
   }>(
     `SELECT u.id, u.first_name, u.last_name, u.email, u.phone FROM users u
      LEFT JOIN customer_profiles cp ON cp.user_id = u.id
-     WHERE u.is_guest = false AND ${sc.clause} ORDER BY u.first_name ASC, u.last_name ASC LIMIT 6`,
+     WHERE u.is_guest = false AND ${sc.clause} ORDER BY u.first_name ASC, u.last_name ASC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => {
@@ -292,7 +300,7 @@ export async function suggestCustomers(q: string): Promise<SuggestItem[]> {
   })
 }
 
-export async function suggestInvoices(q: string): Promise<SuggestItem[]> {
+export async function suggestInvoices(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(
     q,
     'o.search_vector',
@@ -309,35 +317,35 @@ export async function suggestInvoices(q: string): Promise<SuggestItem[]> {
   }>(
     `SELECT o.id, o.invoice_number, o.order_number, o.customer_name FROM orders o
      WHERE o.invoice_number IS NOT NULL AND ${sc.clause}
-     ORDER BY o.created_at DESC LIMIT 6`,
+     ORDER BY o.created_at DESC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({ id: r.id, label: r.invoice_number || r.order_number, sublabel: r.customer_name }))
 }
 
-export async function suggestQuotations(q: string): Promise<SuggestItem[]> {
+export async function suggestQuotations(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(q, 'q.search_vector', ['q.consignee_name'], ['q.quote_number'], 1, 'simple')
   const rows = await queryMany<{ id: string; quote_number: string; consignee_name: string }>(
     `SELECT q.id, q.quote_number, q.consignee_name FROM quotations q
-     WHERE ${sc.clause} ORDER BY q.created_at DESC LIMIT 6`,
+     WHERE ${sc.clause} ORDER BY q.created_at DESC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({ id: r.id, label: r.quote_number, sublabel: r.consignee_name }))
 }
 
-export async function suggestCategories(q: string): Promise<SuggestItem[]> {
+export async function suggestCategories(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['name'], 1)
   const rows = await queryMany<{ id: string; name: string; slug: string }>(
-    `SELECT id, name, slug FROM categories WHERE ${sc.clause} ORDER BY name ASC LIMIT 6`,
+    `SELECT id, name, slug FROM categories WHERE ${sc.clause} ORDER BY name ASC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({ id: r.id, label: r.name, sublabel: r.slug }))
 }
 
-export async function suggestCoupons(q: string): Promise<SuggestItem[]> {
+export async function suggestCoupons(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['code', 'description'], 1)
   const rows = await queryMany<{ id: string; code: string; discount_type: string; discount_value: string }>(
-    `SELECT id, code, discount_type, discount_value FROM coupons WHERE ${sc.clause} ORDER BY code ASC LIMIT 6`,
+    `SELECT id, code, discount_type, discount_value FROM coupons WHERE ${sc.clause} ORDER BY code ASC ${page(o)}`,
     sc.params
   )
   const t = await getTranslations('admin.core')
@@ -348,25 +356,25 @@ export async function suggestCoupons(q: string): Promise<SuggestItem[]> {
   }))
 }
 
-export async function suggestBrands(q: string): Promise<SuggestItem[]> {
+export async function suggestBrands(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['name'], 1)
   const rows = await queryMany<{ id: string; name: string }>(
-    `SELECT id, name FROM brands WHERE is_active = true AND ${sc.clause} ORDER BY name ASC LIMIT 6`,
+    `SELECT id, name FROM brands WHERE is_active = true AND ${sc.clause} ORDER BY name ASC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({ id: r.id, label: r.name }))
 }
 
-export async function suggestSuppliers(q: string): Promise<SuggestItem[]> {
+export async function suggestSuppliers(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['name', 'gstin', 'contact_name'], 1)
   const rows = await queryMany<{ id: string; name: string; phone: string }>(
-    `SELECT id, name, phone FROM suppliers WHERE is_active = true AND ${sc.clause} ORDER BY name ASC LIMIT 6`,
+    `SELECT id, name, phone FROM suppliers WHERE is_active = true AND ${sc.clause} ORDER BY name ASC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({ id: r.id, label: r.name, sublabel: r.phone }))
 }
 
-export async function suggestFinancialReceivables(q: string): Promise<SuggestItem[]> {
+export async function suggestFinancialReceivables(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(
     q,
     'o.search_vector',
@@ -378,7 +386,7 @@ export async function suggestFinancialReceivables(q: string): Promise<SuggestIte
   const rows = await queryMany<{ id: string; order_number: string; customer_name: string; total_amount: string }>(
     `SELECT o.id, o.order_number, o.customer_name, o.total_amount FROM orders o
      WHERE o.payment_status IN ('unpaid','partial') AND ${sc.clause}
-     ORDER BY o.created_at DESC LIMIT 6`,
+     ORDER BY o.created_at DESC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({
@@ -388,13 +396,13 @@ export async function suggestFinancialReceivables(q: string): Promise<SuggestIte
   }))
 }
 
-export async function suggestPurchaseOrders(q: string): Promise<SuggestItem[]> {
+export async function suggestPurchaseOrders(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['po.po_number', 's.name'], 1)
   const rows = await queryMany<{ id: string; po_number: string; supplier_name: string; total_amount: string }>(
     `SELECT po.id, po.po_number, s.name AS supplier_name, po.total_amount
      FROM purchase_orders po JOIN suppliers s ON s.id = po.supplier_id
      WHERE po.status != 'cancelled' AND ${sc.clause}
-     ORDER BY po.order_date DESC LIMIT 6`,
+     ORDER BY po.order_date DESC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({
@@ -404,36 +412,17 @@ export async function suggestPurchaseOrders(q: string): Promise<SuggestItem[]> {
   }))
 }
 
-export async function suggestReviewForms(q: string): Promise<SuggestItem[]> {
+export async function suggestReviewForms(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['title', 'slug'], 1)
   const rows = await queryMany<{ id: string; title: string; slug: string }>(
-    `SELECT id, title, slug FROM review_forms WHERE ${sc.clause} ORDER BY title ASC LIMIT 6`,
+    `SELECT id, title, slug FROM review_forms WHERE ${sc.clause} ORDER BY title ASC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({ id: r.id, label: r.title, sublabel: r.slug }))
 }
 
-export async function suggestLabelProducts(q: string): Promise<SuggestItem[]> {
-  let idx = 1
-  const params: unknown[] = []
-  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx)
-  params.push(...sc.params)
-  idx = sc.nextIdx
-  const sc2 = buildProductSearchClause(q, 'p.name', 'pv.sku', 'p.search_vector', idx)
-  params.push(...sc2.params)
-  idx = sc2.nextIdx
-  const sc3 = buildProductSearchClause(q, 'p.name', 'ps.sku', 'p.search_vector', idx)
-  params.push(...sc3.params)
-  idx = sc3.nextIdx
-  const svNameIdx = idx++
-  params.push(`%${q}%`)
-  const svVarIdx = idx++
-  params.push(`%${q}%`)
-  const searchWhereSv = `(${sc3.clause} OR ps.sub_variant_name ILIKE $${svNameIdx} OR pv.variant_name ILIKE $${svVarIdx})`
-  const rk = buildProductSearchRank(q, 'name', 'search_vector', idx)
-  params.push(...rk.params)
-  idx = rk.nextIdx
-  params.push(12)
+export async function suggestLabelProducts(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const ls = lineSearch(q, o)
 
   const rows = await queryMany<{
     id: string
@@ -460,7 +449,7 @@ export async function suggestLabelProducts(q: string): Promise<SuggestItem[]> {
               b.name AS brand_name, p.gtin, COALESCE(p.inventory_quantity,0) AS inventory_quantity,
               p.id AS product_id, p.sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM products p LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE p.is_active = true AND p.has_variants = false AND ${sc.clause}
+       WHERE p.is_active = true AND p.has_variants = false AND ${ls.product}
        UNION ALL
        SELECT 'variant:' || pv.id AS id, p.name, pv.variant_name, NULL AS sub_variant_name, pv.sku, p.slug,
               COALESCE(pv.mrp,0)::numeric AS mrp, pv.price_ex_gst,
@@ -470,7 +459,7 @@ export async function suggestLabelProducts(q: string): Promise<SuggestItem[]> {
               p.id AS product_id, COALESCE(pv.sell_unit_id, p.sell_unit_id) AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE pv.is_active = true AND p.is_active = true AND ${sc2.clause}
+       WHERE pv.is_active = true AND p.is_active = true AND ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
        SELECT 'subvariant:' || ps.id AS id, p.name,
@@ -484,11 +473,11 @@ export async function suggestLabelProducts(q: string): Promise<SuggestItem[]> {
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${searchWhereSv}
+       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${ls.sub}
      ) r
-     ORDER BY ${rk.rank}, name ASC, variant_name ASC NULLS FIRST
-     LIMIT $${idx}`,
-    params
+     ORDER BY ${ls.rank}, name ASC, variant_name ASC NULLS FIRST
+     ${page(o)}`,
+    ls.params
   )
   return (rows || []).map(r => {
     const displayName = productLabel(
@@ -516,27 +505,8 @@ export async function suggestLabelProducts(q: string): Promise<SuggestItem[]> {
   })
 }
 
-export async function suggestScopedLabelProducts(q: string, flagCol: 'serialized' | 'perishable'): Promise<SuggestItem[]> {
-  let idx = 1
-  const params: unknown[] = []
-  const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', idx)
-  params.push(...sc.params)
-  idx = sc.nextIdx
-  const sc2 = buildProductSearchClause(q, 'p.name', 'pv.sku', 'p.search_vector', idx)
-  params.push(...sc2.params)
-  idx = sc2.nextIdx
-  const sc3 = buildProductSearchClause(q, 'p.name', 'ps.sku', 'p.search_vector', idx)
-  params.push(...sc3.params)
-  idx = sc3.nextIdx
-  const svNameIdx = idx++
-  params.push(`%${q}%`)
-  const svVarIdx = idx++
-  params.push(`%${q}%`)
-  const searchWhereSv = `(${sc3.clause} OR ps.sub_variant_name ILIKE $${svNameIdx} OR pv.variant_name ILIKE $${svVarIdx})`
-  const rk = buildProductSearchRank(q, 'name', 'search_vector', idx)
-  params.push(...rk.params)
-  idx = rk.nextIdx
-  params.push(12)
+export async function suggestScopedLabelProducts(q: string, o: SuggestOpts, flagCol: 'serialized' | 'perishable'): Promise<SuggestItem[]> {
+  const ls = lineSearch(q, o)
 
   const flag = flagCol === 'serialized' ? 'p.serialized = true' : 'p.perishable = true'
 
@@ -565,7 +535,7 @@ export async function suggestScopedLabelProducts(q: string, flagCol: 'serialized
               b.name AS brand_name, p.gtin, COALESCE(p.inventory_quantity,0) AS inventory_quantity,
               p.id AS product_id, p.sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM products p LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE p.is_active = true AND p.has_variants = false AND ${flag} AND ${sc.clause}
+       WHERE p.is_active = true AND p.has_variants = false AND ${flag} AND ${ls.product}
        UNION ALL
        SELECT 'variant:' || pv.id AS id, p.name, pv.variant_name, NULL AS sub_variant_name, pv.sku, p.slug,
               COALESCE(pv.mrp,0)::numeric AS mrp, pv.price_ex_gst,
@@ -575,7 +545,7 @@ export async function suggestScopedLabelProducts(q: string, flagCol: 'serialized
               p.id AS product_id, COALESCE(pv.sell_unit_id, p.sell_unit_id) AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE pv.is_active = true AND p.is_active = true AND ${flag} AND ${sc2.clause}
+       WHERE pv.is_active = true AND p.is_active = true AND ${flag} AND ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
        SELECT 'subvariant:' || ps.id AS id, p.name,
@@ -589,11 +559,11 @@ export async function suggestScopedLabelProducts(q: string, flagCol: 'serialized
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${flag} AND ${searchWhereSv}
+       WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${flag} AND ${ls.sub}
      ) r
-     ORDER BY ${rk.rank}, name ASC, variant_name ASC NULLS FIRST
-     LIMIT $${idx}`,
-    params
+     ORDER BY ${ls.rank}, name ASC, variant_name ASC NULLS FIRST
+     ${page(o)}`,
+    ls.params
   )
   return (rows || []).map(r => {
     const displayName = productLabel(
@@ -621,19 +591,19 @@ export async function suggestScopedLabelProducts(q: string, flagCol: 'serialized
   })
 }
 
-export async function suggestSerialProducts(q: string): Promise<SuggestItem[]> {
-  return suggestScopedLabelProducts(q, 'serialized')
+export async function suggestSerialProducts(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  return suggestScopedLabelProducts(q, o, 'serialized')
 }
 
-export async function suggestBatchProducts(q: string): Promise<SuggestItem[]> {
-  return suggestScopedLabelProducts(q, 'perishable')
+export async function suggestBatchProducts(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  return suggestScopedLabelProducts(q, o, 'perishable')
 }
 
-export async function suggestPayables(q: string): Promise<SuggestItem[]> {
+export async function suggestPayables(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildSearchClause(q, ['e.supplier_name', 'e.expense_number'], 1)
   const rows = await queryMany<{ id: string; supplier_name: string; expense_number: string; total_amount: string }>(
     `SELECT e.id, e.supplier_name, e.expense_number, e.total_amount FROM expenses e
-     WHERE e.status != 'paid' AND ${sc.clause} ORDER BY e.expense_date DESC LIMIT 6`,
+     WHERE e.status != 'paid' AND ${sc.clause} ORDER BY e.expense_date DESC ${page(o)}`,
     sc.params
   )
   return (rows || []).map(r => ({
@@ -643,7 +613,7 @@ export async function suggestPayables(q: string): Promise<SuggestItem[]> {
   }))
 }
 
-export const SUGGEST_HANDLERS: Record<string, (q: string) => Promise<SuggestItem[]>> = {
+export const SUGGEST_HANDLERS: Record<string, (q: string, o: SuggestOpts) => Promise<SuggestItem[]>> = {
   line_items: suggestLineItems,
   po_line_items: suggestPoLineItems,
   admin_line_items: suggestPoLineItems,

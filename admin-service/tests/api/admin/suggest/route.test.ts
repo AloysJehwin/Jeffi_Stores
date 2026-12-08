@@ -917,7 +917,7 @@ describe('GET /api/admin/suggest', () => {
       mockAuth.mockResolvedValue(scoped as any)
       const res = await GET(makeGet({ q: 'asha', type: 'customers' }))
       expect(res.status).toBe(403)
-      expect(await res.json()).toEqual({ items: [] })
+      expect(await res.json()).toEqual({ items: [], hasMore: false })
       expect(mockQueryMany).not.toHaveBeenCalled()
     })
 
@@ -925,7 +925,7 @@ describe('GET /api/admin/suggest', () => {
       mockAuth.mockResolvedValue(scoped as any)
       const res = await GET(makeGet({ q: 'bolt', type: 'nope' }))
       expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({ items: [] })
+      expect(await res.json()).toEqual({ items: [], hasMore: false })
     })
   })
 })

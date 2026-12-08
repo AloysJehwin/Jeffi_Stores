@@ -4,6 +4,8 @@ import { useState } from 'react'
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+// The picker's filter panel reads the router; the admin pages always have one.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 let gstEnabled = true
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled } }) }))
 let scanner: { onScan: (c: string) => Promise<void> | void; enabled: boolean }
@@ -416,7 +418,7 @@ describe('LineItemsSection', () => {
     await screen.findByText('SW-S')
     pickerProducts = []
     fireEvent.change(screen.getByPlaceholderText('Filter by name or SKU…'), { target: { value: 'zzz' } })
-    expect(await screen.findByText('No products found in this category.')).toBeInTheDocument()
+    expect(await screen.findByText('No products match these filters')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(c => String(c[0]).includes('q=zzz'))).toBe(true)
     fireEvent.click(screen.getByText('Select Product', { selector: 'h3' }).closest('div')!.parentElement!.querySelector('button')!)
     expect(screen.queryByText('Select Product', { selector: 'h3' })).toBeNull()
