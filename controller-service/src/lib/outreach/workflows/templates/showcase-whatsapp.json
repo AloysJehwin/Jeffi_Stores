@@ -113,8 +113,8 @@
           "label": "Intro email",
           "config": {
             "to": "{{input.email}}",
-            "subject": "A free website preview for {{input.business_name}}",
-            "body": "Hello,\n\nWe help local businesses like {{input.business_name}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, send us a message on WhatsApp."
+            "subject": "A free website preview for {{lead.business_name}}",
+            "body": "Hello,\n\nWe help local businesses like {{lead.business_name}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, send us a message on WhatsApp."
           },
           "position": {
             "x": 280,
@@ -303,7 +303,7 @@
             "to": "{{input.phone}}",
             "template": "lead/followup_requested",
             "variables": {
-              "1": "{{input.business_name}}",
+              "1": "{{lead.business_name}}",
               "2": "a free website preview for your business"
             }
           },

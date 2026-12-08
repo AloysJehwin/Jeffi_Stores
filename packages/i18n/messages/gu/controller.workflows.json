@@ -2850,7 +2850,8 @@
       "previousStep": "પાછલું પગલું: {key}",
       "output": "{node}: આઉટપુટ",
       "runValue": "રન વેલ્યૂ",
-      "runId": "રન ID"
+      "runId": "રન ID",
+      "lead": "લીડ: {field}"
     },
     "storeEvent": "સ્ટોર: {event}",
     "platformEvent": "પ્લેટફૉર્મ: {event}",
@@ -3307,7 +3308,7 @@
     "group": "બિલ્ડરમાં જૂથ બનાવો",
     "ungroup": "જૂથ છોડો",
     "groupCalls": "કૉલના ભાગોનું જૂથ બનાવો",
-    "groupCallsHint": "{count, plural, one {એક કૉલ અને તેના ભાગો કોઈ બિલ્ડરમાં નથી.} other {# કૉલ અને તેમના ભાગો બિલ્ડરમાં નથી.}}",
+    "groupCallsHint": "{count, plural, one {એક કૉલ અને તેના ભાગો કોઈ બિલ્ડરમાં નથી.} other {{count} કૉલ અને તેમના ભાગો બિલ્ડરમાં નથી.}}",
     "hints": "સૂચનો"
   },
   "ndv": {

@@ -2850,7 +2850,8 @@
       "previousStep": "আগের ধাপ: {key}",
       "output": "{node}: আউটপুট",
       "runValue": "রানের মান",
-      "runId": "রান ID"
+      "runId": "রান ID",
+      "lead": "লিড: {field}"
     },
     "storeEvent": "স্টোর: {event}",
     "platformEvent": "প্ল্যাটফর্ম: {event}",
@@ -3307,7 +3308,7 @@
     "group": "বিল্ডারে গ্রুপ করুন",
     "ungroup": "গ্রুপ ভাঙুন",
     "groupCalls": "কলের অংশগুলি গ্রুপ করুন",
-    "groupCallsHint": "{count, plural, one {একটি কল ও তার অংশগুলি কোনো বিল্ডারে নেই।} other {# টি কল ও সেগুলির অংশগুলি বিল্ডারে নেই।}}",
+    "groupCallsHint": "{count, plural, one {একটি কল ও তার অংশগুলি কোনো বিল্ডারে নেই।} other {{count} টি কল ও সেগুলির অংশগুলি বিল্ডারে নেই।}}",
     "hints": "পরামর্শ"
   },
   "ndv": {

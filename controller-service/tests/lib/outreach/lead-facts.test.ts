@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
+import { LEAD_KEYS } from '@controller/lib/outreach/workflows/inputs'
 import { corrections, leadScope, planFacts, setFacts, toolSource, unlessSaid, withPlan, type FactSource, type FactsRow, type LeadFacts } from '@controller/lib/outreach/lead-facts'
 
 // "Which value wins": staff > what they said (call or WhatsApp, the later one) > inputs, which only fill gaps.
@@ -70,5 +71,9 @@ describe('{{lead.*}}', () => {
   it('leaves the input’s notes out once they said it is another trade', () => {
     const said = write(listed, { whatTheyDo: 'We sell refurbished phones' }, 'call')
     expect(leadScope(said, { notes: 'famous for laddoos' }).notes).toBe('')
+  })
+
+  it('every lead key the editor offers is one the run fills', () => {
+    expect(Object.keys(leadScope(null, {}))).toEqual(expect.arrayContaining([...LEAD_KEYS]))
   })
 })

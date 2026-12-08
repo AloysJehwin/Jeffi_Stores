@@ -2856,7 +2856,8 @@
       "previousStep": "Previous step: {key}",
       "output": "{node}: output",
       "runValue": "Run value",
-      "runId": "Run id"
+      "runId": "Run id",
+      "lead": "Lead: {field}"
     },
     "storeEvent": "Store: {event}",
     "platformEvent": "Platform: {event}",
@@ -3307,7 +3308,7 @@
     "group": "Group into a builder",
     "ungroup": "Ungroup",
     "groupCalls": "Group call parts",
-    "groupCallsHint": "{count, plural, one {A call and its parts are not in a builder.} other {# calls and their parts are not in builders.}}",
+    "groupCallsHint": "{count, plural, one {A call and its parts are not in a builder.} other {{count} calls and their parts are not in builders.}}",
     "hints": "Suggestions"
   },
   "ndv": {

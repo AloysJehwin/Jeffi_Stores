@@ -2850,7 +2850,8 @@
       "previousStep": "मागील पायरी: {key}",
       "output": "{node}: आउटपुट",
       "runValue": "रन मूल्य",
-      "runId": "रन ID"
+      "runId": "रन ID",
+      "lead": "लीड: {field}"
     },
     "storeEvent": "स्टोअर: {event}",
     "platformEvent": "प्लॅटफॉर्म: {event}",
@@ -3307,7 +3308,7 @@
     "group": "बिल्डरमध्ये गट करा",
     "ungroup": "गट काढा",
     "groupCalls": "कॉलचे भाग गटात ठेवा",
-    "groupCallsHint": "{count, plural, one {एक कॉल आणि त्याचे भाग कोणत्याही बिल्डरमध्ये नाहीत.} other {# कॉल आणि त्यांचे भाग बिल्डरमध्ये नाहीत.}}",
+    "groupCallsHint": "{count, plural, one {एक कॉल आणि त्याचे भाग कोणत्याही बिल्डरमध्ये नाहीत.} other {{count} कॉल आणि त्यांचे भाग बिल्डरमध्ये नाहीत.}}",
     "hints": "सूचना"
   },
   "ndv": {

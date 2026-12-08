@@ -2850,7 +2850,8 @@
       "previousStep": "पिछला चरण: {key}",
       "output": "{node}: आउटपुट",
       "runValue": "रन वैल्यू",
-      "runId": "रन ID"
+      "runId": "रन ID",
+      "lead": "लीड: {field}"
     },
     "storeEvent": "स्टोर: {event}",
     "platformEvent": "प्लेटफ़ॉर्म: {event}",
@@ -3307,7 +3308,7 @@
     "group": "बिल्डर में ग्रुप करें",
     "ungroup": "ग्रुप हटाएँ",
     "groupCalls": "कॉल के हिस्से ग्रुप करें",
-    "groupCallsHint": "{count, plural, one {एक कॉल और उसके हिस्से किसी बिल्डर में नहीं हैं।} other {# कॉल और उनके हिस्से किसी बिल्डर में नहीं हैं।}}",
+    "groupCallsHint": "{count, plural, one {एक कॉल और उसके हिस्से किसी बिल्डर में नहीं हैं।} other {{count} कॉल और उनके हिस्से किसी बिल्डर में नहीं हैं।}}",
     "hints": "सुझाव"
   },
   "ndv": {

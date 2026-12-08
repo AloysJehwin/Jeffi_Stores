@@ -2850,7 +2850,8 @@
       "previousStep": "మునుపటి దశ: {key}",
       "output": "{node}: అవుట్‌పుట్",
       "runValue": "రన్ విలువ",
-      "runId": "రన్ id"
+      "runId": "రన్ id",
+      "lead": "లీడ్: {field}"
     },
     "storeEvent": "స్టోర్: {event}",
     "platformEvent": "ప్లాట్‌ఫారమ్: {event}",
@@ -3307,7 +3308,7 @@
     "group": "బిల్డర్‌లో గ్రూప్ చేయండి",
     "ungroup": "గ్రూప్ విడదీయండి",
     "groupCalls": "కాల్ భాగాలను గ్రూప్ చేయండి",
-    "groupCallsHint": "{count, plural, one {ఒక కాల్, దాని భాగాలు ఏ బిల్డర్‌లోనూ లేవు.} other {# కాల్‌లు, వాటి భాగాలు బిల్డర్‌లలో లేవు.}}",
+    "groupCallsHint": "{count, plural, one {ఒక కాల్, దాని భాగాలు ఏ బిల్డర్‌లోనూ లేవు.} other {{count} కాల్‌లు, వాటి భాగాలు బిల్డర్‌లలో లేవు.}}",
     "hints": "సూచనలు"
   },
   "ndv": {
