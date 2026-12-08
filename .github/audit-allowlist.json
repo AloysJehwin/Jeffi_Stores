@@ -11,7 +11,7 @@
       "id": "GHSA-c6wh-w8c3-cv3g",
       "project": ".",
       "package": "glob",
-      "reason": "Only exceljs's zip libraries (archiver-utils, and rimraf via fstream) pull glob 7.2.3, for their own file lists; none passes an absolute ignore pattern under a path with braces. The fix is glob 14.0.6, whose promise API they can't use. Drop this when exceljs moves off archiver 5 / unzipper.",
+      "reason": "Only exceljs's archiver 5 (archiver-utils) and eslint 8's flat-cache (rimraf 3, dev only) pull glob 7.2.3, for their own file lists; none passes an absolute ignore pattern under a path with braces. The fix is glob 14.0.6, whose promise API they can't use. Drop this when exceljs moves off archiver 5 and eslint off 8.",
       "review_by": "2027-01-04"
     }
   ]
