@@ -128,7 +128,7 @@ describe('sendOutreachTemplate', () => {
     expect(h.sendByTemplate).toHaveBeenCalledWith({
       channel: 'whatsapp', slug: 'outreach/preview_ready', to: CONTACT.phone, variables: { '1': 'Ravi', '2': 'Sharma Sweets' }, buttonUrl: input.url,
       locale: 'hi', localize: expect.any(Function),
-      asPlatform: true, audience: 'customer', reference: `outreach:${CONTACT.id}`,
+      asPlatform: true, audience: 'customer', reference: `outreach:${CONTACT.id}`, requireUtility: true,
     })
     expect(db.messages[0]).toMatchObject({ provider_message_id: 'wamid.9', status: 'sent', body: 'नमस्ते Ravi…' })
   })
@@ -140,6 +140,14 @@ describe('sendOutreachTemplate', () => {
     expect(db.messages[0].status).toBe('failed')
     expect(db.events[0].data).toMatchObject({ mode: 'sent', status: 'failed', error: 'template not approved' })
   })
+
+  it('names the template and the reason when messaging-service refuses it', async () => {
+    vi.stubEnv('OUTREACH_TEST_MODE', '0')
+    h.sendByTemplate.mockResolvedValue({ status: 'failed', code: 'template_not_approved', error: "'outreach/preview_ready' is not approved on your WhatsApp number yet" })
+    const why = 'WhatsApp template outreach/preview_ready was not sent: it is not approved on the sending WhatsApp number yet'
+    expect(await sendOutreachTemplate(CONTACT.id, input)).toMatchObject({ ok: false, reason: 'failed', error: why })
+    expect(db.events[0].data).toMatchObject({ error: why })
+  })
 })
 
 describe('sendLibraryTemplate', () => {
@@ -150,7 +158,7 @@ describe('sendLibraryTemplate', () => {
     const out = await sendLibraryTemplate(CONTACT.id, { channel: 'whatsapp', slug: 'demo/reminder', variables: { '1': 'Ravi', '2': 'in one hour' } })
     expect(out).toMatchObject({ ok: true, mode: 'sent' })
     const call = h.sendByTemplate.mock.calls[0][0]
-    expect(call).toMatchObject({ slug: 'demo/reminder', locale: undefined, variables: { '1': 'Ravi', '2': 'in one hour' }, asPlatform: true })
+    expect(call).toMatchObject({ slug: 'demo/reminder', locale: undefined, variables: { '1': 'Ravi', '2': 'in one hour' }, asPlatform: true, requireUtility: true })
     const [t, f] = [await getTranslator('ta', 'messaging'), createFormatters('ta')]
     expect(call.localize(t, f)).toEqual({ '1': 'Ravi', '2': 'ஒரு மணி நேரத்தில்' })
   })
@@ -159,8 +167,18 @@ describe('sendLibraryTemplate', () => {
     vi.stubEnv('OUTREACH_TEST_MODE', '0')
     db.contact!.language = 'mr'
     h.sendByTemplate.mockResolvedValue({ status: 'sent', providerSid: 'wamid.4', body: 'नमस्कार' })
-    await sendLibraryTemplate(CONTACT.id, { channel: 'whatsapp', slug: 'lead/intro', variables: { '1': 'Sharma Sweets' } })
+    await sendLibraryTemplate(CONTACT.id, { channel: 'whatsapp', slug: 'lead/welcome', variables: { '1': 'Sharma Sweets' } })
     expect(h.sendByTemplate).toHaveBeenCalledWith(expect.objectContaining({ locale: 'mr', localize: expect.any(Function) }))
+  })
+
+  it('asks for utility only on WhatsApp, and says so in words when the template is not one', async () => {
+    vi.stubEnv('OUTREACH_TEST_MODE', '0')
+    h.sendByTemplate.mockResolvedValueOnce({ status: 'sent' })
+    await sendLibraryTemplate(CONTACT.id, { channel: 'sms', slug: 'order/delivered' })
+    expect(h.sendByTemplate.mock.calls[0][0]).not.toHaveProperty('requireUtility')
+    h.sendByTemplate.mockResolvedValueOnce({ status: 'failed', code: 'not_utility', error: "'lead/intro' is a marketing template; this send allows utility templates only" })
+    expect(await sendLibraryTemplate(CONTACT.id, { channel: 'whatsapp', slug: 'lead/intro' }))
+      .toMatchObject({ ok: false, error: 'WhatsApp template lead/intro was not sent: it is not a utility template, and workflows send utility templates only' })
   })
 })
 

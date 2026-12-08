@@ -13,6 +13,7 @@ import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { outreachPool } from '@controller/lib/outreach/db'
 import { failure } from '../_shared'
 import { resilientFetch } from '@jeffi/resilience'
+import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +32,7 @@ const PLATFORM_TENANT = '00000000-0000-0000-0000-000000000000'
 /** messaging-service unreachable (it is not run locally): the platform's standard templates straight from the shared DB. */
 async function dbTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
   const r = await outreachPool().query(
-    `SELECT f.slug, f.name, t.status, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status
+    `SELECT f.slug, f.name, f.category, t.status, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status, v.meta_category
        FROM template t JOIN template_family f ON f.id = t.family_id LEFT JOIN template_variant v ON v.id = t.current_variant_id
       WHERE t.channel = $1 AND f.tenant_id = $2 AND f.space = 'store' AND NOT f.flagship_only`,
     [channel, PLATFORM_TENANT]
@@ -50,6 +51,11 @@ async function libraryTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
   }
   return dbTemplates(channel).catch(() => [])
 }
+
+/** Workflows send Meta utility templates only, so the WhatsApp picker lists no others. */
+const utility = (t: Row): boolean =>
+  !NON_UTILITY_WA_SLUGS.includes(t.slug) &&
+  (t.meta_category ? String(t.meta_category).toUpperCase() === 'UTILITY' : t.category !== 'marketing' && t.category !== 'otp')
 
 /** Every live template, approved ones first: an unapproved one is still listed (hinted) so a draft can name it before Meta signs off. */
 function pickTemplates(rows: Row[], approved: (t: Row) => boolean): Pick[] {
@@ -83,7 +89,7 @@ export async function GET(req: NextRequest) {
       agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, slug: s.slug, title: s.title, description: s.description, status: s.status, audience: s.audience })),
       workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, published: w.published, ...(callable.has(w.id) ? { inputs: callable.get(w.id) } : {}) })),
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
-      whatsappTemplates: pickTemplates(whatsapp, t => approvedOnProvider(t, provider)),
+      whatsappTemplates: pickTemplates(whatsapp.filter(utility), t => approvedOnProvider(t, provider)),
       smsTemplates: pickTemplates(sms, () => true).map(({ slug, name }) => ({ slug, name })),
       whatsappProvider: provider,
       connections: connections.map(c => ({ id: c.id, name: c.name, kind: c.kind })),

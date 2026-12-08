@@ -77,16 +77,13 @@ describe('the wrappers run exactly their tool, through callTool', () => {
     expect(await storeProductLink.execute(ctx({ product: 'mug' }))).toMatchObject({ port: 'error', output: { error: 'window_closed' } })
   })
 
-  it('store.checkout_link goes by WhatsApp unless told SMS', async () => {
+  it('store.checkout_link goes by SMS, and refuses an old WhatsApp setting as marketing', async () => {
     ok()
     await storeCheckoutLink.execute(ctx({}))
-    expect(lastCall().slice(1)).toEqual(['sendCheckoutLink', { channel: 'whatsapp' }])
-    ok()
-    await storeCheckoutLink.execute(ctx({ via: 'sms' }))
     expect(lastCall().slice(1)).toEqual(['sendCheckoutLink', { channel: 'sms' }])
-    ok()
-    await storeCheckoutLink.execute(ctx({ via: 'pigeon' }))
-    expect(lastCall().slice(1)).toEqual(['sendCheckoutLink', { channel: 'whatsapp' }])
+    h.callTool.mockClear()
+    expect(await storeCheckoutLink.execute(ctx({ via: 'whatsapp' }))).toMatchObject({ port: 'error', output: { error: expect.stringContaining('cart/abandoned') } })
+    expect(h.callTool).not.toHaveBeenCalled()
   })
 
   it('store.cod_confirm records yes or no with the note', async () => {
@@ -200,5 +197,20 @@ describe('the wrappers in the manifest and the graph', () => {
     expect(msgs('store.cod_confirm', { confirmed: '{{vars.answer}}' })).toEqual([])
     expect(msgs('store.track_shipment', { name: '1x' })).toEqual(['Use letters, numbers and underscores'])
     expect(msgs('store.payment_link', {})).toEqual([])
+  })
+
+  it('validation flags a node that would send a marketing template on WhatsApp', () => {
+    const msgs = (type: string, config: Record<string, unknown>) =>
+      validateGraph({
+        nodes: [{ id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, { id: 'n', type, config, position: { x: 0, y: 0 } }],
+        edges: [{ id: '1', from: 't', fromPort: 'out', to: 'n' }],
+      }).errors.filter(e => e.nodeId === 'n').map(e => e.message)
+    const only = 'Workflows send utility templates only'
+    expect(msgs('whatsapp.template', { template: 'lead/intro' })).toContain(only)
+    expect(msgs('whatsapp.template', { template: 'lead/welcome' })).not.toContain(only)
+    expect(msgs('message.send', { order: 'whatsapp,sms', text: 'x', waTemplate: 'cart/abandoned' })).toContain(only)
+    expect(msgs('message.send', { order: 'sms', text: 'x', waTemplate: 'cart/abandoned' })).not.toContain(only)
+    expect(msgs('store.checkout_link', { via: 'whatsapp' })).toContain(`${only}: send the cart link by SMS`)
+    expect(msgs('store.checkout_link', { via: 'sms' })).toEqual([])
   })
 })

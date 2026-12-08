@@ -1,5 +1,7 @@
+import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
 import type { InvokeOutcome } from '../../agent/invoke'
 import { SHOPPER_TEMPLATES } from '../../agent/store/template-slugs'
+import { noteRefusal, withRefusal } from '../../send-refusal'
 import type { OutreachContact } from '../../types'
 import { actorOf, callTool, errText } from './shared'
 import type { NodeContext } from './types'
@@ -22,11 +24,13 @@ const plain = (v: unknown): Record<string, unknown> => (v && typeof v === 'objec
 /** Sends one template on WhatsApp or SMS; the answer has the tools' shape so callers keep fromTool. */
 export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms', slug: string, variables: unknown, buttonUrl?: unknown): Promise<InvokeOutcome> {
   const vars = plain(variables)
+  // The agent tools that fill a store template do not ask for utility only: marketing stops here, test mode included.
+  if (channel === 'whatsapp' && NON_UTILITY_WA_SLUGS.includes(slug)) return { ok: false, status: 403, error: noteRefusal(slug, 'not_utility')! }
   if (toolFills(channel, slug, ctx.contact)) {
     if (channel === 'sms') return callTool(ctx, 'sendSms', { template: slug })
     // Only "missing" (details_needed) takes a value from the node; the tool fills the rest.
     const missing = typeof vars.missing === 'string' && vars.missing.trim() ? vars.missing.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8) : undefined
-    return callTool(ctx, 'sendWhatsAppTemplate', { template: slug, ...(missing ? { missing } : {}) })
+    return withRefusal(() => callTool(ctx, 'sendWhatsAppTemplate', { template: slug, ...(missing ? { missing } : {}) }))
   }
   // A store's customer hears only from the store, through the store's own messages (the branch above).
   if (isShopper(ctx.contact)) return { ok: false, status: 403, error: 'not_for_this_contact' }

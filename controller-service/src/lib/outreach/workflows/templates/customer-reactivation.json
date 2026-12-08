@@ -4,7 +4,7 @@
   "template": {
     "id": "customer-reactivation",
     "name": "Customer reactivation",
-    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved customer/winback WhatsApp template.",
+    "description": "For every past customer on a list, email a follow-up, wait for them to message you on WhatsApp, sort the message and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. A win-back is marketing on WhatsApp, so it goes by email: give your list an email column and add your WhatsApp link to the email. Needs the win-back agent.",
     "category": "Sales",
     "trigger": "trigger.list",
     "requirements": [
@@ -15,16 +15,12 @@
       {
         "kind": "list",
         "name": "Past customers"
-      },
-      {
-        "kind": "whatsapp_template",
-        "name": "customer/winback"
       }
     ]
   },
   "workflow": {
     "name": "Customer reactivation",
-    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved customer/winback WhatsApp template.",
+    "description": "For every past customer on a list, email a follow-up, wait for them to message you on WhatsApp, sort the message and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. A win-back is marketing on WhatsApp, so it goes by email: give your list an email column and add your WhatsApp link to the email. Needs the win-back agent.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -46,6 +42,11 @@
                 "label": "Phone",
                 "type": "phone",
                 "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email"
               }
             ]
           },
@@ -56,14 +57,12 @@
         },
         {
           "id": "hello",
-          "type": "whatsapp.template",
-          "label": "Follow-up message",
+          "type": "email.send",
+          "label": "Follow-up email",
           "config": {
-            "to": "{{input.phone}}",
-            "template": "customer/winback",
-            "variables": {
-              "1": "{{input.name}}"
-            }
+            "to": "{{input.email}}",
+            "subject": "It has been a while",
+            "body": "Hi {{input.name}},\n\nIt has been a while since your last order with us. If there is anything we can help you find or sort out, send us a message on WhatsApp and we will take care of it."
           },
           "position": {
             "x": 280,
@@ -224,7 +223,7 @@
           "type": "flow.stop",
           "label": "Message not sent",
           "config": {
-            "reason": "The follow-up was not sent: {{nodes.hello.error}}"
+            "reason": "The follow-up email was not sent: {{nodes.hello.error}}"
           },
           "position": {
             "x": 280,
@@ -357,9 +356,7 @@
     "lists": [
       "Past customers"
     ],
-    "templates": [
-      "customer/winback"
-    ],
+    "templates": [],
     "workflows": [],
     "secrets": []
   }

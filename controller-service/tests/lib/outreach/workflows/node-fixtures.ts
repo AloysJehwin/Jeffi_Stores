@@ -700,7 +700,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { outcomes: portOut('found', 'none', 'error'), status: ['completed'] },
   },
   'store.product_link': { config: { product: 'kurta-blue' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
-  'store.checkout_link': { config: { via: 'whatsapp' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.checkout_link': { config: { via: 'sms' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
   'store.cod_confirm': { config: { confirmed: 'yes', note: 'Confirmed on the call' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
   'support.ticket': { config: { summary: 'The customer asks for a refund', priority: 'high' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
 

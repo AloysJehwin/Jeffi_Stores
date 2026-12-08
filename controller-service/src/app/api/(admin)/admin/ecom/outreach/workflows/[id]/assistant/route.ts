@@ -11,6 +11,7 @@ import { proposeEdit, recentStepErrors, type AssistantOptions } from '@controlle
 import { getWorkflow, listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { failure, GraphSchema, UUID, type IdCtx } from '../../_shared'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,9 @@ async function templateNames(channel: 'whatsapp' | 'sms') {
       WHERE t.channel = $1 AND f.tenant_id = $2 AND f.space = 'store' AND NOT f.flagship_only AND t.status <> 'archived'`,
     [channel, PLATFORM_TENANT]
   )
-  return r.rows.map((x: { slug: string; name: string | null }) => ({ slug: x.slug, name: x.name || x.slug }))
+  // The assistant is not offered what a workflow may not send.
+  const rows = r.rows.filter((x: { slug: string }) => channel !== 'whatsapp' || !NON_UTILITY_WA_SLUGS.includes(x.slug))
+  return rows.map((x: { slug: string; name: string | null }) => ({ slug: x.slug, name: x.name || x.slug }))
 }
 
 async function loadOptions(workflowId: string): Promise<AssistantOptions> {

@@ -10,6 +10,7 @@ import { fromPortable, EXPORT_FORMAT, EXPORT_VERSION, type RefMaps } from '@cont
 import { applyChoices, NEEDS_SETUP } from '@controller/lib/outreach/workflows/template-setup'
 import { defaultChoices, matchRequirements, reqKey, unresolvedItems } from '@controller/lib/outreach/workflows/template-match'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
+import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
 
 // WP4.3: every sample is a jeffi-workflow export file with a category and the requirements its graph really has, and
 // installs through the setup step with nothing unresolved once those requirements exist.
@@ -107,6 +108,17 @@ describe('template export files', () => {
     const marked = left.graph.nodes.filter(n => n.label?.endsWith(NEEDS_SETUP))
     expect(marked.map(n => n.id)).toEqual(expect.arrayContaining(['route', 'agent_customer_support']))
     expect(left.graph.nodes.find(n => n.id === 'route')!.config.agents).toEqual([])
+  })
+})
+
+describe('the samples on WhatsApp', () => {
+  it('send no marketing or OTP template', () => {
+    const sent = TEMPLATE_FILES.flatMap(f => f.workflow.graph.nodes.flatMap(n => {
+      const slug = n.type === 'whatsapp.template' ? n.config.template : n.type === 'message.send' ? n.config.waTemplate : null
+      const cart = n.type === 'store.checkout_link' && n.config.via !== 'sms'
+      return cart ? [`${f.template.id}: cart/abandoned`] : slug && NON_UTILITY_WA_SLUGS.includes(String(slug)) ? [`${f.template.id}: ${slug}`] : []
+    }))
+    expect(sent).toEqual([])
   })
 })
 

@@ -5,6 +5,7 @@ import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
+import { noteRefusal } from './send-refusal'
 import { getContact } from './contacts'
 import { isSuppressed } from './suppress'
 import { localValues } from './template-values'
@@ -12,7 +13,8 @@ import type { OutreachContact } from './types'
 
 // WhatsApp to outreach contacts, from the flagship's customer number (sent as the platform). Templates go through
 // messaging-service (outreach/* in its seed catalog), in the contact's language; free text only inside the 24h window that
-// an inbound message opens. Nothing goes out without recorded WhatsApp consent. Every send, refusal and inbound is
+// an inbound message opens. Templates must be Meta utility ones (requireUtility): workflows never send marketing.
+// Nothing goes out without recorded WhatsApp consent. Every send, refusal and inbound is
 // kept in outreach_messages + outreach_events. In test mode the message is captured there instead of sent.
 
 export const WA_WINDOW_HOURS = 24
@@ -156,18 +158,19 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   const res = await sendByTemplate({
     channel: 'whatsapp', slug, to: contact.phone, variables: english, buttonUrl: input.url,
     locale, localize: locale === 'en' ? undefined : () => own,
-    asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
+    asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`, requireUtility: true,
   })
   const language = res.locale ?? locale
   const sent = { ...base, language, variables: language === 'en' ? english : own }
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = claim ? (res.body || `[${slug}]`).split(input.url).join(CLAIM_MASK) : res.body || `[${slug}]`
   const messageId = await saveOut(contact.id, slug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
+  const error = ok ? null : noteRefusal(slug, res.code) ?? res.error ?? res.status
   await recordEvent(contact.id, 'whatsapp_out', {
     actor, callId: input.callId,
-    data: { ...sent, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status },
+    data: { ...sent, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error },
   })
-  return ok ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error: res.error ?? res.status, messageId }
+  return error === null ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error, messageId }
 }
 
 export interface LibrarySendInput {
@@ -215,13 +218,15 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
   const res = await sendByTemplate({
     channel: input.channel, slug, to: contact.phone, variables, locale, localize: (t, f) => localValues(variables, t, f),
     ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
+    ...(sms ? {} : { requireUtility: true }),
     asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = res.body || `[${logSlug}]`
   const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
-  await recordEvent(contact.id, kind, { actor, data: { ...base, ...(res.locale ? { language: res.locale } : {}), body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status } })
-  return ok ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error: res.error ?? res.status, messageId }
+  const error = ok ? null : noteRefusal(slug, res.code) ?? res.error ?? res.status
+  await recordEvent(contact.id, kind, { actor, data: { ...base, ...(res.locale ? { language: res.locale } : {}), body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error } })
+  return error === null ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error, messageId }
 }
 
 /** Free text, only inside the 24h window (replies to the owner's messages). */
@@ -248,10 +253,12 @@ export async function sendOutreachText(
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
   if (viaTemplate) {
-    const sent = await sendSupportReplyWhatsApp({ phone: contact.phone, message: body.slice(0, 1000), audience: 'ecom' })
+    let code: string | undefined
+    const sent = await sendSupportReplyWhatsApp({ phone: contact.phone, message: body.slice(0, 1000), audience: 'ecom', requireUtility: true, onRefused: c => { code = c } })
     const messageId = await saveOut(contact.id, 'support/reply', body, null, sent ? 'sent' : 'failed')
-    await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', via: 'template', status: sent ? 'sent' : 'failed' } })
-    return sent ? { ok: true, mode: 'sent', messageId, providerMessageId: null } : { ok: false, reason: 'failed', error: 'send failed', messageId }
+    const error = sent ? null : noteRefusal('support/reply', code) ?? 'send failed'
+    await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', via: 'template', status: sent ? 'sent' : 'failed', ...(error ? { error } : {}) } })
+    return error === null ? { ok: true, mode: 'sent', messageId, providerMessageId: null } : { ok: false, reason: 'failed', error, messageId }
   }
   const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: senderFor(contact, opts.sender) })
   const messageId = await saveOut(contact.id, null, body, sid, sid ? 'sent' : 'failed')
