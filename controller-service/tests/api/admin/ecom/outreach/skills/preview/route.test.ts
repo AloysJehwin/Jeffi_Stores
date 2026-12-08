@@ -54,7 +54,7 @@ describe('/api/admin/ecom/outreach/skills/preview', () => {
   it('a sample lead on voice: prompt, greeting and the allowed tools (plus the mandatory ones)', async () => {
     const j = await (await post({ content: CONTENT, channel: 'voice' })).json()
     expect(j.language).toBe('en')
-    expect(j.systemPrompt).toContain('This is an outbound call to Sri Lakshmi Sweets (owner: Lakshmi), Sweet shop, Madurai.')
+    expect(j.systemPrompt).toContain('This is an outbound call to Sri Lakshmi Sweets (owner: Lakshmi), Sweet shop, Madurai (from the lead list, not confirmed).')
     expect(j.systemPrompt).toContain('Pitch: We make free websites for local businesses. I can build one for Sri Lakshmi Sweets')
     expect(j.systemPrompt).toContain('Script version: demo@preview.')
     expect(j.greeting).toContain('Priya')

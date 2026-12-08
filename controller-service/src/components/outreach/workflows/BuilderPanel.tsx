@@ -146,7 +146,7 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
                 <button type="button" className={`ml-auto min-w-0 max-w-[45%] truncate rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] hover:bg-surface-secondary ${FOCUS}`} title={nameOf(node)} onClick={() => onSelectNode(node.id)}>
                   {nameOf(node)}
                 </button>
-                {!disabled && <IconButton icon={X} size="sm" label={tw('inspector.builder.removeSetting', { name: label })} tooltipPosition="left" onClick={() => remove(entry)} />}
+                {!disabled && <IconButton icon={X} label={tw('inspector.builder.removeSetting', { name: label })} tooltipPosition="left" onClick={() => remove(entry)} />}
               </div>
               {field ? (
                 <ParamField spec={field} value={node.config?.[field.key]} onChange={v => onNodeChange(node.id, { ...node.config, [field.key]: v })} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={inputPaths(graph, node.id, pathWords)} inputs={declared} onPatchConfig={p => onNodeChange(node.id, { ...node.config, ...p })} />

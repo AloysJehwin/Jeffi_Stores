@@ -104,6 +104,8 @@ describe('requireUtility', () => {
     vi.mocked(findBySlugWithDefaults).mockImplementation(async (_p, _t, _c, slug, locale) =>
       (slug === 'order/shipped' ? template(locale === 'hi' ? 'MARKETING' : 'UTILITY', locale, locale === 'hi' ? 'नमस्ते {{1}}' : 'Hello {{1}}') : null) as any)
     await send('order/shipped', { locale: 'hi' })
-    expect(job().body).toBe('Hello Ravi')
+    // WhatsApp {{n}} slots travel as content variables; the body stays the approved text.
+    expect(job().body).toBe('Hello {{1}}')
+    expect(job().variables).toMatchObject({ '1': 'Ravi' })
   })
 })
