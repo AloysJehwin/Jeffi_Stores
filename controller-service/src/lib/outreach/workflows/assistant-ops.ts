@@ -11,7 +11,7 @@ export type AssistantOp =
   | { op: 'connect'; from: string; port: string; to: string; kind?: EdgeKind }
   | { op: 'disconnect'; from: string; port: string; to: string }
   | { op: 'addBuilder'; builder: string; after?: { from: string; port: string } }
-  | { op: 'group'; nodes: string[]; label?: string }
+  | { op: 'group'; nodes: string[]; label?: string; description?: string }
   | { op: 'ungroup'; group: string }
 
 export interface OpResult {
@@ -66,7 +66,7 @@ function pruneMain(g: WorkflowGraph, id: string): number {
   return before - g.edges.length
 }
 
-type Ctx = { g: WorkflowGraph }
+type Ctx = { g: WorkflowGraph; /** Agent slug -> id, for a builder that names one. */ agents?: Record<string, string> }
 const find = (c: Ctx, id: unknown) => (typeof id === 'string' ? c.g.nodes.find(n => n.id === id) : undefined)
 
 function link(c: Ctx, from: WorkflowNode, port: string, to: WorkflowNode, kind: EdgeKind): string | null {
@@ -199,7 +199,7 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
         if (!nodePorts(from).includes(o.after.port)) return `${from.id} has no exit "${o.after.port}" (exits: ${nodePorts(from).join(', ') || 'none'})`
       }
       const at = from ? { x: from.position.x + COL, y: from.position.y } : { x: Math.max(0, ...c.g.nodes.map(n => n.position.x + COL)), y: 0 }
-      const b = instantiateBuilder(o.builder, c.g, place(c.g.nodes, at))
+      const b = instantiateBuilder(o.builder, c.g, place(c.g.nodes, at), { agents: c.agents })
       if (!b) return `Unknown builder ${o.builder}`
       c.g.nodes.push(...b.nodes)
       c.g.edges.push(...b.edges)
@@ -219,7 +219,7 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
       const missing = ids.filter(id => !find(c, id))
       if (!ids.length) return 'group needs nodes'
       if (missing.length) return `No node ${missing.join(', ')}`
-      const r = groupNodes(c.g, ids, typeof o.label === 'string' ? o.label : undefined)
+      const r = groupNodes(c.g, ids, typeof o.label === 'string' ? o.label : undefined, typeof o.description === 'string' ? o.description : undefined)
       if (!r.groupId) return 'Nothing to group'
       c.g = r.graph
       return { op: 'group', node: ids[0], summary: `Put ${ids.join(', ')} in builder ${r.groupId}` }
@@ -235,8 +235,8 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
 }
 
 /** Applies the ops in order to a copy of the graph; an op that cannot apply is rejected and the rest still run. */
-export function applyOps(graph: WorkflowGraph, ops: unknown[]): { graph: WorkflowGraph; applied: OpResult[]; rejected: RejectedOp[] } {
-  const c: Ctx = { g: clone(graph) }
+export function applyOps(graph: WorkflowGraph, ops: unknown[], opts: { agents?: Record<string, string> } = {}): { graph: WorkflowGraph; applied: OpResult[]; rejected: RejectedOp[] } {
+  const c: Ctx = { g: clone(graph), agents: opts.agents }
   const applied: OpResult[] = []
   const rejected: RejectedOp[] = []
   for (const o of ops) {

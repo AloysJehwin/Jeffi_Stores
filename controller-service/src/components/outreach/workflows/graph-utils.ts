@@ -5,7 +5,7 @@ import { nodeSummary } from '@controller/lib/outreach/workflows/library/summarie
 import { humanize, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { pruneGroups } from '@controller/lib/outreach/workflows/builders'
+import { copyGroup, pruneGroups } from '@controller/lib/outreach/workflows/builders'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { textKey, type NodeText } from './node-text'
 import { NODE_WIDTH, nodeHeight, SUB_WIDTH } from './canvas/layout'
@@ -250,11 +250,11 @@ export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, off
   const groupTaken = new Set((graph.groups ?? []).map(g => g.id))
   const groups: NodeGroup[] = []
   for (const g of fragment.groups ?? []) {
-    const members = g.nodes.map(id => map.get(id)).filter((id): id is string => !!id)
-    if (!members.length) continue
     const id = newNodeId('builder', groupTaken)
+    const copy = copyGroup(g, id, map, nodes)
+    if (!copy) continue
     groupTaken.add(id)
-    groups.push({ id, ...(g.label ? { label: g.label } : {}), nodes: members })
+    groups.push(copy)
   }
   if (groups.length) next.groups = [...(graph.groups ?? []), ...groups]
   return { graph: next, nodeIds: nodes.map(n => n.id), noteIds: notes.map(n => n.id) }

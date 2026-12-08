@@ -119,10 +119,26 @@ export interface WorkflowGraph {
   groups?: NodeGroup[]
 }
 
-/** A builder: its member nodes are ordinary nodes; the canvas draws one box around them. */
+export const GROUP_COLORS = ['violet', 'blue', 'emerald', 'amber', 'rose', 'slate'] as const
+export type GroupColor = (typeof GROUP_COLORS)[number]
+
+/** A builder-level setting: reads and writes one parameter of a node inside it. */
+export interface ExposedSetting {
+  node: string
+  field: string
+  label?: string
+}
+
+/** A builder: its member nodes are ordinary nodes; the canvas draws a frame around them. */
 export interface NodeGroup {
   id: string
   label?: string
+  description?: string
+  /** Absent: violet. */
+  color?: GroupColor
+  /** The recipe it was made from (a key of BUILDERS). */
+  preset?: string
+  exposed?: ExposedSetting[]
   nodes: string[]
 }
 

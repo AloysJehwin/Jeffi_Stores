@@ -21,16 +21,17 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
-import { groupNodes, groupOf, instantiateBuilder, isBuilder, removeFromGroups, ungroup, withAttached } from '@controller/lib/outreach/workflows/builders'
+import { groupNodes, groupOf, instantiateBuilder, isBuilder, MAX_GROUP_LABEL, patchGroup, removeFromGroups, ungroup, withAttached, type GroupPatch } from '@controller/lib/outreach/workflows/builders'
 import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, GROUP_PREFIX, groupAt, groupBox, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, snap, subEdgeProps, subEdges, SUB_PREFIX, subKindOf, triggerOf } from './graph-utils'
-import BuilderGroupNode from './canvas/BuilderGroup'
+import BuilderGroupNode, { type BuilderGroupData } from './canvas/BuilderGroup'
 import { builderNode, collapseEdge, collapsedMembers } from './canvas/builder-view'
 import ContextMenu, { type MenuItem } from './canvas/ContextMenu'
+import { groupStyle } from './canvas/group-colors'
 import { resolveOverlaps } from './canvas/overlap'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
 import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
@@ -39,6 +40,7 @@ import RunOverlay, { nodeRunsFrom, pinsFromSteps, useRunOverlay } from './canvas
 import { isTextTarget, matchShortcut } from './canvas/shortcuts'
 import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
 import { useHistory } from './canvas/useHistory'
+import BuilderPanel from './BuilderPanel'
 import Inspector, { type NodePatch } from './Inspector'
 import { useNodeText } from './node-text'
 import { fallbackInput } from './ndv/data'
@@ -248,10 +250,9 @@ function Editor({ workflowId }: { workflowId: string }) {
     [edit]
   )
   const noteRemove = useCallback((id: string) => edit(g => ({ ...g, notes: (g.notes ?? []).filter(n => n.id !== id) })), [edit])
-  const groupRename = useCallback(
-    (id: string, label: string) => edit(g => ({ ...g, groups: (g.groups ?? []).map(x => (x.id !== id ? x : label.trim() ? { ...x, label: label.trim().slice(0, 80) } : { id: x.id, nodes: x.nodes })) }), `${GROUP_PREFIX}${id}`),
-    [edit]
-  )
+  // One history step per field being typed in.
+  const groupPatch = useCallback((id: string, patch: GroupPatch) => edit(g => patchGroup(g, id, patch), `${GROUP_PREFIX}${id}:${Object.keys(patch).join()}`), [edit])
+  const groupRename = useCallback((id: string, label: string) => groupPatch(id, { label: label.trim().slice(0, MAX_GROUP_LABEL) }), [groupPatch])
   const groupUngroup = useCallback((id: string) => edit(g => ungroup(g, id)), [edit])
   const groupToggle = useCallback((id: string) => setCollapsed(cur => {
     const next = new Set(cur)
@@ -444,7 +445,9 @@ function Editor({ workflowId }: { workflowId: string }) {
       const c = viewCentre()
       pos = { x: c.x - NODE_WIDTH / 2, y: c.y - 120 }
     }
-    const b = instantiateBuilder(kind, graph, { x: snap(pos.x), y: snap(pos.y) })
+    // A recipe names its agent skill by slug; the draft stores the id.
+    const agents = Object.fromEntries(options.agents.flatMap(a => (a.slug ? [[a.slug, a.id]] : [])))
+    const b = instantiateBuilder(kind, graph, { x: snap(pos.x), y: snap(pos.y) }, { agents })
     if (!b) return
     const [main, ...rest] = b.nodes
     pendingSelect.current = new Set([`${GROUP_PREFIX}${b.group.id}`])
@@ -467,6 +470,9 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   const selectedId = rfNodes.find(n => n.selected && n.type === 'wf')?.id ?? null
   const selected: WorkflowNode | null = graph.nodes.find(n => n.id === selectedId) ?? null
+  // A picked node wins over a picked builder, so a box selection of both opens the node.
+  const selectedBoxId = selectedId ? null : (rfNodes.find(n => n.selected && n.type === 'builder')?.id.slice(GROUP_PREFIX.length) ?? null)
+  const selectedBox = graph.groups?.find(g => g.id === selectedBoxId) ?? null
 
   function patchNode(id: string, patch: NodePatch) {
     const apply = (n: WorkflowNode): WorkflowNode => {
@@ -484,10 +490,21 @@ function Editor({ workflowId }: { workflowId: string }) {
     }
     edit(g => pruneEdges({ ...g, nodes: g.nodes.map(n => (n.id === id ? apply(n) : n)) }))
   }
-  // Picking a node shows its Inspector, so a settings or versions panel makes way.
+  // Picking a node or a builder shows its form, so a settings or versions panel makes way.
   useEffect(() => {
-    if (selectedId) setSide(null)
-  }, [selectedId])
+    if (selectedId || selectedBoxId) setSide(null)
+  }, [selectedId, selectedBoxId])
+
+  function selectBuilder(id: string) {
+    setRfNodes(cur => cur.map(n => ({ ...n, selected: n.id === `${GROUP_PREFIX}${id}` })))
+    setSide(null)
+  }
+  /** A click inside a frame picks its builder: the frame itself lets the pointer through, so the canvas can be dragged. */
+  function onPaneClick(e: { clientX: number; clientY: number }) {
+    const box = groupAt({ ...graph, groups: graph.groups?.filter(g => !collapsed.has(g.id)) }, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+    // After React Flow has cleared the selection for this click.
+    if (box) setTimeout(() => selectBuilder(box.id), 0)
+  }
 
   function focusNode(id: string) {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: n.id === id })))
@@ -1016,6 +1033,7 @@ function Editor({ workflowId }: { workflowId: string }) {
             onNodeContextMenu={(e, node) => openMenu(e, node)}
             onSelectionContextMenu={(e, nodes) => openMenu(e, nodes[0])}
             onPaneContextMenu={e => openMenu(e)}
+            onPaneClick={onPaneClick}
             fitView
             fitViewOptions={{ maxZoom: 1 }}
             minZoom={0.2}
@@ -1024,7 +1042,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           >
             <Background gap={GRID} />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? 'rgba(139,92,246,0.15)' : 'var(--color-border-secondary)')} />
+            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? groupStyle((n.data as BuilderGroupData).group).tint : 'var(--color-border-secondary)')} />
           </ReactFlow>
           {/* One column over the canvas: toolbar and run strip wrap, the executions list takes what height is left. */}
           <div className="pointer-events-none absolute bottom-28 left-3 right-3 top-3 z-10 flex flex-col gap-2">
@@ -1073,7 +1091,9 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'assistant' ? (
             <AssistantPanel workflowId={workflowId} graph={graph} selected={selected} disabled={dis} onApply={g => edit(() => g, 'assistant')} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onSelectBuilder={() => selectBuilder(groupOf(graph, selected.id)!.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+          ) : selectedBox ? (
+            <BuilderPanel key={selectedBox.id} group={selectedBox} graph={graph} options={options} disabled={dis} collapsed={collapsed.has(selectedBox.id)} invalid={invalidIds} onChange={p => groupPatch(selectedBox.id, p)} onNodeChange={(id, config) => patchNode(id, { config })} onSelectNode={focusNode} onToggle={() => groupToggle(selectedBox.id)} onUngroup={() => groupUngroup(selectedBox.id)} onDelete={() => groupDelete(selectedBox.id)} />
           ) : (
             <p className="text-sm text-foreground-muted">{tw('editor.emptyInspector')}</p>
           )}
