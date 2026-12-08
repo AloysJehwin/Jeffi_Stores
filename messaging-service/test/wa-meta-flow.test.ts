@@ -272,6 +272,15 @@ describe('startMetaTemplateSync', () => {
     expect(poolsForTenant).toHaveBeenCalledTimes(4)
   })
 
+  it("the platform's pod leaves out stores that run their own, but never the flagship", async () => {
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    const stop = startMetaTemplateSync(vi.fn(), { tenantId: null, skipStoreTenants: true })
+    await vi.advanceTimersByTimeAsync(20_000)
+    stop!()
+    const sql = String(vi.mocked(db.query).mock.calls[0][0])
+    expect(sql).toContain(`tenant_messaging_senders.tenant_id = '${tpl.PLATFORM_TENANT_ID}' OR NOT EXISTS`)
+  })
+
   it('runs nothing after its stop', async () => {
     const stop = startMetaTemplateSync(vi.fn(), { tenantId: null, skipStoreTenants: false } as any)
     stop!()
@@ -279,11 +288,12 @@ describe('startMetaTemplateSync', () => {
     expect(db.query).not.toHaveBeenCalled()
   })
 
-  it('only touches the scoped tenant and logs a failed sweep', async () => {
+  it('only asks for the scoped tenant and logs a failed sweep', async () => {
     const log = vi.fn()
-    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }] } as any)
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'b' }] } as any)
     startMetaTemplateSync(log, { tenantId: 'b', skipStoreTenants: false } as any)
     await vi.advanceTimersByTimeAsync(20_000)
+    expect(vi.mocked(db.query).mock.calls[0]).toEqual([expect.stringContaining('tenant_messaging_senders.tenant_id = $1'), ['b']])
     expect(log).toHaveBeenCalledWith('meta template sync: 1 store(s)')
     vi.mocked(db.query).mockRejectedValueOnce(new Error('db down'))
     await vi.advanceTimersByTimeAsync(10 * 60_000)

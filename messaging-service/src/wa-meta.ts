@@ -1,6 +1,6 @@
 import type pg from 'pg'
 import { formatMetaTemplateRef, metaSamples, parseAwsTemplateRef, placeholders, planSlots, validateForMeta, type WaBlocks } from '@jeffi/api-contracts'
-import { inScope, type ServiceScope } from '@jeffi/tenancy'
+import { scopeSql, type ServiceScope } from '@jeffi/tenancy'
 import { trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { db } from './db.js'
 import { poolsForTenant } from './pools.js'
@@ -245,8 +245,10 @@ export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceSc
   let stopped = false
   const run = trackWork(onlyLeader(async () => {
     try {
-      const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active'`)).rows
-        .map(r => r.tenant_id).filter(id => inScope(scope, id))
+      // One pod per store: the platform's skip stores that run their own, or two would submit the same templates.
+      const w = scopeSql(scope, 'tenant_messaging_senders.tenant_id', 1)
+      const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active' AND ${w.sql}`, w.params)).rows
+        .map(r => r.tenant_id)
       for (const id of ids) {
         if (stopped) return
         try {
