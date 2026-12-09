@@ -1,10 +1,218 @@
-import { needContact, type NodeSpec } from './types'
+import { forOps, serviceFields, TOOL_FIELDS } from './ops'
+import { needContact, type NodeSpec, type OperationSpec, type OptionSpec } from './types'
+
+const RESOURCES: OptionSpec[] = [
+  { value: 'site', label: 'Site', description: "The contact's website: create it, read where it stands, change it, make it live." },
+  { value: 'advanced', label: 'Step by step', description: 'One stage of the build at a time, for a flow that wants to place its own checks between them.' },
+]
+
+const OPERATIONS: OperationSpec[] = [
+  {
+    resource: 'site',
+    value: 'create',
+    label: 'Create',
+    description:
+      "Creates the website draft from the facts about the business (name, what they do, city, highlights, language), writes the copy, finds the pictures and starts the design. What the business does is the one fact the design needs; without it the step says what is missing. Does not publish and sends nothing.",
+    waits: true,
+    // A wait that ends badly (the design timed out, the site went missing) leaves by the error exit; every other ending by out.
+    ports: ['out', 'error'],
+    outputs: [
+      { key: 'siteId', help: 'The Showcase site.' },
+      { key: 'kind', help: 'The short kind of business.' },
+      { key: 'ready', help: 'True when the facts say what the business does.', type: 'boolean' },
+      { key: 'previewUrl', help: 'A fresh preview link to the draft.' },
+      { key: 'sent', help: 'True when the preview link went out on WhatsApp (when asked for).', type: 'boolean' },
+      { key: 'tagline', help: 'The site tagline, when the copy was written.' },
+      { key: 'pictures', help: 'How many pictures the site has, when they were found.', type: 'number' },
+      { key: 'design', help: 'designing while the full design is still being made, design or sketch once it ended.' },
+      { key: 'warning', help: 'no_pictures or the reason the full design did not land; the site still works.' },
+    ],
+  },
+  {
+    resource: 'site',
+    value: 'get',
+    label: 'Get',
+    description: "Reads where the website stands: not started, being designed, ready to preview, live or claimed, which details are still missing, and the preview link while it is not live.",
+    outputs: [
+      { key: 'started', help: 'Whether a draft exists.', type: 'boolean' },
+      { key: 'siteStatus', help: 'The site’s own status.' },
+      { key: 'published', help: 'Whether it is live.', type: 'boolean' },
+      { key: 'claimed', help: 'Whether the owner took it over.', type: 'boolean' },
+      { key: 'previewUrl', help: 'A fresh preview link, while the site is not live.' },
+      { key: 'build', help: 'The design: its state, whether it landed and any error.', type: 'object' },
+      { key: 'missing', help: 'The details the design still needs.', type: 'array' },
+    ],
+  },
+  {
+    resource: 'site',
+    value: 'update',
+    label: 'Update',
+    description: "Changes something on the website from a request in plain words, such as 'make the heading bigger' or 'add Sunday hours'. Applied to the design while it runs, else to the page.",
+    outputs: [
+      { key: 'summary', help: 'What was changed, or why it was not.' },
+    ],
+  },
+  {
+    resource: 'site',
+    value: 'send_link',
+    label: 'Send link',
+    description:
+      "Sends the owner a link to their website on WhatsApp: the preview of the draft, the live site, or the link to claim it. The address is added by the system. Needs their WhatsApp consent. The preview goes once per site; send it again only when they cannot find it.",
+    outputs: [
+      { key: 'sent', help: 'True when the link went out.', type: 'boolean' },
+      { key: 'alreadySent', help: 'True when the preview had already gone and was not resent.', type: 'boolean' },
+      { key: 'kind', help: 'Which link: preview, live or claim.' },
+    ],
+  },
+  {
+    resource: 'site',
+    value: 'publish',
+    label: 'Publish',
+    description: "Makes the website live. Only after the owner said yes to going live. While the design is still running it goes live the moment it ends; the links reach the owner on WhatsApp.",
+    waits: true,
+    ports: ['out', 'error'],
+    outputs: [
+      { key: 'published', help: 'True once it is live.', type: 'boolean' },
+      { key: 'publishQueued', help: 'True when it will go live when the design ends.', type: 'boolean' },
+      { key: 'linksSent', help: 'Whether the live and claim links went out.', type: 'boolean' },
+      { key: 'siteId', help: 'The Showcase site, after a wait.' },
+    ],
+  },
+  {
+    resource: 'advanced',
+    value: 'copy',
+    label: 'Write copy',
+    description: "Writes the site's tagline, story, services and numbers from the saved facts. Needs the draft (Create with the options off, or an earlier Create).",
+    outputs: [
+      { key: 'siteId', help: 'The Showcase site.' },
+      { key: 'tagline', help: 'The site tagline.' },
+      { key: 'services', help: 'How many services are listed.', type: 'number' },
+    ],
+  },
+  {
+    resource: 'advanced',
+    value: 'pictures',
+    label: 'Find pictures',
+    description: 'Finds the pictures for the site. No pictures never stops the site: the step still ends ok, with a warning.',
+    outputs: [
+      { key: 'siteId', help: 'The Showcase site.' },
+      { key: 'pictures', help: 'How many pictures the site has.', type: 'number' },
+      { key: 'warning', help: 'no_pictures when none were found.' },
+    ],
+  },
+  {
+    resource: 'advanced',
+    value: 'compose',
+    label: 'Compose',
+    description: 'Composes the site: its sections and the design, one background run that this step waits for. A design that does not land still ends ok with the ready-made sketch.',
+    waits: true,
+    noTool: true,
+    ports: ['out', 'error'],
+    outputs: [
+      { key: 'siteId', help: 'The Showcase site.' },
+      { key: 'design', help: 'design for the full design, sketch for the ready-made one.' },
+      { key: 'warning', help: 'The reason the full design did not land.' },
+    ],
+  },
+  {
+    resource: 'advanced',
+    value: 'qa',
+    label: 'Design check',
+    description: 'Runs the no-AI checks on the built page and fixes what is safe. Findings never stop the site; only a missing site fails.',
+    outputs: [
+      { key: 'siteId', help: 'The Showcase site.' },
+      { key: 'checked', help: 'How many checks ran.', type: 'number' },
+      { key: 'found', help: 'How many problems they found.', type: 'number' },
+      { key: 'fixed', help: 'How many were fixed.', type: 'number' },
+      { key: 'left', help: 'What is left to look at.', type: 'array' },
+    ],
+  },
+  {
+    resource: 'advanced',
+    value: 'preview',
+    label: 'Preview link',
+    description: 'Gives a fresh preview link to the draft, and starts the draft when there is none. Writes no copy and starts no design.',
+    outputs: [
+      { key: 'siteId', help: 'The Showcase site.' },
+      { key: 'previewUrl', help: 'The preview link.' },
+    ],
+  },
+]
+
+const FACT_FIELDS = [
+  { key: 'businessName', label: 'Business name', kind: 'text', default: '{{input.business_name}}', help: "Empty: the name on the contact. From a call: {{= $json.output.business_name }}." },
+  { key: 'whatTheyDo', label: 'What they do', kind: 'text', default: '{{input.category}}', help: 'The kind of business. The design needs it.' },
+  { key: 'city', label: 'City', kind: 'text', default: '{{input.city}}' },
+  { key: 'address', label: 'Address', kind: 'text' },
+  { key: 'hours', label: 'Hours', kind: 'text' },
+  { key: 'highlights', label: 'Highlights', kind: 'textarea', help: 'One per line.' },
+  { key: 'language', label: 'Language', kind: 'text', help: 'A code such as en or hi; empty: English.' },
+] as const
 
 export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
+  showcase: {
+    label: 'Showcase',
+    category: 'showcase',
+    description: "The contact's Showcase website: create it from the facts about their business, check where it stands, change it, publish it, or run one stage of the build at a time.",
+    app: 'Showcase',
+    icon: 'world-www',
+    ports: ['out'],
+    waits: true,
+    usableAsTool: true,
+    toolDescription: "Works on the website of the person you are talking to: create it from what they told you, read where it stands and its preview link, change something on it, or make it live once they agree.",
+    resources: RESOURCES,
+    operations: OPERATIONS,
+    fields: [
+      ...serviceFields({ resources: RESOURCES, operations: OPERATIONS, defaultResource: 'site', defaultOperation: 'create' }),
+      ...FACT_FIELDS.map(f => ({ ...f, displayOptions: forOps(['create'], ['site']) })),
+      {
+        key: 'options',
+        label: 'Options',
+        kind: 'collection',
+        displayOptions: forOps(['create'], ['site']),
+        help: 'What Create does beyond saving the facts.',
+        fields: [
+          { key: 'writeCopy', label: 'Write the copy', kind: 'boolean', default: true },
+          { key: 'findPictures', label: 'Find pictures', kind: 'boolean', default: true },
+          { key: 'startDesign', label: 'Start the design', kind: 'boolean', default: true },
+          { key: 'sendPreviewLink', label: 'Send the preview link on WhatsApp', kind: 'boolean', default: false, help: 'Sends the owner the preview link. Needs their WhatsApp consent; without it the step fails with no_whatsapp_consent.' },
+          { key: 'waitForDesign', label: 'Wait for the design to finish', kind: 'boolean', default: false, help: 'Off: the run goes on while the design is made; use Get to see where it stands. On a tool call it never waits.' },
+          { key: 'designCheck', label: 'Run the design check', kind: 'boolean', default: false, help: 'Checks the page once the design landed (the sketch, when the run does not wait).' },
+          { key: 'style', label: 'Style', kind: 'text', help: 'A look the owner likes, such as warm and modern.' },
+          { key: 'timeoutMinutes', label: 'Give up waiting after (minutes)', kind: 'minutes', default: 30 },
+        ],
+      },
+      { key: 'includePreviewLink', label: 'Include the preview link', kind: 'boolean', default: true, displayOptions: forOps(['get'], ['site']), help: 'A fresh link, only while the site is not live.' },
+      {
+        key: 'link',
+        label: 'Link',
+        kind: 'select',
+        required: true,
+        default: 'preview',
+        fromAI: true,
+        displayOptions: forOps(['send_link'], ['site']),
+        options: [
+          { value: 'preview', label: 'Preview link' },
+          { value: 'live', label: 'Live site link' },
+          { value: 'claim', label: 'Claim link' },
+        ],
+      },
+      { key: 'resend', label: 'Send the preview again', kind: 'boolean', default: false, displayOptions: forOps(['send_link'], ['site']), help: 'Only when the owner says they cannot find it.' },
+      { key: 'instruction', label: 'Change', kind: 'textarea', required: true, displayOptions: forOps(['update'], ['site']), placeholder: 'Make the heading bigger', help: 'In the owner’s words, 3 to 300 characters.' },
+      { key: 'businessName', label: 'Business name', kind: 'text', default: '{{input.business_name}}', displayOptions: forOps(['preview'], ['advanced']), help: 'Used only when the draft is new.' },
+      { key: 'language', label: 'Language', kind: 'text', displayOptions: forOps(['preview'], ['advanced']), help: 'e.g. {{input.language}}; empty: English.' },
+      { key: 'whatTheyDo', label: 'What they do', kind: 'text', default: '{{json.kind}}', displayOptions: forOps(['copy'], ['advanced']), help: "Empty: the contact's category." },
+      { key: 'language', label: 'Language', kind: 'text', default: '{{json.language}}', displayOptions: forOps(['copy'], ['advanced']), help: 'Empty: as saved with the facts.' },
+      { key: 'style', label: 'Style', kind: 'text', displayOptions: forOps(['compose'], ['advanced']), help: 'A look the owner likes.' },
+      { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 30, displayOptions: forOps(['compose'], ['advanced']) },
+      ...TOOL_FIELDS,
+    ],
+  },
   // Showcase
   'showcase.build': {
     label: 'Build Showcase site',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: "Starts the Showcase preview from the business details you give (else what is known about the number), and waits until it is ready.",
     ports: ['ready', 'failed'],
     fields: [
@@ -24,6 +232,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.facts': {
     label: 'Business facts',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: "Starts the Showcase draft and saves what is known about the business (details you give, else the contact's): the brief and the listing numbers. Does not start the design.",
     ports: ['ok', 'failed'],
     fields: [
@@ -45,6 +254,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.copy': {
     label: 'Write copy',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: "Writes the site's tagline, story, services and numbers from the saved brief. Needs the draft (Business facts).",
     ports: ['ok', 'failed'],
     fields: [
@@ -60,6 +270,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.pictures': {
     label: 'Find pictures',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: 'Finds photos for the site (stock first, then made ones for the gaps). No pictures never stops the link: the step goes on with a warning.',
     ports: ['ok', 'failed'],
     fields: [],
@@ -72,6 +283,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.compose': {
     label: 'Compose site',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: 'Plans the sections and designs the page, and waits until it is ready. If the design cannot finish, the ready-made sketch goes on as the site.',
     ports: ['ok', 'failed'],
     fields: [
@@ -88,6 +300,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.qa': {
     label: 'Design QA',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: 'Checks the built page with no AI (empty blocks, pale text, headings) and fixes what is safe. Findings never stop the link.',
     ports: ['ok', 'failed'],
     fields: [],
@@ -100,6 +313,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.preview': {
     label: 'Get preview link',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: "Starts the contact's Showcase draft when there is none and makes a fresh preview link, for a message node or a call to use.",
     ports: ['ok', 'error'],
     fields: [
@@ -114,6 +328,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.change': {
     label: 'Change Showcase site',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: "Applies a change to the contact's Showcase site. Before the full design is done, the change goes into it.",
     ports: ['done', 'failed'],
     fields: [{ key: 'instruction', label: 'Change', kind: 'textarea', required: true, help: 'What to change, in plain words, e.g. {{nodes.on_change.data.changes}}.' }],
@@ -125,6 +340,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   'showcase.publish': {
     label: 'Publish Showcase site',
     category: 'showcase',
+    deprecated: { replacedBy: 'showcase' },
     description: "Takes the contact's Showcase site live and sends the live and claim links on WhatsApp. If the design is still running it goes live when it ends.",
     ports: ['ok', 'error'],
     fields: [],
