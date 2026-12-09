@@ -18,6 +18,15 @@ const googleFails = (config: Record<string, unknown>, port = 'failed'): NodeFixt
 })
 
 export const CORE_FIXTURES = (): Record<string, NodeFixture> => ({
+  // If and Switch keep their keys with new fields: these replace the entries node-fixtures.ts has for the saved shape (a value and
+  // its operator, or a value and its cases), which now needs `mode`, so the fixture config validates. Those shapes still run.
+  'logic.if': { config: { conditions: [{ left: 'a', op: 'equals', right: 'a' }], combinator: 'and' }, happy: out('true'), e2e: { outcomes: portOut('true'), status: ['completed'] } },
+  'logic.switch': {
+    config: { mode: 'rules', rules: [{ name: 'first', combinator: 'and', conditions: [{ left: 'b', op: 'equals', right: 'b' }] }] },
+    happy: out('first'),
+    e2e: { outcomes: portOut('first'), status: ['completed'] },
+  },
+
   'flow.wait': {
     config: { resume: 'events', events: ['whatsapp.reply', 'webhook'], timeoutMinutes: 30 },
     happy: { kind: 'wait' },
