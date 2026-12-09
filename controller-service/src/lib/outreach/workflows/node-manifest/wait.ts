@@ -95,6 +95,7 @@ export const WAIT_NODES: Record<string, NodeSpec> = {
     waits: true,
   },
   'wait.reply': {
+    deprecated: { replacedBy: 'whatsapp' },
     label: 'Wait for WhatsApp reply',
     category: 'wait',
     description: 'Parks the run until the contact replies on WhatsApp, or the time runs out.',

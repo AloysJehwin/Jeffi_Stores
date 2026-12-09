@@ -25,6 +25,7 @@ export const INBOUND_NODES: Record<string, NodeSpec> = {
     ],
   },
   'call.answer': {
+    deprecated: { replacedBy: 'call_flow' },
     label: 'Answer call',
     category: 'voice',
     description: 'Telephony only: answers an incoming call and waits for it to end. The attached AI Agent does the talking; Speech-to-text and Text-to-speech under it pick the speech engines. The call comes from an "Incoming call" trigger, or from the workflow that handed it over.',

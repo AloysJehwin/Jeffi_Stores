@@ -41,13 +41,6 @@ const logicIf: Upgrade = n => {
   }
 }
 
-/** A saved Switch (a value and its cases) says so in `mode`, so the inspector shows it rather than the empty rules. */
-const logicSwitch: Upgrade = n => {
-  const c = cfg(n)
-  if (c.mode !== undefined || (c.value === undefined && c.cases === undefined)) return null
-  return { type: 'logic.switch', config: { ...c, mode: 'expression' } }
-}
-
 /** Transform data with plain values is Edit Fields; one that reads a JSON source with $.paths stays as it is. */
 const dataTransform: Upgrade = n => {
   const c = cfg(n)
@@ -69,9 +62,7 @@ const carry = (c: Record<string, unknown>, keys: readonly string[]): Record<stri
 /** A Wait with one exit plus the Switch on `resumedBy` that gives every old exit its destination back. */
 function waitThenSwitch(n: WorkflowNode, ctx: Parameters<Upgrade>[1], config: Record<string, unknown>, cases: string[], ports: Record<string, PortTarget>): Upgraded {
   const id = ctx.newId(`${n.id}_by`)
-  const plain = switchNode(id, n, `{{nodes.${n.id}.resumedBy}}`, cases, 'Resumed by')
-  // `mode` is written so a second upgrade pass leaves it alone.
-  const sw: WorkflowNode = { ...plain, config: { ...plain.config, mode: 'expression' } }
+  const sw = switchNode(id, n, `{{nodes.${n.id}.resumedBy}}`, cases, 'Resumed by')
   const mapped: Record<string, PortTarget> = {}
   for (const [from, port] of Object.entries(ports)) mapped[from] = { node: id, port: typeof port === 'string' ? port : port.port }
   return { type: 'flow.wait', config, ports: mapped, add: { nodes: [sw], edges: [edge(n.id, 'out', id)] } }
@@ -253,7 +244,6 @@ const toolHttp: Upgrade = n => {
 export const UPGRADES_CORE: Record<string, Upgrade> = {
   // Flow and logic
   'logic.if': logicIf,
-  'logic.switch': logicSwitch,
   'data.transform': dataTransform,
   'workflow.return': workflowReturn,
   // Wait

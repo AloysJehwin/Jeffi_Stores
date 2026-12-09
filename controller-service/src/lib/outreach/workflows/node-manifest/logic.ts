@@ -81,7 +81,8 @@ export const LOGIC_NODES: Record<string, NodeSpec> = {
         label: 'Mode',
         kind: 'select',
         required: true,
-        default: 'rules',
+        // A Switch saved as a value and its cases (switchNode in migrate/index.ts, or from before rules) has no mode: it is this one.
+        default: 'expression',
         options: [
           { value: 'rules', label: 'Rules' },
           { value: 'expression', label: 'Expression (a value and its cases)' },

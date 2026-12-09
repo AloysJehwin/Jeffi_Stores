@@ -72,6 +72,7 @@ const HTTP_REQUEST: NodeSpec = {
 export const CONNECTOR_NODES: Record<string, NodeSpec> = {
   'http.request': HTTP_REQUEST,
   'slack.message': {
+    deprecated: { replacedBy: 'slack' },
     label: 'Slack message',
     category: 'integration',
     description: 'Posts a message to a Slack channel through an incoming webhook.',
@@ -80,6 +81,7 @@ export const CONNECTOR_NODES: Record<string, NodeSpec> = {
     fields: [webhookField('SLACK_WEBHOOK_URL', 'hooks.slack.com'), { key: 'text', label: 'Message', kind: 'textarea', required: true }],
   },
   'discord.message': {
+    deprecated: { replacedBy: 'discord' },
     label: 'Discord message',
     category: 'integration',
     description: 'Posts a message to a Discord channel through a webhook.',
@@ -88,6 +90,7 @@ export const CONNECTOR_NODES: Record<string, NodeSpec> = {
     fields: [webhookField('DISCORD_WEBHOOK_URL', 'discord.com/api/webhooks'), { key: 'text', label: 'Message', kind: 'textarea', required: true, help: 'Discord keeps the first 2000 characters.' }],
   },
   'teams.message': {
+    deprecated: { replacedBy: 'ms_teams' },
     label: 'Microsoft Teams message',
     category: 'integration',
     description: 'Posts a message to a Teams channel through a workflow or connector webhook.',
@@ -96,6 +99,7 @@ export const CONNECTOR_NODES: Record<string, NodeSpec> = {
     fields: [webhookField('TEAMS_WEBHOOK_URL', '*.webhook.office.com or *.logic.azure.com (Power Automate)'), { key: 'title', label: 'Title', kind: 'text' }, { key: 'text', label: 'Message', kind: 'textarea', required: true }],
   },
   'telegram.message': {
+    deprecated: { replacedBy: 'telegram' },
     label: 'Telegram message',
     category: 'integration',
     description: 'Sends a message from your Telegram bot to a chat or channel.',
