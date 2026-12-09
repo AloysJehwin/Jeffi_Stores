@@ -24,6 +24,8 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
     if (f.required && f.default === undefined) err(`${f.label} is required`)
     return
   }
+  // Any field may be an expression (Fixed / Expression in the editor): a typed one is checked when it renders.
+  if (typeof v === 'string' && hasTemplate(v) && ['number', 'minutes', 'boolean', 'select', 'multiselect'].includes(f.kind)) return
   switch (f.kind) {
     case 'number':
     case 'minutes': {

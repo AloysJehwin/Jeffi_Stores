@@ -405,6 +405,8 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
     }
     // An executor that answers nothing usable fails the run instead of retrying it for ever.
     if (!result || !['next', 'wait', 'delay', 'end', 'fail'].includes((result as NodeResult).kind)) result = { kind: 'fail', error: 'invalid_result' }
+    // A step set to "use error output" takes its error exit for a failure it answers, as for one it throws.
+    if (result.kind === 'fail' && node.settings?.onError === 'errorOutput' && nodePorts(node).includes('error')) result = { kind: 'next', port: 'error', output: { ok: false, error: result.error } }
     const took = Date.now() - now.getTime()
 
     // Held back by the dialler for longer than the node allows: its error path, not another delay.

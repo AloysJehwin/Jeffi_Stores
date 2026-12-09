@@ -44,9 +44,11 @@
         },
         {
           "id": "ask",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Ask",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "to": "{{input.phone}}",
             "text": "Hi {{input.name}}, what can we help you with about your order?"
           },
@@ -57,9 +59,10 @@
         },
         {
           "id": "wait",
-          "type": "wait.any",
+          "type": "flow.wait",
           "label": "Reply or closed",
           "config": {
+            "resume": "events",
             "events": [
               "whatsapp.reply",
               "custom"
@@ -74,7 +77,7 @@
         },
         {
           "id": "check",
-          "type": "ai.moderate",
+          "type": "guardrails",
           "label": "Check the message",
           "config": {
             "text": "{{nodes.last_reply.text}}"
@@ -86,9 +89,10 @@
         },
         {
           "id": "abuse",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Alert the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Abusive message from {{input.name}}",
             "message": "{{nodes.last_reply.text}}",
             "severity": "warning"
@@ -96,13 +100,17 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "answer",
-          "type": "ai.answer",
+          "type": "llm_chain",
           "label": "Answer from the store",
           "config": {
+            "operation": "answer",
             "question": "{{nodes.last_reply.text}}",
             "minConfidence": 60
           },
@@ -113,9 +121,11 @@
         },
         {
           "id": "reply",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Send the answer",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "to": "{{input.phone}}",
             "text": "{{nodes.answer.answer}}"
           },
@@ -126,22 +136,29 @@
         },
         {
           "id": "ticket",
-          "type": "support.ticket",
+          "type": "jeffi_stores",
           "label": "Open a ticket",
           "config": {
+            "resource": "support_ticket",
+            "operation": "create",
             "summary": "{{nodes.last_reply.text}}",
             "priority": "medium"
           },
           "position": {
             "x": 1400,
             "y": 450
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Team follows up",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Follow up with {{input.name}}",
             "details": "{{nodes.last_reply.text}}",
             "assignee": "Support",
@@ -247,6 +264,56 @@
             "x": 280,
             "y": 600
           }
+        },
+        {
+          "id": "wait_by",
+          "type": "logic.switch",
+          "label": "Resumed by",
+          "config": {
+            "value": "{{nodes.wait.resumedBy}}",
+            "cases": [
+              "whatsapp.reply",
+              "custom",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 420
+          }
+        },
+        {
+          "id": "check_verdict",
+          "type": "logic.switch",
+          "label": "Verdict",
+          "config": {
+            "value": "{{nodes.check.verdict}}",
+            "cases": [
+              "safe",
+              "abusive",
+              "spam"
+            ]
+          },
+          "position": {
+            "x": 1060,
+            "y": 420
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1900,
+            "y": 690
+          }
         }
       ],
       "edges": [
@@ -259,7 +326,7 @@
         {
           "id": "ask.ok>wait",
           "from": "ask",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "wait"
         },
         {
@@ -269,45 +336,45 @@
           "to": "unsent"
         },
         {
-          "id": "wait.whatsapp.reply>check",
-          "from": "wait",
+          "id": "wait.whatsapp.reply>check~wait_by",
+          "from": "wait_by",
           "fromPort": "whatsapp.reply",
           "to": "check"
         },
         {
-          "id": "wait.custom>closed",
-          "from": "wait",
+          "id": "wait.custom>closed~wait_by",
+          "from": "wait_by",
           "fromPort": "custom",
           "to": "closed"
         },
         {
-          "id": "wait.timeout>silent",
-          "from": "wait",
+          "id": "wait.timeout>silent~wait_by",
+          "from": "wait_by",
           "fromPort": "timeout",
           "to": "silent"
         },
         {
-          "id": "check.safe>answer",
-          "from": "check",
+          "id": "check.safe>answer~check_verdict",
+          "from": "check_verdict",
           "fromPort": "safe",
           "to": "answer"
         },
         {
-          "id": "check.abusive>abuse",
-          "from": "check",
+          "id": "check.abusive>abuse~check_verdict",
+          "from": "check_verdict",
           "fromPort": "abusive",
           "to": "abuse"
         },
         {
-          "id": "check.spam>spam",
-          "from": "check",
+          "id": "check.spam>spam~check_verdict",
+          "from": "check_verdict",
           "fromPort": "spam",
           "to": "spam"
         },
         {
           "id": "abuse.ok>abusive",
           "from": "abuse",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "abusive"
         },
         {
@@ -331,7 +398,7 @@
         {
           "id": "reply.ok>answered",
           "from": "reply",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "answered"
         },
         {
@@ -343,7 +410,7 @@
         {
           "id": "ticket.ok>task",
           "from": "ticket",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "task"
         },
         {
@@ -353,16 +420,40 @@
           "to": "task"
         },
         {
-          "id": "task.done>resolved",
-          "from": "task",
+          "id": "task.done>resolved~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "resolved"
         },
         {
-          "id": "task.timeout>stale",
-          "from": "task",
+          "id": "task.timeout>stale~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "stale"
+        },
+        {
+          "id": "e_wait_out_wait_by",
+          "from": "wait",
+          "fromPort": "out",
+          "to": "wait_by"
+        },
+        {
+          "id": "e_check_pass_check_verdict",
+          "from": "check",
+          "fromPort": "pass",
+          "to": "check_verdict"
+        },
+        {
+          "id": "e_check_fail_check_verdict",
+          "from": "check",
+          "fromPort": "fail",
+          "to": "check_verdict"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

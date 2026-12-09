@@ -47,16 +47,15 @@
         },
         {
           "id": "ask",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Ask permission",
           "config": {
-            "order": "whatsapp",
-            "to": "{{input.phone}}",
-            "waTemplate": "feedback/nps_request",
-            "variables": {
+            "operation": "send_template",
+            "template": "feedback/nps_request",
+            "params": {
               "1": "{{input.name}}"
             },
-            "text": "Hi {{input.name}}, we have one quick question for you. Reply here and we will send it."
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 280,
@@ -65,9 +64,10 @@
         },
         {
           "id": "open",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for a reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 2880
           },
           "position": {
@@ -77,17 +77,18 @@
         },
         {
           "id": "rate",
-          "type": "whatsapp.buttons",
+          "type": "whatsapp",
           "label": "Would you recommend us?",
           "config": {
+            "operation": "send_and_wait",
             "to": "{{input.phone}}",
-            "body": "How likely are you to recommend us to a friend?",
             "buttons": [
               "Very likely",
               "Maybe",
               "Unlikely"
             ],
-            "timeoutMinutes": 2880
+            "timeoutMinutes": 2880,
+            "text": "How likely are you to recommend us to a friend?"
           },
           "position": {
             "x": 840,
@@ -96,9 +97,10 @@
         },
         {
           "id": "promoter",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag promoter",
           "config": {
+            "operation": "tag",
             "tags": [
               "promoter"
             ],
@@ -107,13 +109,18 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "referral",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Ask for a referral",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "to": "{{input.phone}}",
             "text": "Thank you, {{input.name}}! If you know someone who would like us too, pass our name on and they can message us here."
           },
@@ -136,9 +143,10 @@
         },
         {
           "id": "passive",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag passive",
           "config": {
+            "operation": "tag",
             "tags": [
               "passive"
             ],
@@ -147,6 +155,9 @@
           "position": {
             "x": 1120,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -163,22 +174,28 @@
         },
         {
           "id": "ticket",
-          "type": "support.ticket",
+          "type": "jeffi_stores",
           "label": "Open a ticket",
           "config": {
+            "resource": "support_ticket",
+            "operation": "create",
             "summary": "Detractor: {{input.name}} said they are unlikely to recommend us. Please reach out and find out why.",
             "priority": "high"
           },
           "position": {
             "x": 1120,
             "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Detractor",
           "config": {
+            "operation": "notify_staff",
             "title": "Detractor: {{input.name}}",
             "message": "Unlikely to recommend us. A ticket is open for the follow-up.",
             "severity": "warning"
@@ -186,6 +203,9 @@
           "position": {
             "x": 1400,
             "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -223,6 +243,40 @@
             "x": 280,
             "y": 450
           }
+        },
+        {
+          "id": "open_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 270
+          }
+        },
+        {
+          "id": "rate_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "Very likely",
+              "Maybe",
+              "Unlikely",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1060,
+            "y": 550
+          }
         }
       ],
       "edges": [
@@ -235,7 +289,7 @@
         {
           "id": "ask.ok>open",
           "from": "ask",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "open"
         },
         {
@@ -245,45 +299,45 @@
           "to": "unsent"
         },
         {
-          "id": "open.reply>rate",
-          "from": "open",
+          "id": "open.reply>rate~open_route",
+          "from": "open_route",
           "fromPort": "reply",
           "to": "rate"
         },
         {
-          "id": "open.timeout>silent",
-          "from": "open",
+          "id": "open.timeout>silent~open_route",
+          "from": "open_route",
           "fromPort": "timeout",
           "to": "silent"
         },
         {
-          "id": "rate.Very likely>promoter",
-          "from": "rate",
+          "id": "rate.Very likely>promoter~rate_route",
+          "from": "rate_route",
           "fromPort": "Very likely",
           "to": "promoter"
         },
         {
-          "id": "rate.Maybe>passive",
-          "from": "rate",
+          "id": "rate.Maybe>passive~rate_route",
+          "from": "rate_route",
           "fromPort": "Maybe",
           "to": "passive"
         },
         {
-          "id": "rate.Unlikely>ticket",
-          "from": "rate",
+          "id": "rate.Unlikely>ticket~rate_route",
+          "from": "rate_route",
           "fromPort": "Unlikely",
           "to": "ticket"
         },
         {
-          "id": "rate.timeout>silent",
-          "from": "rate",
+          "id": "rate.timeout>silent~rate_route",
+          "from": "rate_route",
           "fromPort": "timeout",
           "to": "silent"
         },
         {
           "id": "promoter.ok>referral",
           "from": "promoter",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "referral"
         },
         {
@@ -295,7 +349,7 @@
         {
           "id": "referral.ok>good",
           "from": "referral",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "good"
         },
         {
@@ -307,7 +361,7 @@
         {
           "id": "passive.ok>neutral",
           "from": "passive",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "neutral"
         },
         {
@@ -319,7 +373,7 @@
         {
           "id": "ticket.ok>alert",
           "from": "ticket",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "alert"
         },
         {
@@ -331,7 +385,7 @@
         {
           "id": "alert.ok>bad",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "bad"
         },
         {
@@ -339,6 +393,18 @@
           "from": "alert",
           "fromPort": "error",
           "to": "bad"
+        },
+        {
+          "id": "e_open_out_open_route",
+          "from": "open",
+          "fromPort": "out",
+          "to": "open_route"
+        },
+        {
+          "id": "e_rate_out_rate_route",
+          "from": "rate",
+          "fromPort": "out",
+          "to": "rate_route"
         }
       ]
     }

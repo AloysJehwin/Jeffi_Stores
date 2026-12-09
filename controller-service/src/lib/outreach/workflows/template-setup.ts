@@ -2,7 +2,7 @@ import { TOOL_NAMES } from '../agent/catalog'
 import { contactProgram } from '../agent/jobs'
 import { BUILTIN_SKILLS } from '../agent/skill/builtin'
 import { createSkill } from '../agent/skill/store'
-import { nodeSpec } from './node-manifest'
+import { nodeSpec, refKind, visibleFields } from './node-manifest'
 import { fromPortable, loadRefMaps, type RefMaps } from './portable'
 import { listSecretNames } from './secrets'
 import { cleanSettings, insertDraft, WorkflowError, type DraftRev, type WorkflowOrg } from './store'
@@ -73,8 +73,9 @@ export function applyChoices(file: TemplateFile, choices: SetupChoices, maps: Re
   const nodes = (JSON.parse(JSON.stringify(file.workflow.graph.nodes)) as WorkflowNode[]).map(n => {
     const config = n.config ?? {}
     const kindOf: Record<string, RequirementKind> = { skill: 'agent', agents: 'agent', list: 'list', workflow: 'workflow', workflows: 'workflow', template: 'whatsapp_template', sms_template: 'sms_template' }
-    for (const f of nodeSpec(n.type)?.fields ?? []) {
-      const kind = kindOf[f.kind]
+    const spec = nodeSpec(n.type)
+    for (const f of spec ? visibleFields(spec, config) : []) {
+      const kind = kindOf[refKind(f)]
       if (!kind) continue
       const v = config[f.key]
       const fix = (name: string): string | null => {

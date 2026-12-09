@@ -1,6 +1,6 @@
 import { TOOL_NAMES } from '../agent/catalog'
 import { outreachPool } from '../db'
-import { nodeSpec } from './node-manifest'
+import { nodeSpec, refKind, visibleFields } from './node-manifest'
 import { cleanGraph, cleanSettings, getWorkflowRow, insertDraft, WorkflowError, type DraftRev } from './store'
 import { validateGraph } from './validate'
 import type { GraphValidation, NodeGroup, WorkflowActor, WorkflowEdge, WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowSettings } from './types'
@@ -98,7 +98,9 @@ const REF_KINDS = new Set<string>(['skill', 'agents', 'list', 'workflow', 'workf
 
 /** The config fields of a node that point at something outside the graph, by the manifest's field kind. */
 function refFields(n: WorkflowNode): { key: string; kind: RefKind }[] {
-  return (nodeSpec(n.type)?.fields ?? []).filter(f => REF_KINDS.has(f.kind)).map(f => ({ key: f.key, kind: f.kind as RefKind }))
+  const spec = nodeSpec(n.type)
+  // The fields this node's operation shows (a key repeated per operation counts once); a loaded WhatsApp template picker is a template.
+  return (spec ? visibleFields(spec, n.config ?? {}) : []).filter(f => REF_KINDS.has(refKind(f))).map(f => ({ key: f.key, kind: refKind(f) as RefKind }))
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')

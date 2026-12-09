@@ -45,6 +45,9 @@ export function currentOperation(spec: Pick<NodeSpec, 'operations' | 'fields'>, 
   return spec.operations.find(o => o.value === op && (o.resource === undefined || o.resource === resource))
 }
 
+/** The kind a field refers to for installs and requirements: a select that loads the store's WhatsApp templates is a template. */
+export const refKind = (f: Pick<FieldSpec, 'kind' | 'loadOptions'>): string => (f.loadOptions === 'wa_templates' ? 'template' : f.kind)
+
 /** Whether the node, as configured, can park the run: the node itself waits, or its operation does. */
 export const nodeWaits = (spec: Pick<NodeSpec, 'waits' | 'operations' | 'fields'>, config: Record<string, unknown>): boolean =>
   !!spec.waits || !!currentOperation(spec, config)?.waits

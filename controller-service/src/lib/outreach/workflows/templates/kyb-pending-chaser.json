@@ -39,16 +39,15 @@
         },
         {
           "id": "remind",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Remind the owner",
           "config": {
-            "order": "whatsapp",
-            "waTemplate": "owner/kyb_pending",
-            "variables": {
+            "operation": "send_template",
+            "template": "owner/kyb_pending",
+            "params": {
               "1": "{{input.owner_name}}",
               "2": "{{input.store_name}}"
-            },
-            "text": "Hi {{input.owner_name}}, the business verification for {{input.store_name}} is still pending. Reply here and we will help you finish it."
+            }
           },
           "position": {
             "x": 280,
@@ -57,10 +56,12 @@
         },
         {
           "id": "wait",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait a day",
           "config": {
-            "minutes": 1440,
+            "resume": "interval",
+            "amount": 1440,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -70,9 +71,10 @@
         },
         {
           "id": "agent",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "KYB agent",
           "config": {
+            "operation": "agent",
             "skillId": "owner-kyb-followup",
             "instruction": "Their business verification has been pending for a few days. Check the verification status, say exactly what is missing and send the upload page.",
             "timeoutMinutes": 2880
@@ -84,9 +86,10 @@
         },
         {
           "id": "handoff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Verification pending: owner needs a person",
             "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
@@ -94,13 +97,18 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Chase the verification",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Verification still pending: {{input.store_name}}",
             "details": "{{input.owner_name}} has not finished verification after a reminder and the KYB agent. Call them or check their documents.",
             "assignee": "Verification team",
@@ -158,6 +166,22 @@
             "x": 1400,
             "y": 450
           }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1340,
+            "y": 540
+          }
         }
       ],
       "edges": [
@@ -170,7 +194,7 @@
         {
           "id": "remind.ok>wait",
           "from": "remind",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "wait"
         },
         {
@@ -206,7 +230,7 @@
         {
           "id": "handoff.ok>handed",
           "from": "handoff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "handed"
         },
         {
@@ -216,16 +240,22 @@
           "to": "handed"
         },
         {
-          "id": "task.done>resolved",
-          "from": "task",
+          "id": "task.done>resolved~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "resolved"
         },
         {
-          "id": "task.timeout>unresolved",
-          "from": "task",
+          "id": "task.timeout>unresolved~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "unresolved"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

@@ -29,10 +29,12 @@
         },
         {
           "id": "wait",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait 2 days",
           "config": {
-            "minutes": 2880,
+            "resume": "interval",
+            "amount": 2880,
+            "unit": "minutes",
             "callingHoursOnly": false
           },
           "position": {

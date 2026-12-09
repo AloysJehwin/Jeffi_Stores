@@ -58,6 +58,9 @@ const smsTemplate: Upgrade = n => ({ type: 'sms', config: { operation: 'send', .
 
 const emailSend: Upgrade = n => ({ type: 'send_email', config: { operation: 'send', ...given(n.config, ['to', 'subject', 'body']) }, ports: OUT })
 
+/** The chat connectors: the same fields under the app's node; their ok exit is the new out. */
+const chatApp = (type: string, keys: string[]): Upgrade => n => ({ type, config: { operation: 'send_message', ...given(n.config, keys) }, ports: { ok: 'out' } })
+
 type Step = { type: string; label: string; config: Record<string, unknown> }
 
 /** message.send: its channels, in order, as nodes where each one's error exit leads to the next; every one's ok exit leads on to the old targets. */
@@ -137,6 +140,10 @@ export const UPGRADES_MESSAGING: Record<string, Upgrade> = {
   'sms.template': smsTemplate,
   'email.send': emailSend,
   'message.send': messageSend,
+  'slack.message': chatApp('slack', ['webhook', 'text']),
+  'discord.message': chatApp('discord', ['webhook', 'text']),
+  'teams.message': chatApp('ms_teams', ['webhook', 'title', 'text']),
+  'telegram.message': chatApp('telegram', ['botToken', 'chatId', 'text']),
   'tool.sendWhatsAppTemplate': toolWhatsAppTemplate,
   'tool.sendSms': toolSendSms,
   'tool.sendLink': KEPT,

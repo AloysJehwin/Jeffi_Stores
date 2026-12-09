@@ -97,7 +97,7 @@ describe('flow, people and data', () => {
 
   it('a stop node has no exits', () => {
     const v = validateGraph(g([n('t', 'trigger.manual'), n('s', 'flow.stop', { reason: 'no' }), n('end', 'end', {})], [e('t', 'out', 's'), e('s', 'out', 'end')]))
-    expect(v.errors.map(x => x.message)).toContain('Stop with error ends the run and has no exits')
+    expect(v.errors.map(x => x.message)).toContain('Stop and Error ends the run and has no exits')
   })
 
   it('approval: 1 to 5 approvals', () => {

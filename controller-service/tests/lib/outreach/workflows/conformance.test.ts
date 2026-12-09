@@ -136,7 +136,7 @@ import { withDefaults } from '@controller/lib/outreach/workflows/graph'
 import { NODE_LIBRARY } from '@controller/lib/outreach/workflows/library/registry'
 import { isKeepWaiting, isReWait, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
 import { hooksOf } from '@controller/lib/outreach/workflows/library/hooks'
-import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, nodeWaits, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
+import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, nodeWaits, visibleFields, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
 import { renderTemplate } from '@controller/lib/outreach/workflows/template'
 import { WORKFLOW_EVENT_KINDS, type NodeResult } from '@controller/lib/outreach/workflows/types'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
@@ -296,7 +296,8 @@ describe('manifest entries', () => {
       expect(v.errors.filter(e => e.nodeId === 'n1' || e.nodeId === null), `${type} ${what}: ${JSON.stringify(v.errors)}`).toEqual([])
     }
     check(f.config, 'fixture config')
-    for (const field of spec.fields) if (field.default !== undefined) check({ ...f.config, [field.key]: field.default }, `default of ${field.key}`)
+    // The fields the fixture's operation shows; switching the resource or operation itself swaps the whole form.
+    for (const field of visibleFields(spec, f.config)) if (field.default !== undefined && field.key !== 'resource' && field.key !== 'operation') check({ ...f.config, [field.key]: field.default }, `default of ${field.key}`)
   })
 })
 

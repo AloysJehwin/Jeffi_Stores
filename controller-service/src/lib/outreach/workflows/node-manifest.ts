@@ -30,7 +30,7 @@ import { specPorts } from './node-manifest/ops'
 // node-manifest/; no runtime imports beyond that folder (the canvas bundles it).
 
 export { NODE_CATEGORIES, type DisplayOptions, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec, type OperationSpec, type OptionSpec, type SubNodeKind } from './node-manifest/types'
-export { attachableAs, currentOperation, nodeWaits, fieldVisible, forOps, operationTitle, serviceFields, specPorts, TOOL_FIELDS, toolable, visibleFields } from './node-manifest/ops'
+export { attachableAs, currentOperation, nodeWaits, refKind, fieldVisible, forOps, operationTitle, serviceFields, specPorts, TOOL_FIELDS, toolable, visibleFields } from './node-manifest/ops'
 export { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
 
 export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
@@ -62,10 +62,13 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)
 
-export const nodePorts = (node: Pick<WorkflowNode, 'type' | 'config'>): string[] => {
+export const nodePorts = (node: Pick<WorkflowNode, 'type' | 'config'> & { settings?: WorkflowNode['settings'] }): string[] => {
   const spec = nodeSpec(node.type)
   if (!spec) return []
-  return specPorts(spec, node.config ?? {})
+  const ports = specPorts(spec, node.config ?? {})
+  // n8n's "on error: use error output": any step with exits gets an error exit when its settings ask for one.
+  if (node.settings?.onError === 'errorOutput' && ports.length && !spec.trigger && !ports.includes('error') && !ports.includes('failed')) ports.push('error')
+  return ports
 }
 
 /** Tools a `tool` node may run: no call-only tools, nothing that needs a live agent run. */

@@ -45,11 +45,11 @@
         },
         {
           "id": "answer",
-          "type": "call.answer",
+          "type": "call_flow",
           "label": "Answer the call",
           "config": {
+            "operation": "answer",
             "callId": "{{trigger.data.callId}}",
-            "exits": "classic",
             "timeoutMinutes": 60
           },
           "position": {
@@ -59,13 +59,12 @@
         },
         {
           "id": "agent_answer",
-          "type": "agent.voice",
+          "type": "ai_agent",
           "label": "Showcase agent",
           "config": {
             "skillId": "showcase-offer",
+            "instruction": "They are calling back after we called them about a free website preview for their business. Use getSiteStatus to see where things stand before you promise anything. If they want the preview, confirm the business name and call startPreview; make changes they ask for with requestChange, and put the site live with publishSite once they agree. If they want another time, agree a day and time and say it back to them.",
             "greeting": "Hello, thanks for calling us back. How can I help?",
-            "instruction": "They are calling back after we called them about a free website preview for their business. Use getSiteStatus to see where things stand before you promise anything. If they want the preview, confirm the business name and call startPreview; make changes they ask for with requestChange, and put the site live with publishSite once they agree. If they want another time, book it with scheduleCallback. Before the call ends, record how it went with markOutcome.",
-            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
@@ -97,8 +96,9 @@
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "config": {
+            "operation": "notify_staff",
             "title": "Returning call not answered",
             "message": "A lead called back and the call could not be taken: {{nodes.answer.error}}",
             "severity": "warning"
@@ -106,6 +106,9 @@
           "position": {
             "x": 928,
             "y": 440
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -121,8 +124,12 @@
         },
         {
           "id": "agent_answer_getSiteStatus",
-          "type": "tool.getSiteStatus",
-          "config": {},
+          "type": "showcase",
+          "config": {
+            "resource": "site",
+            "operation": "get",
+            "toolName": "getSiteStatus"
+          },
           "position": {
             "x": 304,
             "y": 620
@@ -130,8 +137,16 @@
         },
         {
           "id": "agent_answer_recordConsent",
-          "type": "tool.recordConsent",
-          "config": {},
+          "type": "contacts",
+          "config": {
+            "operation": "record_consent",
+            "consent": "{{= $fromAI('whatsapp', 'True only if they clearly agreed to WhatsApp messages on this number', 'boolean') }}",
+            "wording": "Agreed to WhatsApp messages in the conversation",
+            "source": "Agent conversation",
+            "proof": "{{= $fromAI('quote', 'Their exact words when answering', 'string', '') }}",
+            "recordingAck": "{{= $fromAI('recording_ack', 'True if they carried on after hearing the call may be recorded', 'boolean', false) }}",
+            "toolName": "recordConsent"
+          },
           "position": {
             "x": 496,
             "y": 620
@@ -139,9 +154,18 @@
         },
         {
           "id": "agent_answer_startPreview",
-          "type": "tool.startPreview",
+          "type": "showcase",
           "config": {
-            "timeoutSeconds": 30,
+            "resource": "site",
+            "operation": "create",
+            "businessName": "{{= $fromAI('business_name', 'The name of their business', 'string') }}",
+            "options": {
+              "writeCopy": false,
+              "findPictures": false,
+              "startDesign": false,
+              "sendPreviewLink": true
+            },
+            "toolName": "startPreview",
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
@@ -151,8 +175,27 @@
         },
         {
           "id": "agent_answer_addDetails",
-          "type": "tool.addDetails",
-          "config": {},
+          "type": "contacts",
+          "config": {
+            "operation": "update",
+            "ownerName": "{{= $fromAI('owner_name', 'The owner name as they said it', 'string', '') }}",
+            "city": "{{= $fromAI('city', 'The city', 'string', '') }}",
+            "language": "{{= $fromAI('language', 'Language code: en, hi, ta, te, kn, ml, mr, bn or gu', 'string', '') }}",
+            "siteDetails": {
+              "businessName": "{{= $fromAI('business_name', 'The name of their business', 'string', '') }}",
+              "whatTheyDo": "{{= $fromAI('what_they_do', 'What the business does or sells', 'string', '') }}",
+              "audience": "{{= $fromAI('audience', 'Who their customers are', 'string', '') }}",
+              "highlights": "{{= $fromAI('highlights', 'Up to 6 things they want to stand out, one per line', 'string', '') }}",
+              "phone": "{{= $fromAI('phone', 'A phone number to show on the site', 'string', '') }}",
+              "email": "{{= $fromAI('email', 'An email address to show on the site', 'string', '') }}",
+              "whatsapp": "{{= $fromAI('whatsapp', 'A WhatsApp number to show on the site', 'string', '') }}",
+              "useCalledNumber": "{{= $fromAI('use_called_number', 'True to show the number we called', 'boolean', false) }}",
+              "hours": "{{= $fromAI('hours', 'Opening hours', 'string', '') }}",
+              "address": "{{= $fromAI('address', 'The business address', 'string', '') }}",
+              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}"
+            },
+            "toolName": "addDetails"
+          },
           "position": {
             "x": 304,
             "y": 700
@@ -160,8 +203,12 @@
         },
         {
           "id": "agent_answer_setAccountEmail",
-          "type": "tool.setAccountEmail",
-          "config": {},
+          "type": "contacts",
+          "config": {
+            "operation": "update",
+            "accountEmail": "{{= $fromAI('email', 'The email address they want their account under', 'string') }}",
+            "toolName": "setAccountEmail"
+          },
           "position": {
             "x": 496,
             "y": 700
@@ -169,8 +216,13 @@
         },
         {
           "id": "agent_answer_requestChange",
-          "type": "tool.requestChange",
-          "config": {},
+          "type": "showcase",
+          "config": {
+            "resource": "site",
+            "operation": "update",
+            "instruction": "{{= $fromAI('instruction', 'What they want changed on the website, in their own words', 'string') }}",
+            "toolName": "requestChange"
+          },
           "position": {
             "x": 688,
             "y": 700
@@ -178,9 +230,11 @@
         },
         {
           "id": "agent_answer_publishSite",
-          "type": "tool.publishSite",
+          "type": "showcase",
           "config": {
-            "timeoutSeconds": 30,
+            "resource": "site",
+            "operation": "publish",
+            "toolName": "publishSite",
             "filler": "Putting it live now, one moment."
           },
           "position": {
@@ -190,34 +244,22 @@
         },
         {
           "id": "agent_answer_sendLink",
-          "type": "tool.sendLink",
-          "config": {},
+          "type": "showcase",
+          "config": {
+            "resource": "site",
+            "operation": "send_link",
+            "link": "{{= $fromAI('kind', 'Which link to send: preview, live or claim', 'string') }}",
+            "resend": "{{= $fromAI('resend', 'true only when they say they cannot find the preview they were sent', 'boolean', false) }}",
+            "toolName": "sendLink"
+          },
           "position": {
             "x": 496,
             "y": 780
           }
         },
         {
-          "id": "agent_answer_scheduleCallback",
-          "type": "tool.scheduleCallback",
-          "config": {},
-          "position": {
-            "x": 688,
-            "y": 780
-          }
-        },
-        {
-          "id": "agent_answer_markOutcome",
-          "type": "tool.markOutcome",
-          "config": {},
-          "position": {
-            "x": 304,
-            "y": 860
-          }
-        },
-        {
           "id": "stt_answer",
-          "type": "voice.stt",
+          "type": "speech_to_text",
           "config": {
             "provider": "auto"
           },
@@ -228,13 +270,53 @@
         },
         {
           "id": "tts_answer",
-          "type": "voice.tts",
+          "type": "text_to_speech",
           "config": {
             "provider": "auto"
           },
           "position": {
             "x": 688,
             "y": 496
+          }
+        },
+        {
+          "id": "answer_result",
+          "type": "logic.switch",
+          "label": "Call result",
+          "config": {
+            "value": "{{= $nodes.answer.status = \"answered\" ? \"answered\" : $nodes.answer.status = \"failed\" ? \"failed\" : \"no_answer\" }}",
+            "cases": [
+              "answered",
+              "no_answer",
+              "failed"
+            ]
+          },
+          "position": {
+            "x": 684,
+            "y": 860
+          }
+        },
+        {
+          "id": "agent_answer_output",
+          "type": "structured_output",
+          "label": "Call outcome",
+          "config": {
+            "fields": [
+              {
+                "name": "outcome",
+                "type": "string",
+                "description": "How the call went, in one or two words"
+              },
+              {
+                "name": "callbackAt",
+                "type": "string",
+                "description": "When they asked to be called back: an ISO 8601 date and time with the India offset (+05:30). Empty when they did not ask."
+              }
+            ]
+          },
+          "position": {
+            "x": 696,
+            "y": 776
           }
         }
       ],
@@ -309,41 +391,27 @@
           "kind": "tool"
         },
         {
-          "id": "agent_answer_scheduleCallback.tool>agent_answer",
-          "from": "agent_answer_scheduleCallback",
-          "fromPort": "tool",
-          "to": "agent_answer",
-          "kind": "tool"
-        },
-        {
-          "id": "agent_answer_markOutcome.tool>agent_answer",
-          "from": "agent_answer_markOutcome",
-          "fromPort": "tool",
-          "to": "agent_answer",
-          "kind": "tool"
-        },
-        {
-          "id": "answer.answered>talked",
-          "from": "answer",
+          "id": "answer.answered>talked~answer_result",
+          "from": "answer_result",
           "fromPort": "answered",
           "to": "talked"
         },
         {
-          "id": "answer.no_answer>hung_up",
-          "from": "answer",
+          "id": "answer.no_answer>hung_up~answer_result",
+          "from": "answer_result",
           "fromPort": "no_answer",
           "to": "hung_up"
         },
         {
-          "id": "answer.failed>alert",
-          "from": "answer",
+          "id": "answer.failed>alert~answer_result",
+          "from": "answer_result",
           "fromPort": "failed",
           "to": "alert"
         },
         {
           "id": "alert.ok>failed",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "failed"
         },
         {
@@ -365,6 +433,19 @@
           "fromPort": "tts",
           "to": "answer",
           "kind": "tts"
+        },
+        {
+          "id": "e_answer_out_answer_result",
+          "from": "answer",
+          "fromPort": "out",
+          "to": "answer_result"
+        },
+        {
+          "id": "e_agent_answer_output_output_agent_answer",
+          "from": "agent_answer_output",
+          "fromPort": "output",
+          "to": "agent_answer",
+          "kind": "output"
         }
       ],
       "groups": [
@@ -384,8 +465,8 @@
             "agent_answer_requestChange",
             "agent_answer_publishSite",
             "agent_answer_sendLink",
-            "agent_answer_scheduleCallback",
-            "agent_answer_markOutcome"
+            "answer_result",
+            "agent_answer_output"
           ]
         }
       ]

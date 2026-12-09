@@ -1,4 +1,4 @@
-import { nodeSpec } from './node-manifest'
+import { nodeSpec, refKind, visibleFields } from './node-manifest'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from './types'
 import showcaseWhatsapp from './templates/showcase-whatsapp.json'
 import showcaseCall from './templates/showcase-call.json'
@@ -85,16 +85,19 @@ export function detectRequirements(graph: WorkflowGraph): TemplateRequirement[] 
     if (name) seen.set(`${kind}:${name}`, { kind, name })
   }
   for (const n of graph.nodes) {
-    for (const f of nodeSpec(n.type)?.fields ?? []) {
+    const spec = nodeSpec(n.type)
+    // The fields this node's operation shows: a key repeated per operation counts once.
+    for (const f of spec ? visibleFields(spec, n.config ?? {}) : []) {
       const v = n.config?.[f.key]
-      if (f.kind === 'skill') add('agent', str(v))
-      else if (f.kind === 'agents') for (const a of Array.isArray(v) ? v : []) add('agent', str(a))
-      else if (f.kind === 'list') add('list', str(v))
+      const kind = refKind(f)
+      if (kind === 'skill') add('agent', str(v))
+      else if (kind === 'agents') for (const a of Array.isArray(v) ? v : []) add('agent', str(a))
+      else if (kind === 'list') add('list', str(v))
       // A {{template}} picks the workflow at run time (an inbound call router): nothing to install.
-      else if (f.kind === 'workflow') add('workflow', str(v).includes('{{') ? '' : str(v))
-      else if (f.kind === 'workflows') for (const w of Array.isArray(v) ? v : []) add('workflow', str(w))
-      else if (f.kind === 'template') add('whatsapp_template', str(v))
-      else if (f.kind === 'sms_template') add('sms_template', str(v))
+      else if (kind === 'workflow') add('workflow', str(v).includes('{{') ? '' : str(v))
+      else if (kind === 'workflows') for (const w of Array.isArray(v) ? v : []) add('workflow', str(w))
+      else if (kind === 'template') add('whatsapp_template', str(v))
+      else if (kind === 'sms_template') add('sms_template', str(v))
     }
   }
   for (const m of JSON.stringify(graph.nodes).matchAll(secretRe)) add('secret', m[1])
@@ -110,7 +113,8 @@ function materialize(file: TemplateFile, ids: TemplateIds): WorkflowGraph {
   const agentId = (slug: string) => (slug === 'showcase-offer' ? ids.showcaseAgentId || ids.agents?.[slug] || '' : ids.agents?.[slug] ?? '')
   const dropped = new Map<string, Set<string>>()
   for (const n of graph.nodes as WorkflowNode[]) {
-    for (const f of nodeSpec(n.type)?.fields ?? []) {
+    const spec = nodeSpec(n.type)
+    for (const f of spec ? visibleFields(spec, n.config ?? {}) : []) {
       const v = n.config?.[f.key]
       if (f.kind === 'skill' && str(v)) n.config[f.key] = agentId(str(v))
       else if (f.kind === 'agents' && Array.isArray(v)) {

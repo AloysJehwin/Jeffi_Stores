@@ -64,9 +64,10 @@
         },
         {
           "id": "intro",
-          "type": "email.send",
+          "type": "send_email",
           "label": "Intro email",
           "config": {
+            "operation": "send",
             "to": "{{input.email}}",
             "subject": "A simple website for {{input.business}}",
             "body": "Hello,\n\nWe help local businesses like {{input.business}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, send us a message on WhatsApp."
@@ -78,9 +79,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for a reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 2880
           },
           "position": {
@@ -90,9 +92,10 @@
         },
         {
           "id": "classify",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "Interested?",
           "config": {
+            "operation": "classify",
             "text": "{{nodes.last_reply.text}}",
             "labels": [
               "interested",
@@ -108,9 +111,10 @@
         },
         {
           "id": "hot",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag hot",
           "config": {
+            "operation": "tag",
             "tags": [
               "hot"
             ],
@@ -119,13 +123,18 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Call the hot lead",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Hot lead: {{input.business}} ({{input.category}}, {{input.city}})",
             "details": "Said: {{nodes.last_reply.text}}",
             "assignee": "Sales",
@@ -162,10 +171,12 @@
         },
         {
           "id": "pause",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait three days",
           "config": {
-            "minutes": 4320,
+            "resume": "interval",
+            "amount": 4320,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -175,12 +186,13 @@
         },
         {
           "id": "asked",
-          "type": "whatsapp.template",
+          "type": "whatsapp",
           "label": "The follow-up they asked for",
           "config": {
+            "operation": "send_template",
             "to": "{{input.phone}}",
             "template": "lead/followup_requested",
-            "variables": {
+            "params": {
               "1": "{{input.business}}",
               "2": "a website for your business"
             }
@@ -192,9 +204,10 @@
         },
         {
           "id": "follow",
-          "type": "email.send",
+          "type": "send_email",
           "label": "Follow-up email",
           "config": {
+            "operation": "send",
             "to": "{{input.email}}",
             "subject": "Following up",
             "body": "Hello,\n\nA quick follow-up on our earlier email about a simple website for {{input.business}}. If you would like to see a free preview, send us a message on WhatsApp. If now is not a good time, that is fine."
@@ -206,9 +219,10 @@
         },
         {
           "id": "second",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for a reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 4320
           },
           "position": {
@@ -218,9 +232,10 @@
         },
         {
           "id": "again",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "Interested now?",
           "config": {
+            "operation": "classify",
             "text": "{{nodes.last_reply.text}}",
             "labels": [
               "interested",
@@ -235,9 +250,10 @@
         },
         {
           "id": "cold",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag cold",
           "config": {
+            "operation": "tag",
             "tags": [
               "cold"
             ],
@@ -246,6 +262,9 @@
           "position": {
             "x": 1960,
             "y": 450
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -274,9 +293,10 @@
         },
         {
           "id": "person",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "Lead nurture: the reply needs a person"
           },
           "position": {
@@ -307,6 +327,54 @@
             "x": 280,
             "y": 450
           }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 310
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1620,
+            "y": 520
+          }
+        },
+        {
+          "id": "second_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1900,
+            "y": 580
+          }
         }
       ],
       "edges": [
@@ -319,7 +387,7 @@
         {
           "id": "intro.ok>reply",
           "from": "intro",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -329,14 +397,14 @@
           "to": "unsent"
         },
         {
-          "id": "reply.reply>classify",
-          "from": "reply",
+          "id": "reply.reply>classify~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "classify"
         },
         {
-          "id": "reply.timeout>follow",
-          "from": "reply",
+          "id": "reply.timeout>follow~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "follow"
         },
@@ -367,7 +435,7 @@
         {
           "id": "hot.ok>task",
           "from": "hot",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "task"
         },
         {
@@ -377,14 +445,14 @@
           "to": "task"
         },
         {
-          "id": "task.done>sales",
-          "from": "task",
+          "id": "task.done>sales~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "sales"
         },
         {
-          "id": "task.timeout>slow",
-          "from": "task",
+          "id": "task.timeout>slow~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "slow"
         },
@@ -397,7 +465,7 @@
         {
           "id": "follow.ok>second",
           "from": "follow",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "second"
         },
         {
@@ -407,14 +475,14 @@
           "to": "cold"
         },
         {
-          "id": "second.reply>again",
-          "from": "second",
+          "id": "second.reply>again~second_route",
+          "from": "second_route",
           "fromPort": "reply",
           "to": "again"
         },
         {
-          "id": "second.timeout>cold",
-          "from": "second",
+          "id": "second.timeout>cold~second_route",
+          "from": "second_route",
           "fromPort": "timeout",
           "to": "cold"
         },
@@ -439,7 +507,7 @@
         {
           "id": "cold.ok>cooled",
           "from": "cold",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "cooled"
         },
         {
@@ -457,7 +525,7 @@
         {
           "id": "asked.ok>second",
           "from": "asked",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "second"
         },
         {
@@ -465,6 +533,24 @@
           "from": "asked",
           "fromPort": "error",
           "to": "follow"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
+        },
+        {
+          "id": "e_second_out_second_route",
+          "from": "second",
+          "fromPort": "out",
+          "to": "second_route"
         }
       ]
     }

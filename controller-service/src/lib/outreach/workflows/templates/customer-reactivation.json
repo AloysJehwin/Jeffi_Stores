@@ -57,9 +57,10 @@
         },
         {
           "id": "hello",
-          "type": "email.send",
+          "type": "send_email",
           "label": "Follow-up email",
           "config": {
+            "operation": "send",
             "to": "{{input.email}}",
             "subject": "It has been a while",
             "body": "Hi {{input.name}},\n\nIt has been a while since your last order with us. If there is anything we can help you find or sort out, send us a message on WhatsApp and we will take care of it."
@@ -71,9 +72,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for a reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 4320
           },
           "position": {
@@ -83,9 +85,10 @@
         },
         {
           "id": "classify",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "What do they want?",
           "config": {
+            "operation": "classify",
             "text": "{{nodes.last_reply.text}}",
             "labels": [
               "interested",
@@ -101,9 +104,10 @@
         },
         {
           "id": "agent",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Win-back agent",
           "config": {
+            "operation": "agent",
             "skillId": "win-back",
             "instruction": "This is a past customer who answered our follow-up. Find out what would bring them back and help them order.",
             "timeoutMinutes": 4320
@@ -115,9 +119,10 @@
         },
         {
           "id": "tag_back",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag won back",
           "config": {
+            "operation": "tag",
             "tags": [
               "reactivated"
             ],
@@ -126,6 +131,9 @@
           "position": {
             "x": 1400,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -142,9 +150,10 @@
         },
         {
           "id": "tag_no",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag not interested",
           "config": {
+            "operation": "tag",
             "tags": [
               "not_interested"
             ],
@@ -153,6 +162,9 @@
           "position": {
             "x": 1120,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -169,9 +181,10 @@
         },
         {
           "id": "person",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "Reactivation: the customer needs a person"
           },
           "position": {
@@ -193,9 +206,10 @@
         },
         {
           "id": "tag_quiet",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag no reply",
           "config": {
+            "operation": "tag",
             "tags": [
               "no_reply"
             ],
@@ -204,6 +218,9 @@
           "position": {
             "x": 840,
             "y": 450
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -229,6 +246,22 @@
             "x": 280,
             "y": 450
           }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 310
+          }
         }
       ],
       "edges": [
@@ -241,7 +274,7 @@
         {
           "id": "hello.ok>reply",
           "from": "hello",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -251,14 +284,14 @@
           "to": "unsent"
         },
         {
-          "id": "reply.reply>classify",
-          "from": "reply",
+          "id": "reply.reply>classify~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "classify"
         },
         {
-          "id": "reply.timeout>tag_quiet",
-          "from": "reply",
+          "id": "reply.timeout>tag_quiet~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "tag_quiet"
         },
@@ -307,7 +340,7 @@
         {
           "id": "tag_back.ok>won",
           "from": "tag_back",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "won"
         },
         {
@@ -319,7 +352,7 @@
         {
           "id": "tag_no.ok>no",
           "from": "tag_no",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "no"
         },
         {
@@ -337,7 +370,7 @@
         {
           "id": "tag_quiet.ok>silent",
           "from": "tag_quiet",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "silent"
         },
         {
@@ -345,6 +378,12 @@
           "from": "tag_quiet",
           "fromPort": "error",
           "to": "silent"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
         }
       ]
     }

@@ -34,11 +34,12 @@
         },
         {
           "id": "ask",
-          "type": "whatsapp.template",
+          "type": "whatsapp",
           "label": "Ask to confirm",
           "config": {
+            "operation": "send_template",
             "template": "order/cod_confirm",
-            "variables": {
+            "params": {
               "1": "{{input.name}}",
               "2": "{{input.order}}"
             }
@@ -50,9 +51,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 720
           },
           "position": {
@@ -62,9 +64,10 @@
         },
         {
           "id": "classify",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "Confirm?",
           "config": {
+            "operation": "classify",
             "text": "{{nodes.last_reply.text}}",
             "labels": [
               "confirm",
@@ -111,9 +114,10 @@
         },
         {
           "id": "person",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "COD confirmation: customer needs a person"
           },
           "position": {
@@ -168,6 +172,22 @@
             "x": 280,
             "y": 450
           }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 310
+          }
         }
       ],
       "edges": [
@@ -180,7 +200,7 @@
         {
           "id": "ask.ok>reply",
           "from": "ask",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -190,14 +210,14 @@
           "to": "unsent"
         },
         {
-          "id": "reply.reply>classify",
-          "from": "reply",
+          "id": "reply.reply>classify~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "classify"
         },
         {
-          "id": "reply.timeout>person",
-          "from": "reply",
+          "id": "reply.timeout>person~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "person"
         },
@@ -254,6 +274,12 @@
           "from": "person",
           "fromPort": "out",
           "to": "handed"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
         }
       ]
     }

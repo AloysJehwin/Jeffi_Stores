@@ -139,9 +139,10 @@
         },
         {
           "id": "slack",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Tell Slack",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{input.plan}}, from {{input.source}}"
           },
@@ -152,9 +153,10 @@
         },
         {
           "id": "telegram",
-          "type": "telegram.message",
+          "type": "telegram",
           "label": "Tell Telegram",
           "config": {
+            "operation": "send_message",
             "botToken": "{{secrets.TELEGRAM_BOT_TOKEN}}",
             "chatId": "{{secrets.TELEGRAM_CHAT_ID}}",
             "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{input.plan}}, from {{input.source}}"
@@ -166,9 +168,10 @@
         },
         {
           "id": "optin",
-          "type": "contact.consent",
+          "type": "contacts",
           "label": "Record WhatsApp opt-in",
           "config": {
+            "operation": "record_consent",
             "consent": "{{input.whatsapp_opt_in}}",
             "wording": "Send me updates about my account on WhatsApp.",
             "source": "Signup form",
@@ -182,9 +185,10 @@
         },
         {
           "id": "welcome",
-          "type": "email.send",
+          "type": "send_email",
           "label": "Welcome email",
           "config": {
+            "operation": "send",
             "to": "{{nodes.check.email}}",
             "subject": "Welcome to Jeffi Stores, {{input.name}}",
             "body": "Hi {{input.name}}, welcome to Jeffi Stores. Your {{input.plan}} plan is ready. Reply to this email if you need anything."
@@ -216,6 +220,23 @@
           "position": {
             "x": 1960,
             "y": 300
+          }
+        },
+        {
+          "id": "optin_consent",
+          "type": "logic.switch",
+          "label": "Consent",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "yes",
+              "no",
+              "blocked"
+            ]
+          },
+          "position": {
+            "x": 1620,
+            "y": 270
           }
         }
       ],
@@ -253,7 +274,7 @@
         {
           "id": "slack.ok>telegram",
           "from": "slack",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "telegram"
         },
         {
@@ -265,7 +286,7 @@
         {
           "id": "telegram.ok>optin",
           "from": "telegram",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "optin"
         },
         {
@@ -277,7 +298,7 @@
         {
           "id": "welcome.ok>done",
           "from": "welcome",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "done"
         },
         {
@@ -287,22 +308,28 @@
           "to": "nomail"
         },
         {
-          "id": "optin.yes>welcome",
-          "from": "optin",
+          "id": "optin.yes>welcome~optin_consent",
+          "from": "optin_consent",
           "fromPort": "yes",
           "to": "welcome"
         },
         {
-          "id": "optin.no>welcome",
-          "from": "optin",
+          "id": "optin.no>welcome~optin_consent",
+          "from": "optin_consent",
           "fromPort": "no",
           "to": "welcome"
         },
         {
-          "id": "optin.blocked>welcome",
-          "from": "optin",
+          "id": "optin.blocked>welcome~optin_consent",
+          "from": "optin_consent",
           "fromPort": "blocked",
           "to": "welcome"
+        },
+        {
+          "id": "e_optin_out_optin_consent",
+          "from": "optin",
+          "fromPort": "out",
+          "to": "optin_consent"
         }
       ]
     }

@@ -35,9 +35,10 @@
         },
         {
           "id": "agent",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Reactivation agent",
           "config": {
+            "operation": "agent",
             "skillId": "owner-store-reactivation",
             "instruction": "This store has had no orders for a while. Ask what is holding them back, look at the store setup and recent activity, and suggest one concrete next step.",
             "timeoutMinutes": 4320
@@ -49,9 +50,10 @@
         },
         {
           "id": "handoff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Inactive store: owner needs a person",
             "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
@@ -59,13 +61,18 @@
           "position": {
             "x": 560,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Call the owner",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Inactive store: {{input.store_name}}",
             "details": "{{input.owner_name}} did not answer the reactivation agent. Call them and find out what would help.",
             "assignee": "Success team",
@@ -123,6 +130,22 @@
             "x": 840,
             "y": 450
           }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 540
+          }
         }
       ],
       "edges": [
@@ -153,7 +176,7 @@
         {
           "id": "handoff.ok>handed",
           "from": "handoff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "handed"
         },
         {
@@ -163,16 +186,22 @@
           "to": "handed"
         },
         {
-          "id": "task.done>resolved",
-          "from": "task",
+          "id": "task.done>resolved~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "resolved"
         },
         {
-          "id": "task.timeout>unresolved",
-          "from": "task",
+          "id": "task.timeout>unresolved~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "unresolved"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

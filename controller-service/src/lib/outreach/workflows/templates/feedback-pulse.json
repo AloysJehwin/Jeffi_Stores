@@ -44,10 +44,10 @@
         },
         {
           "id": "morning",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "Wait until 10:00",
           "config": {
-            "mode": "time_of_day",
+            "resume": "time",
             "time": "10:00"
           },
           "position": {
@@ -69,17 +69,18 @@
         },
         {
           "id": "buttons",
-          "type": "whatsapp.buttons",
+          "type": "whatsapp",
           "label": "Ask with buttons",
           "config": {
+            "operation": "send_and_wait",
             "to": "{{input.phone}}",
-            "body": "How was your recent order?",
             "buttons": [
               "Great",
               "Okay",
               "Not good"
             ],
-            "timeoutMinutes": 2880
+            "timeoutMinutes": 2880,
+            "text": "How was your recent order?"
           },
           "position": {
             "x": 840,
@@ -88,9 +89,10 @@
         },
         {
           "id": "great",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag: happy",
           "config": {
+            "operation": "tag",
             "tags": [
               "happy"
             ],
@@ -99,13 +101,18 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "open",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Ask openly",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "to": "{{input.phone}}",
             "text": "Hi {{input.name}}, how was your recent order? Tell us in your own words."
           },
@@ -116,9 +123,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 2880
           },
           "position": {
@@ -128,7 +136,7 @@
         },
         {
           "id": "mood",
-          "type": "ai.sentiment",
+          "type": "sentiment_analysis",
           "label": "Mood",
           "config": {
             "text": "{{nodes.last_reply.text}}"
@@ -140,9 +148,10 @@
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Alert the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Unhappy customer: {{input.name}}",
             "message": "Said: {{nodes.last_reply.text}}",
             "severity": "warning"
@@ -150,6 +159,9 @@
           "position": {
             "x": 1680,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -211,6 +223,40 @@
             "x": 840,
             "y": 450
           }
+        },
+        {
+          "id": "buttons_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "Great",
+              "Okay",
+              "Not good",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1060,
+            "y": 120
+          }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 1340,
+            "y": 540
+          }
         }
       ],
       "edges": [
@@ -239,33 +285,33 @@
           "to": "open"
         },
         {
-          "id": "buttons.Great>great",
-          "from": "buttons",
+          "id": "buttons.Great>great~buttons_route",
+          "from": "buttons_route",
           "fromPort": "Great",
           "to": "great"
         },
         {
-          "id": "buttons.Okay>okay",
-          "from": "buttons",
+          "id": "buttons.Okay>okay~buttons_route",
+          "from": "buttons_route",
           "fromPort": "Okay",
           "to": "okay"
         },
         {
-          "id": "buttons.Not good>alert",
-          "from": "buttons",
+          "id": "buttons.Not good>alert~buttons_route",
+          "from": "buttons_route",
           "fromPort": "Not good",
           "to": "alert"
         },
         {
-          "id": "buttons.timeout>silent",
-          "from": "buttons",
+          "id": "buttons.timeout>silent~buttons_route",
+          "from": "buttons_route",
           "fromPort": "timeout",
           "to": "silent"
         },
         {
           "id": "great.ok>good",
           "from": "great",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "good"
         },
         {
@@ -277,7 +323,7 @@
         {
           "id": "open.ok>reply",
           "from": "open",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -287,14 +333,14 @@
           "to": "unsent"
         },
         {
-          "id": "reply.reply>mood",
-          "from": "reply",
+          "id": "reply.reply>mood~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "mood"
         },
         {
-          "id": "reply.timeout>silent",
-          "from": "reply",
+          "id": "reply.timeout>silent~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "silent"
         },
@@ -319,7 +365,7 @@
         {
           "id": "alert.ok>unhappy",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "unhappy"
         },
         {
@@ -327,6 +373,18 @@
           "from": "alert",
           "fromPort": "error",
           "to": "unhappy"
+        },
+        {
+          "id": "e_buttons_out_buttons_route",
+          "from": "buttons",
+          "fromPort": "out",
+          "to": "buttons_route"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
         }
       ]
     }

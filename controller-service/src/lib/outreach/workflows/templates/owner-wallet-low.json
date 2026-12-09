@@ -34,9 +34,10 @@
         },
         {
           "id": "first",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Owner agent",
           "config": {
+            "operation": "agent",
             "skillId": "owner-wallet-topup",
             "instruction": "The wallet balance is under the minimum. Tell them the balance and send the wallet page; payment happens on the page.",
             "timeoutMinutes": 2880
@@ -48,10 +49,12 @@
         },
         {
           "id": "wait",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait before trying again",
           "config": {
-            "minutes": 1440,
+            "resume": "interval",
+            "amount": 1440,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -61,9 +64,10 @@
         },
         {
           "id": "second",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Second try",
           "config": {
+            "operation": "agent",
             "skillId": "owner-wallet-topup",
             "instruction": "A gentle second reminder that the wallet is still under the minimum. Send the wallet page once.",
             "timeoutMinutes": 2880
@@ -75,9 +79,10 @@
         },
         {
           "id": "handoff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Wallet low: owner needs a person",
             "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
@@ -85,13 +90,17 @@
           "position": {
             "x": 840,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "quiet",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Wallet low: no answer from the owner",
             "message": "{{input.owner_name}} of {{input.store_name}} has not answered two messages. Open the run for what was said.",
             "severity": "info"
@@ -99,6 +108,9 @@
           "position": {
             "x": 1120,
             "y": 450
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -190,7 +202,7 @@
         {
           "id": "handoff.ok>handed",
           "from": "handoff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "handed"
         },
         {
@@ -202,7 +214,7 @@
         {
           "id": "quiet.ok>silent",
           "from": "quiet",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "silent"
         },
         {

@@ -109,9 +109,10 @@
         },
         {
           "id": "intro",
-          "type": "email.send",
+          "type": "send_email",
           "label": "Intro email",
           "config": {
+            "operation": "send",
             "to": "{{input.email}}",
             "subject": "A free website preview for {{lead.business_name}}",
             "body": "Hello,\n\nWe help local businesses like {{lead.business_name}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, send us a message on WhatsApp."
@@ -123,9 +124,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 2880
           },
           "position": {
@@ -135,9 +137,10 @@
         },
         {
           "id": "classify",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "Interested?",
           "config": {
+            "operation": "classify",
             "text": "{{nodes.last_reply.text}}",
             "labels": [
               "interested",
@@ -153,9 +156,10 @@
         },
         {
           "id": "agent",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Showcase agent",
           "config": {
+            "operation": "agent",
             "skillId": "showcase-offer",
             "instruction": "Learn what the business does, then get the site started.",
             "timeoutMinutes": 4320
@@ -167,9 +171,17 @@
         },
         {
           "id": "site_facts",
-          "type": "showcase.facts",
+          "type": "showcase",
           "label": "Business facts",
-          "config": {},
+          "config": {
+            "resource": "site",
+            "operation": "create",
+            "options": {
+              "writeCopy": false,
+              "findPictures": false,
+              "startDesign": false
+            }
+          },
           "position": {
             "x": 1400,
             "y": 0
@@ -177,29 +189,43 @@
         },
         {
           "id": "site_copy",
-          "type": "showcase.copy",
+          "type": "showcase",
           "label": "Write copy",
-          "config": {},
+          "config": {
+            "resource": "advanced",
+            "operation": "copy"
+          },
           "position": {
             "x": 1720,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "site_pictures",
-          "type": "showcase.pictures",
+          "type": "showcase",
           "label": "Find pictures",
-          "config": {},
+          "config": {
+            "resource": "advanced",
+            "operation": "pictures"
+          },
           "position": {
             "x": 2040,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "site_compose",
-          "type": "showcase.compose",
+          "type": "showcase",
           "label": "Compose site",
           "config": {
+            "resource": "advanced",
+            "operation": "compose",
             "timeoutMinutes": 30
           },
           "position": {
@@ -209,32 +235,43 @@
         },
         {
           "id": "site_qa",
-          "type": "showcase.qa",
+          "type": "showcase",
           "label": "Design QA",
-          "config": {},
+          "config": {
+            "resource": "advanced",
+            "operation": "qa"
+          },
           "position": {
             "x": 2680,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "preview",
-          "type": "link.send",
+          "type": "showcase",
           "label": "Send preview",
           "config": {
-            "to": "{{input.phone}}",
+            "resource": "site",
+            "operation": "send_link",
             "link": "preview"
           },
           "position": {
             "x": 3024,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "decision",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for decision",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 2880
           },
           "position": {
@@ -244,9 +281,10 @@
         },
         {
           "id": "decide",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "Go live?",
           "config": {
+            "operation": "classify",
             "text": "{{nodes.last_reply.text}}",
             "labels": [
               "yes",
@@ -262,9 +300,12 @@
         },
         {
           "id": "publish",
-          "type": "showcase.publish",
+          "type": "showcase",
           "label": "Publish",
-          "config": {},
+          "config": {
+            "resource": "site",
+            "operation": "publish"
+          },
           "position": {
             "x": 3864,
             "y": 0
@@ -284,10 +325,12 @@
         },
         {
           "id": "later",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Try again tomorrow",
           "config": {
-            "minutes": 1440,
+            "resume": "interval",
+            "amount": 1440,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -297,12 +340,13 @@
         },
         {
           "id": "followup",
-          "type": "whatsapp.template",
+          "type": "whatsapp",
           "label": "The follow-up they asked for",
           "config": {
+            "operation": "send_template",
             "to": "{{input.phone}}",
             "template": "lead/followup_requested",
-            "variables": {
+            "params": {
               "1": "{{lead.business_name}}",
               "2": "a free website preview for your business"
             }
@@ -314,9 +358,10 @@
         },
         {
           "id": "person",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "Showcase workflow: needs a person"
           },
           "position": {
@@ -371,6 +416,38 @@
             "x": 280,
             "y": 450
           }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 780,
+            "y": 550
+          }
+        },
+        {
+          "id": "decision_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ]
+          },
+          "position": {
+            "x": 3524,
+            "y": 160
+          }
         }
       ],
       "edges": [
@@ -383,7 +460,7 @@
         {
           "id": "intro.ok>reply",
           "from": "intro",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -393,14 +470,14 @@
           "to": "unsent"
         },
         {
-          "id": "reply.reply>classify",
-          "from": "reply",
+          "id": "reply.reply>classify~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "classify"
         },
         {
-          "id": "reply.timeout>silent",
-          "from": "reply",
+          "id": "reply.timeout>silent~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "silent"
         },
@@ -455,43 +532,43 @@
         {
           "id": "site_qa.ok>preview",
           "from": "site_qa",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "preview"
         },
         {
           "id": "site_facts.failed>person",
           "from": "site_facts",
-          "fromPort": "failed",
+          "fromPort": "error",
           "to": "person"
         },
         {
           "id": "site_copy.failed>person",
           "from": "site_copy",
-          "fromPort": "failed",
+          "fromPort": "error",
           "to": "person"
         },
         {
           "id": "site_pictures.failed>person",
           "from": "site_pictures",
-          "fromPort": "failed",
+          "fromPort": "error",
           "to": "person"
         },
         {
           "id": "site_compose.failed>person",
           "from": "site_compose",
-          "fromPort": "failed",
+          "fromPort": "error",
           "to": "person"
         },
         {
           "id": "site_qa.failed>person",
           "from": "site_qa",
-          "fromPort": "failed",
+          "fromPort": "error",
           "to": "person"
         },
         {
           "id": "preview.ok>decision",
           "from": "preview",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "decision"
         },
         {
@@ -501,14 +578,14 @@
           "to": "person"
         },
         {
-          "id": "decision.reply>decide",
-          "from": "decision",
+          "id": "decision.reply>decide~decision_route",
+          "from": "decision_route",
           "fromPort": "reply",
           "to": "decide"
         },
         {
-          "id": "decision.timeout>silent",
-          "from": "decision",
+          "id": "decision.timeout>silent~decision_route",
+          "from": "decision_route",
           "fromPort": "timeout",
           "to": "silent"
         },
@@ -539,7 +616,7 @@
         {
           "id": "publish.ok>published",
           "from": "publish",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "published"
         },
         {
@@ -557,31 +634,31 @@
         {
           "id": "site_facts.ok>site_copy",
           "from": "site_facts",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "site_copy"
         },
         {
           "id": "site_copy.ok>site_pictures",
           "from": "site_copy",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "site_pictures"
         },
         {
           "id": "site_pictures.ok>site_compose",
           "from": "site_pictures",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "site_compose"
         },
         {
           "id": "site_compose.ok>site_qa",
           "from": "site_compose",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "site_qa"
         },
         {
           "id": "followup.ok>reply",
           "from": "followup",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -589,6 +666,18 @@
           "from": "followup",
           "fromPort": "error",
           "to": "person"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
+        },
+        {
+          "id": "e_decision_out_decision_route",
+          "from": "decision",
+          "fromPort": "out",
+          "to": "decision_route"
         }
       ],
       "groups": [

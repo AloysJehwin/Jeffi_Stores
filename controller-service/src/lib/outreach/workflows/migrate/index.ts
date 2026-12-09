@@ -1,3 +1,4 @@
+import { nodePorts } from '../node-manifest'
 import type { EdgeKind, WorkflowEdge, WorkflowGraph, WorkflowNode } from '../types'
 import { UPGRADES_AI_VOICE } from './ai-voice'
 import { UPGRADES_APPS } from './apps'
@@ -83,6 +84,11 @@ export function upgradeGraph(graph: WorkflowGraph, upgrades: Readonly<Record<str
       }
       return e
     })
+    // An old failure exit that now leaves by `error`: the new node keeps it through "on error: use error output".
+    const now = nodes[nodes.length - 1]
+    if ((n.settings?.onError ?? 'errorOutput') === 'errorOutput' && !nodePorts(now).includes('error') && edges.some(e => e.from === n.id && (e.kind ?? 'main') === 'main' && e.fromPort === 'error')) {
+      nodes[nodes.length - 1] = { ...now, settings: { ...now.settings, onError: 'errorOutput' } }
+    }
   }
   if (!changed.length) return { graph, changed }
   // Nodes an upgrade adds join the box (group) of the node they came from. Two old exits mapped onto one leave it twice: validation shows it.

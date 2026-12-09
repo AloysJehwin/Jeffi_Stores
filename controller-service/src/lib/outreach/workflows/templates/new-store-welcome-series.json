@@ -71,18 +71,15 @@
         },
         {
           "id": "welcome",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Welcome message",
           "config": {
-            "order": "whatsapp,email",
-            "email": "{{input.email}}",
-            "waTemplate": "owner/welcome",
-            "variables": {
+            "operation": "send_template",
+            "template": "owner/welcome",
+            "params": {
               "1": "{{input.owner_name}}",
               "2": "{{input.store_name}}"
-            },
-            "subject": "Welcome to Jeffi Stores, {{input.store_name}}",
-            "text": "Hi {{input.owner_name}}, welcome to Jeffi Stores. {{input.store_name}} is set up and ready for its first products. Reply here any time and our team will help you."
+            }
           },
           "position": {
             "x": 280,
@@ -91,10 +88,12 @@
         },
         {
           "id": "wait2",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait until day 2",
           "config": {
-            "minutes": 2880,
+            "resume": "interval",
+            "amount": 2880,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -104,18 +103,15 @@
         },
         {
           "id": "checklist",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Setup checklist",
           "config": {
-            "order": "whatsapp,email",
-            "email": "{{input.email}}",
-            "waTemplate": "owner/setup_tip",
-            "variables": {
+            "operation": "send_template",
+            "template": "owner/setup_tip",
+            "params": {
               "1": "{{input.owner_name}}",
               "2": "{{input.store_name}}"
-            },
-            "subject": "Your setup checklist for {{input.store_name}}",
-            "text": "Hi {{input.owner_name}}, a quick checklist for {{input.store_name}}: 1. Add your products. 2. Link your WhatsApp number. 3. Add payment details and finish business verification. 4. Share your store link. Reply here if you get stuck on any step."
+            }
           },
           "position": {
             "x": 840,
@@ -124,10 +120,12 @@
         },
         {
           "id": "wait5",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait until day 5",
           "config": {
-            "minutes": 4320,
+            "resume": "interval",
+            "amount": 4320,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -137,9 +135,10 @@
         },
         {
           "id": "coach",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Setup coach",
           "config": {
+            "operation": "agent",
             "skillId": "owner-onboarding-coach",
             "instruction": "It has been five days since {{input.store_name}} was created. Look at the setup checklist. If it is finished, congratulate them and stop. Otherwise help with the next unfinished step and offer to book a call.",
             "timeoutMinutes": 2880
@@ -151,9 +150,10 @@
         },
         {
           "id": "handoff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "New store owner needs a person",
             "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
@@ -161,13 +161,17 @@
           "position": {
             "x": 1680,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "quiet",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "New store owner: no answer",
             "message": "{{input.owner_name}} of {{input.store_name}} has not answered the welcome, the checklist or the coach. Open the run for what was said.",
             "severity": "info"
@@ -175,6 +179,9 @@
           "position": {
             "x": 1680,
             "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -212,6 +219,36 @@
             "x": 1960,
             "y": 300
           }
+        },
+        {
+          "id": "welcome_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Welcome to Jeffi Stores, {{input.store_name}}",
+            "body": "Hi {{input.owner_name}}, welcome to Jeffi Stores. {{input.store_name}} is set up and ready for its first products. Reply here any time and our team will help you."
+          },
+          "position": {
+            "x": 500,
+            "y": 310
+          }
+        },
+        {
+          "id": "checklist_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Your setup checklist for {{input.store_name}}",
+            "body": "Hi {{input.owner_name}}, a quick checklist for {{input.store_name}}: 1. Add your products. 2. Link your WhatsApp number. 3. Add payment details and finish business verification. 4. Share your store link. Reply here if you get stuck on any step."
+          },
+          "position": {
+            "x": 1060,
+            "y": 310
+          }
         }
       ],
       "edges": [
@@ -224,12 +261,12 @@
         {
           "id": "welcome.ok>wait2",
           "from": "welcome",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "wait2"
         },
         {
-          "id": "welcome.error>wait2",
-          "from": "welcome",
+          "id": "welcome.error>wait2~welcome_send_email",
+          "from": "welcome_send_email",
           "fromPort": "error",
           "to": "wait2"
         },
@@ -242,12 +279,12 @@
         {
           "id": "checklist.ok>wait5",
           "from": "checklist",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "wait5"
         },
         {
-          "id": "checklist.error>wait5",
-          "from": "checklist",
+          "id": "checklist.error>wait5~checklist_send_email",
+          "from": "checklist_send_email",
           "fromPort": "error",
           "to": "wait5"
         },
@@ -278,7 +315,7 @@
         {
           "id": "handoff.ok>handed",
           "from": "handoff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "handed"
         },
         {
@@ -290,7 +327,7 @@
         {
           "id": "quiet.ok>silent",
           "from": "quiet",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "silent"
         },
         {
@@ -298,6 +335,30 @@
           "from": "quiet",
           "fromPort": "error",
           "to": "silent"
+        },
+        {
+          "id": "e_welcome_error_welcome_send_email",
+          "from": "welcome",
+          "fromPort": "error",
+          "to": "welcome_send_email"
+        },
+        {
+          "id": "e_welcome_send_email_out_wait2",
+          "from": "welcome_send_email",
+          "fromPort": "out",
+          "to": "wait2"
+        },
+        {
+          "id": "e_checklist_error_checklist_send_email",
+          "from": "checklist",
+          "fromPort": "error",
+          "to": "checklist_send_email"
+        },
+        {
+          "id": "e_checklist_send_email_out_wait5",
+          "from": "checklist_send_email",
+          "fromPort": "out",
+          "to": "wait5"
         }
       ]
     }

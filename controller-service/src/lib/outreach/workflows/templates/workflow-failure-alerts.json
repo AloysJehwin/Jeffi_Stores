@@ -36,9 +36,10 @@
         },
         {
           "id": "slack",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Post to Slack",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "Workflow failed: {{trigger.data.workflow.name}}\nStopped at: {{trigger.data.node.label}} ({{trigger.data.node.type}})\nError: {{trigger.data.error}}\nRun: {{trigger.data.failedRun.url}}"
           },
@@ -49,9 +50,10 @@
         },
         {
           "id": "teams",
-          "type": "teams.message",
+          "type": "ms_teams",
           "label": "Post to Teams",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.TEAMS_WEBHOOK_URL}}",
             "title": "Workflow failed: {{trigger.data.workflow.name}}",
             "text": "Workflow failed: {{trigger.data.workflow.name}}\nStopped at: {{trigger.data.node.label}} ({{trigger.data.node.type}})\nError: {{trigger.data.error}}\nRun: {{trigger.data.failedRun.url}}"
@@ -63,9 +65,10 @@
         },
         {
           "id": "staff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Workflow failed: {{trigger.data.workflow.name}}",
             "message": "{{trigger.data.error}}",
             "severity": "warning"
@@ -73,6 +76,9 @@
           "position": {
             "x": 840,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -98,7 +104,7 @@
         {
           "id": "slack.ok>teams",
           "from": "slack",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "teams"
         },
         {
@@ -110,7 +116,7 @@
         {
           "id": "teams.ok>staff",
           "from": "teams",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "staff"
         },
         {
@@ -122,7 +128,7 @@
         {
           "id": "staff.ok>done",
           "from": "staff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "done"
         },
         {
