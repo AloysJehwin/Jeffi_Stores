@@ -208,6 +208,7 @@ describe('sendMessage', () => {
       awsSend.mockResolvedValue({ messageId: 'wamid.1' })
       const m = await sendMessage(ctx, { channel: 'whatsapp', to: '+919999999999', template: 'order', variables: { 1: 'JS-1', 2: 'Monday' } } as any)
       expect(m).toMatchObject({ status: 'sent', provider: 'aws', provider_ref: 'wamid.1' })
+      expect(m.body).toBe('Your order JS-1 ships on Monday — thanks for shopping.')
       const input = awsSend.mock.calls[0][0].input
       expect(input.originationPhoneNumberId).toBe('phone-number-id-1')
       expect(JSON.parse(new TextDecoder().decode(input.message)).template).toEqual({
@@ -228,6 +229,20 @@ describe('sendMessage', () => {
       vi.mocked(sendWhatsApp).mockResolvedValue('SMtw')
       await sendMessage(ctx, { channel: 'whatsapp', to: '+919999999999', template: 'order', variables: { 1: 'JS-1', 2: 'Monday' } } as any)
       expect(vi.mocked(sendWhatsApp).mock.calls[0][0]).toMatchObject({ contentSid: 'HXold' })
+    })
+
+    it('keeps a WhatsApp body filled as it was sent (slots, {{brand_name}}, the old brand tail); an otp/ code stays out', async () => {
+      Object.assign(process.env, env)
+      vi.mocked(messagingProvider).mockResolvedValue('aws')
+      awsSend.mockResolvedValue({ messageId: 'wamid.3' })
+      const send = (template: string, body: string, variables: Record<string, unknown>) => {
+        vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2(null, body, null, 'aws:acme_x_v1:en') as any)
+        return sendMessage(ctx, { channel: 'whatsapp', to: '+919999999999', template, variables } as any)
+      }
+      const values = { 1: 'Asha', 2: 'your quote', brand_name: 'Jeffi Stores' }
+      expect((await send('chat/followup', 'Hi {{1}}, about {{2}}. Reply here. — from {{brand_name}} team', values)).body).toBe('Hi Asha, about your quote. Reply here. — from Jeffi Stores team')
+      expect((await send('chat/followup', 'Hi {{1}}, about {{2}}. Reply here. — from {{3}} team', values)).body).toBe('Hi Asha, about your quote. Reply here. — from Jeffi Stores team')
+      expect((await send('otp/verify', '{{1}} is your verification code.', { 1: '482913' })).body).toBe('{{1}} is your verification code.')
     })
 
     it('fails clearly instead of falling back to Twilio when AWS is not configured', async () => {

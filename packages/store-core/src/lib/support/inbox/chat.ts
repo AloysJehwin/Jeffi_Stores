@@ -77,7 +77,8 @@ export async function sendTemplateToChat(
     session,
     sender: 'admin',
     adminId: agent.adminId,
-    text: result.body || renderTemplate(tpl.body, variables),
+    // messaging-service fills the slots; an older one returns the approved body with its {{n}} still in it.
+    text: renderTemplate(result.body || tpl.body, variables),
     channel: 'whatsapp',
     status: 'sent',
     provider: await chatProvider(session),
