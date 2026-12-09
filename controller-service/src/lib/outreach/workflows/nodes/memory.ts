@@ -137,7 +137,20 @@ const memoryWrite: NodeExecutor = {
   },
 }
 
+const meteredWrite = metered(memoryWrite)
+
+/** Chat Memory Manager: Get messages, Insert a message and Clear memory are the old read and write steps. */
+const memoryManager: NodeExecutor = {
+  async execute(ctx) {
+    const op = ctx.config.operation
+    if (op === 'insert') return meteredWrite.execute({ ...ctx, config: { ...ctx.config, clear: false } })
+    if (op === 'clear') return meteredWrite.execute({ ...ctx, config: { ...ctx.config, clear: true } })
+    return memoryRead.execute(ctx)
+  },
+}
+
 export const MEMORY_EXECUTORS: Record<string, NodeExecutor> = {
   'memory.read': memoryRead,
-  'memory.write': metered(memoryWrite),
+  'memory.write': meteredWrite,
+  memory_manager: memoryManager,
 }

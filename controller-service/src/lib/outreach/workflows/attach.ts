@@ -1,14 +1,14 @@
 import type { AgentAttachment, AgentLlm, CallSpeech, CustomToolSpec, ToolMeta } from '../agent/types'
 import { nodeSpec, toolable } from './node-manifest'
 import { nodeToolSpec } from './node-tool-spec'
-import { AGENT_MODELS, SPEECH_ENGINES, SYNC_ONLY_TOOLS } from './node-manifest/attach'
+import { AGENT_MODELS, outputFields, SPEECH_ENGINES, SYNC_ONLY_TOOLS, type OutputField } from './node-manifest/attach'
 import { googleToolSpec, isGoogleTool } from './node-manifest/google'
 import { callOutcomes } from './node-manifest/voice'
 import { withDefaults } from './graph'
 import { edgeKind, type EdgeKind, type WorkflowGraph, type WorkflowNode } from './types'
 
-// The AI Agent, tools and speech engines attached to a call node (docs/plans/WORKFLOW_BUILDER_NODES.md). Light: validate.ts imports this,
-// so nothing here reaches the tool handlers or the store at load time.
+// The AI Agent, tools and speech engines attached to a call node (docs/plans/WORKFLOW_BUILDER_NODES.md, WORKFLOW_N8N_NODES.md). Light:
+// validate.ts imports this, so nothing here reaches the tool handlers or the store at load time.
 
 /** The sub-nodes of `kind` attached to `parentId`, in graph order. */
 export function subNodes(graph: WorkflowGraph, parentId: string, kind: Exclude<EdgeKind, 'main'>): WorkflowNode[] {
@@ -16,13 +16,47 @@ export function subNodes(graph: WorkflowGraph, parentId: string, kind: Exclude<E
   return graph.nodes.filter(n => {
     if (!ids.has(n.id)) return false
     const spec = nodeSpec(n.type)
+    // The AI Agent is also a step, so it is no sub-node by type: it hangs as a call's agent by having slots for a chat model.
+    const brain = kind === 'agent' && !!spec && !spec.subNode && spec.slots?.model !== undefined
     // Any usableAsTool node hangs as a tool too (n8n: a service node used as a tool).
-    return spec?.subNode === kind || (kind === 'tool' && !!spec && toolable(spec, n.config ?? {}))
+    return spec?.subNode === kind || brain || (kind === 'tool' && !!spec && toolable(spec, n.config ?? {}))
   })
 }
 
-/** The agent.voice attached to a call, if any. */
+/** The AI Agent (ai_agent, or the older agent.voice) attached to a call, if any. */
 export const attachedAgent = (graph: WorkflowGraph, callNodeId: string): WorkflowNode | null => subNodes(graph, callNodeId, 'agent')[0] ?? null
+
+/** What a Structured Output under an AI Agent asks for. */
+export interface OutputSpec {
+  fields: OutputField[]
+  instruction: string
+}
+
+/** The Structured Output under this AI Agent, or null when none (or none with a valid field). */
+export function structuredOf(graph: WorkflowGraph, agentId: string): OutputSpec | null {
+  const node = subNodes(graph, agentId, 'output').find(n => !n.disabled)
+  if (!node) return null
+  const fields = outputFields(node.config?.fields)
+  return fields.length ? { fields, instruction: String(node.config?.instruction ?? '').trim().slice(0, 500) } : null
+}
+
+/** The allowed values of the `outcome` field: what a call may record (empty: any, or no such field). */
+export const outcomeValues = (spec: OutputSpec | null): string[] => spec?.fields.find(f => f.name === 'outcome')?.values ?? []
+
+/** The `knowledge` of an AI Agent as an object: given as one, or as JSON text; anything else is nothing. */
+function knowledgeOf(v: unknown): Record<string, unknown> {
+  if (typeof v === 'string') {
+    try {
+      return record(JSON.parse(v))
+    } catch {
+      return {}
+    }
+  }
+  return record(v)
+}
+
+/** The builtin catalog tool each operation of Phone Call stands for when it hangs under an agent. */
+const PHONE_TOOLS: Record<string, string> = { end: 'endCall', switch_language: 'switchLanguage' }
 
 /** A sub-node's config as the run sees it: defaults filled, {{templates}} rendered with the run's scope. */
 export type RenderSubNode = (node: WorkflowNode, config: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>
@@ -128,6 +162,24 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
     if (node.disabled) continue
     const spec = nodeSpec(node.type)
     const c = await render(node, withDefaults(node.type, node.config))
+    if (node.type === 'phone_call' || node.type === 'call_flow') {
+      // Phone Call's End call and Switch language are the catalog tools of the live call; Call Flow's Raise a call event is an event tool.
+      const op = String(c.operation ?? '')
+      const builtin = node.type === 'phone_call' ? PHONE_TOOLS[op] : undefined
+      if (builtin) {
+        if (taken.has(builtin)) continue
+        tools.push(builtin)
+        const m = metaOf(c)
+        if (SYNC_ONLY_TOOLS.has(builtin)) delete m.background
+        keep(builtin, m)
+      } else if (node.type === 'call_flow' && op === 'raise_event') {
+        const name = text(c.name, 40)
+        if (!name || taken.has(name)) continue
+        custom.push({ nodeId: node.id, kind: 'event', name, description: text(c.description, 500) || `Raises the event ${name}`, inputSchema: paramsSchema(c.params), config: { event: name } })
+        keep(name, {})
+      }
+      continue
+    }
     if (spec && !spec.subNode && spec.usableAsTool) {
       // A service node as a tool: its $fromAI() fields are the parameters; run by node-tool.ts with the run's scope.
       const t = nodeToolSpec(node)
@@ -166,7 +218,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
       if (!name || taken.has(name)) continue
       custom.push({ nodeId: node.id, kind: 'event', name, description: text(c.description, 500) || `Raises the event ${name}`, inputSchema: paramsSchema(c.params), config: { event: name } })
       keep(name, {})
-    } else if (node.type === 'tool.workflow') {
+    } else if (node.type === 'tool.workflow' || node.type === 'workflow_tool') {
       const workflowId = text(c.workflowId, 100)
       const wf = workflowId && deps.workflow ? await deps.workflow(workflowId) : null
       if (!wf) continue
@@ -179,11 +231,19 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
   const greeting = text(ac.greeting, 500)
   const instruction = text(ac.instruction, 1000)
   const language = text(ac.language, 10)
-  const outcomes = record(call.config).exits === 'outcomes' ? callOutcomes(record(call.config)) : []
-  const llm = llmOf(ac)
-  const memory = ac.memory === 'none' || ac.memory === 'workflow' ? ac.memory : undefined
-  const memoryKey = memory === 'workflow' ? text(ac.memoryKey, 80) : ''
-  const context = record(ac.context)
+  // The agent's Structured Output decides the outcomes the call may record; older calls declared them on the call's exits.
+  const declared = outcomeValues(structuredOf(graph, agent.id))
+  const outcomes = declared.length ? callOutcomes({ outcomes: declared }) : record(call.config).exits === 'outcomes' ? callOutcomes(record(call.config)) : []
+  // The Chat Model and Memory under the agent win; an older agent.voice carries the same settings on itself.
+  const modelNode = subNodes(graph, agent.id, 'model').find(n => !n.disabled)
+  const memoryNode = subNodes(graph, agent.id, 'memory').find(n => !n.disabled)
+  const llm = llmOf(modelNode ? await render(modelNode, withDefaults(modelNode.type, modelNode.config)) : ac)
+  const mc = memoryNode ? await render(memoryNode, withDefaults(memoryNode.type, memoryNode.config)) : null
+  const memorySetting = mc ? mc.mode : ac.memory
+  const memory = memorySetting === 'none' || memorySetting === 'workflow' ? memorySetting : undefined
+  const memoryKey = memory === 'workflow' ? text(mc ? mc.key : ac.memoryKey, 80) : ''
+  const knowledge = knowledgeOf(ac.knowledge)
+  const context = Object.keys(knowledge).length ? knowledge : record(ac.context)
   const inputs = record(ac.inputs)
   return {
     nodeId: agent.id,
