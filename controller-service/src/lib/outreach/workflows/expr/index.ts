@@ -12,6 +12,44 @@ export const EXPR_LIMITS = { timeoutMs: 20, depth: 250, sequence: 10000, resultB
 
 export const SCOPE_NAMES = ['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'lead', 'contact'] as const
 
+/** Scope keys the engine sets for the bound functions below; never readable as variables. */
+export const TOOL_ARGS_KEY = '__toolArgs'
+export const NODE_NAMES_KEY = '__names'
+
+// $('Node name') is n8n's way to read an earlier node; JSONata has no `$(`, so it is rewritten to $node( before parsing.
+const N8N_NODE_REF = /(^|[^A-Za-z0-9_$])\$\(/g
+const rewrite = (source: string): string => (source.includes('$(') ? source.replace(N8N_NODE_REF, '$1$node(') : source)
+
+function coerce(v: unknown, type: unknown): unknown {
+  if (v == null || type === 'json') return v
+  if (type === 'number') {
+    const n = typeof v === 'number' ? v : Number(v)
+    return Number.isFinite(n) ? n : undefined
+  }
+  if (type === 'boolean') return typeof v === 'boolean' ? v : v === 'true' ? true : v === 'false' ? false : undefined
+  return typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v)
+}
+
+/** $fromAI and $node for one evaluation: they read the scope's tool arguments and node names. */
+function boundFunctions(s: Record<string, unknown>): Record<string, unknown> {
+  const args = (s[TOOL_ARGS_KEY] && typeof s[TOOL_ARGS_KEY] === 'object' ? s[TOOL_ARGS_KEY] : null) as Record<string, unknown> | null
+  const names = (s[NODE_NAMES_KEY] && typeof s[NODE_NAMES_KEY] === 'object' ? s[NODE_NAMES_KEY] : {}) as Record<string, string>
+  const nodes = (s.nodes && typeof s.nodes === 'object' ? s.nodes : {}) as Record<string, unknown>
+  return {
+    fromAI: (key: unknown, _description?: unknown, type?: unknown, fallback?: unknown) => {
+      const k = String(key ?? '')
+      if (args && Object.prototype.hasOwnProperty.call(args, k) && args[k] !== undefined && args[k] !== null) return coerce(args[k], type ?? 'string')
+      return fallback
+    },
+    node: (name: unknown) => {
+      const n = String(name ?? '')
+      const id = Object.prototype.hasOwnProperty.call(names, n) ? names[n] : n
+      const out = Object.prototype.hasOwnProperty.call(nodes, id) ? nodes[id] : undefined
+      return out === undefined ? undefined : { json: out, item: { json: out } }
+    },
+  }
+}
+
 export class ExprError extends Error {
   constructor(
     message: string,
@@ -30,7 +68,7 @@ const BUILTINS = new Set(
     'lookup append exists spread merge reverse each error assert type sort shuffle distinct base64encode base64decode encodeUrlComponent encodeUrl ' +
     'decodeUrlComponent decodeUrl toMillis fromMillis clone now millis').split(' '),
 )
-const KNOWN = new Set<string>([...SCOPE_NAMES, ...BUILTINS, ...Object.keys(FUNCTIONS)])
+const KNOWN = new Set<string>([...SCOPE_NAMES, ...BUILTINS, ...Object.keys(FUNCTIONS), 'fromAI', 'node'])
 
 type Node = Record<string, any>
 
@@ -42,7 +80,7 @@ function compile(source: string): jsonata.Expression {
   if (hit) return hit
   let e: jsonata.Expression
   try {
-    e = jsonata(source, { timeout: EXPR_LIMITS.timeoutMs, stack: EXPR_LIMITS.depth, sequence: EXPR_LIMITS.sequence })
+    e = jsonata(rewrite(source), { timeout: EXPR_LIMITS.timeoutMs, stack: EXPR_LIMITS.depth, sequence: EXPR_LIMITS.sequence })
   } catch (err) {
     const x = err as { message?: string; position?: number }
     throw new ExprError(`${x.message ?? 'Syntax error'}${x.position != null ? ` (at ${x.position})` : ''}`, 'syntax')
@@ -73,7 +111,7 @@ function fail(err: unknown): never {
 export async function evaluate(expression: string, scope: unknown): Promise<unknown> {
   const e = compile(expression)
   const s = (scope && typeof scope === 'object' ? scope : {}) as Record<string, unknown>
-  const bindings: Record<string, unknown> = {}
+  const bindings: Record<string, unknown> = boundFunctions(s)
   for (const k of SCOPE_NAMES) bindings[k] = s[k]
   let result: unknown
   try {

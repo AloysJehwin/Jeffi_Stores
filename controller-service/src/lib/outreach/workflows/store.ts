@@ -9,6 +9,7 @@ import { cleanGroups } from './builders'
 import { graphAgentIds, graphListedAgents, triggerNode } from './graph'
 import { resolveAgent } from './nodes/agent-pick'
 import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
+import { upgradeGraph } from './migrate'
 import { validateGraph } from './validate'
 import {
   EDGE_KINDS,
@@ -341,8 +342,10 @@ export async function getVersion(versionId: string): Promise<WorkflowVersionRow 
 }
 
 export async function getWorkflow(id: string): Promise<WorkflowDetail | null> {
-  const w = await getWorkflowRow(id)
-  if (!w) return null
+  const row = await getWorkflowRow(id)
+  if (!row) return null
+  // The editor sees the draft with retired node types upgraded (migrate/); its next save stores that.
+  const w = { ...row, draft_graph: upgradeGraph(row.draft_graph).graph }
   // With graphs: the editor compares the current version with the draft, and a run is drawn on the version it ran.
   const v = await outreachPool().query(`SELECT id, workflow_id, version, graph, validation, created_by, created_at, note FROM workflow_versions WHERE workflow_id = $1 AND version > 0 ORDER BY version DESC LIMIT 50`, [id])
   return {
@@ -537,7 +540,9 @@ export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { 
     await client.query('BEGIN')
     const locked = await client.query(`SELECT ${COLS} FROM workflows WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL FOR UPDATE`, [id])
     if (!locked.rows[0]) throw new WorkflowError('Workflow not found', 404)
-    const cur = toWorkflow(locked.rows[0])
+    const row = toWorkflow(locked.rows[0])
+    // A version is published with retired node types upgraded; runs already on older versions keep theirs.
+    const cur = { ...row, draft_graph: upgradeGraph(row.draft_graph).graph }
     if (cur.current_version_id) {
       const v = await client.query(`SELECT * FROM workflow_versions WHERE id = $1`, [cur.current_version_id])
       if (v.rows[0] && stable(v.rows[0].graph) === stable(cur.draft_graph)) {

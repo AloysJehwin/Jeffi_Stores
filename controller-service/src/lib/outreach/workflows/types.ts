@@ -94,7 +94,7 @@ export interface WorkflowSettings {
 }
 
 /** main carries the run from a port to the next node; the others attach a sub-node to its parent (from = sub-node). */
-export const EDGE_KINDS = ['main', 'agent', 'tool', 'stt', 'tts'] as const
+export const EDGE_KINDS = ['main', 'agent', 'tool', 'stt', 'tts', 'model', 'memory', 'output'] as const
 export type EdgeKind = (typeof EDGE_KINDS)[number]
 
 export interface WorkflowEdge {

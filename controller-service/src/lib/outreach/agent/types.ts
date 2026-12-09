@@ -158,7 +158,8 @@ export interface ToolMeta {
 /** A tool built on the canvas rather than taken from the catalog. */
 export interface CustomToolSpec {
   nodeId: string
-  kind: 'http' | 'workflow' | 'event' | 'google'
+  /** node: any usableAsTool workflow node, run by workflows/node-tool.ts. */
+  kind: 'http' | 'workflow' | 'event' | 'google' | 'node'
   /** The name the model calls it by; unique per agent, never a catalog name. */
   name: string
   description: string

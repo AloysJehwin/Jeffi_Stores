@@ -1,13 +1,15 @@
 import { INPUT_FIELD_TYPES, INPUT_NAME, parseInputs, SCHEMA_TRIGGERS, subjectInput } from './inputs'
 import { CHECKS, empty, hasTemplate } from './library/checks'
 import { hooksOf, keepsSecrets, secretFieldsOf } from './library/hooks'
-import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
+import { nodePorts, nodeSpec, toolable, visibleFields, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
 import { checkExpression, collectExpressions } from './expr'
+import { usesFromAI } from './expr/from-ai'
 import { TOOL_MANIFEST } from '../agent/tool-manifest'
 import { subNodes } from './attach'
+import { nodeToolName } from './node-tool-spec'
 import { TOOL_NAME } from './node-manifest/attach'
 import { EDGE_KINDS, edgeKind, isMainEdge, NODE_ON_ERROR, type EdgeKind, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
 
@@ -144,8 +146,12 @@ function usesContact(config: Record<string, unknown> | undefined): boolean {
 }
 
 const SUB_KINDS = EDGE_KINDS.filter((k): k is Exclude<EdgeKind, 'main'> => k !== 'main')
-const ATTACH_TO = { agent: 'a call', tool: 'an agent', stt: 'a call', tts: 'a call' } as const
-const KIND_NAME = { agent: 'an agent', tool: 'a tool', stt: 'speech-to-text', tts: 'text-to-speech' } as const
+const ATTACH_TO = { agent: 'a call', tool: 'an agent', stt: 'a call', tts: 'a call', model: 'an agent', memory: 'an agent', output: 'an agent' } as const
+const KIND_NAME = { agent: 'an agent', tool: 'a tool', stt: 'speech-to-text', tts: 'text-to-speech', model: 'a chat model', memory: 'a memory', output: 'a structured output' } as const
+
+/** Service nodes hung under an agent as its tool (n8n: any usableAsTool node); they take no main connections. */
+const toolUses = (graph: WorkflowGraph, byId: Map<string, WorkflowNode>): Set<string> =>
+  new Set(graph.edges.filter(e => edgeKind(e) === 'tool').map(e => e.from).filter(id => { const s = nodeSpec(byId.get(id)?.type ?? ''); return !!s && !s.subNode }))
 
 /** Sub-nodes: each edge goes from a node of that kind, by its kind, into a node with a slot for it; names are unique per agent. */
 function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, errors: GraphIssue[]) {
@@ -161,7 +167,8 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
     const fs = nodeSpec(from.type)
     const ts = nodeSpec(to.type)
     if (!fs || !ts) continue
-    if (fs.subNode !== kind) err(from.id, `${fs.label} cannot be attached as ${KIND_NAME[kind]}`)
+    const asTool = kind === 'tool' && !fs.subNode && toolable(fs, from.config ?? {})
+    if (fs.subNode !== kind && !asTool) err(from.id, fs.usableAsTool && kind === 'tool' ? `${fs.label} cannot be a tool with this operation` : `${fs.label} cannot be attached as ${KIND_NAME[kind]}`)
     else if (e.fromPort !== kind) err(from.id, `${fs.label} attaches by its "${kind}" connection`)
     else if (ts.slots?.[kind] === undefined) err(to.id, `${ts.label} cannot take ${KIND_NAME[kind]}`)
     else {
@@ -183,12 +190,13 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
     const seen = new Set<string>()
     for (const t of subNodes(graph, agent.id, 'tool')) {
       const spec = nodeSpec(t.type)!
-      const custom = !spec.builtinTool
-      const name = spec.builtinTool ?? (typeof t.config?.name === 'string' ? t.config.name.trim() : '')
+      const service = !spec.subNode
+      const custom = !spec.builtinTool && !service
+      const name = service ? nodeToolName(t) : spec.builtinTool ?? (typeof t.config?.name === 'string' ? t.config.name.trim() : '')
       if (!name) continue
       if (custom && !TOOL_NAME.test(name)) err(t.id, 'The name uses letters, numbers and _, starts with a lowercase letter and is 2 to 40 characters', 'name')
-      else if (custom && Object.prototype.hasOwnProperty.call(TOOL_MANIFEST, name)) err(t.id, `"${name}" is the name of a built-in tool; pick another`, 'name')
-      else if (seen.has(name)) err(t.id, `Another tool under this agent is already called "${name}"`, custom ? 'name' : undefined)
+      else if ((custom || service) && Object.prototype.hasOwnProperty.call(TOOL_MANIFEST, name)) err(t.id, `"${name}" is the name of a built-in tool; pick another`, custom ? 'name' : 'toolName')
+      else if (seen.has(name)) err(t.id, `Another tool under this agent is already called "${name}"`, custom ? 'name' : service ? 'toolName' : undefined)
       seen.add(name)
     }
   }
@@ -217,13 +225,15 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       errors.push({ nodeId: n.id, message: `Unknown node type ${n.type}` })
       continue
     }
-    for (const f of spec.fields) checkField(n, f, errors, opts)
+    // Only the fields that show for this resource and operation are checked (a hidden required field is not missing).
+    for (const f of visibleFields(spec, n.config ?? {})) checkField(n, f, errors, opts)
     for (const i of CHECKS[n.type]?.(n, { nodes, edges }) ?? []) (i.level === 'error' ? errors : warnings).push({ nodeId: n.id, ...(i.field ? { field: i.field } : {}), message: i.message })
     checkExtras(n, errors, warnings)
   }
 
   const out = new Map<string, WorkflowGraph['edges']>()
   const used = new Set<string>()
+  const asTools = toolUses({ nodes, edges }, byId)
   for (const e of edges) {
     const from = byId.get(e.from)
     const to = byId.get(e.to)
@@ -235,8 +245,9 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     if (!spec) continue
     // Sub-node edges are checked in subNodeIssues; they carry no run.
     if (!isMainEdge(e)) continue
-    if (spec.subNode || nodeSpec(to.type)?.subNode) {
-      errors.push({ nodeId: spec.subNode ? from.id : to.id, message: 'An attached node has no exits or entries of its own: attach it by its top connection' })
+    if (spec.subNode || nodeSpec(to.type)?.subNode || asTools.has(from.id) || asTools.has(to.id)) {
+      const sub = spec.subNode || asTools.has(from.id)
+      errors.push({ nodeId: sub ? from.id : to.id, message: 'An attached node has no exits or entries of its own: attach it by its top connection' })
       continue
     }
     const ports = nodePorts(from)
@@ -252,6 +263,8 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
   }
 
   subNodeIssues(whole, byId, errors)
+  // $fromAI is filled only when the agent calls the node as its tool; anywhere else it gives its default.
+  for (const n of nodes) if (!asTools.has(n.id) && usesFromAI(n.config ?? {})) warnings.push({ nodeId: n.id, message: 'Fields "defined by the model" are filled only when this node is an agent’s tool; here they use their default' })
 
   // The trigger's input schema (checks a), and who the run is about (b).
   for (const t of triggers) if ((SCHEMA_TRIGGERS as readonly string[]).includes(t.type)) inputsIssues(t, errors)

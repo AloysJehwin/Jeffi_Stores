@@ -8,7 +8,7 @@ import { NumberInput, TextInput } from '@/components/admin/kit/form'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
-import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { fieldVisible, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
@@ -34,12 +34,14 @@ const PLATFORM_EVENTS = OWNER_TRIGGER_EVENTS.map(({ value, label }) => ({ value,
  * What a node shows: the fields as the manifest has them, each only when its showIf holds. A store event trigger offers
  * every event (store ones and platform ones, labelled so) and shows the days only for an event that uses them.
  */
-export function visibleFields(node: WorkflowNode, fields: readonly FieldSpec[]): readonly FieldSpec[] {
+export function visibleFields(node: WorkflowNode, fields: readonly FieldSpec[], opts: { asTool?: boolean } = {}): readonly FieldSpec[] {
   const cfg = node.config ?? {}
+  // showIf and displayOptions (resource, operation, any field); a key n8n repeats per resource shows once; tool fields only under an agent.
+  const keys = new Set<string>()
   const shown = fields.filter(f => {
-    if (!f.showIf) return true
-    const v = cfg[f.showIf.key] ?? fields.find(x => x.key === f.showIf!.key)?.default
-    return f.showIf.in.includes(v)
+    if (keys.has(f.key) || (f.toolOnly && !opts.asTool) || !fieldVisible(f, cfg, fields)) return false
+    keys.add(f.key)
+    return true
   })
   if (!isEventTrigger(node.type)) return shown
   const picked = OWNER_TRIGGER_EVENTS.find(e => e.value === cfg.event)
@@ -307,7 +309,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
         {tw('inspector.nameOnCanvas')}
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
-      {groupFields(node.type, visibleFields(node, spec.fields).map(field => localField(node, field, words, tw))).map(section => (
+      {groupFields(node.type, visibleFields(node, spec.fields, { asTool: graph.edges.some(e => e.from === node.id && e.kind === 'tool') }).map(field => localField(node, field, words, tw))).map(section => (
         <section key={section.id} className={section.id ? 'space-y-3 border-t border-border-default pt-3' : 'space-y-4'} aria-label={section.id ? sectionTitle(section.id) : undefined} data-testid={section.id ? `inspector-group-${section.id}` : undefined}>
           {section.id && <h4 className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{sectionTitle(section.id)}</h4>}
           {section.fields.map(f => (

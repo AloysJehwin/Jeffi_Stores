@@ -1,5 +1,5 @@
 import { hooksOf } from './library/hooks'
-import { nodeSpec } from './node-manifest'
+import { fieldVisible, nodeSpec } from './node-manifest'
 import { isMainEdge, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from './types'
 
 // Small readers over a graph, shared by the store, the runs and the engine. Import-free.
@@ -55,7 +55,14 @@ export function graphAgentIds(graph: WorkflowGraph): string[] {
 /** Fills the manifest's defaults into the fields a node left empty. */
 export function withDefaults(type: string, config: Record<string, unknown> | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = { ...(config ?? {}) }
-  for (const f of nodeSpec(type)?.fields ?? []) {
+  const spec = nodeSpec(type)
+  // Resource and operation first: which of the other fields show (and so take their default) depends on them.
+  for (const f of spec?.fields ?? []) if ((f.key === 'resource' || f.key === 'operation') && (out[f.key] === undefined || out[f.key] === null || out[f.key] === '') && f.default !== undefined && fieldVisible(f, out, spec!.fields)) out[f.key] = f.default
+  // A field with displayOptions takes its default only when it shows (n8n repeats a key per resource); the older showIf fields always do.
+  const done = new Set<string>()
+  for (const f of spec?.fields ?? []) {
+    if (done.has(f.key) || (f.displayOptions && !fieldVisible(f, out, spec!.fields))) continue
+    done.add(f.key)
     const v = out[f.key]
     const empty = v === undefined || v === null || v === ''
     if (empty && f.default !== undefined) out[f.key] = f.default

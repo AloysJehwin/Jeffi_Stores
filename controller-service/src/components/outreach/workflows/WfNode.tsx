@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, Clock, Mic, Pin, TriangleAlert, Volume2, Wrench } from 'lucide-react'
+import { Bot, Braces, BrainCircuit, Clock, Database, Mic, Pin, TriangleAlert, Volume2, Wrench } from 'lucide-react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
@@ -35,8 +35,8 @@ export interface WfNodeData extends Record<string, unknown> {
 const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-border-secondary' }
 // i18n-keys: controller.workflows.canvas.slot.*
 // Literal class strings so Tailwind sees them.
-const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500', stt: 'border-t-teal-500', tts: 'border-t-orange-500' }
-const SUB_ICON = { agent: Bot, tool: Wrench, stt: Mic, tts: Volume2 }
+const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500', stt: 'border-t-teal-500', tts: 'border-t-orange-500', model: 'border-t-violet-500', memory: 'border-t-amber-500', output: 'border-t-emerald-500' }
+const SUB_ICON = { agent: Bot, tool: Wrench, stt: Mic, tts: Volume2, model: BrainCircuit, memory: Database, output: Braces }
 type Tw = ReturnType<typeof useTranslations<'controller.workflows'>>
 
 // i18n-keys: controller.workflows.canvas.runStatus.*

@@ -23,12 +23,14 @@ import { VOICE_NODES } from './node-manifest/voice'
 import { WAIT_NODES } from './node-manifest/wait'
 import { WEBHOOK_NODES } from './node-manifest/webhook'
 import { ATTACH_NODES } from './node-manifest/attach'
+import { specPorts } from './node-manifest/ops'
 
 // Every node type a workflow can use: palette, inspector form, ports and validation read this; the engine maps each
 // type to an executor (nodes/index.ts) and a test keeps the two key sets equal. Entries are one file per category in
 // node-manifest/; no runtime imports beyond that folder (the canvas bundles it).
 
-export { NODE_CATEGORIES, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec, type SubNodeKind } from './node-manifest/types'
+export { NODE_CATEGORIES, type DisplayOptions, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec, type OperationSpec, type OptionSpec, type SubNodeKind } from './node-manifest/types'
+export { currentOperation, fieldVisible, forOps, operationTitle, serviceFields, specPorts, TOOL_FIELDS, toolable, visibleFields } from './node-manifest/ops'
 export { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
 
 export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
@@ -63,7 +65,7 @@ export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.has
 export const nodePorts = (node: Pick<WorkflowNode, 'type' | 'config'>): string[] => {
   const spec = nodeSpec(node.type)
   if (!spec) return []
-  return typeof spec.ports === 'function' ? spec.ports(node.config ?? {}) : [...spec.ports]
+  return specPorts(spec, node.config ?? {})
 }
 
 /** Tools a `tool` node may run: no call-only tools, nothing that needs a live agent run. */

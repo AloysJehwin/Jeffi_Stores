@@ -1,5 +1,6 @@
 import type { AgentAttachment, AgentLlm, CallSpeech, CustomToolSpec, ToolMeta } from '../agent/types'
-import { nodeSpec } from './node-manifest'
+import { nodeSpec, toolable } from './node-manifest'
+import { nodeToolSpec } from './node-tool-spec'
 import { AGENT_MODELS, SPEECH_ENGINES, SYNC_ONLY_TOOLS } from './node-manifest/attach'
 import { googleToolSpec, isGoogleTool } from './node-manifest/google'
 import { callOutcomes } from './node-manifest/voice'
@@ -12,7 +13,12 @@ import { edgeKind, type EdgeKind, type WorkflowGraph, type WorkflowNode } from '
 /** The sub-nodes of `kind` attached to `parentId`, in graph order. */
 export function subNodes(graph: WorkflowGraph, parentId: string, kind: Exclude<EdgeKind, 'main'>): WorkflowNode[] {
   const ids = new Set(graph.edges.filter(e => edgeKind(e) === kind && e.to === parentId).map(e => e.from))
-  return graph.nodes.filter(n => ids.has(n.id) && nodeSpec(n.type)?.subNode === kind)
+  return graph.nodes.filter(n => {
+    if (!ids.has(n.id)) return false
+    const spec = nodeSpec(n.type)
+    // Any usableAsTool node hangs as a tool too (n8n: a service node used as a tool).
+    return spec?.subNode === kind || (kind === 'tool' && !!spec && toolable(spec, n.config ?? {}))
+  })
 }
 
 /** The agent.voice attached to a call, if any. */
@@ -122,7 +128,13 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
     if (node.disabled) continue
     const spec = nodeSpec(node.type)
     const c = await render(node, withDefaults(node.type, node.config))
-    if (spec?.builtinTool) {
+    if (spec && !spec.subNode && spec.usableAsTool) {
+      // A service node as a tool: its $fromAI() fields are the parameters; run by node-tool.ts with the run's scope.
+      const t = nodeToolSpec(node)
+      if (!t || taken.has(t.name)) continue
+      custom.push(t)
+      keep(t.name, metaOf(c))
+    } else if (spec?.builtinTool) {
       if (taken.has(spec.builtinTool)) continue
       tools.push(spec.builtinTool)
       const m = metaOf(c)
