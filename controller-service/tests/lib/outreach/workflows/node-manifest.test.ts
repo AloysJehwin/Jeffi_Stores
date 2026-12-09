@@ -10,7 +10,8 @@ describe('NODE_MANIFEST', () => {
       expect(NODE_CATEGORIES, type).toContain(spec.category)
       for (const f of spec.fields) {
         expect(f.key && f.label, `${type}.${f.key}`).toBeTruthy()
-        if (f.kind === 'select') expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
+        // A select that loads its options (a store's templates) has none of its own.
+        if (f.kind === 'select' && !f.loadOptions) expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
         if (f.kind === 'multiselect') expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
         if (f.kind === 'select' && f.default !== undefined) expect(f.options!.map(o => o.value), `${type}.${f.key} default`).toContain(f.default)
       }

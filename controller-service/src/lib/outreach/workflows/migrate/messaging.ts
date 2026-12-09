@@ -1,5 +1,6 @@
 import { edgeKind, type WorkflowEdge, type WorkflowNode } from '../types'
-import { edge, switchNode, type PortTarget, type Upgrade, type Upgraded } from './index'
+import { edge, switchNode } from './helpers'
+import type { PortTarget, Upgrade, Upgraded } from './index'
 
 // Retired types of this family → their service node (WORKFLOW_N8N_NODES.md, Migration). A failed send keeps its `error` exit; the
 // old `ok` exit is the new `out`. Where several exits became one (reply buttons, wait for reply) a Switch on the item's `route`

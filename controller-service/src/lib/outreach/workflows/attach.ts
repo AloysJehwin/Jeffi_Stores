@@ -1,5 +1,5 @@
 import type { AgentAttachment, AgentLlm, CallSpeech, CustomToolSpec, ToolMeta } from '../agent/types'
-import { nodeSpec, toolable } from './node-manifest'
+import { attachableAs, nodeSpec } from './node-manifest'
 import { nodeToolSpec } from './node-tool-spec'
 import { AGENT_MODELS, outputFields, SPEECH_ENGINES, SYNC_ONLY_TOOLS, type OutputField } from './node-manifest/attach'
 import { googleToolSpec, isGoogleTool } from './node-manifest/google'
@@ -16,10 +16,7 @@ export function subNodes(graph: WorkflowGraph, parentId: string, kind: Exclude<E
   return graph.nodes.filter(n => {
     if (!ids.has(n.id)) return false
     const spec = nodeSpec(n.type)
-    // The AI Agent is also a step, so it is no sub-node by type: it hangs as a call's agent by having slots for a chat model.
-    const brain = kind === 'agent' && !!spec && !spec.subNode && spec.slots?.model !== undefined
-    // Any usableAsTool node hangs as a tool too (n8n: a service node used as a tool).
-    return spec?.subNode === kind || brain || (kind === 'tool' && !!spec && toolable(spec, n.config ?? {}))
+    return !!spec && attachableAs(spec, n.config ?? {}, kind)
   })
 }
 

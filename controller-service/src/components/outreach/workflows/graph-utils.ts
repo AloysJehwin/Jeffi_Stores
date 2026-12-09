@@ -1,6 +1,6 @@
 import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
-import { fieldVisible, NODE_MANIFEST, nodePorts, nodeSpec, toolable, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
+import { attachableAs, fieldVisible, NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
 import { humanize, isLeadWorkflow, LEAD_KEYS, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
@@ -348,15 +348,13 @@ export const slotsOf = (type: string): [SubKind, number | null][] => Object.entr
 export const subEdges = (edges: readonly WorkflowEdge[]) => edges.filter(e => !isMainEdge(e))
 
 /**
- * The kinds a node can hang under a parent as: its own sub-node kind, and `tool` for any node that can be an agent's tool
- * (n8n: every app action). One node can be both a step and a tool; it is one or the other at a time.
+ * The kinds a node can hang under a parent as (attachableAs): its own sub-node kind, `tool` for any app action, `agent` for the
+ * AI Agent. One node can be both a step and a sub-node; it is one or the other at a time.
  */
 export function attachKinds(node: Pick<WorkflowNode, 'type' | 'config'>): SubKind[] {
   const spec = nodeSpec(node.type)
   if (!spec) return []
-  const out: SubKind[] = spec.subNode ? [spec.subNode] : []
-  if (!out.includes('tool') && toolable(spec, node.config ?? {})) out.push('tool')
-  return out
+  return (['agent', 'tool', 'stt', 'tts', 'model', 'memory', 'output'] as const).filter(k => attachableAs(spec, node.config ?? {}, k))
 }
 
 /** The parent a node hangs under, if any: it leaves by an edge that is not a main one. */

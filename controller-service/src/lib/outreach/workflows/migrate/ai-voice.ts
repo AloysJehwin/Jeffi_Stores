@@ -1,7 +1,8 @@
 import { attachedAgent } from '../attach'
 import { CALL_EXITS, callOutcomes } from '../node-manifest/voice'
 import type { WorkflowEdge, WorkflowNode } from '../types'
-import { edge, subNodeAt, switchNode, type Upgrade, type UpgradeContext, type Upgraded } from './index'
+import { edge, subNodeAt, switchNode } from './helpers'
+import type { Upgrade, UpgradeContext, Upgraded } from './index'
 
 // Retired types of this family → their service node (WORKFLOW_N8N_NODES.md, Migration). Nodes are retyped in place, so their ids,
 // their incoming connections and their sub-nodes stay. What cannot be one node becomes a few: the old Call's twelve exits become

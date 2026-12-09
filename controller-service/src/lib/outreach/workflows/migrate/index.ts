@@ -41,23 +41,7 @@ export interface UpgradeResult {
   changed: string[]
 }
 
-/** A Switch on `value` with one exit per case (and `default`), placed right of `after`; used when several old exits become one. */
-export function switchNode(id: string, after: WorkflowNode, value: string, cases: string[], label?: string): WorkflowNode {
-  return { id, type: 'logic.switch', ...(label ? { label } : {}), config: { value, cases }, position: { x: after.position.x + 220, y: after.position.y } }
-}
-
-/** A sub-node placed under its parent. */
-export function subNodeAt(id: string, type: string, parent: WorkflowNode, config: Record<string, unknown>, slot = 0, label?: string): WorkflowNode {
-  return { id, type, ...(label ? { label } : {}), config, position: { x: parent.position.x - 80 + slot * 140, y: parent.position.y + 160 } }
-}
-
-export const edge = (from: string, fromPort: string, to: string, kind?: EdgeKind): WorkflowEdge => ({
-  id: `e_${from}_${fromPort}_${to}`,
-  from,
-  fromPort,
-  to,
-  ...(kind && kind !== 'main' ? { kind } : {}),
-})
+export { edge, subNodeAt, switchNode } from './helpers'
 
 /** Upgrades every node with a registered upgrade; nodes, edges and groups keep their ids. Running it twice changes nothing more. */
 export function upgradeGraph(graph: WorkflowGraph, upgrades: Readonly<Record<string, Upgrade>> = UPGRADES): UpgradeResult {

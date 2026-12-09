@@ -1,7 +1,7 @@
 import { INPUT_FIELD_TYPES, INPUT_NAME, parseInputs, SCHEMA_TRIGGERS, subjectInput } from './inputs'
 import { CHECKS, empty, hasTemplate } from './library/checks'
 import { hooksOf, keepsSecrets, secretFieldsOf } from './library/hooks'
-import { nodePorts, nodeSpec, toolable, visibleFields, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
+import { attachableAs, nodePorts, nodeSpec, nodeWaits, visibleFields, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
@@ -58,6 +58,17 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
       break
     case 'connection':
       if (typeof v !== 'string') err(`${f.label} must be a connection`)
+      break
+    case 'params':
+    case 'collection':
+      if (!hasTemplate(v) && (typeof v !== 'object' || Array.isArray(v))) err(`${f.label} must be name and value pairs`)
+      break
+    case 'fixed_collection':
+    case 'output_fields':
+      if (!hasTemplate(v) && !Array.isArray(v)) err(`${f.label} must be a list`)
+      else if (f.kind === 'output_fields' && Array.isArray(v) && v.some(r => !r || typeof r !== 'object' || typeof (r as { name?: unknown }).name !== 'string' || !(r as { name: string }).name.trim())) err(`${f.label}: every field needs a name`)
+      break
+    case 'json':
       break
     case 'conditions':
       // WP2.2: rows of { field, op, value }; library/checks checks each row.
@@ -149,9 +160,9 @@ const SUB_KINDS = EDGE_KINDS.filter((k): k is Exclude<EdgeKind, 'main'> => k !==
 const ATTACH_TO = { agent: 'a call', tool: 'an agent', stt: 'a call', tts: 'a call', model: 'an agent', memory: 'an agent', output: 'an agent' } as const
 const KIND_NAME = { agent: 'an agent', tool: 'a tool', stt: 'speech-to-text', tts: 'text-to-speech', model: 'a chat model', memory: 'a memory', output: 'a structured output' } as const
 
-/** Service nodes hung under an agent as its tool (n8n: any usableAsTool node); they take no main connections. */
-const toolUses = (graph: WorkflowGraph, byId: Map<string, WorkflowNode>): Set<string> =>
-  new Set(graph.edges.filter(e => edgeKind(e) === 'tool').map(e => e.from).filter(id => { const s = nodeSpec(byId.get(id)?.type ?? ''); return !!s && !s.subNode }))
+/** Steps hung on a parent instead of running in the flow (a service node as an agent's tool, the AI Agent as a call's brain), by edge kind. */
+const attachedSteps = (graph: WorkflowGraph, byId: Map<string, WorkflowNode>, kind?: Exclude<EdgeKind, 'main'>): Set<string> =>
+  new Set(graph.edges.filter(e => !isMainEdge(e) && (!kind || edgeKind(e) === kind)).map(e => e.from).filter(id => { const s = nodeSpec(byId.get(id)?.type ?? ''); return !!s && !s.subNode }))
 
 /** Sub-nodes: each edge goes from a node of that kind, by its kind, into a node with a slot for it; names are unique per agent. */
 function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, errors: GraphIssue[]) {
@@ -167,8 +178,7 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
     const fs = nodeSpec(from.type)
     const ts = nodeSpec(to.type)
     if (!fs || !ts) continue
-    const asTool = kind === 'tool' && !fs.subNode && toolable(fs, from.config ?? {})
-    if (fs.subNode !== kind && !asTool) err(from.id, fs.usableAsTool && kind === 'tool' ? `${fs.label} cannot be a tool with this operation` : `${fs.label} cannot be attached as ${KIND_NAME[kind]}`)
+    if (!attachableAs(fs, from.config ?? {}, kind)) err(from.id, fs.usableAsTool && kind === 'tool' ? `${fs.label} cannot be a tool with this operation` : `${fs.label} cannot be attached as ${KIND_NAME[kind]}`)
     else if (e.fromPort !== kind) err(from.id, `${fs.label} attaches by its "${kind}" connection`)
     else if (ts.slots?.[kind] === undefined) err(to.id, `${ts.label} cannot take ${KIND_NAME[kind]}`)
     else {
@@ -233,7 +243,8 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
 
   const out = new Map<string, WorkflowGraph['edges']>()
   const used = new Set<string>()
-  const asTools = toolUses({ nodes, edges }, byId)
+  const asTools = attachedSteps({ nodes, edges }, byId)
+  const toolSteps = attachedSteps({ nodes, edges }, byId, 'tool')
   for (const e of edges) {
     const from = byId.get(e.from)
     const to = byId.get(e.to)
@@ -264,7 +275,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
 
   subNodeIssues(whole, byId, errors)
   // $fromAI is filled only when the agent calls the node as its tool; anywhere else it gives its default.
-  for (const n of nodes) if (!asTools.has(n.id) && usesFromAI(n.config ?? {})) warnings.push({ nodeId: n.id, message: 'Fields "defined by the model" are filled only when this node is an agent’s tool; here they use their default' })
+  for (const n of nodes) if (!toolSteps.has(n.id) && usesFromAI(n.config ?? {})) warnings.push({ nodeId: n.id, message: 'Fields "defined by the model" are filled only when this node is an agent’s tool; here they use their default' })
 
   // The trigger's input schema (checks a), and who the run is about (b).
   for (const t of triggers) if ((SCHEMA_TRIGGERS as readonly string[]).includes(t.type)) inputsIssues(t, errors)
@@ -362,7 +373,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
   }
 
   // A cycle is fine only when it passes a node that waits or a For each (which ends after its items); any other would spin.
-  const free = new Set(nodes.filter(n => nodeSpec(n.type) && !nodeSpec(n.type)!.waits && !hooksOf(n.type).bounded).map(n => n.id))
+  const free = new Set(nodes.filter(n => nodeSpec(n.type) && !nodeWaits(nodeSpec(n.type)!, n.config ?? {}) && !hooksOf(n.type).bounded).map(n => n.id))
   const color = new Map<string, 0 | 1 | 2>()
   let reported = false
   const visit = (id: string): void => {

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "62892c83b2eebbedbb8dc3da39daab86fd24b72465a7e0aacea15cf7f2d1c054",
+ "manifestHash": "54ffb8b6c04c5ebff00ed6ac03527408f62082fd53040c51f0c6d10b76b1d0b7",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -60494,7 +60494,10 @@
             "agent",
             "tool",
             "stt",
-            "tts"
+            "tts",
+            "model",
+            "memory",
+            "output"
            ]
           }
          },
@@ -60782,7 +60785,10 @@
             "agent",
             "tool",
             "stt",
-            "tts"
+            "tts",
+            "model",
+            "memory",
+            "output"
            ]
           }
          },
@@ -61949,7 +61955,10 @@
               "agent",
               "tool",
               "stt",
-              "tts"
+              "tts",
+              "model",
+              "memory",
+              "output"
              ]
             }
            },
@@ -62046,8 +62055,28 @@
    "gatewayPath": "/v1/platform/ecom/outreach/workflows/options",
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/options/route.ts",
    "pathParams": [],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "load",
+    "template"
+   ],
+   "queryParams": [
+    {
+     "name": "load",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "wa_templates",
+       "wa_template_params"
+      ]
+     }
+    },
+    {
+     "name": "template",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
    "scope": "ecom_outreach:read",
    "scopeSource": "path",
    "scopes": [],

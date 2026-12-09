@@ -45,10 +45,25 @@ export function currentOperation(spec: Pick<NodeSpec, 'operations' | 'fields'>, 
   return spec.operations.find(o => o.value === op && (o.resource === undefined || o.resource === resource))
 }
 
+/** Whether the node, as configured, can park the run: the node itself waits, or its operation does. */
+export const nodeWaits = (spec: Pick<NodeSpec, 'waits' | 'operations' | 'fields'>, config: Record<string, unknown>): boolean =>
+  !!spec.waits || !!currentOperation(spec, config)?.waits
+
 /** The exits for this config: the operation's own, else the node's, plus `error` when "on error: continue" asks for it. */
 export function specPorts(spec: Pick<NodeSpec, 'ports' | 'operations' | 'fields'>, config: Record<string, unknown>): string[] {
   const op = currentOperation(spec, config)
   return op?.ports ? [...op.ports] : typeof spec.ports === 'function' ? spec.ports(config) : [...spec.ports]
+}
+
+/**
+ * Whether a node can hang on a parent's `kind` connector: its own sub-node kind; a usableAsTool node as a tool; the AI Agent (a step
+ * with a chat-model slot) as a call's agent. Validation, the compiler and the canvas share this rule.
+ */
+export function attachableAs(spec: Pick<NodeSpec, 'subNode' | 'slots' | 'usableAsTool' | 'operations' | 'fields' | 'trigger'>, config: Record<string, unknown>, kind: string): boolean {
+  if (spec.subNode) return spec.subNode === kind
+  if (kind === 'tool') return toolable(spec, config)
+  if (kind === 'agent') return spec.slots?.model !== undefined && !spec.trigger
+  return false
 }
 
 /** Whether this node, as configured, can hang under an agent as a tool. */

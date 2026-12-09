@@ -7,6 +7,7 @@ import { MESSAGE_ORDERS } from '../node-manifest/messages'
 import { attachedAgent } from '../attach'
 import { CALL_EXITS, outcomeSlug } from '../node-manifest/voice'
 import type { WorkflowNode } from '../types'
+import { AI_VOICE_CHECKS } from '../nodes/ai-voice-library'
 import type { CheckFn } from './contract'
 
 // Per-type validation rules for config that a field kind cannot express. validate.ts runs CHECKS[type] on each node.
@@ -404,4 +405,5 @@ export const CHECKS: Record<string, CheckFn> = {
   'ai.answer': run(aiAnswer),
   'store.track_shipment': run(storeName),
   'store.product_search': run(storeProductSearch),
+  ...AI_VOICE_CHECKS,
 }
