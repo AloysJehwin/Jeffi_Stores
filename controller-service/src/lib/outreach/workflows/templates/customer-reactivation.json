@@ -256,7 +256,8 @@
             "cases": [
               "reply",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 780,

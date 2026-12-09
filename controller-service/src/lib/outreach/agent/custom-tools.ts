@@ -169,7 +169,7 @@ export async function runCustomTool(i: CustomToolInput): Promise<CustomToolResul
       const runId = i.call.workflow_run_id
       if (!runId) return { ok: false, error: 'no_run' }
       const { runNodeTool } = await import('../workflows/node-tool')
-      const r = await runNodeTool({ runId, nodeId: String(i.spec.config.nodeId ?? i.spec.nodeId), args: i.args, timeoutS })
+      const r = await runNodeTool({ runId, nodeId: String(i.spec.config.nodeId ?? i.spec.nodeId), args: i.args, timeoutS, callId: i.call.id })
       return { ok: r.ok, ...(r.text ? { text: r.text } : {}), ...(r.error ? { error: r.error } : {}) }
     }
     if (i.spec.kind === 'google') {

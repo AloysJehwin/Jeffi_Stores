@@ -79,7 +79,7 @@
             "outcome": "talked"
           },
           "position": {
-            "x": 928,
+            "x": 1888,
             "y": 160
           }
         },
@@ -90,7 +90,7 @@
             "outcome": "caller_hung_up"
           },
           "position": {
-            "x": 928,
+            "x": 1888,
             "y": 300
           }
         },
@@ -104,7 +104,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 928,
+            "x": 1888,
             "y": 440
           },
           "settings": {
@@ -118,7 +118,7 @@
             "outcome": "not_answered"
           },
           "position": {
-            "x": 1200,
+            "x": 2160,
             "y": 440
           }
         },
@@ -289,11 +289,12 @@
               "answered",
               "no_answer",
               "failed"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
-            "x": 684,
-            "y": 860
+            "x": 920,
+            "y": 300
           }
         },
         {
@@ -315,8 +316,45 @@
             ]
           },
           "position": {
-            "x": 696,
-            "y": 776
+            "x": 688,
+            "y": 780
+          }
+        },
+        {
+          "id": "cb_asked",
+          "type": "logic.if",
+          "label": "Asked for a call-back?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{nodes.answer.output.callbackAt}}",
+                "op": "not_empty",
+                "right": ""
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 1248,
+            "y": 140
+          }
+        },
+        {
+          "id": "cb_notify",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "A lead who called back asked for another time",
+            "message": "Asked to be called back at {{nodes.answer.output.callbackAt}}. {{nodes.answer.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1568,
+            "y": 20
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         }
       ],
@@ -391,10 +429,10 @@
           "kind": "tool"
         },
         {
-          "id": "answer.answered>talked~answer_result",
+          "id": "e_answer_result_answered_cb_asked",
           "from": "answer_result",
           "fromPort": "answered",
-          "to": "talked"
+          "to": "cb_asked"
         },
         {
           "id": "answer.no_answer>hung_up~answer_result",
@@ -446,6 +484,30 @@
           "fromPort": "output",
           "to": "agent_answer",
           "kind": "output"
+        },
+        {
+          "id": "e_cb_asked_true_cb_notify",
+          "from": "cb_asked",
+          "fromPort": "true",
+          "to": "cb_notify"
+        },
+        {
+          "id": "e_cb_asked_false_talked",
+          "from": "cb_asked",
+          "fromPort": "false",
+          "to": "talked"
+        },
+        {
+          "id": "e_cb_notify_out_talked",
+          "from": "cb_notify",
+          "fromPort": "out",
+          "to": "talked"
+        },
+        {
+          "id": "e_cb_notify_error_talked",
+          "from": "cb_notify",
+          "fromPort": "error",
+          "to": "talked"
         }
       ],
       "groups": [
@@ -465,7 +527,6 @@
             "agent_answer_requestChange",
             "agent_answer_publishSite",
             "agent_answer_sendLink",
-            "answer_result",
             "agent_answer_output"
           ]
         }

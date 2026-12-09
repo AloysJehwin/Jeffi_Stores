@@ -197,7 +197,8 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
     if (!spec?.subNode) continue
     if (!parentOf.has(n.id)) err(n.id, `Attach this to ${ATTACH_TO[spec.subNode]}`)
   }
-  // Tool names: unique per agent, and never a catalog name (the catalog tools keep theirs).
+  // Tool names: unique per agent. A custom tool never takes a catalog name (the catalog tools keep theirs); a service node may,
+  // as the upgrade of a catalog tool does so a skill's prompt still calls it by that name, unless the tool is in every session.
   for (const agent of graph.nodes.filter(n => nodeSpec(n.type)?.slots?.tool !== undefined)) {
     const seen = new Set<string>()
     for (const t of subNodes(graph, agent.id, 'tool')) {
@@ -207,7 +208,7 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
       const name = service ? nodeToolName(t) : spec.builtinTool ?? (typeof t.config?.name === 'string' ? t.config.name.trim() : '')
       if (!name) continue
       if (custom && !TOOL_NAME.test(name)) err(t.id, 'The name uses letters, numbers and _, starts with a lowercase letter and is 2 to 40 characters', 'name')
-      else if ((custom || service) && Object.prototype.hasOwnProperty.call(TOOL_MANIFEST, name)) err(t.id, `"${name}" is the name of a built-in tool; pick another`, custom ? 'name' : 'toolName')
+      else if (Object.prototype.hasOwnProperty.call(TOOL_MANIFEST, name) && (custom || (service && TOOL_MANIFEST[name].mandatory))) err(t.id, `"${name}" is the name of a built-in tool; pick another`, custom ? 'name' : 'toolName')
       else if (seen.has(name)) err(t.id, `Another tool under this agent is already called "${name}"`, custom ? 'name' : service ? 'toolName' : undefined)
       seen.add(name)
     }

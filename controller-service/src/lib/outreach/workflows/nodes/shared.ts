@@ -1,4 +1,4 @@
-import { MANDATORY_TOOLS } from '../../agent/catalog'
+import { getTool, MANDATORY_TOOLS } from '../../agent/catalog'
 import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
 import { effectiveLimits, UNLIMITED_LIMITS } from '../../agent/limits'
 import { outreachPool } from '../../db'
@@ -83,16 +83,18 @@ export async function callTool(ctx: NodeContext, name: string, args: unknown, ch
       /* logging never breaks a run */
     }
   }
+  // On an agent's live call, a tool that works on calls runs as that call: what the caller said counts as said on the call.
+  const live = ctx.liveCall && getTool(name)?.channels.includes('voice') ? ctx.liveCall : null
   try {
     const toolCtx: ToolContext = {
-      channel,
+      channel: live ? 'voice' : channel,
       job: await standInJob(ctx),
       contact: ctx.contact,
-      call: null,
+      call: live,
       run: null,
       language: asLanguage(ctx.contact.language),
       now: ctx.now,
-      actor: actorOf(ctx),
+      actor: live ? 'voice' : actorOf(ctx),
       limits: ctx.testRecipient ? UNLIMITED_LIMITS : effectiveLimits(),
       scriptVersion: `workflow:${ctx.workflow.slug}`,
       ...(ctx.testRecipient ? { unlimited: true } : {}),

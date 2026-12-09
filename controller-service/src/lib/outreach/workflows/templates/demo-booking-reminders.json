@@ -363,7 +363,8 @@
             "cases": [
               "reply",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 2460,
@@ -379,7 +380,8 @@
             "cases": [
               "done",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 3020,

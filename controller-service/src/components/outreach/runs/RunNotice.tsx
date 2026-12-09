@@ -28,6 +28,8 @@ export type RunNoticeInfo =
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const outOf = (s: WorkflowStepRow | undefined) => (s?.output ?? {}) as Record<string, unknown>
+/** A step that dials: the Phone Call node, or the retired Call. */
+const dials = (s: WorkflowStepRow) => s.node_type === 'phone_call' || s.node_type === 'call.place'
 /** `not_test_number: +91… is not …` → `not_test_number`. */
 const codeOf = (reason: string) => reason.split(':')[0].trim()
 const detailOf = (reason: string) => reason.slice(reason.indexOf(':') + 1 || reason.length).trim()
@@ -47,12 +49,12 @@ export function runNotice(run: NoticeRun, steps: WorkflowStepRow[], now: number)
     }
     return { kind: 'paused', nextTry: run.wake_at, overdue }
   }
-  if (steps.some(s => s.node_type === 'call.place' && typeof outOf(s).callId === 'string')) return null
+  if (steps.some(s => dials(s) && typeof outOf(s).callId === 'string')) return null
   if (last?.status === 'blocked') return { kind: 'endedHeld', nodeId: last.node_id, reason: str(outOf(last).reason) || 'held' }
-  const gaveUp = [...steps].reverse().find(s => s.node_type === 'call.place' && (s.status === 'error' || s.port === 'failed'))
+  const gaveUp = [...steps].reverse().find(s => dials(s) && (s.status === 'error' || s.port === 'failed' || s.port === 'error'))
   if (gaveUp) return { kind: 'noCall', nodeId: gaveUp.node_id, reason: str(outOf(gaveUp).error) || gaveUp.error || 'failed' }
   if (run.is_dry) {
-    const call = steps.find(s => s.node_type === 'call.place')
+    const call = steps.find(s => dials(s))
     if (call) return { kind: 'dryCall', nodeId: call.node_id }
   }
   return null

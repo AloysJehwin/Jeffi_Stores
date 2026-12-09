@@ -25,14 +25,14 @@ const note = { id: 'note_1', text: 'Hello **there**\n- one\n- two', color: 'blue
 describe('BuilderGroup', () => {
   const group = { id: 'builder', label: 'AI call', nodes: ['call', 'stt', 'agent', 'tts'] }
 
-  it('names the builder, counts its nodes, renames on double click and ungroups', () => {
+  it('names the block, counts its nodes, renames on double click and ungroups', () => {
     const onRename = vi.fn()
     const onUngroup = vi.fn()
     render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, onRename, onUngroup }, selected: false } as any)} />)
     expect(screen.getByText('AI call')).toBeTruthy()
     expect(screen.getByText('4 nodes')).toBeTruthy()
     fireEvent.doubleClick(screen.getByText('AI call'))
-    const input = screen.getByLabelText('Builder name')
+    const input = screen.getByLabelText('Block name')
     fireEvent.change(input, { target: { value: 'Ask call' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onRename).toHaveBeenCalledWith('builder', 'Ask call')
@@ -48,7 +48,7 @@ describe('BuilderGroup', () => {
     expect(screen.getByLabelText('Collapse').getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(screen.getByLabelText('Collapse'))
     expect(onToggle).toHaveBeenCalledWith('builder')
-    fireEvent.click(screen.getByLabelText('Delete builder'))
+    fireEvent.click(screen.getByLabelText('Delete block'))
     expect(onDelete).toHaveBeenCalledWith('builder')
   })
 
@@ -74,15 +74,15 @@ describe('BuilderGroup', () => {
   it('hides collapse and delete from a read only view without handlers', () => {
     render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, readOnly: true }, selected: false } as any)} />)
     expect(screen.queryByLabelText('Collapse')).toBeNull()
-    expect(screen.queryByLabelText('Delete builder')).toBeNull()
+    expect(screen.queryByLabelText('Delete block')).toBeNull()
   })
 
   it('is read only without write access', () => {
     render(<BuilderGroupNode {...({ id: 'group:builder', data: { group: { id: 'b', nodes: ['x'] }, readOnly: true }, selected: true } as any)} />)
-    expect(screen.getByText('Builder')).toBeTruthy()
+    expect(screen.getByText('Block')).toBeTruthy()
     expect(screen.queryByLabelText('Ungroup')).toBeNull()
-    fireEvent.doubleClick(screen.getByText('Builder'))
-    expect(screen.queryByLabelText('Builder name')).toBeNull()
+    fireEvent.doubleClick(screen.getByText('Block'))
+    expect(screen.queryByLabelText('Block name')).toBeNull()
   })
 })
 
@@ -134,7 +134,7 @@ describe('NodeSearch', () => {
     const onPick = vi.fn()
     render(<NodeSearch onPick={onPick} onClose={() => {}} />)
     const input = screen.getByLabelText('Add a node')
-    fireEvent.change(input, { target: { value: 'delay' } })
+    fireEvent.change(input, { target: { value: 'wait' } })
     const options = screen.getAllByRole('option')
     expect(options.length).toBeGreaterThan(0)
     fireEvent.keyDown(input, { key: 'Enter' })

@@ -49,8 +49,10 @@ vi.mock('node:https', async orig => {
 })
 
 const PROGRAM = 'showcase-offer'
-// Sub-nodes (agent, tools) are never steps of a run; the call and agent e2e tests run them under a call.
-const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode)
+// Sub-nodes (agent, tools) are never steps of a run; the call and agent e2e tests run them under a call. A retired type
+// runs only on a version published before it was retired: publishing upgrades it.
+const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode && !NODE_MANIFEST[t].deprecated)
+const TEXT = (text: string) => ({ operation: 'send_message', messageType: 'text', text })
 /** The trigger's declared schema: the phone the run is about, and the plain fields the fixtures read (other row keys are kept as given). */
 const INPUTS = [
   { name: 'phone', label: 'Phone', type: 'phone', required: true },
@@ -86,17 +88,17 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   const position = { x: 0, y: 0 }
   const endNode = (id: string, outcome: string) => ({ id, type: 'end', config: { outcome }, position })
 
-  /** trigger -> node -> an End per exit named `port:<exit>`; with `park`, the node follows a Wait for reply. */
+  /** trigger -> node -> an End per exit named `port:<exit>`; with `park`, the node follows a WhatsApp Wait for reply. */
   function graphOf(type: string, config: Record<string, unknown>, park = false) {
     const spec = NODE_MANIFEST[type]
     const n = { id: 'n', type, config, position }
     if (spec.trigger) return { nodes: [n, endNode('e_out', 'port:out')], edges: [{ id: 'x', from: 'n', fromPort: 'out', to: 'e_out' }] }
     const ports = nodePorts(n)
-    const front = park ? [{ id: 'w', type: 'wait.reply', config: { timeoutMinutes: 60 }, position }] : []
+    const front = park ? [{ id: 'w', type: 'whatsapp', config: { operation: 'wait_reply', timeoutMinutes: 60 }, position }] : []
     return {
       nodes: [{ id: 't', type: 'trigger.manual', config: { subject: 'phone', inputs: INPUTS }, position }, ...front, n, ...ports.map(p => endNode(`e_${p}`, `port:${p}`))],
       edges: [
-        ...(park ? [{ id: 'x0', from: 't', fromPort: 'out', to: 'w' }, { id: 'x1', from: 'w', fromPort: 'reply', to: 'n' }] : [{ id: 'x0', from: 't', fromPort: 'out', to: 'n' }]),
+        ...(park ? [{ id: 'x0', from: 't', fromPort: 'out', to: 'w' }, { id: 'x1', from: 'w', fromPort: 'out', to: 'n' }] : [{ id: 'x0', from: 't', fromPort: 'out', to: 'n' }]),
         ...ports.map(p => ({ id: `x_${p}`, from: 'n', fromPort: p, to: `e_${p}` })),
       ],
     }
@@ -283,7 +285,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     it('a contact handed to a person while the run waits is not messaged either', async () => {
       const phone = nextPhone()
       const c = await leadContact(phone)
-      const wf = await publish('handoff guard', graphOf('whatsapp.text', { text: 'Hello' }, true))
+      const wf = await publish('handoff guard', graphOf('whatsapp', TEXT('Hello'), true))
       const { runId } = await startTest(wf.id, phone)
       await q(`UPDATE outreach_contacts SET handoff_at = now() WHERE id = $1`, [c.id])
       await engine.emitWorkflowEvent({ ...ev('whatsapp.reply', { text: 'hi' }), subjectId: c.id })
@@ -293,12 +295,12 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   })
 
   describe('a send step replayed after a crash does not send twice', () => {
-    it('whatsapp.text: the replay finds the message already out and takes the ok exit', async () => {
+    it('whatsapp: the replay finds the message already out and takes the out exit', async () => {
       const phone = nextPhone()
       const c = await leadContact(phone)
-      const wf = await publish('replay text', graphOf('whatsapp.text', { text: 'Once only' }))
+      const wf = await publish('replay text', graphOf('whatsapp', TEXT('Once only')))
       const { runId } = await startTest(wf.id, phone)
-      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:ok' })
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
       const first = (await q(`SELECT created_at FROM outreach_messages WHERE contact_id = $1 AND direction = 'out'`, [c.id])).rows
       expect(first).toHaveLength(1)
 
@@ -314,14 +316,14 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       await engine.runDueWorkflows(new Date())
 
       expect(await outMessages(c.id), 'the replay must not send a second message').toHaveLength(1)
-      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:ok' })
-      expect((await stepsOf(runId)).find(s => s.node_id === 'n')).toMatchObject({ status: 'ok', port: 'ok', output: { replayed: true } })
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
+      expect((await stepsOf(runId)).find(s => s.node_id === 'n')).toMatchObject({ status: 'ok', port: 'out', output: { replayed: true } })
     }, 60_000)
 
     it('the first attempt marks the run before it sends, and the marker is gone once the step is saved', async () => {
       const phone = nextPhone()
       const c = await leadContact(phone)
-      const wf = await publish('marker text', graphOf('whatsapp.text', { text: 'Marked' }))
+      const wf = await publish('marker text', graphOf('whatsapp', TEXT('Marked')))
       const { runId } = await startTest(wf.id, phone)
       expect(await outMessages(c.id)).toHaveLength(1)
       expect((await runOf(runId)).context._sends ?? {}).toEqual({})
@@ -332,7 +334,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     it('a run cancelled during its wait ignores the event, the cron and sends nothing', async () => {
       const phone = nextPhone()
       const c = await leadContact(phone)
-      const wf = await publish('cancel wait', graphOf('whatsapp.text', { text: 'Never sent' }, true))
+      const wf = await publish('cancel wait', graphOf('whatsapp', TEXT('Never sent'), true))
       const { runId } = await startTest(wf.id, phone)
       expect((await runOf(runId)).status).toBe('waiting')
       expect(await runsMod.cancelRun(runId, actor)).toMatchObject({ status: 'cancelled' })

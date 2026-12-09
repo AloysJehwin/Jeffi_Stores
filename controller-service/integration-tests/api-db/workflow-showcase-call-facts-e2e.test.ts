@@ -55,10 +55,10 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
   let voiceConfigBefore: { value: unknown } | null | undefined
   const q = (sql: string, params?: unknown[]) => pool.query(sql, params)
 
-  /** The template's trigger, first call (agent, tools, speech) and site steps up to the preview link; every other exit ends. */
+  /** The template's trigger, first call (agent, tools, speech), its result Switch and site steps up to the preview link; every other exit ends. */
   function cut(): WorkflowGraph {
     const full = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: agentId })
-    const keep = new Set(['start', 'call', 'site_facts', 'site_copy', 'site_pictures', 'preview'])
+    const keep = new Set(['start', 'call', 'call_result', 'site_facts', 'site_copy', 'site_pictures', 'preview'])
     const subs = full.edges.filter(e => e.kind && e.kind !== 'main' && (e.to === 'call' || full.edges.some(a => a.kind === 'agent' && a.to === 'call' && a.from === e.to)))
     const subIds = new Set(subs.map(e => e.from))
     const nodes = full.nodes
@@ -70,15 +70,16 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
       edges: [
         ...subs,
         main('m0', 'start', 'out', 'call'),
-        main('m1', 'call', 'interested', 'site_facts'),
-        main('m2', 'call', 'published', 'site_facts'),
-        ...CALL_EXITS.map((p, i) => main(`x${i}`, 'call', p, 'e_other')),
-        main('m3', 'site_facts', 'ok', 'site_copy'),
-        main('m4', 'site_copy', 'ok', 'site_pictures'),
-        main('m5', 'site_pictures', 'ok', 'preview'),
-        main('m6', 'preview', 'ok', 'e_sent'),
+        main('m1', 'call', 'out', 'call_result'),
+        main('m2', 'call_result', 'interested', 'site_facts'),
+        main('m2b', 'call_result', 'published', 'site_facts'),
+        ...CALL_EXITS.map((p, i) => main(`x${i}`, 'call_result', p, 'e_other')),
+        main('m3', 'site_facts', 'out', 'site_copy'),
+        main('m4', 'site_copy', 'out', 'site_pictures'),
+        main('m5', 'site_pictures', 'out', 'preview'),
+        main('m6', 'preview', 'out', 'e_sent'),
         main('m7', 'preview', 'error', 'e_unsent'),
-        ...['site_facts', 'site_copy', 'site_pictures'].map((n, i) => main(`f${i}`, n, 'failed', 'e_build')),
+        ...['site_facts', 'site_copy', 'site_pictures'].map((n, i) => main(`f${i}`, n, 'error', 'e_build')),
       ],
     } as WorkflowGraph
   }
@@ -175,7 +176,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect(call.session?.systemPrompt).toContain('(from the lead list, not confirmed)')
 
     const steps = (await q(`SELECT node_id, status, port, output FROM workflow_steps WHERE run_id = $1 AND status NOT IN ('waiting', 'blocked') ORDER BY id`, [runId])).rows
-    expect(steps.map((s: { node_id: string; port: string }) => `${s.node_id}:${s.port}`)).toEqual(expect.arrayContaining(['call:interested', 'site_facts:ok', 'site_copy:ok', 'site_pictures:ok', 'preview:ok']))
+    expect(steps.map((s: { node_id: string; port: string }) => `${s.node_id}:${s.port}`)).toEqual(expect.arrayContaining(['call:out', 'call_result:interested', 'site_facts:out', 'site_copy:out', 'site_pictures:out', 'preview:out']))
     expect(run.outcome).toBe('preview_sent')
 
     // The lead: the call's city and trade replaced the inputs, with who said it and what it replaced.

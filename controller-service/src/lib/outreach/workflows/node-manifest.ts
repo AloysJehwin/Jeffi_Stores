@@ -3,6 +3,7 @@ import type { NodeSpec } from './node-manifest/types'
 import { AI_NODES } from './node-manifest/ai'
 import { CALLABLE_NODES } from './node-manifest/callable'
 import { CONNECTOR_NODES } from './node-manifest/connectors'
+import { markRetired } from './node-manifest/retired'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
 import { GOOGLE_NODES, GOOGLE_TOOL_NODES } from './node-manifest/google'
@@ -33,7 +34,7 @@ export { NODE_CATEGORIES, type DisplayOptions, type FieldKind, type FieldSpec, t
 export { attachableAs, currentOperation, nodeWaits, refKind, fieldVisible, forOps, operationTitle, serviceFields, specPorts, TOOL_FIELDS, toolable, visibleFields } from './node-manifest/ops'
 export { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
 
-export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
+export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = markRetired({
   ...TRIGGER_NODES,
   ...MESSAGE_NODES,
   ...VOICE_NODES,
@@ -58,7 +59,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...RUN_META_NODES,
   ...ATTACH_NODES,
   ...GOOGLE_TOOL_NODES,
-}
+})
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)
 

@@ -1,26 +1,11 @@
 import { attachedAgent } from '../attach'
-import type { CheckFn, NodeHooks } from '../library/contract'
+import type { CheckFn } from '../library/contract'
 import { outputFields, TOOL_NAME } from '../node-manifest/attach'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '../types'
 
-// The per-type library rows of this family (WORKFLOW_N8N_NODES.md): hooks, checks and the canvas summary. Browser-safe, like the
-// library tables they join. library/hooks.ts and library/checks.ts spread AI_VOICE_HOOKS and AI_VOICE_CHECKS; nodeSummary calls
+// The per-type library rows of this family (WORKFLOW_N8N_NODES.md): checks and the canvas summary. Browser-safe, like the
+// library tables they join. library/checks.ts spreads AI_VOICE_CHECKS (the hooks are in ai-voice-hooks.ts); nodeSummary calls
 // aiVoiceSummary first. (The dry-run rows are in ai-voice-dry.ts: they need server code.)
-
-export const AI_VOICE_HOOKS: Record<string, NodeHooks> = {
-  phone_call: { agentFields: ['skillId'], agent: true, dryWait: { event: 'call.ended', matchKey: 'callId', minutes: 60 } },
-  call_flow: { agentFields: ['skillId'], testAlone: false },
-  ai_agent: { agentFields: ['skillId'], ai: true },
-  agent_handover: { agentFields: ['skillId', 'agents'], agent: true, dryWait: { event: 'agent.finished', matchKey: 'jobId', minutes: 4320 } },
-  llm_chain: { tool: ['getStoreInfo', 'searchProducts'], ai: true },
-  text_classifier: { agentFields: ['agents'], ai: true },
-  information_extractor: { ai: true },
-  sentiment_analysis: { ai: true },
-  summarize: { ai: true },
-  guardrails: { ai: true },
-  // Insert and Clear change what is remembered, so a dry run only says so (Get messages is read-only but shares the row).
-  memory_manager: { sideEffect: true },
-}
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim()).filter(Boolean) : [])

@@ -44,7 +44,11 @@ export const switchRuleNames = (config: Record<string, unknown>): string[] => {
   return [...new Set(names), ...(config.fallback === 'none' ? [] : ['default'])]
 }
 
-const switchPorts = (config: Record<string, unknown>): string[] => (config.mode === 'rules' ? switchRuleNames(config) : casePorts('cases', 'default')(config))
+const switchPorts = (config: Record<string, unknown>): string[] => {
+  if (config.mode === 'rules') return switchRuleNames(config)
+  const ports = casePorts('cases', 'default')(config)
+  return config.fallback === 'none' ? ports.filter(p => p !== 'default') : ports
+}
 
 export const LOGIC_NODES: Record<string, NodeSpec> = {
   // Logic
@@ -69,7 +73,7 @@ export const LOGIC_NODES: Record<string, NodeSpec> = {
     app: 'Core',
     icon: 'arrows-split',
     category: 'logic',
-    description: 'Routes to one exit. Rules mode: the first rule whose conditions hold, else "default". Expression mode: the exit whose case equals the value.',
+    description: 'Routes to one exit. Rules mode: the first rule whose conditions hold. Expression mode: the exit whose case equals the value. Otherwise "default", unless that is turned off.',
     ports: switchPorts,
     outputs: [
       { key: 'value', type: 'string', help: 'Expression mode: the value that was matched.' },
@@ -103,14 +107,13 @@ export const LOGIC_NODES: Record<string, NodeSpec> = {
       },
       {
         key: 'fallback',
-        label: 'When no rule holds',
+        label: 'When nothing matches',
         kind: 'select',
         default: 'default',
         options: [
           { value: 'default', label: 'Leave by "default"' },
           { value: 'none', label: 'Stop here (no exit)' },
         ],
-        displayOptions: { show: { mode: ['rules'] } },
       },
       { key: 'value', label: 'Value', kind: 'text', required: true, displayOptions: { show: { mode: ['expression'] } } },
       { key: 'cases', label: 'Cases', kind: 'labels', required: true, help: 'One exit per case, plus "default". Matched ignoring case.', displayOptions: { show: { mode: ['expression'] } } },

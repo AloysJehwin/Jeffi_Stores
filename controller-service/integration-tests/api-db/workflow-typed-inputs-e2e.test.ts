@@ -81,19 +81,25 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
   }
 
   const templateGraph = (): WorkflowGraph => getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: agentId })
-  /** The template's own trigger and first call (its agent by skill, classic exits), with an End per exit: no site build, no link. */
+  /** The template's own trigger and first call (its agent and tools), a Switch on how the call went, an End per result: no site build, no link. */
   function callGraph(): WorkflowGraph {
     const full = templateGraph()
     const trigger = full.nodes.find(n => n.type === 'trigger.manual')!
     const tpl = full.nodes.find(n => n.id === 'call')!
-    const { outcomes: _o, callbackWorkflowId: _c, ...config } = tpl.config
-    const call = { ...tpl, config: { ...config, exits: 'classic' } }
+    const { callbackWorkflowId: _c, ...config } = tpl.config
+    const call = { ...tpl, config }
     // The agent attached under the call, and its tools.
     const subs = full.edges.filter(e => e.to === 'call' ? e.kind === 'agent' : full.edges.some(a => a.kind === 'agent' && a.to === 'call' && a.from === e.to) && e.kind === 'tool')
     const ports = ['answered', 'no_answer', 'failed']
+    const status = { id: 'call_status', type: 'logic.switch', config: { mode: 'expression', value: '{{nodes.call.status}}', cases: ports, fallback: 'none' }, position: tpl.position }
     return {
-      nodes: [trigger, call, ...full.nodes.filter(n => subs.some(e => e.from === n.id)), ...ports.map(p => endNode(`e_${p}`, `call_${p}`))],
-      edges: [{ id: 't', from: trigger.id, fromPort: 'out', to: 'call' }, ...subs, ...ports.map(p => ({ id: `x_${p}`, from: 'call', fromPort: p, to: `e_${p}` }))],
+      nodes: [trigger, call, status, ...full.nodes.filter(n => subs.some(e => e.from === n.id)), ...ports.map(p => endNode(`e_${p}`, `call_${p}`))],
+      edges: [
+        { id: 't', from: trigger.id, fromPort: 'out', to: 'call' },
+        ...subs,
+        { id: 's', from: 'call', fromPort: 'out', to: 'call_status' },
+        ...ports.map(p => ({ id: `x_${p}`, from: 'call_status', fromPort: p, to: `e_${p}` })),
+      ],
     } as WorkflowGraph
   }
   /** The template's trigger alone, then an End: runs that only prove who started. */
@@ -260,7 +266,7 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
       expect(h.placeCall).not.toHaveBeenCalledWith(expect.objectContaining({ to: phone }))
 
       // Simulate: the call was answered.
-      expect(await engine.advanceRun(run.id, { port: 'answered', output: { simulated: true } }, 'call')).toBeTruthy()
+      expect(await engine.advanceRun(run.id, { port: 'out', output: { status: 'answered', simulated: true } }, 'call')).toBeTruthy()
       expect(await runOf(run.id)).toMatchObject({ status: 'completed', outcome: 'call_answered' })
     })
 
@@ -334,7 +340,7 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
       await callEvents.handleCallEvent(callId, { type: 'ended', data: { durationS: 45 } })
       // call.ended reaches the engine fire-and-forget.
       await vi.waitFor(async () => expect(await runOf(run.id)).toMatchObject({ status: 'completed', outcome: 'call_answered' }), { timeout: 15_000, interval: 100 })
-      expect((await stepsOf(run.id)).filter(s => s.node_id === 'call').map(s => [s.status, s.port])).toEqual([['waiting', null], ['ok', 'answered']])
+      expect((await stepsOf(run.id)).filter(s => s.node_id === 'call').map(s => [s.status, s.port])).toEqual([['waiting', null], ['ok', 'out']])
     }, 60_000)
 
     it('(g) a second test on the same number cancels the first with replaced_by_new_test', async () => {

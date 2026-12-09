@@ -51,9 +51,9 @@ function Live({ on }: { on: ReturnType<typeof spies> }) {
 const setting = (key: string) => within(screen.getByTestId(`builder-setting-${key}`))
 
 describe('BuilderPanel', () => {
-  it('shows the builder and each of its settings with the node it belongs to', () => {
+  it('shows the block and each of its settings with the node it belongs to', () => {
     render(<Live on={spies()} />)
-    expect((screen.getByLabelText('Builder name') as HTMLInputElement).value).toBe('Showcase agent')
+    expect((screen.getByLabelText('Block name') as HTMLInputElement).value).toBe('Showcase agent')
     for (const key of ['call-to', 'agent-greeting', 'agent-instruction', 'agent-language', 'tts-voice']) expect(screen.getByTestId(`builder-setting-${key}`)).toBeTruthy()
     expect(setting('agent-greeting').getByRole('button', { name: 'AI Agent' })).toBeTruthy()
     expect(setting('tts-voice').getByRole('button', { name: 'Text-to-speech' })).toBeTruthy()
@@ -71,7 +71,7 @@ describe('BuilderPanel', () => {
   it('changes its own name, description and colour', () => {
     const on = spies()
     render(<Live on={on} />)
-    fireEvent.change(screen.getByLabelText('Builder name'), { target: { value: 'Offer call' } })
+    fireEvent.change(screen.getByLabelText('Block name'), { target: { value: 'Offer call' } })
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Rings new leads' } })
     fireEvent.click(screen.getByRole('radio', { name: 'Blue' }))
     expect(on.onChange.mock.calls.map(c => c[0])).toEqual([{ label: 'Offer call' }, { description: 'Rings new leads' }, { color: 'blue' }])
@@ -95,7 +95,7 @@ describe('BuilderPanel', () => {
     expect(members.getAllByRole('button')).toHaveLength(made.nodes.length)
     fireEvent.click(members.getByRole('button', { name: 'AI Agent' }))
     expect(on.onSelectNode).toHaveBeenCalledWith('agent')
-    for (const label of ['Collapse', 'Ungroup', 'Delete builder']) fireEvent.click(screen.getByLabelText(label))
+    for (const label of ['Collapse', 'Ungroup', 'Delete block']) fireEvent.click(screen.getByLabelText(label))
     expect([on.onToggle, on.onUngroup, on.onDelete].map(f => f.mock.calls.length)).toEqual([1, 1, 1])
   })
 
@@ -103,17 +103,17 @@ describe('BuilderPanel', () => {
     render(<BuilderPanel {...spies()} group={made.group} graph={start} options={EMPTY_OPTIONS} disabled />)
     expect(screen.queryByLabelText('Choose a node')).toBeNull()
     expect(screen.queryByLabelText('Remove setting: Voice')).toBeNull()
-    expect(screen.queryByLabelText('Delete builder')).toBeNull()
-    expect((screen.getByLabelText('Builder name') as HTMLInputElement).disabled).toBe(true)
+    expect(screen.queryByLabelText('Delete block')).toBeNull()
+    expect((screen.getByLabelText('Block name') as HTMLInputElement).disabled).toBe(true)
   })
 })
 
 describe('a node inside a builder', () => {
-  it('names the builder in its Inspector, and the chip picks it', () => {
+  it('names the block in its Inspector, and the chip picks it', () => {
     const onSelectBuilder = vi.fn()
     const agent = made.nodes.find(n => n.id === 'agent')!
     render(<Inspector node={agent} nodeIds={made.nodes.map(n => n.id)} options={EMPTY_OPTIONS} graph={start} onChange={() => {}} onDelete={() => {}} builder={made.group} onSelectBuilder={onSelectBuilder} />)
-    fireEvent.click(screen.getByRole('button', { name: 'In builder: Showcase agent' }))
+    fireEvent.click(screen.getByRole('button', { name: 'In block: Showcase agent' }))
     expect(onSelectBuilder).toHaveBeenCalled()
   })
 

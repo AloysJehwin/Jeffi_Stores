@@ -84,6 +84,8 @@ export interface FieldSpec {
   displayOptions?: DisplayOptions
   /** Options read from the server (GET …/workflows/options?load=<name>&<dependsOn keys>), read again when a `dependsOn` field changes. */
   loadOptions?: string
+  /** The value is the name of a platform secret the workflow needs (a requirement, as a {{secrets.X}} reference is). */
+  secretName?: boolean
   dependsOn?: readonly string[]
   /** Under an agent the field can be left to the model (its "Defined by the model" switch writes $fromAI). Default: text-like kinds yes, others no. */
   fromAI?: boolean

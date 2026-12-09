@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { OutreachContact } from '../../types'
+import type { OutreachCall, OutreachContact } from '../../types'
 import type { NodeResult, WaitSpec, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
 
 export interface NodeContext {
@@ -22,6 +22,8 @@ export interface NodeContext {
   dry?: boolean
   /** The recipient is a test number (test-numbers.ts): no limit applies. */
   testRecipient?: boolean
+  /** Run as an AI Agent's tool on this live call (node-tool.ts). */
+  liveCall?: OutreachCall
 }
 
 const signals = new AsyncLocalStorage<AbortSignal>()
@@ -61,4 +63,6 @@ export interface NodeExecutor {
   execute(ctx: NodeContext): Promise<NodeResult>
   /** A waiting node turns the event (or its timeout) into the exit to take. Without it the first port is taken. */
   resume?(ctx: NodeContext, event: WorkflowEvent | 'timeout'): ResumeResult | KeepWaiting | ReWait | Promise<ResumeResult | KeepWaiting | ReWait>
+  /** Held back by the dialler past the node's limit: what it answers instead of its failed or error exit. */
+  gaveUp?(ctx: NodeContext, error: string): Promise<NodeResult>
 }

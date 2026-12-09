@@ -54,6 +54,8 @@ export function asItem(inner: NodeExecutor): NodeExecutor {
       const done = r as ResumeResult
       return { ...done, port: 'out', output: await item(ctx, { ...(done.output ?? {}), ...(event === 'timeout' ? { timedOut: true } : {}) }) }
     },
+    // Never dialled: a failed call on "out", as for a refused dial.
+    gaveUp: async (ctx, error) => ({ kind: 'next', port: 'out', output: await item(ctx, { status: 'failed', error }) }),
   }
 }
 
@@ -65,6 +67,7 @@ const place = asItem(callPlace)
 export const phoneCall: NodeExecutor = {
   execute: ctx => (ctx.config.operation === 'end' || ctx.config.operation === 'switch_language' ? Promise.resolve(TOOL_ONLY) : place.execute(ctx)),
   resume: (ctx, event) => place.resume!(ctx, event),
+  gaveUp: (ctx, error) => place.gaveUp!(ctx, error),
 }
 
 /** The Answer call operation of Call Flow. */

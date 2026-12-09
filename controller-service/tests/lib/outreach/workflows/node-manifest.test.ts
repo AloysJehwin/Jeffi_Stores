@@ -26,9 +26,9 @@ describe('NODE_MANIFEST', () => {
   it('channel nodes are the ones that touch the phone', () => {
     const channel = Object.keys(NODE_MANIFEST).filter(t => NODE_MANIFEST[t].channel).sort()
     expect(channel).toEqual([
-      'agent.team', 'ai.agent', 'ai.respond', 'call.place', 'link.send', 'showcase.publish', 'sms.template',
+      'agent.team', 'agent_handover', 'ai.agent', 'ai.respond', 'call.place', 'link.send', 'phone_call', 'showcase.publish', 'sms', 'sms.template',
       'store.checkout_link', 'store.payment_link', 'store.product_link', 'store.review_request',
-      'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
+      'whatsapp', 'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
     ])
   })
 

@@ -90,7 +90,8 @@ export function detectRequirements(graph: WorkflowGraph): TemplateRequirement[] 
     for (const f of spec ? visibleFields(spec, n.config ?? {}) : []) {
       const v = n.config?.[f.key]
       const kind = refKind(f)
-      if (kind === 'skill') add('agent', str(v))
+      if (f.secretName) add('secret', str(v).includes('{{') ? '' : str(v))
+      else if (kind === 'skill') add('agent', str(v))
       else if (kind === 'agents') for (const a of Array.isArray(v) ? v : []) add('agent', str(a))
       else if (kind === 'list') add('list', str(v))
       // A {{template}} picks the workflow at run time (an inbound call router): nothing to install.

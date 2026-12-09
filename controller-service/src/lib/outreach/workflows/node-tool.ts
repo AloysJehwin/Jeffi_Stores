@@ -6,6 +6,7 @@ import { nodeSpec, toolable } from './node-manifest'
 import { nodeToolName } from './node-tool-spec'
 import { outreachPool } from '../db'
 import { toRun } from './runs'
+import type { OutreachCall } from '../types'
 import type { NodeResult } from './types'
 
 // Runs a node that hangs under an agent as its tool (node-tool-spec.ts): the node's own executor, with the run's scope and the
@@ -28,6 +29,8 @@ export interface NodeToolInput {
   nodeId: string
   args: unknown
   timeoutS?: number
+  /** The live call the agent runs it on. */
+  callId?: string
   signal?: AbortSignal
 }
 
@@ -73,6 +76,8 @@ export async function runNodeTool(i: NodeToolInput): Promise<NodeToolResult> {
   const name = nodeToolName(node)
   try {
     const ctx = await nodeContext(run, l, node, contact, new Date(), ctrl.signal, { [TOOL_ARGS_KEY]: args })
+    const call = i.callId ? ((await outreachPool().query(`SELECT * FROM outreach_calls WHERE id = $1`, [i.callId])).rows[0] as OutreachCall | undefined) : undefined
+    if (call && !call.ended_at) ctx.liveCall = call
     const res = asToolResult(await execute(ctx, spec))
     await runLog(run, {
       level: res.ok ? 'info' : 'warn',

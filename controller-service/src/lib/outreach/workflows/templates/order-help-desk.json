@@ -275,7 +275,8 @@
               "whatsapp.reply",
               "custom",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 780,
@@ -292,7 +293,8 @@
               "safe",
               "abusive",
               "spam"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1060,
@@ -308,7 +310,8 @@
             "cases": [
               "done",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1900,

@@ -225,7 +225,7 @@ const GOOGLE_SERVICE_NODES: Record<string, NodeSpec> = {
         ],
       },
       { ...CONNECTION, displayOptions: { show: { auth: ['connection'] } } },
-      { key: 'credentialsSecret', label: 'Service-account key secret', kind: 'text', required: true, default: 'GOOGLE_SERVICE_ACCOUNT_JSON', help: 'The name of the platform secret that holds the key’s JSON (WORKFLOW_SECRET_<NAME>). Share the sheet with the service account’s email.', displayOptions: { show: { auth: ['service_account'] } } },
+      { key: 'credentialsSecret', label: 'Service-account key secret', kind: 'text', secretName: true, required: true, default: 'GOOGLE_SERVICE_ACCOUNT_JSON', help: 'The name of the platform secret that holds the key’s JSON (WORKFLOW_SECRET_<NAME>). Share the sheet with the service account’s email.', displayOptions: { show: { auth: ['service_account'] } } },
       { key: 'spreadsheetId', label: 'Spreadsheet ID', kind: 'text', required: true, help: 'The long part of the sheet’s URL, between /d/ and /edit.' },
       { key: 'sheet', label: 'Sheet (tab) name', kind: 'text', default: 'Sheet1' },
       { key: 'values', label: 'Row values', kind: 'args', help: 'Column name to value; added left to right in this order. A value starting with = is kept as text.' },

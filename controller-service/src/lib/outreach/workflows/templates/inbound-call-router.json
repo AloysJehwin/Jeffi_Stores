@@ -212,7 +212,7 @@
             "outcome": "answered"
           },
           "position": {
-            "x": 1456,
+            "x": 2416,
             "y": 160
           }
         },
@@ -223,7 +223,7 @@
             "outcome": "caller_hung_up"
           },
           "position": {
-            "x": 1456,
+            "x": 2416,
             "y": 300
           }
         },
@@ -237,7 +237,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 1456,
+            "x": 2416,
             "y": 440
           },
           "settings": {
@@ -251,7 +251,7 @@
             "outcome": "missed"
           },
           "position": {
-            "x": 1712,
+            "x": 2672,
             "y": 440
           }
         },
@@ -287,11 +287,12 @@
               "answered",
               "no_answer",
               "failed"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
-            "x": 1212,
-            "y": 860
+            "x": 1432,
+            "y": 300
           }
         },
         {
@@ -313,8 +314,45 @@
             ]
           },
           "position": {
-            "x": 1224,
-            "y": 696
+            "x": 1200,
+            "y": 700
+          }
+        },
+        {
+          "id": "cb_asked",
+          "type": "logic.if",
+          "label": "Asked for a call-back?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{nodes.reception.output.callbackAt}}",
+                "op": "not_empty",
+                "right": ""
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 1776,
+            "y": 140
+          }
+        },
+        {
+          "id": "cb_notify",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "A caller asked for a call-back",
+            "message": "Call {{trigger.data.from}} back at {{nodes.reception.output.callbackAt}}. {{nodes.reception.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 2096,
+            "y": 20
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         }
       ],
@@ -399,10 +437,10 @@
           "kind": "tool"
         },
         {
-          "id": "reception.answered>answered~reception_result",
+          "id": "e_reception_result_answered_cb_asked",
           "from": "reception_result",
           "fromPort": "answered",
-          "to": "answered"
+          "to": "cb_asked"
         },
         {
           "id": "reception.no_answer>hung_up~reception_result",
@@ -454,6 +492,30 @@
           "fromPort": "output",
           "to": "agent_reception",
           "kind": "output"
+        },
+        {
+          "id": "e_cb_asked_true_cb_notify",
+          "from": "cb_asked",
+          "fromPort": "true",
+          "to": "cb_notify"
+        },
+        {
+          "id": "e_cb_asked_false_answered",
+          "from": "cb_asked",
+          "fromPort": "false",
+          "to": "answered"
+        },
+        {
+          "id": "e_cb_notify_out_answered",
+          "from": "cb_notify",
+          "fromPort": "out",
+          "to": "answered"
+        },
+        {
+          "id": "e_cb_notify_error_answered",
+          "from": "cb_notify",
+          "fromPort": "error",
+          "to": "answered"
         }
       ],
       "groups": [
@@ -471,7 +533,6 @@
             "agent_reception_updateLead",
             "agent_reception_recordConsent",
             "agent_reception_endCall",
-            "reception_result",
             "agent_reception_output"
           ]
         }

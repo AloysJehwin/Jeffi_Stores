@@ -2,9 +2,9 @@ import type { EdgeKind, WorkflowEdge, WorkflowNode } from '../types'
 
 // Building blocks for upgrades; apart from index.ts so the family tables import them without an import cycle.
 
-/** A Switch on `value` with one exit per case (and `default`), placed right of `after`; used when several old exits become one. */
-export function switchNode(id: string, after: WorkflowNode, value: string, cases: string[], label?: string): WorkflowNode {
-  return { id, type: 'logic.switch', ...(label ? { label } : {}), config: { value, cases }, position: { x: after.position.x + 220, y: after.position.y } }
+/** A Switch on `value` with one exit per case, placed right of `after`; used when several old exits become one. Its "default" exit is off unless an old exit leads there. */
+export function switchNode(id: string, after: WorkflowNode, value: string, cases: string[], label?: string, withDefault = false): WorkflowNode {
+  return { id, type: 'logic.switch', ...(label ? { label } : {}), config: { value, cases, ...(withDefault ? {} : { fallback: 'none' }) }, position: { x: after.position.x + 220, y: after.position.y } }
 }
 
 /** A sub-node placed under its parent. */

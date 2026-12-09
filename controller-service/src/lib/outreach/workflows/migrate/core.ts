@@ -62,7 +62,8 @@ const carry = (c: Record<string, unknown>, keys: readonly string[]): Record<stri
 /** A Wait with one exit plus the Switch on `resumedBy` that gives every old exit its destination back. */
 function waitThenSwitch(n: WorkflowNode, ctx: Parameters<Upgrade>[1], config: Record<string, unknown>, cases: string[], ports: Record<string, PortTarget>): Upgraded {
   const id = ctx.newId(`${n.id}_by`)
-  const sw = switchNode(id, n, `{{nodes.${n.id}.resumedBy}}`, cases, 'Resumed by')
+  const toDefault = Object.values(ports).some(p => (typeof p === 'string' ? p : p.port) === 'default')
+  const sw = switchNode(id, n, `{{nodes.${n.id}.resumedBy}}`, cases, 'Resumed by', toDefault)
   const mapped: Record<string, PortTarget> = {}
   for (const [from, port] of Object.entries(ports)) mapped[from] = { node: id, port: typeof port === 'string' ? port : port.port }
   return { type: 'flow.wait', config, ports: mapped, add: { nodes: [sw], edges: [edge(n.id, 'out', id)] } }

@@ -235,7 +235,8 @@
               "Okay",
               "Not good",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1060,
@@ -251,7 +252,8 @@
             "cases": [
               "reply",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1340,

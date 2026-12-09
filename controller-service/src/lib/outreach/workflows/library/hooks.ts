@@ -1,4 +1,4 @@
-import { AI_VOICE_HOOKS } from '../nodes/ai-voice-library'
+import { AI_VOICE_HOOKS } from '../nodes/ai-voice-hooks'
 import type { NodeHooks } from './contract'
 
 // Browser-safe per-type facts. A new node type adds its row here only when it needs one.

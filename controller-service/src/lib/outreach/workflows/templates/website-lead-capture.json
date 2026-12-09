@@ -113,10 +113,12 @@
         },
         {
           "id": "sheet",
-          "type": "sheets.append",
+          "type": "google.sheets",
           "label": "Add to sheet",
           "config": {
-            "credentials": "{{secrets.GOOGLE_SERVICE_ACCOUNT_JSON}}",
+            "operation": "append_row",
+            "auth": "service_account",
+            "credentialsSecret": "GOOGLE_SERVICE_ACCOUNT_JSON",
             "spreadsheetId": "{{secrets.LEADS_SHEET_ID}}",
             "sheet": "Sheet1",
             "values": {
@@ -265,7 +267,8 @@
               "yes",
               "no",
               "blocked"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1340,

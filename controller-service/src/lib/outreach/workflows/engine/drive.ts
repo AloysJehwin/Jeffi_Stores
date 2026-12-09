@@ -417,7 +417,8 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
       if (now.getTime() - since > limitMin * 60_000) {
         const error = `blocked_too_long:${result.reason ?? 'blocked'}`
         const ports = nodePorts(node)
-        result = ports.includes('failed') ? { kind: 'next', port: 'failed', output: { error } } : ports.includes('error') ? { kind: 'next', port: 'error', output: { ok: false, error } } : { kind: 'fail', error }
+        const gaveUp = executorOf(node.type)?.gaveUp
+        result = gaveUp ? await gaveUp(ctx, error) : ports.includes('failed') ? { kind: 'next', port: 'failed', output: { error } } : ports.includes('error') ? { kind: 'next', port: 'error', output: { ok: false, error } } : { kind: 'fail', error }
       }
     }
 

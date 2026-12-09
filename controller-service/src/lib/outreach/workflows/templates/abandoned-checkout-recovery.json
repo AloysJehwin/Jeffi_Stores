@@ -198,7 +198,8 @@
             "cases": [
               "reply",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1620,
@@ -214,7 +215,8 @@
             "cases": [
               "done",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1900,

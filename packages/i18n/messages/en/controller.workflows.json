@@ -2823,6 +2823,24 @@
       }
     },
     "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI call",
+        "description": "A Phone Call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block."
+      },
+      "ai_answer": {
+        "label": "AI answer",
+        "description": "Call Flow > Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block."
+      },
+      "showcase_site": {
+        "label": "Showcase site",
+        "description": "Showcase: Create site (facts only), Write copy, Find pictures, Compose site and Design QA, wired in a row in one block."
+      },
+      "showcase_call_agent": {
+        "label": "Showcase call agent",
+        "description": "A Phone Call with Speech-to-text, Text-to-speech and the Showcase AI Agent attached: its Showcase, Contacts and call tools, and a Structured Output with the outcome and any callback time."
+      }
+    },
     "group": {
       "triggers": "Triggers",
       "ai": "AI",

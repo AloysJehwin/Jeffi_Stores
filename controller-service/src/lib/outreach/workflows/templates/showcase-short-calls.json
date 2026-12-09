@@ -247,7 +247,7 @@
             "outcome": "gave_up"
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": -180
           }
         },
@@ -328,7 +328,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": 480
           }
         },
@@ -340,7 +340,7 @@
             "outcome": "not_interested"
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": 840
           }
         },
@@ -352,7 +352,7 @@
             "outcome": "wrong_number"
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": 980
           }
         },
@@ -364,7 +364,7 @@
             "outcome": "no_consent"
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": 1120
           }
         },
@@ -379,7 +379,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": 660
           },
           "settings": {
@@ -405,7 +405,7 @@
             }
           },
           "position": {
-            "x": 2240,
+            "x": 2560,
             "y": 0
           },
           "settings": {
@@ -425,7 +425,7 @@
             "operation": "copy"
           },
           "position": {
-            "x": 2560,
+            "x": 2880,
             "y": 0
           },
           "settings": {
@@ -441,7 +441,7 @@
             "operation": "pictures"
           },
           "position": {
-            "x": 2880,
+            "x": 3200,
             "y": 0
           },
           "settings": {
@@ -458,7 +458,7 @@
             "timeoutMinutes": 45
           },
           "position": {
-            "x": 3200,
+            "x": 3520,
             "y": 0
           },
           "settings": {
@@ -478,7 +478,7 @@
             "operation": "qa"
           },
           "position": {
-            "x": 3520,
+            "x": 3840,
             "y": 0
           },
           "settings": {
@@ -496,7 +496,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 3840,
+            "x": 4160,
             "y": -180
           },
           "settings": {
@@ -511,7 +511,7 @@
             "outcome": "build_failed"
           },
           "position": {
-            "x": 4096,
+            "x": 4416,
             "y": -180
           }
         },
@@ -526,7 +526,7 @@
             "language": "{{input.language}}"
           },
           "position": {
-            "x": 3840,
+            "x": 4160,
             "y": 0
           },
           "settings": {
@@ -543,7 +543,7 @@
             "link": "preview"
           },
           "position": {
-            "x": 4096,
+            "x": 4416,
             "y": 0
           },
           "settings": {
@@ -566,7 +566,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 4096,
+            "x": 4416,
             "y": 180
           },
           "settings": {
@@ -581,7 +581,7 @@
             "outcome": "preview_not_sent"
           },
           "position": {
-            "x": 4352,
+            "x": 4672,
             "y": 180
           }
         },
@@ -596,7 +596,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 4352,
+            "x": 4672,
             "y": 0
           }
         },
@@ -611,7 +611,7 @@
             ]
           },
           "position": {
-            "x": 4624,
+            "x": 4944,
             "y": 0
           }
         },
@@ -625,7 +625,7 @@
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 5088,
+            "x": 5408,
             "y": -120
           },
           "settings": {
@@ -658,7 +658,7 @@
             }
           },
           "position": {
-            "x": 5120,
+            "x": 5440,
             "y": 208
           }
         },
@@ -674,7 +674,7 @@
             }
           },
           "position": {
-            "x": 4928,
+            "x": 5248,
             "y": 332
           }
         },
@@ -687,7 +687,7 @@
             "toolName": "getSiteStatus"
           },
           "position": {
-            "x": 5120,
+            "x": 5440,
             "y": 332
           }
         },
@@ -702,7 +702,7 @@
             "toolName": "sendLink"
           },
           "position": {
-            "x": 5312,
+            "x": 5632,
             "y": 332
           }
         },
@@ -716,7 +716,7 @@
             "runtime": "background"
           },
           "position": {
-            "x": 4928,
+            "x": 5248,
             "y": 412
           }
         },
@@ -733,7 +733,7 @@
             "toolName": "recordConsent"
           },
           "position": {
-            "x": 5120,
+            "x": 5440,
             "y": 412
           }
         },
@@ -744,7 +744,7 @@
             "operation": "switch_language"
           },
           "position": {
-            "x": 4928,
+            "x": 5248,
             "y": 492
           }
         },
@@ -758,7 +758,7 @@
             "timeoutMinutes": 120
           },
           "position": {
-            "x": 5088,
+            "x": 5408,
             "y": -360
           }
         },
@@ -772,7 +772,7 @@
             "instruction": "{{nodes.on_change.data.changes}}"
           },
           "position": {
-            "x": 5552,
+            "x": 6192,
             "y": -480
           },
           "settings": {
@@ -788,7 +788,7 @@
             "timeoutMinutes": 0
           },
           "position": {
-            "x": 5824,
+            "x": 6464,
             "y": -120
           }
         },
@@ -806,7 +806,7 @@
             ]
           },
           "position": {
-            "x": 6080,
+            "x": 6720,
             "y": -120
           }
         },
@@ -818,7 +818,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 6336,
+            "x": 6976,
             "y": -480
           }
         },
@@ -833,7 +833,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 6336,
+            "x": 6976,
             "y": -300
           },
           "settings": {
@@ -848,7 +848,7 @@
             "outcome": "warm"
           },
           "position": {
-            "x": 6592,
+            "x": 7232,
             "y": -300
           }
         },
@@ -863,7 +863,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 6336,
+            "x": 6976,
             "y": -120
           },
           "settings": {
@@ -878,7 +878,7 @@
             "outcome": "callback"
           },
           "position": {
-            "x": 6592,
+            "x": 7232,
             "y": -120
           }
         },
@@ -890,7 +890,7 @@
             "outcome": "not_interested"
           },
           "position": {
-            "x": 6336,
+            "x": 6976,
             "y": 60
           }
         },
@@ -905,7 +905,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 6336,
+            "x": 6976,
             "y": 240
           },
           "settings": {
@@ -920,7 +920,7 @@
             "outcome": "preview_sent"
           },
           "position": {
-            "x": 6592,
+            "x": 7232,
             "y": 240
           }
         },
@@ -953,7 +953,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 4928,
+            "x": 5248,
             "y": 208
           }
         },
@@ -964,7 +964,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 5312,
+            "x": 5632,
             "y": 208
           }
         },
@@ -977,7 +977,8 @@
             "cases": [
               "true",
               "false"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 732,
@@ -1010,8 +1011,8 @@
             ]
           },
           "position": {
-            "x": 1992,
-            "y": 1176
+            "x": 1792,
+            "y": 780
           }
         },
         {
@@ -1032,11 +1033,12 @@
               "busy",
               "failed",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
-            "x": 1980,
-            "y": 860
+            "x": 2216,
+            "y": 300
           }
         },
         {
@@ -1064,8 +1066,8 @@
             ]
           },
           "position": {
-            "x": 5320,
-            "y": 688
+            "x": 5632,
+            "y": 412
           }
         },
         {
@@ -1088,8 +1090,8 @@
             ]
           },
           "position": {
-            "x": 5308,
-            "y": 400
+            "x": 5864,
+            "y": -120
           }
         }
       ],
@@ -1692,8 +1694,7 @@
             "tts_call1",
             "agent_ask_recordConsent",
             "agent_ask_switchLanguage",
-            "call1_output",
-            "call1_result"
+            "call1_output"
           ]
         },
         {
@@ -1710,8 +1711,7 @@
             "agent_confirm_publishSite",
             "agent_confirm_recordConsent",
             "agent_confirm_switchLanguage",
-            "call2_output",
-            "call2_result"
+            "call2_output"
           ]
         },
         {

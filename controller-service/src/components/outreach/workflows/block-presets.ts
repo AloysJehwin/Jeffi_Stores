@@ -44,14 +44,90 @@ export interface BlockPreset {
   legacy?: string
 }
 
-/**
- * The blocks the palette offers. Add a preset here (WP6: "Showcase call agent"); it shows under Blocks at once.
- * Example:
- *   { id: 'showcase_call_agent', label: 'Showcase call agent', description: '...', color: 'violet',
- *     nodes: [{ key: 'call', type: 'voice.phone_call', operation: 'place', dx: 0, dy: 0 }, { key: 'agent', type: 'ai.agent', dx: 0, dy: 264 }],
- *     edges: [{ from: 'agent', to: 'call', kind: 'agent' }], exposed: [{ node: 'call', field: 'to' }] }
- */
-export const BLOCK_PRESETS: BlockPreset[] = []
+/** The blocks the palette offers; a preset added here shows under Blocks at once. */
+export const BLOCK_PRESETS: BlockPreset[] = [
+  // An AI call or an incoming one: the call node only dials or answers; speech and the agent hang under it.
+  {
+    id: 'ai_call',
+    label: 'AI call',
+    description: 'A Phone Call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block.',
+    color: 'violet',
+    nodes: [
+      { key: 'call', type: 'phone_call', operation: 'place', dx: 0, dy: 0 },
+      { key: 'stt', type: 'speech_to_text', dx: -156, dy: 200 },
+      { key: 'agent', type: 'ai_agent', dx: 28, dy: 200 },
+      { key: 'tts', type: 'text_to_speech', dx: 212, dy: 200 },
+    ],
+    edges: [{ from: 'stt', to: 'call', kind: 'stt' }, { from: 'agent', to: 'call', kind: 'agent' }, { from: 'tts', to: 'call', kind: 'tts' }],
+    exposed: [{ node: 'call', field: 'to' }, { node: 'agent', field: 'skillId' }],
+  },
+  {
+    id: 'ai_answer',
+    label: 'AI answer',
+    description: 'Call Flow > Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block.',
+    color: 'violet',
+    nodes: [
+      { key: 'answer', type: 'call_flow', operation: 'answer', dx: 0, dy: 0 },
+      { key: 'stt', type: 'speech_to_text', dx: -156, dy: 200 },
+      { key: 'agent', type: 'ai_agent', dx: 28, dy: 200 },
+      { key: 'tts', type: 'text_to_speech', dx: 212, dy: 200 },
+    ],
+    edges: [{ from: 'stt', to: 'answer', kind: 'stt' }, { from: 'agent', to: 'answer', kind: 'agent' }, { from: 'tts', to: 'answer', kind: 'tts' }],
+    exposed: [{ node: 'agent', field: 'skillId' }],
+  },
+  // The Showcase site, step by step: facts, copy, pictures, layout, a design check.
+  {
+    id: 'showcase_site',
+    label: 'Showcase site',
+    description: 'Showcase: Create site (facts only), Write copy, Find pictures, Compose site and Design QA, wired in a row in one block.',
+    color: 'emerald',
+    nodes: [
+      { key: 'facts', type: 'showcase', resource: 'site', operation: 'create', config: { options: { writeCopy: false, findPictures: false, startDesign: false } }, dx: 0, dy: 0 },
+      { key: 'copy', type: 'showcase', resource: 'advanced', operation: 'copy', dx: 320, dy: 0 },
+      { key: 'pictures', type: 'showcase', resource: 'advanced', operation: 'pictures', dx: 640, dy: 0 },
+      { key: 'compose', type: 'showcase', resource: 'advanced', operation: 'compose', dx: 960, dy: 0 },
+      { key: 'qa', type: 'showcase', resource: 'advanced', operation: 'qa', dx: 1280, dy: 0 },
+    ],
+    edges: [{ from: 'facts', to: 'copy' }, { from: 'copy', to: 'pictures' }, { from: 'pictures', to: 'compose' }, { from: 'compose', to: 'qa' }],
+  },
+  // The call of the Showcase templates, made of the generic nodes: the Phone Call only dials, the agent talks.
+  {
+    id: 'showcase_call_agent',
+    label: 'Showcase call agent',
+    description: 'A Phone Call with Speech-to-text, Text-to-speech and the Showcase AI Agent attached: its Showcase, Contacts and call tools, and a Structured Output with the outcome and any callback time.',
+    color: 'violet',
+    nodes: [
+      { key: 'call', type: 'phone_call', operation: 'place', config: { to: '{{input.phone}}', timeoutMinutes: 60 }, label: 'Showcase call', dx: 0, dy: 0 },
+      { key: 'agent', type: 'ai_agent', config: { skillId: 'showcase-offer' }, label: 'Showcase agent', dx: 32, dy: 372 },
+      { key: 'stt', type: 'speech_to_text', config: { provider: 'auto' }, dx: -160, dy: 372 },
+      { key: 'tts', type: 'text_to_speech', config: { provider: 'auto' }, dx: 224, dy: 372 },
+      { key: 'recordConsent', type: 'contacts', operation: 'record_consent', config: { consent: "{{= $fromAI('whatsapp', 'True only if they clearly agreed to WhatsApp messages on this number', 'boolean') }}", wording: 'Agreed to WhatsApp messages in the conversation', source: 'Agent conversation', proof: "{{= $fromAI('quote', 'Their exact words when answering', 'string', '') }}", recordingAck: "{{= $fromAI('recording_ack', 'True if they carried on after hearing the call may be recorded', 'boolean', false) }}", toolName: 'recordConsent' }, dx: -160, dy: 496 },
+      { key: 'startPreview', type: 'showcase', resource: 'site', operation: 'create', config: { businessName: "{{= $fromAI('business_name', 'The name of their business', 'string') }}", options: { writeCopy: false, findPictures: false, startDesign: false, sendPreviewLink: true }, toolName: 'startPreview', filler: 'One moment, I am setting up your preview.' }, dx: 32, dy: 496 },
+      { key: 'addDetails', type: 'contacts', operation: 'update', config: { ownerName: "{{= $fromAI('owner_name', 'The owner name as they said it', 'string', '') }}", city: "{{= $fromAI('city', 'The city', 'string', '') }}", language: "{{= $fromAI('language', 'Language code: en, hi, ta, te, kn, ml, mr, bn or gu', 'string', '') }}", siteDetails: { businessName: "{{= $fromAI('business_name', 'The name of their business', 'string', '') }}", whatTheyDo: "{{= $fromAI('what_they_do', 'What the business does or sells', 'string', '') }}", audience: "{{= $fromAI('audience', 'Who their customers are', 'string', '') }}", highlights: "{{= $fromAI('highlights', 'Up to 6 things they want to stand out, one per line', 'string', '') }}", phone: "{{= $fromAI('phone', 'A phone number to show on the site', 'string', '') }}", email: "{{= $fromAI('email', 'An email address to show on the site', 'string', '') }}", whatsapp: "{{= $fromAI('whatsapp', 'A WhatsApp number to show on the site', 'string', '') }}", useCalledNumber: "{{= $fromAI('use_called_number', 'True to show the number we called', 'boolean', false) }}", hours: "{{= $fromAI('hours', 'Opening hours', 'string', '') }}", address: "{{= $fromAI('address', 'The business address', 'string', '') }}", style: "{{= $fromAI('style', 'A look they like', 'string', '') }}" }, toolName: 'addDetails' }, dx: 224, dy: 496 },
+      { key: 'setAccountEmail', type: 'contacts', operation: 'update', config: { accountEmail: "{{= $fromAI('email', 'The email address they want their account under', 'string') }}", toolName: 'setAccountEmail' }, dx: -160, dy: 576 },
+      { key: 'requestChange', type: 'showcase', resource: 'site', operation: 'update', config: { instruction: "{{= $fromAI('instruction', 'What they want changed on the website, in their own words', 'string') }}", toolName: 'requestChange' }, dx: 32, dy: 576 },
+      { key: 'getSiteStatus', type: 'showcase', resource: 'site', operation: 'get', config: { toolName: 'getSiteStatus' }, dx: 224, dy: 576 },
+      { key: 'publishSite', type: 'showcase', resource: 'site', operation: 'publish', config: { toolName: 'publishSite', filler: 'Putting it live now, one moment.' }, dx: -160, dy: 656 },
+      { key: 'phone_call_switch_language', type: 'phone_call', operation: 'switch_language', dx: -160, dy: 736 },
+      { key: 'output', type: 'structured_output', config: { fields: [{ name: 'outcome', type: 'string', description: 'How the call went', values: ['interested', 'published', 'callback', 'not_interested', 'wrong_number', 'no_consent'] }, { name: 'callbackAt', type: 'string', description: 'When they asked to be called back: an ISO 8601 date and time with the India offset (+05:30). Empty when they did not ask.' }] }, label: 'Call outcome', dx: 232, dy: 972 },
+    ],
+    edges: [
+      { from: 'agent', to: 'call', kind: 'agent' },
+      { from: 'stt', to: 'call', kind: 'stt' },
+      { from: 'tts', to: 'call', kind: 'tts' },
+      { from: 'recordConsent', to: 'agent', kind: 'tool' },
+      { from: 'startPreview', to: 'agent', kind: 'tool' },
+      { from: 'addDetails', to: 'agent', kind: 'tool' },
+      { from: 'setAccountEmail', to: 'agent', kind: 'tool' },
+      { from: 'requestChange', to: 'agent', kind: 'tool' },
+      { from: 'getSiteStatus', to: 'agent', kind: 'tool' },
+      { from: 'publishSite', to: 'agent', kind: 'tool' },
+      { from: 'phone_call_switch_language', to: 'agent', kind: 'tool' },
+      { from: 'output', to: 'agent', kind: 'output' },
+    ],
+    exposed: [{ node: 'call', field: 'to' }, { node: 'agent', field: 'skillId' }],
+  },
+]
 
 /** The older builders still made of current node types; once their types are retired they leave the palette by themselves. */
 function legacyPresets(): BlockPreset[] {

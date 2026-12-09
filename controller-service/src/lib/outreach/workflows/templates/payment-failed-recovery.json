@@ -239,7 +239,8 @@
             "cases": [
               "true",
               "false"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1060,
@@ -272,7 +273,8 @@
             "cases": [
               "true",
               "false"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 2180,
@@ -288,7 +290,8 @@
             "cases": [
               "done",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 2740,

@@ -176,7 +176,8 @@
             "cases": [
               "done",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1340,

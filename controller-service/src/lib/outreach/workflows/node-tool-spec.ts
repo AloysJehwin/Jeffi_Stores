@@ -12,6 +12,8 @@ const MAX_DESCRIPTION = 500
 export function nodeToolName(node: Pick<WorkflowNode, 'type' | 'label' | 'config'>): string {
   const spec = nodeSpec(node.type)
   const given = typeof node.config?.toolName === 'string' ? node.config.toolName.trim() : ''
+  // A name typed as a valid one (recordConsent) is kept as written: a skill's prompt calls it by that name.
+  if (/^[A-Za-z][A-Za-z0-9_]{1,39}$/.test(given)) return given
   const base = given || node.label?.trim() || (spec ? operationTitle(spec, node.config ?? {}) : node.type)
   const words = base.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean)
   let name = words.map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase())).join('')

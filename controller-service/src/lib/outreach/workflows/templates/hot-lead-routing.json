@@ -261,7 +261,8 @@
               "answered",
               "no_answer",
               "failed"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 988,

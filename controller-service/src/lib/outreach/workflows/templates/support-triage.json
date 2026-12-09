@@ -287,7 +287,8 @@
             "cases": [
               "reply",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 780,
@@ -304,7 +305,8 @@
               "approved",
               "rejected",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1900,

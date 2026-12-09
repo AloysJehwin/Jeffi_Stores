@@ -6,6 +6,7 @@ import type { OutreachLanguage } from './types'
 import { CONSENT_REFUSALS } from './agent/consent'
 import { runCustomTool } from './agent/custom-tools'
 import { BACKGROUND_TIMEOUT_S, startBackground } from './agent/background'
+import { recordEvent } from './events'
 import type { JobContext } from './agent/types'
 
 // POST /api/internal/outreach/calls/{callId}/tools/{tool}: a thin wrapper over agent/invoke.ts for the voice channel.
@@ -39,11 +40,11 @@ export interface RunToolOptions {
 const replyText = (b: ToolResponse['body']): string => b.say || (b.data ? JSON.stringify(b.data) : '') || (b.ok ? 'done' : '')
 
 export async function runTool(callId: string, tool: string, rawArgs: unknown, now: Date = new Date(), opts: RunToolOptions = {}): Promise<ToolResponse> {
-  const builtin = !!getTool(tool)
   const ctx = await voiceAgentContext(callId, now)
-  // A name outside the catalog may be a tool built on the canvas and attached to this call.
+  // A tool built on the canvas and attached to this call answers to its name first: a node that replaced a catalog tool keeps that name.
   const attached = (ctx?.job?.context as Partial<JobContext> | undefined)?.agent
-  const custom = builtin ? undefined : attached?.custom.find(c => c.name === tool)
+  const custom = attached?.custom.find(c => c.name === tool)
+  const builtin = !custom && !!getTool(tool)
   if (!builtin && !custom) return { status: 404, body: { ok: false, error: `Unknown tool: ${tool}` } }
   if (!ctx) return { status: 404, body: { ok: false, error: 'Unknown call' } }
   if (ctx.call.ended_at) return { status: 409, body: { ok: false, error: 'The call has ended' } }
@@ -54,6 +55,12 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
     const startedAt = Date.now()
     if (custom) {
       const r = await runCustomTool({ spec: custom, args: rawArgs, timeoutS, contact: ctx.contact, call: ctx.call })
+      // The same audit row a catalog tool leaves: how the call went is read from it (call-events.ts outcomeFromTools).
+      await recordEvent(ctx.contact.id, 'tool_call', {
+        callId,
+        actor: 'voice',
+        data: { tool, channel: 'voice', runId: ctx.run?.id ?? null, args: rawArgs ?? {}, ok: r.ok, ...(r.error ? { error: r.error } : {}), custom: custom.kind },
+      }).catch(() => {})
       if (runLogged && !background) await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok: r.ok, error: r.error, durationMs: Date.now() - startedAt }, at)])
       return { status: 200, body: { ok: r.ok, ...(r.text ? { data: { result: r.text } } : {}), ...(r.error ? { error: r.error } : {}) } }
     }

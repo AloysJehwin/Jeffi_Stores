@@ -253,7 +253,8 @@
             "cases": [
               "reply",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 780,
@@ -271,7 +272,8 @@
               "Maybe",
               "Unlikely",
               "timeout"
-            ]
+            ],
+            "fallback": "none"
           },
           "position": {
             "x": 1060,
