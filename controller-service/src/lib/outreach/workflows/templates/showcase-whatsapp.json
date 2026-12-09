@@ -4,7 +4,7 @@
   "template": {
     "id": "showcase-whatsapp",
     "name": "Showcase on WhatsApp",
-    "description": "Message a lead, classify the reply, let the Showcase agent take over, build a preview, send it and publish on a yes.",
+    "description": "Email a lead, wait for them to message you on WhatsApp, classify it, let the Showcase agent take over, build a preview, send it and publish on a yes. A cold intro is marketing on WhatsApp, so it goes by email: add your WhatsApp link to it.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
@@ -14,13 +14,13 @@
       },
       {
         "kind": "whatsapp_template",
-        "name": "lead/intro"
+        "name": "lead/followup_requested"
       }
     ]
   },
   "workflow": {
     "name": "Showcase on WhatsApp",
-    "description": "Message a lead, classify the reply, let the Showcase agent take over, build a preview, send it and publish on a yes.",
+    "description": "Email a lead, wait for them to message you on WhatsApp, classify it, let the Showcase agent take over, build a preview, send it and publish on a yes. A cold intro is marketing on WhatsApp, so it goes by email: add your WhatsApp link to it.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -93,6 +93,12 @@
                   "bn",
                   "gu"
                 ]
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true
               }
             ]
           },
@@ -103,14 +109,12 @@
         },
         {
           "id": "intro",
-          "type": "whatsapp.template",
-          "label": "Intro message",
+          "type": "email.send",
+          "label": "Intro email",
           "config": {
-            "to": "{{input.phone}}",
-            "template": "lead/intro",
-            "variables": {
-              "1": "{{input.business_name}}"
-            }
+            "to": "{{input.email}}",
+            "subject": "A free website preview for {{lead.business_name}}",
+            "body": "Hello,\n\nWe help local businesses like {{lead.business_name}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, send us a message on WhatsApp."
           },
           "position": {
             "x": 280,
@@ -292,6 +296,23 @@
           }
         },
         {
+          "id": "followup",
+          "type": "whatsapp.template",
+          "label": "The follow-up they asked for",
+          "config": {
+            "to": "{{input.phone}}",
+            "template": "lead/followup_requested",
+            "variables": {
+              "1": "{{lead.business_name}}",
+              "2": "a free website preview for your business"
+            }
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
           "id": "person",
           "type": "contact.handoff",
           "label": "Hand to a person",
@@ -344,7 +365,7 @@
           "type": "flow.stop",
           "label": "Message not sent",
           "config": {
-            "reason": "The intro message was not sent: {{nodes.intro.error}}"
+            "reason": "The intro email was not sent: {{nodes.intro.error}}"
           },
           "position": {
             "x": 280,
@@ -408,10 +429,10 @@
           "to": "person"
         },
         {
-          "id": "later.out>intro",
+          "id": "later.out>followup",
           "from": "later",
           "fromPort": "out",
-          "to": "intro"
+          "to": "followup"
         },
         {
           "id": "agent.done>site_facts",
@@ -556,6 +577,18 @@
           "from": "site_compose",
           "fromPort": "ok",
           "to": "site_qa"
+        },
+        {
+          "id": "followup.ok>reply",
+          "from": "followup",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "followup.error>person",
+          "from": "followup",
+          "fromPort": "error",
+          "to": "person"
         }
       ],
       "groups": [
@@ -579,7 +612,7 @@
     ],
     "lists": [],
     "templates": [
-      "lead/intro"
+      "lead/followup_requested"
     ],
     "workflows": [],
     "secrets": []

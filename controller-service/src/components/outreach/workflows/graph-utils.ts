@@ -2,10 +2,10 @@ import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Pl
 import type { useTranslations } from 'next-intl'
 import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
-import { humanize, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import { humanize, isLeadWorkflow, LEAD_KEYS, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { pruneGroups } from '@controller/lib/outreach/workflows/builders'
+import { copyGroup, pruneGroups } from '@controller/lib/outreach/workflows/builders'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { textKey, type NodeText } from './node-text'
 import { NODE_WIDTH, nodeHeight, SUB_WIDTH } from './canvas/layout'
@@ -69,17 +69,20 @@ export interface PathWords {
   runValue: string
   runId: string
   nodeName: (n: Pick<WorkflowNode, 'type' | 'label'>) => string
+  lead: (field: string) => string
 }
 
-const PATH_WORDS: PathWords = { previousStep: key => `Previous step: ${key}`, output: node => `${node}: output`, runValue: 'Run value', runId: 'Run id', nodeName: nodeLabel }
+const PATH_WORDS: PathWords = { previousStep: key => `Previous step: ${key}`, output: node => `${node}: output`, runValue: 'Run value', runId: 'Run id', nodeName: nodeLabel, lead: field => `Lead: ${field}` }
 
 /**
- * `{{...}}` paths a parameter can use: the declared inputs, the previous node's output as `json`, every earlier node's
- * output as `nodes.<id>`, then vars and the run id.
+ * `{{...}}` paths a parameter can use: the declared inputs, the lead's facts as `lead`, the previous node's output as
+ * `json`, every earlier node's output as `nodes.<id>`, then vars and the run id.
  */
 export function inputPaths(graph: WorkflowGraph, nodeId?: string, words: PathWords = PATH_WORDS): { label: string; path: string }[] {
   const out: { label: string; path: string }[] = []
   for (const i of workflowInputs(graph)) out.push({ label: i.label ?? humanize(i.name), path: `{{input.${i.name}}}` })
+  // What the person said beats the input: lead.* for a run about a lead.
+  if (isLeadWorkflow(graph)) for (const k of LEAD_KEYS) out.push({ label: words.lead(humanize(k)), path: `{{lead.${k}}}` })
   if (nodeId) {
     const byId = new Map(graph.nodes.map(n => [n.id, n]))
     const up = upstreamOf(graph, nodeId)
@@ -250,11 +253,11 @@ export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, off
   const groupTaken = new Set((graph.groups ?? []).map(g => g.id))
   const groups: NodeGroup[] = []
   for (const g of fragment.groups ?? []) {
-    const members = g.nodes.map(id => map.get(id)).filter((id): id is string => !!id)
-    if (!members.length) continue
     const id = newNodeId('builder', groupTaken)
+    const copy = copyGroup(g, id, map, nodes)
+    if (!copy) continue
     groupTaken.add(id)
-    groups.push({ id, ...(g.label ? { label: g.label } : {}), nodes: members })
+    groups.push(copy)
   }
   if (groups.length) next.groups = [...(graph.groups ?? []), ...groups]
   return { graph: next, nodeIds: nodes.map(n => n.id), noteIds: notes.map(n => n.id) }

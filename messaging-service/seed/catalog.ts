@@ -650,6 +650,10 @@ export const CATALOG: TemplateSeed[] = [
     "{{1}} is your verification code. For your security, do not share this code.", 'AUTHENTICATION'),
   wa('cart/abandoned', 'Cart', 'automation',
     "You left {{1}} in your cart. Complete your order now at jeffistores.in/cart before they sell out\n— from {{brand_name}} team", 'MARKETING'),
+  // Only when they asked for the link in a chat or call; an unprompted cart reminder is MARKETING (cart/abandoned).
+  waLink('cart/link', 'Cart link',
+    "Here is the link to the cart you asked for: {{1}}. Tap the button below to finish your order.\n— from {{brand_name}} team",
+    'Open your cart', { '1': 'Steel drill bit 13mm × 2' }, 'en', ['agent']),
   wa('promo/offer', 'Promo', 'marketing',
     "Special offer: {{1}}! Use code {{2}} to get {{3}} off your next order. Shop now at jeffistores.in\n— from {{brand_name}} team", 'MARKETING'),
   wa('winback', 'Winback', 'marketing',
@@ -713,10 +717,10 @@ export const CATALOG: TemplateSeed[] = [
     "नमस्ते {{1}}, {{2}} की वेबसाइट अब लाइव है। इसे खोलने के लिए नीचे का बटन दबाइए और लिंक अपने ग्राहकों के साथ शेयर कीजिए।\n— from {{brand_name}} team",
     'वेबसाइट खोलें', { '1': 'रवि', '2': 'शर्मा स्वीट्स' }, 'hi'),
   waLink('outreach/claim', 'Outreach: claim your site',
-    "Hi {{1}}, the website for {{2}} is ready to be yours. Tap the button to claim it with your email, so you can edit it and see who visits. This link works for 14 days.\n— from {{brand_name}} team",
+    "Hi {{1}}, the website for {{2}} is ready to be yours. Tap the button to claim it with your email so you can edit it. This link works for 14 days.\n— from {{brand_name}} team",
     'Claim your website', { '1': 'Ravi', '2': 'Sharma Sweets' }),
   waLink('outreach/claim_hi', 'Outreach: claim your site (Hindi)',
-    "नमस्ते {{1}}, {{2}} की वेबसाइट अब आपकी होने के लिए तैयार है। नीचे का बटन दबाकर अपने ईमेल से इसे अपने नाम कीजिए, ताकि आप इसे बदल सकें और देख सकें कि कितने लोग आए। यह लिंक 14 दिन तक चलेगा।\n— from {{brand_name}} team",
+    "नमस्ते {{1}}, {{2}} की वेबसाइट अब आपकी होने के लिए तैयार है। नीचे का बटन दबाकर अपने ईमेल से इसे अपने नाम कीजिए, ताकि आप इसे बदल सकें। यह लिंक 14 दिन तक चलेगा।\n— from {{brand_name}} team",
     'अपनी वेबसाइट लें', { '1': 'रवि', '2': 'शर्मा स्वीट्स' }, 'hi'),
   // {{3}} when we will call, e.g. "25 Nov, 11:00 am".
   waLink('outreach/callback', 'Outreach: callback booked',
@@ -727,10 +731,10 @@ export const CATALOG: TemplateSeed[] = [
     'जानकारी देखें', { '1': 'रवि', '2': 'शर्मा स्वीट्स', '3': '25 नव॰, 11:00 am' }, 'hi'),
   // {{3}} the day the trial ends, e.g. "1 December".
   waLink('outreach/trial_ending', 'Outreach: trial ending',
-    "Hi {{1}}, the free trial of the website for {{2}} ends on {{3}}. Tap the button to keep it online and see how many people visit it.\n— from {{brand_name}} team",
+    "Hi {{1}}, the free trial of the website for {{2}} ends on {{3}}. Tap the button if you want to keep it online.\n— from {{brand_name}} team",
     'Keep my website', { '1': 'Ravi', '2': 'Sharma Sweets', '3': '1 December' }),
   waLink('outreach/trial_ending_hi', 'Outreach: trial ending (Hindi)',
-    "नमस्ते {{1}}, {{2}} की वेबसाइट का फ़्री ट्रायल {{3}} को खत्म हो रहा है। इसे चालू रखने और यह देखने के लिए कि कितने लोग आए, नीचे का बटन दबाइए।\n— from {{brand_name}} team",
+    "नमस्ते {{1}}, {{2}} की वेबसाइट का फ़्री ट्रायल {{3}} को खत्म हो रहा है। अगर आप इसे चालू रखना चाहते हैं, तो नीचे का बटन दबाइए।\n— from {{brand_name}} team",
     'वेबसाइट चालू रखें', { '1': 'रवि', '2': 'शर्मा स्वीट्स', '3': '1 दिसंबर' }, 'hi'),
   // Inbox (staff messages from the WhatsApp inbox on a store's own Meta number; messaging-service wa-meta.ts submits them
   // to the store's WABA). {{1}} customer, {{2}} document / topic, {{3}} subject or amount.
@@ -752,24 +756,28 @@ export const CATALOG: TemplateSeed[] = [
   wa('chat/start', 'Inbox: start a chat', 'transactional',
     "Hi {{1}}, we have an update for you about {{2}}. Reply to this message to continue the conversation.\n— from {{brand_name}} team", 'UTILITY',
     { '1': 'Priya', '2': 'your order' }, ['inbox']),
-  // Workflow samples: controller lib/outreach/workflows/templates/*.json. English only, not yet approved by Meta. Workflow sends
-  // cannot pass button_url, so a link from a trigger input rides in the body ({{n}}); the owner/* link buttons are sent by agents.
+  // Workflow samples: controller lib/outreach/workflows/templates/*.json. Everything tagged workflows or outreach is UTILITY.
+  // English only, not yet approved by Meta. Workflow sends cannot pass button_url, so a link from a trigger input rides in the
+  // body ({{n}}); the owner/* link buttons are sent by agents.
   // owner/* go to store owners, ops/* to staff; the rest to customers or leads.
   wa('order/cod_confirm', 'Workflow: confirm COD order', 'transactional',
     "Hi {{1}}, we received your cash on delivery order {{2}}. Please reply Yes to confirm it or No to cancel it.\n— from {{brand_name}} team", 'UTILITY',
     { '1': 'Priya', '2': 'JS-10234', '3': 'Jeffi Stores' }, ['workflows']),
   wa('customer/winback', 'Workflow: win back a customer', 'marketing',
     "Hi {{1}}, it has been a while since your last order with us. If there is anything we can help you find or sort out, just reply here and we will take care of it.\n— from {{brand_name}} team", 'MARKETING',
-    { '1': 'Priya', '2': 'Jeffi Stores' }, ['workflows']),
+    { '1': 'Priya', '2': 'Jeffi Stores' }),
   wa('lead/welcome', 'Workflow: welcome a lead', 'transactional',
     "Hi {{1}}, thanks for getting in touch. We have received your message and a member of our team will reply here shortly.\n— from {{brand_name}} team", 'UTILITY',
     { '1': 'Priya', '2': 'Jeffi Stores' }, ['workflows']),
+  wa('lead/followup_requested', 'Workflow: the follow-up a lead asked for', 'transactional',
+    "Hi {{1}}, you asked us to get back to you later about {{2}}. This is that follow-up: reply here when you are ready and a member of our team will help.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Sharma Sweets', '2': 'a website for your business', '3': 'Jeffi Stores' }, ['workflows', 'outreach']),
   wa('lead/intro', 'Workflow: introduce to a business lead', 'marketing',
     "Hello, we help local businesses like {{1}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, just reply here.\n— from {{brand_name}} team", 'MARKETING',
-    { '1': 'Sharma Sweets', '2': 'Jeffi Stores' }, ['workflows', 'outreach']),
+    { '1': 'Sharma Sweets', '2': 'Jeffi Stores' }, ['platform-only']),
   wa('lead/nurture_followup', 'Workflow: lead follow-up', 'marketing',
     "Hello, a quick follow-up for {{1}} on our earlier message about a simple website for your business. If you would like to see a free preview, reply here and we will send it. If now is not a good time, just let us know.\n— from {{brand_name}} team", 'MARKETING',
-    { '1': 'Sharma Sweets', '2': 'Jeffi Stores' }, ['workflows', 'outreach']),
+    { '1': 'Sharma Sweets', '2': 'Jeffi Stores' }, ['platform-only']),
   wa('signup/welcome', 'Workflow: welcome a new sign-up', 'transactional',
     "Hi {{1}}, thanks for signing up. Reply here any time if you need help getting started and a member of our team will get back to you.\n— from {{brand_name}} team", 'UTILITY',
     { '1': 'Priya', '2': 'Jeffi Stores' }, ['workflows', 'outreach']),
@@ -838,7 +846,7 @@ export const CATALOG: TemplateSeed[] = [
     'Link WhatsApp', { '1': 'Asha', '2': 'Asha Handlooms' }, 'en', ['workflows', 'outreach']),
   wa('owner/winback', 'Workflow: win back an inactive store', 'marketing',
     "Hi {{1}}, {{2}} has not had an order for a while. If something is holding you back, reply here and we will help you sort it out.\n— from {{brand_name}} team", 'MARKETING',
-    { '1': 'Asha', '2': 'Asha Handlooms', '3': 'Jeffi Stores' }, ['workflows', 'outreach']),
+    { '1': 'Asha', '2': 'Asha Handlooms', '3': 'Jeffi Stores' }, ['platform-only']),
   // Imported from campaigns / mailer — regenerate with scripts/import-campaign-templates.ts --generate.
   ...(campaignCatalog as TemplateSeed[]),
 ]

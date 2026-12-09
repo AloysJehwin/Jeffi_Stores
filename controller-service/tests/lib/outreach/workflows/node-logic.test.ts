@@ -119,9 +119,21 @@ describe('showcase step nodes', () => {
   it('Business facts saves the brief without starting the design and exits ok when it says what they do', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: ['audience'], brief: { whatTheyDo: 'Sweets', language: 'ta' } })
     const r: any = await showcaseFacts.execute(sctx({ businessName: 'Sri Ganesh', whatTheyDo: 'Sweet shop', language: 'ta' }))
-    expect(r).toMatchObject({ kind: 'next', port: 'ok', output: { siteId: 's1', kind: 'Sweet shop', language: 'ta', ready: true, missing: ['audience'] } })
-    expect(b.runFacts).toHaveBeenCalledWith('c', { whatTheyDo: expect.stringContaining('Sweet shop') }, expect.objectContaining({ whatTheyDo: 'Sweet shop', language: 'ta' }))
+    // The node's details only fill gaps: the lead's own category leads.
+    expect(r).toMatchObject({ kind: 'next', port: 'ok', output: { siteId: 's1', kind: 'Sweets', language: 'ta', ready: true, missing: ['audience'] } })
+    expect(b.runFacts).toHaveBeenCalledWith('c', { whatTheyDo: expect.stringContaining('Sweets') }, expect.objectContaining({ whatTheyDo: 'Sweets', language: 'ta' }))
     expect(b.recordStep).toHaveBeenCalledWith('c', 'facts', true, expect.objectContaining({ siteId: 's1' }))
+    const blank = sctx({ whatTheyDo: 'Sweet shop' })
+    blank.contact.category = null
+    expect(await showcaseFacts.execute(blank)).toMatchObject({ output: { kind: 'Sweet shop' } })
+  })
+
+  it('Business facts keeps what the caller said they do: no account composed from the inputs', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: { whatTheyDo: 'We sell refurbished phones' } })
+    const said = sctx({ whatTheyDo: 'Sweet shop', city: 'Madurai' })
+    Object.assign(said.contact, { category: 'refurbished phones', extra: { brief: { whatTheyDo: 'We sell refurbished phones' }, provenance: { whatTheyDo: { source: 'call', at: 'a', was: 'Sweet shop' } } } })
+    expect(await showcaseFacts.execute(said)).toMatchObject({ output: { kind: 'refurbished phones', whatTheyDo: 'We sell refurbished phones' } })
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', {}, expect.objectContaining({ whatTheyDo: 'refurbished phones' }))
   })
 
   it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {

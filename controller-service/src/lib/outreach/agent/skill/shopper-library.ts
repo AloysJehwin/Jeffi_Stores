@@ -164,7 +164,7 @@ Answer product questions with searchProducts. When they want to finish the order
 
 ## Follow-up
 You are not in a conversation: act only through tools.
-If the call went unanswered twice and WhatsApp consent exists, call sendCheckoutLink once and setOutcome(link_sent). Otherwise setOutcome(unreachable). Never send more than one message.
+If the call went unanswered twice, call sendCheckoutLink once (it goes by SMS: a reminder they did not ask for is never sent on WhatsApp) and setOutcome(link_sent) when it returned ok. Otherwise setOutcome(unreachable). Never send more than one message.
 `
 
 const CUSTOMER_SUPPORT = `---

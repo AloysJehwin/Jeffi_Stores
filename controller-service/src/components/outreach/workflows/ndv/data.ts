@@ -3,7 +3,7 @@ import { FUNCTIONS } from '@controller/lib/outreach/workflows/expr/functions'
 import { SCOPE_NAMES, wholeExpression } from '@controller/lib/outreach/workflows/expr'
 import { resolvePath } from '@controller/lib/outreach/workflows/template'
 import type { NodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
-import { exampleRow, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import { exampleRow, leadSample, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
 // Shared by the node data panel and the expression fields: the sample a run gives, the tokens a field takes, the schema rows.
@@ -76,7 +76,7 @@ export function fallbackInput(graph: WorkflowGraph | undefined): Record<string, 
 export function scopeOfSample(s: Sample | null, fallback?: Record<string, unknown>): Record<string, unknown> | null {
   if (!s?.context) {
     if (!fallback) return null
-    return { input: fallback, json: {}, trigger: { kind: '', data: fallback }, vars: {}, nodes: {}, env: {}, run: {}, recipient: {}, contact: { ...fallback } }
+    return { input: fallback, json: {}, trigger: { kind: '', data: fallback }, vars: {}, nodes: {}, env: {}, run: {}, recipient: {}, lead: leadSample(fallback), contact: { ...fallback } }
   }
   const input = s.context.trigger?.data ?? {}
   const nodes = s.context.nodes ?? {}
@@ -85,7 +85,7 @@ export function scopeOfSample(s: Sample | null, fallback?: Record<string, unknow
   return {
     input, json: prev && typeof prev === 'object' ? prev : {}, trigger: s.context.trigger, vars: s.context.vars ?? {}, nodes, env: {},
     run: s.run ? { id: s.run.id, source: s.run.source, test: !!s.run.test, startedAt: s.run.startedAt } : {},
-    recipient, contact: { ...input, ...(s.contact ?? {}) },
+    recipient, lead: leadSample({ ...input, ...(s.contact ?? {}) }), contact: { ...input, ...(s.contact ?? {}) },
   }
 }
 

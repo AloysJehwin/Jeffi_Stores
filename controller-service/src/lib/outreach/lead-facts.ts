@@ -1,0 +1,265 @@
+import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
+import { deriveProfession, kindOf } from './build/sketch-copy'
+
+// Which value of a lead fact wins: staff, then what the person said (a call or WhatsApp, the later of the two), then an
+// input (list import, run inputs, node parameters). A lower source only fills an empty fact. Who set each one is kept in
+// outreach_contacts.extra.provenance; a fact with no record is an input. docs/plans/WORKFLOW_GENERIC_INPUTS.md.
+
+export type FactSource = 'input' | 'call' | 'chat' | 'staff'
+const RANK: Record<FactSource, number> = { input: 0, call: 1, chat: 1, staff: 2 }
+
+export interface LeadFacts {
+  businessName?: string | null
+  ownerName?: string | null
+  /** What they do in words; `category` is the short kind of business (derived when absent). */
+  whatTheyDo?: string | null
+  category?: string | null
+  city?: string | null
+  address?: string | null
+  /** What the lead speaks; `siteLanguage` is what the website is written in. */
+  language?: string | null
+  hours?: string | null
+  siteLanguage?: string | null
+  audience?: string | null
+  style?: string | null
+  contact?: OutreachBrief['contact']
+  highlights?: string[]
+}
+
+export type FactKey = Exclude<keyof LeadFacts, 'category'>
+export interface FactStamp {
+  source: FactSource
+  at: string
+  /** The input value a person replaced. */
+  was?: string
+}
+export type FactStamps = Partial<Record<FactKey, FactStamp>>
+
+type Column = 'business_name' | 'owner_name' | 'category' | 'city' | 'address' | 'language'
+type TextKey = Exclude<FactKey, 'whatTheyDo' | 'contact' | 'highlights'>
+
+export interface FactsRow {
+  phone?: string | null
+  business_name?: string | null
+  owner_name?: string | null
+  category?: string | null
+  city?: string | null
+  address?: string | null
+  language?: string | null
+  extra?: unknown
+}
+
+export interface FactsPlan {
+  columns: Partial<Record<Column, string>>
+  /** extra.brief as it becomes; null when it does not change. */
+  brief: StoredBrief | null
+  stamps: FactStamps
+  /** The facts whose value changed. */
+  changed: FactKey[]
+  /** A person gave another trade than the one on the contact. */
+  newTrade?: boolean
+}
+
+// Where each plain fact lives, in the order the UPDATE names the columns.
+const TEXT: Record<TextKey, { column?: Column; brief?: 'address' | 'hours' | 'language' | 'audience' | 'style'; max: number }> = {
+  businessName: { column: 'business_name', max: 200 },
+  ownerName: { column: 'owner_name', max: 100 },
+  city: { column: 'city', max: 100 },
+  address: { column: 'address', brief: 'address', max: 300 },
+  language: { column: 'language', max: 20 },
+  hours: { brief: 'hours', max: 160 },
+  siteLanguage: { brief: 'language', max: 20 },
+  audience: { brief: 'audience', max: 400 },
+  style: { brief: 'style', max: 200 },
+}
+const ORDER: FactKey[] = ['businessName', 'ownerName', 'whatTheyDo', 'city', 'address', 'language', 'hours', 'siteLanguage', 'audience', 'style', 'contact', 'highlights']
+
+const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+const clean = (v: unknown, max = 600) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max) : '')
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+export const readStamps = (extra: unknown): FactStamps => rec(rec(extra).provenance) as FactStamps
+const rankOf = (extra: unknown, key: FactKey) => RANK[readStamps(extra)[key]?.source ?? 'input'] ?? 0
+
+/** Said by a person (a call, WhatsApp or staff), so no input replaces it. */
+export const personSaid = (c: { extra?: unknown } | null | undefined, key: FactKey): boolean => rankOf(c?.extra, key) > 0
+
+/** A business name that is only the number (how an unknown lead is stored) is no name. */
+export const nameOf = (c: FactsRow) => (c.business_name && c.business_name !== c.phone ? c.business_name : '')
+
+const GENERIC = new Set(['shop', 'store', 'business', 'service', 'services', 'and', 'the', 'our', 'for'])
+const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(w => !GENERIC.has(w))
+function otherTrade(was: string, now: string): boolean {
+  const a = kindOf(was)
+  const b = kindOf(now)
+  if (a && b) return a !== b
+  const have = new Set(words(now))
+  return !words(was).some(w => have.has(w))
+}
+function otherPlace(was: string, now: string): boolean {
+  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const a = norm(was)
+  const b = norm(now)
+  return !!a && !!b && !a.includes(b) && !b.includes(a)
+}
+
+/** A person moved the lead off the input: another trade or another place. The input's other details describe the old one. */
+export function corrections(c: FactsRow): { trade: boolean; place: boolean } {
+  const s = readStamps(c.extra)
+  const t = s.whatTheyDo
+  const p = s.city
+  return {
+    trade: !!t?.was && RANK[t.source] > 0 && otherTrade(t.was, [c.category, readBrief(c.extra).whatTheyDo].filter(Boolean).join(' ')),
+    place: !!p?.was && RANK[p.source] > 0 && otherPlace(p.was, c.city ?? ''),
+  }
+}
+
+/** The one rule. Pure: what writing `given` from `source` changes on `c`. `refresh` lets an input replace an input. */
+export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opts: { refresh?: boolean; at?: Date } = {}): FactsPlan {
+  const at = (opts.at ?? new Date()).toISOString()
+  const before = readBrief(c.extra)
+  const brief: StoredBrief = { ...before }
+  const stale = source === 'input' ? corrections(c) : null
+  const person = RANK[source] > 0
+  const plan: FactsPlan = { columns: {}, brief: null, stamps: {}, changed: [] }
+
+  const mark = (key: FactKey, old: string, value: string) => {
+    const was = rankOf(c.extra, key) === 0 ? old : (readStamps(c.extra)[key]?.was ?? '')
+    plan.stamps[key] = { source, at, ...(was && !same(was, value) ? { was: was.slice(0, 300) } : {}) }
+    if (!same(old, value)) plan.changed.push(key)
+  }
+
+  for (const key of ORDER) {
+    if ((stale?.trade && (key === 'audience' || key === 'highlights')) || (stale?.place && key === 'address')) continue
+    const had = rankOf(c.extra, key)
+    const wins = RANK[source] > had || (RANK[source] === had && (had > 0 || !!opts.refresh))
+
+    if (key === 'whatTheyDo') {
+      const account = clean(given.whatTheyDo)
+      const short = clean(given.category, 120) || deriveProfession(account) || account.slice(0, 120)
+      if (!short) continue
+      const kind = c.category ?? ''
+      const told = before.whatTheyDo ?? ''
+      // A composed account refreshed from inputs leaves the short kind alone.
+      const setKind = wins ? !kind || !!clean(given.category) || person : !kind
+      const setAccount = wins ? (account ? account : !had && told ? short : '') : !told ? account : ''
+      if (!setKind && !setAccount) continue
+      if (setKind) plan.columns.category = short
+      if (setAccount) brief.whatTheyDo = setAccount
+      mark(key, kind || told, setKind ? short : kind || short)
+      if (setAccount && !same(told, setAccount) && !plan.changed.includes(key)) plan.changed.push(key)
+    } else if (key === 'contact') {
+      const next = mergeBriefs({}, { contact: given.contact }).contact
+      if (!next) continue
+      const merged = wins ? { ...before.contact, ...next } : { ...next, ...before.contact }
+      const changed = JSON.stringify(merged) !== JSON.stringify(before.contact ?? {})
+      if (!wins && !changed) continue
+      brief.contact = merged
+      plan.stamps[key] = { source, at }
+      if (changed) plan.changed.push(key)
+    } else if (key === 'highlights') {
+      const next = mergeBriefs({}, { highlights: given.highlights }).highlights
+      const have = before.highlights ?? []
+      if (!next || (!wins && have.length)) continue
+      brief.highlights = RANK[source] > had ? next : mergeBriefs({ highlights: have }, { highlights: next }).highlights
+      plan.stamps[key] = { source, at }
+      if (JSON.stringify(brief.highlights) !== JSON.stringify(have)) plan.changed.push(key)
+    } else {
+      const spec = TEXT[key]
+      const value = clean(given[key], spec.max)
+      if (!value) continue
+      const old = (spec.column ? (spec.column === 'business_name' ? nameOf(c) : (c[spec.column] ?? '')) : '') || (spec.brief ? (before[spec.brief] ?? '') : '')
+      if (!wins && old) continue
+      if (spec.column) plan.columns[spec.column] = value
+      if (spec.brief) brief[spec.brief] = value
+      // The name and place a person gave go with the brief, so the site takes them and the design rebuilds.
+      if (person && (key === 'businessName' || key === 'city') && (!same(old, value) || before.said?.[key])) brief.said = { ...brief.said, [key]: value }
+      mark(key, old, value)
+    }
+  }
+
+  if (person) {
+    const now = [plan.columns.category ?? c.category, brief.whatTheyDo].filter(Boolean).join(' ')
+    const oldKind = c.category || before.whatTheyDo || ''
+    if (plan.changed.includes('whatTheyDo') && oldKind && otherTrade(oldKind, now)) {
+      plan.newTrade = true
+      for (const k of ['highlights', 'audience'] as const) if (!plan.stamps[k] && rankOf(c.extra, k) === 0) delete brief[k]
+    }
+    if (plan.changed.includes('city') && c.city && otherPlace(c.city, plan.columns.city ?? '') && !plan.stamps.address && rankOf(c.extra, 'address') === 0) delete brief.address
+  }
+  if (JSON.stringify(brief) !== JSON.stringify(before)) plan.brief = brief
+  return plan
+}
+
+/** `c` as it reads once `plan` is written. */
+export function withPlan<T extends FactsRow>(c: T, plan: FactsPlan): T {
+  const extra = { ...rec(c.extra), ...(plan.brief ? { brief: plan.brief } : {}), ...(Object.keys(plan.stamps).length ? { provenance: { ...readStamps(c.extra), ...plan.stamps } } : {}) }
+  return { ...c, ...plan.columns, extra }
+}
+
+/** Two plans as one write, `b` planned on withPlan(c, a). */
+export const joinPlans = (a: FactsPlan, b: FactsPlan): FactsPlan => ({
+  columns: { ...a.columns, ...b.columns },
+  brief: b.brief ?? a.brief,
+  stamps: { ...a.stamps, ...b.stamps },
+  changed: [...new Set([...a.changed, ...b.changed])],
+})
+
+interface Db {
+  query: (sql: string, params?: unknown[]) => Promise<unknown>
+}
+
+/** Writes a plan: columns, extra.brief and the stamps in one statement; `extra` keys go in beside them. */
+export async function writeFacts(db: Db, contactId: string, plan: FactsPlan, extra: Record<string, unknown> = {}): Promise<void> {
+  const params: unknown[] = [contactId]
+  const bind = (v: unknown) => `$${params.push(v)}`
+  const sets = Object.entries(plan.columns).map(([column, v]) => `${column} = ${bind(v)}`)
+  const patch = { ...extra, ...(plan.brief ? { brief: plan.brief } : {}) }
+  const merge = [
+    ...(Object.keys(patch).length ? [`${bind(JSON.stringify(patch))}::jsonb`] : []),
+    ...(Object.keys(plan.stamps).length ? [`jsonb_build_object('provenance', COALESCE(extra->'provenance', '{}'::jsonb) || ${bind(JSON.stringify(plan.stamps))}::jsonb)`] : []),
+  ]
+  if (merge.length) sets.push(`extra = COALESCE(extra, '{}'::jsonb) || ${merge.join(' || ')}`)
+  if (!sets.length) return
+  await db.query(`UPDATE outreach_contacts SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params)
+}
+
+export async function setFacts(db: Db, c: FactsRow & { id: string }, given: LeadFacts, source: FactSource, opts: { refresh?: boolean; at?: Date } = {}): Promise<FactsPlan> {
+  const plan = planFacts(c, given, source, opts)
+  await writeFacts(db, c.id, plan)
+  return plan
+}
+
+/** Who is speaking through an agent tool: staff, the caller, a WhatsApp reply, or a workflow's own parameters. */
+export function toolSource(ctx: { channel: string; actor?: string | null }): FactSource {
+  if (ctx.actor?.startsWith('admin:')) return 'staff'
+  if (ctx.actor?.startsWith('workflow')) return 'input'
+  return ctx.channel === 'voice' ? 'call' : ctx.channel === 'whatsapp' ? 'chat' : 'input'
+}
+
+/** For a list or run upsert: `incoming`, unless a person already set this fact on the row. */
+export const unlessSaid = (table: string, column: Column, key: FactKey, incoming: string): string =>
+  `CASE WHEN COALESCE(${table}.extra->'provenance'->'${key}'->>'source', 'input') <> 'input' AND NULLIF(${table}.${column}, '') IS NOT NULL THEN ${table}.${column} ELSE ${incoming} END`
+
+/** {{lead.*}}: the contact's effective facts, else what the run was started with. */
+export function leadScope(c: FactsRow | null, input: unknown): Record<string, string> {
+  const row = c ?? {}
+  const given = rec(input)
+  const brief = readBrief(row.extra)
+  const stale = corrections(row)
+  const extra = rec(row.extra)
+  const pick = (...values: unknown[]) => values.map(v => clean(v)).find(Boolean) ?? ''
+  return {
+    business_name: pick(nameOf(row), given.business_name),
+    owner_name: pick(row.owner_name, given.owner_name),
+    category: pick(row.category, given.category),
+    what_they_do: pick(brief.whatTheyDo, row.category, given.category),
+    city: pick(row.city, given.city),
+    address: stale.place && !personSaid(row, 'address') ? pick(brief.address) : pick(brief.address, row.address, given.address),
+    hours: pick(brief.hours, given.hours),
+    language: pick(row.language, given.language),
+    audience: brief.audience ?? '',
+    highlights: (brief.highlights ?? []).join('\n'),
+    notes: stale.trade ? '' : pick(rec(extra.facts).notes, extra.notes, given.notes),
+  }
+}

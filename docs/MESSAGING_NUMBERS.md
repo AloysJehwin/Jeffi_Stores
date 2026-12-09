@@ -139,6 +139,20 @@ WhatsApp shows a preview of the first link.
    - each store: Ecom → store → Numbers
 4. WhatsApp templates belong to the WhatsApp Business account. A number on the same account (the flagship's three) shares its approved templates. A store's own Meta account (Cloud API number) needs its templates approved there.
 
+## Workflow WhatsApp is utility only
+
+_Added 2026-12-09._ Workflows and Outreach send only Meta **utility** templates on WhatsApp, never marketing.
+
+- The controller sends `requireUtility: true` on `POST /messages`; messaging-service answers 422 `not_utility` for anything else. The category is the one Meta holds for the copy on the number (`wa_meta_templates.category`), else the library's, else the seed catalog's.
+- The editor's picker lists utility templates only and publishing flags the rest. The samples send marketing messages (cold intros, win-backs, cart reminders) by email or SMS.
+- Not covered yet: a shopper agent's own store sends (controller `lib/outreach/agent/store/messaging.ts`), which include `cart/abandoned`.
+
+**How a template reaches a Meta number.** Connect and Resync submit the store's whole catalog. Every 10 minutes the leader pod also refreshes status and category, submits catalog entries the account has none of, and retries failed ones (at most every 6 hours, 20 submissions per account per run), so a template added to the catalog goes to Meta on its own. A rejected one goes again on Resync after its text changes. Until Meta approves it, a send gets 422 `template_not_approved` and the run log names the template.
+
+If Meta moves an approved template to marketing, workflow sends refuse it. Nothing resubmits an approved template: appeal in WhatsApp Manager, or reword it under a new slug.
+
+Utility is not unlimited: the number's own Meta messaging limit (unique recipients per 24 hours, by tier) still applies to utility messages. WhatsApp Manager shows the current tier.
+
 ## Providers for Outreach
 
 _Added 2026-11-24._ The controller's **Settings → Providers → Integrations** holds the Outreach program's configuration, for the platform owner only. It is non-secret and goes to `platform_provider_settings` (`voice_provider`, `voice_config`, `sms_dlt_entity_id`, `sms_dlt_sender_ids`). No key, token or password is typed in, stored or shown: they come from the platform's secrets as env vars, and the page only says whether each is set and tests it. voice-service reads the configuration from `GET /api/internal/outreach/voice-config` on the controller with a service token whose `service` is `voice`, and reads its own copy of the secrets.

@@ -112,7 +112,7 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       ...(e?.kind && e.kind !== 'main' && (EDGE_KINDS as readonly string[]).includes(e.kind) ? { kind: e.kind } : {}),
     })),
     ...cleanNotes(g.notes),
-    ...cleanGroups(g.groups, nodes.map(n => String(n?.id ?? ''))),
+    ...cleanGroups(g.groups, nodes.map(n => ({ id: String(n?.id ?? ''), type: String(n?.type ?? '') }))),
   }
 }
 

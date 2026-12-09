@@ -10,6 +10,7 @@
     "consentAsk": "Can I send the link to this number on WhatsApp?",
     "aiAnswer": "I'm Jeffi Stores' AI assistant.",
     "previewSent": "Done! I've sent the preview link to your WhatsApp. It will fill in as we talk.",
+    "previewLater": "Your preview is ready. The link will come to you on WhatsApp shortly.",
     "consentNeeded": "To show you your site, I need to send the link on WhatsApp. Is it okay to send it to this number?",
     "failedSoft": "Sorry, that didn't go through on my side just now. Let's carry on.",
     "changeDone": "Done, the change is going onto your preview now. Anything else you'd like to change?",

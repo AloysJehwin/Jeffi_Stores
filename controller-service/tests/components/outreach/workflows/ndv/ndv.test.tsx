@@ -114,7 +114,7 @@ describe('the scope a preview reads', () => {
     expect(scope.input).toEqual({ city: 'Pune' })
     expect(scope.json).toEqual(sample.context!.nodes.call_api)
     expect(scope.recipient).toEqual({ phone: '+91******10', language: 'ta' })
-    expect(Object.keys(scope).sort()).toEqual(['contact', 'env', 'input', 'json', 'nodes', 'recipient', 'run', 'trigger', 'vars'])
+    expect(Object.keys(scope).sort()).toEqual(['contact', 'env', 'input', 'json', 'lead', 'nodes', 'recipient', 'run', 'trigger', 'vars'])
   })
 
   it('without a run it reads the fallback input, and nothing without either', () => {

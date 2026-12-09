@@ -287,6 +287,22 @@ async function settleContact(call: OutreachCall, type: CallEventType, redial: st
   }
   if (type === 'ended' && ENGAGED.has(contact.status)) {
     await setOutcome(call.id, contact.status === 'published' || contact.status === 'claimed' ? 'published' : 'interested')
+  } else if (type === 'ended' && call.workflow_run_id) {
+    // A workflow's call leaves the contact's status alone (state.ts), so its agent's tools say how it went.
+    const moved = await outcomeFromTools(contact.id, call.id)
+    if (moved) await setOutcome(call.id, moved)
   }
   return false
+}
+
+/** A site made live on the call, else a preview started (or a publish queued): what the agent's successful tools show. */
+async function outcomeFromTools(contactId: string, callId: string): Promise<CallOutcome | null> {
+  const r = await outreachPool().query(
+    `SELECT data->>'tool' AS tool, (data->'detail'->>'queued') = 'true' AS queued FROM outreach_events
+      WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'ok' = 'true' AND data->>'tool' IN ('startPreview', 'publishSite')`,
+    [contactId, callId]
+  )
+  const rows = r.rows as { tool: string; queued: boolean | null }[]
+  if (rows.some(x => x.tool === 'publishSite' && !x.queued)) return 'published'
+  return rows.length ? 'interested' : null
 }

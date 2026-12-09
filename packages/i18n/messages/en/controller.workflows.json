@@ -1458,13 +1458,12 @@
     },
     "storeCheckoutLink": {
       "label": "Send checkout link",
-      "description": "Sends the customer a link back to their cart or checkout, on WhatsApp or SMS.",
+      "description": "Sends the customer a link back to their cart or checkout by SMS.",
       "fields": {
         "via": {
           "label": "Send on",
-          "help": "WhatsApp needs the customer’s consent; SMS uses the cart template.",
+          "help": "SMS uses the cart template. A cart reminder is marketing on WhatsApp, which workflows never send.",
           "options": {
-            "whatsapp": "WhatsApp",
             "sms": "SMS"
           }
         }
@@ -2833,6 +2832,10 @@
       "showcase": {
         "label": "Showcase site",
         "description": "Business facts, Write copy, Find pictures, Compose site and Design QA, wired in a row in one builder."
+      },
+      "showcase_agent": {
+        "label": "Showcase agent",
+        "description": "The Showcase offer call: a Call with outcome exits, Speech-to-text, the Showcase AI Agent with its tools, and Text-to-speech."
       }
     },
     "section": {
@@ -2853,7 +2856,8 @@
       "previousStep": "Previous step: {key}",
       "output": "{node}: output",
       "runValue": "Run value",
-      "runId": "Run id"
+      "runId": "Run id",
+      "lead": "Lead: {field}"
     },
     "storeEvent": "Store: {event}",
     "platformEvent": "Platform: {event}",
@@ -2892,7 +2896,28 @@
     },
     "builder": {
       "in": "In builder: {name}",
-      "leave": "Take out"
+      "leave": "Take out",
+      "title": "Builder",
+      "description": "Description",
+      "descriptionHint": "What this builder is for",
+      "colour": "Colour",
+      "colours": {
+        "violet": "Violet",
+        "blue": "Blue",
+        "emerald": "Green",
+        "amber": "Amber",
+        "rose": "Rose",
+        "slate": "Grey"
+      },
+      "settings": "Settings",
+      "noSettings": "No settings yet. Add one of its nodes' fields to change it from here.",
+      "unused": "Not used with the node's current settings.",
+      "removeSetting": "Remove setting: {name}",
+      "addSetting": "Add setting",
+      "settingNode": "Choose a node",
+      "settingField": "Choose a field",
+      "settingsFull": "A builder shows at most {count} settings.",
+      "nodes": "Nodes"
     },
     "group": {
       "number": "Who to call",
@@ -2942,7 +2967,9 @@
       "ms": "{ms} ms",
       "seconds": "{seconds} s",
       "statusTime": "{status} · {time}",
-      "statusTriesTime": "{status} · {attempts} tries · {time}"
+      "statusTriesTime": "{status} · {attempts} tries · {time}",
+      "moreExits": "+{count} more exits",
+      "fewerExits": "Show fewer exits"
     },
     "runStatus": {
       "ok": "ok",
@@ -3279,7 +3306,10 @@
     "issues": "Issues ({errors} errors, {warnings} warnings)",
     "issuesHint": "Click an issue to jump to its node.",
     "group": "Group into a builder",
-    "ungroup": "Ungroup"
+    "ungroup": "Ungroup",
+    "groupCalls": "Group call parts",
+    "groupCallsHint": "{count, plural, one {A call and its parts are not in a builder.} other {{count} calls and their parts are not in builders.}}",
+    "hints": "Suggestions"
   },
   "ndv": {
     "noRunToRead": "No run to read yet.",

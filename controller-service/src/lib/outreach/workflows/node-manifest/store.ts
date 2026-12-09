@@ -69,19 +69,16 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.checkout_link': {
     label: 'Send checkout link',
     category: 'store',
-    description: 'Sends the customer a link back to their cart or checkout, on WhatsApp or SMS.',
+    description: 'Sends the customer a link back to their cart or checkout by SMS.',
     ports: ['ok', 'error'],
     fields: [
       {
         key: 'via',
         label: 'Send on',
         kind: 'select',
-        default: 'whatsapp',
-        help: 'WhatsApp needs the customer’s consent; SMS uses the cart template.',
-        options: [
-          { value: 'whatsapp', label: 'WhatsApp' },
-          { value: 'sms', label: 'SMS' },
-        ],
+        default: 'sms',
+        help: 'SMS uses the cart template. A cart reminder is marketing on WhatsApp, which workflows never send.',
+        options: [{ value: 'sms', label: 'SMS' }],
       },
     ],
     channel: true,

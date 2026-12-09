@@ -207,11 +207,11 @@ describe('the starter templates for the second wave of nodes', () => {
     expect(graphAgentIds(g)).toEqual([])
   })
 
-  it('Hot lead routing: score, then a call, a WhatsApp template or a tag by band', () => {
+  it('Hot lead routing: score, then a call, an email or a tag by band', () => {
     const t = getWorkflowTemplate('hot-lead-routing')!
     expect(t).toMatchObject({ trigger: 'trigger.manual' })
     const g = build('hot-lead-routing', AGENTS)
-    for (const x of ['ai.score', 'call.place', 'whatsapp.template', 'contact.tag']) expect(types(g).has(x), x).toBe(true)
+    for (const x of ['ai.score', 'call.place', 'email.send', 'contact.tag']) expect(types(g).has(x), x).toBe(true)
     expect(exits(g, 'score')).toEqual(['cold>tag', 'error>unscored', 'hot>call', 'warm>intro'])
     expect(g.nodes.find(n => n.type === 'agent.voice')!.config.skillId).toBe('id-qualifier')
     expect(graphAgentIds(g)).toEqual(['id-qualifier'])
@@ -302,12 +302,13 @@ describe('templates on the generic input model', () => {
       expect(g.nodes.find(n => n.id === cb.to)!.config.value).toBe(`{{nodes.${c.id}.callbackAt}}`)
     }
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
-    expect(g.nodes.find(n => n.type === 'showcase.facts')!.config).toMatchObject({ businessName: '{{input.business_name}}', whatTheyDo: '{{input.category}}', city: '{{input.city}}' })
+    // After the call, steps read what is known about the lead (what they said beats the run's inputs).
+    expect(g.nodes.find(n => n.type === 'showcase.facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}' })
   })
 
-  it('Showcase on WhatsApp: the same schema without the call-only fields', () => {
+  it('Showcase on WhatsApp: the same schema without the call-only fields, plus the email its intro goes to', () => {
     const names = workflowInputs(getWorkflowTemplate('showcase-whatsapp')!.build(ids)).map(i => i.name)
-    expect(names).toEqual(['business_name', 'phone', 'category', 'source', 'city', 'owner_name', 'language'])
+    expect(names).toEqual(['business_name', 'phone', 'category', 'source', 'city', 'owner_name', 'language', 'email'])
   })
 
   it('owner templates send as the platform', () => {

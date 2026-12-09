@@ -1,4 +1,5 @@
 import type { InvokeOutcome } from '../../agent/invoke'
+import { noteRefusal } from '../../send-refusal'
 import type { NodeResult } from '../types'
 import { sendOnce } from './send-once'
 import { callTool, fromTool } from './shared'
@@ -50,7 +51,11 @@ export const storeProductLink = wrap('sendProductLink', ctx => {
   return product ? { product_id: product } : 'no_product'
 }, true)
 
-export const storeCheckoutLink = wrap('sendCheckoutLink', ctx => ({ channel: ctx.config.via === 'sms' ? 'sms' : 'whatsapp' }), true)
+// A cart reminder is a marketing template on WhatsApp, so a workflow sends it by SMS only.
+const cartSms = wrap('sendCheckoutLink', () => ({ channel: 'sms' }), true)
+export const storeCheckoutLink: NodeExecutor = {
+  execute: async ctx => (ctx.config.via === 'whatsapp' ? error(noteRefusal('cart/abandoned', 'not_utility')!) : cartSms.execute(ctx)),
+}
 
 export const storeCodConfirm = wrap('confirmCodOrder', ctx => {
   const v = String(ctx.config.confirmed ?? '').trim().toLowerCase()

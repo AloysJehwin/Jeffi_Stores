@@ -2,10 +2,11 @@ import { cleanFacts, factStats, shownFacts } from '@/lib/site/studio/facts'
 import type { StudioFacts } from '@/lib/site/studio'
 import type { ShowcaseStat } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { corrections, personSaid } from '../lead-facts'
 
 // The real data a lead brings (its Google listing, how long it has run, its address and notes), kept on the contact
-// (outreach_contacts.extra.facts) so every build reads the same. Sources, strongest first: what a caller or workflow
-// passes (the BuildSeed), the job's inputs, what was stored, then the lead row's own extra. Nothing here is invented.
+// (outreach_contacts.extra.facts) so every build reads the same. Sources, strongest first: what was stored, the lead
+// row's own extra, then what a caller or workflow passes (the BuildSeed), which only fills gaps. Nothing here is invented.
 
 export interface BuildFacts {
   rating?: number
@@ -40,10 +41,25 @@ export function readFacts(src: unknown): BuildFacts {
 /** `over` on top of `base`: a value that is there replaces. */
 export const mergeFacts = (base: BuildFacts, over: BuildFacts): BuildFacts => ({ ...base, ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined && v !== '')) })
 
+type FactsContact = { address?: string | null; category?: string | null; city?: string | null; extra?: unknown }
+
+/** Without what described the trade or place a person has since corrected: the notes, or the address and map link. */
+export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
+  const stale = corrections(c)
+  const out = { ...f }
+  if (stale.trade) delete out.notes
+  if (stale.place) {
+    delete out.mapsUrl
+    if (!personSaid(c, 'address')) delete out.address
+  }
+  return out
+}
+
 /** What a contact holds: its stored facts over its lead row (address column, extra.notes, extra.google_maps_url, extra.google_rating…). */
-export function contactFacts(c: { address?: string | null; extra?: unknown }): BuildFacts {
+export function contactFacts(c: FactsContact): BuildFacts {
   const extra = rec(c.extra)
-  return mergeFacts(readFacts({ address: c.address, ...extra }), readFacts(extra.facts))
+  const said = personSaid(c, 'address') && c.address ? readFacts({ address: c.address }) : {}
+  return currentFacts(c, mergeFacts(mergeFacts(readFacts({ address: c.address, ...extra }), readFacts(extra.facts)), said))
 }
 
 /** The numbers as the studio takes them (with the city), only those worth showing. */

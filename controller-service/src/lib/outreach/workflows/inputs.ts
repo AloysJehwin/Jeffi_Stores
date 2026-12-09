@@ -135,6 +135,19 @@ export function subjectInput(graph: WorkflowGraph): string | null {
   return inputs.find(i => i.type === 'phone')?.name ?? null
 }
 
+/** {{lead.*}} keys the editor offers (lead-facts.ts leadScope): what the person said, else the run's input. */
+export const LEAD_KEYS = ['business_name', 'owner_name', 'what_they_do', 'category', 'city', 'address', 'hours', 'language'] as const
+
+/** A run is about a lead when it has a phone subject or a lead fact among its inputs. */
+export const isLeadWorkflow = (graph: WorkflowGraph): boolean =>
+  !!subjectInput(graph) || workflowInputs(graph).some(i => (LEAD_KEYS as readonly string[]).includes(i.name))
+
+/** The editor's stand-in for {{lead.*}}: the row's own values (a correction on the call is only known at run time). */
+export function leadSample(row: Record<string, unknown>): Record<string, string> {
+  const val = (k: string) => (typeof row[k] === 'string' || typeof row[k] === 'number' ? String(row[k]).trim() : '')
+  return Object.fromEntries(LEAD_KEYS.map(k => [k, val(k) || (k === 'what_they_do' ? val('category') : '')]))
+}
+
 export const humanize = (name: string): string => {
   const s = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase()
   return s ? s[0].toUpperCase() + s.slice(1) : name

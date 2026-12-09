@@ -5,9 +5,11 @@ import * as m from './index'
 import type { ShopperTemplate } from './template-slugs'
 
 // The store templates a shopper agent may send (WhatsApp and the matching DLT SMS). Every variable is built here from the
-// job's own order or checkout; the model chooses the template, never the values. cart/abandoned is marketing-category.
+// job's own order or checkout; the model chooses the template, never the values. cart/abandoned is marketing-category:
+// on WhatsApp the link they asked for goes out as utility cart/link, and an unprompted reminder (follow-up) only by SMS.
 
 const MARKETING = new Set<string>(['cart/abandoned'])
+const waSlugOf = (slug: ShopperTemplate): string => (slug === 'cart/abandoned' ? 'cart/link' : slug)
 const COURIER = 'Delhivery'
 
 interface Built {
@@ -60,11 +62,13 @@ export async function sendShopperTemplate(ctx: ToolContext, slug: ShopperTemplat
   return m.withFlagshipStore(async () => {
     const q = await sendQuota(contact.id, 'template', limits, now)
     if (q) return refusal(q, ctx)
-    const gate = await m.sendGate(contact, job, 'whatsapp', { marketing: MARKETING.has(slug) })
+    if (slug === 'cart/abandoned' && ctx.channel === 'follow_up') return refusal('not_utility', ctx)
+    const waSlug = waSlugOf(slug)
+    const gate = await m.sendGate(contact, job, 'whatsapp', { marketing: MARKETING.has(waSlug) })
     if (gate) return refusal(gate, ctx)
     const v = await build(slug, ctx)
     if (typeof v === 'string') return refusal(v, ctx)
-    return done(ctx, await m.sendStoreTemplate(contact, { slug, variables: v.wa, buttonUrl: v.buttonUrl }, { actor, callId: call?.id ?? null, language }), { template: slug })
+    return done(ctx, await m.sendStoreTemplate(contact, { slug: waSlug, variables: v.wa, buttonUrl: v.buttonUrl }, { actor, callId: call?.id ?? null, language }), { template: waSlug })
   })
 }
 

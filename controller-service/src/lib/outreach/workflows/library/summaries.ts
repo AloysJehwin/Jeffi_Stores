@@ -90,7 +90,7 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'store.review_request': case 'store.product_link': return short(f('product')) || 'First unreviewed product'
     case 'store.track_shipment': return short(f('order')) || 'This run’s order'
     case 'store.product_search': return short(f('query'))
-    case 'store.checkout_link': return f('via') || 'whatsapp'
+    case 'store.checkout_link': return f('via') || 'sms'
     case 'store.cod_confirm': return f('confirmed') === 'no' ? 'Refused' : 'Confirmed'
     case 'support.ticket': return short(f('summary'))
     case 'human.task': return short(f('title')) || 'Name the task'

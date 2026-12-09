@@ -46,7 +46,7 @@ describe('sendOutreachText to an owner', () => {
     db.contact = { ...OWNER, wa_window_expires_at: null }
     const r = await sendOutreachText(OWNER.id, 'Your trial ends in 3 days', { actor: 'outreach:agent' }, NOW)
     expect(r).toMatchObject({ ok: true, mode: 'sent' })
-    expect(h.sendSupportReply).toHaveBeenCalledWith({ phone: '+919876543210', message: 'Your trial ends in 3 days', audience: 'ecom' })
+    expect(h.sendSupportReply).toHaveBeenCalledWith({ phone: '+919876543210', message: 'Your trial ends in 3 days', audience: 'ecom', requireUtility: true, onRefused: expect.any(Function) })
     expect(h.sendWhatsAppDirect).not.toHaveBeenCalled()
     expect(db.messages.at(-1)).toMatchObject({ template_slug: 'support/reply', status: 'sent' })
     expect(db.events.find(e => e.kind === 'whatsapp_out')?.data).toMatchObject({ via: 'template', audience: 'owner' })

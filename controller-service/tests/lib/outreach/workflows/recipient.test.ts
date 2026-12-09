@@ -38,7 +38,9 @@ describe('upsertRecipient', () => {
   it('a conflict never touches extra, status, consent, opt-out, list or dnd', async () => {
     await upsertRecipient('+919000000012')
     const update = sql().slice(sql().indexOf('DO UPDATE SET'))
-    for (const col of ['extra', 'status', 'consent', 'opted_out_at', 'list_id', 'dnd', 'handoff']) expect(update).not.toContain(col)
+    for (const col of ['status', 'consent', 'opted_out_at', 'list_id', 'dnd', 'handoff']) expect(update).not.toContain(col)
+    // extra is only read (what a person said), never written
+    expect(update).not.toMatch(/\bextra = /)
     expect(update).toContain('business_name')
     expect(update).toContain('updated_at')
   })

@@ -12,6 +12,7 @@ import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } 
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { groupStyle } from './canvas/group-colors'
 import { attachedTo, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
 import { groupFields } from './inspector-groups'
 import { textKey, useNodeText, type NodeText } from './node-text'
@@ -62,7 +63,7 @@ function eventName(type: string, value: string, words: NodeText, tw: Tw): string
 
 // A field's label, help and option names in the viewer's language.
 // i18n-keys: controller.workflows.inspector.eventDays.*
-function localField(node: WorkflowNode, f: FieldSpec, words: NodeText, tw: Tw): FieldSpec {
+export function localField(node: WorkflowNode, f: FieldSpec, words: NodeText, tw: Tw): FieldSpec {
   const event = isEventTrigger(node.type) && f.key === 'days' ? OWNER_TRIGGER_EVENTS.find(e => e.value === node.config?.event) : undefined
   const daysKey = event?.days ? `inspector.eventDays.${textKey(event.value)}` : ''
   const help = event?.days && tw.has(daysKey) ? tw(daysKey, { days: event.days }) : words.fieldHelp(node.type, f)
@@ -71,6 +72,20 @@ function localField(node: WorkflowNode, f: FieldSpec, words: NodeText, tw: Tw): 
     label: (isEventTrigger(node.type) && f.key === 'event' && eventName(node.type, o.value, words, tw)) || words.optionLabel(node.type, f, o),
   }))
   return { ...f, label: words.fieldLabel(node.type, f), ...(help ? { help } : {}), ...(options ? { options } : {}) }
+}
+
+/** The input picker's names for earlier steps, in the viewer's language. */
+export function usePathWords(): PathWords {
+  const tw = useTranslations('controller.workflows')
+  const words = useNodeText()
+  return useMemo<PathWords>(() => ({
+    previousStep: key => tw('inspector.paths.previousStep', { key }),
+    output: name => tw('inspector.paths.output', { node: name }),
+    runValue: tw('inspector.paths.runValue'),
+    runId: tw('inspector.paths.runId'),
+    nodeName: n => words.name(n.type, n.label),
+    lead: field => tw('inspector.paths.lead', { field }),
+  }), [tw, words])
 }
 
 /** What the Inspector changes on a node; null or false removes a settings, disabled or pinned key. */
@@ -192,7 +207,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   )
 }
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi, builder, onLeaveBuilder }: {
+export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi, builder, onSelectBuilder, onLeaveBuilder }: {
   workflowId?: string
   /** Opens the Ask AI panel scoped to this node. */
   onAskAi?: () => void
@@ -213,8 +228,9 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   disabled?: boolean
   onChange: (patch: NodePatch) => void
   onDelete: () => void
-  /** The builder the node is in, and taking it out (with what is attached to it). */
+  /** The builder the node is in, picking it, and taking the node out (with what is attached to it). */
   builder?: NodeGroup
+  onSelectBuilder?: () => void
   onLeaveBuilder?: () => void
 }) {
   const spec = nodeSpec(node.type)
@@ -235,13 +251,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
     }
     return { scope: scopeOfSample(sample, graph.nodes.length ? fallbackInput(graph) : undefined), target, nodeKeys }
   }, [sample, nodeIds, nodeTypes, graph])
-  const pathWords = useMemo<PathWords>(() => ({
-    previousStep: key => tw('inspector.paths.previousStep', { key }),
-    output: name => tw('inspector.paths.output', { node: name }),
-    runValue: tw('inspector.paths.runValue'),
-    runId: tw('inspector.paths.runId'),
-    nodeName: n => words.name(n.type, n.label),
-  }), [tw, words])
+  const pathWords = usePathWords()
   const paths = useMemo(() => inputPaths(graph, node.id, pathWords), [graph, node.id, pathWords])
   const declared = useMemo(() => workflowInputs(graph), [graph])
   if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">{tw('inspector.unknownType', { type: node.type })}</p>
@@ -267,9 +277,11 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
       </div>
       <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>
       {builder && (
-        <div className="flex items-center gap-2 rounded-lg border border-dashed border-violet-400/60 px-2.5 py-1.5 text-xs text-foreground-muted" data-testid="inspector-builder">
-          <Boxes size={13} className="shrink-0 text-violet-600 dark:text-violet-400" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{tw('inspector.builder.in', { name: builder.label?.trim() || tw('canvas.builder.untitled') })}</span>
+        <div className={`flex items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-foreground-muted ${groupStyle(builder).border}`} data-testid="inspector-builder">
+          <button type="button" className={`flex min-w-0 flex-1 items-center gap-2 rounded text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${groupStyle(builder).text}`} onClick={onSelectBuilder}>
+            <Boxes size={13} className="shrink-0" aria-hidden />
+            <span className="min-w-0 truncate">{tw('inspector.builder.in', { name: builder.label?.trim() || tw('canvas.builder.untitled') })}</span>
+          </button>
           {!disabled && !spec.subNode && onLeaveBuilder && (
             <button type="button" className={btnGhost} onClick={onLeaveBuilder}>
               {tw('inspector.builder.leave')}

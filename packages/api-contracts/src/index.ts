@@ -4,6 +4,7 @@ export * from './whatsapp-rules'
 export * from './wa-cloud'
 export * from './google-tag'
 export * from './product-sort'
+export * from './wa-utility'
 
 // Shared request/response contracts for public.jeffistores.in. Used by the gateway, the services,
 // the dashboard proxies, and OpenAPI generation. Keep every public shape here.
@@ -58,6 +59,8 @@ export const SendMessageRequest = z
     // a document header's file name on a Meta WhatsApp number
     media_filename: z.string().max(240).optional(),
     button_url: z.string().url().optional(),
+    // whatsapp: refuse (422 not_utility) unless the template is a UTILITY one (every workflow send)
+    requireUtility: z.boolean().optional(),
     ...Language,
   })
   .refine(m => m.template || m.body, { message: 'Provide template or body' })

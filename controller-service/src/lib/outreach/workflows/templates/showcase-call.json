@@ -225,7 +225,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Stopped calling {{input.business_name}}",
+            "title": "Stopped calling {{lead.business_name}}",
             "message": "Called {{vars.attempt}} times without a result. Last call: {{nodes.call.outcome}}",
             "severity": "info"
           },
@@ -393,10 +393,10 @@
           "type": "showcase.facts",
           "label": "Business facts",
           "config": {
-            "businessName": "{{input.business_name}}",
-            "whatTheyDo": "{{input.category}}",
-            "city": "{{input.city}}",
-            "highlights": "{{input.notes}}",
+            "businessName": "{{lead.business_name}}",
+            "whatTheyDo": "{{lead.category}}",
+            "city": "{{lead.city}}",
+            "highlights": "{{lead.notes}}",
             "language": "{{input.language}}"
           },
           "position": {
@@ -608,7 +608,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Showcase call failed: {{input.business_name}}",
+            "title": "Showcase call failed: {{lead.business_name}}",
             "message": "{{nodes.call.error}}",
             "severity": "warning"
           },
@@ -648,7 +648,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Showcase build failed: {{input.business_name}}",
+            "title": "Showcase build failed: {{lead.business_name}}",
             "message": "{{nodes.site_facts.error}}{{nodes.site_copy.error}}{{nodes.site_pictures.error}}{{nodes.site_compose.error}}{{nodes.site_qa.error}}",
             "severity": "warning"
           },
@@ -706,7 +706,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Preview not sent: {{input.business_name}}",
+            "title": "Preview not sent: {{lead.business_name}}",
             "message": "{{nodes.preview.error}}",
             "severity": "warning"
           },
@@ -749,7 +749,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "{{input.business_name}} replied about their preview",
+            "title": "{{lead.business_name}} replied about their preview",
             "message": "{{nodes.watch.text}}",
             "severity": "info"
           },
@@ -803,7 +803,7 @@
           "type": "notify.staff",
           "label": "Hand to the team",
           "config": {
-            "title": "Follow up by hand: {{input.business_name}}",
+            "title": "Follow up by hand: {{lead.business_name}}",
             "message": "Saw the preview but has not gone live. Last call: {{nodes.nudge.outcome}}",
             "severity": "info"
           },

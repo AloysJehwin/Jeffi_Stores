@@ -104,7 +104,9 @@ export function applyChoices(file: TemplateFile, choices: SetupChoices, maps: Re
     for (const n of nodes) if (JSON.stringify(n.config).includes(`secrets.${r.name}`)) mark(n, 'secret', r.name)
   }
   const edges: WorkflowEdge[] = file.workflow.graph.edges.map(e => ({ ...e, fromPort: renamed.get(e.from)?.get(e.fromPort) ?? e.fromPort }))
-  return { graph: { nodes, edges }, unresolved, unconfigured }
+  // The template's builders (Showcase agent and the like) come along; a "leave" marks nodes, it removes none.
+  const groups = (file.workflow.graph.groups ?? []).map(g => ({ ...g, nodes: [...g.nodes] }))
+  return { graph: { nodes, edges, ...(groups.length ? { groups } : {}) }, unresolved, unconfigured }
 }
 
 export interface FromTemplateResult {
