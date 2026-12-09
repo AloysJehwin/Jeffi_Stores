@@ -1,5 +1,9 @@
 import { agentRouter, agentTeam, aiToolAgent } from './agents'
 import { MEMORY_EXECUTORS } from './memory'
+import { AI_VOICE_EXECUTORS } from './registry-ai-voice'
+import { APPS_EXECUTORS } from './registry-apps'
+import { CORE_EXECUTORS } from './registry-core'
+import { MESSAGING_EXECUTORS } from './registry-messaging'
 import { aiExtract, aiGenerate, aiSentiment, aiSummarize, aiTranslate } from './ai'
 import { emailSend, notifyStaff, whatsappButtons, whatsappMedia } from './channels'
 import { aiAnswer, aiDecide, aiModerate, aiScore } from './ai-extra'
@@ -144,6 +148,10 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'list.merge': listMerge,
   'list.compare': listCompare,
   'list.find': listFind,
+  ...MESSAGING_EXECUTORS,
+  ...AI_VOICE_EXECUTORS,
+  ...APPS_EXECUTORS,
+  ...CORE_EXECUTORS,
 }
 
 export type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult } from './types'

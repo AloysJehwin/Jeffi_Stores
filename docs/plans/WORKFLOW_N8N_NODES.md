@@ -33,24 +33,39 @@ source into this repo. Agents read it for reference only.
 One node type per service or concept. Its parameters start with **Resource** and **Operation** where the service has
 several, and the other fields show or hide by them (n8n `displayOptions`).
 
+As built (WP0, `node-manifest/types.ts` and `node-manifest/ops.ts`), the existing `NodeSpec` gains:
+
 ```ts
 interface NodeSpec {
-  label: string                    // "WhatsApp"
-  icon: string
-  group: 'trigger' | 'app' | 'ai' | 'ai_sub' | 'flow' | 'data' | 'human'
-  description: string
-  resources?: Option[]             // e.g. Message, Media
-  operations: Record<string /*resource or '_'*/, OperationSpec[]>  // Send, Send template, Send and wait
-  fields: FieldSpec[]              // each with showIf: { resource?: [], operation?: [], <field>?: [] }
-  inputs: ('main')[]               // [] for triggers and sub-nodes
-  outputs: 'main' | ((config) => string[])   // one output by default; If/Switch/Wait-for-reply have more
-  errorOutput?: true               // "On error: continue (error output)", as n8n
-  subInputs?: Partial<Record<SubKind, { max: number | null; required?: boolean }>>
-  subNode?: SubKind                // this node attaches to a parent instead of running as a step
-  usableAsTool?: true              // can hang under an AI Agent as a tool
+  // existing: label, category, description, ports (array or (config) => string[]), fields, trigger, waits, channel,
+  // needsContact, subNode, slots, builtinTool, outputs
+  resources?: OptionSpec[]          // e.g. Message, Template
+  operations?: OperationSpec[]      // { value, label, description?, resource?, ports?, outputs?, noTool?, waits? }
+  usableAsTool?: boolean            // can hang under an AI Agent (edge kind `tool`, from this node to the agent)
+  toolDescription?: string          // what the model is told when the node's own "Tool description" is empty
+  app?: string; icon?: string       // palette app group, Tabler icon name
+  deprecated?: { replacedBy: string } // retired type: hidden from the palette, upgraded by migrate/
 }
-type SubKind = 'ai_agent' | 'ai_model' | 'ai_memory' | 'ai_tool' | 'ai_output' | 'ai_stt' | 'ai_tts'
+interface FieldSpec {
+  // existing: key, label, kind, required, help, options, default, showIf { key, in }, fillFromInputs
+  displayOptions?: { show?: Record<string, unknown[]>; hide?: Record<string, unknown[]> } // keys: resource, operation, any field
+  loadOptions?: string; dependsOn?: string[]  // options read from the server, re-read when a dependsOn field changes
+  fromAI?: boolean                  // may be "Defined by the model" under an agent
+  placeholder?: string
+  fields?: FieldSpec[]              // children of a collection / fixed_collection
+  toolOnly?: boolean                // shown only while the node is an agent's tool (TOOL_FIELDS: toolName, toolDescription, runtime, filler)
+}
+// new field kinds: 'json', 'collection', 'fixed_collection', 'params' (names from loadOptions), 'output_fields'
+// sub-node kinds (SubNodeKind and EDGE_KINDS): agent, tool, stt, tts, model, memory, output
 ```
+
+- **Helpers** (`node-manifest/ops.ts`, re-exported from `node-manifest.ts`): `serviceFields({ resources, operations })` builds
+  the Resource select and one Operation select per resource; `forOps(['send'])` is the common `displayOptions`;
+  `fieldVisible`, `visibleFields`, `currentOperation`, `specPorts` (an operation's own `ports` win), `toolable`,
+  `operationTitle` ("WhatsApp: Send template"), `TOOL_FIELDS` (spread into every usableAsTool node's fields).
+- **Defaults** (`graph.ts withDefaults`): resource and operation first, then the fields that show.
+- **Validation** checks only the fields that show for the chosen resource and operation.
+- **Exits.** A service node has `ports: ['out']`; "On error: error output" (node settings) adds `error`. Routing is If/Switch.
 
 - **Fields** keep today's kinds and add `resourceLocator` (pick from a list, by id, or by expression), `fixedCollection`
   (rows of named groups) and `collection` ("Add option").
@@ -229,11 +244,11 @@ WP0 lands first; WP1 to WP5 then run in parallel; WP6 and WP7 come last.
 
 | WP | Scope | Files (each session owns only these) |
 | --- | --- | --- |
-| **WP0** | The node model: NodeSpec with resources, operations, `showIf` on several keys, one output + error output, sub-input kinds, `usableAsTool`; `$fromAI()` and `$('Name')` in `expr/`; the node-as-tool runner (chat and live call, custom kind `node`); the migration registry `migrate/` with one entry per old type; validation of the new connections. | `node-manifest/types.ts`, `expr/`, `validate.ts`, `types.ts`, new `migrate/index.ts`, new `tools/node-tool.ts`, `lib/outreach/tools.ts` (custom kind) |
-| **WP1** | Messaging apps: WhatsApp (with the template picker's options endpoint and the variable fields), SMS, Send Email, Slack, Telegram, Discord, Teams; their migrations and fixtures. | `node-manifest/messages.ts`, `node-manifest/integration.ts`, `nodes/wa-send.ts`, `nodes/messages.ts`, `nodes/channels.ts`, `migrate/messaging.ts` |
-| **WP2** | Voice and AI: Phone Call (output item, call-control tool operations), AI Agent (standalone and under a call), Chat Model, Memory, Structured Output, STT, TTS, Call Workflow Tool, the LLM chain nodes; the call's outcome from Structured Output. | `node-manifest/{voice,ai,memory,attach}.ts`, `nodes/{voice,agents,ai*,call-steps,memory,classify}.ts`, `migrate/ai-voice.ts` |
-| **WP3** | Our apps: Showcase, Contacts, Jeffi Stores, Team. | `node-manifest/{showcase,contact,store,people,lists}.ts`, `nodes/{showcase,contact*,store-*,people,human-task,consent*}.ts`, `migrate/apps.ts` |
-| **WP4** | Core: triggers (per-app), If, Switch, Merge, Edit Fields, Filter, Loop, Split Out, Aggregate, Sort, Limit, Remove Duplicates, Compare, Date & Time, Wait (single output with `resumedBy`), Execute Workflow, Respond to Webhook, Stop and Error, End, Execution Data, Emit Event, HTTP Request; Google Calendar, Gmail, Sheets as resource/operation nodes. | `node-manifest/{triggers,logic,flow,data,wait,webhook,parallel,run-meta,google,callable,connectors,inbound}.ts` and their `nodes/` files, `migrate/core.ts` |
+| **WP0** (done) | The node model above; `$fromAI()` (`expr/from-ai.ts`) and `$('Name')` in `expr/`; the node-as-tool runner (`node-tool-spec.ts` builds the agent-side spec, `node-tool.ts` runs the node's executor with the model's arguments; custom kind `node` in `agent/custom-tools.ts`, listed by `attach.ts compileCallAgent`); `migrate/index.ts` (`upgradeGraph`, run when the editor loads a draft and on publish) with one empty table per family; per-family executor tables `nodes/registry-<family>.ts` and fixture tables `tests/lib/outreach/workflows/fixtures/<family>.ts`; validation of tool attachments. | done |
+| **WP1** | Messaging apps: WhatsApp (with the template picker's options endpoint and the variable fields), SMS, Send Email, Slack, Telegram, Discord, Teams; their migrations and fixtures. | `node-manifest/messages.ts`, `node-manifest/integration.ts`, `nodes/wa-send.ts`, `nodes/messages.ts`, `nodes/channels.ts`, `migrate/messaging.ts`, `nodes/registry-messaging.ts`, `fixtures/messaging.ts` |
+| **WP2** | Voice and AI: Phone Call (output item, call-control tool operations), AI Agent (standalone and under a call), Chat Model, Memory, Structured Output, STT, TTS, Call Workflow Tool, the LLM chain nodes; the call's outcome from Structured Output. | `node-manifest/{voice,ai,memory,attach}.ts`, `nodes/{voice,agents,ai*,call-steps,memory,classify}.ts`, `migrate/ai-voice.ts`, `nodes/registry-ai-voice.ts`, `fixtures/ai-voice.ts` |
+| **WP3** | Our apps: Showcase, Contacts, Jeffi Stores, Team. | `node-manifest/{showcase,contact,store,people,lists}.ts`, `nodes/{showcase,contact*,store-*,people,human-task,consent*}.ts`, `migrate/apps.ts`, `nodes/registry-apps.ts`, `fixtures/apps.ts` |
+| **WP4** | Core: triggers (per-app), If, Switch, Merge, Edit Fields, Filter, Loop, Split Out, Aggregate, Sort, Limit, Remove Duplicates, Compare, Date & Time, Wait (single output with `resumedBy`), Execute Workflow, Respond to Webhook, Stop and Error, End, Execution Data, Emit Event, HTTP Request; Google Calendar, Gmail, Sheets as resource/operation nodes. | `node-manifest/{triggers,logic,flow,data,wait,webhook,parallel,run-meta,google,callable,connectors,inbound}.ts` and their `nodes/` files, `migrate/core.ts`, `nodes/registry-core.ts`, `fixtures/core.ts` |
 | **WP5** | Editor: palette (app → actions), parameter form from resources/operations/`showIf`, Fixed / Expression / ✨ model switches, resource locator, the template picker, sub-node connectors drawn as n8n, blocks as frames. | `components/outreach/workflows/**` |
 | **WP6** | Templates: Showcase reach-on-call, callback, short calls, Showcase WhatsApp and the "Showcase preview" sub-workflow first; then the other 29. | `lib/outreach/workflows/templates/**`, `template-setup.ts`, `templates.ts` |
 | **WP7** | End to end on `jeffi_test` with the call simulator and captured WhatsApp: the Showcase run (caller says Whitefield → site and template say Whitefield), the editor in the browser, the conformance suite, then push. | main session |
@@ -245,6 +260,14 @@ Rules for every session:
   `graphify update`.
 - **Agents.** At most one subagent.
 - **n8n.** Read its source for design only; write our own code.
+- **Shared files.** Register executors only in your `nodes/registry-<family>.ts`, fixtures only in your
+  `tests/lib/outreach/workflows/fixtures/<family>.ts`, upgrades only in your `migrate/<family>.ts`; put new node types in
+  your own `node-manifest/` files. Don't edit `nodes/index.ts`, `node-manifest.ts`, `node-fixtures.ts`, the WP0 files or
+  the translation catalogs (labels fall back to the manifest). The workflows options route
+  (`app/api/(admin)/admin/ecom/outreach/workflows/options/route.ts`) belongs to WP1.
+- **Old types** stay in the manifest with `deprecated: { replacedBy }` and keep their executors; their upgrade goes in
+  `migrate/<family>.ts`.
+- **Style.** No emoji in code or UI copy; terse comments; the repo is unformatted (no formatter).
 
 ## 7. Next stage (not in this plan)
 

@@ -1,5 +1,9 @@
 import { generateKeyPairSync } from 'node:crypto'
 import type { WorkflowEvent, WorkflowEventKind } from '@controller/lib/outreach/workflows/types'
+import { AI_VOICE_FIXTURES } from './fixtures/ai-voice'
+import { APPS_FIXTURES } from './fixtures/apps'
+import { CORE_FIXTURES } from './fixtures/core'
+import { MESSAGING_FIXTURES } from './fixtures/messaging'
 
 // One fixture per NODE_MANIFEST type: the minimal valid config, what the node does on healthy boundaries, and (for waiting
 // nodes) the events that resume it. conformance.test.ts (mocked boundaries) and integration-tests/api-db/workflow-nodes-e2e
@@ -712,4 +716,8 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     stray: ev('approval.decided', { decision: 'approve', by: 'staff1' }),
     e2e: { outcomes: [], status: ['waiting'], after: { event: ev('approval.decided', { runId: '$run', nodeId: 'n', decision: 'done', by: 'staff1' }), outcomes: portOut('done'), status: ['completed'] } },
   },
+  ...MESSAGING_FIXTURES(),
+  ...AI_VOICE_FIXTURES(),
+  ...APPS_FIXTURES(),
+  ...CORE_FIXTURES(),
 }
