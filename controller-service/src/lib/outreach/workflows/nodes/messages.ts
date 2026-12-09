@@ -19,7 +19,7 @@ const sent = (ctx: Parameters<NodeExecutor['execute']>[0], since: Date) => attri
 // A replayed step (a crash after the send, before the step was saved) takes the ok exit without sending again; see send-once.ts.
 const REPLAYED: NodeResult = { kind: 'next', port: 'ok', output: { ok: true, replayed: true } }
 // The node's "Send from": platform is the ecom number, store the customer number, auto leaves the default rule.
-async function withSender<T>(from: unknown, fn: () => Promise<T>): Promise<T> {
+export async function withSender<T>(from: unknown, fn: () => Promise<T>): Promise<T> {
   const sender = from === 'platform' ? 'ecom' : from === 'store' ? 'customer' : undefined
   return sender ? (await import('../../whatsapp')).withWaSender(sender, fn) : fn()
 }

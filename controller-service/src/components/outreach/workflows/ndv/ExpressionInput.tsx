@@ -2,12 +2,13 @@
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Braces } from 'lucide-react'
+import { Braces, Sparkles } from 'lucide-react'
 import { TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
 import { evaluate } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
+import { modelExpression, modelValue, type ModelValue } from '../params/model-field'
 import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapExpr } from './data'
 
 const DEBOUNCE_MS = 250
@@ -34,9 +35,10 @@ type Preview = { text: string | null } | { error: string } | null
 /**
  * A field that is either Fixed (the control for its kind, or a text box with {{templates}}) or an Expression (stored as
  * `{{= ... }}`). Under it, the value against the run picked in the data panel, or the error. Names drag in from the input
- * tree; in expression mode the scope names, functions and fields complete as you type.
+ * tree; in expression mode the scope names, functions and fields complete as you type. Under an agent (`model` given) a third
+ * switch leaves the field to the model: it then holds a $fromAI() call and shows its name and what the model is told.
  */
-export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths }: {
+export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths, model }: {
   label: string
   value: unknown
   onChange: (v: unknown) => void
@@ -49,10 +51,13 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   hint?: ReactNode
   /** What the `{ }` button offers: inputs, the previous node's keys and earlier nodes' outputs. */
   paths?: { label: string; path: string }[]
+  /** Offers "Defined by the model": the parameter name and type the switch writes. */
+  model?: Pick<ModelValue, 'key' | 'type'>
 }) {
   const t = useTranslations('controller.workflows')
   const ndv = useContext(NdvContext)
-  const expr = exprOf(value)
+  const byModel = model ? modelValue(value) : null
+  const expr = byModel ? null : exprOf(value)
   const isExpr = expr !== null
   const str = typeof value === 'string' ? value : value == null ? '' : String(value)
   const text = isExpr ? expr : str
@@ -77,7 +82,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
 
   useEffect(() => {
     const src = isExpr ? expr! : str
-    if (!ndv.scope || (isExpr ? !src.trim() : !src.includes('{{'))) {
+    if (byModel || !ndv.scope || (isExpr ? !src.trim() : !src.includes('{{'))) {
       setPreview(null)
       return
     }
@@ -100,7 +105,9 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
       live = false
       clearTimeout(timer)
     }
-  }, [isExpr, expr, str, ndv.scope])
+  }, [byModel, isExpr, expr, str, ndv.scope])
+
+  const leaveToModel = () => onChange(byModel ? '' : modelExpression({ key: model!.key, type: model!.type, description: label }))
 
   const toggle = () => (isExpr ? onChange(literalOf(expr!)) : onChange(wrapExpr(str === '' ? '' : JSON.stringify(str))))
 
@@ -159,10 +166,13 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   return (
     <div className="space-y-1" onDragOver={e => e.dataTransfer.types.includes(NDV_MIME) && !disabled && e.preventDefault()} onDrop={onDrop} data-testid="expression-input">
       <div className="relative flex items-center justify-end gap-1.5">
-        {paths && paths.length > 0 && !disabled && (
+        {paths && paths.length > 0 && !disabled && !byModel && (
           <IconButton icon={Braces} label={t('ndv.insertValue')} onClick={() => setPathsOpen(o => !o)} />
         )}
-        <SegmentedControl ariaLabel={t('ndv.modeLabel', { label })} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: t('ndv.fixed') }, { value: 'Expression', label: t('ndv.expression') }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />
+        {model && !disabled && (
+          <IconButton icon={Sparkles} label={byModel ? t('ndv.modelOff') : t('ndv.modelOn')} onClick={leaveToModel} className={byModel ? 'bg-surface-secondary text-accent-500' : ''} />
+        )}
+        {!byModel && <SegmentedControl ariaLabel={t('ndv.modeLabel', { label })} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: t('ndv.fixed') }, { value: 'Expression', label: t('ndv.expression') }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />}
         {pathsOpen && paths && (
           <ul role="listbox" aria-label={t('ndv.insertValue')} className="absolute right-0 top-full z-20 mt-1 max-h-52 w-full min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {paths.map(p => (
@@ -176,7 +186,16 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
           </ul>
         )}
       </div>
-      {!isExpr && children ? (
+      {byModel ? (
+        <div data-testid="model-field" className="space-y-1">
+          <p className="flex min-h-8 items-center gap-1.5 text-xs text-foreground-secondary">
+            <Sparkles className="h-4 w-4 shrink-0 text-accent-500" aria-hidden />
+            <span>{t('ndv.modelChip')}</span>
+            <span className="min-w-0 break-all rounded bg-surface-secondary px-1.5 py-0.5 font-mono text-[11px]">{byModel.key}</span>
+          </p>
+          <TextInput aria-label={t('ndv.modelDescription', { label })} disabled={disabled} value={byModel.description} placeholder={t('ndv.modelDescriptionPlaceholder')} onChange={e => onChange(modelExpression({ ...byModel, description: e.target.value }))} />
+        </div>
+      ) : !isExpr && children ? (
         <div onFocusCapture={claim}>{children}</div>
       ) : (
         <div className="relative">
@@ -194,7 +213,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
           )}
         </div>
       )}
-      {!isExpr && !children && hint}
+      {!byModel && !isExpr && !children && hint}
       {preview && ('error' in preview ? (
         <p role="alert" data-testid="expr-error" className="break-words text-[11px] text-red-600 dark:text-red-400">{preview.error}</p>
       ) : (

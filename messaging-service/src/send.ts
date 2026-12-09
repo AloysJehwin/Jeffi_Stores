@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { planSlots, parseMetaTemplateRef, type SendMessageRequest, type Channel, type WaSlotPlan } from '@jeffi/api-contracts'
+import { planSlots, parseMetaTemplateRef, withBrandToken, type SendMessageRequest, type Channel, type WaSlotPlan } from '@jeffi/api-contracts'
 import { mediaPriceInr, messagePriceInr } from '@jeffi/pricing'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
@@ -162,6 +162,8 @@ async function englishTemplate(tenantId: string, channel: string, slug: string, 
 // pass media_url / button_url instead of the raw path and link code. A media_url outside the approved prefix
 // (any host, any image format) is re-hosted on our CDN first, which is charged as media.
 const PH = /\{\{\s*(\d+)\s*\}\}/
+// Meta's positional {{n}} in a WhatsApp body, filled in one pass; a slot with no value stays as written.
+const fillSlots = (s: string, v: Record<string, string>) => s.replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n: string) => v[n] ?? m)
 const mediaErr = (e: unknown): never => { throw e instanceof MediaError ? new SendError(e.status, e.code, e.message) : e }
 // Values come back keyed by the submitted slot (plan); `variables` may name either that slot or the
 // stored one when it isn't a body slot.
@@ -309,6 +311,7 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
   let preheader: string | null = null
   let mediaHosted = false
   let waVars: Record<string, string> | null = null
+  let waBodyVars: Record<string, string> | null = null
   let waHeader: string | undefined
   let metaHeader: { url: string; filename?: string } | undefined
   const utilityOnly = req.channel === 'whatsapp' && !!req.requireUtility
@@ -355,10 +358,16 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
       for (const v of plan.bodySlots) if (vars[v] != null) waVars[v] = String(vars[v])
       if (plan.brandSlot) waVars[plan.brandSlot] = String(vars.brand_name ?? '')
       for (const [k, v] of Object.entries(action.vars)) waVars[k] = String(v ?? '')
+      // The stored text is what the customer reads: the body's {{n}} filled with what goes to Meta. An otp/ template stays unfilled (no stored code).
+      if (!req.template.startsWith('otp/')) {
+        body = withBrandToken(t.body)
+        waBodyVars = Object.fromEntries(plan.bodySlots.filter(v => vars[v] != null).map(v => [v, String(vars[v])]))
+      }
     }
   }
   const html = req.channel === 'email'
-  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: render(body, vars, html), providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
+  const rendered = render(body, vars, html)
+  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: waBodyVars ? fillSlots(rendered, waBodyVars) : rendered, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
 }
 
 // The store's Site Controls switches (feature_sms_enabled / feature_whatsapp_enabled) have the last word on

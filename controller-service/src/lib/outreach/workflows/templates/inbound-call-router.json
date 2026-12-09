@@ -48,8 +48,14 @@
           "type": "logic.if",
           "label": "Returning our call?",
           "config": {
-            "value": "{{trigger.data.lastCall.callbackWorkflowId}}",
-            "op": "not_empty"
+            "conditions": [
+              {
+                "left": "{{trigger.data.lastCall.callbackWorkflowId}}",
+                "op": "not_empty",
+                "right": ""
+              }
+            ],
+            "combinator": "and"
           },
           "position": {
             "x": 256,
@@ -87,11 +93,11 @@
         },
         {
           "id": "reception",
-          "type": "call.answer",
+          "type": "call_flow",
           "label": "Reception",
           "config": {
+            "operation": "answer",
             "callId": "{{trigger.data.callId}}",
-            "exits": "classic",
             "timeoutMinutes": 60
           },
           "position": {
@@ -101,13 +107,12 @@
         },
         {
           "id": "agent_reception",
-          "type": "agent.voice",
+          "type": "ai_agent",
           "label": "Reception agent",
           "config": {
             "skillId": "callback-booking",
+            "instruction": "They called us; we did not call them. Ask what they are calling about, one question at a time. If they want to buy, get a price or a demo, run salesEnquiry with a short note of what they asked. If they need help with something they already have, run supportRequest with a short note of the problem. If neither fits, or they would rather talk to a person, offer a call-back from the team and agree a day and time.",
             "greeting": "Hello, thanks for calling. How can I help you today?",
-            "instruction": "They called us; we did not call them. Ask what they are calling about, one question at a time. If they want to buy, get a price or a demo, run salesEnquiry with a short note of what they asked. If they need help with something they already have, run supportRequest with a short note of the problem. If neither fits, or they would rather talk to a person, offer a call-back from the team and book it with scheduleCallback. Before the call ends, record how it went with logOutcome.",
-            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
@@ -117,7 +122,7 @@
         },
         {
           "id": "agent_reception_sales",
-          "type": "tool.workflow",
+          "type": "workflow_tool",
           "config": {
             "workflowId": "inbound-sales-enquiry",
             "name": "salesEnquiry",
@@ -131,7 +136,7 @@
         },
         {
           "id": "agent_reception_support",
-          "type": "tool.workflow",
+          "type": "workflow_tool",
           "config": {
             "workflowId": "inbound-support-request",
             "name": "supportRequest",
@@ -145,8 +150,11 @@
         },
         {
           "id": "agent_reception_getLead",
-          "type": "tool.getLead",
-          "config": {},
+          "type": "contacts",
+          "config": {
+            "operation": "get",
+            "toolName": "getLead"
+          },
           "position": {
             "x": 1200,
             "y": 620
@@ -154,8 +162,16 @@
         },
         {
           "id": "agent_reception_updateLead",
-          "type": "tool.updateLead",
-          "config": {},
+          "type": "contacts",
+          "config": {
+            "operation": "update",
+            "ownerName": "{{= $fromAI('owner_name', 'The owner name as they said it', 'string', '') }}",
+            "language": "{{= $fromAI('language', 'Language code: en, hi, ta, te, kn, ml, mr, bn or gu', 'string', '') }}",
+            "category": "{{= $fromAI('category', 'What kind of business it is', 'string', '') }}",
+            "city": "{{= $fromAI('city', 'The city', 'string', '') }}",
+            "note": "{{= $fromAI('note', 'A short note worth keeping', 'string', '') }}",
+            "toolName": "updateLead"
+          },
           "position": {
             "x": 832,
             "y": 700
@@ -163,44 +179,27 @@
         },
         {
           "id": "agent_reception_recordConsent",
-          "type": "tool.recordConsent",
-          "config": {},
+          "type": "contacts",
+          "config": {
+            "operation": "record_consent",
+            "consent": "{{= $fromAI('whatsapp', 'True only if they clearly agreed to WhatsApp messages on this number', 'boolean') }}",
+            "wording": "Agreed to WhatsApp messages in the conversation",
+            "source": "Agent conversation",
+            "proof": "{{= $fromAI('quote', 'Their exact words when answering', 'string', '') }}",
+            "recordingAck": "{{= $fromAI('recording_ack', 'True if they carried on after hearing the call may be recorded', 'boolean', false) }}",
+            "toolName": "recordConsent"
+          },
           "position": {
             "x": 1024,
             "y": 700
-          }
-        },
-        {
-          "id": "agent_reception_scheduleCallback",
-          "type": "tool.scheduleCallback",
-          "config": {},
-          "position": {
-            "x": 1200,
-            "y": 700
-          }
-        },
-        {
-          "id": "agent_reception_logOutcome",
-          "type": "tool.logOutcome",
-          "config": {},
-          "position": {
-            "x": 832,
-            "y": 780
-          }
-        },
-        {
-          "id": "agent_reception_markOutcome",
-          "type": "tool.markOutcome",
-          "config": {},
-          "position": {
-            "x": 1024,
-            "y": 780
           }
         },
         {
           "id": "agent_reception_endCall",
-          "type": "tool.endCall",
-          "config": {},
+          "type": "phone_call",
+          "config": {
+            "operation": "end"
+          },
           "position": {
             "x": 1200,
             "y": 780
@@ -213,7 +212,7 @@
             "outcome": "answered"
           },
           "position": {
-            "x": 1456,
+            "x": 2416,
             "y": 160
           }
         },
@@ -224,21 +223,25 @@
             "outcome": "caller_hung_up"
           },
           "position": {
-            "x": 1456,
+            "x": 2416,
             "y": 300
           }
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "config": {
+            "operation": "notify_staff",
             "title": "Incoming call not answered",
             "message": "No step could take the call from {{trigger.data.from}}: {{nodes.reception.error}}",
             "severity": "warning"
           },
           "position": {
-            "x": 1456,
+            "x": 2416,
             "y": 440
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -248,13 +251,13 @@
             "outcome": "missed"
           },
           "position": {
-            "x": 1712,
+            "x": 2672,
             "y": 440
           }
         },
         {
           "id": "stt_reception",
-          "type": "voice.stt",
+          "type": "speech_to_text",
           "config": {
             "provider": "auto"
           },
@@ -265,13 +268,91 @@
         },
         {
           "id": "tts_reception",
-          "type": "voice.tts",
+          "type": "text_to_speech",
           "config": {
             "provider": "auto"
           },
           "position": {
             "x": 1200,
             "y": 496
+          }
+        },
+        {
+          "id": "reception_result",
+          "type": "logic.switch",
+          "label": "Call result",
+          "config": {
+            "value": "{{= $nodes.reception.status = \"answered\" ? \"answered\" : $nodes.reception.status = \"failed\" ? \"failed\" : \"no_answer\" }}",
+            "cases": [
+              "answered",
+              "no_answer",
+              "failed"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1432,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_reception_output",
+          "type": "structured_output",
+          "label": "Call outcome",
+          "config": {
+            "fields": [
+              {
+                "name": "outcome",
+                "type": "string",
+                "description": "How the call went, in one or two words"
+              },
+              {
+                "name": "callbackAt",
+                "type": "string",
+                "description": "When they asked to be called back: an ISO 8601 date and time with the India offset (+05:30). Empty when they did not ask."
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 700
+          }
+        },
+        {
+          "id": "cb_asked",
+          "type": "logic.if",
+          "label": "Asked for a call-back?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{nodes.reception.output.callbackAt}}",
+                "op": "not_empty",
+                "right": ""
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 1776,
+            "y": 140
+          }
+        },
+        {
+          "id": "cb_notify",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "A caller asked for a call-back",
+            "message": "Call {{trigger.data.from}} back at {{nodes.reception.output.callbackAt}}. {{nodes.reception.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 2096,
+            "y": 20
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         }
       ],
@@ -349,27 +430,6 @@
           "kind": "tool"
         },
         {
-          "id": "agent_reception_scheduleCallback.tool>agent_reception",
-          "from": "agent_reception_scheduleCallback",
-          "fromPort": "tool",
-          "to": "agent_reception",
-          "kind": "tool"
-        },
-        {
-          "id": "agent_reception_logOutcome.tool>agent_reception",
-          "from": "agent_reception_logOutcome",
-          "fromPort": "tool",
-          "to": "agent_reception",
-          "kind": "tool"
-        },
-        {
-          "id": "agent_reception_markOutcome.tool>agent_reception",
-          "from": "agent_reception_markOutcome",
-          "fromPort": "tool",
-          "to": "agent_reception",
-          "kind": "tool"
-        },
-        {
           "id": "agent_reception_endCall.tool>agent_reception",
           "from": "agent_reception_endCall",
           "fromPort": "tool",
@@ -377,27 +437,27 @@
           "kind": "tool"
         },
         {
-          "id": "reception.answered>answered",
-          "from": "reception",
+          "id": "e_reception_result_answered_cb_asked",
+          "from": "reception_result",
           "fromPort": "answered",
-          "to": "answered"
+          "to": "cb_asked"
         },
         {
-          "id": "reception.no_answer>hung_up",
-          "from": "reception",
+          "id": "reception.no_answer>hung_up~reception_result",
+          "from": "reception_result",
           "fromPort": "no_answer",
           "to": "hung_up"
         },
         {
-          "id": "reception.failed>alert",
-          "from": "reception",
+          "id": "reception.failed>alert~reception_result",
+          "from": "reception_result",
           "fromPort": "failed",
           "to": "alert"
         },
         {
           "id": "alert.ok>missed",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "missed"
         },
         {
@@ -419,6 +479,43 @@
           "fromPort": "tts",
           "to": "reception",
           "kind": "tts"
+        },
+        {
+          "id": "e_reception_out_reception_result",
+          "from": "reception",
+          "fromPort": "out",
+          "to": "reception_result"
+        },
+        {
+          "id": "e_agent_reception_output_output_agent_reception",
+          "from": "agent_reception_output",
+          "fromPort": "output",
+          "to": "agent_reception",
+          "kind": "output"
+        },
+        {
+          "id": "e_cb_asked_true_cb_notify",
+          "from": "cb_asked",
+          "fromPort": "true",
+          "to": "cb_notify"
+        },
+        {
+          "id": "e_cb_asked_false_answered",
+          "from": "cb_asked",
+          "fromPort": "false",
+          "to": "answered"
+        },
+        {
+          "id": "e_cb_notify_out_answered",
+          "from": "cb_notify",
+          "fromPort": "out",
+          "to": "answered"
+        },
+        {
+          "id": "e_cb_notify_error_answered",
+          "from": "cb_notify",
+          "fromPort": "error",
+          "to": "answered"
         }
       ],
       "groups": [
@@ -435,10 +532,8 @@
             "agent_reception_getLead",
             "agent_reception_updateLead",
             "agent_reception_recordConsent",
-            "agent_reception_scheduleCallback",
-            "agent_reception_logOutcome",
-            "agent_reception_markOutcome",
-            "agent_reception_endCall"
+            "agent_reception_endCall",
+            "agent_reception_output"
           ]
         }
       ]

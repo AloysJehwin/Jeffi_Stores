@@ -99,9 +99,10 @@
         },
         {
           "id": "once",
-          "type": "flow.dedupe",
+          "type": "data.remove_duplicates",
           "label": "Once per phone",
           "config": {
+            "operation": "runs",
             "window": 30,
             "key": "{{input.phone}}"
           },
@@ -112,10 +113,12 @@
         },
         {
           "id": "sheet",
-          "type": "sheets.append",
+          "type": "google.sheets",
           "label": "Add to sheet",
           "config": {
-            "credentials": "{{secrets.GOOGLE_SERVICE_ACCOUNT_JSON}}",
+            "operation": "append_row",
+            "auth": "service_account",
+            "credentialsSecret": "GOOGLE_SERVICE_ACCOUNT_JSON",
             "spreadsheetId": "{{secrets.LEADS_SHEET_ID}}",
             "sheet": "Sheet1",
             "values": {
@@ -133,9 +136,10 @@
         },
         {
           "id": "optin",
-          "type": "contact.consent",
+          "type": "contacts",
           "label": "Record WhatsApp opt-in",
           "config": {
+            "operation": "record_consent",
             "consent": "{{input.whatsapp_opt_in}}",
             "wording": "I agree to get messages about my enquiry on WhatsApp.",
             "source": "Website form",
@@ -149,18 +153,15 @@
         },
         {
           "id": "welcome",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Welcome the lead",
           "config": {
-            "order": "whatsapp,sms,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "lead/welcome",
-            "variables": {
+            "operation": "send_template",
+            "template": "lead/welcome",
+            "params": {
               "1": "{{input.name}}"
             },
-            "subject": "Thanks for getting in touch",
-            "text": "Hi {{input.name}}, thanks for getting in touch. We have your message and will reply shortly."
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1400,
@@ -169,9 +170,10 @@
         },
         {
           "id": "slack",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Alert Slack",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "New website lead: {{input.name}} from {{input.source}}. {{input.message}}"
           },
@@ -254,6 +256,39 @@
             "x": 840,
             "y": 450
           }
+        },
+        {
+          "id": "optin_consent",
+          "type": "logic.switch",
+          "label": "Consent",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "yes",
+              "no",
+              "blocked"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1340,
+            "y": 390
+          }
+        },
+        {
+          "id": "welcome_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Thanks for getting in touch",
+            "body": "Hi {{input.name}}, thanks for getting in touch. We have your message and will reply shortly."
+          },
+          "position": {
+            "x": 1620,
+            "y": 390
+          }
         }
       ],
       "edges": [
@@ -302,19 +337,19 @@
         {
           "id": "welcome.ok>slack",
           "from": "welcome",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "slack"
         },
         {
-          "id": "welcome.error>slack",
-          "from": "welcome",
+          "id": "welcome.error>slack~welcome_send_email",
+          "from": "welcome_send_email",
           "fromPort": "error",
           "to": "slack"
         },
         {
           "id": "slack.ok>ok",
           "from": "slack",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "ok"
         },
         {
@@ -342,22 +377,40 @@
           "to": "invalid"
         },
         {
-          "id": "optin.yes>welcome",
-          "from": "optin",
+          "id": "optin.yes>welcome~optin_consent",
+          "from": "optin_consent",
           "fromPort": "yes",
           "to": "welcome"
         },
         {
-          "id": "optin.no>welcome",
-          "from": "optin",
+          "id": "optin.no>welcome~optin_consent",
+          "from": "optin_consent",
           "fromPort": "no",
           "to": "welcome"
         },
         {
-          "id": "optin.blocked>welcome",
-          "from": "optin",
+          "id": "optin.blocked>welcome~optin_consent",
+          "from": "optin_consent",
           "fromPort": "blocked",
           "to": "welcome"
+        },
+        {
+          "id": "e_optin_out_optin_consent",
+          "from": "optin",
+          "fromPort": "out",
+          "to": "optin_consent"
+        },
+        {
+          "id": "e_welcome_error_welcome_send_email",
+          "from": "welcome",
+          "fromPort": "error",
+          "to": "welcome_send_email"
+        },
+        {
+          "id": "e_welcome_send_email_out_slack",
+          "from": "welcome_send_email",
+          "fromPort": "out",
+          "to": "slack"
         }
       ]
     }

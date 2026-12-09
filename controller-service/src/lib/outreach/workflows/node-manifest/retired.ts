@@ -1,0 +1,58 @@
+import type { NodeSpec } from './types'
+
+// Retired types whose manifest sits in files their family did not own: each upgrades on load (migrate/) into the type it
+// names. Their executors stay so parked runs finish; the palette hides them.
+const RETIRED: Record<string, string> = {
+  'call.callback': 'call_flow',
+  'wait.call_event': 'call_flow',
+  'list.add': 'contacts',
+  'tool.addDetails': 'contacts',
+  'tool.getLead': 'contacts',
+  'tool.recordConsent': 'contacts',
+  'tool.setAccountEmail': 'contacts',
+  'tool.updateLead': 'contacts',
+  'list.aggregate': 'data.aggregate',
+  'list.compare': 'data.compare',
+  'list.filter': 'data.filter',
+  'list.limit': 'data.limit',
+  'list.merge': 'data.merge_lists',
+  'list.dedupe': 'data.remove_duplicates',
+  'list.sort': 'data.sort',
+  'list.split_out': 'data.split_out',
+  'tool.http': 'http.request',
+  'tool.checkDelivery': 'jeffi_stores',
+  'tool.confirmCodOrder': 'jeffi_stores',
+  'tool.createOwnerTicket': 'jeffi_stores',
+  'tool.createSupportTicket': 'jeffi_stores',
+  'tool.findOrders': 'jeffi_stores',
+  'tool.getAbandonedCheckout': 'jeffi_stores',
+  'tool.getKybStatus': 'jeffi_stores',
+  'tool.getOrder': 'jeffi_stores',
+  'tool.getPlanOptions': 'jeffi_stores',
+  'tool.getProduct': 'jeffi_stores',
+  'tool.getReviewStatus': 'jeffi_stores',
+  'tool.getSetupChecklist': 'jeffi_stores',
+  'tool.getStoreInfo': 'jeffi_stores',
+  'tool.getStoreStatus': 'jeffi_stores',
+  'tool.getWalletStatus': 'jeffi_stores',
+  'tool.recordRating': 'jeffi_stores',
+  'tool.searchProducts': 'jeffi_stores',
+  'tool.sendCheckoutLink': 'jeffi_stores',
+  'tool.sendOwnerLink': 'jeffi_stores',
+  'tool.sendPaymentLink': 'jeffi_stores',
+  'tool.sendProductLink': 'jeffi_stores',
+  'tool.sendReviewLink': 'jeffi_stores',
+  'tool.trackShipment': 'jeffi_stores',
+  'tool.getSiteStatus': 'showcase',
+  'tool.publishSite': 'showcase',
+  'tool.requestChange': 'showcase',
+  'tool.sendLink': 'showcase',
+  'tool.startPreview': 'showcase',
+  'tool.sendSms': 'sms',
+  'tool.createStaffTask': 'team',
+  'tool.sendWhatsAppTemplate': 'whatsapp',
+}
+
+/** The manifest with every retired type marked; one already marked keeps its own entry. */
+export const markRetired = (manifest: Record<string, NodeSpec>): Record<string, NodeSpec> =>
+  Object.fromEntries(Object.entries(manifest).map(([t, s]) => [t, RETIRED[t] && !s.deprecated ? { ...s, deprecated: { replacedBy: RETIRED[t] } } : s]))

@@ -88,6 +88,20 @@ describe('sendTemplateToChat', () => {
     expect(m.sendByTemplate).toHaveBeenCalledWith({ channel: 'whatsapp', slug: 'chat/start', to: '+919876543210', variables: { '1': 'Asha', '2': 'your order' }, audience: 'customer' })
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'admin', adminId: 'a1', text: 'Hi Asha, about your order', status: 'sent', provider: 'meta', providerSid: 'wamid.1', inbound: true }))
   })
+
+  it('stores the text the customer got, not the approved body with its {{n}} slots', async () => {
+    m.postMessage.mockResolvedValue({ id: 'm1' })
+    const send = (body: string) => {
+      m.sendByTemplate.mockResolvedValue({ status: 'sent', providerSid: 'wamid.2', body })
+      return sendTemplateToChat(wa, { adminId: 'a1' }, { slug: 'chat/start', variables: { '1': 'Asha', '2': 'your quote' } })
+    }
+    // An older messaging-service returns the approved body with {{brand_name}} filled but {{n}} left.
+    await send('Hi {{1}}, just following up on {{2}}. — from Jeffi Stores team')
+    expect(m.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Hi Asha, just following up on your quote. — from Jeffi Stores team' }))
+    // A current one returns it filled; that text is kept as is.
+    await send('Hi Asha, just following up on your quote. — from Jeffi Stores team')
+    expect(m.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Hi Asha, just following up on your quote. — from Jeffi Stores team' }))
+  })
 })
 
 describe('renderTemplate', () => {

@@ -2786,20 +2786,6 @@
     "noSlots": "no_slots"
   },
   "palette": {
-    "agentsAndTools": "Agents and tools",
-    "customTools": "Custom tools",
-    "toolArea": {
-      "core": "Core",
-      "messaging": "Messaging",
-      "orders": "Orders",
-      "reviews": "Reviews",
-      "checkout": "Checkout",
-      "catalog": "Catalog",
-      "support": "Support",
-      "showcase": "Showcase",
-      "voice": "Voice",
-      "owner": "Owner"
-    },
     "searchAria": "Search nodes",
     "searchPlaceholder": "Search nodes…",
     "stickyNote": "Sticky note",
@@ -2815,34 +2801,54 @@
       "copyPaste": "Copy and paste nodes",
       "search": "Add a node by search",
       "tidy": "Tidy up",
-      "group": "Put the selection in a builder",
-      "ungroup": "Ungroup the builder"
+      "group": "Put the selection in a block",
+      "ungroup": "Ungroup the block"
     },
-    "speech": "Speech",
-    "buildersTitle": "Builders",
     "builders": {
       "call": {
         "label": "AI call",
-        "description": "A Call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder."
+        "description": "A Call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block."
       },
       "answer": {
         "label": "AI answer",
-        "description": "Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder."
+        "description": "Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block."
       },
       "showcase": {
         "label": "Showcase site",
-        "description": "Business facts, Write copy, Find pictures, Compose site and Design QA, wired in a row in one builder."
+        "description": "Business facts, Write copy, Find pictures, Compose site and Design QA, wired in a row in one block."
       },
       "showcase_agent": {
         "label": "Showcase agent",
         "description": "The Showcase offer call: a Call with outcome exits, Speech-to-text, the Showcase AI Agent with its tools, and Text-to-speech."
       }
     },
-    "section": {
+    "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI call",
+        "description": "A Phone Call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block."
+      },
+      "ai_answer": {
+        "label": "AI answer",
+        "description": "Call Flow > Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one block."
+      },
+      "showcase_site": {
+        "label": "Showcase site",
+        "description": "Showcase: Create site (facts only), Write copy, Find pictures, Compose site and Design QA, wired in a row in one block."
+      },
+      "showcase_call_agent": {
+        "label": "Showcase call agent",
+        "description": "A Phone Call with Speech-to-text, Text-to-speech and the Showcase AI Agent attached: its Showcase, Contacts and call tools, and a Structured Output with the outcome and any callback time."
+      }
+    },
+    "group": {
       "triggers": "Triggers",
-      "calls": "Calls",
-      "agent": "Agent",
-      "voice": "Voice"
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2895,11 +2901,11 @@
       "pinnedHelp": "Test runs use this output instead of running the node."
     },
     "builder": {
-      "in": "In builder: {name}",
+      "in": "In block: {name}",
       "leave": "Take out",
-      "title": "Builder",
+      "title": "Block",
       "description": "Description",
-      "descriptionHint": "What this builder is for",
+      "descriptionHint": "What this block is for",
       "colour": "Colour",
       "colours": {
         "violet": "Violet",
@@ -2916,7 +2922,7 @@
       "addSetting": "Add setting",
       "settingNode": "Choose a node",
       "settingField": "Choose a field",
-      "settingsFull": "A builder shows at most {count} settings.",
+      "settingsFull": "A block shows at most {count} settings.",
       "nodes": "Nodes"
     },
     "group": {
@@ -2932,27 +2938,37 @@
       "language": "Language",
       "voice": "Voice",
       "tuning": "Tuning",
-      "more": "More"
+      "more": "More",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "slot": {
       "agent": "Agent",
-      "tool": "Tools",
+      "tool": "Tool",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "A node cannot attach to itself.",
-      "kind": "That does not fit there: an agent goes under a call, a tool under an agent.",
+      "kind": "That does not fit there: an agent goes under a call; a tool, chat model, memory or output goes under an agent.",
       "main": "Agents and tools attach by their top dot to a slot; they do not join the flow.",
       "full": "That slot is already taken.",
-      "attached": "This node is already attached somewhere else."
+      "attached": "This node is already attached somewhere else.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "search": {
       "addNode": "Add a node",
       "placeholder": "{where}… type to search",
-      "noMatch": "No node matches."
+      "noMatch": "No node matches.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "The run is here",
@@ -3048,8 +3064,8 @@
       "empty": "Double-click to write"
     },
     "builder": {
-      "untitled": "Builder",
-      "name": "Builder name",
+      "untitled": "Block",
+      "name": "Block name",
       "rename": "Double-click to rename",
       "count": "{count, plural, one {{count} node} other {{count} nodes}}",
       "ungroup": "Ungroup",
@@ -3064,10 +3080,10 @@
       "errors": "{count, plural, one {{count} node has an error} other {{count} nodes have errors}}",
       "expand": "Expand",
       "collapse": "Collapse",
-      "delete": "Delete builder",
+      "delete": "Delete block",
       "deleteAsk": {
-        "title": "{count, plural, one {Delete this builder?} other {Delete these builders?}}",
-        "message": "{count, plural, one {It holds {count} node.} other {It holds {count} nodes.}} Keep them on the canvas, or delete them with the builder.",
+        "title": "{count, plural, one {Delete this block?} other {Delete these blocks?}}",
+        "message": "{count, plural, one {It holds {count} node.} other {It holds {count} nodes.}} Keep them on the canvas, or delete them with the block.",
         "cancel": "Cancel",
         "keep": "Keep the nodes",
         "delete": "Delete the nodes too"
@@ -3305,11 +3321,8 @@
     "emptyInspector": "Select a node to edit it. Click or drag a node from the left to add one, press / to search for one, drag from a port to connect, Delete removes the selection.",
     "issues": "Issues ({errors} errors, {warnings} warnings)",
     "issuesHint": "Click an issue to jump to its node.",
-    "group": "Group into a builder",
-    "ungroup": "Ungroup",
-    "groupCalls": "Group call parts",
-    "groupCallsHint": "{count, plural, one {A call and its parts are not in a builder.} other {{count} calls and their parts are not in builders.}}",
-    "hints": "Suggestions"
+    "group": "Group into a block",
+    "ungroup": "Ungroup"
   },
   "ndv": {
     "noRunToRead": "No run to read yet.",
@@ -3390,7 +3403,12 @@
       "none": "none",
       "logLines": "{count, plural, one {{count} log line} other {{count} log lines}}",
       "pin": "Pin this output"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "min",
@@ -3473,6 +3491,28 @@
       "nobody": "Nobody (no phone)",
       "addInput": "Add input",
       "addUsed": "Add inputs this workflow uses"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

@@ -2804,22 +2804,6 @@
       "group": "निवडलेले बिल्डरमध्ये ठेवा",
       "ungroup": "बिल्डरचा गट काढा"
     },
-    "agentsAndTools": "एजंट आणि टूल",
-    "customTools": "कस्टम टूल",
-    "toolArea": {
-      "core": "कोअर",
-      "messaging": "मेसेजिंग",
-      "orders": "ऑर्डर",
-      "reviews": "रिव्ह्यू",
-      "checkout": "चेकआउट",
-      "catalog": "कॅटलॉग",
-      "support": "सहाय्य",
-      "showcase": "Showcase",
-      "voice": "व्हॉइस",
-      "owner": "मालक"
-    },
-    "speech": "स्पीच",
-    "buildersTitle": "बिल्डर",
     "builders": {
       "call": {
         "label": "AI कॉल",
@@ -2838,11 +2822,33 @@
         "description": "Showcase ऑफर कॉल: निकालांचे एक्झिट असलेला कॉल, स्पीच-टू-टेक्स्ट, त्याच्या टूल्ससह Showcase AI एजंट आणि टेक्स्ट-टू-स्पीच."
       }
     },
-    "section": {
-      "triggers": "ट्रिगर",
-      "calls": "कॉल",
-      "agent": "एजंट",
-      "voice": "आवाज"
+    "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI कॉल",
+        "description": "स्पीच-टू-टेक्स्ट, AI एजंट आणि टेक्स्ट-टू-स्पीच जोडलेला कॉल, एकाच बिल्डरमध्ये."
+      },
+      "ai_answer": {
+        "label": "AI उत्तर",
+        "description": "स्पीच-टू-टेक्स्ट, AI एजंट आणि टेक्स्ट-टू-स्पीच जोडलेला “कॉल उचला”, एकाच बिल्डरमध्ये."
+      },
+      "showcase_site": {
+        "label": "Showcase साइट",
+        "description": "व्यवसायाची माहिती, मजकूर लिहा, चित्रे शोधा, साइट तयार करा आणि डिझाइन QA, एका ओळीत जोडलेले, एकाच बिल्डरमध्ये."
+      },
+      "showcase_call_agent": {
+        "label": "Showcase कॉल एजंट",
+        "description": "स्पीच-टू-टेक्स्ट, टेक्स्ट-टू-स्पीच आणि Showcase AI एजंट जोडलेला फोन कॉल: त्याची Showcase, संपर्क आणि कॉल टूल्स, आणि निकाल व कॉलबॅकची वेळ असलेले स्ट्रक्चर्ड आउटपुट."
+      }
+    },
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2938,19 @@
       "language": "भाषा",
       "voice": "आवाज",
       "tuning": "ट्यूनिंग",
-      "more": "अधिक"
+      "more": "अधिक",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "नोड जोडा",
       "placeholder": "{where}… शोधण्यासाठी टाइप करा",
-      "noMatch": "कोणताही नोड जुळत नाही."
+      "noMatch": "कोणताही नोड जुळत नाही.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "रन येथे आहे",
@@ -3038,14 +3049,19 @@
       "agent": "एजंट",
       "tool": "टूल",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "नोड स्वतःला जोडला जाऊ शकत नाही.",
       "kind": "ते तिथे बसत नाही: एजंट कॉलच्या खाली जातो, टूल एजंटच्या खाली.",
       "main": "एजंट आणि टूल त्यांच्या वरच्या ठिपक्याने स्लॉटला जोडले जातात; ते फ्लोमध्ये सामील होत नाहीत.",
       "full": "तो स्लॉट आधीच भरलेला आहे.",
-      "attached": "हा नोड आधीच दुसरीकडे जोडलेला आहे."
+      "attached": "हा नोड आधीच दुसरीकडे जोडलेला आहे.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "बिल्डर",
@@ -3306,10 +3322,7 @@
     "issues": "समस्या ({errors} त्रुटी, {warnings} इशारे)",
     "issuesHint": "त्या नोडवर जाण्यासाठी समस्येवर क्लिक करा.",
     "group": "बिल्डरमध्ये गट करा",
-    "ungroup": "गट काढा",
-    "groupCalls": "कॉलचे भाग गटात ठेवा",
-    "groupCallsHint": "{count, plural, one {एक कॉल आणि त्याचे भाग कोणत्याही बिल्डरमध्ये नाहीत.} other {{count} कॉल आणि त्यांचे भाग बिल्डरमध्ये नाहीत.}}",
-    "hints": "सूचना"
+    "ungroup": "गट काढा"
   },
   "ndv": {
     "noRunToRead": "अजून वाचण्यासाठी कोणताही रन नाही.",
@@ -3390,7 +3403,12 @@
       "none": "काहीही नाही",
       "logLines": "{count, plural, one {{count} लॉग ओळ} other {{count} लॉग ओळी}}",
       "pin": "हे आउटपुट पिन करा"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "मि",
@@ -3473,6 +3491,28 @@
       "nobody": "कोणीही नाही (फोन नाही)",
       "addInput": "इनपुट जोडा",
       "addUsed": "हा वर्कफ्लो वापरतो ती इनपुट जोडा"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

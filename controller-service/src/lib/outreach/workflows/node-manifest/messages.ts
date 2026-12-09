@@ -1,5 +1,6 @@
+import { forOps, serviceFields, TOOL_FIELDS } from './ops'
 import { casePorts } from './shared'
-import { needContact, type NodeSpec } from './types'
+import { needContact, type NodeSpec, type OperationSpec } from './types'
 
 const TO = { key: 'to', label: 'To (phone)', kind: 'phone', help: 'Empty: the number the run is about.' } as const
 const FROM = {
@@ -168,3 +169,157 @@ MESSAGE_NODES['message.send'] = {
     { key: 'text', label: 'Message', kind: 'textarea', required: true, help: 'The WhatsApp text and the email body.' },
   ],
 }
+
+// The n8n-style nodes (docs/plans/WORKFLOW_N8N_NODES.md): one node per service, an operation picking what it does. A failed send
+// takes the `error` exit (the run fails when nothing is connected to it); the old types above stay as aliases and upgrade to these.
+const SEND_PORTS = ['out', 'error'] as const
+
+const SEND_OUTPUTS = [
+  { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+  { key: 'sent', type: 'boolean', help: 'True when it was sent (false when held back).' },
+  { key: 'mode', type: 'string', help: 'sent, or why it was held.' },
+  { key: 'messageId', type: 'string', help: 'The provider message id.' },
+] as const
+
+const REPLY_OUTPUTS = [
+  { key: 'route', type: 'string', help: 'What came back: "reply", the tapped button’s label, or "timeout". Route on it with a Switch.' },
+  { key: 'reply', type: 'string', help: 'The reply text, or the tapped button’s label. Empty on a timeout.' },
+  { key: 'button', type: 'string', help: 'The tapped button’s label (empty for a typed reply).' },
+  { key: 'timedOut', type: 'boolean', help: 'True when nothing came back in time, or the message could not be sent.' },
+  { key: 'hasMedia', type: 'boolean', help: 'True when the reply carried media.' },
+  { key: 'messageId', type: 'string', help: 'The provider message id of the reply.' },
+  { key: 'sent', type: 'boolean', help: 'Whether the question went out (false: held back, the run takes "timeout").' },
+] as const
+
+const WA_OPERATIONS: readonly OperationSpec[] = [
+  { value: 'send_message', label: 'Send message', description: 'Sends a WhatsApp message: text, an image, a document, a video, an audio file or reply buttons. Only inside the 24-hour window after the recipient last wrote.' },
+  { value: 'send_template', label: 'Send template', description: 'Sends an approved utility template with its values. Works outside the 24-hour window.' },
+  { value: 'send_and_wait', label: 'Send and wait for reply', description: 'Sends a message (optionally with reply buttons) and parks the run until the recipient answers or the time runs out.', waits: true, noTool: true, outputs: REPLY_OUTPUTS },
+  { value: 'wait_reply', label: 'Wait for reply', description: 'Parks the run until the recipient replies on WhatsApp, or the time runs out.', waits: true, noTool: true, outputs: REPLY_OUTPUTS },
+]
+
+const WA_MEDIA = ['image', 'document', 'video', 'audio'] as const
+const SENDS = ['send_message', 'send_template', 'send_and_wait']
+const whenType = (types: readonly string[]) => ({ show: { operation: ['send_message'], messageType: types } })
+
+const WHATSAPP: NodeSpec = {
+  label: 'WhatsApp',
+  category: 'message',
+  description: 'Sends WhatsApp messages and templates, and waits for the answer. Consent, opt-out, test numbers, quiet hours and the per-phone lock apply to every send.',
+  app: 'WhatsApp',
+  icon: 'brand-whatsapp',
+  ports: SEND_PORTS,
+  outputs: SEND_OUTPUTS,
+  usableAsTool: true,
+  toolDescription: 'Sends a WhatsApp message to the person this run is about.',
+  channel: true,
+  operations: WA_OPERATIONS,
+  fields: [
+    ...serviceFields({ operations: WA_OPERATIONS, defaultOperation: 'send_message' }),
+    { ...TO, displayOptions: forOps(SENDS) },
+    { ...FROM, displayOptions: forOps(SENDS) },
+    {
+      key: 'messageType',
+      label: 'Message type',
+      kind: 'select',
+      required: true,
+      default: 'text',
+      options: [
+        { value: 'text', label: 'Text' },
+        { value: 'image', label: 'Image' },
+        { value: 'document', label: 'Document' },
+        { value: 'video', label: 'Video' },
+        { value: 'audio', label: 'Audio' },
+        { value: 'buttons', label: 'Reply buttons' },
+      ],
+      displayOptions: forOps(['send_message']),
+    },
+    { key: 'text', label: 'Message', kind: 'textarea', required: true, displayOptions: whenType(['text', 'buttons']) },
+    { key: 'text', label: 'Message', kind: 'textarea', required: true, help: 'The question when there are buttons.', displayOptions: forOps(['send_and_wait']) },
+    { key: 'buttons', label: 'Reply buttons', kind: 'labels', required: true, help: 'One to three, up to 20 characters each.', displayOptions: whenType(['buttons']) },
+    { key: 'buttons', label: 'Reply buttons', kind: 'labels', help: 'Optional, one to three. With buttons only a tap (or its label typed) counts as the answer; without, any reply does.', displayOptions: forOps(['send_and_wait']) },
+    { key: 'url', label: 'Link (https)', kind: 'text', required: true, displayOptions: whenType(WA_MEDIA) },
+    { key: 'caption', label: 'Caption', kind: 'textarea', displayOptions: whenType(['image', 'document', 'video']) },
+    { key: 'filename', label: 'File name', kind: 'text', help: 'For documents, like menu.pdf.', displayOptions: whenType(['document']) },
+    { key: 'template', label: 'Template', kind: 'select', required: true, loadOptions: 'wa_templates', help: 'The store’s approved utility templates.', displayOptions: forOps(['send_template']) },
+    {
+      key: 'params',
+      label: 'Template values',
+      kind: 'params',
+      loadOptions: 'wa_template_params',
+      dependsOn: ['template'],
+      help: 'One value for each {{n}} of the template, its header media and its button link.',
+      displayOptions: forOps(['send_template']),
+    },
+    { key: 'timeoutMinutes', label: 'Time out after (minutes)', kind: 'minutes', required: true, default: 1440, displayOptions: forOps(['send_and_wait', 'wait_reply']) },
+    ...TOOL_FIELDS,
+  ],
+}
+
+const SMS_OPERATIONS: readonly OperationSpec[] = [{ value: 'send', label: 'Send', description: 'Sends a DLT-registered SMS template.' }]
+
+const SMS: NodeSpec = {
+  label: 'SMS',
+  category: 'message',
+  description: 'Sends a DLT-registered SMS template.',
+  app: 'SMS',
+  icon: 'message',
+  ports: SEND_PORTS,
+  outputs: [
+    { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+    { key: 'sent', type: 'boolean', help: 'True when it was sent.' },
+    { key: 'messageId', type: 'string', help: 'The provider message id.' },
+  ],
+  usableAsTool: true,
+  toolDescription: 'Sends an SMS to the person this run is about.',
+  channel: true,
+  operations: SMS_OPERATIONS,
+  fields: [
+    ...serviceFields({ operations: SMS_OPERATIONS }),
+    TO,
+    { key: 'template', label: 'SMS template', kind: 'sms_template', required: true },
+    { key: 'variables', label: 'Variables', kind: 'args', help: 'The template’s {{1}}, {{2}}… values, keyed 1, 2…; {{input.business_name}} and the like work. The few templates the system fills itself (order and cart messages) ignore them.' },
+    ...TOOL_FIELDS,
+  ],
+}
+
+const EMAIL_OPERATIONS: readonly OperationSpec[] = [{ value: 'send', label: 'Send', description: 'Sends a plain email through the platform’s mail sender.' }]
+
+const SEND_EMAIL: NodeSpec = {
+  label: 'Send Email',
+  category: 'message',
+  description: 'Sends a plain email through the platform’s mail sender. Nothing is sent while mail is switched off.',
+  app: 'Email',
+  icon: 'mail',
+  ports: SEND_PORTS,
+  outputs: [
+    { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+    { key: 'sent', type: 'boolean', help: 'True when a mail went out.' },
+    { key: 'messageId', type: 'string', help: 'The mail id.' },
+  ],
+  usableAsTool: true,
+  toolDescription: 'Sends an email.',
+  operations: EMAIL_OPERATIONS,
+  fields: [
+    ...serviceFields({ operations: EMAIL_OPERATIONS }),
+    { key: 'to', label: 'To', kind: 'text', required: true, default: '', help: 'An email address or an expression such as {{input.email}}' },
+    { key: 'subject', label: 'Subject', kind: 'text', required: true },
+    { key: 'body', label: 'Message', kind: 'textarea', required: true },
+    ...TOOL_FIELDS,
+  ],
+}
+
+Object.assign(MESSAGE_NODES, needContact({ whatsapp: WHATSAPP, sms: SMS }), { send_email: SEND_EMAIL })
+
+// Retired here: kept so saved graphs and parked runs still work, upgraded on load (migrate/messaging.ts).
+const RETIRED: Record<string, string> = {
+  'whatsapp.template': 'whatsapp',
+  'whatsapp.text': 'whatsapp',
+  'whatsapp.media': 'whatsapp',
+  'whatsapp.buttons': 'whatsapp',
+  'link.send': 'whatsapp',
+  'sms.template': 'sms',
+  'email.send': 'send_email',
+  'message.send': 'whatsapp',
+}
+for (const [type, replacedBy] of Object.entries(RETIRED)) MESSAGE_NODES[type] = { ...MESSAGE_NODES[type], deprecated: { replacedBy } }

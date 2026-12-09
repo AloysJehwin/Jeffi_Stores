@@ -28,8 +28,12 @@ export interface InboundMessage {
   buttonId?: string | null
 }
 
-/** Whether a message passes a trigger.message node's filter: any, a keyword it contains or starts with (comma separated), or a regex (case ignored). */
-export function messageMatches(config: Record<string, unknown> | undefined, text: string): boolean {
+/** Whether a message passes a trigger.message node's filter: a button reply (any, or one button id) when event is 'button'; else any, a keyword it contains or starts with (comma separated), or a regex (case ignored). */
+export function messageMatches(config: Record<string, unknown> | undefined, text: string, buttonId?: string | null): boolean {
+  if (config?.event === 'button') {
+    const want = typeof config.button === 'string' ? config.button.trim() : ''
+    return !!buttonId && (!want || want === buttonId)
+  }
   const mode = config?.match
   const pattern = typeof config?.pattern === 'string' ? config.pattern.trim() : ''
   if (!mode || mode === 'any') return true
@@ -73,7 +77,7 @@ export async function startMessageTriggeredRuns(contact: OutreachContact, m: Inb
     let started = 0
     for (const row of r.rows ?? []) {
       const trigger = (row.graph?.nodes ?? []).find((n: { type: string }) => n.type === 'trigger.message')
-      if (!trigger || !messageMatches(trigger.config, m.text) || !messageFromMatches(trigger.config, contact.kind)) continue
+      if (!trigger || !messageMatches(trigger.config, m.text, m.buttonId) || !messageFromMatches(trigger.config, contact.kind)) continue
       const res = await startRun({
         workflowId: row.id,
         subject: { type: 'contact', id: contact.id },

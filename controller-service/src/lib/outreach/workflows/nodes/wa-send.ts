@@ -39,13 +39,19 @@ async function record(c: OutreachContact, actor: string, data: Record<string, un
   return sid || mode === 'captured' ? { ok: true, mode, messageId: messageId || sid || '' } : { ok: false, error: 'send_failed' }
 }
 
-const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
-export const mimeFor = (kind: 'image' | 'document', url: string, filename?: string): string => {
+const MIME: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  mp4: 'video/mp4', '3gp': 'video/3gpp', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', amr: 'audio/amr',
+}
+export type WaMediaKind = 'image' | 'document' | 'video' | 'audio'
+const FALLBACK_MIME: Record<WaMediaKind, string> = { image: 'image/jpeg', document: 'application/pdf', video: 'video/mp4', audio: 'audio/mpeg' }
+export const mimeFor = (kind: WaMediaKind, url: string, filename?: string): string => {
   const ext = (filename || url.split(/[?#]/)[0]).split('.').pop()?.toLowerCase() ?? ''
-  return MIME[ext] ?? (kind === 'image' ? 'image/jpeg' : 'application/pdf')
+  return MIME[ext] ?? FALLBACK_MIME[kind]
 }
 
-export async function sendWaMedia(c: OutreachContact, m: { kind: 'image' | 'document'; url: string; caption?: string; filename?: string }, actor: string, now: Date, sender?: Sender): Promise<WaSend> {
+export async function sendWaMedia(c: OutreachContact, m: { kind: WaMediaKind; url: string; caption?: string; filename?: string }, actor: string, now: Date, sender?: Sender): Promise<WaSend> {
   const why = await refusal(c, now)
   if (why) return { ok: false, error: why }
   const body = m.caption || `[${m.filename || m.kind}]`

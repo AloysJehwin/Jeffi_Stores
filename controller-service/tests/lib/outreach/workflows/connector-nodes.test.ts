@@ -53,10 +53,13 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllEnvs())
 
+// The webhook and bot connectors; the HTTP Request node sits in the same table.
+const CHAT = Object.fromEntries(Object.entries(CONNECTOR_NODES).filter(([t]) => t !== 'http.request'))
+
 describe('manifest', () => {
   it('has the five connectors with the agreed defaults and exits', () => {
-    expect(Object.keys(CONNECTOR_NODES)).toEqual(['slack.message', 'discord.message', 'teams.message', 'telegram.message', 'sheets.append'])
-    for (const spec of Object.values(CONNECTOR_NODES)) {
+    expect(Object.keys(CHAT)).toEqual(['slack.message', 'discord.message', 'teams.message', 'telegram.message', 'sheets.append'])
+    for (const spec of Object.values(CHAT)) {
       expect(spec.category).toBe('integration')
       expect(spec.ports).toEqual(['ok', 'error'])
       expect((spec.outputs ?? []).map(o => o.key)).toEqual(['ok', 'status', 'error'])
@@ -71,7 +74,7 @@ describe('manifest', () => {
   })
 
   it('keeps secrets unrendered and describes the post in a dry run', () => {
-    for (const t of Object.keys(CONNECTOR_NODES)) {
+    for (const t of Object.keys(CHAT)) {
       expect(hooksOf(t)).toMatchObject({ keepSecrets: true, sendsWithoutPhone: true })
       expect(typeof DRY[t]).toBe('function')
     }

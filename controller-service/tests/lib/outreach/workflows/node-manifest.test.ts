@@ -10,7 +10,8 @@ describe('NODE_MANIFEST', () => {
       expect(NODE_CATEGORIES, type).toContain(spec.category)
       for (const f of spec.fields) {
         expect(f.key && f.label, `${type}.${f.key}`).toBeTruthy()
-        if (f.kind === 'select') expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
+        // A select that loads its options (a store's templates) has none of its own.
+        if (f.kind === 'select' && !f.loadOptions) expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
         if (f.kind === 'multiselect') expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
         if (f.kind === 'select' && f.default !== undefined) expect(f.options!.map(o => o.value), `${type}.${f.key} default`).toContain(f.default)
       }
@@ -25,9 +26,9 @@ describe('NODE_MANIFEST', () => {
   it('channel nodes are the ones that touch the phone', () => {
     const channel = Object.keys(NODE_MANIFEST).filter(t => NODE_MANIFEST[t].channel).sort()
     expect(channel).toEqual([
-      'agent.team', 'ai.agent', 'ai.respond', 'call.place', 'link.send', 'showcase.publish', 'sms.template',
+      'agent.team', 'agent_handover', 'ai.agent', 'ai.respond', 'call.place', 'link.send', 'phone_call', 'showcase.publish', 'sms', 'sms.template',
       'store.checkout_link', 'store.payment_link', 'store.product_link', 'store.review_request',
-      'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
+      'whatsapp', 'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
     ])
   })
 

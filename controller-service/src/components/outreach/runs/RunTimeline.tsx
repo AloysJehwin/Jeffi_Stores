@@ -29,12 +29,15 @@ const Json = ({ label, v }: { label: string; v: unknown }) =>
 
 const secs = (s: WorkflowStepRow) => (s.finished_at ? Math.max(0, (new Date(s.finished_at).getTime() - new Date(s.started_at).getTime()) / 1000).toFixed(1) : null)
 
+// The steps that dial: the Phone Call node (its other operations carry no callId of their own) and the retired Call.
+const DIALS = new Set(['phone_call', 'call.place'])
+
 // Which calls each step shows. A call step has a waiting row and a resumed one, so a call goes on the later row; its
 // ring-backs carry the dialling step's seq.
 function callsByStep(steps: WorkflowStepRow[], callLines: WorkflowRunLogRow[]): Map<string, string[]> {
   const owner = new Map<string, string>()
   for (const s of steps) {
-    if (s.node_type !== 'call.place') continue
+    if (!DIALS.has(s.node_type)) continue
     const logged = s.seq == null ? [] : callLines.filter(l => l.seq === s.seq).map(l => callIdOf(l.data))
     for (const id of [callIdOf(s.output), ...logged]) if (id) owner.set(id, s.id)
   }

@@ -37,6 +37,7 @@ describe.skipIf(!API_DB_ENABLED)('call workflow against the fake voice-service',
   const position = { x: 0, y: 0 }
   const q = (sql: string, params?: unknown[]) => pool.query(sql, params)
 
+  // Retired call nodes: publishing upgrades them to a Phone Call and a Switch on how the call went (call_result).
   const graph = (callSettings: Record<string, unknown> = {}) => ({
     nodes: [
       { id: 't', type: 'trigger.manual', config: { subject: 'phone', inputs: [{ name: 'phone', label: 'Phone', type: 'phone', required: true }] }, position },
@@ -144,19 +145,19 @@ describe.skipIf(!API_DB_ENABLED)('call workflow against the fake voice-service',
     expect(call.endedWith).toBe('ended')
     expect(call.session?.greeting).toBe('Hello from the simulator.')
     expect(run.status).toBe('completed')
-    expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'e_answered'])
+    expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'call_result', 'e_answered'])
   })
 
   it('a call nobody picks up takes the no_answer exit', async () => {
     const sim = new FakeVoiceService({ scripts: [{ ring: 'no_answer' }], autoStartMs: null })
     const { steps } = await runCall(sim)
     expect(sim.all()[0].events).toContain('no_answer')
-    expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'e_no_answer'])
+    expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'call_result', 'e_no_answer'])
   })
 
   it('a provider that refuses the dial takes the failed exit', async () => {
     const sim = new FakeVoiceService({ refuse: { status: 503, missing: ['VOICE_PROVIDER'] }, autoStartMs: null })
     const { steps } = await runCall(sim, { callSettings: { maxBlockedMinutes: 1 }, ageHolds: true })
-    expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'e_failed'])
+    expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'call_result', 'e_failed'])
   })
 })

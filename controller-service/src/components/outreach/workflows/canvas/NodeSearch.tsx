@@ -4,8 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
-import { CATEGORY_ICON, CATEGORY_STYLE, paletteEntries } from '../graph-utils'
+import type { SubNodeKind } from '@controller/lib/outreach/workflows/node-manifest'
+import { CATEGORY_STYLE, paletteEntries } from '../graph-utils'
+import { iconFor } from '../node-icons'
 import { useNodeText } from '../node-text'
+import { dropOf, forSlot, mainItems, paletteItems, searchItems, type PaletteDrop, type PaletteItem } from '../palette-model'
 
 const MAX_RESULTS = 40
 
@@ -20,17 +23,18 @@ export function searchNodes(entries: ReturnType<typeof paletteEntries>, query: s
 }
 
 /**
- * Add a node by typing: the matches sit right under the field, arrows and Enter pick, Escape closes. `where` says what
- * picking does ("Add a node", "Insert on this connection").
+ * Add a node by typing: the matches sit right under the field, arrows and Enter pick, Escape closes. One match per action (an
+ * app's operation), as in the palette. `where` says what picking does ("Add a node", "Insert on this connection"). With `slot`
+ * the search is from a parent's connector: only what that connector takes (for Tool, every action that can be a tool).
  */
-export default function NodeSearch({ where: picking, onPick, onClose, skip }: { where?: string; onPick: (type: string) => void; onClose: () => void; skip?: (type: string) => boolean }) {
+export default function NodeSearch({ where: picking, onPick, onClose, skip, slot }: { where?: string; onPick: (drop: PaletteDrop) => void; onClose: () => void; skip?: (item: PaletteItem) => boolean; slot?: SubNodeKind }) {
   const tw = useTranslations('controller.workflows')
   const where = picking ?? tw('canvas.search.addNode')
   const words = useNodeText()
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)
-  const entries = useMemo(() => paletteEntries(words), [words])
-  const list = useMemo(() => searchNodes(entries, q, skip), [entries, q, skip])
+  const items = useMemo(() => (slot ? forSlot(paletteItems(words), slot) : mainItems(paletteItems(words))), [words, slot])
+  const list = useMemo(() => searchItems(items, q, skip, MAX_RESULTS), [items, q, skip])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => setAt(0), [q])
   useEffect(() => {
@@ -65,22 +69,22 @@ export default function NodeSearch({ where: picking, onPick, onClose, skip }: { 
               setAt(i => Math.max(0, i - 1))
             } else if (e.key === 'Enter' && list[at]) {
               e.preventDefault()
-              onPick(list[at].type)
+              onPick(dropOf(list[at]))
             }
           }}
         />
       </div>
       <ul id="node-search-list" role="listbox" className="mt-1 max-h-72 overflow-y-auto">
         {list.map((e, i) => {
-          const Icon = CATEGORY_ICON[e.category]
+          const Icon = iconFor(e.spec)
           return (
-            <li key={e.type} role="option" aria-selected={i === at}>
-              <button type="button" onMouseEnter={() => setAt(i)} onClick={() => onPick(e.type)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground ${i === at ? 'bg-surface-secondary' : ''}`}>
+            <li key={e.id} role="option" aria-selected={i === at}>
+              <button type="button" onMouseEnter={() => setAt(i)} onClick={() => onPick(dropOf(e))} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground ${i === at ? 'bg-surface-secondary' : ''}`}>
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[e.category].tile}`}>
                   <Icon size={12} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{e.label}</span>
+                  <span className="block truncate font-medium">{e.title}</span>
                   <span className="block truncate text-[11px] text-foreground-muted">{e.description}</span>
                 </span>
                 <span className="shrink-0 text-[10px] text-foreground-muted">{tw(`categories.${e.category}`)}</span>

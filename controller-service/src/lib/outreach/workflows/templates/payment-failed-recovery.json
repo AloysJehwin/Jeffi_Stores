@@ -38,20 +38,28 @@
         },
         {
           "id": "pay",
-          "type": "store.payment_link",
+          "type": "jeffi_stores",
           "label": "Send payment link",
-          "config": {},
+          "config": {
+            "resource": "payment_link",
+            "operation": "create"
+          },
           "position": {
             "x": 280,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "wait",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait two hours",
           "config": {
-            "minutes": 120,
+            "resume": "interval",
+            "amount": 120,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -61,9 +69,11 @@
         },
         {
           "id": "check",
-          "type": "store.order",
+          "type": "jeffi_stores",
           "label": "Is it paid?",
           "config": {
+            "resource": "order",
+            "operation": "get",
             "order": "{{input.order}}"
           },
           "position": {
@@ -76,9 +86,14 @@
           "type": "logic.if",
           "label": "Payment status",
           "config": {
-            "value": "{{nodes.check.paymentStatus}}",
-            "op": "equals",
-            "compare": "paid"
+            "conditions": [
+              {
+                "left": "{{nodes.check.paymentStatus}}",
+                "op": "equals",
+                "right": "paid"
+              }
+            ],
+            "combinator": "and"
           },
           "position": {
             "x": 1120,
@@ -87,17 +102,15 @@
         },
         {
           "id": "remind",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Remind on the best channel",
           "config": {
-            "order": "whatsapp,sms",
-            "to": "{{input.phone}}",
-            "waTemplate": "order/payment-failed",
-            "variables": {
+            "operation": "send_template",
+            "template": "order/payment-failed",
+            "params": {
               "1": "{{input.order}}"
             },
-            "smsTemplate": "order/payment-failed",
-            "text": "Hi {{input.name}}, the payment for your order {{input.order}} did not go through. Please try again from your orders page."
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1400,
@@ -106,10 +119,12 @@
         },
         {
           "id": "day",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait a day",
           "config": {
-            "minutes": 1440,
+            "resume": "interval",
+            "amount": 1440,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -119,9 +134,11 @@
         },
         {
           "id": "recheck",
-          "type": "store.order",
+          "type": "jeffi_stores",
           "label": "Still unpaid?",
           "config": {
+            "resource": "order",
+            "operation": "get",
             "order": "{{input.order}}"
           },
           "position": {
@@ -134,9 +151,14 @@
           "type": "logic.if",
           "label": "Payment status again",
           "config": {
-            "value": "{{nodes.recheck.paymentStatus}}",
-            "op": "equals",
-            "compare": "paid"
+            "conditions": [
+              {
+                "left": "{{nodes.recheck.paymentStatus}}",
+                "op": "equals",
+                "right": "paid"
+              }
+            ],
+            "combinator": "and"
           },
           "position": {
             "x": 2240,
@@ -145,9 +167,11 @@
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Chase the payment",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Unpaid order {{input.order}}: contact {{input.name}}",
             "details": "Payment failed and the order is still unpaid after a link and a reminder.",
             "assignee": "Billing",
@@ -205,6 +229,74 @@
             "x": 2800,
             "y": 600
           }
+        },
+        {
+          "id": "check_order_found",
+          "type": "logic.switch",
+          "label": "Order found",
+          "config": {
+            "value": "{{= $json.found }}",
+            "cases": [
+              "true",
+              "false"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1060,
+            "y": 270
+          }
+        },
+        {
+          "id": "remind_sms",
+          "type": "sms",
+          "label": "SMS",
+          "config": {
+            "operation": "send",
+            "template": "order/payment-failed",
+            "variables": {
+              "1": "{{input.order}}"
+            },
+            "to": "{{input.phone}}"
+          },
+          "position": {
+            "x": 1620,
+            "y": 460
+          }
+        },
+        {
+          "id": "recheck_order_found",
+          "type": "logic.switch",
+          "label": "Order found",
+          "config": {
+            "value": "{{= $json.found }}",
+            "cases": [
+              "true",
+              "false"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 2180,
+            "y": 420
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 2740,
+            "y": 690
+          }
         }
       ],
       "edges": [
@@ -217,7 +309,7 @@
         {
           "id": "pay.ok>wait",
           "from": "pay",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "wait"
         },
         {
@@ -233,15 +325,15 @@
           "to": "check"
         },
         {
-          "id": "check.found>paid",
-          "from": "check",
-          "fromPort": "found",
+          "id": "check.found>paid~check_order_found",
+          "from": "check_order_found",
+          "fromPort": "true",
           "to": "paid"
         },
         {
-          "id": "check.not_found>remind",
-          "from": "check",
-          "fromPort": "not_found",
+          "id": "check.not_found>remind~check_order_found",
+          "from": "check_order_found",
+          "fromPort": "false",
           "to": "remind"
         },
         {
@@ -259,12 +351,12 @@
         {
           "id": "remind.ok>day",
           "from": "remind",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "day"
         },
         {
-          "id": "remind.error>task",
-          "from": "remind",
+          "id": "remind.error>task~remind_sms",
+          "from": "remind_sms",
           "fromPort": "error",
           "to": "task"
         },
@@ -275,15 +367,15 @@
           "to": "recheck"
         },
         {
-          "id": "recheck.found>still",
-          "from": "recheck",
-          "fromPort": "found",
+          "id": "recheck.found>still~recheck_order_found",
+          "from": "recheck_order_found",
+          "fromPort": "true",
           "to": "still"
         },
         {
-          "id": "recheck.not_found>task",
-          "from": "recheck",
-          "fromPort": "not_found",
+          "id": "recheck.not_found>task~recheck_order_found",
+          "from": "recheck_order_found",
+          "fromPort": "false",
           "to": "task"
         },
         {
@@ -299,16 +391,46 @@
           "to": "task"
         },
         {
-          "id": "task.done>chased",
-          "from": "task",
+          "id": "task.done>chased~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "chased"
         },
         {
-          "id": "task.timeout>open",
-          "from": "task",
+          "id": "task.timeout>open~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "open"
+        },
+        {
+          "id": "e_check_out_check_order_found",
+          "from": "check",
+          "fromPort": "out",
+          "to": "check_order_found"
+        },
+        {
+          "id": "e_remind_error_remind_sms",
+          "from": "remind",
+          "fromPort": "error",
+          "to": "remind_sms"
+        },
+        {
+          "id": "e_remind_sms_out_day",
+          "from": "remind_sms",
+          "fromPort": "out",
+          "to": "day"
+        },
+        {
+          "id": "e_recheck_out_recheck_order_found",
+          "from": "recheck",
+          "fromPort": "out",
+          "to": "recheck_order_found"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

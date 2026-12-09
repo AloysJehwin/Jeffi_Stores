@@ -2804,22 +2804,6 @@
       "group": "ಆಯ್ದದ್ದನ್ನು ಬಿಲ್ಡರ್‌ನಲ್ಲಿ ಇಡಿ",
       "ungroup": "ಬಿಲ್ಡರ್‌ನ ಗುಂಪು ಬಿಡಿಸಿ"
     },
-    "agentsAndTools": "ಏಜೆಂಟ್‌ಗಳು ಮತ್ತು ಟೂಲ್‌ಗಳು",
-    "customTools": "ಕಸ್ಟಮ್ ಟೂಲ್‌ಗಳು",
-    "toolArea": {
-      "core": "ಕೋರ್",
-      "messaging": "ಮೆಸೇಜಿಂಗ್",
-      "orders": "ಆರ್ಡರ್‌ಗಳು",
-      "reviews": "ವಿಮರ್ಶೆಗಳು",
-      "checkout": "ಚೆಕ್‌ಔಟ್",
-      "catalog": "ಕ್ಯಾಟಲಾಗ್",
-      "support": "ಬೆಂಬಲ",
-      "showcase": "Showcase",
-      "voice": "ವಾಯ್ಸ್",
-      "owner": "ಮಾಲೀಕ"
-    },
-    "speech": "ಸ್ಪೀಚ್",
-    "buildersTitle": "ಬಿಲ್ಡರ್‌ಗಳು",
     "builders": {
       "call": {
         "label": "AI ಕರೆ",
@@ -2838,11 +2822,33 @@
         "description": "Showcase ಆಫರ್ ಕರೆ: ಫಲಿತಾಂಶ ನಿರ್ಗಮನಗಳಿರುವ ಕರೆ, ಸ್ಪೀಚ್-ಟು-ಟೆಕ್ಸ್ಟ್, ತನ್ನ ಟೂಲ್‌ಗಳೊಂದಿಗೆ Showcase AI ಏಜೆಂಟ್ ಮತ್ತು ಟೆಕ್ಸ್ಟ್-ಟು-ಸ್ಪೀಚ್."
       }
     },
-    "section": {
-      "triggers": "ಟ್ರಿಗರ್‌ಗಳು",
-      "calls": "ಕರೆಗಳು",
-      "agent": "ಏಜೆಂಟ್",
-      "voice": "ಧ್ವನಿ"
+    "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI ಕರೆ",
+        "description": "ಸ್ಪೀಚ್-ಟು-ಟೆಕ್ಸ್ಟ್, AI ಏಜೆಂಟ್ ಮತ್ತು ಟೆಕ್ಸ್ಟ್-ಟು-ಸ್ಪೀಚ್ ಜೋಡಿಸಿದ ಕರೆ, ಒಂದೇ ಬಿಲ್ಡರ್‌ನಲ್ಲಿ."
+      },
+      "ai_answer": {
+        "label": "AI ಉತ್ತರ",
+        "description": "ಸ್ಪೀಚ್-ಟು-ಟೆಕ್ಸ್ಟ್, AI ಏಜೆಂಟ್ ಮತ್ತು ಟೆಕ್ಸ್ಟ್-ಟು-ಸ್ಪೀಚ್ ಜೋಡಿಸಿದ “ಕರೆ ಸ್ವೀಕರಿಸಿ”, ಒಂದೇ ಬಿಲ್ಡರ್‌ನಲ್ಲಿ."
+      },
+      "showcase_site": {
+        "label": "Showcase ಸೈಟ್",
+        "description": "ವ್ಯಾಪಾರದ ವಿವರಗಳು, ಪಠ್ಯ ಬರೆಯಿರಿ, ಚಿತ್ರಗಳನ್ನು ಹುಡುಕಿ, ಸೈಟ್ ರಚಿಸಿ, ವಿನ್ಯಾಸ QA ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಜೋಡಿಸಿ, ಒಂದೇ ಬಿಲ್ಡರ್‌ನಲ್ಲಿ."
+      },
+      "showcase_call_agent": {
+        "label": "Showcase ಕರೆ ಏಜೆಂಟ್",
+        "description": "ಸ್ಪೀಚ್-ಟು-ಟೆಕ್ಸ್ಟ್, ಟೆಕ್ಸ್ಟ್-ಟು-ಸ್ಪೀಚ್ ಮತ್ತು Showcase AI ಏಜೆಂಟ್ ಜೋಡಿಸಲಾದ ಫೋನ್ ಕರೆ: ಅದರ Showcase, ಸಂಪರ್ಕ ಮತ್ತು ಕರೆ ಟೂಲ್‌ಗಳು, ಹಾಗೂ ಫಲಿತಾಂಶ ಮತ್ತು ಮರುಕರೆಯ ಸಮಯವಿರುವ ಸ್ಟ್ರಕ್ಚರ್ಡ್ ಔಟ್‌ಪುಟ್."
+      }
+    },
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2938,19 @@
       "language": "ಭಾಷೆ",
       "voice": "ಧ್ವನಿ",
       "tuning": "ಟ್ಯೂನಿಂಗ್",
-      "more": "ಇನ್ನಷ್ಟು"
+      "more": "ಇನ್ನಷ್ಟು",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "ನೋಡ್ ಸೇರಿಸಿ",
       "placeholder": "{where}… ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ",
-      "noMatch": "ಹೊಂದುವ ನೋಡ್ ಇಲ್ಲ."
+      "noMatch": "ಹೊಂದುವ ನೋಡ್ ಇಲ್ಲ.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "ರನ್ ಇಲ್ಲಿದೆ",
@@ -3038,14 +3049,19 @@
       "agent": "ಏಜೆಂಟ್",
       "tool": "ಟೂಲ್‌ಗಳು",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "ನೋಡ್ ತನಗೇ ಜೋಡಿಸಿಕೊಳ್ಳಲಾಗದು.",
       "kind": "ಅದು ಅಲ್ಲಿ ಹೊಂದುವುದಿಲ್ಲ: ಏಜೆಂಟ್ ಕರೆಯ ಕೆಳಗೆ, ಟೂಲ್ ಏಜೆಂಟ್ ಕೆಳಗೆ ಹೋಗುತ್ತದೆ.",
       "main": "ಏಜೆಂಟ್‌ಗಳು ಮತ್ತು ಟೂಲ್‌ಗಳು ತಮ್ಮ ಮೇಲಿನ ಚುಕ್ಕೆಯಿಂದ ಸ್ಲಾಟ್‌ಗೆ ಜೋಡಣೆಯಾಗುತ್ತವೆ; ಅವು ಫ್ಲೋಗೆ ಸೇರುವುದಿಲ್ಲ.",
       "full": "ಆ ಸ್ಲಾಟ್ ಈಗಾಗಲೇ ತುಂಬಿದೆ.",
-      "attached": "ಈ ನೋಡ್ ಈಗಾಗಲೇ ಬೇರೆಡೆ ಜೋಡಿಸಲಾಗಿದೆ."
+      "attached": "ಈ ನೋಡ್ ಈಗಾಗಲೇ ಬೇರೆಡೆ ಜೋಡಿಸಲಾಗಿದೆ.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "ಬಿಲ್ಡರ್",
@@ -3306,10 +3322,7 @@
     "issues": "ಸಮಸ್ಯೆಗಳು (ದೋಷಗಳು: {errors}, ಎಚ್ಚರಿಕೆಗಳು: {warnings})",
     "issuesHint": "ಸಮಸ್ಯೆಯ ನೋಡ್‌ಗೆ ಹೋಗಲು ಅದನ್ನು ಕ್ಲಿಕ್ ಮಾಡಿ.",
     "group": "ಬಿಲ್ಡರ್‌ನಲ್ಲಿ ಗುಂಪು ಮಾಡಿ",
-    "ungroup": "ಗುಂಪು ಬಿಡಿಸಿ",
-    "groupCalls": "ಕರೆಯ ಭಾಗಗಳನ್ನು ಗುಂಪು ಮಾಡಿ",
-    "groupCallsHint": "{count, plural, one {ಒಂದು ಕರೆ ಮತ್ತು ಅದರ ಭಾಗಗಳು ಯಾವುದೇ ಬಿಲ್ಡರ್‌ನಲ್ಲಿಲ್ಲ.} other {{count} ಕರೆಗಳು ಮತ್ತು ಅವುಗಳ ಭಾಗಗಳು ಬಿಲ್ಡರ್‌ಗಳಲ್ಲಿಲ್ಲ.}}",
-    "hints": "ಸಲಹೆಗಳು"
+    "ungroup": "ಗುಂಪು ಬಿಡಿಸಿ"
   },
   "ndv": {
     "noRunToRead": "ಓದಲು ಇನ್ನೂ ಯಾವುದೇ ರನ್ ಇಲ್ಲ.",
@@ -3390,7 +3403,12 @@
       "none": "ಯಾವುದೂ ಇಲ್ಲ",
       "logLines": "{count, plural, one {{count} ಲಾಗ್ ಸಾಲು} other {{count} ಲಾಗ್ ಸಾಲುಗಳು}}",
       "pin": "ಈ ಔಟ್‌ಪುಟ್ ಪಿನ್ ಮಾಡಿ"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "ನಿಮಿ",
@@ -3473,6 +3491,28 @@
       "nobody": "ಯಾರೂ ಅಲ್ಲ (ಫೋನ್ ಇಲ್ಲ)",
       "addInput": "ಇನ್‌ಪುಟ್ ಸೇರಿಸಿ",
       "addUsed": "ಈ ವರ್ಕ್‌ಫ್ಲೋ ಬಳಸುವ ಇನ್‌ಪುಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

@@ -1,4 +1,5 @@
 import { OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS } from '../node-manifest'
+import { aiVoiceSummary } from '../nodes/ai-voice-library'
 import type { WorkflowNode } from '../types'
 
 // Browser-safe: the one line of config each node shows on the canvas card.
@@ -8,9 +9,20 @@ const short = (s: string, n = 34) => (s.length > n ? `${s.slice(0, n - 1)}…` :
 
 /** One line of the node's key config for the canvas card. */
 export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, string>; lists?: Record<string, string>; workflows?: Record<string, string> } = {}): string {
+  const own = aiVoiceSummary(n, names)
+  if (own !== null) return own
   const c = n.config ?? {}
   const f = (k: string) => (isStr(c[k]) ? (c[k] as string) : '')
   switch (n.type) {
+    case 'whatsapp': {
+      const op = f('operation') || 'send_message'
+      if (op === 'send_template') return f('template') || 'Pick a template'
+      if (op === 'wait_reply') return 'Waits for a reply'
+      if (op === 'send_message' && f('messageType') && !['text', 'buttons'].includes(f('messageType'))) return f('caption') ? short(f('caption')) : `Send ${f('messageType')}`
+      return short(f('text')) || 'Write a message'
+    }
+    case 'sms': return f('template') || 'Pick an SMS'
+    case 'send_email': return f('subject') ? short(f('subject')) : 'Write an email'
     case 'trigger.list': return f('listId') ? `List: ${names.lists?.[f('listId')] ?? 'selected'}` : 'Pick a list'
     case 'trigger.event': return [...STORE_TRIGGER_EVENTS, ...OWNER_TRIGGER_EVENTS].find(e => e.value === f('event'))?.label ?? (f('event') || 'Pick an event')
     case 'whatsapp.template': return f('template') || 'Pick a template'

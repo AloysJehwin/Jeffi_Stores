@@ -60,7 +60,9 @@ describe('builtin workflow templates', () => {
 })
 
 describe('the Showcase site builder in the templates', () => {
-  const STEPS = ['showcase.facts', 'showcase.copy', 'showcase.pictures', 'showcase.compose', 'showcase.qa']
+  const STEPS: [string, string][] = [['site', 'create'], ['advanced', 'copy'], ['advanced', 'pictures'], ['advanced', 'compose'], ['advanced', 'qa']]
+  type N = { type: string; config: Record<string, any> }
+  const isStep = (n: N, [resource, operation]: [string, string]) => n.type === 'showcase' && n.config.resource === resource && n.config.operation === operation
   const KEYS = ['showcase-call', 'showcase-short-calls', 'showcase-whatsapp']
   const W = 224
   const H = (ports: number) => 64 + ports * 20
@@ -68,12 +70,14 @@ describe('the Showcase site builder in the templates', () => {
   it.each(KEYS)('%s holds the five steps in one builder, in order, with no old build node', key => {
     const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
     expect(g.nodes.some(n => n.type === 'showcase.build'), 'old node').toBe(false)
-    const steps = STEPS.map(t => g.nodes.find(n => n.type === t))
+    // site/create is also used elsewhere (the agent's startPreview tool), so the first step is the one in the builder box
+    const inBox = new Set(g.groups?.find(x => x.label === 'Showcase site')?.nodes)
+    const steps = STEPS.map(t => g.nodes.find(n => inBox.has(n.id) && isStep(n, t)))
     expect(steps.every(Boolean), 'every step is there').toBe(true)
     const box = g.groups?.find(x => x.label === 'Showcase site')
     expect(box?.nodes).toEqual(steps.map(n => n!.id))
-    for (let i = 1; i < steps.length; i++) expect(g.edges).toContainEqual(expect.objectContaining({ from: steps[i - 1]!.id, fromPort: 'ok', to: steps[i]!.id }))
-    for (const n of steps) expect(g.edges.some(e => e.from === n!.id && e.fromPort === 'failed'), `${n!.id} failed exit`).toBe(true)
+    for (let i = 1; i < steps.length; i++) expect(g.edges).toContainEqual(expect.objectContaining({ from: steps[i - 1]!.id, fromPort: 'out', to: steps[i]!.id }))
+    for (const n of steps) expect(g.edges.some(e => e.from === n!.id && e.fromPort === 'error'), `${n!.id} error exit`).toBe(true)
     expect(validateGraph(g, { toolNames: TOOLS }).errors).toEqual([])
   })
 
@@ -81,9 +85,9 @@ describe('the Showcase site builder in the templates', () => {
     const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
     const linked = new Set(g.edges.flatMap(e => [e.from, e.to]))
     expect(g.nodes.filter(n => !linked.has(n.id)).map(n => n.id)).toEqual([])
-    const sub = (t: string) => t.startsWith('tool.') || t === 'agent.voice' || t === 'voice.stt' || t === 'voice.tts'
+    const sub = (id: string) => g.edges.some(e => e.from === id && e.kind && e.kind !== 'main')
     const used = (id: string) => new Set(g.edges.filter(e => e.from === id).map(e => e.fromPort)).size
-    const rect = (n: (typeof g.nodes)[number]) => ({ x: n.position.x, y: n.position.y, w: sub(n.type) ? 168 : W, h: sub(n.type) ? 56 : H(used(n.id)) + (n.type.startsWith('call.') ? 20 : 0) })
+    const rect = (n: (typeof g.nodes)[number]) => ({ x: n.position.x, y: n.position.y, w: sub(n.id) ? 168 : W, h: sub(n.id) ? 56 : H(used(n.id)) + (n.type.startsWith('call.') || n.type === 'phone_call' || n.type === 'call_flow' ? 20 : 0) })
     for (const grp of g.groups ?? []) {
       const rs = g.nodes.filter(n => grp.nodes.includes(n.id)).map(rect)
       const box = { x0: Math.min(...rs.map(r => r.x)) - 16, y0: Math.min(...rs.map(r => r.y)) - 48, x1: Math.max(...rs.map(r => r.x + r.w)) + 16, y1: Math.max(...rs.map(r => r.y + r.h)) + 16 }
@@ -97,9 +101,9 @@ describe('the Showcase site builder in the templates', () => {
 
   it.each(KEYS)('%s: no two nodes overlap', key => {
     const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
-    const sub = (t: string) => t.startsWith('tool.') || t === 'agent.voice' || t === 'voice.stt' || t === 'voice.tts'
+    const sub = (id: string) => g.edges.some(e => e.from === id && e.kind && e.kind !== 'main')
     const used = (id: string) => new Set(g.edges.filter(e => e.from === id).map(e => e.fromPort)).size
-    const rs = g.nodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y, w: sub(n.type) ? 168 : W, h: sub(n.type) ? 56 : H(used(n.id)) + (n.type.startsWith('call.') ? 20 : 0) }))
+    const rs = g.nodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y, w: sub(n.id) ? 168 : W, h: sub(n.id) ? 56 : H(used(n.id)) + (n.type.startsWith('call.') || n.type === 'phone_call' || n.type === 'call_flow' ? 20 : 0) }))
     for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
       const a = rs[i], b = rs[j]
       expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, `${a.id} overlaps ${b.id}`).toBe(false)
@@ -108,8 +112,8 @@ describe('the Showcase site builder in the templates', () => {
 
   it('the first step takes the leads the old build took, and the last one feeds what followed it', () => {
     const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
-    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'call', fromPort: 'interested', to: 'site_facts' }))
-    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'site_qa', fromPort: 'ok', to: 'went_live' }))
+    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'call_result', fromPort: 'interested', to: 'site_facts' }))
+    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'site_qa', fromPort: 'out', to: 'went_live' }))
     expect(g.nodes.find(n => n.id === 'site_compose')!.config).toMatchObject({ timeoutMinutes: 45 })
   })
 })
@@ -120,35 +124,44 @@ describe('the templates that show the newer nodes together', () => {
 
   it('Support triage: reply, mood, a supervisor over the support agents, and a person approving refunds', () => {
     const t = types('support-triage', AGENTS)
-    for (const x of ['wait.reply', 'ai.sentiment', 'agent.router', 'human.approval', 'ai.agent', 'notify.staff']) expect(t.has(x), x).toBe(true)
+    for (const x of ['whatsapp', 'sentiment_analysis', 'text_classifier', 'team', 'agent_handover']) expect(t.has(x), x).toBe(true)
     const g = build('support-triage', AGENTS)
-    const router = g.nodes.find(n => n.type === 'agent.router')!
+    const ops = g.nodes.filter(n => n.type === 'team').map(n => n.config.operation)
+    expect(ops).toEqual(expect.arrayContaining(['send_for_approval', 'notify_staff']))
+    expect(g.nodes.some(n => n.type === 'whatsapp' && n.config.operation === 'wait_reply')).toBe(true)
+    const router = g.nodes.find(n => n.type === 'text_classifier')!
     expect(router.config.agents).toEqual(['customer-support', 'shopping-assistant', 'callback-booking'])
     // The agent nodes by id, and the router's list by slug: activation checks both.
     expect(graphAgentIds(g).sort()).toEqual(['callback-booking', 'customer-support', 'id-callback', 'id-shop', 'id-support', 'shopping-assistant'])
     // The refund goes to a person before the support agent takes it.
     expect(g.edges).toContainEqual(expect.objectContaining({ from: 'route', fromPort: 'customer-support', to: 'refund' }))
-    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'refund', fromPort: 'approved', to: 'agent_customer_support' }))
+    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'refund_decision', fromPort: 'approved', to: 'agent_customer_support' }))
   })
 
   it('Lead qualification team: a qualifier and a callback booker at once, summarised for the team', () => {
     const g = build('lead-qualification-team', AGENTS)
-    expect(g.nodes.find(n => n.type === 'agent.team')!.config.agents).toEqual(['lead-qualifier', 'callback-booking'])
-    for (const x of ['ai.summarize', 'notify.staff', 'contact.note', 'contact.tag']) expect(types('lead-qualification-team', AGENTS).has(x), x).toBe(true)
+    expect(g.nodes.find(n => n.type === 'agent_handover')!.config).toMatchObject({ operation: 'team', agents: ['lead-qualifier', 'callback-booking'] })
+    for (const x of ['summarize', 'team', 'contacts']) expect(types('lead-qualification-team', AGENTS).has(x), x).toBe(true)
+    const contacts = g.nodes.filter(n => n.type === 'contacts').map(n => n.config.operation)
+    expect(contacts).toEqual(expect.arrayContaining(['add_note', 'tag']))
+    expect(g.nodes.some(n => n.type === 'team' && n.config.operation === 'notify_staff')).toBe(true)
   })
 
   it('Feedback pulse: wait until a time, split A/B, buttons for one side', () => {
-    for (const x of ['flow.wait_until', 'flow.split', 'whatsapp.buttons', 'ai.sentiment']) expect(types('feedback-pulse').has(x), x).toBe(true)
+    for (const x of ['flow.wait', 'flow.split', 'whatsapp', 'sentiment_analysis']) expect(types('feedback-pulse').has(x), x).toBe(true)
+    const g = build('feedback-pulse')
+    expect(g.nodes.find(n => n.type === 'flow.wait')!.config).toMatchObject({ resume: 'time' })
+    expect(g.nodes.find(n => n.type === 'whatsapp' && n.config.operation === 'send_and_wait')!.config.buttons).toHaveLength(3)
   })
 
   it('leaves out an agent the store does not have, and still builds', () => {
     const some = { 'customer-support': 'id-support' }
     const g = build('support-triage', some)
-    expect(g.nodes.find(n => n.type === 'agent.router')!.config.agents).toEqual(['customer-support'])
-    expect(g.nodes.filter(n => n.type === 'ai.agent')).toHaveLength(1)
+    expect(g.nodes.find(n => n.type === 'text_classifier')!.config.agents).toEqual(['customer-support'])
+    expect(g.nodes.filter(n => n.type === 'agent_handover' && n.config.operation === 'agent')).toHaveLength(1)
     expect(validateGraph(g, { toolNames: TOOLS }).errors).toEqual([])
     const team = build('lead-qualification-team', { 'lead-qualifier': 'id-qualifier' })
-    expect(team.nodes.find(n => n.type === 'agent.team')!.config.agents).toEqual(['lead-qualifier'])
+    expect(team.nodes.find(n => n.type === 'agent_handover')!.config.agents).toEqual(['lead-qualifier'])
   })
 
   it.each(['support-triage', 'lead-qualification-team'])('%s with no agents at all builds, and only asks for the agents', key => {
@@ -182,7 +195,7 @@ describe('every agent a template uses is a stock agent', () => {
       const graph = t.build({ showcaseAgentId: 'showcase-id', agents })
       for (const slug of new Set(asked)) expect(STOCK.has(slug), `${t.key} uses ${slug}`).toBe(true)
       for (const n of graph.nodes) {
-        if (n.type === 'agent.router' || n.type === 'agent.team') for (const a of n.config.agents as string[]) expect(STOCK.has(a), `${t.key}: ${n.id} lists ${a}`).toBe(true)
+        if (Array.isArray(n.config.agents)) for (const a of n.config.agents as string[]) expect(STOCK.has(a), `${t.key}: ${n.id} lists ${a}`).toBe(true)
       }
     }
   })
@@ -197,13 +210,16 @@ describe('the starter templates for the second wave of nodes', () => {
     const t = getWorkflowTemplate('order-help-desk')!
     expect(t).toMatchObject({ trigger: 'trigger.manual' })
     const g = build('order-help-desk')
-    for (const x of ['wait.any', 'ai.moderate', 'ai.answer', 'whatsapp.text', 'support.ticket', 'human.task', 'notify.staff']) expect(types(g).has(x), x).toBe(true)
-    expect(g.nodes.find(n => n.type === 'wait.any')!.config).toMatchObject({ events: ['whatsapp.reply', 'custom'], name: 'helpdesk.closed' })
-    expect(exits(g, 'wait')).toEqual(['custom>closed', 'timeout>silent', 'whatsapp.reply>check'])
-    expect(exits(g, 'check')).toEqual(['abusive>abuse', 'safe>answer', 'spam>spam'])
+    for (const x of ['flow.wait', 'guardrails', 'llm_chain', 'whatsapp', 'jeffi_stores', 'team']) expect(types(g).has(x), x).toBe(true)
+    expect(g.nodes.find(n => n.id === 'ticket')!.config).toMatchObject({ resource: 'support_ticket', operation: 'create' })
+    expect(g.nodes.find(n => n.id === 'task')!.config).toMatchObject({ operation: 'create_task', waitUntilDone: true })
+    expect(g.nodes.find(n => n.type === 'flow.wait')!.config).toMatchObject({ resume: 'events', events: ['whatsapp.reply', 'custom'], name: 'helpdesk.closed' })
+    // the wait leaves through a switch on what resumed it
+    expect(exits(g, 'wait_by')).toEqual(['custom>closed', 'timeout>silent', 'whatsapp.reply>check'])
+    expect(exits(g, 'check_verdict')).toEqual(['abusive>abuse', 'safe>answer', 'spam>spam'])
     expect(exits(g, 'answer')).toEqual(['answered>reply', 'unsure>ticket'])
-    expect(exits(g, 'ticket')).toEqual(['error>task', 'ok>task'])
-    expect(exits(g, 'task')).toEqual(['done>resolved', 'timeout>stale'])
+    expect(exits(g, 'ticket')).toEqual(['error>task', 'out>task'])
+    expect(exits(g, 'task_task_result')).toEqual(['done>resolved', 'timeout>stale'])
     expect(graphAgentIds(g)).toEqual([])
   })
 
@@ -211,16 +227,19 @@ describe('the starter templates for the second wave of nodes', () => {
     const t = getWorkflowTemplate('hot-lead-routing')!
     expect(t).toMatchObject({ trigger: 'trigger.manual' })
     const g = build('hot-lead-routing', AGENTS)
-    for (const x of ['ai.score', 'call.place', 'email.send', 'contact.tag']) expect(types(g).has(x), x).toBe(true)
+    for (const x of ['information_extractor', 'phone_call', 'send_email', 'contacts']) expect(types(g).has(x), x).toBe(true)
+    expect(g.nodes.find(n => n.id === 'score')!.config).toMatchObject({ operation: 'score' })
     expect(exits(g, 'score')).toEqual(['cold>tag', 'error>unscored', 'hot>call', 'warm>intro'])
-    expect(g.nodes.find(n => n.type === 'agent.voice')!.config.skillId).toBe('id-qualifier')
+    expect(g.nodes.find(n => n.type === 'ai_agent')!.config.skillId).toBe('id-qualifier')
     expect(graphAgentIds(g)).toEqual(['id-qualifier'])
-    expect(g.nodes.find(n => n.type === 'contact.tag')!.config).toMatchObject({ tags: ['cold'], mode: 'add' })
+    expect(g.nodes.find(n => n.type === 'contacts' && n.config.operation === 'tag')!.config).toMatchObject({ tags: ['cold'], mode: 'add' })
   })
 
   it('Hot lead routing asks for the qualifier when the store has none', () => {
     const v = validateGraph(build('hot-lead-routing'), { toolNames: TOOLS })
-    expect(v.errors.map(e => e.field)).toEqual(['skillId'])
+    // the call has no agent to talk as: the one error is on the call, asking to pick it on its AI Agent
+    expect(v.errors).toHaveLength(1)
+    expect(v.errors[0]).toMatchObject({ nodeId: 'call', message: expect.stringContaining('Pick the agent') })
   })
 
   it('Order help desk validates with no setup at all', () => {
@@ -285,25 +304,27 @@ describe('templates on the generic input model', () => {
     expect(inputs.find(i => i.name === 'source')).toMatchObject({ type: 'select', required: true })
     expect(inputs.find(i => i.name === 'notes')!.type).toBe('long_text')
     expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
-    const calls = g.nodes.filter(n => n.type === 'call.place')
+    const calls = g.nodes.filter(n => n.type === 'phone_call' && n.config.operation === 'place')
     expect(calls).toHaveLength(2)
     for (const c of calls) {
       expect(c.config).toMatchObject({ to: '{{input.phone}}' })
       // The agent hangs under the call, with the showcase tools; the instruction lives on it.
-      const agent = g.nodes.find(n => n.type === 'agent.voice' && g.edges.some(e => e.kind === 'agent' && e.from === n.id && e.to === c.id))!
-      expect(agent.config).toMatchObject({ skillId: 'agent-1', language: '{{input.language}}', context: {} })
+      const agent = g.nodes.find(n => n.type === 'ai_agent' && g.edges.some(e => e.kind === 'agent' && e.from === n.id && e.to === c.id))!
+      expect(agent.config).toMatchObject({ skillId: 'agent-1', language: '{{input.language}}' })
       expect(agent.config.instruction).toContain('{{input.google_rating}}')
-      const tools = g.edges.filter(e => e.kind === 'tool' && e.to === agent.id).map(e => g.nodes.find(n => n.id === e.from)!.type)
-      expect(tools).toContain('tool.startPreview')
-      expect(tools).toContain('tool.publishSite')
-      // What the lead said picks the exit; a call-back waits for the time they gave.
-      expect(c.config).toMatchObject({ exits: 'outcomes', outcomes: expect.arrayContaining(['interested', 'callback', 'not_interested']) })
-      const cb = g.edges.find(e => e.from === c.id && e.fromPort === 'callback')!
-      expect(g.nodes.find(n => n.id === cb.to)!.config.value).toBe(`{{nodes.${c.id}.callbackAt}}`)
+      const tools = g.edges.filter(e => e.kind === 'tool' && e.to === agent.id).map(e => g.nodes.find(n => n.id === e.from)!.config.toolName)
+      expect(tools).toContain('startPreview')
+      expect(tools).toContain('publishSite')
+      // What the lead said (the declared outcomes) picks the exit; a call-back waits for the time they gave.
+      const out = g.nodes.find(n => n.type === 'structured_output' && g.edges.some(e => e.kind === 'output' && e.from === n.id && e.to === agent.id))!
+      const outcome = (out.config.fields as { name: string; values?: string[] }[]).find(f => f.name === 'outcome')!
+      expect(outcome.values).toEqual(expect.arrayContaining(['interested', 'callback', 'not_interested']))
+      const cb = g.edges.find(e => e.from === `${c.id}_result` && e.fromPort === 'callback')!
+      expect(JSON.stringify(g.nodes.find(n => n.id === cb.to)!.config)).toContain(`{{nodes.${c.id}.output.callbackAt}}`)
     }
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     // After the call, steps read what is known about the lead (what they said beats the run's inputs).
-    expect(g.nodes.find(n => n.type === 'showcase.facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}' })
+    expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}' })
   })
 
   it('Showcase on WhatsApp: the same schema without the call-only fields, plus the email its intro goes to', () => {

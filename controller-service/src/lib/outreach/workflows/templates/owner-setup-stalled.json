@@ -35,9 +35,10 @@
         },
         {
           "id": "first",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Owner agent",
           "config": {
+            "operation": "agent",
             "skillId": "owner-onboarding-coach",
             "instruction": "Their store setup stopped partway. Find the next unfinished step on the setup checklist and help them do it.",
             "timeoutMinutes": 2880
@@ -49,10 +50,12 @@
         },
         {
           "id": "wait",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait before trying again",
           "config": {
-            "minutes": 4320,
+            "resume": "interval",
+            "amount": 4320,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -62,9 +65,10 @@
         },
         {
           "id": "second",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Second try",
           "config": {
+            "operation": "agent",
             "skillId": "owner-onboarding-coach",
             "instruction": "A second, short check-in on the next setup step. Offer to book a call if that is easier.",
             "timeoutMinutes": 2880
@@ -76,9 +80,10 @@
         },
         {
           "id": "handoff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Setup stalled: owner needs a person",
             "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
@@ -86,13 +91,17 @@
           "position": {
             "x": 840,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "quiet",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Setup stalled: no answer from the owner",
             "message": "{{input.owner_name}} of {{input.store_name}} has not answered two messages. Open the run for what was said.",
             "severity": "info"
@@ -100,6 +109,9 @@
           "position": {
             "x": 1120,
             "y": 450
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -191,7 +203,7 @@
         {
           "id": "handoff.ok>handed",
           "from": "handoff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "handed"
         },
         {
@@ -203,7 +215,7 @@
         {
           "id": "quiet.ok>silent",
           "from": "quiet",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "silent"
         },
         {

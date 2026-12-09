@@ -2804,22 +2804,6 @@
       "group": "ఎంచుకున్నవాటిని బిల్డర్‌లో ఉంచండి",
       "ungroup": "బిల్డర్ గ్రూప్ విడదీయండి"
     },
-    "agentsAndTools": "ఏజెంట్లు, టూల్స్",
-    "customTools": "కస్టమ్ టూల్స్",
-    "toolArea": {
-      "core": "కోర్",
-      "messaging": "మెసేజింగ్",
-      "orders": "ఆర్డర్లు",
-      "reviews": "రివ్యూలు",
-      "checkout": "చెక్‌అవుట్",
-      "catalog": "కేటలాగ్",
-      "support": "సపోర్ట్",
-      "showcase": "Showcase",
-      "voice": "వాయిస్",
-      "owner": "యజమాని"
-    },
-    "speech": "స్పీచ్",
-    "buildersTitle": "బిల్డర్‌లు",
     "builders": {
       "call": {
         "label": "AI కాల్",
@@ -2838,11 +2822,33 @@
         "description": "Showcase ఆఫర్ కాల్: ఫలిత నిష్క్రమణలతో కాల్, స్పీచ్-టు-టెక్స్ట్, దాని టూల్స్‌తో Showcase AI ఏజెంట్, మరియు టెక్స్ట్-టు-స్పీచ్."
       }
     },
-    "section": {
-      "triggers": "ట్రిగ్గర్‌లు",
-      "calls": "కాల్స్",
-      "agent": "ఏజెంట్",
-      "voice": "వాయిస్"
+    "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI కాల్",
+        "description": "స్పీచ్-టు-టెక్స్ట్, AI ఏజెంట్ మరియు టెక్స్ట్-టు-స్పీచ్ జోడించిన కాల్, ఒకే బిల్డర్‌లో."
+      },
+      "ai_answer": {
+        "label": "AI సమాధానం",
+        "description": "స్పీచ్-టు-టెక్స్ట్, AI ఏజెంట్ మరియు టెక్స్ట్-టు-స్పీచ్ జోడించిన “కాల్ ఎత్తండి”, ఒకే బిల్డర్‌లో."
+      },
+      "showcase_site": {
+        "label": "Showcase సైట్",
+        "description": "వ్యాపార వివరాలు, కాపీ రాయండి, చిత్రాలు వెతకండి, సైట్ రూపొందించండి, డిజైన్ QA ఒకే వరుసలో కలిపి, ఒకే బిల్డర్‌లో."
+      },
+      "showcase_call_agent": {
+        "label": "Showcase కాల్ ఏజెంట్",
+        "description": "స్పీచ్-టు-టెక్స్ట్, టెక్స్ట్-టు-స్పీచ్ మరియు Showcase AI ఏజెంట్ జోడించిన ఫోన్ కాల్: దాని Showcase, కాంటాక్ట్ మరియు కాల్ టూల్స్, మరియు ఫలితం, తిరిగి కాల్ చేసే సమయంతో కూడిన స్ట్రక్చర్డ్ అవుట్‌పుట్."
+      }
+    },
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2938,19 @@
       "language": "భాష",
       "voice": "వాయిస్",
       "tuning": "ట్యూనింగ్",
-      "more": "మరిన్ని"
+      "more": "మరిన్ని",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "నోడ్ జోడించండి",
       "placeholder": "{where}… వెతకడానికి టైప్ చేయండి",
-      "noMatch": "సరిపోలే నోడ్ లేదు."
+      "noMatch": "సరిపోలే నోడ్ లేదు.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "రన్ ఇక్కడ ఉంది",
@@ -3038,14 +3049,19 @@
       "agent": "ఏజెంట్",
       "tool": "టూల్స్",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "ఒక నోడ్ తనకు తానే జోడించబడదు.",
       "kind": "అది అక్కడ సరిపోదు: ఏజెంట్ కాల్ కింద, టూల్ ఏజెంట్ కింద వెళ్తుంది.",
       "main": "ఏజెంట్లు, టూల్స్ తమ పై చుక్కతో స్లాట్‌కు జోడించబడతాయి; అవి ఫ్లోలో చేరవు.",
       "full": "ఆ స్లాట్ ఇప్పటికే నిండి ఉంది.",
-      "attached": "ఈ నోడ్ ఇప్పటికే మరెక్కడో జోడించబడింది."
+      "attached": "ఈ నోడ్ ఇప్పటికే మరెక్కడో జోడించబడింది.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "బిల్డర్",
@@ -3306,10 +3322,7 @@
     "issues": "సమస్యలు (లోపాలు: {errors}, హెచ్చరికలు: {warnings})",
     "issuesHint": "సమస్యను క్లిక్ చేస్తే దాని నోడ్‌కు వెళ్తారు.",
     "group": "బిల్డర్‌లో గ్రూప్ చేయండి",
-    "ungroup": "గ్రూప్ విడదీయండి",
-    "groupCalls": "కాల్ భాగాలను గ్రూప్ చేయండి",
-    "groupCallsHint": "{count, plural, one {ఒక కాల్, దాని భాగాలు ఏ బిల్డర్‌లోనూ లేవు.} other {{count} కాల్‌లు, వాటి భాగాలు బిల్డర్‌లలో లేవు.}}",
-    "hints": "సూచనలు"
+    "ungroup": "గ్రూప్ విడదీయండి"
   },
   "ndv": {
     "noRunToRead": "చదవడానికి ఇంకా ఏ రన్ లేదు.",
@@ -3390,7 +3403,12 @@
       "none": "ఏదీ లేదు",
       "logLines": "{count, plural, one {{count} లాగ్ లైన్} other {{count} లాగ్ లైన్‌లు}}",
       "pin": "ఈ అవుట్‌పుట్‌ను పిన్ చేయండి"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "నిమి",
@@ -3473,6 +3491,28 @@
       "nobody": "ఎవరూ కాదు (ఫోన్ లేదు)",
       "addInput": "ఇన్‌పుట్ జోడించండి",
       "addUsed": "ఈ వర్క్‌ఫ్లో వాడే ఇన్‌పుట్‌లను జోడించండి"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

@@ -109,7 +109,7 @@ describe('createWorkflow', () => {
     expect(insert[0]).not.toContain('audience')
     expect(insert[1][0]).toBe('mine')
     expect(insert[1]).toHaveLength(5)
-    expect(JSON.parse(insert[1][3]).nodes.find((n: any) => n.type === 'ai.agent').config.skillId).toBe('agent-9')
+    expect(JSON.parse(insert[1][3]).nodes.find((n: any) => n.type === 'agent_handover').config.skillId).toBe('agent-9')
   })
 
   it('finds a free slug when the name is taken', async () => {

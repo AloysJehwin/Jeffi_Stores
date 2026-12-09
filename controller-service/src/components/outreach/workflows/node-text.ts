@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { currentOperation, nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
 
 // The node manifest's words in the viewer's language, looked up by node type; the manifest's English is the fallback.
 // A string most nodes share sits under nodeFields / nodeOutputs, a node's own under nodes.<type>.
@@ -19,22 +20,39 @@ export function nodeText(t: Translate) {
     return key ? t(key) : fallback
   }
   const own = (type: string) => `nodes.${textKey(type)}`
+  const optionLabel = (type: string, field: Pick<FieldSpec, 'key'>, option: { value: string; label: string }): string => {
+    const at = `${textKey(field.key)}.options.${textKey(option.value) || 'none'}`
+    return pick(option.label, `${own(type)}.fields.${at}`, `nodeFields.${at}`)
+  }
+  const nodeName = (type: string, saved?: string | null): string => {
+    const text = saved?.trim()
+    const standard = nodeSpec(type)?.label
+    return text && text !== standard ? text : pick(standard ?? type, `${own(type)}.label`)
+  }
   return {
     label: (type: string): string => pick(nodeSpec(type)?.label ?? type, `${own(type)}.label`),
     description: (type: string): string => pick(nodeSpec(type)?.description ?? '', `${own(type)}.description`),
     /** A node's own name: the saved one, translated while it is still the manifest's default. */
-    name: (type: string, saved?: string | null): string => {
-      const text = saved?.trim()
-      const standard = nodeSpec(type)?.label
-      return text && text !== standard ? text : pick(standard ?? type, `${own(type)}.label`)
-    },
+    name: nodeName,
     fieldLabel: (type: string, field: Pick<FieldSpec, 'key' | 'label'>): string =>
       pick(field.label, `${own(type)}.fields.${textKey(field.key)}.label`, `nodeFields.${textKey(field.key)}.label`),
     fieldHelp: (type: string, field: Pick<FieldSpec, 'key' | 'help'>): string | undefined =>
       field.help ? pick(field.help, `${own(type)}.fields.${textKey(field.key)}.help`, `nodeFields.${textKey(field.key)}.help`) : undefined,
-    optionLabel: (type: string, field: Pick<FieldSpec, 'key'>, option: { value: string; label: string }): string => {
-      const at = `${textKey(field.key)}.options.${textKey(option.value) || 'none'}`
-      return pick(option.label, `${own(type)}.fields.${at}`, `nodeFields.${at}`)
+    optionLabel,
+    /** What the node does, as the app and its operation: "WhatsApp: Send template". A node without operations is its label. */
+    operation: (node: Pick<WorkflowNode, 'type' | 'config'>): string | null => {
+      const spec = nodeSpec(node.type)
+      const op = spec && currentOperation(spec, node.config ?? {})
+      return op ? optionLabel(node.type, { key: 'operation' }, { value: op.value, label: op.label }) : null
+    },
+    /** A node's title on the canvas: the name it was given, else its label with its operation. */
+    title: (node: Pick<WorkflowNode, 'type' | 'label' | 'config'>): string => {
+      const label = nodeName(node.type, node.label)
+      const spec = nodeSpec(node.type)
+      const op = spec && currentOperation(spec, node.config ?? {})
+      const text = node.label?.trim()
+      if (!op || (text && text !== spec?.label)) return label
+      return `${label}: ${optionLabel(node.type, { key: 'operation' }, { value: op.value, label: op.label })}`
     },
     outputHelp: (type: string, output: { key: string; help: string }): string =>
       pick(output.help, `${own(type)}.outputs.${textKey(output.key)}`, `nodeOutputs.${textKey(output.key)}`),

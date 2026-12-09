@@ -80,10 +80,10 @@
         },
         {
           "id": "before",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "Three days before",
           "config": {
-            "mode": "date",
+            "resume": "date",
             "date": "{{= $addTime($input.due_date, -3, 'days') }}"
           },
           "position": {
@@ -93,22 +93,19 @@
         },
         {
           "id": "remind1",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Reminder: due soon",
           "config": {
-            "order": "whatsapp,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "invoice/due_reminder",
-            "variables": {
+            "operation": "send_template",
+            "template": "invoice/due_reminder",
+            "params": {
               "1": "{{input.name}}",
               "2": "{{input.invoice_number}}",
               "3": "Rs. {{input.amount}}",
               "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
               "5": "{{input.pay_link}}"
             },
-            "subject": "Invoice {{input.invoice_number}} is due soon",
-            "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due on {{= $date($input.due_date, 'DD MMM YYYY') }}. Pay here: {{input.pay_link}}"
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 560,
@@ -117,10 +114,10 @@
         },
         {
           "id": "due",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "On the due date",
           "config": {
-            "mode": "date",
+            "resume": "date",
             "date": "{{input.due_date}}"
           },
           "position": {
@@ -130,22 +127,19 @@
         },
         {
           "id": "remind2",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Reminder: due today",
           "config": {
-            "order": "whatsapp,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "invoice/due_reminder",
-            "variables": {
+            "operation": "send_template",
+            "template": "invoice/due_reminder",
+            "params": {
               "1": "{{input.name}}",
               "2": "{{input.invoice_number}}",
               "3": "Rs. {{input.amount}}",
               "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
               "5": "{{input.pay_link}}"
             },
-            "subject": "Invoice {{input.invoice_number}} is due today",
-            "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due today. Pay here: {{input.pay_link}}"
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1120,
@@ -154,10 +148,10 @@
         },
         {
           "id": "late",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "Two days after",
           "config": {
-            "mode": "date",
+            "resume": "date",
             "date": "{{= $addTime($input.due_date, 2, 'days') }}"
           },
           "position": {
@@ -167,22 +161,19 @@
         },
         {
           "id": "remind3",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Reminder: overdue",
           "config": {
-            "order": "whatsapp,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "invoice/overdue",
-            "variables": {
+            "operation": "send_template",
+            "template": "invoice/overdue",
+            "params": {
               "1": "{{input.name}}",
               "2": "{{input.invoice_number}}",
               "3": "Rs. {{input.amount}}",
               "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
               "5": "{{input.pay_link}}"
             },
-            "subject": "Invoice {{input.invoice_number}} is overdue",
-            "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} was due on {{= $date($input.due_date, 'DD MMM YYYY') }} and is still open. Pay here: {{input.pay_link}}"
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1680,
@@ -191,9 +182,10 @@
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Invoice overdue",
           "config": {
+            "operation": "notify_staff",
             "title": "Overdue invoice {{input.invoice_number}}: {{input.name}}",
             "message": "Rs. {{input.amount}} was due on the due date and is still open after three reminders.",
             "severity": "warning"
@@ -201,13 +193,18 @@
           "position": {
             "x": 1960,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Collect the payment",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Collect invoice {{input.invoice_number}} from {{input.name}}",
             "details": "Rs. {{input.amount}}, overdue. Pay link: {{input.pay_link}}",
             "assignee": "Billing",
@@ -241,6 +238,68 @@
             "x": 2520,
             "y": 300
           }
+        },
+        {
+          "id": "remind1_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Invoice {{input.invoice_number}} is due soon",
+            "body": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due on {{= $date($input.due_date, 'DD MMM YYYY') }}. Pay here: {{input.pay_link}}"
+          },
+          "position": {
+            "x": 780,
+            "y": 310
+          }
+        },
+        {
+          "id": "remind2_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Invoice {{input.invoice_number}} is due today",
+            "body": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due today. Pay here: {{input.pay_link}}"
+          },
+          "position": {
+            "x": 1340,
+            "y": 310
+          }
+        },
+        {
+          "id": "remind3_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Invoice {{input.invoice_number}} is overdue",
+            "body": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} was due on {{= $date($input.due_date, 'DD MMM YYYY') }} and is still open. Pay here: {{input.pay_link}}"
+          },
+          "position": {
+            "x": 1900,
+            "y": 310
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 2460,
+            "y": 390
+          }
         }
       ],
       "edges": [
@@ -259,12 +318,12 @@
         {
           "id": "remind1.ok>due",
           "from": "remind1",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "due"
         },
         {
-          "id": "remind1.error>due",
-          "from": "remind1",
+          "id": "remind1.error>due~remind1_send_email",
+          "from": "remind1_send_email",
           "fromPort": "error",
           "to": "due"
         },
@@ -277,12 +336,12 @@
         {
           "id": "remind2.ok>late",
           "from": "remind2",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "late"
         },
         {
-          "id": "remind2.error>late",
-          "from": "remind2",
+          "id": "remind2.error>late~remind2_send_email",
+          "from": "remind2_send_email",
           "fromPort": "error",
           "to": "late"
         },
@@ -295,19 +354,19 @@
         {
           "id": "remind3.ok>alert",
           "from": "remind3",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "alert"
         },
         {
-          "id": "remind3.error>alert",
-          "from": "remind3",
+          "id": "remind3.error>alert~remind3_send_email",
+          "from": "remind3_send_email",
           "fromPort": "error",
           "to": "alert"
         },
         {
           "id": "alert.ok>task",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "task"
         },
         {
@@ -317,16 +376,58 @@
           "to": "task"
         },
         {
-          "id": "task.done>collected",
-          "from": "task",
+          "id": "task.done>collected~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "collected"
         },
         {
-          "id": "task.timeout>open",
-          "from": "task",
+          "id": "task.timeout>open~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "open"
+        },
+        {
+          "id": "e_remind1_error_remind1_send_email",
+          "from": "remind1",
+          "fromPort": "error",
+          "to": "remind1_send_email"
+        },
+        {
+          "id": "e_remind1_send_email_out_due",
+          "from": "remind1_send_email",
+          "fromPort": "out",
+          "to": "due"
+        },
+        {
+          "id": "e_remind2_error_remind2_send_email",
+          "from": "remind2",
+          "fromPort": "error",
+          "to": "remind2_send_email"
+        },
+        {
+          "id": "e_remind2_send_email_out_late",
+          "from": "remind2_send_email",
+          "fromPort": "out",
+          "to": "late"
+        },
+        {
+          "id": "e_remind3_error_remind3_send_email",
+          "from": "remind3",
+          "fromPort": "error",
+          "to": "remind3_send_email"
+        },
+        {
+          "id": "e_remind3_send_email_out_alert",
+          "from": "remind3_send_email",
+          "fromPort": "out",
+          "to": "alert"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

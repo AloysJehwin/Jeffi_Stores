@@ -2804,22 +2804,6 @@
       "group": "चुने हुए को बिल्डर में रखें",
       "ungroup": "बिल्डर का ग्रुप हटाएँ"
     },
-    "agentsAndTools": "एजेंट और टूल",
-    "customTools": "कस्टम टूल",
-    "toolArea": {
-      "core": "कोर",
-      "messaging": "मैसेजिंग",
-      "orders": "ऑर्डर",
-      "reviews": "रिव्यू",
-      "checkout": "चेकआउट",
-      "catalog": "कैटलॉग",
-      "support": "सहायता",
-      "showcase": "Showcase",
-      "voice": "वॉइस",
-      "owner": "मालिक"
-    },
-    "speech": "स्पीच",
-    "buildersTitle": "बिल्डर",
     "builders": {
       "call": {
         "label": "AI कॉल",
@@ -2838,11 +2822,33 @@
         "description": "Showcase ऑफ़र कॉल: नतीजों वाले निकास के साथ कॉल, स्पीच-टू-टेक्स्ट, अपने टूल्स के साथ Showcase AI एजेंट और टेक्स्ट-टू-स्पीच।"
       }
     },
-    "section": {
-      "triggers": "ट्रिगर",
-      "calls": "कॉल",
-      "agent": "एजेंट",
-      "voice": "आवाज़"
+    "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI कॉल",
+        "description": "स्पीच-टू-टेक्स्ट, AI एजेंट और टेक्स्ट-टू-स्पीच जुड़ी हुई एक कॉल, एक ही बिल्डर में।"
+      },
+      "ai_answer": {
+        "label": "AI जवाब",
+        "description": "स्पीच-टू-टेक्स्ट, AI एजेंट और टेक्स्ट-टू-स्पीच जुड़ा हुआ “कॉल उठाएँ”, एक ही बिल्डर में।"
+      },
+      "showcase_site": {
+        "label": "Showcase साइट",
+        "description": "व्यवसाय की जानकारी, कॉपी लिखें, तस्वीरें खोजें, साइट बनाएँ और डिज़ाइन QA, एक पंक्ति में जुड़े हुए, एक ही बिल्डर में।"
+      },
+      "showcase_call_agent": {
+        "label": "Showcase कॉल एजेंट",
+        "description": "एक फ़ोन कॉल जिसके साथ स्पीच-टू-टेक्स्ट, टेक्स्ट-टू-स्पीच और Showcase AI एजेंट जुड़े हैं: उसके Showcase, संपर्क और कॉल टूल्स, और नतीजे व कॉलबैक के समय वाला स्ट्रक्चर्ड आउटपुट।"
+      }
+    },
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2938,19 @@
       "language": "भाषा",
       "voice": "आवाज़",
       "tuning": "ट्यूनिंग",
-      "more": "और"
+      "more": "और",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "नोड जोड़ें",
       "placeholder": "{where}… खोजने के लिए टाइप करें",
-      "noMatch": "कोई नोड मेल नहीं खाता।"
+      "noMatch": "कोई नोड मेल नहीं खाता।",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "रन यहाँ पर है",
@@ -3038,14 +3049,19 @@
       "agent": "एजेंट",
       "tool": "टूल",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "कोई नोड खुद से नहीं जुड़ सकता।",
       "kind": "वह वहाँ फ़िट नहीं होता: एजेंट कॉल के नीचे जाता है, टूल एजेंट के नीचे।",
       "main": "एजेंट और टूल अपने ऊपरी बिंदु से स्लॉट में जुड़ते हैं; वे फ़्लो में शामिल नहीं होते।",
       "full": "वह स्लॉट पहले से भरा है।",
-      "attached": "यह नोड पहले से कहीं और जुड़ा है।"
+      "attached": "यह नोड पहले से कहीं और जुड़ा है।",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "बिल्डर",
@@ -3306,10 +3322,7 @@
     "issues": "समस्याएँ ({errors} त्रुटियाँ, {warnings} चेतावनियाँ)",
     "issuesHint": "किसी समस्या के नोड पर जाने के लिए उस पर क्लिक करें।",
     "group": "बिल्डर में ग्रुप करें",
-    "ungroup": "ग्रुप हटाएँ",
-    "groupCalls": "कॉल के हिस्से ग्रुप करें",
-    "groupCallsHint": "{count, plural, one {एक कॉल और उसके हिस्से किसी बिल्डर में नहीं हैं।} other {{count} कॉल और उनके हिस्से किसी बिल्डर में नहीं हैं।}}",
-    "hints": "सुझाव"
+    "ungroup": "ग्रुप हटाएँ"
   },
   "ndv": {
     "noRunToRead": "पढ़ने के लिए अभी कोई रन नहीं।",
@@ -3390,7 +3403,12 @@
       "none": "कोई नहीं",
       "logLines": "{count, plural, one {{count} लॉग लाइन} other {{count} लॉग लाइनें}}",
       "pin": "यह आउटपुट पिन करें"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "मिनट",
@@ -3473,6 +3491,28 @@
       "nobody": "किसी के नहीं (फ़ोन नहीं)",
       "addInput": "इनपुट जोड़ें",
       "addUsed": "इस वर्कफ़्लो में इस्तेमाल हो रहे इनपुट जोड़ें"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

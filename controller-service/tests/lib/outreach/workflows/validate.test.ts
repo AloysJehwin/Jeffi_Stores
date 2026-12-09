@@ -32,7 +32,7 @@ describe('validateGraph', () => {
 
   it('checks that edges point at real nodes and real ports', () => {
     const v = validateGraph(g([n('t', 'trigger.manual'), n('x', 'end', {})], [e('t', 'out', 'x'), e('t', 'nope', 'x'), e('t', 'out', 'ghost')]))
-    expect(msgs(v)).toEqual(expect.arrayContaining(['Start manually has no exit called "nope"', 'A connection points at a node that is not there']))
+    expect(msgs(v)).toEqual(expect.arrayContaining(['Manual Trigger has no exit called "nope"', 'A connection points at a node that is not there']))
   })
 
   it('refuses two connections from one exit', () => {

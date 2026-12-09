@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, Clock, Mic, Pin, TriangleAlert, Volume2, Wrench } from 'lucide-react'
+import { Bot, Braces, BrainCircuit, Clock, Database, Mic, Pin, Plus, TriangleAlert, Volume2, Wrench } from 'lucide-react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
-import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { nodePorts, nodeSpec, type SubNodeKind } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { CATEGORY_ICON, CATEGORY_STYLE, isTrigger, portName, slotsOf, SLOT_PREFIX, SUB_PREFIX, subNodeTitle } from './graph-utils'
+import { attachKinds, CATEGORY_STYLE, isTrigger, portName, slotsOf, SLOT_PREFIX, SUB_PREFIX, subNodeTitle } from './graph-utils'
 import { foldPorts, PORT_ROWS } from './canvas/layout'
+import { iconFor } from './node-icons'
 import { useNodeText, type NodeText } from './node-text'
 import type { NodeRun } from './canvas/RunOverlay'
 
@@ -30,13 +31,19 @@ export interface WfNodeData extends Record<string, unknown> {
   dim?: boolean
   /** Exits with a connection: shown first on a card with many. */
   wired?: string[]
+  /** The kind this node hangs under a parent as; it then shows as a small card. */
+  under?: SubNodeKind
+  /** How many sub-nodes hang under this node, by kind: a full slot has no "+". */
+  attached?: Partial<Record<SubNodeKind, number>>
+  /** The "+" under a connector: opens the node search for what can go there. Absent where the graph cannot be edited. */
+  onAddSub?: (parentId: string, kind: SubNodeKind) => void
 }
 
 const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-border-secondary' }
 // i18n-keys: controller.workflows.canvas.slot.*
 // Literal class strings so Tailwind sees them.
-const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500', stt: 'border-t-teal-500', tts: 'border-t-orange-500' }
-const SUB_ICON = { agent: Bot, tool: Wrench, stt: Mic, tts: Volume2 }
+const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500', stt: 'border-t-teal-500', tts: 'border-t-orange-500', model: 'border-t-violet-500', memory: 'border-t-amber-500', output: 'border-t-emerald-500' }
+const SUB_ICON = { agent: Bot, tool: Wrench, stt: Mic, tts: Volume2, model: BrainCircuit, memory: Database, output: Braces }
 type Tw = ReturnType<typeof useTranslations<'controller.workflows'>>
 
 // i18n-keys: controller.workflows.canvas.runStatus.*
@@ -80,12 +87,14 @@ export default function WfNode({ data, selected }: NodeProps) {
   const n = d.node
   const spec = nodeSpec(n.type)
   const category = spec?.category ?? 'logic'
-  const Icon = CATEGORY_ICON[category]
+  const Icon = iconFor(spec)
   const ports = nodePorts(n)
-  const sub = spec?.subNode
   const slots = slotsOf(n.type)
+  // A node under a parent is a small card, whatever it is: a chat model, a tool, or an app action hung under an agent as its tool.
+  const sub = d.under ?? (spec?.subNode && ports.length === 0 ? spec.subNode : undefined)
+  const attachable = attachKinds(n)
   const ring = d.run ? RUN_RING[d.run.status] ?? '' : d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
-  const name = sub ? subNodeTitle(n, words) : words.name(n.type, n.label)
+  const name = sub ? subNodeTitle(n, words) : words.title(n)
   const subtitle = d.summary ? summaryText(n, d.summary, tw, words) : words.label(n.type)
   if (sub) {
     const SubIcon = SUB_ICON[sub]
@@ -109,7 +118,7 @@ export default function WfNode({ data, selected }: NodeProps) {
           {!!d.errors?.length && <span data-testid={`wf-errors-${n.id}`} title={d.errors.join('\n')} className="flex items-center gap-0.5 text-[10px] text-red-600 dark:text-red-400"><TriangleAlert size={11} aria-hidden />{d.errors.length}</span>}
         </div>
         {/* An AI Agent takes tools: its slot must be drawn, or the tool edges have nowhere to land. */}
-        {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} />}
+        {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} attached={d.attached} onAdd={d.onAddSub && (kind => d.onAddSub?.(n.id, kind))} />}
       </div>
     )
   }
@@ -117,8 +126,12 @@ export default function WfNode({ data, selected }: NodeProps) {
     <div
       data-testid={`wf-node-${n.id}`}
       data-invalid={d.invalid ? 'true' : undefined}
-      className={`${n.disabled || d.dim ? 'opacity-50 ' : ''}relative w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
+      className={`${n.disabled || d.dim ? 'opacity-50 ' : ''}group relative w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
     >
+      {/* A node that can hang under a parent (an app action as an agent's tool) has its connector on top, shown on hover. */}
+      {attachable.map((kind, i) => (
+        <Handle key={kind} type="source" position={Position.Top} id={`${SUB_PREFIX}${kind}`} style={{ left: `${((i + 1) * 100) / (attachable.length + 1)}%` }} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500 !opacity-0 transition-opacity group-hover:!opacity-100" />
+      ))}
       {d.live && (
         <span data-testid={`wf-live-${n.id}`} title={tw('canvas.node.runHere')} className="absolute -right-1 -top-1 flex h-3 w-3">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
@@ -155,7 +168,7 @@ export default function WfNode({ data, selected }: NodeProps) {
           {ports.map(p => <PortRow key={p} node={n} port={p} tw={tw} />)}
         </ul>
       )}
-      {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} />}
+      {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} attached={d.attached} onAdd={d.onAddSub && (kind => d.onAddSub?.(n.id, kind))} />}
     </div>
   )
 }
@@ -193,16 +206,40 @@ function FoldedPorts({ node, ports, wired, tw }: { node: WorkflowNode; ports: st
   )
 }
 
-/** The footer of a node that takes sub-nodes: one labelled handle per kind, on the bottom edge. */
-function SlotRow({ id, slots, tw }: { id: string; slots: ReturnType<typeof slotsOf>; tw: Tw }) {
+/**
+ * The footer of a node that takes sub-nodes: one labelled connector per kind on the bottom edge, with a "+" under it that opens
+ * the search for what fits there (hidden once a kind that takes one holds one).
+ */
+function SlotRow({ id, slots, tw, attached, onAdd }: { id: string; slots: ReturnType<typeof slotsOf>; tw: Tw; attached?: DataAttached; onAdd?: (kind: SubNodeKind) => void }) {
   return (
     <div className="flex h-5 border-t border-dashed border-border-default" data-testid={`wf-slots-${id}`}>
-      {slots.map(([kind]) => (
-        <span key={kind} className="relative flex h-full min-w-0 flex-1 items-center justify-center px-1 text-[10px] text-foreground-muted">
-          <span className="truncate" title={tw(`canvas.slot.${kind}`)}>{tw(`canvas.slot.${kind}`)}</span>
-          <Handle type="target" position={Position.Bottom} id={`${SLOT_PREFIX}${kind}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
-        </span>
-      ))}
+      {slots.map(([kind, cap]) => {
+        const count = attached?.[kind] ?? 0
+        const full = cap !== null && count >= cap
+        return (
+          <span key={kind} className="relative flex h-full min-w-0 flex-1 items-center justify-center px-1 text-[10px] text-foreground-muted">
+            <span className="truncate" title={tw(`canvas.slot.${kind}`)}>{tw(`canvas.slot.${kind}`)}{cap === 1 && !count ? ' *' : ''}</span>
+            <Handle type="target" position={Position.Bottom} id={`${SLOT_PREFIX}${kind}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
+            {onAdd && !full && (
+              <button
+                type="button"
+                data-testid={`wf-add-${id}-${kind}`}
+                aria-label={tw('canvas.slot.add', { kind: tw(`canvas.slot.${kind}`) })}
+                title={tw('canvas.slot.add', { kind: tw(`canvas.slot.${kind}`) })}
+                className={`nodrag absolute top-full z-10 mt-2 flex h-4 w-4 items-center justify-center rounded border border-border-default bg-surface text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${count ? 'ml-6' : ''}`}
+                onClick={e => {
+                  e.stopPropagation()
+                  onAdd(kind)
+                }}
+              >
+                <Plus size={11} aria-hidden />
+              </button>
+            )}
+          </span>
+        )
+      })}
     </div>
   )
 }
+
+type DataAttached = NonNullable<WfNodeData['attached']>

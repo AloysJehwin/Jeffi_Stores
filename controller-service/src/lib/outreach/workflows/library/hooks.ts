@@ -1,3 +1,4 @@
+import { AI_VOICE_HOOKS } from '../nodes/ai-voice-hooks'
 import type { NodeHooks } from './contract'
 
 // Browser-safe per-type facts. A new node type adds its row here only when it needs one.
@@ -79,6 +80,15 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'flow.for_each_run': NOT_ALONE,
   'human.approval': NOT_ALONE,
   'human.task': NOT_ALONE,
+  // The n8n-style service nodes.
+  whatsapp: { tool: ['sendWhatsAppTemplate', 'sendWhatsAppText'], dryWait: { event: 'whatsapp.reply', minutes: 1440 } },
+  sms: { tool: 'sendSms' },
+  send_email: { sendsWithoutPhone: true },
+  slack: { ...CHAT, secretFields: ['webhook'] },
+  discord: { ...CHAT, secretFields: ['webhook'] },
+  ms_teams: { ...CHAT, secretFields: ['webhook'] },
+  telegram: { ...CHAT, secretFields: ['botToken', 'chatId'] },
+  ...AI_VOICE_HOOKS,
 }
 
 const EMPTY: NodeHooks = {}

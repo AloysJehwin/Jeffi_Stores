@@ -57,9 +57,11 @@
         },
         {
           "id": "ask",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Ask",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "to": "{{input.phone}}",
             "text": "Hi {{input.name}}, how can we help you today?"
           },
@@ -70,9 +72,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 1440
           },
           "position": {
@@ -82,7 +85,7 @@
         },
         {
           "id": "mood",
-          "type": "ai.sentiment",
+          "type": "sentiment_analysis",
           "label": "Mood",
           "config": {
             "text": "{{nodes.last_reply.text}}"
@@ -94,9 +97,10 @@
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Alert the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Unhappy customer: {{input.name}}",
             "message": "{{nodes.last_reply.text}}",
             "severity": "warning"
@@ -104,13 +108,17 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "route",
-          "type": "agent.router",
+          "type": "text_classifier",
           "label": "Pick the agent",
           "config": {
+            "operation": "route",
             "agents": [
               "customer-support",
               "shopping-assistant",
@@ -126,9 +134,10 @@
         },
         {
           "id": "person",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "Support triage: needs a person"
           },
           "position": {
@@ -186,9 +195,10 @@
         },
         {
           "id": "agent_customer_support",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "customer-support",
           "config": {
+            "operation": "agent",
             "skillId": "customer-support",
             "timeoutMinutes": 4320
           },
@@ -199,9 +209,10 @@
         },
         {
           "id": "refund",
-          "type": "human.approval",
+          "type": "team",
           "label": "Approve the refund?",
           "config": {
+            "operation": "send_for_approval",
             "title": "Refund for {{input.name}}",
             "details": "{{nodes.last_reply.text}}",
             "approvals": 1,
@@ -214,9 +225,11 @@
         },
         {
           "id": "declined",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Tell them no",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "to": "{{input.phone}}",
             "text": "We have looked at your request and cannot refund this one. Our team will write to you shortly."
           },
@@ -239,9 +252,10 @@
         },
         {
           "id": "agent_shopping_assistant",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "shopping-assistant",
           "config": {
+            "operation": "agent",
             "skillId": "shopping-assistant",
             "timeoutMinutes": 4320
           },
@@ -252,15 +266,51 @@
         },
         {
           "id": "agent_callback_booking",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "callback-booking",
           "config": {
+            "operation": "agent",
             "skillId": "callback-booking",
             "timeoutMinutes": 4320
           },
           "position": {
             "x": 2240,
             "y": 600
+          }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 780,
+            "y": 460
+          }
+        },
+        {
+          "id": "refund_decision",
+          "type": "logic.switch",
+          "label": "Decision",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "approved",
+              "rejected",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1900,
+            "y": 280
           }
         }
       ],
@@ -274,7 +324,7 @@
         {
           "id": "ask.ok>reply",
           "from": "ask",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -284,14 +334,14 @@
           "to": "unsent"
         },
         {
-          "id": "reply.reply>mood",
-          "from": "reply",
+          "id": "reply.reply>mood~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "mood"
         },
         {
-          "id": "reply.timeout>silent",
-          "from": "reply",
+          "id": "reply.timeout>silent~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "silent"
         },
@@ -316,7 +366,7 @@
         {
           "id": "alert.ok>route",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "route"
         },
         {
@@ -362,27 +412,27 @@
           "to": "refund"
         },
         {
-          "id": "refund.approved>agent_customer_support",
-          "from": "refund",
+          "id": "refund.approved>agent_customer_support~refund_decision",
+          "from": "refund_decision",
           "fromPort": "approved",
           "to": "agent_customer_support"
         },
         {
-          "id": "refund.rejected>declined",
-          "from": "refund",
+          "id": "refund.rejected>declined~refund_decision",
+          "from": "refund_decision",
           "fromPort": "rejected",
           "to": "declined"
         },
         {
-          "id": "refund.timeout>person",
-          "from": "refund",
+          "id": "refund.timeout>person~refund_decision",
+          "from": "refund_decision",
           "fromPort": "timeout",
           "to": "person"
         },
         {
           "id": "declined.ok>refused",
           "from": "declined",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "refused"
         },
         {
@@ -438,6 +488,18 @@
           "from": "route",
           "fromPort": "callback-booking",
           "to": "agent_callback_booking"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
+        },
+        {
+          "id": "e_refund_out_refund_decision",
+          "from": "refund",
+          "fromPort": "out",
+          "to": "refund_decision"
         }
       ]
     }

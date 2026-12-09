@@ -75,20 +75,17 @@
         },
         {
           "id": "confirm",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Confirm the booking",
           "config": {
-            "order": "whatsapp,sms,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "demo/booked",
-            "variables": {
+            "operation": "send_template",
+            "template": "demo/booked",
+            "params": {
               "1": "{{input.name}}",
               "2": "{{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}",
               "3": "{{input.meeting_link}}"
             },
-            "subject": "Your demo is booked",
-            "text": "Hi {{input.name}}, your demo is booked for {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 280,
@@ -97,10 +94,10 @@
         },
         {
           "id": "day_before",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "A day before",
           "config": {
-            "mode": "date",
+            "resume": "date",
             "date": "{{= $addTime($input.demo_time, -1, 'days') }}"
           },
           "position": {
@@ -110,20 +107,17 @@
         },
         {
           "id": "remind_day",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Remind: tomorrow",
           "config": {
-            "order": "whatsapp,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "demo/reminder",
-            "variables": {
+            "operation": "send_template",
+            "template": "demo/reminder",
+            "params": {
               "1": "{{input.name}}",
               "2": "tomorrow, {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}",
               "3": "{{input.meeting_link}}"
             },
-            "subject": "Your demo is tomorrow",
-            "text": "Hi {{input.name}}, a reminder that your demo is tomorrow, {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 840,
@@ -132,10 +126,10 @@
         },
         {
           "id": "hour_before",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "An hour before",
           "config": {
-            "mode": "date",
+            "resume": "date",
             "date": "{{= $addTime($input.demo_time, -1, 'hours') }}"
           },
           "position": {
@@ -145,20 +139,17 @@
         },
         {
           "id": "remind_hour",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Remind: in an hour",
           "config": {
-            "order": "whatsapp,sms,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "demo/reminder",
-            "variables": {
+            "operation": "send_template",
+            "template": "demo/reminder",
+            "params": {
               "1": "{{input.name}}",
               "2": "in one hour",
               "3": "{{input.meeting_link}}"
             },
-            "subject": "Your demo starts in an hour",
-            "text": "Hi {{input.name}}, your demo starts in an hour. Join here: {{input.meeting_link}}"
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1400,
@@ -167,10 +158,10 @@
         },
         {
           "id": "after",
-          "type": "flow.wait_until",
+          "type": "flow.wait",
           "label": "Two hours after it starts",
           "config": {
-            "mode": "date",
+            "resume": "date",
             "date": "{{= $addTime($input.demo_time, 2, 'hours') }}"
           },
           "position": {
@@ -180,18 +171,15 @@
         },
         {
           "id": "ask",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Ask how it went",
           "config": {
-            "order": "whatsapp,email",
-            "to": "{{input.phone}}",
-            "email": "{{input.email}}",
-            "waTemplate": "demo/feedback",
-            "variables": {
+            "operation": "send_template",
+            "template": "demo/feedback",
+            "params": {
               "1": "{{input.name}}"
             },
-            "subject": "How was the demo?",
-            "text": "Hi {{input.name}}, thanks for joining the demo. How did it go? Reply here with your thoughts or questions."
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1960,
@@ -200,9 +188,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for an answer",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 2880
           },
           "position": {
@@ -212,7 +201,7 @@
         },
         {
           "id": "mood",
-          "type": "ai.sentiment",
+          "type": "sentiment_analysis",
           "label": "How was it?",
           "config": {
             "text": "{{nodes.last_reply.text}}"
@@ -224,9 +213,10 @@
         },
         {
           "id": "alert",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Unhappy demo",
           "config": {
+            "operation": "notify_staff",
             "title": "Unhappy after the demo: {{input.name}}",
             "message": "Said: {{nodes.last_reply.text}}",
             "severity": "warning"
@@ -234,13 +224,18 @@
           "position": {
             "x": 2800,
             "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Follow up",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Follow up after the demo: {{input.name}}",
             "details": "Said: {{nodes.last_reply.text}}",
             "assignee": "Sales",
@@ -298,6 +293,100 @@
             "x": 280,
             "y": 450
           }
+        },
+        {
+          "id": "confirm_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Your demo is booked",
+            "body": "Hi {{input.name}}, your demo is booked for {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
+          },
+          "position": {
+            "x": 500,
+            "y": 310
+          }
+        },
+        {
+          "id": "remind_day_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Your demo is tomorrow",
+            "body": "Hi {{input.name}}, a reminder that your demo is tomorrow, {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
+          },
+          "position": {
+            "x": 1060,
+            "y": 310
+          }
+        },
+        {
+          "id": "remind_hour_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "Your demo starts in an hour",
+            "body": "Hi {{input.name}}, your demo starts in an hour. Join here: {{input.meeting_link}}"
+          },
+          "position": {
+            "x": 1620,
+            "y": 310
+          }
+        },
+        {
+          "id": "ask_send_email",
+          "type": "send_email",
+          "label": "Send Email",
+          "config": {
+            "operation": "send",
+            "to": "{{input.email}}",
+            "subject": "How was the demo?",
+            "body": "Hi {{input.name}}, thanks for joining the demo. How did it go? Reply here with your thoughts or questions."
+          },
+          "position": {
+            "x": 2180,
+            "y": 310
+          }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 2460,
+            "y": 310
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 3020,
+            "y": 120
+          }
         }
       ],
       "edges": [
@@ -310,12 +399,12 @@
         {
           "id": "confirm.ok>day_before",
           "from": "confirm",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "day_before"
         },
         {
-          "id": "confirm.error>unsent",
-          "from": "confirm",
+          "id": "confirm.error>unsent~confirm_send_email",
+          "from": "confirm_send_email",
           "fromPort": "error",
           "to": "unsent"
         },
@@ -328,12 +417,12 @@
         {
           "id": "remind_day.ok>hour_before",
           "from": "remind_day",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "hour_before"
         },
         {
-          "id": "remind_day.error>hour_before",
-          "from": "remind_day",
+          "id": "remind_day.error>hour_before~remind_day_send_email",
+          "from": "remind_day_send_email",
           "fromPort": "error",
           "to": "hour_before"
         },
@@ -346,12 +435,12 @@
         {
           "id": "remind_hour.ok>after",
           "from": "remind_hour",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "after"
         },
         {
-          "id": "remind_hour.error>after",
-          "from": "remind_hour",
+          "id": "remind_hour.error>after~remind_hour_send_email",
+          "from": "remind_hour_send_email",
           "fromPort": "error",
           "to": "after"
         },
@@ -364,24 +453,24 @@
         {
           "id": "ask.ok>reply",
           "from": "ask",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
-          "id": "ask.error>quiet",
-          "from": "ask",
+          "id": "ask.error>quiet~ask_send_email",
+          "from": "ask_send_email",
           "fromPort": "error",
           "to": "quiet"
         },
         {
-          "id": "reply.reply>mood",
-          "from": "reply",
+          "id": "reply.reply>mood~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "mood"
         },
         {
-          "id": "reply.timeout>quiet",
-          "from": "reply",
+          "id": "reply.timeout>quiet~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "quiet"
         },
@@ -406,7 +495,7 @@
         {
           "id": "alert.ok>bad",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "bad"
         },
         {
@@ -416,16 +505,76 @@
           "to": "bad"
         },
         {
-          "id": "task.done>good",
-          "from": "task",
+          "id": "task.done>good~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "good"
         },
         {
-          "id": "task.timeout>good",
-          "from": "task",
+          "id": "task.timeout>good~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "good"
+        },
+        {
+          "id": "e_confirm_error_confirm_send_email",
+          "from": "confirm",
+          "fromPort": "error",
+          "to": "confirm_send_email"
+        },
+        {
+          "id": "e_confirm_send_email_out_day_before",
+          "from": "confirm_send_email",
+          "fromPort": "out",
+          "to": "day_before"
+        },
+        {
+          "id": "e_remind_day_error_remind_day_send_email",
+          "from": "remind_day",
+          "fromPort": "error",
+          "to": "remind_day_send_email"
+        },
+        {
+          "id": "e_remind_day_send_email_out_hour_before",
+          "from": "remind_day_send_email",
+          "fromPort": "out",
+          "to": "hour_before"
+        },
+        {
+          "id": "e_remind_hour_error_remind_hour_send_email",
+          "from": "remind_hour",
+          "fromPort": "error",
+          "to": "remind_hour_send_email"
+        },
+        {
+          "id": "e_remind_hour_send_email_out_after",
+          "from": "remind_hour_send_email",
+          "fromPort": "out",
+          "to": "after"
+        },
+        {
+          "id": "e_ask_error_ask_send_email",
+          "from": "ask",
+          "fromPort": "error",
+          "to": "ask_send_email"
+        },
+        {
+          "id": "e_ask_send_email_out_reply",
+          "from": "ask_send_email",
+          "fromPort": "out",
+          "to": "reply"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

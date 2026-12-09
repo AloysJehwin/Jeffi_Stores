@@ -2,6 +2,7 @@ import type { NodeSpec } from './types'
 
 export const WEBHOOK_NODES: Record<string, NodeSpec> = {
   'wait.webhook': {
+    deprecated: { replacedBy: 'flow.wait' },
     label: 'Wait for a webhook call',
     category: 'wait',
     description: "Parks the run until an outside system POSTs to a single-use resume URL, or the time runs out. The URL is {{nodes.<id>.resumeUrl}} once the run is waiting (shown on the run page); the call's body is the output.",
@@ -16,7 +17,9 @@ export const WEBHOOK_NODES: Record<string, NodeSpec> = {
     ],
   },
   'webhook.respond': {
-    label: 'Respond to webhook',
+    label: 'Respond to Webhook',
+    app: 'Core',
+    icon: 'webhook',
     category: 'integration',
     description: 'Answers the caller of a webhook trigger that is set to answer "when the run finishes or responds": status, headers and body. The run goes on afterwards.',
     ports: ['out'],

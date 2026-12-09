@@ -82,9 +82,10 @@
         },
         {
           "id": "score",
-          "type": "ai.score",
+          "type": "information_extractor",
           "label": "Score the lead",
           "config": {
+            "operation": "score",
             "text": "Business: {{input.business_name}}. Category: {{input.category}}. City: {{input.city}}. Source: {{input.source}}.",
             "rubric": "A high score is a business that sells products and would gain from an online store or a website soon: an established shop, a clear product category, a city we serve. A low score is a business with no products to sell online, or too little known about it.",
             "hot": 70,
@@ -98,9 +99,10 @@
         },
         {
           "id": "call",
-          "type": "call.place",
+          "type": "phone_call",
           "label": "Qualifier calls",
           "config": {
+            "operation": "place",
             "to": "{{input.phone}}",
             "timeoutMinutes": 90
           },
@@ -111,9 +113,10 @@
         },
         {
           "id": "intro",
-          "type": "email.send",
+          "type": "send_email",
           "label": "Intro email",
           "config": {
+            "operation": "send",
             "to": "{{input.email}}",
             "subject": "A simple website for {{input.business_name}}",
             "body": "Hello,\n\nWe help local businesses like {{input.business_name}} get a simple website that takes orders on WhatsApp. If you would like to see a free preview made for your business, just reply to this email."
@@ -125,9 +128,10 @@
         },
         {
           "id": "tag",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag: cold",
           "config": {
+            "operation": "tag",
             "tags": [
               "cold"
             ],
@@ -136,6 +140,9 @@
           "position": {
             "x": 768,
             "y": 476
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -212,7 +219,7 @@
         },
         {
           "id": "agent_call",
-          "type": "agent.voice",
+          "type": "ai_agent",
           "label": "Qualifier agent",
           "config": {
             "skillId": "lead-qualifier"
@@ -224,7 +231,7 @@
         },
         {
           "id": "stt_call",
-          "type": "voice.stt",
+          "type": "speech_to_text",
           "config": {
             "provider": "auto"
           },
@@ -235,13 +242,31 @@
         },
         {
           "id": "tts_call",
-          "type": "voice.tts",
+          "type": "text_to_speech",
           "config": {
             "provider": "auto"
           },
           "position": {
             "x": 992,
             "y": 192
+          }
+        },
+        {
+          "id": "call_result",
+          "type": "logic.switch",
+          "label": "Call result",
+          "config": {
+            "value": "{{= $nodes.call.status = \"answered\" ? \"answered\" : $nodes.call.status = \"failed\" ? \"failed\" : \"no_answer\" }}",
+            "cases": [
+              "answered",
+              "no_answer",
+              "failed"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 988,
+            "y": 720
           }
         }
       ],
@@ -277,27 +302,27 @@
           "to": "unscored"
         },
         {
-          "id": "call.answered>called",
-          "from": "call",
+          "id": "call.answered>called~call_result",
+          "from": "call_result",
           "fromPort": "answered",
           "to": "called"
         },
         {
-          "id": "call.no_answer>intro",
-          "from": "call",
+          "id": "call.no_answer>intro~call_result",
+          "from": "call_result",
           "fromPort": "no_answer",
           "to": "intro"
         },
         {
-          "id": "call.failed>unreachable",
-          "from": "call",
+          "id": "call.failed>unreachable~call_result",
+          "from": "call_result",
           "fromPort": "failed",
           "to": "unreachable"
         },
         {
           "id": "intro.ok>nurture",
           "from": "intro",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "nurture"
         },
         {
@@ -309,7 +334,7 @@
         {
           "id": "tag.ok>cold",
           "from": "tag",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "cold"
         },
         {
@@ -338,6 +363,12 @@
           "fromPort": "tts",
           "to": "call",
           "kind": "tts"
+        },
+        {
+          "id": "e_call_out_call_result",
+          "from": "call",
+          "fromPort": "out",
+          "to": "call_result"
         }
       ],
       "groups": [
@@ -348,7 +379,8 @@
             "call",
             "stt_call",
             "agent_call",
-            "tts_call"
+            "tts_call",
+            "call_result"
           ]
         }
       ]

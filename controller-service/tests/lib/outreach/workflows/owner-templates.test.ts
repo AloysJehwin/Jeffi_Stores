@@ -44,32 +44,33 @@ describe('owner workflow templates', () => {
       const v = validateGraph(graph)
       expect(v.errors.length).toBeGreaterThan(0)
       expect(new Set(v.errors.map(e => e.field))).toEqual(new Set(['skillId']))
-      expect(graph.nodes.filter(n => n.type === 'ai.agent').every(n => n.config.skillId === '')).toBe(true)
+      expect(graph.nodes.filter(n => n.type === 'agent_handover').every(n => n.config.skillId === '')).toBe(true)
     }
   })
 
   it.each(OWNER_TEMPLATES.map(t => [t.key, t] as const))('%s: agent, a wait inside calling hours, a second try, and the team told on a hand-off or silence', (_key, o) => {
     const g = getWorkflowTemplate(o.key)!.build({ showcaseAgentId: '', agents: AGENTS })
-    const agents = g.nodes.filter(n => n.type === 'ai.agent')
+    const agents = g.nodes.filter(n => n.type === 'agent_handover')
     expect(agents).toHaveLength(2)
-    expect(g.nodes.find(n => n.type === 'delay')?.config).toMatchObject({ callingHoursOnly: true })
-    expect(g.nodes.filter(n => n.type === 'notify.staff')).toHaveLength(2)
+    expect(g.nodes.find(n => n.type === 'flow.wait')?.config).toMatchObject({ callingHoursOnly: true })
+    const staff = g.nodes.filter(n => n.type === 'team' && n.config.operation === 'notify_staff')
+    expect(staff).toHaveLength(2)
     const edge = (from: string, port: string) => g.edges.find(e => e.from === from && e.fromPort === port)?.to
     const [first, second] = agents.map(n => n.id)
-    expect(g.nodes.find(n => n.id === edge(first, 'handed_off'))?.type).toBe('notify.staff')
-    expect(g.nodes.find(n => n.id === edge(second, 'handed_off'))?.type).toBe('notify.staff')
-    expect(g.nodes.find(n => n.id === edge(first, 'failed'))?.type).toBe('delay')
-    expect(g.nodes.find(n => n.id === edge(second, 'failed'))?.type).toBe('notify.staff')
+    expect(g.nodes.find(n => n.id === edge(first, 'handed_off'))?.config.operation).toBe('notify_staff')
+    expect(g.nodes.find(n => n.id === edge(second, 'handed_off'))?.config.operation).toBe('notify_staff')
+    expect(g.nodes.find(n => n.id === edge(first, 'failed'))?.type).toBe('flow.wait')
+    expect(g.nodes.find(n => n.id === edge(second, 'failed'))?.config.operation).toBe('notify_staff')
     expect(g.nodes.find(n => n.id === edge(first, 'done'))?.type).toBe('end')
     // the notes name the owner and store from the event's plain input fields
-    for (const n of g.nodes.filter(n => n.type === 'notify.staff')) {
+    for (const n of staff) {
       expect(String(n.config.message)).toContain('{{input.store_name}}')
       expect(String(n.config.message)).toContain('{{input.owner_name}}')
     }
     expect(JSON.stringify(g)).not.toMatch(/trigger\.data|contact\./)
     // an event trigger has a fixed schema: nothing declared, no \`to\`, and any WhatsApp node sends as the platform
     expect(triggerNode(g)!.config.inputs).toBeUndefined()
-    for (const n of g.nodes.filter(n => n.type.startsWith('whatsapp.'))) expect(n.config).toMatchObject({ from: 'platform' })
+    for (const n of g.nodes.filter(n => n.type === 'whatsapp' || n.type.startsWith('whatsapp.'))) expect(n.config).toMatchObject({ from: 'platform' })
     for (const n of g.nodes) expect(n.config.to ?? '').toBe('')
   })
 

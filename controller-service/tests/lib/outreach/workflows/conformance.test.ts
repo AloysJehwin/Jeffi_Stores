@@ -135,7 +135,8 @@ import { advanceRun } from '@controller/lib/outreach/workflows/engine'
 import { withDefaults } from '@controller/lib/outreach/workflows/graph'
 import { NODE_LIBRARY } from '@controller/lib/outreach/workflows/library/registry'
 import { isKeepWaiting, isReWait, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
-import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
+import { hooksOf } from '@controller/lib/outreach/workflows/library/hooks'
+import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, nodeWaits, visibleFields, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
 import { renderTemplate } from '@controller/lib/outreach/workflows/template'
 import { WORKFLOW_EVENT_KINDS, type NodeResult } from '@controller/lib/outreach/workflows/types'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
@@ -143,7 +144,7 @@ import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 const NOW = new Date('2026-12-02T06:00:00.000Z')
 // Sub-nodes are never steps of a run: no executor, no dry run (attach.test.ts covers them).
 const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode)
-const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'phone', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows']
+const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'phone', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows', 'json', 'collection', 'fixed_collection', 'params', 'output_fields']
 const FIX = 'tests/lib/outreach/workflows/node-fixtures.ts'
 
 const fixtureOf = (type: string): NodeFixture => {
@@ -269,11 +270,12 @@ describe('manifest entries', () => {
     const keys = new Set<string>()
     for (const field of spec.fields) {
       expect(field.key.trim(), `${type}: a field has no key`).not.toBe('')
-      expect(keys.has(field.key), `${type}: field ${field.key} is listed twice`).toBe(false)
+      // A key may repeat only as alternatives shown under different operations or options (displayOptions on each copy).
+      expect(keys.has(field.key) && !(field.displayOptions && spec.fields.filter(f => f.key === field.key).every(f => f.displayOptions)), `${type}: field ${field.key} is listed twice`).toBe(false)
       keys.add(field.key)
       expect(field.label.trim(), `${type}.${field.key}: label`).not.toBe('')
       expect(KINDS, `${type}.${field.key}: kind ${field.kind}`).toContain(field.kind)
-      if (field.kind === 'select' || field.kind === 'multiselect') expect(field.options?.length ?? 0, `${type}.${field.key}: a select needs options`).toBeGreaterThan(0)
+      if ((field.kind === 'select' || field.kind === 'multiselect') && !field.loadOptions) expect(field.options?.length ?? 0, `${type}.${field.key}: a select needs options`).toBeGreaterThan(0)
       if (field.options) for (const o of field.options) expect(o.label.trim() && o.value.trim(), `${type}.${field.key}: option`).toBeTruthy()
     }
   })
@@ -294,7 +296,8 @@ describe('manifest entries', () => {
       expect(v.errors.filter(e => e.nodeId === 'n1' || e.nodeId === null), `${type} ${what}: ${JSON.stringify(v.errors)}`).toEqual([])
     }
     check(f.config, 'fixture config')
-    for (const field of spec.fields) if (field.default !== undefined) check({ ...f.config, [field.key]: field.default }, `default of ${field.key}`)
+    // The fields the fixture's operation shows; switching the resource or operation itself swaps the whole form.
+    for (const field of visibleFields(spec, f.config)) if (field.default !== undefined && field.key !== 'resource' && field.key !== 'operation') check({ ...f.config, [field.key]: field.default }, `default of ${field.key}`)
   })
 })
 
@@ -449,7 +452,9 @@ describe('templates with missing variables', () => {
 // WP3.2, contract C8: a dry run sends nothing. The list is dry-run.ts's own, so a new channel node is covered the day it is flagged.
 describe('dry runs send nothing', () => {
   const DRY = dryChannelTypes()
-  const WAITS = ['whatsapp.buttons', 'call.place', 'ai.agent', 'agent.team']
+  // Parks after its dry send: the hook names the event, and a service node only on an operation that waits.
+  const WAITS = DRY.filter(t => hooksOf(t).dryWait && (!NODE_MANIFEST[t].operations?.length || nodeWaits(NODE_MANIFEST[t], fixtureOf(t).config)))
+  it('the parking list still has the classic waits', () => expect(WAITS).toEqual(expect.arrayContaining(['whatsapp.buttons', 'call.place', 'ai.agent', 'agent.team'])))
   const nodesOf = (db: FakeDb) => {
     const c = db.runs.r1.context
     return (typeof c === 'string' ? JSON.parse(c) : c).nodes as Record<string, any>

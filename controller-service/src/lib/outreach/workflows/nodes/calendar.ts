@@ -4,7 +4,7 @@ import { DAY_MS, DEFAULT_TZ, freeSlots, localText, MIN_MS, minutesOfDay, parseWh
 import { ConnectorRefused } from './connector-send'
 import { addresses, asBool, googleNode, listOf, str, type GoogleSession } from './google-client'
 import { SCOPES } from './google-token'
-import type { NodeExecutor } from './types'
+import type { NodeContext, NodeExecutor } from './types'
 
 // Calendar nodes: create, update, cancel, get, list and find free slots. Writes ask for calendar.events, reads for
 // calendar.events.readonly, free/busy for calendar.freebusy only. A calendar is "primary" (the user a delegated key acts as
@@ -127,16 +127,31 @@ export async function createEvent(g: GoogleSession, e: NewEvent): Promise<Record
   return eventOut(made)
 }
 
-export const calendarCreate: NodeExecutor = googleNode('Calendar create', [SCOPES.calendarEvents], async (g, ctx) => {
+/** Free/busy of the calendars over [start, end): true when any has something in it. */
+async function busyBetween(g: GoogleSession, ids: string[], start: number, end: number, tz: string): Promise<boolean> {
+  const fb = await g.call('POST', `${API}/freeBusy`, { timeMin: new Date(start).toISOString(), timeMax: new Date(end).toISOString(), timeZone: tz, items: ids.map(id => ({ id })) })
+  return ids.some(id => (fb?.calendars?.[id]?.busy ?? []).length > 0)
+}
+
+async function createBody(g: GoogleSession, ctx: NodeContext): Promise<NodeResult> {
   const title = str(ctx.config.title, 300)
   if (!title) refuse('title_required', 'A title is required')
   const tz = zoneOf(ctx.config.timezone)
   const start = whenOf(ctx.config.start, tz, 'start')
   const dur = Number(ctx.config.durationMinutes)
   const end = str(ctx.config.end, 40) ? whenOf(ctx.config.end, tz, 'end') : start + (Number.isFinite(dur) && dur > 0 ? Math.min(dur, 1440) : 30) * MIN_MS
+  const checkFree = asBool(ctx.config.checkFree)
+  if (checkFree) {
+    if (start < ctx.now.getTime()) return { kind: 'next', port: 'failed', output: { ok: false, error: 'in_the_past' } }
+    // A slot the agent was offered may have been taken since: look again before booking it.
+    const named = listOf(ctx.config.calendars, 10)
+    const ids = (named.length ? named : [calendarId(ctx.config.calendarId)]).map(calendarId)
+    if (end > start && (await busyBetween(g, ids, start, end, tz))) return { kind: 'next', port: 'failed', output: { ok: false, error: 'slot_taken' } }
+  }
   const out = await createEvent(g, {
     calendarId: calendarId(ctx.config.calendarId),
-    id: eventIdFor(ctx.run.id, ctx.node.id),
+    // Booking from a tool may happen more than once in a run, so a checked booking is told apart by its start too.
+    id: checkFree ? eventIdFor(ctx.run.id, ctx.node.id, String(start)) : eventIdFor(ctx.run.id, ctx.node.id),
     title,
     description: String(ctx.config.description ?? '').slice(0, 8000),
     location: str(ctx.config.location, 500),
@@ -149,7 +164,14 @@ export const calendarCreate: NodeExecutor = googleNode('Calendar create', [SCOPE
     sendUpdates: ctx.config.sendUpdates as string,
   })
   return ok(out)
-})
+}
+
+const createPlain = googleNode('Calendar create', [SCOPES.calendarEvents], createBody)
+const createChecked = googleNode('Calendar create', [SCOPES.calendarEvents, SCOPES.calendarFreebusy], createBody)
+
+export const calendarCreate: NodeExecutor = {
+  execute: ctx => (asBool(ctx.config.checkFree) ? createChecked : createPlain).execute(ctx),
+}
 
 // ---- update, cancel, get, list ----
 

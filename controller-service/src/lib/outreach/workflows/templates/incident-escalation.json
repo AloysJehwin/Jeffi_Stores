@@ -92,9 +92,10 @@
         },
         {
           "id": "slack",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Post to Slack",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "[{{input.severity}}] {{input.service}}: {{input.summary}} {{input.link}}"
           },
@@ -105,9 +106,10 @@
         },
         {
           "id": "teams",
-          "type": "teams.message",
+          "type": "ms_teams",
           "label": "Post to Teams",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.TEAMS_WEBHOOK_URL}}",
             "title": "{{input.severity}}: {{input.service}}",
             "text": "{{input.summary}} {{input.link}}"
@@ -122,9 +124,14 @@
           "type": "logic.if",
           "label": "Critical?",
           "config": {
-            "value": "{{input.severity}}",
-            "op": "equals",
-            "compare": "critical"
+            "conditions": [
+              {
+                "left": "{{input.severity}}",
+                "op": "equals",
+                "right": "critical"
+              }
+            ],
+            "combinator": "and"
           },
           "position": {
             "x": 840,
@@ -145,17 +152,16 @@
         },
         {
           "id": "page",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Page on-call",
           "config": {
-            "order": "whatsapp",
-            "waTemplate": "ops/incident_alert",
-            "variables": {
+            "operation": "send_template",
+            "template": "ops/incident_alert",
+            "params": {
               "1": "{{input.service}}",
               "2": "{{input.severity}}",
               "3": "{{input.summary}}"
-            },
-            "text": "Critical incident on {{input.service}}: {{input.summary}} {{input.link}} Reply to this message to acknowledge."
+            }
           },
           "position": {
             "x": 1120,
@@ -164,9 +170,10 @@
         },
         {
           "id": "ack",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for acknowledgement",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 15
           },
           "position": {
@@ -176,9 +183,10 @@
         },
         {
           "id": "acked",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Tell Slack: acknowledged",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "On-call acknowledged the incident on {{input.service}}."
           },
@@ -201,18 +209,17 @@
         },
         {
           "id": "backup",
-          "type": "message.send",
+          "type": "whatsapp",
           "label": "Page the backup",
           "config": {
-            "order": "whatsapp",
-            "to": "{{input.backup_phone}}",
-            "waTemplate": "ops/incident_escalated",
-            "variables": {
+            "operation": "send_template",
+            "template": "ops/incident_escalated",
+            "params": {
               "1": "{{input.service}}",
               "2": "{{input.severity}}",
               "3": "{{input.summary}}"
             },
-            "text": "Critical incident on {{input.service}}, not acknowledged by on-call: {{input.summary}} {{input.link}}"
+            "to": "{{input.backup_phone}}"
           },
           "position": {
             "x": 1680,
@@ -221,9 +228,10 @@
         },
         {
           "id": "escalated",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Tell Slack: escalated",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "Nobody acknowledged the incident on {{input.service}} in 15 minutes. The backup has been paged."
           },
@@ -234,9 +242,10 @@
         },
         {
           "id": "staff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Incident not acknowledged: {{input.service}}",
             "message": "{{input.summary}} {{input.link}}",
             "severity": "critical"
@@ -244,6 +253,9 @@
           "position": {
             "x": 2240,
             "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -257,6 +269,23 @@
             "x": 2520,
             "y": 300
           }
+        },
+        {
+          "id": "ack_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1620,
+            "y": 430
+          }
         }
       ],
       "edges": [
@@ -269,7 +298,7 @@
         {
           "id": "slack.ok>teams",
           "from": "slack",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "teams"
         },
         {
@@ -281,7 +310,7 @@
         {
           "id": "teams.ok>critical",
           "from": "teams",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "critical"
         },
         {
@@ -305,7 +334,7 @@
         {
           "id": "page.ok>ack",
           "from": "page",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "ack"
         },
         {
@@ -315,21 +344,21 @@
           "to": "backup"
         },
         {
-          "id": "ack.reply>acked",
-          "from": "ack",
+          "id": "ack.reply>acked~ack_route",
+          "from": "ack_route",
           "fromPort": "reply",
           "to": "acked"
         },
         {
-          "id": "ack.timeout>backup",
-          "from": "ack",
+          "id": "ack.timeout>backup~ack_route",
+          "from": "ack_route",
           "fromPort": "timeout",
           "to": "backup"
         },
         {
           "id": "acked.ok>done",
           "from": "acked",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "done"
         },
         {
@@ -341,7 +370,7 @@
         {
           "id": "backup.ok>escalated",
           "from": "backup",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "escalated"
         },
         {
@@ -353,7 +382,7 @@
         {
           "id": "escalated.ok>staff",
           "from": "escalated",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "staff"
         },
         {
@@ -365,7 +394,7 @@
         {
           "id": "staff.ok>escalated_end",
           "from": "staff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "escalated_end"
         },
         {
@@ -373,6 +402,12 @@
           "from": "staff",
           "fromPort": "error",
           "to": "escalated_end"
+        },
+        {
+          "id": "e_ack_out_ack_route",
+          "from": "ack",
+          "fromPort": "out",
+          "to": "ack_route"
         }
       ]
     }

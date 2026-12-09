@@ -114,21 +114,18 @@ describe('WorkflowEditorClient', () => {
     expect(JSON.parse(form.textContent!).inputs).toContain('phone')
   })
 
-  it('offers to group a loose call with its parts, in one step that undo takes back', async () => {
-    const graph = { nodes: [node('t', 'trigger.manual'), node('call', 'call.place'), node('agent', 'agent.voice')], edges: [{ id: 'a', from: 'agent', fromPort: 'agent', to: 'call', kind: 'agent' }] }
-    const loose = { ...detail, workflow: { ...detail.workflow, draft_graph: graph } }
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        const body = url.endsWith('/options') ? { agents: [], lists: [], templates: [], smsTemplates: [], tools: [] } : url.includes('/runs') ? { runs: [] } : loose
-        return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }
-      })
-    )
+  it('adds the AI call block from the palette: the call, its three sub-nodes and one frame, in one step that undo takes back', async () => {
     render(<WorkflowEditorClient workflowId="w1" />)
-    const hint = await screen.findByTestId('group-calls-hint')
-    fireEvent.click(hint.querySelector('button')!)
-    await waitFor(() => expect(screen.queryByTestId('group-calls-hint')).toBeNull())
+    await screen.findByDisplayValue('Intro to leads')
+    await waitFor(() => expect(screen.getByTestId('wf-node-w')).toBeTruthy())
+    const nodes = () => document.querySelectorAll('[data-testid^="wf-node-"]').length
+    const frames = () => document.querySelectorAll('[data-testid^="wf-group-"]').length
+    expect([nodes(), frames()]).toEqual([2, 0])
+    fireEvent.click(screen.getByTestId('palette-block-ai_call'))
+    await waitFor(() => expect(frames()).toBe(1))
+    for (const id of ['phone_call', 'speech_to_text', 'ai_agent', 'text_to_speech']) expect(screen.getByTestId(`wf-node-${id}`)).toBeTruthy()
+    expect(nodes()).toBe(6)
     fireEvent.click(screen.getByLabelText('Undo'))
-    expect(await screen.findByTestId('group-calls-hint')).toBeTruthy()
+    await waitFor(() => expect([nodes(), frames()]).toEqual([2, 0]))
   })
 })

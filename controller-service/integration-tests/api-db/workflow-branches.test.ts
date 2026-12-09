@@ -17,12 +17,12 @@ const forkGraph = (mode: 'first' | 'all') => ({
   nodes: [
     nodeOf('t', 'trigger.manual'),
     nodeOf('p', 'flow.parallel', { branches: ['a', 'b'] }),
-    nodeOf('wr', 'wait.reply', { timeoutMinutes: 60 }),
-    nodeOf('we', 'wait.event', { event: 'call.ended', timeoutMinutes: 60 }),
+    nodeOf('wr', 'whatsapp', { operation: 'wait_reply', timeoutMinutes: 60 }),
+    nodeOf('we', 'flow.wait', { resume: 'events', events: ['call.ended'], timeoutMinutes: 60 }),
     nodeOf('m', 'flow.merge', { mode }),
     nodeOf('e', 'end', { outcome: 'joined' }),
   ],
-  edges: [edgeOf('t', 'out', 'p'), edgeOf('p', 'a', 'wr'), edgeOf('p', 'b', 'we'), edgeOf('wr', 'reply', 'm'), edgeOf('wr', 'timeout', 'm'), edgeOf('we', 'event', 'm'), edgeOf('we', 'timeout', 'm'), edgeOf('m', 'out', 'e')],
+  edges: [edgeOf('t', 'out', 'p'), edgeOf('p', 'a', 'wr'), edgeOf('p', 'b', 'we'), edgeOf('wr', 'out', 'm'), edgeOf('we', 'out', 'm'), edgeOf('m', 'out', 'e')],
 })
 
 describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () => {
@@ -127,8 +127,8 @@ describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () 
 
   it('an edge that crosses between branches is refused at publish', async () => {
     const g = forkGraph('all')
-    g.edges.push(edgeOf('wr', 'reply', 'we'))
-    g.edges = g.edges.filter(e => !(e.from === 'wr' && e.fromPort === 'reply' && e.to === 'm'))
+    g.edges.push(edgeOf('wr', 'out', 'we'))
+    g.edges = g.edges.filter(e => !(e.from === 'wr' && e.fromPort === 'out' && e.to === 'm'))
     const wf = await store.createWorkflow({ name: `wfbr bad ${suffix}` }, actor)
     made.workflows.push(wf.id)
     await store.updateDraft(wf.id, { graph: g }, actor)

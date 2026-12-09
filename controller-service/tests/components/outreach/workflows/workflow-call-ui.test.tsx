@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -15,6 +15,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 
 import Inspector from '@controller/components/outreach/workflows/Inspector'
 import Palette from '@controller/components/outreach/workflows/Palette'
+import { PALETTE_GROUPS } from '@controller/components/outreach/workflows/palette-model'
 import { FIELD_GROUPS, groupFields } from '@controller/components/outreach/workflows/inspector-groups'
 import { NODE_MANIFEST } from '@controller/lib/outreach/workflows/node-manifest'
 import { EMPTY_OPTIONS } from '@controller/components/outreach/workflows/types'
@@ -72,32 +73,38 @@ describe('field sections', () => {
 })
 
 describe('Palette sections', () => {
-  it('lists triggers, calls, agent, voice, builders, Showcase and messages in that order', () => {
+  it('lists the groups in order, then the blocks', () => {
     render(<Palette onAdd={() => {}} />)
-    const heads = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
-    const at = (name: string) => heads.indexOf(name)
-    const order = ['Triggers', 'Calls', 'Agent', 'Voice', 'Builders'].map(at)
-    expect(order.every(i => i >= 0)).toBe(true)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(at('Showcase')).toBeGreaterThan(at('Builders'))
-    expect(at('Messages')).toBeGreaterThan(at('Showcase'))
+    const groups = [...document.querySelectorAll('[data-testid^="palette-open-"]')].map(b => b.getAttribute('data-testid')!.slice('palette-open-'.length))
+    expect(groups).toEqual(PALETTE_GROUPS.filter(g => groups.includes(g)))
+    for (const g of ['triggers', 'ai', 'apps', 'flow']) expect(groups).toContain(g)
+    const blocks = screen.getByTestId('palette-blocks')
+    expect(within(blocks).getByRole('heading', { level: 3 }).textContent).toBe('Blocks')
+    const last = screen.getByTestId(`palette-open-${groups[groups.length - 1]}`)
+    expect(last.compareDocumentPosition(blocks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('puts Call and Answer call under Calls, and speech under Voice', () => {
+  it('puts Place call and Answer call under the Phone app in AI, and keeps speech engines out', () => {
     render(<Palette onAdd={() => {}} />)
-    const calls = within(screen.getByTestId('palette-calls'))
-    expect(calls.getByRole('button', { name: 'Call' })).toBeTruthy()
-    expect(calls.getByRole('button', { name: 'Answer call' })).toBeTruthy()
-    const voice = within(screen.getByTestId('palette-voice'))
-    expect(voice.getByRole('button', { name: 'Speech-to-text' })).toBeTruthy()
-    expect(voice.getByRole('button', { name: 'Text-to-speech' })).toBeTruthy()
-    expect(within(screen.getByTestId('palette-agents-tools')).getByRole('button', { name: 'AI Agent' })).toBeTruthy()
+    fireEvent.click(screen.getByTestId('palette-open-ai'))
+    fireEvent.click(screen.getByTestId('palette-app-open-phone'))
+    const phone = within(screen.getByTestId('palette-app-phone'))
+    expect(phone.getByRole('button', { name: 'Place call' })).toBeTruthy()
+    expect(phone.getByRole('button', { name: 'Answer call' })).toBeTruthy()
+    // Speech-to-text and Text-to-speech only hang under a call, so the palette does not list them; the AI Agent it does.
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'ai agent' } })
+    expect(screen.getByTestId('palette-item-ai_agent')).toBeTruthy()
+    expect(screen.queryByTestId('palette-item-speech_to_text')).toBeNull()
+    expect(screen.queryByTestId('palette-item-text_to_speech')).toBeNull()
   })
 
-  it('offers the AI call and AI answer builders', () => {
-    render(<Palette onAdd={() => {}} />)
-    const b = within(screen.getByTestId('palette-builders'))
+  it('offers the AI call and AI answer blocks, which add by id', () => {
+    const onAddBlock = vi.fn()
+    render(<Palette onAdd={() => {}} onAddBlock={onAddBlock} />)
+    const b = within(screen.getByTestId('palette-blocks'))
     expect(b.getByRole('button', { name: /AI call/ })).toBeTruthy()
     expect(b.getByRole('button', { name: /AI answer/ })).toBeTruthy()
+    fireEvent.click(b.getByTestId('palette-block-ai_answer'))
+    expect(onAddBlock).toHaveBeenCalledWith('ai_answer')
   })
 })

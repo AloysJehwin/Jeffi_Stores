@@ -99,18 +99,86 @@ const builtinTools = (): Record<string, NodeSpec> => {
 
 export const TOOL_NAME = /^[a-z][a-zA-Z0-9_]{1,39}$/
 
+/** One field a Structured Output asks for. */
+export interface OutputField {
+  name: string
+  type: 'string' | 'number' | 'boolean' | 'date'
+  description: string
+  /** The allowed values of a choice; empty: any. */
+  values: string[]
+}
+export const OUTPUT_FIELD_TYPES = ['string', 'number', 'boolean', 'date'] as const
+const OUTPUT_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/
+
+/** The rows of a Structured Output's `fields` as unique, valid fields (bad rows are dropped, at most 20). */
+export function outputFields(v: unknown): OutputField[] {
+  const out: OutputField[] = []
+  const seen = new Set<string>()
+  for (const row of Array.isArray(v) ? v : []) {
+    if (!row || typeof row !== 'object') continue
+    const o = row as Record<string, unknown>
+    const name = typeof o.name === 'string' ? o.name.trim() : ''
+    if (!OUTPUT_FIELD_NAME.test(name) || seen.has(name)) continue
+    seen.add(name)
+    const raw = Array.isArray(o.values) ? o.values : typeof o.values === 'string' ? o.values.split(',') : []
+    out.push({
+      name,
+      type: (OUTPUT_FIELD_TYPES as readonly unknown[]).includes(o.type) ? (o.type as OutputField['type']) : 'string',
+      description: typeof o.description === 'string' ? o.description.trim().slice(0, 200) : '',
+      values: [...new Set(raw.map(x => String(x ?? '').trim()).filter(Boolean))].slice(0, 20),
+    })
+    if (out.length >= 20) break
+  }
+  return out
+}
+
 /** Models an AI Agent may pick; voice-service keeps its own allowlist (config.py LLM_MODELS). */
 export const AGENT_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'] as const
-const LLM_OPTIONS = [
+export const LLM_OPTIONS = [
   { value: 'default', label: 'Default (Claude Haiku 5.5)' },
   { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
 ]
 export const SPEECH_ENGINES = ['sarvam', 'azure'] as const
-const SPEECH_PROVIDERS = [
+export const SPEECH_PROVIDERS = [
   { value: 'auto', label: 'Providers setting' },
   { value: 'sarvam', label: 'Sarvam' },
   { value: 'azure', label: 'Azure AI Speech' },
+]
+
+const EFFORT_OPTIONS = [
+  { value: 'default', label: 'Default (low)' },
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+]
+
+const STT_FIELDS: FieldSpec[] = [
+  { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
+  { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
+  { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v3 or saaras:v4; empty: the Providers setting.' },
+  {
+    key: 'mode',
+    label: 'Mode',
+    kind: 'select',
+    default: 'auto',
+    options: [
+      { value: 'auto', label: 'Providers setting' },
+      { value: 'transcribe', label: 'Transcribe' },
+      { value: 'translate', label: 'Translate to English' },
+      { value: 'verbatim', label: 'Verbatim' },
+      { value: 'translit', label: 'Transliterate' },
+      { value: 'codemix', label: 'Code-mixed' },
+    ],
+    help: 'Sarvam only.',
+  },
+]
+const TTS_FIELDS: FieldSpec[] = [
+  { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
+  { key: 'voice', label: 'Voice', kind: 'text', help: 'A Sarvam speaker like priya, or an Azure voice like hi-IN-SwaraNeural; empty: the Providers voice for the language.' },
+  { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
+  { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: bulbul:v3; empty: the Providers setting.' },
+  { key: 'speed', label: 'Speed', kind: 'number', help: '0.5 to 2; empty: 1.05.' },
 ]
 
 export const ATTACH_NODES: Record<string, NodeSpec> = {
@@ -134,12 +202,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
         label: 'Thinking effort',
         kind: 'select',
         default: 'default',
-        options: [
-          { value: 'default', label: 'Default (low)' },
-          { value: 'low', label: 'Low' },
-          { value: 'medium', label: 'Medium' },
-          { value: 'high', label: 'High' },
-        ],
+        options: EFFORT_OPTIONS,
         help: 'More effort answers later; low suits a phone call.',
       },
       { key: 'maxTokens', label: 'Longest reply (tokens)', kind: 'number', help: '100 to 1000; empty: 400.' },
@@ -157,6 +220,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
       { key: 'memoryKey', label: 'Memory name', kind: 'text', showIf: { key: 'memory', in: ['workflow'] }, help: 'The memory Read memory and Write memory use (empty: the default one). The call summary is added to it when the call ends.' },
       { key: 'maxToolCallsPerTurn', label: 'Tool calls per turn', kind: 'number', default: 3, help: 'How many tools it may call before it answers.' },
     ],
+    deprecated: { replacedBy: 'ai_agent' },
   },
   'voice.stt': {
     label: 'Speech-to-text',
@@ -164,26 +228,8 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     description: 'How the call hears the caller: the speech recognition provider, language and model. Empty fields keep Settings › Providers.',
     ports: [],
     subNode: 'stt',
-    fields: [
-      { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
-      { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
-      { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v3 or saaras:v4; empty: the Providers setting.' },
-      {
-        key: 'mode',
-        label: 'Mode',
-        kind: 'select',
-        default: 'auto',
-        options: [
-          { value: 'auto', label: 'Providers setting' },
-          { value: 'transcribe', label: 'Transcribe' },
-          { value: 'translate', label: 'Translate to English' },
-          { value: 'verbatim', label: 'Verbatim' },
-          { value: 'translit', label: 'Transliterate' },
-          { value: 'codemix', label: 'Code-mixed' },
-        ],
-        help: 'Sarvam only.',
-      },
-    ],
+    fields: STT_FIELDS,
+    deprecated: { replacedBy: 'speech_to_text' },
   },
   'voice.tts': {
     label: 'Text-to-speech',
@@ -191,14 +237,36 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     description: 'How the call sounds: the speech provider, voice, language, model and speed. Empty fields keep Settings › Providers.',
     ports: [],
     subNode: 'tts',
+    fields: TTS_FIELDS,
+    deprecated: { replacedBy: 'text_to_speech' },
+  },
+  // The n8n-style sub-nodes (docs/plans/WORKFLOW_N8N_NODES.md §3): they hang under an AI Agent or a Phone Call and never run as steps.
+  chat_model: {
+    label: 'Chat Model',
+    category: 'ai',
+    description: "The model an AI Agent thinks with, through the AI gateway: which model, how hard it thinks and how long its replies are. Without one the agent uses the default.",
+    ports: [],
+    subNode: 'model',
     fields: [
-      { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
-      { key: 'voice', label: 'Voice', kind: 'text', help: 'A Sarvam speaker like priya, or an Azure voice like hi-IN-SwaraNeural; empty: the Providers voice for the language.' },
-      { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
-      { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: bulbul:v3; empty: the Providers setting.' },
-      { key: 'speed', label: 'Speed', kind: 'number', help: '0.5 to 2; empty: 1.05.' },
+      { key: 'model', label: 'Model', kind: 'select', default: 'default', options: LLM_OPTIONS, help: 'Faster models answer sooner on a call.' },
+      { key: 'effort', label: 'Thinking effort', kind: 'select', default: 'default', options: EFFORT_OPTIONS, help: 'More effort answers later; low suits a phone call.' },
+      { key: 'maxTokens', label: 'Reply length (tokens)', kind: 'number', help: '100 to 1000; empty: 400.' },
     ],
   },
+  structured_output: {
+    label: 'Structured Output',
+    category: 'ai',
+    description:
+      'The fields the conversation must return: a name, a type, what it means and, when it is a choice, the values allowed. On a call they become the Phone Call output ({{nodes.<call>.output.<name>}}); a field called outcome with allowed values is what the agent records as the call outcome. On an agent that runs as a step they are the shape of its answer.',
+    ports: [],
+    subNode: 'output',
+    fields: [
+      { key: 'fields', label: 'Fields', kind: 'output_fields', required: true, help: 'Names use letters, numbers and _, starting with a letter. Allowed values: the answer must be one of them.' },
+      { key: 'instruction', label: 'How to fill it in', kind: 'textarea', help: 'Optional rules for reading the conversation, like "callbackAt is the time they asked to be called, in their time zone".' },
+    ],
+  },
+  speech_to_text: { label: 'Speech-to-text', category: 'voice', description: 'How the call hears the caller: the speech recognition provider, language and model. Empty fields keep Settings › Providers.', ports: [], subNode: 'stt', fields: STT_FIELDS },
+  text_to_speech: { label: 'Text-to-speech', category: 'voice', description: 'How the call sounds: the speech provider, voice, language, model and speed. Empty fields keep Settings › Providers.', ports: [], subNode: 'tts', fields: TTS_FIELDS },
   ...builtinTools(),
   'tool.http': {
     label: 'Call a web service',
@@ -254,3 +322,23 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     ],
   },
 }
+
+// Call Workflow Tool: the same tool as tool.workflow, under its n8n name.
+ATTACH_NODES.workflow_tool = {
+  ...ATTACH_NODES['tool.workflow'],
+  label: 'Call Workflow Tool',
+  description: "Lets the agent run another workflow (one that starts with \"Called by another workflow\"); that workflow's inputs are what the agent fills in.",
+}
+
+// Retired tool types, upgraded by migrate/ai-voice.ts. The other builtin tool.* belong to the nodes that replace them.
+const RETIRED_TOOLS: Record<string, string> = {
+  'tool.endCall': 'phone_call',
+  'tool.switchLanguage': 'phone_call',
+  'tool.event': 'call_flow',
+  'tool.workflow': 'workflow_tool',
+  'tool.markOutcome': 'structured_output',
+  'tool.setOutcome': 'structured_output',
+  'tool.logOutcome': 'structured_output',
+  'tool.scheduleCallback': 'structured_output',
+}
+for (const [type, replacedBy] of Object.entries(RETIRED_TOOLS)) if (ATTACH_NODES[type]) ATTACH_NODES[type] = { ...ATTACH_NODES[type], deprecated: { replacedBy } }

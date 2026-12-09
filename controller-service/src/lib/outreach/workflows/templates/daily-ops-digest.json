@@ -57,9 +57,14 @@
           "type": "logic.if",
           "label": "Address set?",
           "config": {
-            "value": "{{vars.metrics_url}}",
-            "op": "contains",
-            "compare": ".invalid"
+            "conditions": [
+              {
+                "left": "{{vars.metrics_url}}",
+                "op": "contains",
+                "right": ".invalid"
+              }
+            ],
+            "combinator": "and"
           },
           "position": {
             "x": 560,
@@ -108,7 +113,7 @@
         },
         {
           "id": "summary",
-          "type": "ai.summarize",
+          "type": "summarize",
           "label": "Summarise",
           "config": {
             "text": "{{nodes.fetch.body}}",
@@ -133,9 +138,10 @@
         },
         {
           "id": "slack",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Post to Slack",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "Daily ops digest\n{{nodes.summary.summary}}"
           },
@@ -146,9 +152,10 @@
         },
         {
           "id": "staff",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Daily ops digest",
             "message": "{{nodes.summary.summary}}",
             "severity": "info"
@@ -156,6 +163,9 @@
           "position": {
             "x": 1680,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -223,7 +233,7 @@
         {
           "id": "slack.ok>staff",
           "from": "slack",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "staff"
         },
         {
@@ -235,7 +245,7 @@
         {
           "id": "staff.ok>done",
           "from": "staff",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "done"
         },
         {

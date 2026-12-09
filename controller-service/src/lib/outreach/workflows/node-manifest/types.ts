@@ -27,9 +27,46 @@ export type FieldKind =
   | 'workflow_inputs' // name -> {{template}} for each input the chosen workflow (config.workflowId) declares
   | 'connection' // a workflow connection (workflow_connections.id)
   | 'workflows' // several outreach workflows (workflows.id[]), e.g. an agent's tools
+  | 'json' // a JSON value, or an expression that gives one
+  | 'collection' // optional extras ("Add option"): an object whose keys are `fields`
+  | 'fixed_collection' // repeatable rows, each an object of `fields`
+  | 'params' // name -> value whose names come from `loadOptions` (a template's {{1}}, {{2}}, header, button)
+  | 'output_fields' // a structured output's schema: rows of { name, type, description, values }
 
-/** agent: an AI Agent under a call; tool: a tool under an agent; stt / tts: speech engines under a call. */
-export type SubNodeKind = 'agent' | 'tool' | 'stt' | 'tts'
+/**
+ * agent: an AI Agent under a Phone Call; tool: a tool under an agent; stt / tts: speech engines under a call; model, memory, output:
+ * an agent's chat model, memory and structured output (n8n's ai_languageModel, ai_memory, ai_outputParser).
+ */
+export type SubNodeKind = 'agent' | 'tool' | 'stt' | 'tts' | 'model' | 'memory' | 'output'
+
+export interface OptionSpec {
+  value: string
+  label: string
+  description?: string
+}
+
+/** One operation of a service node (n8n's `operation`), under a resource when the node has several. */
+export interface OperationSpec {
+  value: string
+  label: string
+  description?: string
+  /** The resource it belongs to; absent on a node without resources. */
+  resource?: string
+  /** Its exits; absent: the node's `ports`. */
+  ports?: readonly string[]
+  /** What it puts out; absent: the node's `outputs`. */
+  outputs?: NodeSpec['outputs']
+  /** Never offered as an agent tool (a wait, a trigger-only read). */
+  noTool?: boolean
+  /** Parks the run (send and wait). */
+  waits?: boolean
+}
+
+/** n8n `displayOptions`: a field shows when every `show` key holds one of its values and no `hide` key does. Keys are field keys, `resource` and `operation` included. */
+export interface DisplayOptions {
+  show?: Readonly<Record<string, readonly unknown[]>>
+  hide?: Readonly<Record<string, readonly unknown[]>>
+}
 
 export interface FieldSpec {
   key: string
@@ -43,6 +80,20 @@ export interface FieldSpec {
   showIf?: { key: string; in: unknown[] }
   /** On an `args` field: the editor offers "Fill from inputs" (one row per declared input). */
   fillFromInputs?: boolean
+  /** Shown only under these conditions (several keys, resource and operation included); with showIf both must hold. */
+  displayOptions?: DisplayOptions
+  /** Options read from the server (GET …/workflows/options?load=<name>&<dependsOn keys>), read again when a `dependsOn` field changes. */
+  loadOptions?: string
+  /** The value is the name of a platform secret the workflow needs (a requirement, as a {{secrets.X}} reference is). */
+  secretName?: boolean
+  dependsOn?: readonly string[]
+  /** Under an agent the field can be left to the model (its "Defined by the model" switch writes $fromAI). Default: text-like kinds yes, others no. */
+  fromAI?: boolean
+  placeholder?: string
+  /** The child fields of a collection or fixed_collection. */
+  fields?: readonly FieldSpec[]
+  /** Shown only while the node hangs under an agent as a tool (tool name, tool description). */
+  toolOnly?: boolean
 }
 
 export interface NodeSpec {
@@ -72,6 +123,18 @@ export interface NodeSpec {
   builtinTool?: string
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */
   outputs?: readonly { key: string; help: string; /** string, number, boolean, object, array or any: the schema view before a run. */ type?: string }[]
+  /** A service node (n8n style): its resources and operations; the fields `resource` and `operation` pick one (serviceFields builds them). */
+  resources?: readonly OptionSpec[]
+  operations?: readonly OperationSpec[]
+  /** Can hang under an AI Agent as a tool (edge kind `tool`, from this node to the agent); its fields may then use $fromAI(). */
+  usableAsTool?: boolean
+  /** What the model is told the tool does when the node's own "Tool description" is empty; the operation's description comes first. */
+  toolDescription?: string
+  /** The palette's app group and icon (a Tabler icon name). */
+  app?: string
+  icon?: string
+  /** Kept so saved graphs and parked runs still work: hidden from the palette and upgraded to `replacedBy` (migrate/). */
+  deprecated?: { replacedBy: string }
 }
 
 /** Marks every node of a category as needing the contact. */

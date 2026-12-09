@@ -9,7 +9,7 @@ import type { CustomToolSpec } from './types'
 // responses; the connection's credentials stay on this side.
 
 const TEXT_CAP = 600
-const DEFAULT_TIMEOUT_S = { http: 5, workflow: 10, event: 5, google: 8 } as const
+const DEFAULT_TIMEOUT_S = { http: 5, workflow: 10, event: 5, google: 8, node: 20 } as const
 const POLL_MS = 400
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -165,6 +165,13 @@ export async function runCustomTool(i: CustomToolInput): Promise<CustomToolResul
   const timeoutS = i.timeoutS && i.timeoutS > 0 ? i.timeoutS : DEFAULT_TIMEOUT_S[i.spec.kind]
   try {
     if (i.spec.kind === 'event') return await runEvent(i)
+    if (i.spec.kind === 'node') {
+      const runId = i.call.workflow_run_id
+      if (!runId) return { ok: false, error: 'no_run' }
+      const { runNodeTool } = await import('../workflows/node-tool')
+      const r = await runNodeTool({ runId, nodeId: String(i.spec.config.nodeId ?? i.spec.nodeId), args: i.args, timeoutS, callId: i.call.id })
+      return { ok: r.ok, ...(r.text ? { text: r.text } : {}), ...(r.error ? { error: r.error } : {}) }
+    }
     if (i.spec.kind === 'google') {
       const { runGoogleTool } = await import('../workflows/nodes/google-tools')
       return await runGoogleTool({ spec: i.spec, args: i.args, timeoutS, contact: i.contact, call: i.call })

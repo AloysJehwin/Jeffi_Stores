@@ -124,16 +124,26 @@ export function loopItems(raw: unknown): unknown[] {
 }
 
 /**
- * For each: takes "item" once per entry ({{vars.item}}, {{vars.index}}), then "done". Its progress is its own output on
- * the run, so the edge back from the body into this node moves to the next entry; a finished loop entered again starts over.
+ * Loop Over Items: takes "item" once per entry ({{vars.item}}, {{vars.index}}), or once per batch when the batch size is above 1
+ * ({{vars.item}} is then the batch's list and {{vars.index}} where it starts), then "done". Its progress is its own output on
+ * the run, so the edge back from the body into this node moves to the next turn; a finished loop entered again starts over.
  */
 export const flowLoop: NodeExecutor = {
   async execute(ctx) {
     const prev = nodeOut((ctx.scope.nodes as Record<string, unknown> | undefined)?.[ctx.node.id])
     const going = Array.isArray(prev.items) && prev.done !== true
     const items = going ? (prev.items as unknown[]) : loopItems(ctx.config.items).slice(0, Math.min(MAX_LOOP_ITEMS, Math.max(1, Number(ctx.config.max) || MAX_LOOP_ITEMS)))
-    const index = going ? Number(prev.index) + 1 : 0
+    const rawBatch = Math.floor(Number(ctx.config.batchSize))
+    const batch = Number.isFinite(rawBatch) && rawBatch > 1 ? Math.min(rawBatch, MAX_LOOP_ITEMS) : 1
+    const index = going ? Number(prev.index) + batch : 0
     if (index >= items.length) return { kind: 'next', port: 'done', output: { items, index: items.length, count: items.length, done: true } }
-    return { kind: 'next', port: 'item', output: { items, index, item: items[index], count: items.length, done: false }, vars: { item: items[index], index } }
+    const item = batch > 1 ? items.slice(index, index + batch) : items[index]
+    return { kind: 'next', port: 'item', output: { items, index, item, count: items.length, done: false }, vars: { item, index } }
+  },
+}
+
+export const flowNoop: NodeExecutor = {
+  async execute() {
+    return { kind: 'next', port: 'out', output: {} }
   },
 }

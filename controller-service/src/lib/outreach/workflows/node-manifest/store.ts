@@ -1,5 +1,6 @@
+import { forOps, serviceFields, TOOL_FIELDS } from './ops'
 import { saveAs } from './shared'
-import type { NodeSpec } from './types'
+import type { NodeSpec, OperationSpec, OptionSpec } from './types'
 
 const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low' },
@@ -8,11 +9,280 @@ const PRIORITY_OPTIONS = [
   { value: 'urgent', label: 'Urgent' },
 ] as const
 
+const RESOURCES: OptionSpec[] = [
+  { value: 'order', label: 'Order', description: "The customer's orders." },
+  { value: 'product', label: 'Product', description: 'The store catalog.' },
+  { value: 'checkout', label: 'Checkout', description: "A cart the customer left behind." },
+  { value: 'payment_link', label: 'Payment link', description: 'A secure link to pay an unpaid order.' },
+  { value: 'review', label: 'Review', description: 'Reviews of delivered products.' },
+  { value: 'support_ticket', label: 'Support ticket', description: "A ticket for the store's team." },
+  { value: 'store', label: 'Store', description: 'The store itself: its facts, and for its owner their own store.' },
+]
+
+const OPERATIONS: OperationSpec[] = [
+  {
+    resource: 'order',
+    value: 'get',
+    label: 'Get',
+    description: "Reads one order: status, payment, total, items, placed and delivered dates and the expected delivery. No address, email or phone. Only an order that belongs to this contact's phone; `found` says whether there is one.",
+    outputs: [
+      { key: 'found', help: 'Whether the order was found.', type: 'boolean' },
+      { key: 'number', help: 'The order number.' },
+      { key: 'status', help: 'The order status.' },
+      { key: 'paymentStatus', help: 'The payment status.' },
+      { key: 'total', help: 'The order total.', type: 'number' },
+      { key: 'items', help: 'The items ordered.', type: 'array' },
+    ],
+  },
+  {
+    resource: 'order',
+    value: 'search',
+    label: 'Search',
+    description: "Lists this customer's most recent orders (number, status, payment, total, dates), newest first. Only orders that belong to the number you are talking to.",
+    outputs: [
+      { key: 'orders', help: 'The orders, newest first.', type: 'array' },
+      { key: 'count', help: 'How many there are.', type: 'number' },
+    ],
+  },
+  {
+    resource: 'order',
+    value: 'track',
+    label: 'Track shipment',
+    description: 'Reads the live courier status and the expected delivery date of an order of this customer.',
+    outputs: [
+      { key: 'order', help: 'The order number.' },
+      { key: '<field>', help: 'The courier status and expected delivery.', type: 'any' },
+    ],
+  },
+  {
+    resource: 'order',
+    value: 'confirm_cod',
+    label: 'Confirm COD',
+    description:
+      "Records that the customer confirmed or refused their cash-on-delivery order. It only writes the answer on the order for the team; it never cancels, ships or changes anything. A refusal also creates a staff task.",
+    outputs: [
+      { key: 'recorded', help: 'True when the answer was written.', type: 'boolean' },
+      { key: 'confirmed', help: 'What the customer answered.', type: 'boolean' },
+      { key: 'alreadyRecorded', help: 'True when an answer was already on the order.', type: 'boolean' },
+    ],
+  },
+  {
+    resource: 'product',
+    value: 'get',
+    label: 'Get',
+    description: "A product's details: description, price, stock, warranty, return window and specifications. Pass the id or slug from a search, and answer only from what this returns.",
+  },
+  {
+    resource: 'product',
+    value: 'search',
+    label: 'Search',
+    description: 'Searches the store catalog for what the customer describes and returns up to a few matching products with price and stock; `found` says whether anything matched.',
+    outputs: [
+      { key: 'products', help: 'The matches.', type: 'array' },
+      { key: 'count', help: 'How many matched.', type: 'number' },
+      { key: 'found', help: 'True when something matched.', type: 'boolean' },
+    ],
+  },
+  {
+    resource: 'product',
+    value: 'send_link',
+    label: 'Send link',
+    description: 'Sends the customer the link to a product page on WhatsApp. Only inside the 24-hour window after they last wrote.',
+    outputs: [
+      { key: 'sent', help: 'True when the link went out.', type: 'boolean' },
+      { key: 'mode', help: 'How it was sent.' },
+    ],
+  },
+  {
+    resource: 'checkout',
+    value: 'get_abandoned',
+    label: 'Get abandoned',
+    description: "Reads the customer's abandoned cart or failed checkout: the items, total, when it happened and whether they have ordered since.",
+  },
+  {
+    resource: 'checkout',
+    value: 'send_link',
+    label: 'Send link',
+    description: 'Sends the customer a link back to their cart or checkout by SMS (a cart reminder is a marketing message, which workflows never send on WhatsApp).',
+    outputs: [{ key: 'sent', help: 'True when the link went out.', type: 'boolean' }],
+  },
+  {
+    resource: 'payment_link',
+    value: 'create',
+    label: 'Create',
+    description: "Creates a secure payment link for the customer's unpaid order and sends it to them.",
+    outputs: [{ key: 'sent', help: 'True when the link went out.', type: 'boolean' }],
+  },
+  {
+    resource: 'review',
+    value: 'request',
+    label: 'Request',
+    description: "Sends the customer a personal link on WhatsApp to review a product from their delivered order. Without a product it picks the first one they have not reviewed.",
+    outputs: [{ key: 'sent', help: 'True when the link went out.', type: 'boolean' }],
+  },
+  {
+    resource: 'review',
+    value: 'get_status',
+    label: 'Get status',
+    description: 'Reads which products of the order the customer already reviewed, and whether the order was delivered.',
+  },
+  {
+    resource: 'review',
+    value: 'record_rating',
+    label: 'Record rating',
+    description: 'Saves the star rating (1 to 5) and the comment the customer gave in the conversation.',
+  },
+  {
+    resource: 'support_ticket',
+    value: 'create',
+    label: 'Create',
+    description:
+      "Opens a support ticket for the team with a summary of the conversation, so a person follows up. An open ticket for the same customer is reused. Tell the customer the team will be in touch; do not promise a time or an outcome.",
+    outputs: [
+      { key: 'ticket', help: 'The ticket number.' },
+      { key: 'alreadyOpen', help: 'True when an open ticket was reused.', type: 'boolean' },
+    ],
+  },
+  {
+    resource: 'store',
+    value: 'get_info',
+    label: 'Get info',
+    description: "The store's name, contact email and phone, website and opening hours, for answering a customer.",
+  },
+  {
+    resource: 'store',
+    value: 'check_delivery',
+    label: 'Check delivery',
+    description: 'Checks whether the store delivers to a pincode, whether cash on delivery works there, and the estimated delivery date.',
+  },
+  {
+    resource: 'store',
+    value: 'get_status',
+    label: 'Get status',
+    description:
+      "For a store owner: reads their store's plan, trial end, status, live address, setup progress, WhatsApp link and custom domain. Add the setup checklist, business verification (KYB), wallet or plan options to the same answer. Never shows document numbers.",
+    outputs: [
+      { key: '<field>', help: 'Plan, trial end, store status, live address, setup progress.', type: 'any' },
+      { key: 'checklist', help: 'The setup steps and their status, when asked for.', type: 'object' },
+      { key: 'kyb', help: 'The business verification: status and what is missing, when asked for.', type: 'object' },
+      { key: 'wallet', help: 'Balance, the minimum it must keep and whether it is low, when asked for.', type: 'object' },
+      { key: 'plans', help: 'The plans they can choose, with the monthly price in rupees, when asked for.', type: 'object' },
+    ],
+  },
+  {
+    resource: 'store',
+    value: 'send_link',
+    label: 'Send owner link',
+    description: 'Sends the store owner a link on WhatsApp to one page of their dashboard: the dashboard, setup guide, business verification, wallet top-up, plans, WhatsApp link, domains or support. The address is added by the system.',
+    outputs: [
+      { key: 'sent', help: 'True when the link went out.', type: 'boolean' },
+      { key: 'page', help: 'The page that was sent.' },
+    ],
+  },
+  {
+    resource: 'store',
+    value: 'create_owner_ticket',
+    label: 'Create owner ticket',
+    description: "Opens (or adds to) the store owner's support conversation so the Jeffi Stores team sees it and follows up. Give a short summary of what they need. Say a person will reply; never promise a time.",
+    outputs: [{ key: 'status', help: 'The conversation status.' }],
+  },
+]
+
+const NEEDS_ORDER = forOps(['get', 'track', 'confirm_cod', 'create', 'request', 'get_status'], ['order', 'payment_link', 'review'])
+
 export const STORE_NODES: Record<string, NodeSpec> = {
+  jeffi_stores: {
+    label: 'Jeffi Stores',
+    category: 'store',
+    description: "The store's orders, products, carts, payment and review links, support tickets, and for a store owner their own store.",
+    app: 'Jeffi Stores',
+    icon: 'building-store',
+    needsContact: true,
+    ports: ['out'],
+    usableAsTool: true,
+    toolDescription: "Looks things up and acts for the customer you are talking to, or for the store owner: their orders and shipments, products and carts, payment and review links, a support ticket for the team, and the owner's own store.",
+    resources: RESOURCES,
+    operations: OPERATIONS,
+    fields: [
+      ...serviceFields({ resources: RESOURCES, operations: OPERATIONS, defaultResource: 'order', defaultOperation: 'get' }),
+      { key: 'order', label: 'Order number', kind: 'text', displayOptions: NEEDS_ORDER, help: 'Empty: the order this run is about (the trigger’s order). Only an order that belongs to the contact’s phone.' },
+      { key: 'checkout', label: 'Checkout', kind: 'text', displayOptions: forOps(['get_abandoned', 'send_link'], ['checkout']), help: 'Empty: the cart this run is about (the trigger’s checkout).' },
+      {
+        key: 'via',
+        label: 'Send on',
+        kind: 'select',
+        default: 'sms',
+        toolOnly: true,
+        displayOptions: forOps(['send_link'], ['checkout']),
+        help: 'A workflow sends the cart link by SMS. An agent may use WhatsApp when the customer asked for it.',
+        options: [
+          { value: 'sms', label: 'SMS' },
+          { value: 'whatsapp', label: 'WhatsApp' },
+        ],
+      },
+      { key: 'limit', label: 'Up to (orders)', kind: 'number', default: 5, displayOptions: forOps(['search'], ['order']), help: '1 to 10.' },
+      { key: 'query', label: 'Search for', kind: 'text', required: true, displayOptions: forOps(['search'], ['product']), help: 'What the customer is looking for.' },
+      { key: 'limit', label: 'Up to (products)', kind: 'number', default: 5, displayOptions: forOps(['search'], ['product']), help: '1 to 8.' },
+      { key: 'product', label: 'Product id or slug', kind: 'text', required: true, displayOptions: forOps(['get', 'send_link'], ['product']), help: 'From a product search.' },
+      { key: 'product', label: 'Product id', kind: 'text', displayOptions: forOps(['request'], ['review']), help: 'Empty picks the first product they have not reviewed.' },
+      {
+        key: 'confirmed',
+        label: 'The customer',
+        kind: 'select',
+        required: true,
+        default: 'yes',
+        fromAI: true,
+        displayOptions: forOps(['confirm_cod'], ['order']),
+        options: [
+          { value: 'yes', label: 'confirmed the order' },
+          { value: 'no', label: 'refused the order' },
+        ],
+      },
+      { key: 'note', label: 'Note', kind: 'text', displayOptions: forOps(['confirm_cod'], ['order']), help: 'Their reason in their own words.' },
+      { key: 'rating', label: 'Rating', kind: 'number', required: true, displayOptions: forOps(['record_rating'], ['review']), help: '1 to 5 stars.' },
+      { key: 'comment', label: 'Comment', kind: 'textarea', displayOptions: forOps(['record_rating'], ['review']) },
+      { key: 'summary', label: 'Summary', kind: 'textarea', required: true, displayOptions: forOps(['create'], ['support_ticket']), help: 'What the customer said and needs, so the team can pick it up.' },
+      { key: 'priority', label: 'Priority', kind: 'select', default: 'medium', displayOptions: forOps(['create'], ['support_ticket']), options: PRIORITY_OPTIONS },
+      { key: 'pincode', label: 'Pincode', kind: 'text', required: true, displayOptions: forOps(['check_delivery'], ['store']), help: 'Six digits.' },
+      {
+        key: 'include',
+        label: 'Also read',
+        kind: 'multiselect',
+        displayOptions: forOps(['get_status'], ['store']),
+        options: [
+          { value: 'checklist', label: 'Setup checklist' },
+          { value: 'kyb', label: 'Business verification (KYB)' },
+          { value: 'wallet', label: 'Wallet' },
+          { value: 'plans', label: 'Plan options' },
+        ],
+      },
+      {
+        key: 'page',
+        label: 'Page',
+        kind: 'select',
+        required: true,
+        default: 'dashboard',
+        displayOptions: forOps(['send_link'], ['store']),
+        options: [
+          { value: 'dashboard', label: 'Dashboard' },
+          { value: 'setup', label: 'Setup guide' },
+          { value: 'kyb', label: 'Business verification' },
+          { value: 'wallet', label: 'Wallet top-up' },
+          { value: 'plans', label: 'Plans' },
+          { value: 'whatsapp', label: 'Link WhatsApp' },
+          { value: 'domains', label: 'Domains' },
+          { value: 'support', label: 'Support' },
+        ],
+      },
+      { key: 'summary', label: 'Summary', kind: 'textarea', required: true, displayOptions: forOps(['create_owner_ticket'], ['store']), help: 'What the owner needs, in a sentence or two.' },
+      ...TOOL_FIELDS,
+    ],
+  },
   // Store
   'store.order': {
     label: 'Look up order',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Reads an order’s status by number. The order must belong to the contact’s phone.',
     ports: ['found', 'not_found'],
     outputs: [
@@ -24,6 +294,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.payment_link': {
     label: 'Send payment link',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Texts the customer a secure payment link for their unpaid order. The same checks, limits and test mode as the Send payment link tool.',
     ports: ['ok', 'error'],
     fields: [],
@@ -32,6 +303,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.review_request': {
     label: 'Ask for a review',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Sends the customer a personal link to review a product from their delivered order, on WhatsApp.',
     ports: ['ok', 'error'],
     fields: [{ key: 'product', label: 'Product id', kind: 'text', help: 'Empty picks the first product they have not reviewed.' }],
@@ -40,6 +312,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.track_shipment': {
     label: 'Track shipment',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Reads the courier status and expected delivery of an order. Only an order that belongs to the contact’s phone.',
     ports: ['ok', 'error'],
     fields: [
@@ -50,6 +323,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.product_search': {
     label: 'Search products',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Searches the store catalog. "found" when something matches, "none" when nothing does.',
     ports: ['found', 'none', 'error'],
     fields: [
@@ -61,6 +335,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.product_link': {
     label: 'Send product link',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Sends the link to a product page on WhatsApp. Only inside the 24-hour window after the contact last wrote.',
     ports: ['ok', 'error'],
     fields: [{ key: 'product', label: 'Product id or slug', kind: 'text', required: true, help: 'From a product search, like {{vars.found.products.0.id}}.' }],
@@ -69,6 +344,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.checkout_link': {
     label: 'Send checkout link',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Sends the customer a link back to their cart or checkout by SMS.',
     ports: ['ok', 'error'],
     fields: [
@@ -86,6 +362,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'store.cod_confirm': {
     label: 'Record COD answer',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Writes on the order whether the customer confirmed or refused their cash-on-delivery order. It never cancels or ships anything.',
     ports: ['ok', 'error'],
     fields: [
@@ -106,6 +383,7 @@ export const STORE_NODES: Record<string, NodeSpec> = {
   'support.ticket': {
     label: 'Open support ticket',
     category: 'store',
+    deprecated: { replacedBy: 'jeffi_stores' },
     description: 'Opens a support ticket for your team with a summary, so a person follows up.',
     ports: ['ok', 'error'],
     fields: [

@@ -38,10 +38,12 @@
         },
         {
           "id": "hold",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait an hour",
           "config": {
-            "minutes": 60,
+            "resume": "interval",
+            "amount": 60,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -51,22 +53,28 @@
         },
         {
           "id": "link",
-          "type": "store.checkout_link",
+          "type": "jeffi_stores",
           "label": "Text the checkout link",
           "config": {
-            "via": "sms"
+            "resource": "checkout",
+            "operation": "send_link"
           },
           "position": {
             "x": 560,
             "y": 150
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "day",
-          "type": "delay",
+          "type": "flow.wait",
           "label": "Wait a day",
           "config": {
-            "minutes": 1440,
+            "resume": "interval",
+            "amount": 1440,
+            "unit": "minutes",
             "callingHoursOnly": true
           },
           "position": {
@@ -76,13 +84,12 @@
         },
         {
           "id": "nudge",
-          "type": "message.send",
+          "type": "sms",
           "label": "Nudge by SMS",
           "config": {
-            "order": "sms",
-            "to": "{{input.phone}}",
-            "smsTemplate": "cart/abandoned",
-            "text": "Hi {{input.name}}, you left items in your cart. Your cart is saved: complete your order whenever you like."
+            "operation": "send",
+            "template": "cart/abandoned",
+            "to": "{{input.phone}}"
           },
           "position": {
             "x": 1120,
@@ -91,9 +98,10 @@
         },
         {
           "id": "reply",
-          "type": "wait.reply",
+          "type": "whatsapp",
           "label": "Wait for a reply",
           "config": {
+            "operation": "wait_reply",
             "timeoutMinutes": 1440
           },
           "position": {
@@ -103,9 +111,10 @@
         },
         {
           "id": "agent",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Abandoned-checkout agent",
           "config": {
+            "operation": "agent",
             "skillId": "abandoned-checkout",
             "instruction": "The shopper left their checkout. Find out what stopped them and help them finish the order.",
             "timeoutMinutes": 2880
@@ -117,9 +126,11 @@
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Call the shopper",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Abandoned checkout: follow up with {{input.name}}",
             "details": "Checkout {{input.checkout}}. The shopper did not answer the link or the nudge.",
             "assignee": "Sales",
@@ -177,6 +188,40 @@
             "x": 1960,
             "y": 450
           }
+        },
+        {
+          "id": "reply_route",
+          "type": "logic.switch",
+          "label": "Route on the reply",
+          "config": {
+            "value": "{{json.route}}",
+            "cases": [
+              "reply",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1620,
+            "y": 390
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1900,
+            "y": 540
+          }
         }
       ],
       "edges": [
@@ -195,7 +240,7 @@
         {
           "id": "link.ok>day",
           "from": "link",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "day"
         },
         {
@@ -213,7 +258,7 @@
         {
           "id": "nudge.ok>reply",
           "from": "nudge",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "reply"
         },
         {
@@ -223,14 +268,14 @@
           "to": "task"
         },
         {
-          "id": "reply.reply>agent",
-          "from": "reply",
+          "id": "reply.reply>agent~reply_route",
+          "from": "reply_route",
           "fromPort": "reply",
           "to": "agent"
         },
         {
-          "id": "reply.timeout>task",
-          "from": "reply",
+          "id": "reply.timeout>task~reply_route",
+          "from": "reply_route",
           "fromPort": "timeout",
           "to": "task"
         },
@@ -253,16 +298,28 @@
           "to": "task"
         },
         {
-          "id": "task.done>followed",
-          "from": "task",
+          "id": "task.done>followed~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "followed"
         },
         {
-          "id": "task.timeout>dropped",
-          "from": "task",
+          "id": "task.timeout>dropped~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "dropped"
+        },
+        {
+          "id": "e_reply_out_reply_route",
+          "from": "reply",
+          "fromPort": "out",
+          "to": "reply_route"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }

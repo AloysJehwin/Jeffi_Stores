@@ -2804,22 +2804,6 @@
       "group": "પસંદ કરેલું બિલ્ડરમાં મૂકો",
       "ungroup": "બિલ્ડરનું જૂથ છોડો"
     },
-    "agentsAndTools": "એજન્ટ અને ટૂલ",
-    "customTools": "કસ્ટમ ટૂલ",
-    "toolArea": {
-      "core": "કોર",
-      "messaging": "મેસેજિંગ",
-      "orders": "ઑર્ડર",
-      "reviews": "રિવ્યૂ",
-      "checkout": "ચેકઆઉટ",
-      "catalog": "કૅટલૉગ",
-      "support": "સહાય",
-      "showcase": "Showcase",
-      "voice": "વૉઇસ",
-      "owner": "માલિક"
-    },
-    "speech": "સ્પીચ",
-    "buildersTitle": "બિલ્ડર",
     "builders": {
       "call": {
         "label": "AI કૉલ",
@@ -2838,11 +2822,33 @@
         "description": "Showcase ઑફર કૉલ: પરિણામ એક્ઝિટવાળો કૉલ, સ્પીચ-ટુ-ટેક્સ્ટ, તેના ટૂલ્સ સાથે Showcase AI એજન્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ."
       }
     },
-    "section": {
-      "triggers": "ટ્રિગર",
-      "calls": "કૉલ",
-      "agent": "એજન્ટ",
-      "voice": "અવાજ"
+    "blocksTitle": "Blocks",
+    "blocks": {
+      "ai_call": {
+        "label": "AI કૉલ",
+        "description": "સ્પીચ-ટુ-ટેક્સ્ટ, AI એજન્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ જોડાયેલ કૉલ, એક જ બિલ્ડરમાં."
+      },
+      "ai_answer": {
+        "label": "AI જવાબ",
+        "description": "સ્પીચ-ટુ-ટેક્સ્ટ, AI એજન્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ જોડાયેલ “કૉલ ઉપાડો”, એક જ બિલ્ડરમાં."
+      },
+      "showcase_site": {
+        "label": "Showcase સાઇટ",
+        "description": "વ્યવસાયની માહિતી, લખાણ લખો, ચિત્રો શોધો, સાઇટ બનાવો અને ડિઝાઇન QA, એક હરોળમાં જોડેલા, એક જ બિલ્ડરમાં."
+      },
+      "showcase_call_agent": {
+        "label": "Showcase કૉલ એજન્ટ",
+        "description": "એક ફોન કૉલ, જેની સાથે સ્પીચ-ટુ-ટેક્સ્ટ, ટેક્સ્ટ-ટુ-સ્પીચ અને Showcase AI એજન્ટ જોડાયેલા છે: તેના Showcase, સંપર્ક અને કૉલ ટૂલ્સ, અને પરિણામ તથા કૉલબૅકના સમય સાથેનું સ્ટ્રક્ચર્ડ આઉટપુટ."
+      }
+    },
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2938,19 @@
       "language": "ભાષા",
       "voice": "અવાજ",
       "tuning": "ટ્યુનિંગ",
-      "more": "વધુ"
+      "more": "વધુ",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "નોડ ઉમેરો",
       "placeholder": "{where}… શોધવા માટે ટાઇપ કરો",
-      "noMatch": "કોઈ નોડ મેળ ખાતો નથી."
+      "noMatch": "કોઈ નોડ મેળ ખાતો નથી.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "રન અહીં છે",
@@ -3038,14 +3049,19 @@
       "agent": "એજન્ટ",
       "tool": "ટૂલ",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "કોઈ નોડ પોતાની સાથે જોડાઈ શકતો નથી.",
       "kind": "તે ત્યાં બેસતું નથી: એજન્ટ કૉલ નીચે જાય છે, ટૂલ એજન્ટ નીચે.",
       "main": "એજન્ટ અને ટૂલ તેમના ઉપરના ટપકાથી સ્લૉટ સાથે જોડાય છે; તે ફ્લોમાં જોડાતા નથી.",
       "full": "તે સ્લૉટ પહેલેથી ભરાયેલો છે.",
-      "attached": "આ નોડ પહેલેથી બીજે ક્યાંક જોડાયેલો છે."
+      "attached": "આ નોડ પહેલેથી બીજે ક્યાંક જોડાયેલો છે.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "બિલ્ડર",
@@ -3306,10 +3322,7 @@
     "issues": "સમસ્યાઓ ({errors} ભૂલો, {warnings} ચેતવણીઓ)",
     "issuesHint": "કોઈ સમસ્યાના નોડ પર જવા માટે તેના પર ક્લિક કરો.",
     "group": "બિલ્ડરમાં જૂથ બનાવો",
-    "ungroup": "જૂથ છોડો",
-    "groupCalls": "કૉલના ભાગોનું જૂથ બનાવો",
-    "groupCallsHint": "{count, plural, one {એક કૉલ અને તેના ભાગો કોઈ બિલ્ડરમાં નથી.} other {{count} કૉલ અને તેમના ભાગો બિલ્ડરમાં નથી.}}",
-    "hints": "સૂચનો"
+    "ungroup": "જૂથ છોડો"
   },
   "ndv": {
     "noRunToRead": "હજી વાંચવા માટે કોઈ રન નથી.",
@@ -3390,7 +3403,12 @@
       "none": "કોઈ નહીં",
       "logLines": "{count, plural, one {{count} લૉગ લાઇન} other {{count} લૉગ લાઇન}}",
       "pin": "આ આઉટપુટ પિન કરો"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "મિનિટ",
@@ -3473,6 +3491,28 @@
       "nobody": "કોઈ નહીં (ફોન નથી)",
       "addInput": "ઇનપુટ ઉમેરો",
       "addUsed": "આ વર્કફ્લો વાપરે છે તે ઇનપુટ ઉમેરો"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

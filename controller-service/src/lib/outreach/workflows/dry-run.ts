@@ -3,7 +3,7 @@ import { graphTools, nodeById, triggerNode } from './graph'
 import { exampleRow, subjectInput, workflowInputs } from './inputs'
 import { NODE_HOOKS, hooksOf } from './library/hooks'
 import { DRY, maskedPhone } from './library/dry'
-import { NODE_MANIFEST, nodePorts, nodeSpec } from './node-manifest'
+import { NODE_MANIFEST, nodePorts, nodeSpec, nodeWaits } from './node-manifest'
 import { at, minutesOf, NIL_UUID } from './nodes/shared'
 import type { NodeContext } from './nodes/types'
 import { NO_CONTACT, recipientScope } from './recipient'
@@ -47,7 +47,9 @@ export function wouldSend(ctx: NodeContext): Record<string, unknown> {
 /** Nodes that park after sending: the event they wait on never arrives in a dry run, "Simulate" takes an exit by hand instead. */
 function dryWait(ctx: NodeContext): { event: 'whatsapp.reply' | 'agent.finished' | 'call.ended'; match: Record<string, unknown>; minutes: number } | null {
   const w = hooksOf(ctx.node.type).dryWait
-  if (!w) return null
+  const spec = nodeSpec(ctx.node.type)
+  // A service node parks only on an operation that waits (WhatsApp: send and wait, wait for reply).
+  if (!w || (spec?.operations?.length && !nodeWaits(spec, ctx.config))) return null
   return { event: w.event, match: w.matchKey ? { [w.matchKey]: `dry:${ctx.run.id}:${ctx.node.id}` } : {}, minutes: minutesOf(ctx.config.timeoutMinutes, w.minutes) }
 }
 

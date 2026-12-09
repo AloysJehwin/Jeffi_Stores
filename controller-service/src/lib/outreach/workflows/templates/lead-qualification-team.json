@@ -54,9 +54,10 @@
         },
         {
           "id": "team",
-          "type": "agent.team",
+          "type": "agent_handover",
           "label": "Qualifier and callback booker",
           "config": {
+            "operation": "team",
             "agents": [
               "lead-qualifier",
               "callback-booking"
@@ -70,7 +71,7 @@
         },
         {
           "id": "summary",
-          "type": "ai.summarize",
+          "type": "summarize",
           "label": "Summarise",
           "config": {
             "text": "{{nodes.team.results}}",
@@ -83,21 +84,26 @@
         },
         {
           "id": "note",
-          "type": "contact.note",
+          "type": "contacts",
           "label": "Keep the summary",
           "config": {
+            "operation": "add_note",
             "text": "{{nodes.summary.summary}}"
           },
           "position": {
             "x": 840,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "tag",
-          "type": "contact.tag",
+          "type": "contacts",
           "label": "Tag: qualified",
           "config": {
+            "operation": "tag",
             "tags": [
               "qualified"
             ],
@@ -106,13 +112,17 @@
           "position": {
             "x": 1120,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
           "id": "notify",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Lead qualified: {{input.business_name}}",
             "message": "{{nodes.summary.summary}}",
             "severity": "info"
@@ -120,6 +130,9 @@
           "position": {
             "x": 1400,
             "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -136,9 +149,10 @@
         },
         {
           "id": "trouble",
-          "type": "notify.staff",
+          "type": "team",
           "label": "Tell the team",
           "config": {
+            "operation": "notify_staff",
             "title": "Lead qualification failed: {{input.business_name}}",
             "message": "The agents could not finish. Look at the run.",
             "severity": "warning"
@@ -146,6 +160,9 @@
           "position": {
             "x": 560,
             "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         },
         {
@@ -201,7 +218,7 @@
         {
           "id": "note.ok>tag",
           "from": "note",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "tag"
         },
         {
@@ -213,7 +230,7 @@
         {
           "id": "tag.ok>notify",
           "from": "tag",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "notify"
         },
         {
@@ -225,7 +242,7 @@
         {
           "id": "notify.ok>done",
           "from": "notify",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "done"
         },
         {
@@ -237,7 +254,7 @@
         {
           "id": "trouble.ok>failed",
           "from": "trouble",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "failed"
         },
         {

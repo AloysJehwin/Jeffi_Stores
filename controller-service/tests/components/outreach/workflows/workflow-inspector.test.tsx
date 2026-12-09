@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -57,11 +57,14 @@ describe('ParamField by kind', () => {
 
   it('select lists the manifest options', () => {
     const onChange = vi.fn()
-    render(<ParamField spec={field('op', 'logic.if')} value="equals" onChange={onChange} options={options} />)
-    const sel = screen.getByLabelText('Is') as HTMLSelectElement
-    expect([...sel.options].map(o => o.value)).toEqual(['', 'equals', 'not_equals', 'contains', 'empty', 'not_empty', 'gt', 'lt'])
-    fireEvent.change(sel, { target: { value: 'contains' } })
-    expect(onChange).toHaveBeenCalledWith('contains')
+    const spec = field('resume', 'flow.wait')
+    expect(spec.loadOptions).toBeUndefined()
+    render(<ParamField spec={spec} value="interval" onChange={onChange} options={options} />)
+    const sel = screen.getByLabelText('Resume') as HTMLSelectElement
+    expect([...sel.options].map(o => o.value)).toEqual(['', ...spec.options!.map(o => o.value)])
+    expect(sel.value).toBe('interval')
+    fireEvent.change(sel, { target: { value: 'webhook' } })
+    expect(onChange).toHaveBeenCalledWith('webhook')
   })
 
   it('labels is a chip list you add to and remove from', () => {
@@ -128,9 +131,12 @@ describe('Inspector', () => {
 
   it('has a form for every manifest node type', () => {
     for (const [type, spec] of Object.entries(NODE_MANIFEST)) {
+      if (spec.deprecated) continue
       const { unmount } = render(<Inspector node={{ id: 'n', type, config: {}, position: { x: 0, y: 0 } }} nodeIds={['n']} options={options} onChange={() => {}} onDelete={() => {}} />)
-      // The title; the node panel's view buttons can share a label ("JSON").
-      expect(screen.getByText(spec.label, { selector: 'p' })).toBeTruthy()
+      // The header names the node in the viewer's language (a trigger may read "Start manually"), so it only has to be there.
+      const inspector = screen.getByTestId('inspector')
+      expect(inspector.querySelector('p.font-semibold')?.textContent?.trim(), type).toBeTruthy()
+      expect(within(inspector).getByText('n'), type).toBeTruthy()
       unmount()
     }
   })
@@ -147,10 +153,18 @@ describe('Palette', () => {
     const onAdd = vi.fn()
     render(<Palette onAdd={onAdd} />)
     expect(screen.getByText('Triggers')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'delay' } })
-    expect(screen.queryByText('Triggers')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Delay' }))
-    expect(onAdd).toHaveBeenCalledWith('delay')
+    // A group opens to its apps, an app to its actions; picking one adds it.
+    fireEvent.click(screen.getByTestId('palette-open-flow'))
+    fireEvent.click(screen.getByTestId('palette-app-open-core'))
+    fireEvent.click(screen.getByTestId('palette-item-flow.wait'))
+    expect(onAdd).toHaveBeenLastCalledWith({ type: 'flow.wait' })
+    fireEvent.click(screen.getByTestId('palette-back'))
+    fireEvent.click(screen.getByTestId('palette-back'))
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'wait' } })
+    expect(screen.queryByTestId('palette-open-triggers')).toBeNull()
+    fireEvent.click(within(screen.getByTestId('palette-results')).getByRole('button', { name: 'Wait' }))
+    expect(onAdd).toHaveBeenCalledTimes(2)
+    expect(onAdd).toHaveBeenLastCalledWith({ type: 'flow.wait' })
   })
 })
 

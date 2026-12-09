@@ -15,6 +15,7 @@ import { GROUP_STYLES } from './canvas/group-colors'
 import { CATEGORY_ICON, inputPaths, parentOf, subNodeTitle } from './graph-utils'
 import { localField, usePathWords, visibleFields } from './Inspector'
 import { fallbackInput, NdvContext, scopeOfSample, type NdvCtx } from './ndv/data'
+import { iconFor } from './node-icons'
 import { useNodeText } from './node-text'
 import ParamField from './params/ParamField'
 import type { Options } from './types'
@@ -67,6 +68,9 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
     nodeKeys: Object.fromEntries(graph.nodes.map(n => [n.id, nodeSpec(n.type)?.outputs?.map(o => o.key) ?? []])),
   }), [graph])
   const title = group.label?.trim() || tw('canvas.builder.untitled')
+  /** A node under an agent as a tool: its tool-only fields show and its text fields can be left to the model. */
+  const asTool = (n: WorkflowNode) => graph.edges.some(e => e.from === n.id && e.kind === 'tool')
+  const modelFills = (n: WorkflowNode) => asTool(n) && !nodeSpec(n.type)?.builtinTool
   const exposed = group.exposed ?? []
 
   /** Two members with one name are told apart by their ids. */
@@ -80,12 +84,12 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
     const own = spec?.fields.find(f => f.key === entry.field)
     if (!node || !spec || !own) return []
     // A field its node hides for now (another setting rules it out) is listed without a control.
-    const shown = visibleFields(node, spec.fields).find(f => f.key === entry.field)
+    const shown = visibleFields(node, spec.fields, { asTool: asTool(node) }).find(f => f.key === entry.field)
     const label = entry.label || words.fieldLabel(node.type, own)
     return [{ entry, node, label, field: shown && { ...localField(node, shown, words, tw), label } }]
   })
   const addable = members.flatMap(({ node }) => {
-    const fields = visibleFields(node, nodeSpec(node.type)?.fields ?? [])
+    const fields = visibleFields(node, nodeSpec(node.type)?.fields ?? [], { asTool: asTool(node) })
       .filter(f => !exposed.some(e => e.node === node.id && e.field === f.key))
       .map(f => ({ value: f.key, label: words.fieldLabel(node.type, f) }))
     return fields.length ? [{ node, fields }] : []
@@ -149,7 +153,7 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
                 {!disabled && <IconButton icon={X} label={tw('inspector.builder.removeSetting', { name: label })} tooltipPosition="left" onClick={() => remove(entry)} />}
               </div>
               {field ? (
-                <ParamField spec={field} value={node.config?.[field.key]} onChange={v => onNodeChange(node.id, { ...node.config, [field.key]: v })} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={inputPaths(graph, node.id, pathWords)} inputs={declared} onPatchConfig={p => onNodeChange(node.id, { ...node.config, ...p })} />
+                <ParamField spec={field} value={node.config?.[field.key]} onChange={v => onNodeChange(node.id, { ...node.config, [field.key]: v })} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={inputPaths(graph, node.id, pathWords)} inputs={declared} onPatchConfig={p => onNodeChange(node.id, { ...node.config, ...p })} fromAI={modelFills(node)} />
               ) : (
                 <p className="text-[11px]">{tw('inspector.builder.unused')}</p>
               )}
@@ -171,7 +175,8 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
           <h4 className={SECTION_TITLE}>{tw('inspector.builder.nodes')}</h4>
           <ul className="space-y-1">
             {members.map(({ node, depth }) => {
-              const Icon = CATEGORY_ICON[nodeSpec(node.type)?.category ?? 'logic']
+              const spec = nodeSpec(node.type)
+              const Icon = spec ? iconFor(spec) : CATEGORY_ICON.logic
               return (
                 <li key={node.id} style={{ paddingLeft: depth * 16 }}>
                   <button type="button" className={`flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary ${FOCUS}`} onClick={() => onSelectNode(node.id)}>

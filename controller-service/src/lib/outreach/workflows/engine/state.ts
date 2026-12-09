@@ -4,6 +4,7 @@ import { recordEvent } from '../../events'
 import { leadScope } from '../../lead-facts'
 import type { OutreachContact } from '../../types'
 import { expandBuilders } from '../builders'
+import { NODE_NAMES_KEY } from '../expr'
 import { graphTools, nodeById, withDefaults } from '../graph'
 import type { NodeContext } from '../nodes/types'
 import { keepsSecrets } from '../library/hooks'
@@ -67,14 +68,31 @@ const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => {
     nodes: run.context.nodes,
     env: l?.wf.settings?.variables ?? {},
     run: { id: run.id, workflowId: run.workflow_id, source: run.source, test: !!run.is_test, startedAt: run.started_at },
+    // $('Node name') reads an earlier node by its label (expr/index.ts).
+    [NODE_NAMES_KEY]: l ? nodeNames(l.graph) : {},
   }
+}
+
+/** Label → node id, for $('Node name'); a label two nodes share points at neither. */
+export function nodeNames(graph: WorkflowGraph): Record<string, string> {
+  const out: Record<string, string> = {}
+  const twice = new Set<string>()
+  for (const n of graph.nodes) {
+    const name = (n.label ?? '').trim()
+    if (!name) continue
+    if (out[name] !== undefined) twice.add(name)
+    else out[name] = n.id
+  }
+  for (const name of twice) delete out[name]
+  return out
 }
 
 // {{secrets.*}} stays unrendered for the HTTP request node, which resolves it in its headers only.
 const keepSecrets = { keep: (p: string) => p.startsWith('secrets.') }
 
-export async function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date, signal: AbortSignal = new AbortController().signal): Promise<NodeContext> {
-  const scope = scopeOf(run, contact, l)
+export async function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date, signal: AbortSignal = new AbortController().signal, extra: Record<string, unknown> = {}): Promise<NodeContext> {
+  // `extra` adds engine-only keys, e.g. a tool call's arguments for $fromAI (TOOL_ARGS_KEY).
+  const scope = { ...scopeOf(run, contact, l), ...extra }
   const failed: ExpressionFailure[] = []
   const config = await renderTemplateAsync(withDefaults(node.type, node.config), scope, { ...(keepsSecrets(node.type) ? keepSecrets : {}), onError: f => failed.push(f) })
   for (const f of failed) await runLog(run, { level: 'warn', kind: 'node', message: `${f.field}: the expression failed and rendered empty (${f.message})`, data: { field: f.field, expression: f.expression, error: f.message } })

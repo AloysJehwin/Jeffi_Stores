@@ -119,8 +119,8 @@ describe('whatsapp.media', () => {
     expect(h.buttons.mock.calls[0][5]).toBe('ecom')
   })
 
-  it('anything but a document is an image', async () => {
-    await whatsappMedia.execute(ctx({ mediaKind: 'video', url: 'https://x.example.com/a.jpg' }))
+  it('anything but a document, a video or an audio file is an image', async () => {
+    await whatsappMedia.execute(ctx({ mediaKind: 'sticker', url: 'https://x.example.com/a.jpg' }))
     expect(h.media.mock.calls[0][1].kind).toBe('image')
   })
 

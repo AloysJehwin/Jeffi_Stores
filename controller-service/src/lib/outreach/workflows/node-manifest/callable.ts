@@ -12,7 +12,9 @@ export const declaredInputs = (config: unknown): CallableInput[] => parseInputs(
 
 export const CALLABLE_NODES: Record<string, NodeSpec> = {
   'trigger.workflow': {
-    label: 'Called by another workflow',
+    label: 'When Called by Another Workflow',
+    app: 'Core',
+    icon: 'subtask',
     category: 'trigger',
     description: 'Runs when another workflow uses "Run workflow" on this one. Declare the inputs it takes; they arrive as {{trigger.data.<name>}}.',
     ports: ['out'],
@@ -20,7 +22,9 @@ export const CALLABLE_NODES: Record<string, NodeSpec> = {
     trigger: true,
   },
   'trigger.error': {
-    label: 'On workflow error',
+    label: 'Error Trigger',
+    app: 'Core',
+    icon: 'alert-triangle',
     category: 'trigger',
     description: "Runs when another workflow fails. Set it as a workflow's error workflow, or as the platform default in the workflow settings.",
     ports: ['out'],
@@ -36,6 +40,7 @@ export const CALLABLE_NODES: Record<string, NodeSpec> = {
     ],
   },
   'workflow.return': {
+    deprecated: { replacedBy: 'end' },
     label: 'Return',
     category: 'flow',
     description: 'Ends a callable workflow and hands a result back to the workflow that called it, as {{nodes.<id>.output.result}}.',

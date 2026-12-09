@@ -109,7 +109,7 @@ describe('createFromTemplate', () => {
     expect(input.name).toBe('My team')
     expect(input).not.toHaveProperty('audience')
     expect(input.graph.nodes.find((n: { type: string }) => n.type === 'trigger.manual').config.inputs.map((i: { name: string }) => i.name)).toEqual(['business_name', 'phone'])
-    expect(input.graph.nodes.find((n: { type: string }) => n.type === 'agent.team').config.agents).toEqual(['lead-qualifier', 'callback-booking'])
+    expect(input.graph.nodes.find((n: { type: string }) => n.type === 'agent_handover').config.agents).toEqual(['lead-qualifier', 'callback-booking'])
     expect(who).toBe(actor)
     expect(event).toEqual({ template: 'lead-qualification-team' })
     expect(out.unconfigured).toEqual([])
@@ -137,7 +137,7 @@ describe('createFromTemplate', () => {
     const nodes = input.graph.nodes as { id: string; type: string; config: Record<string, any> }[]
     expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(11)
     expect(nodes.find(n => n.id === 'call')!.config).toMatchObject({ to: '{{input.phone}}' })
-    expect(nodes.find(n => n.id === 'agent_call')!.config).toMatchObject({ skillId: 'id-showcase-offer', context: {} })
+    expect(nodes.find(n => n.id === 'agent_call')!.config).toMatchObject({ skillId: 'id-showcase-offer' })
   })
 
   it('a left requirement still creates the draft, with its step marked', async () => {

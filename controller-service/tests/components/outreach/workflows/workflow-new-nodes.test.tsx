@@ -123,11 +123,14 @@ describe('inspector and palette for the new nodes', () => {
 
   it('the palette lists the new categories and finds the new nodes', () => {
     render(<Palette onAdd={() => {}} />)
-    for (const label of ['Flow', 'Data', 'People', 'Store']) expect(screen.getByText(label)).toBeTruthy()
+    for (const label of ['Flow', 'Data transformation', 'Human in the loop', 'App actions']) expect(screen.getByText(label)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'approval' } })
-    expect(screen.getByRole('button', { name: 'Ask for approval' })).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'supervisor' } })
-    expect(screen.getByRole('button', { name: 'Route to agent' })).toBeTruthy()
+    expect(within(screen.getByTestId('palette-results')).getAllByRole('button').some(b => /approval/i.test(b.textContent ?? ''))).toBe(true)
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'classifier' } })
+    const found = within(screen.getByTestId('palette-results')).getAllByRole('button').map(b => b.getAttribute('data-testid') ?? '')
+    expect(found.some(id => id.startsWith('palette-item-text_classifier'))).toBe(true)
+    // The retired supervisor node is no longer offered.
+    expect(found.some(id => id.startsWith('palette-item-agent.router'))).toBe(false)
   })
 
   it('every category has a label, an icon and a style', () => {

@@ -10,6 +10,8 @@ export const parallelPorts = (config: Record<string, unknown>): string[] => {
 export const PARALLEL_NODES: Record<string, NodeSpec> = {
   'flow.parallel': {
     label: 'Do at once',
+    app: 'Core',
+    icon: 'columns',
     category: 'flow',
     description: 'Starts every connected exit as its own branch. Each branch must end at the Merge that closes this step (or at an End), and no connection may cross from one branch to another.',
     ports: parallelPorts,
@@ -18,6 +20,8 @@ export const PARALLEL_NODES: Record<string, NodeSpec> = {
   },
   'flow.merge': {
     label: 'Merge',
+    app: 'Core',
+    icon: 'arrows-join',
     category: 'flow',
     description: 'Closes a "Do at once" step: waits for all of its branches, for the first one, or for a number of them. The others are cancelled and any wait they hold is closed.',
     ports: ['out', 'timeout'],

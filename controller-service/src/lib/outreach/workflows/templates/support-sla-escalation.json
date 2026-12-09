@@ -39,9 +39,10 @@
         },
         {
           "id": "triage",
-          "type": "ai.classify",
+          "type": "text_classifier",
           "label": "How urgent?",
           "config": {
+            "operation": "classify",
             "text": "{{trigger.data.text}}",
             "labels": [
               "urgent",
@@ -56,9 +57,11 @@
         },
         {
           "id": "ack",
-          "type": "whatsapp.text",
+          "type": "whatsapp",
           "label": "Acknowledge",
           "config": {
+            "operation": "send_message",
+            "messageType": "text",
             "text": "Thanks for writing. We have marked your message urgent and a person will reply shortly."
           },
           "position": {
@@ -68,9 +71,10 @@
         },
         {
           "id": "handoff",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "Urgent support message: a person must reply within 30 minutes"
           },
           "position": {
@@ -80,9 +84,10 @@
         },
         {
           "id": "alert",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Alert Slack",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "Urgent support message from a number ending {{= $last4($recipient.phone) }}: {{trigger.data.text}} Reply within 30 minutes."
           },
@@ -93,9 +98,11 @@
         },
         {
           "id": "task",
-          "type": "human.task",
+          "type": "team",
           "label": "Reply to the customer",
           "config": {
+            "operation": "create_task",
+            "waitUntilDone": true,
             "title": "Urgent: reply to the customer",
             "details": "{{trigger.data.text}}",
             "assignee": "Support team",
@@ -108,9 +115,10 @@
         },
         {
           "id": "breach",
-          "type": "slack.message",
+          "type": "slack",
           "label": "Alert Slack: missed",
           "config": {
+            "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
             "text": "Nobody replied to an urgent support message within 30 minutes: {{trigger.data.text}}"
           },
@@ -145,9 +153,10 @@
         },
         {
           "id": "agent",
-          "type": "ai.agent",
+          "type": "agent_handover",
           "label": "Support agent",
           "config": {
+            "operation": "agent",
             "skillId": "customer-support",
             "instruction": "Answer the customer's message. Hand off if you cannot resolve it.",
             "timeoutMinutes": 4320
@@ -159,9 +168,10 @@
         },
         {
           "id": "person",
-          "type": "contact.handoff",
+          "type": "contacts",
           "label": "Hand to a person",
           "config": {
+            "operation": "hand_off",
             "reason": "The support agent could not answer"
           },
           "position": {
@@ -191,6 +201,23 @@
           "position": {
             "x": 1120,
             "y": 600
+          }
+        },
+        {
+          "id": "task_task_result",
+          "type": "logic.switch",
+          "label": "Task result",
+          "config": {
+            "value": "{{= $json.decision }}",
+            "cases": [
+              "done",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 1620,
+            "y": 280
           }
         }
       ],
@@ -222,7 +249,7 @@
         {
           "id": "ack.ok>handoff",
           "from": "ack",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "handoff"
         },
         {
@@ -240,7 +267,7 @@
         {
           "id": "alert.ok>task",
           "from": "alert",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "task"
         },
         {
@@ -250,21 +277,21 @@
           "to": "task"
         },
         {
-          "id": "task.done>handled_urgent",
-          "from": "task",
+          "id": "task.done>handled_urgent~task_task_result",
+          "from": "task_task_result",
           "fromPort": "done",
           "to": "handled_urgent"
         },
         {
-          "id": "task.timeout>breach",
-          "from": "task",
+          "id": "task.timeout>breach~task_task_result",
+          "from": "task_task_result",
           "fromPort": "timeout",
           "to": "breach"
         },
         {
           "id": "breach.ok>missed",
           "from": "breach",
-          "fromPort": "ok",
+          "fromPort": "out",
           "to": "missed"
         },
         {
@@ -296,6 +323,12 @@
           "from": "person",
           "fromPort": "out",
           "to": "handed"
+        },
+        {
+          "id": "e_task_out_task_task_result",
+          "from": "task",
+          "fromPort": "out",
+          "to": "task_task_result"
         }
       ]
     }
