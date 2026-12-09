@@ -6,7 +6,9 @@ const PLACE = VOICE_NODES['call.place']
 
 export const INBOUND_NODES: Record<string, NodeSpec> = {
   'trigger.call': {
-    label: 'Incoming call',
+    label: 'Phone Call Trigger',
+    app: 'Phone Call',
+    icon: 'phone-incoming',
     category: 'trigger',
     description:
       'Runs when someone calls your number. A run of that caller that waits for a call takes it first. Answer it with "Answer call" (or hand it to the workflow that should) within a few seconds; otherwise the caller hears that you will call back.',

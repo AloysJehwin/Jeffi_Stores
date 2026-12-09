@@ -51,6 +51,11 @@ const MESSAGE_MATCH_OPTIONS = [
   { value: 'regex', label: 'Matches a pattern' },
 ] as const
 
+const MESSAGE_EVENT_OPTIONS = [
+  { value: 'message', label: 'A message (a button reply counts too)' },
+  { value: 'button', label: 'A button reply' },
+] as const
+
 const MESSAGE_FROM_OPTIONS = [
   { value: 'any', label: 'Anyone' },
   { value: 'lead', label: 'A lead' },
@@ -63,7 +68,9 @@ const INPUTS_FIELD: FieldSpec = { key: 'inputs', label: 'Workflow inputs', kind:
 export const TRIGGER_NODES: Record<string, NodeSpec> = {
   // Triggers
   'trigger.manual': {
-    label: 'Start manually',
+    label: 'Manual Trigger',
+    app: 'Core',
+    icon: 'hand-click',
     category: 'trigger',
     description: 'Runs for the rows you start it with (typed in a test, or rows, a CSV or a list in an execution). Declare the inputs it takes; they arrive as {{input.<name>}}.',
     ports: ['out'],
@@ -71,7 +78,9 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     trigger: true,
   },
   'trigger.list': {
-    label: 'New contact on a list',
+    label: 'Lead Trigger',
+    app: 'Contacts',
+    icon: 'user-plus',
     category: 'trigger',
     description: 'Runs once for every contact on the list, and for each new one as the list syncs.',
     ports: ['out'],
@@ -79,7 +88,9 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     trigger: true,
   },
   'trigger.event': {
-    label: 'Store event',
+    label: 'Jeffi Stores Trigger',
+    app: 'Jeffi Stores',
+    icon: 'building-store',
     category: 'trigger',
     description: 'Runs when an event happens: a store event such as a delivered order, or a platform event such as a trial ending or a low wallet (checked every 10 minutes). Each gives the run fixed input fields.',
     ports: ['out'],
@@ -91,6 +102,8 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
   },
   'trigger.webhook': {
     label: 'Webhook',
+    app: 'Core',
+    icon: 'webhook',
     category: 'trigger',
     description: 'Runs when your system (n8n, Zapier, a form) POSTs JSON to the workflow URL with its secret. The body is checked against the inputs below and arrives as {{input.<name>}}; a phone in it makes the run about that number, else the run has no subject.',
     ports: ['out'],
@@ -104,7 +117,9 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     trigger: true,
   },
   'trigger.schedule': {
-    label: 'Schedule',
+    label: 'Schedule Trigger',
+    app: 'Core',
+    icon: 'clock',
     category: 'trigger',
     description: 'Runs on the clock: every few minutes or hours, daily or weekly at a time, or by a cron expression. The run has no contact. After downtime it runs once, not once per missed slot.',
     ports: ['out'],
@@ -126,14 +141,18 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     ],
   },
   'trigger.message': {
-    label: 'Message received',
+    label: 'WhatsApp Trigger',
+    app: 'WhatsApp',
+    icon: 'brand-whatsapp',
     category: 'trigger',
-    description: 'Runs when a contact sends a WhatsApp message, with an optional keyword or pattern. A run of that contact that is waiting for the reply takes it first; this starts only when none does.',
+    description: 'Runs when a contact sends a WhatsApp message or presses a button, with an optional keyword or pattern. A run of that contact that is waiting for the reply takes it first; this starts only when none does.',
     ports: ['out'],
     fields: [
-      { key: 'match', label: 'Message', kind: 'select', options: MESSAGE_MATCH_OPTIONS, default: 'any' },
+      { key: 'event', label: 'Trigger on', kind: 'select', options: MESSAGE_EVENT_OPTIONS, default: 'message' },
+      { key: 'match', label: 'Message', kind: 'select', options: MESSAGE_MATCH_OPTIONS, default: 'any', displayOptions: { show: { event: ['message'] } } },
       { key: 'from', label: 'Who sent it', kind: 'select', options: MESSAGE_FROM_OPTIONS, default: 'any' },
-      { key: 'pattern', label: 'Keyword or pattern', kind: 'text', help: 'Contains / starts with: words separated by commas, any one matches, case ignored. Regex: a regular expression.' },
+      { key: 'pattern', label: 'Keyword or pattern', kind: 'text', help: 'Contains / starts with: words separated by commas, any one matches, case ignored. Regex: a regular expression.', displayOptions: { show: { event: ['message'] } } },
+      { key: 'button', label: 'Button id', kind: 'text', help: 'Empty: any button. Otherwise only this button id starts the run.', displayOptions: { show: { event: ['button'] } } },
     ],
     trigger: true,
     outputs: [

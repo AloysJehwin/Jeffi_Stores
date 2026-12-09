@@ -8,7 +8,7 @@ const EVENT_NAME = /^[A-Za-z0-9_.-]{1,60}$/
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 /**
- * Once per contact in a window. A run that came through "first" earlier (this workflow, this node, this contact, same
+ * Once per contact in a window (Remove Duplicates across runs; the node was 'flow.dedupe' before it, so both count). A run that came through "first" earlier (this workflow, this node, this contact, same
  * key, inside the window) makes this one a "repeat". It reads the earlier runs' steps, so nothing new is stored. Test
  * runs only count against test runs, so trying a workflow never uses up a real contact's turn.
  */
@@ -26,7 +26,7 @@ export const flowDedupe: NodeExecutor = {
     try {
       const r = await outreachPool().query(
         `SELECT s.started_at FROM workflow_steps s JOIN workflow_runs r ON r.id = s.run_id
-          WHERE r.workflow_id = $1 AND r.subject_id = $2 AND s.node_id = $3 AND s.node_type = 'flow.dedupe'
+          WHERE r.workflow_id = $1 AND r.subject_id = $2 AND s.node_id = $3 AND s.node_type IN ('flow.dedupe', 'data.remove_duplicates')
             AND NOT r.is_dry AND s.port = 'first' AND s.output->>'key' = $4 AND s.run_id <> $5 AND (r.source = 'test') = $6
             AND ($7::timestamptz IS NULL OR s.started_at >= $7)
           ORDER BY s.started_at DESC LIMIT 1`,

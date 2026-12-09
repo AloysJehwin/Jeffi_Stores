@@ -6,7 +6,9 @@ export const RUN_META_MAX_VALUE = 200
 
 export const RUN_META_NODES: Record<string, NodeSpec> = {
   'run.meta': {
-    label: 'Save run data',
+    label: 'Execution Data',
+    app: 'Core',
+    icon: 'database-cog',
     category: 'data',
     description: `Saves up to ${RUN_META_MAX_KEYS} searchable key-value pairs on the run (n8n's custom execution data). They show as columns in the runs list and can be filtered as meta.<key>=<value>. A later node overwrites the same key.`,
     ports: ['out'],
