@@ -9,11 +9,12 @@ import { callableInputsByWorkflow } from '@controller/lib/outreach/workflows/nod
 import { listConnections } from '@controller/lib/outreach/workflows/connections'
 import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
-import { messagingTenant, serviceToken } from '@/lib/messaging/library'
+import { getLibraryTemplate, messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { outreachPool } from '@controller/lib/outreach/db'
 import { failure } from '../_shared'
 import { resilientFetch } from '@jeffi/resilience'
 import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
+import { planSlots, withBrandToken, type WaBlocks } from '@jeffi/api-contracts/src/whatsapp-rules'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,11 +66,62 @@ function pickTemplates(rows: Row[], approved: (t: Row) => boolean): Pick[] {
     .sort((a, b) => Number(b.approved) - Number(a.approved) || a.name.localeCompare(b.name))
 }
 
+const TEMPLATE_SLUG = /^[a-z0-9][a-z0-9/_-]{0,79}$/
+
+/** One template's text and blocks: messaging-service, else the shared DB (it is not run locally). */
+async function templateSource(slug: string): Promise<{ body: string; blocks: WaBlocks | null } | null> {
+  const t = await getLibraryTemplate('whatsapp', slug).catch(() => null)
+  if (t) return { body: t.body, blocks: (t.blocks as WaBlocks | null) ?? null }
+  const r = await outreachPool()
+    .query(
+      `SELECT ver.body, ver.blocks
+         FROM template t JOIN template_family f ON f.id = t.family_id JOIN template_variant v ON v.id = t.current_variant_id JOIN template_version ver ON ver.id = v.current_version_id
+        WHERE t.channel = 'whatsapp' AND f.tenant_id = $1 AND f.slug = $2 AND f.space = 'store' AND NOT f.flagship_only LIMIT 1`,
+      [PLATFORM_TENANT, slug]
+    )
+    .catch(() => null)
+  const row = r?.rows[0]
+  return row ? { body: row.body ?? '', blocks: row.blocks ?? null } : null
+}
+
+/**
+ * The values a template takes, one row each, in the slot layout planSlots gives the send: the body's own {{1}}..{{k}} (keys are
+ * the numbers the template stores), then the header media and the link button, whose variables are numbered after the body
+ * (and after {{brand_name}}, which every send fills from the store's name and is not asked for).
+ */
+async function templateParams(slug: string) {
+  if (!TEMPLATE_SLUG.test(slug)) return { status: 400, body: { error: 'Pick a template' } }
+  if (NON_UTILITY_WA_SLUGS.includes(slug)) return { status: 200, body: { params: [], unavailable: 'Workflows send utility templates only' } }
+  const src = await templateSource(slug)
+  if (!src) return { status: 404, body: { error: 'Template not found' } }
+  const plan = planSlots(src.body, src.blocks, src.blocks?.variables ?? {})
+  const params: { key: string; kind: 'body' | 'header' | 'button'; label: string; example?: string; help?: string }[] = plan.bodySlots.map(n => ({ key: n, kind: 'body', label: `{{${n}}}`, ...(plan.samples[n] ? { example: plan.samples[n] } : {}) }))
+  if (plan.media) params.push({ key: 'header', kind: 'header', label: 'Header media link', help: 'An https link to the image, video or document shown above the message.', ...(plan.samples[plan.media.to] ? { example: plan.samples[plan.media.to] } : {}) })
+  const at = plan.links.findIndex(Boolean)
+  if (at >= 0) {
+    const link = plan.links[at]!
+    const label = src.blocks?.buttons?.[at]?.label
+    params.push({ key: 'button', kind: 'button', label: label ? `Link button: ${label}` : 'Link button', help: 'The part of the address that follows the button’s fixed start.', ...(plan.samples[link.to] ? { example: plan.samples[link.to] } : {}) })
+  }
+  return { status: 200, body: { params, preview: withBrandToken(src.body) } }
+}
+
 // GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   try {
+    // ?load=<name>: one picker or one dependent field (a field's loadOptions), instead of the whole bundle.
+    const load = req.nextUrl.searchParams.get('load')
+    if (load === 'wa_templates') {
+      const [rows, active] = await Promise.all([libraryTemplates('whatsapp'), activeWhatsAppProvider()])
+      const picks = pickTemplates(rows.filter(utility), t => approvedOnProvider(t, active))
+      return NextResponse.json({ options: picks.map(t => ({ value: t.slug, label: t.name, ...(t.approved ? {} : { description: 'Not approved yet' }) })) })
+    }
+    if (load === 'wa_template_params') {
+      const r = await templateParams(String(req.nextUrl.searchParams.get('template') ?? '').trim())
+      return NextResponse.json(r.body, { status: r.status })
+    }
     const provider = await activeWhatsAppProvider()
     const [skills, workflows, callable, leadLists, shopperLists, whatsapp, sms, connections] = await Promise.all([
       listSkills({ tenantId: null }),

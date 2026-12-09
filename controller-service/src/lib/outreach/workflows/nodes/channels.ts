@@ -8,11 +8,11 @@ import type { NodeContext, NodeExecutor } from './types'
 
 const fail = (error: string) => ({ kind: 'next' as const, port: 'error', output: { ok: false, error } })
 // The node's "Send from": platform is the ecom number, store the customer number, auto leaves the default rule.
-const senderOf = (from: unknown) => (from === 'platform' ? ('ecom' as const) : from === 'store' ? ('customer' as const) : undefined)
+export const senderOf = (from: unknown) => (from === 'platform' ? ('ecom' as const) : from === 'store' ? ('customer' as const) : undefined)
 const HTTPS = /^https:\/\/[^\s]+$/i
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
-const since = (ctx: NodeContext) => new Date(ctx.now.getTime() - 1000)
+export const since = (ctx: NodeContext) => new Date(ctx.now.getTime() - 1000)
 // A replayed step (crash after the send, before the step was saved) must not send again; see send-once.ts.
 const REPLAYED = { kind: 'next' as const, port: 'ok', output: { ok: true, replayed: true } }
 
@@ -20,8 +20,9 @@ export const whatsappMedia: NodeExecutor = {
   async execute(ctx) {
     const url = String(ctx.config.url ?? '').trim()
     if (!HTTPS.test(url)) return fail('invalid_url')
-    const kind = ctx.config.mediaKind === 'document' ? 'document' : 'image'
-    const caption = String(ctx.config.caption ?? '').trim().slice(0, 1000)
+    const kind = (['document', 'video', 'audio'] as const).find(k => k === ctx.config.mediaKind) ?? 'image'
+    // An audio message has no caption.
+    const caption = kind === 'audio' ? '' : String(ctx.config.caption ?? '').trim().slice(0, 1000)
     const filename = String(ctx.config.filename ?? '').trim().slice(0, 100)
     return sendOnce(ctx, { channel: 'whatsapp', replayed: REPLAYED }, async () => {
     try {
