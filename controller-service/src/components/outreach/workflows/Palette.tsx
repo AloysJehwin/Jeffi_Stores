@@ -1,144 +1,196 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Boxes, Search, StickyNote } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Bot, Boxes, ChevronLeft, ChevronRight, Cog, LayoutGrid, Search, Shuffle, Split, StickyNote, UserCheck, Zap, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
-import { BUILDERS } from '@controller/lib/outreach/workflows/builders'
-import { NODE_CATEGORIES } from '@controller/lib/outreach/workflows/node-manifest'
 import { SHORTCUT_HELP } from './canvas/shortcuts'
-import { CATEGORY_ICON, CATEGORY_STYLE, paletteEntries, toolArea } from './graph-utils'
+import { blockPresets, type BlockPreset } from './block-presets'
+import { CATEGORY_STYLE } from './graph-utils'
+import { iconFor } from './node-icons'
 import { useNodeText } from './node-text'
+import { dropOf, encodeDrop, groupEntries, mainItems, PALETTE_GROUPS, paletteItems, searchItems, type PaletteDrop, type PaletteGroup, type PaletteItem } from './palette-model'
 
 export const DRAG_TYPE = 'application/x-wf-node'
 
-/** Section order: triggers, calls, the AI Agent and its tools, speech, builders, Showcase, messages; the other categories follow. */
-const SECTIONS = ['trigger', 'calls', 'agent', 'voice', 'builders', 'showcase', 'message'] as const
-const SECTION_CATEGORIES: readonly string[] = ['trigger', 'voice', 'showcase', 'message']
+const GROUP_ICON: Record<PaletteGroup, LucideIcon> = { triggers: Zap, ai: Bot, apps: LayoutGrid, data: Shuffle, flow: Split, core: Cog, human: UserCheck }
+const ROW = 'flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50'
+const HEADING = 'mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted'
 
-/** The node types by category. The search sits in the field, its matches listed right under it; click or drag to add. */
-export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: string) => void; onAddNote?: () => void; disabled?: boolean }) {
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+
+/** A block's name and description in the viewer's language; the older builders keep their old keys. */
+// i18n-keys: controller.workflows.palette.blocks.*
+// i18n-keys: controller.workflows.palette.builders.*
+function useBlockText() {
+  const tw = useTranslations('controller.workflows')
+  return (b: BlockPreset) => {
+    const key = b.legacy ? `palette.builders.${b.legacy.slice(b.legacy.indexOf('.') + 1)}` : `palette.blocks.${b.id}`
+    return { label: tw.has(`${key}.label`) ? tw(`${key}.label`) : b.label, description: tw.has(`${key}.description`) ? tw(`${key}.description`) : b.description }
+  }
+}
+
+/**
+ * The node creator, as n8n's: search first; with nothing typed, the groups (AI, App actions, Data transformation, Flow, Core,
+ * Human in the loop, Triggers), each opening to its apps and nodes, an app opening to its actions. Blocks are listed at the foot.
+ * Click or drag to add; an action is added with its resource and operation set.
+ */
+export default function Palette({ onAdd, onAddBlock, onAddNote, disabled }: {
+  onAdd: (drop: PaletteDrop) => void
+  onAddBlock?: (id: string) => void
+  onAddNote?: () => void
+  disabled?: boolean
+}) {
   const [q, setQ] = useState('')
+  const [open, setOpen] = useState<{ group: PaletteGroup; app?: string } | null>(null)
   const tw = useTranslations('controller.workflows')
   const words = useNodeText()
-  const entries = useMemo(() => paletteEntries(words), [words])
+  const blockText = useBlockText()
+  const items = useMemo(() => mainItems(paletteItems(words)), [words])
+  const blocks = blockPresets().map(b => ({ preset: b, ...blockText(b) }))
   const t = q.trim().toLowerCase()
-  const match = (e: (typeof entries)[number]) => !t || e.type.includes(t) || [e.label, e.description, ...e.english].some(s => s.toLowerCase().includes(t))
-  // The Agent section: the AI Agent first, then the tools that are not catalog ones (http, workflow), then the catalog tools by area.
-  // i18n-keys: controller.workflows.palette.toolArea.*
-  const subGroups = useMemo(() => {
-    const subs = entries.filter(e => e.subNode && match(e))
-    const area = (e: (typeof entries)[number]) => (e.subNode === 'tool' ? toolArea(e.type) : null)
-    const areas = [...new Set(subs.map(area).filter((a): a is string => !!a))]
-    const groups = [
-      { key: 'agent', title: '', list: subs.filter(e => e.subNode === 'agent') },
-      { key: 'custom', title: tw('palette.customTools'), list: subs.filter(e => e.subNode === 'tool' && !area(e)) },
-      ...areas.map(a => ({ key: a, title: tw.has(`palette.toolArea.${a}`) ? tw(`palette.toolArea.${a}`) : a, list: subs.filter(e => area(e) === a) })),
-    ]
-    return groups.filter(g => g.list.length)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, t, tw])
-  const speech = entries.filter(e => (e.subNode === 'stt' || e.subNode === 'tts') && match(e))
-  // i18n-keys: controller.workflows.palette.builders.*
-  const builders = Object.entries(BUILDERS)
-    .map(([type, b]) => {
-      const k = `palette.builders.${type.slice(type.indexOf('.') + 1)}`
-      return { type, label: tw.has(`${k}.label`) ? tw(`${k}.label`) : b.label, description: tw.has(`${k}.description`) ? tw(`${k}.description`) : b.description, english: [b.label, b.description] }
-    })
-    .filter(b => !t || b.type.includes(t) || [b.label, b.description, ...b.english].some(s => s.toLowerCase().includes(t)))
-  const item = (e: (typeof entries)[number]) => {
-    const Icon = CATEGORY_ICON[e.category]
+  const foundItems = useMemo(() => (t ? searchItems(items, q) : []), [items, q, t])
+  const foundBlocks = t ? blocks.filter(b => [b.label, b.description, b.preset.label, b.preset.description].some(s => s.toLowerCase().includes(t))) : []
+
+  const tile = (item: PaletteItem) => {
+    const Icon = iconFor(item.spec)
     return (
-      <li key={e.type}>
-        <button
-          type="button"
-          draggable={!disabled}
-          disabled={disabled}
-          title={[e.label, e.description].filter(Boolean).join(': ')}
-          onDragStart={ev => {
-            ev.dataTransfer.setData(DRAG_TYPE, e.type)
-            ev.dataTransfer.effectAllowed = 'move'
-          }}
-          onClick={() => onAdd(e.type)}
-          className="flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50"
-        >
-          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[e.category].tile}`}>
-            <Icon size={12} aria-hidden />
-          </span>
-          <span className="truncate">{e.label}</span>
-        </button>
-      </li>
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[item.category].tile}`}>
+        <Icon size={12} aria-hidden />
+      </span>
     )
   }
-  const list = (key: string, title: string, items: (typeof entries)[number][]) =>
-    items.length ? (
-      <section key={key} data-testid={`palette-${key}`}>
-        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{title}</h3>
-        <ul className="space-y-1">{items.map(e => item(e))}</ul>
-      </section>
-    ) : null
-  const agentSection = subGroups.length > 0 && (
-    <section key="agent" data-testid="palette-agents-tools">
-      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{tw('palette.section.agent')}</h3>
-      <div className="space-y-2">
-        {subGroups.map(g => (
-          <div key={g.key}>
-            {g.title && <h4 className="mb-1 truncate text-[10px] font-medium text-foreground-muted" title={g.title}>{g.title}</h4>}
-            <ul className="space-y-1">{g.list.map(e => item(e))}</ul>
-          </div>
-        ))}
+  const itemRow = (item: PaletteItem, withApp = false) => (
+    <li key={item.id}>
+      <button
+        type="button"
+        data-testid={`palette-item-${item.id}`}
+        draggable={!disabled}
+        disabled={disabled}
+        title={[item.title, item.description].filter(Boolean).join(': ')}
+        onDragStart={ev => {
+          ev.dataTransfer.setData(DRAG_TYPE, encodeDrop(dropOf(item)))
+          ev.dataTransfer.effectAllowed = 'move'
+        }}
+        onClick={() => onAdd(dropOf(item))}
+        className={ROW}
+      >
+        {tile(item)}
+        <span className="min-w-0 flex-1 truncate">{withApp ? item.title : item.label}</span>
+        {item.hint && !withApp && <span className="max-w-[40%] shrink-0 truncate text-xs text-foreground-muted">{item.hint}</span>}
+      </button>
+    </li>
+  )
+  const blockRow = (b: (typeof blocks)[number]) => (
+    <li key={b.preset.id}>
+      <button
+        type="button"
+        data-testid={`palette-block-${b.preset.id}`}
+        draggable={!disabled}
+        disabled={disabled}
+        title={`${b.label}: ${b.description}`}
+        onDragStart={ev => {
+          ev.dataTransfer.setData(DRAG_TYPE, encodeDrop({ block: b.preset.id }))
+          ev.dataTransfer.effectAllowed = 'move'
+        }}
+        onClick={() => onAddBlock?.(b.preset.id)}
+        className={`${ROW} border-dashed border-violet-400/60`}
+      >
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          <Boxes size={12} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1 truncate">{b.label}</span>
+      </button>
+    </li>
+  )
+  const back = (title: string, to: () => void) => (
+    <button type="button" data-testid="palette-back" onClick={to} className="flex h-control w-full items-center gap-1.5 rounded-lg px-1 text-left text-sm font-medium text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+      <ChevronLeft size={14} className="shrink-0 text-foreground-muted" aria-hidden />
+      <span className="min-w-0 truncate">{title}</span>
+    </button>
+  )
+  const opener = (key: string, icon: ReactNode, label: string, count: number, onClick: () => void) => (
+    <li key={key}>
+      <button type="button" data-testid={key} onClick={onClick} className={ROW}>
+        {icon}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="shrink-0 text-xs text-foreground-muted">{count}</span>
+        <ChevronRight size={14} className="shrink-0 text-foreground-muted" aria-hidden />
+      </button>
+    </li>
+  )
+
+  let body: ReactNode
+  if (t) {
+    body =
+      foundItems.length || foundBlocks.length ? (
+        <>
+          {foundItems.length > 0 && <ul className="space-y-1" data-testid="palette-results">{foundItems.map(i => itemRow(i, true))}</ul>}
+          {foundBlocks.length > 0 && (
+            <section>
+              <h3 className={HEADING}>{tw('palette.blocksTitle')}</h3>
+              <ul className="space-y-1">{foundBlocks.map(blockRow)}</ul>
+            </section>
+          )}
+        </>
+      ) : (
+        <p className="text-xs text-foreground-muted">{tw('palette.noMatch')}</p>
+      )
+  } else if (open?.app) {
+    const { group, app } = open
+    const list = groupEntries(items, group).flatMap(e => (e.kind === 'app' && e.name === app ? e.items : []))
+    body = (
+      <div className="space-y-1" data-testid={`palette-app-${slug(app)}`}>
+        {back(app, () => setOpen({ group }))}
+        <ul className="space-y-1">{list.map(i => itemRow(i))}</ul>
       </div>
-    </section>
-  )
-  const buildersSection = builders.length > 0 && (
-    <section key="builders" data-testid="palette-builders">
-      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{tw('palette.buildersTitle')}</h3>
-      <ul className="space-y-1">
-        {builders.map(b => (
-          <li key={b.type}>
-            <button
-              type="button"
-              draggable={!disabled}
-              disabled={disabled}
-              title={`${b.label}: ${b.description}`}
-              onDragStart={ev => {
-                ev.dataTransfer.setData(DRAG_TYPE, b.type)
-                ev.dataTransfer.effectAllowed = 'move'
-              }}
-              onClick={() => onAdd(b.type)}
-              className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-violet-400/60 bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50"
-            >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-                <Boxes size={12} aria-hidden />
-              </span>
-              <span className="truncate">{b.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
+    )
+  } else if (open) {
+    // i18n-keys: controller.workflows.palette.group.*
+    body = (
+      <div className="space-y-1" data-testid={`palette-group-${open.group}`}>
+        {back(tw(`palette.group.${open.group}`), () => setOpen(null))}
+        <ul className="space-y-1">
+          {groupEntries(items, open.group).map(e => {
+            if (e.kind === 'node') return itemRow(e.item)
+            const first = e.items[0]
+            return opener(`palette-app-open-${slug(e.name)}`, tile(first), e.name, e.items.length, () => setOpen({ group: open.group, app: e.name }))
+          })}
+        </ul>
+      </div>
+    )
+  } else {
+    body = (
+      <>
+        <ul className="space-y-1">
+          {PALETTE_GROUPS.map(g => {
+            const Icon = GROUP_ICON[g]
+            const count = items.filter(i => i.group === g).length
+            return count ? opener(`palette-open-${g}`, <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-surface-secondary text-foreground-secondary"><Icon size={12} aria-hidden /></span>, tw(`palette.group.${g}`), count, () => setOpen({ group: g })) : null
+          })}
+        </ul>
+        {blocks.length > 0 && (
+          <section data-testid="palette-blocks">
+            <h3 className={HEADING}>{tw('palette.blocksTitle')}</h3>
+            <ul className="space-y-1">{blocks.map(blockRow)}</ul>
+          </section>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="space-y-3" data-testid="palette">
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
         <TextInput aria-label={tw('palette.searchAria')} className="pl-8" placeholder={tw('palette.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
       </div>
-      {onAddNote && !t && (
+      {onAddNote && !t && !open && (
         <button type="button" disabled={disabled} onClick={onAddNote} title={tw('palette.stickyNote')} className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50">
           <StickyNote size={14} aria-hidden className="shrink-0" /> <span className="truncate">{tw('palette.stickyNote')}</span>
         </button>
       )}
-      {SECTIONS.map(sec => {
-        if (sec === 'builders') return buildersSection
-        if (sec === 'agent') return agentSection
-        if (sec === 'voice') return list('voice', tw('palette.section.voice'), speech)
-        const cat = sec === 'calls' ? 'voice' : sec
-        const mains = entries.filter(e => e.category === cat && !e.subNode && match(e))
-        return list(sec, tw(sec === 'calls' ? 'palette.section.calls' : sec === 'trigger' ? 'palette.section.triggers' : `categories.${cat}`), mains)
-      })}
-      {NODE_CATEGORIES.filter(cat => !SECTION_CATEGORIES.includes(cat)).map(cat => list(cat, tw(`categories.${cat}`), entries.filter(e => e.category === cat && !e.subNode && match(e))))}
-      {t && !entries.some(match) && !builders.length && <p className="text-xs text-foreground-muted">{tw('palette.noMatch')}</p>}
+      {body}
       <details className="text-[11px] text-foreground-muted">
         <summary className="cursor-pointer">{tw('palette.shortcutsTitle')}</summary>
         <dl className="mt-1 space-y-0.5">

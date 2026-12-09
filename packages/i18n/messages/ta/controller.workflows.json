@@ -2804,22 +2804,6 @@
       "group": "தேர்ந்தெடுத்தவற்றை ஒரு பில்டரில் வைக்கவும்",
       "ungroup": "பில்டரின் குழுவைப் பிரி"
     },
-    "agentsAndTools": "ஏஜென்ட்களும் கருவிகளும்",
-    "customTools": "தனிப்பயன் கருவிகள்",
-    "toolArea": {
-      "core": "மையம்",
-      "messaging": "மெசேஜிங்",
-      "orders": "ஆர்டர்கள்",
-      "reviews": "மதிப்புரைகள்",
-      "checkout": "செக்அவுட்",
-      "catalog": "கேட்டலாக்",
-      "support": "ஆதரவு",
-      "showcase": "Showcase",
-      "voice": "வாய்ஸ்",
-      "owner": "உரிமையாளர்"
-    },
-    "speech": "பேச்சு",
-    "buildersTitle": "பில்டர்கள்",
     "builders": {
       "call": {
         "label": "AI அழைப்பு",
@@ -2838,11 +2822,15 @@
         "description": "Showcase சலுகை அழைப்பு: முடிவு வெளியேற்றங்களுடன் அழைப்பு, பேச்சு-உரை, அதன் கருவிகளுடன் Showcase AI ஏஜென்ட், மற்றும் உரை-பேச்சு."
       }
     },
-    "section": {
-      "triggers": "தூண்டிகள்",
-      "calls": "அழைப்புகள்",
-      "agent": "முகவர்",
-      "voice": "குரல்"
+    "blocksTitle": "Blocks",
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2920,19 @@
       "language": "மொழி",
       "voice": "குரல்",
       "tuning": "சீரமைப்பு",
-      "more": "மேலும்"
+      "more": "மேலும்",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "ஒரு நோடைச் சேர்",
       "placeholder": "{where}… தேடத் தட்டச்சு செய்யுங்கள்",
-      "noMatch": "பொருந்தும் நோடு இல்லை."
+      "noMatch": "பொருந்தும் நோடு இல்லை.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "இயக்கம் இங்கே உள்ளது",
@@ -3038,14 +3031,19 @@
       "agent": "ஏஜென்ட்",
       "tool": "கருவிகள்",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "ஒரு நோடை அதனுடனேயே இணைக்க முடியாது.",
       "kind": "அது அங்கே பொருந்தாது: ஏஜென்ட் அழைப்பின் கீழும், கருவி ஏஜென்ட்டின் கீழும் செல்லும்.",
       "main": "ஏஜென்ட்களும் கருவிகளும் தங்கள் மேல் புள்ளியால் ஒரு ஸ்லாட்டில் இணைகின்றன; அவை ஓட்டத்தில் சேராது.",
       "full": "அந்த ஸ்லாட் ஏற்கனவே நிரம்பியுள்ளது.",
-      "attached": "இந்த நோடு ஏற்கனவே வேறிடத்தில் இணைக்கப்பட்டுள்ளது."
+      "attached": "இந்த நோடு ஏற்கனவே வேறிடத்தில் இணைக்கப்பட்டுள்ளது.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "பில்டர்",
@@ -3306,10 +3304,7 @@
     "issues": "சிக்கல்கள் (பிழைகள்: {errors}, எச்சரிக்கைகள்: {warnings})",
     "issuesHint": "ஒரு சிக்கலின் நோடுக்குச் செல்ல அதைக் கிளிக் செய்யவும்.",
     "group": "பில்டரில் குழுவாக்கு",
-    "ungroup": "குழுவைப் பிரி",
-    "groupCalls": "அழைப்பின் பகுதிகளைக் குழுவாக்கு",
-    "groupCallsHint": "{count, plural, one {ஓர் அழைப்பும் அதன் பகுதிகளும் எந்த பில்டரிலும் இல்லை.} other {{count} அழைப்புகளும் அவற்றின் பகுதிகளும் பில்டர்களில் இல்லை.}}",
-    "hints": "பரிந்துரைகள்"
+    "ungroup": "குழுவைப் பிரி"
   },
   "ndv": {
     "noRunToRead": "படிக்க இன்னும் இயக்கம் இல்லை.",
@@ -3390,7 +3385,12 @@
       "none": "எதுவுமில்லை",
       "logLines": "{count, plural, one {{count} லாக் வரி} other {{count} லாக் வரிகள்}}",
       "pin": "இந்த வெளியீட்டைப் பின் செய்"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "நிமி.",
@@ -3473,6 +3473,28 @@
       "nobody": "யாருமில்லை (தொலைபேசி இல்லை)",
       "addInput": "உள்ளீட்டைச் சேர்",
       "addUsed": "இந்த வொர்க்ஃப்ளோ பயன்படுத்தும் உள்ளீடுகளைச் சேர்"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {

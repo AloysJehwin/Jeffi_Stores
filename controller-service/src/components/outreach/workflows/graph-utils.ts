@@ -1,9 +1,8 @@
 import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
-import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
+import { fieldVisible, NODE_MANIFEST, nodePorts, nodeSpec, toolable, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
 import { humanize, isLeadWorkflow, LEAD_KEYS, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
-import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { copyGroup, pruneGroups } from '@controller/lib/outreach/workflows/builders'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
@@ -103,11 +102,31 @@ export function inputPaths(graph: WorkflowGraph, nodeId?: string, words: PathWor
   return out
 }
 
-export const defaultConfig = (type: string): Record<string, unknown> => {
-  const out: Record<string, unknown> = {}
-  for (const f of nodeSpec(type)?.fields ?? []) if (f.default !== undefined) out[f.key] = Array.isArray(f.default) ? [...f.default] : f.default
+const copyDefault = (v: unknown) => (Array.isArray(v) ? [...v] : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v)
+
+/**
+ * `config` with the default of every field that has none yet. A key the manifest repeats (n8n's operation, once per
+ * resource) takes the default of the field that shows, so those are filled in order. Run again after a resource or
+ * operation change.
+ */
+export function fillDefaults(type: string, config: Record<string, unknown> = {}): Record<string, unknown> {
+  const fields = nodeSpec(type)?.fields ?? []
+  const out = { ...config }
+  const repeated = new Set(fields.filter((f, i) => fields.findIndex(x => x.key === f.key) !== i).map(f => f.key))
+  const empty = (k: string) => out[k] === undefined || ((k === 'resource' || k === 'operation') && out[k] === '')
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false
+    for (const f of fields) {
+      if (f.default === undefined || !empty(f.key) || (repeated.has(f.key) && !fieldVisible(f, out, fields))) continue
+      out[f.key] = copyDefault(f.default)
+      changed = true
+    }
+    if (!changed) break
+  }
   return out
 }
+
+export const defaultConfig = (type: string, preset: Record<string, unknown> = {}): Record<string, unknown> => fillDefaults(type, preset)
 
 export function newNodeId(type: string, taken: Iterable<string>): string {
   const base = type.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '')
@@ -120,8 +139,9 @@ export function newNodeId(type: string, taken: Iterable<string>): string {
 
 export const snap = (v: number) => Math.round(v / GRID) * GRID
 
-export function makeNode(type: string, taken: Iterable<string>, at: { x: number; y: number }): WorkflowNode {
-  return { id: newNodeId(type, taken), type, config: defaultConfig(type), position: { x: snap(at.x), y: snap(at.y) } }
+/** A new node; `preset` is what the palette entry fixes (an app action's resource and operation). */
+export function makeNode(type: string, taken: Iterable<string>, at: { x: number; y: number }, preset: Record<string, unknown> = {}): WorkflowNode {
+  return { id: newNodeId(type, taken), type, config: defaultConfig(type, preset), position: { x: snap(at.x), y: snap(at.y) } }
 }
 
 export const edgeId = (from: string, port: string, to: string) => `e_${from}_${port}_${to}`
@@ -151,8 +171,8 @@ export const TRIGGER_NAME: Record<string, string> = {
   'trigger.manual': 'Manual', 'trigger.list': 'List', 'trigger.event': 'Event', 'trigger.webhook': 'Webhook',
 }
 
-/** Every node type for the palette and the search; `words` translates, `english` keeps the manifest's words searchable. */
-export const paletteEntries = (words?: Pick<NodeText, 'label' | 'description'>) => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({
+/** Every node type the palette and the search can offer (retired ones left out); `words` translates, `english` keeps the manifest's words searchable. */
+export const paletteEntries = (words?: Pick<NodeText, 'label' | 'description'>) => Object.entries(NODE_MANIFEST).filter(([, spec]) => !spec.deprecated).map(([type, spec]) => ({
   type,
   ...spec,
   english: [spec.label, spec.description],
@@ -321,15 +341,38 @@ export type SubKind = Exclude<EdgeKind, 'main'>
 export const SUB_PREFIX = 'sub:'
 export const SLOT_PREFIX = 'slot:'
 /** What a sub-node's Inspector summary and a refused connection need to say. */
-export type ConnectRefusal = 'self' | 'kind' | 'main' | 'full' | 'attached'
+export type ConnectRefusal = 'self' | 'kind' | 'main' | 'full' | 'attached' | 'wired'
 
 export const subKindOf = (type: string): SubKind | null => nodeSpec(type)?.subNode ?? null
 export const slotsOf = (type: string): [SubKind, number | null][] => Object.entries(nodeSpec(type)?.slots ?? {}) as [SubKind, number | null][]
 export const subEdges = (edges: readonly WorkflowEdge[]) => edges.filter(e => !isMainEdge(e))
 
+/**
+ * The kinds a node can hang under a parent as: its own sub-node kind, and `tool` for any node that can be an agent's tool
+ * (n8n: every app action). One node can be both a step and a tool; it is one or the other at a time.
+ */
+export function attachKinds(node: Pick<WorkflowNode, 'type' | 'config'>): SubKind[] {
+  const spec = nodeSpec(node.type)
+  if (!spec) return []
+  const out: SubKind[] = spec.subNode ? [spec.subNode] : []
+  if (!out.includes('tool') && toolable(spec, node.config ?? {})) out.push('tool')
+  return out
+}
+
+/** The parent a node hangs under, if any: it leaves by an edge that is not a main one. */
+export const hangsUnder = (edges: readonly WorkflowEdge[], id: string): boolean => edges.some(e => !isMainEdge(e) && e.from === id)
+
+/**
+ * Drawn as a small sub-card: a sub-node type with no exits (a chat model, a tool), or any node that hangs under a parent.
+ * A sub-node type with exits (an AI Agent that is also a step) is a full card until something takes it.
+ */
+export function isSubCard(node: Pick<WorkflowNode, 'id' | 'type' | 'config'>, edges: readonly WorkflowEdge[]): boolean {
+  return hangsUnder(edges, node.id) || (!!subKindOf(node.type) && nodePorts(node).length === 0)
+}
+
 /** Card height: a sub-node is compact; a node with slots (a call, an AI Agent) has a footer row for them. */
 export const SUB_HEIGHT = 56
-export const cardHeight = (n: Pick<WorkflowNode, 'type' | 'config'>) => (subKindOf(n.type) ? SUB_HEIGHT : nodeHeight(nodePorts(n).length)) + (slotsOf(n.type).length ? 20 : 0)
+export const cardHeight = (n: Pick<WorkflowNode, 'id' | 'type' | 'config'>, edges: readonly WorkflowEdge[] = []) => (isSubCard(n, edges) ? SUB_HEIGHT : nodeHeight(nodePorts(n).length)) + (slotsOf(n.type).length ? 20 : 0)
 
 // ---- builders (docs/plans/WORKFLOW_BUILDER_NODES.md): one box around their nodes ----
 
@@ -338,14 +381,15 @@ export const GROUP_PAD = 16
 export const GROUP_HEADER = 32
 
 /** A builder's box: its members' bounds, with room around them and a header row on top. Null when it has no nodes. */
-export function groupBox(graph: Pick<WorkflowGraph, 'nodes'>, g: NodeGroup): { x: number; y: number; width: number; height: number } | null {
+export function groupBox(graph: Pick<WorkflowGraph, 'nodes'> & { edges?: readonly WorkflowEdge[] }, g: NodeGroup): { x: number; y: number; width: number; height: number } | null {
   const ns = graph.nodes.filter(n => g.nodes.includes(n.id))
   if (!ns.length) return null
-  const width = (n: WorkflowNode) => (subKindOf(n.type) ? SUB_WIDTH : NODE_WIDTH)
+  const edges = graph.edges ?? []
+  const width = (n: WorkflowNode) => (isSubCard(n, edges) ? SUB_WIDTH : NODE_WIDTH)
   const minX = Math.min(...ns.map(n => n.position.x))
   const minY = Math.min(...ns.map(n => n.position.y))
   const maxX = Math.max(...ns.map(n => n.position.x + width(n)))
-  const maxY = Math.max(...ns.map(n => n.position.y + cardHeight(n)))
+  const maxY = Math.max(...ns.map(n => n.position.y + cardHeight(n, edges)))
   return { x: minX - GROUP_PAD, y: minY - GROUP_PAD - GROUP_HEADER, width: maxX - minX + GROUP_PAD * 2, height: maxY - minY + GROUP_PAD * 2 + GROUP_HEADER }
 }
 
@@ -366,10 +410,12 @@ export function connectRefusal(graph: WorkflowGraph, c: { source?: string | null
   const kind = c.sourceHandle!.slice(SUB_PREFIX.length) as SubKind
   const source = graph.nodes.find(n => n.id === c.source)
   const target = graph.nodes.find(n => n.id === c.target)
-  if (kind !== c.targetHandle!.slice(SLOT_PREFIX.length) || !source || !target || subKindOf(source.type) !== kind) return 'kind'
+  if (kind !== c.targetHandle!.slice(SLOT_PREFIX.length) || !source || !target || !attachKinds(source).includes(kind)) return 'kind'
   const slots = nodeSpec(target.type)?.slots
   if (!slots || !(kind in slots)) return 'kind'
   if (subEdges(graph.edges).some(e => e.from === c.source)) return 'attached'
+  // A step that is in the flow stays a step: take it out of the flow first (a pure sub-node never has main edges).
+  if (graph.edges.some(e => isMainEdge(e) && (e.from === c.source || e.to === c.source))) return 'wired'
   const max = slots[kind]
   if (max != null && graph.edges.filter(e => e.kind === kind && e.to === c.target).length >= max) return 'full'
   return null
@@ -387,12 +433,13 @@ export const parentOf = (graph: WorkflowGraph, id: string): WorkflowNode | undef
   return e && graph.nodes.find(n => n.id === e.to)
 }
 
-/** A sub-node's title: its saved name, the configured `name` of an http or workflow tool, else the manifest label. */
-export function subNodeTitle(n: Pick<WorkflowNode, 'type' | 'label' | 'config'>, words: Pick<NodeText, 'name'>): string {
+/** A sub-node's title: its saved name, the configured name of an http or workflow tool, a tool node's tool name, else the manifest label with its operation. */
+export function subNodeTitle(n: Pick<WorkflowNode, 'type' | 'label' | 'config'>, words: Pick<NodeText, 'name'> & Partial<Pick<NodeText, 'title'>>): string {
   const saved = n.label?.trim()
   const spec = nodeSpec(n.type)
-  const named = spec?.subNode === 'tool' && !spec.builtinTool && typeof n.config?.name === 'string' ? n.config.name.trim() : ''
-  return saved && saved !== spec?.label ? saved : named || words.name(n.type, n.label)
+  const key = spec?.subNode === 'tool' && !spec.builtinTool ? 'name' : spec?.usableAsTool ? 'toolName' : ''
+  const named = key && typeof n.config?.[key] === 'string' ? (n.config[key] as string).trim() : ''
+  return saved && saved !== spec?.label ? saved : named || (words.title ? words.title(n) : words.name(n.type, n.label))
 }
 
 /** Edge props React Flow needs for a sub-node edge: dashed, muted, no arrowhead, no label. */
@@ -400,9 +447,3 @@ export const subEdgeProps = (e: WorkflowEdge) => ({
   id: e.id, source: e.from, sourceHandle: `${SUB_PREFIX}${e.kind}`, target: e.to, targetHandle: `${SLOT_PREFIX}${e.kind}`,
   style: { stroke: 'var(--color-foreground-muted)', strokeWidth: 1.5, strokeDasharray: '5 4' }, selectable: true,
 })
-
-/** Palette groups for the tool nodes: the catalog area of the built-in tool a node offers. */
-export const toolArea = (type: string): string | null => {
-  const name = nodeSpec(type)?.builtinTool
-  return name ? TOOL_MANIFEST[name]?.group ?? null : null
-}

@@ -1,5 +1,5 @@
-import type { WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { cardHeight, GRID, groupBox, snap, subKindOf } from '../graph-utils'
+import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { cardHeight, GRID, groupBox, isSubCard, snap } from '../graph-utils'
 import { NODE_WIDTH, SUB_WIDTH } from './layout'
 
 const GAP = GRID
@@ -12,7 +12,7 @@ interface Rect {
   height: number
 }
 const apart = (a: Rect, b: Rect) => a.x + a.width + GAP <= b.x || b.x + b.width + GAP <= a.x || a.y + a.height + GAP <= b.y || b.y + b.height + GAP <= a.y
-const rectOf = (n: WorkflowNode): Rect => ({ x: n.position.x, y: n.position.y, width: subKindOf(n.type) ? SUB_WIDTH : NODE_WIDTH, height: cardHeight(n) })
+const rectOf = (n: WorkflowNode, edges: readonly WorkflowEdge[]): Rect => ({ x: n.position.x, y: n.position.y, width: isSubCard(n, edges) ? SUB_WIDTH : NODE_WIDTH, height: cardHeight(n, edges) })
 const below = (y: number) => Math.ceil(y / GRID) * GRID
 
 /**
@@ -23,7 +23,7 @@ const below = (y: number) => Math.ceil(y / GRID) * GRID
 export function resolveOverlaps(graph: WorkflowGraph): WorkflowGraph {
   const pos = new Map(graph.nodes.map(n => [n.id, { x: n.position.x, y: n.position.y }]))
   const byId = new Map(graph.nodes.map(n => [n.id, n]))
-  const rect = (id: string): Rect => ({ ...rectOf(byId.get(id)!), ...pos.get(id)! })
+  const rect = (id: string): Rect => ({ ...rectOf(byId.get(id)!, graph.edges), ...pos.get(id)! })
   const shift = (ids: string[], dy: number) => {
     for (const id of ids) pos.get(id)!.y += dy
   }
@@ -49,7 +49,7 @@ export function resolveOverlaps(graph: WorkflowGraph): WorkflowGraph {
   const view = () => ({ nodes: graph.nodes.map(n => ({ ...n, position: pos.get(n.id)! })) })
   const boxOf = (ids: string[]) => () => {
     const nodes = view().nodes.filter(n => ids.includes(n.id))
-    return nodes.length ? groupBox({ nodes }, { id: '', nodes: ids }) : null
+    return nodes.length ? groupBox({ nodes, edges: graph.edges }, { id: '', nodes: ids }) : null
   }
   const units = [
     ...(graph.groups ?? []).map(g => g.nodes.filter(id => byId.has(id))).filter(ids => ids.length).map(ids => ({ ids, box: boxOf(ids) })),
