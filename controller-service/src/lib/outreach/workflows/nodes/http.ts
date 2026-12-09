@@ -1,6 +1,7 @@
 import { lookup as dnsLookup } from 'node:dns/promises'
 import https from 'node:https'
 import { isIP } from 'node:net'
+import { HTTP_METHODS } from '../node-manifest/connectors'
 import { currentRunLog } from '../run-log'
 import { redact, redactHeaders, redactString, redactUrl } from '../redact'
 import { resolveSecrets } from '../secrets'
@@ -235,9 +236,59 @@ export async function testConnection(conn: Connection, rawUrl?: string, fetcher:
   }
 }
 
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** Query parameters from name and value pairs; a secret token is dropped, as in the URL. */
+function addQuery(url: URL, raw: unknown): void {
+  if (!isMap(raw)) return
+  for (const [k, v] of Object.entries(raw)) {
+    const name = k.trim()
+    if (!name || v == null || typeof v === 'object') continue
+    url.searchParams.append(name, stripSecretTokens(String(v)))
+  }
+}
+
+/**
+ * The body this request sends, and its content type when it is not JSON. `bodyMode` is read as saved: a node from before it existed
+ * has none and sends the run as JSON (a POST, PUT or PATCH), as it always did. A GET or DELETE has no body.
+ */
+function bodyOf(ctx: NodeContext, method: string): { body: string | null; contentType?: string } {
+  if (method === 'GET' || method === 'DELETE') return { body: null }
+  const saved = (ctx.node?.config as Record<string, unknown> | undefined)?.bodyMode
+  const mode = typeof saved === 'string' && saved ? saved : 'envelope'
+  if (mode === 'none') return { body: null }
+  if (mode === 'envelope') {
+    const extra = (isMap(ctx.config.body) ? JSON.parse(stripSecretTokens(JSON.stringify(ctx.config.body))) : {}) as Record<string, unknown>
+    return { body: JSON.stringify(requestBody(ctx, extra)) }
+  }
+  if (mode === 'json') {
+    let v: unknown = ctx.config.json
+    if (typeof v === 'string') {
+      if (!v.trim()) return { body: null }
+      try {
+        v = JSON.parse(v)
+      } catch {
+        throw new HttpRefused('bad_json', 'The JSON body is not valid JSON')
+      }
+    }
+    return v == null ? { body: null } : { body: stripSecretTokens(JSON.stringify(v)) }
+  }
+  if (mode === 'form') {
+    const form = new URLSearchParams()
+    if (isMap(ctx.config.body)) for (const [k, v] of Object.entries(ctx.config.body)) if (k.trim() && v != null && typeof v !== 'object') form.append(k.trim(), stripSecretTokens(String(v)))
+    return { body: form.toString(), contentType: 'application/x-www-form-urlencoded' }
+  }
+  if (mode === 'raw') {
+    const type = String(ctx.config.contentType || 'text/plain').replace(/[\r\n\0]/g, '').slice(0, 100)
+    return { body: stripSecretTokens(String(ctx.config.raw ?? '')), contentType: type }
+  }
+  throw new HttpRefused('bad_body_mode', 'Unknown body type')
+}
+
 export const httpRequest: NodeExecutor = {
   async execute(ctx) {
-    const method = String(ctx.config.method || 'POST').toUpperCase() === 'GET' ? 'GET' : 'POST'
+    const wanted = String(ctx.config.method || 'POST').toUpperCase()
+    const method = (HTTP_METHODS as readonly string[]).includes(wanted) ? wanted : 'POST'
     const started = Date.now()
     const log = currentRunLog()
     let rawUrl = stripSecretTokens(String(ctx.config.url ?? ''))
@@ -280,12 +331,14 @@ export const httpRequest: NodeExecutor = {
         rawUrl = resolveUrl(conn, rawUrl)
       }
       const target = await vetUrl(rawUrl)
+      addQuery(target.url, ctx.config.query)
       const built = await buildHeaders(ctx.config.headers)
       reqHeaders = built.headers
       secrets = built.secrets
       log?.addSecrets(secrets)
-      const extra = (ctx.config.body && typeof ctx.config.body === 'object' ? JSON.parse(stripSecretTokens(JSON.stringify(ctx.config.body))) : {}) as Record<string, unknown>
-      reqBody = method === 'POST' ? JSON.stringify(requestBody(ctx, extra)) : null
+      const made = bodyOf(ctx, method)
+      reqBody = made.body
+      if (made.contentType && !reqHeaders['content-type']) reqHeaders = { ...reqHeaders, 'content-type': made.contentType }
       if (conn) {
         // Applied at send time; the secret values and any fetched token only go to the redaction list.
         const auth = await applyAuth(conn, { url: target.url, method, body: reqBody }, httpTokenFetch)
