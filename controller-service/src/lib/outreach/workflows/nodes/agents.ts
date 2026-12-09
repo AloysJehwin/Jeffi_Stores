@@ -249,7 +249,7 @@ export interface ToolCallLine {
   ms: number
 }
 
-const parseArgs = (a: unknown): Record<string, unknown> => {
+export const parseArgs = (a: unknown): Record<string, unknown> => {
   if (a && typeof a === 'object' && !Array.isArray(a)) return a as Record<string, unknown>
   if (typeof a === 'string') {
     try {
@@ -262,7 +262,7 @@ const parseArgs = (a: unknown): Record<string, unknown> => {
   return {}
 }
 
-const asToolContent = (v: unknown): string => {
+export const asToolContent = (v: unknown): string => {
   const s = JSON.stringify(v)
   return s.length > 6000 ? `${s.slice(0, 6000)}…` : s
 }

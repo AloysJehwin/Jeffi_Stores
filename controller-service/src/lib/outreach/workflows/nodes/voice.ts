@@ -6,12 +6,12 @@ import { outreachPool } from '../../db'
 import { normalizeTurns } from '../../turns'
 import { LANGUAGES } from '../../types'
 import type { AgentAttachment, CallSpeech, JobContext } from '../../agent/types'
-import { attachedAgent, compileCallAgent, compileCallSpeech, type RenderSubNode } from '../attach'
+import { attachedAgent, compileCallAgent, compileCallSpeech, subNodes, type RenderSubNode } from '../attach'
 import { callableWorkflow } from '../attach-workflow'
 import { maskCallText } from '../call-log'
 import { callOutcomes } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
-import { appendTurns, loadMemory, memorySubject, memoryText } from './memory'
+import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
 import { at, actorOf, agentInputs, callContext, errText, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -182,12 +182,16 @@ export function attachedContext(ctx: NodeContext, attach: AgentAttachment | null
   return out
 }
 
-/** After an answered call, an AI Agent with memory "workflow" keeps the call summary in that memory. */
+/** After an answered call, an AI Agent with a Memory (or, on an older agent.voice, memory "workflow") keeps the call summary in it. */
 async function rememberCall(ctx: NodeContext, summary: unknown) {
   const node = attachedAgent(ctx.graph, ctx.node.id)
-  if (!node || node.config?.memory !== 'workflow' || typeof summary !== 'string' || !summary.trim()) return
-  const s = agentMemory(ctx, typeof node.config.memoryKey === 'string' ? node.config.memoryKey : '')
-  if (s) await appendTurns(s, [{ role: 'assistant', text: `Call summary: ${summary.trim()}` }], 10, ctx.now).catch(() => {})
+  if (!node || typeof summary !== 'string' || !summary.trim()) return
+  const mem = subNodes(ctx.graph, node.id, 'memory').find(n => !n.disabled)
+  const c = (mem ? mem.config : node.config) ?? {}
+  if (mem ? c.mode === 'none' : c.memory !== 'workflow') return
+  const key = mem ? c.key : c.memoryKey
+  const s = agentMemory(ctx, typeof key === 'string' ? key : '')
+  if (s) await appendTurns(s, [{ role: 'assistant', text: `Call summary: ${summary.trim()}` }], mem ? keepOf(c.turns, 10) : 10, ctx.now).catch(() => {})
 }
 
 /**
