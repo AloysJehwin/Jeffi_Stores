@@ -1,6 +1,6 @@
 import type { Node } from '@xyflow/react'
 import { isMainEdge, type NodeGroup, type WorkflowEdge, type WorkflowGraph } from '@controller/lib/outreach/workflows/types'
-import { GROUP_PREFIX, groupBox, subKindOf } from '../graph-utils'
+import { GROUP_PREFIX, groupBox, isSubCard } from '../graph-utils'
 import type { BuilderGroupData } from './BuilderGroup'
 import { NODE_WIDTH } from './layout'
 import type { NodeRun } from './RunOverlay'
@@ -14,9 +14,9 @@ export type BuilderStatus = 'failed' | 'waiting' | 'running' | 'done' | 'partial
 /**
  * How a run went across a builder's steps (sub-nodes never run, so only main nodes count). Null when there is no run to judge by.
  */
-export function builderStatus(graph: Pick<WorkflowGraph, 'nodes'>, group: NodeGroup, runs: Record<string, NodeRun> | null | undefined): BuilderStatus | null {
+export function builderStatus(graph: Pick<WorkflowGraph, 'nodes'> & { edges?: readonly WorkflowEdge[] }, group: NodeGroup, runs: Record<string, NodeRun> | null | undefined): BuilderStatus | null {
   if (!runs) return null
-  const main = graph.nodes.filter(n => group.nodes.includes(n.id) && !subKindOf(n.type)).map(n => runs[n.id])
+  const main = graph.nodes.filter(n => group.nodes.includes(n.id) && !isSubCard(n, graph.edges ?? [])).map(n => runs[n.id])
   const seen = main.filter((r): r is NodeRun => !!r)
   if (!seen.length) return 'idle'
   if (seen.some(r => r.status === 'error')) return 'failed'

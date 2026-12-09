@@ -9,7 +9,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, Boxes, ChevronDown, ChevronRight, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
+import { Activity, ChevronDown, ChevronRight, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -20,14 +20,14 @@ import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
-import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
-import { groupCallParts, groupNodes, groupOf, instantiateBuilder, isBuilder, looseCalls, MAX_GROUP_LABEL, patchGroup, removeFromGroups, ungroup, withAttached, type GroupPatch } from '@controller/lib/outreach/workflows/builders'
+import { nodePorts, nodeSpec, type SubNodeKind } from '@controller/lib/outreach/workflows/node-manifest'
+import { groupNodes, groupOf, MAX_GROUP_LABEL, patchGroup, removeFromGroups, ungroup, withAttached, type GroupPatch } from '@controller/lib/outreach/workflows/builders'
 import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, GROUP_PREFIX, groupAt, groupBox, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, snap, subEdgeProps, subEdges, SUB_PREFIX, subKindOf, triggerOf } from './graph-utils'
+import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, GROUP_PREFIX, groupAt, groupBox, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, isSubCard, snap, subEdgeProps, subEdges, SUB_PREFIX, triggerOf } from './graph-utils'
 import BuilderGroupNode, { type BuilderGroupData } from './canvas/BuilderGroup'
 import { builderNode, collapseEdge, collapsedMembers } from './canvas/builder-view'
 import ContextMenu, { type MenuItem } from './canvas/ContextMenu'
@@ -41,11 +41,13 @@ import { isTextTarget, matchShortcut } from './canvas/shortcuts'
 import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
 import { useHistory } from './canvas/useHistory'
 import BuilderPanel from './BuilderPanel'
+import { blockPresets, instantiateBlock } from './block-presets'
 import Inspector, { type NodePatch } from './Inspector'
 import { useNodeText } from './node-text'
 import { fallbackInput } from './ndv/data'
 import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
+import { decodeDrop, presetOf, type PaletteDrop } from './palette-model'
 import { RunsTable, RunView, runHighlights } from './RunsPanel'
 import TestRunForm from './TestRunForm'
 import AssistantPanel from './AssistantPanel'
@@ -134,7 +136,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   }, [runId])
   const [execOpen, setExecOpen] = useState(false)
   const [showCounts, setShowCounts] = useState(true)
-  const [search, setSearch] = useState<{ edgeId?: string } | null>(null)
+  const [search, setSearch] = useState<{ edgeId?: string; parent?: string; kind?: SubNodeKind } | null>(null)
   const [stale, setStale] = useState<Set<string>>(new Set())
   // Collapsed builders are a view choice, not part of the draft.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -195,7 +197,6 @@ function Editor({ workflowId }: { workflowId: string }) {
   // ---- validation ----
   const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name) } : undefined), [graph, options.tools, optionsLoaded])
   const invalidIds = useMemo(() => new Set(validation.errors.map(i => i.nodeId).filter((x): x is string => !!x)), [validation])
-  const looseCount = useMemo(() => looseCalls(graph).length, [graph])
   const names = useMemo(
     () => ({
       agents: Object.fromEntries(options.agents.map(a => [a.id, a.title])),
@@ -270,6 +271,8 @@ function Editor({ workflowId }: { workflowId: string }) {
     },
     [edit]
   )
+  /** The "+" under a connector: search for what that connector takes. */
+  const onAddSub = useCallback((parentId: string, kind: SubNodeKind) => setSearch({ parent: parentId, kind }), [])
   const boxErrors = useMemo(() => Object.fromEntries((graph.groups ?? []).map(g => [g.id, g.nodes.filter(id => issueMap.get(id)?.errors.length).length])), [graph.groups, issueMap])
 
   useEffect(() => {
@@ -282,13 +285,22 @@ function Editor({ workflowId }: { workflowId: string }) {
         return { ...prev, id, type: 'note', position: n.position, zIndex: -1, selected: pending?.has(id) ? true : pending ? false : prev?.selected, style: { width: size.width, height: size.height }, data: { note: n, readOnly: !canWrite, onChange: noteChange, onRemove: noteRemove } satisfies StickyNoteData }
       })
       const hidden = collapsedMembers(graph, collapsed)
+      // What hangs under what: the kind a node hangs under, and how many of each kind hang under a parent.
+      const under = new Map<string, SubNodeKind>()
+      const attached = new Map<string, Partial<Record<SubNodeKind, number>>>()
+      for (const e of graph.edges) {
+        if (isMainEdge(e)) continue
+        const kind = e.kind as SubNodeKind
+        under.set(e.from, kind)
+        attached.set(e.to, { ...attached.get(e.to), [kind]: (attached.get(e.to)?.[kind] ?? 0) + 1 })
+      }
       const nodes: Node[] = graph.nodes.map(n => {
         const prev = cur.find(c => c.id === n.id)
         const issues = issueMap.get(n.id)
         const run = nodeRuns?.[n.id]
         return {
           ...prev, id: n.id, type: 'wf', position: n.position, hidden: hidden.has(n.id), selected: pending?.has(n.id) ? true : pending ? false : prev?.selected,
-          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run), wired: graph.edges.flatMap(e => (e.from === n.id && isMainEdge(e) ? [e.fromPort] : [])) } satisfies WfNodeData,
+          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run), wired: graph.edges.flatMap(e => (e.from === n.id && isMainEdge(e) ? [e.fromPort] : [])), under: under.get(n.id), attached: attached.get(n.id), onAddSub: canWrite ? onAddSub : undefined } satisfies WfNodeData,
         }
       })
       // Builders under everything; only their header takes the pointer.
@@ -301,7 +313,7 @@ function Editor({ workflowId }: { workflowId: string }) {
       return [...boxes, ...notes, ...nodes]
     })
     pendingSelect.current = null
-  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, collapsed, boxErrors, noteChange, noteRemove, groupRename, groupUngroup, groupToggle, groupDelete])
+  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, collapsed, boxErrors, onAddSub, noteChange, noteRemove, groupRename, groupUngroup, groupToggle, groupDelete])
   useEffect(() => {
     const hidden = collapsedMembers(graph, collapsed)
     setRfEdges(cur =>
@@ -375,7 +387,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     (c: Connection) => {
       if (!c.source || !c.target) return
       if (c.sourceHandle?.startsWith(SUB_PREFIX) || c.targetHandle?.startsWith(SLOT_PREFIX)) {
-        const kind = subKindOf(graphRef.current.nodes.find(n => n.id === c.source)?.type ?? '')
+        const kind = (c.sourceHandle?.startsWith(SUB_PREFIX) ? c.sourceHandle.slice(SUB_PREFIX.length) : c.targetHandle?.slice(SLOT_PREFIX.length)) as SubNodeKind | undefined
         if (!kind || connectRefusal(graphRef.current, c)) return
         return edit(g => joinParentGroup({ ...g, edges: connectSubEdge(g.edges, c.source!, kind, c.target!) }, c.target!))
       }
@@ -399,9 +411,12 @@ function Editor({ workflowId }: { workflowId: string }) {
     return r ? flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 }) : { x: 80, y: 80 }
   }
 
-  function addNode(type: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
+  function addNode(input: PaletteDrop | string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string; parent?: string; kind?: SubNodeKind }) {
     if (!canWrite) return
-    if (isBuilder(type)) return addBuilder(type, at, via)
+    const drop: PaletteDrop = typeof input === 'string' ? { type: input } : input
+    if (drop.block) return addBlock(drop.block, at, via)
+    const type = drop.type
+    if (!type) return
     if (isTrigger({ type }) && triggerOf(graph)) return toast.error(tw('editor.oneTrigger'))
     let pos = at
     const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
@@ -411,34 +426,38 @@ function Editor({ workflowId }: { workflowId: string }) {
       const k = added.current++ % 6
       pos = { x: centre.x - 112 + k * GRID, y: centre.y - 40 + k * GRID }
     }
-    const node = makeNode(type, graph.nodes.map(n => n.id), pos)
+    const node = makeNode(type, graph.nodes.map(n => n.id), pos, presetOf(drop))
     pendingSelect.current = new Set([node.id])
-    const subKind = subKindOf(type)
     // Dropped inside a builder's box: the node joins that builder.
     const box = at ? groupAt(graph, at) : undefined
-    if (subKind && !via?.edgeId) {
-      // A sub-node added while a parent with a free matching slot is picked (or dropped in a builder that has one) hangs under it.
-      const withNode = { ...graph, nodes: [...graph.nodes, node] }
-      const linkTo = (id?: string) => ({ source: node.id, target: id, sourceHandle: `${SUB_PREFIX}${subKind}`, targetHandle: `${SLOT_PREFIX}${subKind}` })
-      const picked = graph.nodes.find(n => n.id === (via?.after ?? selectedId))
-      const parent = picked && !connectRefusal(withNode, linkTo(picked.id)) ? picked : box ? graph.nodes.find(n => box.nodes.includes(n.id) && !connectRefusal(withNode, linkTo(n.id))) : undefined
-      if (parent) {
-        const siblings = graph.edges.filter(e => e.kind === subKind && e.to === parent.id).length
-        const below = at ?? { x: parent.position.x + siblings * (SUB_WIDTH + GRID), y: parent.position.y + cardHeight(parent) + GRID * 3 }
-        return edit(g => joinParentGroup({ ...g, nodes: [...g.nodes, { ...node, position: { x: snap(below.x), y: snap(below.y) } }], edges: connectSubEdge(g.edges, node.id, subKind, parent.id) }, parent.id))
+    const spec = nodeSpec(type)
+    const addMain = () => {
+      if (via?.edgeId) {
+        if (isTrigger(node)) return toast.error(tw('editor.triggerMiddle'))
+        return edit(g => insertOnEdge(g, via.edgeId!, node))
       }
-      return edit(g => intoBox({ ...g, nodes: [...g.nodes, node] }, node.id, box?.id))
+      const port = after && !isTrigger(node) ? freePort(graph, after.id) : null
+      edit(g => intoBox({ ...g, nodes: [...g.nodes, node], edges: after && port ? connectEdge(g.edges, after.id, port, node.id) : g.edges }, node.id, box?.id))
     }
-    if (via?.edgeId) {
-      if (isTrigger(node)) return toast.error(tw('editor.triggerMiddle'))
-      return edit(g => insertOnEdge(g, via.edgeId!, node))
-    }
-    const port = after && !isTrigger(node) ? freePort(graph, after.id) : null
-    edit(g => intoBox({ ...g, nodes: [...g.nodes, node], edges: after && port ? connectEdge(g.edges, after.id, port, node.id) : g.edges }, node.id, box?.id))
+    // A pure sub-node (a chat model, a tool) only exists under a parent; any other node is a sub-node only when added from a connector.
+    const pureSub = !!spec?.subNode && nodePorts(node).length === 0
+    const subKind = via?.edgeId ? undefined : via?.kind ?? (pureSub ? spec?.subNode : undefined)
+    if (!subKind) return addMain()
+    // From a connector: under that parent. Otherwise under the picked parent with a free matching slot (or one in the builder it was dropped on).
+    const withNode = { ...graph, nodes: [...graph.nodes, node] }
+    const linkTo = (id?: string) => ({ source: node.id, target: id, sourceHandle: `${SUB_PREFIX}${subKind}`, targetHandle: `${SLOT_PREFIX}${subKind}` })
+    const chosen = graph.nodes.find(n => n.id === (via?.parent ?? via?.after ?? selectedId))
+    const parent = chosen && !connectRefusal(withNode, linkTo(chosen.id)) ? chosen : box ? graph.nodes.find(n => box.nodes.includes(n.id) && !connectRefusal(withNode, linkTo(n.id))) : undefined
+    if (!parent) return edit(g => intoBox({ ...g, nodes: [...g.nodes, node] }, node.id, box?.id))
+    const siblings = graph.edges.filter(e => e.kind === subKind && e.to === parent.id).length
+    const below = at ?? { x: parent.position.x + siblings * (SUB_WIDTH + GRID), y: parent.position.y + cardHeight(parent, graph.edges) + GRID * 3 }
+    edit(g => joinParentGroup({ ...g, nodes: [...g.nodes, { ...node, position: { x: snap(below.x), y: snap(below.y) } }], edges: connectSubEdge(g.edges, node.id, subKind, parent.id) }, parent.id))
   }
 
-  /** A builder from the palette: its nodes, attached to one another, in one box. */
-  function addBuilder(kind: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
+  /** A block from the palette: its nodes, attached to one another, in one frame. */
+  function addBlock(id: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
+    const preset = blockPresets().find(b => b.id === id)
+    if (!preset) return
     const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
     let pos = at
     if (!pos && after) pos = { x: after.position.x + NODE_WIDTH + COL_GAP, y: after.position.y }
@@ -446,13 +465,14 @@ function Editor({ workflowId }: { workflowId: string }) {
       const c = viewCentre()
       pos = { x: c.x - NODE_WIDTH / 2, y: c.y - 120 }
     }
-    const b = instantiateBuilder(kind, graph, { x: snap(pos.x), y: snap(pos.y) }, { agents: agentsBySlug() })
+    const b = instantiateBlock(preset, graph, { x: snap(pos.x), y: snap(pos.y) }, { agents: agentsBySlug() })
     if (!b) return
     const [main, ...rest] = b.nodes
+    if (isTrigger(main) && triggerOf(graph)) return toast.error(tw('editor.oneTrigger'))
     pendingSelect.current = new Set([`${GROUP_PREFIX}${b.group.id}`])
     edit(g => {
       let next: WorkflowGraph = via?.edgeId ? insertOnEdge(g, via.edgeId, main) : { ...g, nodes: [...g.nodes, main] }
-      const port = !via?.edgeId && after ? freePort(next, after.id) : null
+      const port = !via?.edgeId && after && !isTrigger(main) ? freePort(next, after.id) : null
       next = { ...next, nodes: [...next.nodes, ...rest], edges: [...(port && after ? connectEdge(next.edges, after.id, port, main.id) : next.edges), ...b.edges], groups: [...(next.groups ?? []), b.group] }
       return next
     })
@@ -593,9 +613,9 @@ function Editor({ workflowId }: { workflowId: string }) {
     const origin = { x: Math.min(...graph.nodes.map(n => n.position.x)), y: Math.min(...graph.nodes.map(n => n.position.y)) }
     // Main flow first, leaving sub-nodes out; then each parent's sub-nodes go in a row under it.
     const sub = subEdges(graph.edges)
-    const main = graph.nodes.filter(n => !subKindOf(n.type))
+    const main = graph.nodes.filter(n => !isSubCard(n, graph.edges))
     const mainEdges = graph.edges.filter(isMainEdge).map(e => ({ from: e.from, to: e.to }))
-    const heights = Object.fromEntries(main.map(n => [n.id, cardHeight(n)]))
+    const heights = Object.fromEntries(main.map(n => [n.id, cardHeight(n, graph.edges)]))
     const pos = tidyLayout(main.map(n => ({ id: n.id, height: heights[n.id] + subExtra(n.id, sub) })), mainEdges, origin)
     Object.assign(pos, placeSubNodes(Object.fromEntries(main.filter(n => pos[n.id]).map(n => [n.id, pos[n.id]])), heights, sub))
     edit(g => ({ ...g, nodes: g.nodes.map(n => (pos[n.id] ? { ...n, position: { x: snap(pos[n.id].x), y: snap(pos[n.id].y) } } : n)) }))
@@ -609,14 +629,6 @@ function Editor({ workflowId }: { workflowId: string }) {
     const r = groupNodes(graphRef.current, ids)
     if (!r.groupId) return
     pendingSelect.current = new Set([`${GROUP_PREFIX}${r.groupId}`])
-    edit(() => r.graph)
-  }
-  /** One builder around each call and what is attached to it, as one undo step. */
-  function groupCalls() {
-    if (!canWrite) return
-    const r = groupCallParts(graphRef.current, { agents: agentsBySlug(), nameOf: n => words.name(n.type, n.label) })
-    if (!r.groupIds.length) return
-    pendingSelect.current = new Set(r.groupIds.map(id => `${GROUP_PREFIX}${id}`))
     edit(() => r.graph)
   }
   /** Ungroups the picked builders, else the builders the picked nodes are in. */
@@ -1004,7 +1016,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[208px_minmax(0,1fr)_288px]">
         <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-3 lg:order-1">
-          <Palette onAdd={t => addNode(t)} onAddNote={addNote} disabled={dis} />
+          <Palette onAdd={drop => addNode(drop)} onAddBlock={id => addNode({ block: id })} onAddNote={addNote} disabled={dis} />
         </aside>
         <div
           ref={wrapRef}
@@ -1017,11 +1029,11 @@ function Editor({ workflowId }: { workflowId: string }) {
             }
           }}
           onDrop={e => {
-            const t = e.dataTransfer.getData(DRAG_TYPE)
-            if (!t || !canWrite) return
+            const drop = decodeDrop(e.dataTransfer.getData(DRAG_TYPE))
+            if (!drop || !canWrite) return
             e.preventDefault()
             const p = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY })
-            addNode(t, { x: p.x - 112, y: p.y - 20 })
+            addNode(drop, { x: p.x - 112, y: p.y - 20 })
           }}
         >
           <ReactFlow
@@ -1065,7 +1077,6 @@ function Editor({ workflowId }: { workflowId: string }) {
                 <IconButton icon={LayoutGrid} label={tw('editor.tidy')} tooltipPosition="bottom" disabled={dis || !graph.nodes.length} onClick={tidy} />
                 <IconButton icon={Group} label={tw('editor.group')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'wf' || n.type === 'builder'))} onClick={groupSelection} />
                 {(graph.groups?.length ?? 0) > 0 && <IconButton icon={Ungroup} label={tw('editor.ungroup')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'builder' || (n.type === 'wf' && !!groupOf(graph, n.id))))} onClick={ungroupSelection} />}
-                {!dis && looseCount > 0 && <IconButton icon={Boxes} label={tw('editor.groupCalls')} tooltipPosition="bottom" onClick={groupCalls} />}
                 <IconButton icon={Maximize} label={tw('editor.fit')} tooltipPosition="bottom" onClick={fit} />
                 <IconButton icon={Activity} label={tw('canvas.executions.title')} tooltipPosition="bottom" onClick={() => setExecOpen(o => !o)} />
                 {selectedEdgeId && !dis && (
@@ -1083,13 +1094,15 @@ function Editor({ workflowId }: { workflowId: string }) {
           {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} label={tw('canvas.menu.label')} onClose={() => setMenu(null)} />}
           {search && (
             <NodeSearch
-              where={search.edgeId ? tw('editor.insertOnConnection') : tw('canvas.search.addNode')}
-              skip={search.edgeId ? type => isTrigger({ type }) || !!subKindOf(type) : triggerOf(graph) ? type => isTrigger({ type }) : undefined}
+              // i18n-keys: controller.workflows.canvas.slot.*
+              where={search.kind ? tw('canvas.search.addTo', { kind: tw(`canvas.slot.${search.kind}`) }) : search.edgeId ? tw('editor.insertOnConnection') : tw('canvas.search.addNode')}
+              slot={search.kind}
+              skip={search.edgeId || triggerOf(graph) ? item => isTrigger({ type: item.type }) : undefined}
               onClose={() => setSearch(null)}
-              onPick={type => {
-                const via = search.edgeId ? { edgeId: search.edgeId } : selectedId && !isTrigger({ type }) ? { after: selectedId } : undefined
+              onPick={drop => {
+                const via = search.parent && search.kind ? { parent: search.parent, kind: search.kind } : search.edgeId ? { edgeId: search.edgeId } : selectedId && !isTrigger({ type: drop.type ?? '' }) ? { after: selectedId } : undefined
                 setSearch(null)
-                addNode(type, undefined, via)
+                addNode(drop, undefined, via)
               }}
             />
           )}
@@ -1135,15 +1148,8 @@ function Editor({ workflowId }: { workflowId: string }) {
         )
       })()}
 
-      {(issues.length > 0 || (!dis && looseCount > 0)) && (
-        <Card title={issues.length ? tw('editor.issues', { errors: validation.errors.length, warnings: validation.warnings.length }) : tw('editor.hints')} hint={issues.length ? tw('editor.issuesHint') : undefined}>
-          {!dis && looseCount > 0 && (
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-sm" data-testid="group-calls-hint">
-              <Boxes size={14} className="shrink-0 text-foreground-muted" aria-hidden />
-              <span className="min-w-0 flex-1 break-words text-foreground">{tw('editor.groupCallsHint', { count: looseCount })}</span>
-              <button type="button" className={btnGhost} onClick={groupCalls}>{tw('editor.groupCalls')}</button>
-            </div>
-          )}
+      {issues.length > 0 && (
+        <Card title={tw('editor.issues', { errors: validation.errors.length, warnings: validation.warnings.length })} hint={tw('editor.issuesHint')}>
           <ul className="space-y-1.5" data-testid="issues">
             {issues.map((i, n) => {
               const node = graph.nodes.find(x => x.id === i.nodeId)

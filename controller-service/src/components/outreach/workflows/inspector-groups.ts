@@ -28,13 +28,22 @@ export const FIELD_GROUPS: Record<string, readonly { id: string; keys: readonly 
   ],
 }
 
-/** The shown fields in their sections; a field no section lists goes last, in "more". A node with no sections is one unnamed section. */
-export function groupFields<T extends Pick<FieldSpec, 'key'>>(type: string, fields: readonly T[]): { id: string; fields: T[] }[] {
+/**
+ * The shown fields in their sections; a field no section lists goes last, in "more". A node with no sections is one unnamed section.
+ * The fields only a tool has (its name and what the model is told) are their own "tool" section, last.
+ */
+export function groupFields<T extends Pick<FieldSpec, 'key' | 'toolOnly'>>(type: string, fields: readonly T[]): { id: string; fields: T[] }[] {
+  const tool = fields.filter(f => f.toolOnly)
+  const own = fields.filter(f => !f.toolOnly)
   const spec = FIELD_GROUPS[type]
-  if (!spec) return [{ id: '', fields: [...fields] }]
-  const placed = new Set(spec.flatMap(g => g.keys))
+  const sections = spec ? placed(spec, own) : [{ id: '', fields: [...own] }]
+  return [...sections, { id: 'tool', fields: tool }].filter(g => g.fields.length)
+}
+
+function placed<T extends Pick<FieldSpec, 'key'>>(spec: readonly { id: string; keys: readonly string[] }[], fields: readonly T[]): { id: string; fields: T[] }[] {
+  const listed = new Set(spec.flatMap(g => g.keys))
   const out = spec.map(g => ({ id: g.id, fields: g.keys.map(k => fields.find(f => f.key === k)).filter((f): f is T => !!f) }))
-  const rest = fields.filter(f => !placed.has(f.key))
+  const rest = fields.filter(f => !listed.has(f.key))
   if (rest.length) out.push({ id: 'more', fields: rest })
-  return out.filter(g => g.fields.length)
+  return out
 }

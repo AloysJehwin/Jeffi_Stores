@@ -8,12 +8,12 @@ import { NumberInput, TextInput } from '@/components/admin/kit/form'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
-import { fieldVisible, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { fieldVisible, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, visibleFields as manifestVisibleFields, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { groupStyle } from './canvas/group-colors'
-import { attachedTo, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
+import { attachedTo, fillDefaults, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
 import { groupFields } from './inspector-groups'
 import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
@@ -38,11 +38,13 @@ export function visibleFields(node: WorkflowNode, fields: readonly FieldSpec[], 
   const cfg = node.config ?? {}
   // showIf and displayOptions (resource, operation, any field); a key n8n repeats per resource shows once; tool fields only under an agent.
   const keys = new Set<string>()
-  const shown = fields.filter(f => {
+  const all = fields.filter(f => {
     if (keys.has(f.key) || (f.toolOnly && !opts.asTool) || !fieldVisible(f, cfg, fields)) return false
     keys.add(f.key)
     return true
   })
+  // What the node does comes first: its resource, then its operation.
+  const shown = [...all.filter(f => f.key === 'resource'), ...all.filter(f => f.key === 'operation'), ...all.filter(f => f.key !== 'resource' && f.key !== 'operation')]
   if (!isEventTrigger(node.type)) return shown
   const picked = OWNER_TRIGGER_EVENTS.find(e => e.value === cfg.event)
   return shown.flatMap((f): FieldSpec[] => {
@@ -181,8 +183,8 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   const tw = useTranslations('controller.workflows')
   const words = useNodeText()
   const slots = slotsOf(node.type)
-  const sub = !!nodeSpec(node.type)?.subNode
-  const parent = sub ? parentOf(graph, node.id) : undefined
+  const parent = parentOf(graph, node.id)
+  const sub = !!nodeSpec(node.type)?.subNode || !!parent
   if (!slots.length && !sub) return null
   const link = (n: WorkflowNode) => (
     <button key={n.id} type="button" className="min-w-0 max-w-full break-words rounded border border-border-default bg-surface px-1.5 py-0.5 text-left text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
@@ -191,20 +193,22 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   )
   return (
     <div className="space-y-1.5 border-t border-border-default pt-3 text-xs text-foreground-muted" data-testid="attached">
-      <p className="font-medium text-foreground">{sub ? tw('inspector.attached.parent') : tw('inspector.attached.title')}</p>
-      {sub ? (
-        parent ? <div className="flex flex-wrap gap-1">{link(parent)}</div> : <p>{tw('inspector.attached.detached')}</p>
-      ) : (
-        slots.map(([kind]) => {
-          const list = attachedTo(graph, node.id, kind)
-          return (
-            <div key={kind} className="flex flex-wrap items-center gap-1">
-              <span className="w-12 shrink-0 break-words">{tw(`canvas.slot.${kind}`)}</span>
-              {list.length ? list.map(link) : <span>{tw('inspector.attached.none')}</span>}
-            </div>
-          )
-        })
+      {sub && (
+        <>
+          <p className="font-medium text-foreground">{tw('inspector.attached.parent')}</p>
+          {parent ? <div className="flex flex-wrap gap-1">{link(parent)}</div> : <p>{tw('inspector.attached.detached')}</p>}
+        </>
       )}
+      {slots.length > 0 && <p className="font-medium text-foreground">{tw('inspector.attached.title')}</p>}
+      {slots.map(([kind]) => {
+        const list = attachedTo(graph, node.id, kind)
+        return (
+          <div key={kind} className="flex flex-wrap items-center gap-1">
+            <span className="w-16 shrink-0 break-words">{tw(`canvas.slot.${kind}`)}</span>
+            {list.length ? list.map(link) : <span>{tw('inspector.attached.none')}</span>}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -259,7 +263,21 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">{tw('inspector.unknownType', { type: node.type })}</p>
   // i18n-keys: controller.workflows.inspector.group.*
   const sectionTitle = (id: string) => (tw.has(`inspector.group.${id}`) ? tw(`inspector.group.${id}`) : id)
-  const setField = (key: string, v: unknown) => onChange({ config: { ...node.config, [key]: v } })
+  const asTool = graph.edges.some(e => e.from === node.id && e.kind === 'tool')
+  // Under an agent a field can be left to the model, except in a catalog tool, which the agent calls with its own arguments.
+  const modelFills = asTool && !spec.builtinTool
+  const setField = (key: string, v: unknown) => {
+    const next = { ...node.config, [key]: v }
+    const dependents = spec.fields.filter(f => f.dependsOn?.includes(key)).map(f => f.key)
+    if (key !== 'resource' && key !== 'operation' && !dependents.length) return onChange({ config: next })
+    // A new resource or operation starts the form over (what it hides goes, the new first choices fill in); what reads this field starts over too.
+    if (key === 'resource') next.operation = ''
+    for (const d of dependents) delete next[d]
+    const filled = fillDefaults(node.type, next)
+    const shown = new Set(manifestVisibleFields(spec, filled).map(f => f.key))
+    for (const f of spec.fields) if (!shown.has(f.key) && !f.toolOnly) delete filled[f.key]
+    onChange({ config: filled })
+  }
   const pick = (root: string, segments: (string | number)[]) => {
     const t = target.current
     if (t) t.insert(tokenFor(root, segments, t.expression))
@@ -269,7 +287,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
     <div className="space-y-4 break-words" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground" title={words.label(node.type)}>{words.label(node.type)}</p>
+          <p className="truncate text-sm font-semibold text-foreground" title={words.title(node)}>{words.title(node)}</p>
           <p className="mt-0.5 truncate text-xs text-foreground-muted" title={node.id}>{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -309,7 +327,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
         {tw('inspector.nameOnCanvas')}
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
-      {groupFields(node.type, visibleFields(node, spec.fields, { asTool: graph.edges.some(e => e.from === node.id && e.kind === 'tool') }).map(field => localField(node, field, words, tw))).map(section => (
+      {modelFills && <p className="rounded-lg border border-dashed border-border-default px-2.5 py-1.5 text-[11px] text-foreground-muted" data-testid="tool-note">{tw('inspector.tool.note')}</p>}
+      {groupFields(node.type, visibleFields(node, spec.fields, { asTool }).map(field => localField(node, field, words, tw))).map(section => (
         <section key={section.id} className={section.id ? 'space-y-3 border-t border-border-default pt-3' : 'space-y-4'} aria-label={section.id ? sectionTitle(section.id) : undefined} data-testid={section.id ? `inspector-group-${section.id}` : undefined}>
           {section.id && <h4 className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{sectionTitle(section.id)}</h4>}
           {section.fields.map(f => (
@@ -318,7 +337,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
                 <span className="min-w-0 truncate" title={f.label}>{f.label}</span>
                 {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
               </div>
-              <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} />
+              <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} fromAI={modelFills} />
               {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
             </div>
           ))}

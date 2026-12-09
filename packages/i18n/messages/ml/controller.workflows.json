@@ -2804,22 +2804,6 @@
       "group": "തിരഞ്ഞെടുത്തവ ഒരു ബിൽഡറിൽ ഇടുക",
       "ungroup": "ബിൽഡറിന്റെ ഗ്രൂപ്പ് പിരിക്കുക"
     },
-    "agentsAndTools": "ഏജന്റുകളും ടൂളുകളും",
-    "customTools": "ഇഷ്ടാനുസൃത ടൂളുകൾ",
-    "toolArea": {
-      "core": "കോർ",
-      "messaging": "മെസേജിംഗ്",
-      "orders": "ഓർഡറുകൾ",
-      "reviews": "റിവ്യൂകൾ",
-      "checkout": "ചെക്ക്ഔട്ട്",
-      "catalog": "കാറ്റലോഗ്",
-      "support": "പിന്തുണ",
-      "showcase": "Showcase",
-      "voice": "വോയ്‌സ്",
-      "owner": "ഉടമ"
-    },
-    "speech": "സ്പീച്ച്",
-    "buildersTitle": "ബിൽഡറുകൾ",
     "builders": {
       "call": {
         "label": "AI കോൾ",
@@ -2838,11 +2822,15 @@
         "description": "Showcase ഓഫർ കോൾ: ഫല എക്സിറ്റുകളുള്ള ഒരു കോൾ, സ്പീച്ച്-ടു-ടെക്സ്റ്റ്, ടൂളുകളോടുകൂടിയ Showcase AI ഏജന്റ്, ടെക്സ്റ്റ്-ടു-സ്പീച്ച്."
       }
     },
-    "section": {
-      "triggers": "ട്രിഗറുകൾ",
-      "calls": "കോളുകൾ",
-      "agent": "ഏജന്റ്",
-      "voice": "ശബ്ദം"
+    "blocksTitle": "Blocks",
+    "group": {
+      "triggers": "Triggers",
+      "ai": "AI",
+      "apps": "App actions",
+      "data": "Data transformation",
+      "flow": "Flow",
+      "core": "Core",
+      "human": "Human in the loop"
     }
   },
   "inspector": {
@@ -2932,14 +2920,19 @@
       "language": "ഭാഷ",
       "voice": "ശബ്ദം",
       "tuning": "ട്യൂണിംഗ്",
-      "more": "കൂടുതൽ"
+      "more": "കൂടുതൽ",
+      "tool": "Tool"
+    },
+    "tool": {
+      "note": "This node is a tool of the AI Agent. Set a field to Defined by the model and the agent fills it in when it calls the tool."
     }
   },
   "canvas": {
     "search": {
       "addNode": "ഒരു നോഡ് ചേർക്കുക",
       "placeholder": "{where}… തിരയാൻ ടൈപ്പ് ചെയ്യുക",
-      "noMatch": "പൊരുത്തപ്പെടുന്ന നോഡില്ല."
+      "noMatch": "പൊരുത്തപ്പെടുന്ന നോഡില്ല.",
+      "addTo": "Add {kind}"
     },
     "node": {
       "runHere": "റൺ ഇവിടെയാണ്",
@@ -3038,14 +3031,19 @@
       "agent": "ഏജന്റ്",
       "tool": "ടൂളുകൾ",
       "stt": "STT",
-      "tts": "TTS"
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
     },
     "connect": {
       "self": "ഒരു നോഡിന് സ്വയം ഘടിപ്പിക്കാനാവില്ല.",
       "kind": "അത് അവിടെ ചേരില്ല: ഏജന്റ് കോളിന് താഴെയും ടൂൾ ഏജന്റിന് താഴെയും വരണം.",
       "main": "ഏജന്റുകളും ടൂളുകളും അവയുടെ മുകളിലെ ഡോട്ട് വഴി സ്ലോട്ടിൽ ഘടിപ്പിക്കപ്പെടുന്നു; അവ ഫ്ലോയിൽ ചേരുന്നില്ല.",
       "full": "ആ സ്ലോട്ട് ഇതിനകം ഉപയോഗത്തിലാണ്.",
-      "attached": "ഈ നോഡ് ഇതിനകം മറ്റെവിടെയോ ഘടിപ്പിച്ചിട്ടുണ്ട്."
+      "attached": "ഈ നോഡ് ഇതിനകം മറ്റെവിടെയോ ഘടിപ്പിച്ചിട്ടുണ്ട്.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "ബിൽഡർ",
@@ -3306,10 +3304,7 @@
     "issues": "പ്രശ്നങ്ങൾ ({errors} പിശകുകൾ, {warnings} മുന്നറിയിപ്പുകൾ)",
     "issuesHint": "ഒരു പ്രശ്നത്തിൽ ക്ലിക്ക് ചെയ്താൽ അതിന്റെ നോഡിലേക്ക് പോകാം.",
     "group": "ബിൽഡറിൽ ഗ്രൂപ്പ് ചെയ്യുക",
-    "ungroup": "ഗ്രൂപ്പ് പിരിക്കുക",
-    "groupCalls": "കോളിന്റെ ഭാഗങ്ങൾ ഗ്രൂപ്പ് ചെയ്യുക",
-    "groupCallsHint": "{count, plural, one {ഒരു കോളും അതിന്റെ ഭാഗങ്ങളും ഒരു ബിൽഡറിലും ഇല്ല.} other {{count} കോളുകളും അവയുടെ ഭാഗങ്ങളും ബിൽഡറുകളിൽ ഇല്ല.}}",
-    "hints": "നിർദ്ദേശങ്ങൾ"
+    "ungroup": "ഗ്രൂപ്പ് പിരിക്കുക"
   },
   "ndv": {
     "noRunToRead": "വായിക്കാൻ ഇതുവരെ റണ്ണില്ല.",
@@ -3390,7 +3385,12 @@
       "none": "ഒന്നുമില്ല",
       "logLines": "{count, plural, one {{count} ലോഗ് വരി} other {{count} ലോഗ് വരികൾ}}",
       "pin": "ഈ ഔട്ട്‌പുട്ട് പിൻ ചെയ്യുക"
-    }
+    },
+    "modelOn": "Let the model define this",
+    "modelOff": "Fill this in myself",
+    "modelChip": "Defined by the model",
+    "modelDescription": "{label}: what the model is told",
+    "modelDescriptionPlaceholder": "Tell the model what to put here"
   },
   "params": {
     "minutesUnit": "മിനിറ്റ്",
@@ -3473,6 +3473,28 @@
       "nobody": "ആരുമില്ല (ഫോൺ ഇല്ല)",
       "addInput": "ഇൻപുട്ട് ചേർക്കുക",
       "addUsed": "ഈ വർക്ക്ഫ്ലോ ഉപയോഗിക്കുന്ന ഇൻപുട്ടുകൾ ചേർക്കുക"
+    },
+    "invalidJson": "Not valid JSON: use an object or a list.",
+    "noOptions": "No options set. Add one below.",
+    "removeOption": "Remove {label}",
+    "addOption": "Add option",
+    "rowTitle": "{label} {number}",
+    "chooseFirst": "Choose the field above first.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the choices. Fill in the rows by hand.",
+    "noParams": "Nothing to fill in here.",
+    "outputName": "{label} {number} name",
+    "outputType": "{label} {number} type",
+    "outputDescription": "{label} {number} description",
+    "outputDescriptionPlaceholder": "What this field holds",
+    "outputValues": "{label} {number} allowed values",
+    "outputValuesPlaceholder": "Allowed values, comma separated (optional)",
+    "outputTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "array": "List",
+      "object": "Object"
     }
   },
   "conditions": {
