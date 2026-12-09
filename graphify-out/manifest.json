@@ -23775,8 +23775,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1796716117.0951962,
-    "ast_hash": "ada56e5f0f93b3403739c667b002d4dd",
+    "mtime": 1796818446.8794358,
+    "ast_hash": "11000cb9ccb6bef1da971f6acfcbb400",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -35505,8 +35505,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/tools.ts": {
-    "mtime": 1796628981.3300054,
-    "ast_hash": "65b89aa39884892840c35eac4339c7b1",
+    "mtime": 1796822188.8355577,
+    "ast_hash": "d3cc9416388d8a09d08a931cf3d1df84",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/types.ts": {
@@ -45880,8 +45880,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/options/route.ts": {
-    "mtime": 1796760635.0644112,
-    "ast_hash": "ec18ca0cafeaa82b15bed4ddd09e3bf8",
+    "mtime": 1796817976.1226027,
+    "ast_hash": "cabc0eacd23c7ec0070788501e4b1c1b",
     "semantic_hash": ""
   },
   "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/route.ts": {
@@ -45915,13 +45915,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/Inspector.tsx": {
-    "mtime": 1796815493.2893941,
-    "ast_hash": "9b5c39073a1cbb6079a5bbd6945431ea",
+    "mtime": 1796817977.567989,
+    "ast_hash": "96c4225483f826d69eb900e896b96fd6",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/Palette.tsx": {
-    "mtime": 1796655286.846211,
-    "ast_hash": "2d1ca4e003c958744d2e3f8dff6c10fa",
+    "mtime": 1796817977.5805774,
+    "ast_hash": "781616615c442e9d9fc0a9504b4cae61",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/RunsPanel.tsx": {
@@ -45935,13 +45935,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/WfNode.tsx": {
-    "mtime": 1796815390.979487,
-    "ast_hash": "ea5f41f94981dc29bea82fb7fbf27239",
+    "mtime": 1796817977.582099,
+    "ast_hash": "57a7ed40c42905267802e4a1e055f440",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/WorkflowEditorClient.tsx": {
-    "mtime": 1796760636.4823217,
-    "ast_hash": "1705df9879386216cfd6af3c313b92fc",
+    "mtime": 1796817977.5933886,
+    "ast_hash": "e29b5d36d83840728244f1eabcf71b4a",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/WorkflowsClient.tsx": {
@@ -45950,8 +45950,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/graph-utils.ts": {
-    "mtime": 1796760707.4601529,
-    "ast_hash": "cdb77207a5206f05cac6f87c79b7b173",
+    "mtime": 1796818281.3933215,
+    "ast_hash": "1584507c1b29cd2a50320b443c4927a4",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/types.ts": {
@@ -45985,8 +45985,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest.ts": {
-    "mtime": 1796815289.211128,
-    "ast_hash": "6c6b6928da84c0ad757300bf44853c91",
+    "mtime": 1796819041.3905396,
+    "ast_hash": "3b3077a59f4185ea9657bd8c5b9d1963",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/classify.ts": {
@@ -46000,28 +46000,28 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/http.ts": {
-    "mtime": 1796585802.327319,
-    "ast_hash": "dc3b142635d9f415e672d0482f022cc3",
+    "mtime": 1796818463.0120337,
+    "ast_hash": "074ee4bf79cdf0c6627df92436b99dca",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/index.ts": {
-    "mtime": 1796649129.9863036,
-    "ast_hash": "b45d80c26ba44aeba86ed495650d9ae9",
+    "mtime": 1796815895.8487263,
+    "ast_hash": "433d456da368473c37cd58169d86c0c8",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/logic.ts": {
-    "mtime": 1796211905.3709714,
-    "ast_hash": "0a944a0c5c6fdc4af531fd022394aed4",
+    "mtime": 1796818463.0123343,
+    "ast_hash": "8c17e57f08a05fb1ceea7f560de3ed0a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/messages.ts": {
-    "mtime": 1796760635.0818458,
-    "ast_hash": "88c79bbfe421c353dd0effd2515ffee4",
+    "mtime": 1796817976.1271303,
+    "ast_hash": "0ae015db9dde440430b6d1dbdf5591b4",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/shared.ts": {
-    "mtime": 1796590152.4893801,
-    "ast_hash": "026635733ceba92e013442ef3032e56b",
+    "mtime": 1796822285.4764574,
+    "ast_hash": "ab7bd7723fa012d8c93d018f8feae0c3",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/showcase.ts": {
@@ -46030,18 +46030,18 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/triggers.ts": {
-    "mtime": 1796395697.7395098,
-    "ast_hash": "8b63fb5685d38b756ff03b792b4e2019",
+    "mtime": 1796818463.012866,
+    "ast_hash": "78c448a9e328ffb848b9761655b2b0f0",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/types.ts": {
-    "mtime": 1796590105.6478899,
-    "ast_hash": "73ab6116349ba42e4095f1179bc6d35d",
+    "mtime": 1796822285.4737968,
+    "ast_hash": "c59314368343468957cb9195ce84bf62",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/voice.ts": {
-    "mtime": 1796648227.7080815,
-    "ast_hash": "d20ead7992d7cea776ef6a5e6bded843",
+    "mtime": 1796817977.0883956,
+    "ast_hash": "ddb7c480be861f18650a1f91e4d12db1",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/wait.ts": {
@@ -46055,7 +46055,7 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/store.ts": {
-    "mtime": 1796815465.8643277,
+    "mtime": 1796820507.398187,
     "ast_hash": "4d3cb07eca46855c472d807bf2c99466",
     "semantic_hash": ""
   },
@@ -46065,8 +46065,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates.ts": {
-    "mtime": 1796646784.0656414,
-    "ast_hash": "9a6fa8dddec847a805d549907fef4035",
+    "mtime": 1796819435.711927,
+    "ast_hash": "6ba0b5a196f130ea045217ff79a0e4d1",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/trigger-inputs.ts": {
@@ -46080,8 +46080,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/validate.ts": {
-    "mtime": 1796815373.0163517,
-    "ast_hash": "d3bf1c344a93c536026ba6ac234c32f5",
+    "mtime": 1796820556.7013786,
+    "ast_hash": "e194ebde52b0fd30cb55468e2f216401",
     "semantic_hash": ""
   },
   "controller-service/tests/api/admin/ecom/outreach/workflows/[id]/route.test.ts": {
@@ -46115,13 +46115,13 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/workflow-editor.test.tsx": {
-    "mtime": 1796760636.5129066,
-    "ast_hash": "c0d3d67bf62d9bee6e5dc519da6228e0",
+    "mtime": 1796819443.9278746,
+    "ast_hash": "27cb5bec6c6db18cb3f2ea28852c64b8",
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/workflow-inspector.test.tsx": {
-    "mtime": 1796397178.7346609,
-    "ast_hash": "f2b0d1a8191bd70fac60bb8ac895810c",
+    "mtime": 1796819410.4748757,
+    "ast_hash": "81c956e9858dd74c09de0be08841c547",
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/workflows-list.test.tsx": {
@@ -46160,8 +46160,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/node-manifest.test.ts": {
-    "mtime": 1796651451.5521188,
-    "ast_hash": "b8d4c8b0563708b420f638816f35140f",
+    "mtime": 1796818984.712484,
+    "ast_hash": "98893019aacaf3c991ea199df407ae78",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/runs.test.ts": {
@@ -46170,8 +46170,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/store.test.ts": {
-    "mtime": 1796590084.245353,
-    "ast_hash": "06616ac8aebddd2711131aebae8b79b3",
+    "mtime": 1796819020.4886703,
+    "ast_hash": "02070893ab1794cb4ed71743117c7e2a",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/template.test.ts": {
@@ -46180,13 +46180,13 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/templates.test.ts": {
-    "mtime": 1796760635.689954,
-    "ast_hash": "184d680d85622ea0c69fe035f482e4f2",
+    "mtime": 1796819170.291365,
+    "ast_hash": "c9ccb417b80e72e676dd2ad1b7ee9d47",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/validate.test.ts": {
-    "mtime": 1796646784.0792866,
-    "ast_hash": "d591c684aa3dc432bae038208383eda2",
+    "mtime": 1796818548.9939275,
+    "ast_hash": "1f8e834f9d2ad1fb5493604d6fe5c3e0",
     "semantic_hash": ""
   },
   "docs/plans/OUTREACH_WORKFLOWS.md": {
@@ -46465,8 +46465,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/agents.ts": {
-    "mtime": 1796395701.8458111,
-    "ast_hash": "9d5c7ba51ca9f8eb806d2582b6aae4bb",
+    "mtime": 1796817977.078567,
+    "ast_hash": "cef2c17ba3584b1722990a19a7a505f9",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/ai-util.ts": {
@@ -46480,8 +46480,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/channels.ts": {
-    "mtime": 1796395765.958911,
-    "ast_hash": "850e569917b27844a6b77e980c749395",
+    "mtime": 1796817976.1256905,
+    "ast_hash": "773d390e53d6980ea714e228c760651a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/data.ts": {
@@ -46490,8 +46490,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/flow.ts": {
-    "mtime": 1796587448.4682007,
-    "ast_hash": "dec39c3a3051a1432607f67446262a52",
+    "mtime": 1796818463.01156,
+    "ast_hash": "3e30f0b5ff7120540ac99cc7f0286193",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/people.ts": {
@@ -46510,8 +46510,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/wa-send.ts": {
-    "mtime": 1796395771.9354653,
-    "ast_hash": "53900a2aac647b38ebf7b3d87a905bea",
+    "mtime": 1796817976.1329112,
+    "ast_hash": "00b4b9d09d5b920095088cac19b7c8d3",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/ApprovalBar.tsx": {
@@ -46535,8 +46535,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/flow-extra.ts": {
-    "mtime": 1796590079.5292163,
-    "ast_hash": "052755ef64d40a7944ba3c1fc6bf4e63",
+    "mtime": 1796818463.0112464,
+    "ast_hash": "6bd84f8e487db97d41eaa4414651b27a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/hours.ts": {
@@ -46580,8 +46580,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/workflow-new-nodes.test.tsx": {
-    "mtime": 1796395970.1487732,
-    "ast_hash": "ec0f1674993f149c017ecc06f5df5908",
+    "mtime": 1796819493.987898,
+    "ast_hash": "17052d852fc0147c406ef5a605de879a",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/agent-nodes.test.ts": {
@@ -46600,13 +46600,13 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/channel-nodes.test.ts": {
-    "mtime": 1796400410.9077344,
-    "ast_hash": "047fad502b14e3f92ec376c9374fe546",
+    "mtime": 1796818363.9953334,
+    "ast_hash": "4fe48e12a37569ecefaf0d3f3eb9cf11",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/conformance.test.ts": {
-    "mtime": 1796647984.0308561,
-    "ast_hash": "2a7c0875c0fe0167f5fc65e0c7ef4453",
+    "mtime": 1796818525.3330002,
+    "ast_hash": "793b117372b0623a7ef12b95aa79965b",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/contact-check.test.ts": {
@@ -46660,8 +46660,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/node-fixtures.ts": {
-    "mtime": 1796760635.1003804,
-    "ast_hash": "eaecf21469d20dab42a39a765552ae82",
+    "mtime": 1796815895.8498077,
+    "ast_hash": "32332c40ae3d35ba63a06962688ebda9",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/second-wave-validate.test.ts": {
@@ -46675,8 +46675,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/validate-nodes.test.ts": {
-    "mtime": 1796211906.122751,
-    "ast_hash": "09859825db51986f27e70fcfda5e61d2",
+    "mtime": 1796818532.8686838,
+    "ast_hash": "846eb4b9af7e62796ad9061db960d13a",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/wa-send.test.ts": {
@@ -46700,8 +46700,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/workflow-nodes-e2e.test.ts": {
-    "mtime": 1796599299.3271742,
-    "ast_hash": "7e97a353c339e4daba12930e1c77fa22",
+    "mtime": 1796820240.2456822,
+    "ast_hash": "8f18aa54162f8be45e0f3493e0075482",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/agent/skill/lead-agents.ts": {
@@ -46835,8 +46835,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/owner-templates.test.ts": {
-    "mtime": 1796396469.7703214,
-    "ast_hash": "dd364c997f0de06a781f748f92972541",
+    "mtime": 1796819007.0765433,
+    "ast_hash": "5d64352204ea970b72b4478e8ae5ea63",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/owners/ref.ts": {
@@ -47340,8 +47340,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/runs/RunTimeline.tsx": {
-    "mtime": 1796655286.8300831,
-    "ast_hash": "c56febeef038c819429379d125de4a12",
+    "mtime": 1796819143.0651588,
+    "ast_hash": "549b6135b6081cd834634bdc0cbda2e9",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/runs/RunsSearchClient.tsx": {
@@ -47755,8 +47755,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/engine/drive.ts": {
-    "mtime": 1796587291.191116,
-    "ast_hash": "de36c442e94831e89e8b6803e70589f2",
+    "mtime": 1796820228.0530634,
+    "ast_hash": "bbb26783ce214bb8cb3c6f683c489f32",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/engine/events.ts": {
@@ -47800,43 +47800,43 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/ai.ts": {
-    "mtime": 1796395701.844812,
-    "ast_hash": "4cd976c07dc30d468fb78e7af7f0e574",
+    "mtime": 1796817977.0713253,
+    "ast_hash": "748aae69f4e6661067daf2267e6b3598",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/contact.ts": {
-    "mtime": 1796401641.424602,
-    "ast_hash": "3436c668aba54d03a07df609d404423c",
+    "mtime": 1796818462.554494,
+    "ast_hash": "2aab96d961d0d61b9d88ec3d5345dd01",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/data.ts": {
-    "mtime": 1796399553.7903962,
-    "ast_hash": "232a27bbb803b4f87eaf8c0533b81128",
+    "mtime": 1796818463.007677,
+    "ast_hash": "d124c048a6aaff9f47403d43ec2e2554",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/flow.ts": {
-    "mtime": 1796395630.5841925,
-    "ast_hash": "cf00066070900d94c575c3a2bbbc7986",
+    "mtime": 1796818463.0080092,
+    "ast_hash": "397c2096be8e07fff0d885bd70d5c167",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/integration.ts": {
-    "mtime": 1796367504.0420024,
-    "ast_hash": "1121997983646bf7b076ae500aae1654",
+    "mtime": 1796818548.9937983,
+    "ast_hash": "2cfdeec26dc7bfca7ccc24a60d5483d9",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/logic.ts": {
-    "mtime": 1796367504.042924,
-    "ast_hash": "6d6115a67d6859b050a963d98903fdde",
+    "mtime": 1796820054.9961936,
+    "ast_hash": "1cba37cb897ee29cd8c033a3ae58c88e",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/messages.ts": {
-    "mtime": 1796408608.4299018,
-    "ast_hash": "332ec1a426d14923a12142a0830a97c8",
+    "mtime": 1796817976.1251175,
+    "ast_hash": "d023c34aeeb61d056112d655ec431251",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/people.ts": {
-    "mtime": 1796395624.6412218,
-    "ast_hash": "fb34b011cfa2697aa6a2703d070b8ebb",
+    "mtime": 1796818462.5549383,
+    "ast_hash": "0048722817930ca7b3dd58bb2db8180c",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/shared.ts": {
@@ -47845,38 +47845,38 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/showcase.ts": {
-    "mtime": 1796647984.0270274,
-    "ast_hash": "68dd04ce9a86d5d8b9ac0c9ba9dad46e",
+    "mtime": 1796818462.5552619,
+    "ast_hash": "f37db6f94b79ef6be3ba5ecc6210414d",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/store.ts": {
-    "mtime": 1796760635.077459,
-    "ast_hash": "0f6c628318c4f5e072ea0fdb6448e1ab",
+    "mtime": 1796818462.555473,
+    "ast_hash": "8e3c674249c6cc06205a17d50ae139d9",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/triggers.ts": {
-    "mtime": 1796395715.5801923,
-    "ast_hash": "1d41a15b13ffb84786a40db196fe6581",
+    "mtime": 1796818463.0098705,
+    "ast_hash": "f5a2caa060ace89725167c9835feb7f3",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/types.ts": {
-    "mtime": 1796815678.5606403,
-    "ast_hash": "8370dd5a19cfecb7a46b1b95ea18803a",
+    "mtime": 1796819435.7111742,
+    "ast_hash": "78a7df70bfb86e2819b435cbf6668e41",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/voice.ts": {
-    "mtime": 1796647991.2839513,
-    "ast_hash": "fe1c2bafe2ccf6cddd7f43b65a8dfeb0",
+    "mtime": 1796817977.0777395,
+    "ast_hash": "c94e2ab3c9f9ae9767045020458cd115",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/wait.ts": {
-    "mtime": 1796628981.3335176,
-    "ast_hash": "442019445fb7e1284952d7709a48be83",
+    "mtime": 1796818463.0102813,
+    "ast_hash": "0706d0166fc4767385511dd34a88b60c",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/portable.ts": {
-    "mtime": 1796760636.5009766,
-    "ast_hash": "42daff1315109b7c1e6e7947d4671a71",
+    "mtime": 1796818778.2259283,
+    "ast_hash": "48af83181954adc4a743e38563920a83",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/worker.ts": {
@@ -49530,8 +49530,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/workflow-branches.test.ts": {
-    "mtime": 1796397192.9482632,
-    "ast_hash": "160cbb7f67987fc0736d2b8d5a43a780",
+    "mtime": 1796820583.845872,
+    "ast_hash": "218b4f5ca432516353b42b83e013fb0b",
     "semantic_hash": ""
   },
   "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/listen/route.ts": {
@@ -49690,8 +49690,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/canvas/NodeSearch.tsx": {
-    "mtime": 1796655286.8651004,
-    "ast_hash": "bdc07482fc47b8ef7f3873ef5850e079",
+    "mtime": 1796817977.5948408,
+    "ast_hash": "464266866c021557ba4878fa76eefbea",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/canvas/RunOverlay.tsx": {
@@ -49730,8 +49730,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/ndv/ExpressionInput.tsx": {
-    "mtime": 1796655286.8765981,
-    "ast_hash": "7d5a2bea79efca2373980de567194325",
+    "mtime": 1796817977.599414,
+    "ast_hash": "08ec588a12d3d54aa30cdb4bb56ac700",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/ndv/JsonView.tsx": {
@@ -49780,8 +49780,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/dry-run.ts": {
-    "mtime": 1796585591.862623,
-    "ast_hash": "4301ed75350533addd21254ff3f5105d",
+    "mtime": 1796818312.5775504,
+    "ast_hash": "a7c0305d9f5b5b1dbcee3ce2e362f15d",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/engine/branches.ts": {
@@ -49795,8 +49795,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/callable.ts": {
-    "mtime": 1796395715.5796087,
-    "ast_hash": "9c93edc1db4a7204aa6f8b222b6f59f8",
+    "mtime": 1796818463.006827,
+    "ast_hash": "727672763bdb37440bd6e75e64dda283",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/lists.ts": {
@@ -49805,23 +49805,23 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/memory.ts": {
-    "mtime": 1796367504.0437903,
-    "ast_hash": "477a7393ddecafb7860fcdf8b2b58743",
+    "mtime": 1796817977.075128,
+    "ast_hash": "ccf4fa43d5f311cb6fb7a754b1af2a8c",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/parallel.ts": {
-    "mtime": 1796367504.0446,
-    "ast_hash": "e9e5062554fba3cb42c37e0d3b91929d",
+    "mtime": 1796818463.0093257,
+    "ast_hash": "8034a5d264cf30ae2924311ec9acf072",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/run-meta.ts": {
-    "mtime": 1796367504.047464,
-    "ast_hash": "f95061d075e6357890e58e673f2d8d84",
+    "mtime": 1796818463.0095396,
+    "ast_hash": "2aea2121200d38f2862807d8268db4b1",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/webhook.ts": {
-    "mtime": 1796367504.0563903,
-    "ast_hash": "958a06877dc67d588e0d81e147f83879",
+    "mtime": 1796818463.0106068,
+    "ast_hash": "b080cb34caa5023cfd237630a92a8c67",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/callable.ts": {
@@ -49840,8 +49840,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/memory.ts": {
-    "mtime": 1796367504.1371095,
-    "ast_hash": "26db18c4e247f01c8a913b6c28508ab2",
+    "mtime": 1796817977.0833962,
+    "ast_hash": "2d4523e8aa821bd213471b5c3684209b",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/parallel.ts": {
@@ -49875,78 +49875,78 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/template-setup.ts": {
-    "mtime": 1796762925.627453,
-    "ast_hash": "d8a2bff40bed4544a23966e7ba39d8fa",
+    "mtime": 1796818756.702533,
+    "ast_hash": "26db949b2e6f3d025de2450d2f296027",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/cod-confirm.json": {
-    "mtime": 1796408507.2039201,
-    "ast_hash": "d35c1630dd2aa7996fd863271d8f9940",
+    "mtime": 1796820055.0205545,
+    "ast_hash": "3ddc5ca641900347b711ddb23fab3a3a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/feedback-pulse.json": {
-    "mtime": 1796396321.5574548,
-    "ast_hash": "fb882b7cc3cfc3c216643889f0c65d89",
+    "mtime": 1796820055.0266895,
+    "ast_hash": "f1c1e6b3a1dbe09d537fc00cfeb0fa9a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/hot-lead-routing.json": {
-    "mtime": 1796760635.0895557,
-    "ast_hash": "903dd1a8f1fc4b6106cbb163ef019f5c",
+    "mtime": 1796820055.0218534,
+    "ast_hash": "cbb8560a1f2327759c4682cb6860bd5e",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/lead-qualification-team.json": {
-    "mtime": 1796396321.5582254,
-    "ast_hash": "03bd79baff83cd9d84efa008dc237b43",
+    "mtime": 1796818922.9726322,
+    "ast_hash": "62383720f74beea8ae3f57397f66f697",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/order-help-desk.json": {
-    "mtime": 1796396321.558613,
-    "ast_hash": "1ace35f6f8b72bb081f20560a08d575b",
+    "mtime": 1796820055.0232506,
+    "ast_hash": "3fe7b2bdf2032b85ad43003658ecab22",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/owner-kyb-rejected.json": {
-    "mtime": 1796396321.5589077,
-    "ast_hash": "12973310cce7af994c14ad14f32efc07",
+    "mtime": 1796818923.0297935,
+    "ast_hash": "9c4507985ae27ca7512d9f27736054ec",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/owner-setup-stalled.json": {
-    "mtime": 1796396321.5591319,
-    "ast_hash": "25a55ba809624f7c6e41170c39314a14",
+    "mtime": 1796818923.0408494,
+    "ast_hash": "09c0bffbc4103ff282707393a5cbd633",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/owner-trial-ending.json": {
-    "mtime": 1796396321.5596292,
-    "ast_hash": "d04419e736d0a29bb870a5766b57ef1e",
+    "mtime": 1796818923.0523798,
+    "ast_hash": "5030d3192bcffca6ffe2c1747b5b21ea",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/owner-wallet-low.json": {
-    "mtime": 1796396321.5598643,
-    "ast_hash": "b4dac9b8b16fec7b9266d33f7d35261f",
+    "mtime": 1796818923.063876,
+    "ast_hash": "983a9276b9e05f422233ba2f6edde0be",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/owner-whatsapp-unlinked.json": {
-    "mtime": 1796396321.5600712,
-    "ast_hash": "6e674a46a2e3c29029d9ce1bea69f9b0",
+    "mtime": 1796818923.0755072,
+    "ast_hash": "d80f5940451d0d6c086168ef2a275a42",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/review-after-delivery.json": {
-    "mtime": 1796396321.5604117,
-    "ast_hash": "3eb42a4faba04160b3964c5e73a4f0e6",
+    "mtime": 1796818923.098593,
+    "ast_hash": "e144654478e33567986dd216cbae8e93",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/showcase-call.json": {
-    "mtime": 1796760635.6819017,
-    "ast_hash": "2eeef7cae5ef5c7c3b45444198bd7671",
+    "mtime": 1796820055.0170436,
+    "ast_hash": "03d708540ac3453ead03b4d596e6646c",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/showcase-whatsapp.json": {
-    "mtime": 1796760647.655115,
-    "ast_hash": "67d604cad9b741b7e8d8b1c04705fb91",
+    "mtime": 1796820055.0159607,
+    "ast_hash": "de1b1d8579047befddec356677954757",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/support-triage.json": {
-    "mtime": 1796396321.5613701,
-    "ast_hash": "aa4cf6f14a197c6bed73d7ed1daff673",
+    "mtime": 1796820055.0241766,
+    "ast_hash": "94ef93fe9689894b78f8c323894ccb0c",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/webhooks.ts": {
@@ -50065,8 +50065,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/canvas/canvas-components.test.tsx": {
-    "mtime": 1796647585.2646112,
-    "ast_hash": "a72cccbb9f6252534beb1b68b6d11bd2",
+    "mtime": 1796819334.8555017,
+    "ast_hash": "a70c31e17a3e4a9456dd2a3aff1dbf49",
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/canvas/canvas-graph.test.ts": {
@@ -50190,8 +50190,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/template-setup.test.ts": {
-    "mtime": 1796762936.4478104,
-    "ast_hash": "8e3d2c5563711c8be0e7132d2d4e66f7",
+    "mtime": 1796819020.493662,
+    "ast_hash": "6a945bfd6a02ec53ec269b070f6c0c4d",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/tool-agent.test.ts": {
@@ -50620,8 +50620,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/workflow-typed-inputs-e2e.test.ts": {
-    "mtime": 1796599299.3275661,
-    "ast_hash": "1182ba3b924083690721005f36bbd216",
+    "mtime": 1796820470.9719112,
+    "ast_hash": "d6644fbef983ddcb98b2eb7b93ce6687",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/executions/ColumnMapping.tsx": {
@@ -50665,8 +50665,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/params/ParamField.tsx": {
-    "mtime": 1796655286.9958296,
-    "ast_hash": "012c16c588690246391b0cc42ea67396",
+    "mtime": 1796817977.6070828,
+    "ast_hash": "5232b6dab44b1c60c4ee81136bc2247c",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/params/SearchPicker.tsx": {
@@ -50690,8 +50690,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/library/checks.ts": {
-    "mtime": 1796760635.0700004,
-    "ast_hash": "c38914b015fbceea103f2d806cd00b55",
+    "mtime": 1796818350.4482157,
+    "ast_hash": "cac51d8af475e00cad49889c43333b78",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/library/contract.ts": {
@@ -50700,13 +50700,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/library/dry.ts": {
-    "mtime": 1796760635.072757,
-    "ast_hash": "27361bb17859057263edf15dc17b318a",
+    "mtime": 1796818339.997207,
+    "ast_hash": "a5c16dd5868ae1387eeba52c896686ac",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/library/hooks.ts": {
-    "mtime": 1796649129.9835343,
-    "ast_hash": "af30f2da8dd5fef60171282bb0c97f2c",
+    "mtime": 1796822601.6114042,
+    "ast_hash": "891a3a0aaa877e0ed199c019162782fd",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/library/registry.ts": {
@@ -50715,8 +50715,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/library/summaries.ts": {
-    "mtime": 1796760635.0754774,
-    "ast_hash": "10a4809fc2a1f776f75ca3e078cde7cd",
+    "mtime": 1796818350.4488125,
+    "ast_hash": "f03b1e01e2716b60ad70dbcda97ff70a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/recipient.ts": {
@@ -50825,8 +50825,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/connectors.ts": {
-    "mtime": 1796399626.7713997,
-    "ast_hash": "5bd56f609c2fc5cde1794db15cb6f319",
+    "mtime": 1796818463.0073342,
+    "ast_hash": "27ebd45ed31be74e9c9efa315401a4b9",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/connector-hosts.ts": {
@@ -50865,88 +50865,88 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/abandoned-checkout-recovery.json": {
-    "mtime": 1796760635.0855532,
-    "ast_hash": "58031d03ff6917d0e22cb3b8243c25a0",
+    "mtime": 1796820055.0123754,
+    "ast_hash": "3fddaf5c477a33d465edbba584f8e2c1",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/customer-reactivation.json": {
-    "mtime": 1796760635.0878239,
-    "ast_hash": "b14fb4f2c01b1e2becfe84f8ab210041",
+    "mtime": 1796820055.0245934,
+    "ast_hash": "f840380e572f4d8ec4eceb850a3193fc",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/daily-ops-digest.json": {
-    "mtime": 1796399714.756268,
-    "ast_hash": "a8f70cafde8ebb367eb0b408721c71a2",
+    "mtime": 1796818922.87232,
+    "ast_hash": "8ef7a28199b7604466faaa3d2f07a884",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/demo-booking-reminders.json": {
-    "mtime": 1796408520.9192743,
-    "ast_hash": "b4c0b0fe16d2f7515a4ca5c96c432a5c",
+    "mtime": 1796820055.0200112,
+    "ast_hash": "50cd8fad9a973295b89d17803e518b5d",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/incident-escalation.json": {
-    "mtime": 1796408520.9193826,
-    "ast_hash": "145fcb790d3fbb18eca0f7353bb076cf",
+    "mtime": 1796820055.0194387,
+    "ast_hash": "702f15cb240f8c9b3d50cc3268c5a0a2",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/invoice-payment-reminders.json": {
-    "mtime": 1796408520.9194942,
-    "ast_hash": "81048a1d073208b916f34cd4d755e0b8",
+    "mtime": 1796820055.018458,
+    "ast_hash": "38e21f720dbff545e80ff00171c44737",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/kyb-pending-chaser.json": {
-    "mtime": 1796408520.919613,
-    "ast_hash": "7b25b409f8edcca3616a32f2a67fe96e",
+    "mtime": 1796820055.0117297,
+    "ast_hash": "9bfdba31738115bb09a6ef28f2d9fdec",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/lead-nurture-drip.json": {
-    "mtime": 1796760635.091284,
-    "ast_hash": "61e49587c4957d1457ac2762be093b72",
+    "mtime": 1796820055.014403,
+    "ast_hash": "cda3eac4331578f69526a2f538901c6a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/new-signup-crm-sync.json": {
-    "mtime": 1796401736.1542854,
-    "ast_hash": "b551920ad6101641e4639a6cc89e092d",
+    "mtime": 1796820055.022796,
+    "ast_hash": "b5126f25eebd12603f69a4673e731795",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/new-store-welcome-series.json": {
-    "mtime": 1796408520.9198232,
-    "ast_hash": "383c53f782acff99978074a52b139aac",
+    "mtime": 1796818922.9946592,
+    "ast_hash": "2fc605b7cc447908a04a1edbdbcce286",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/nps-survey.json": {
-    "mtime": 1796408520.9199207,
-    "ast_hash": "e193db13ee6e9901e4853a161c56bbe1",
+    "mtime": 1796820055.012958,
+    "ast_hash": "a8f595d92ee6bb434bd3b539625242ef",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/payment-failed-recovery.json": {
-    "mtime": 1796399724.3915563,
-    "ast_hash": "044fc0038c17410f3adf14302b292c4b",
+    "mtime": 1796820055.0153666,
+    "ast_hash": "2e642d8628b124f9a8cac0446ff34c9f",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/store-inactive-winback.json": {
-    "mtime": 1796399714.7542741,
-    "ast_hash": "7fd5aaff15574e4f38ece23ce831f96e",
+    "mtime": 1796820055.022314,
+    "ast_hash": "86aa07fcff4dfcce27f78d172d6c33f2",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/support-sla-escalation.json": {
-    "mtime": 1796399714.7579596,
-    "ast_hash": "bbdbdea1c2534cfb654cc1ac815a21a3",
+    "mtime": 1796820055.0281024,
+    "ast_hash": "1afe3fd489ccd306a5d6a1c2f606e4b2",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/website-lead-capture.json": {
-    "mtime": 1796408520.9200296,
-    "ast_hash": "4889b135b744d514c22a67848fcc7d55",
+    "mtime": 1796820055.0134742,
+    "ast_hash": "336be1df2e476be76099501b1c4c2e08",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/workflow-failure-alerts.json": {
-    "mtime": 1796399714.755451,
-    "ast_hash": "954914d65e819ac354e86ddc6eb5896e",
+    "mtime": 1796818923.2518215,
+    "ast_hash": "34c18f7db5402845e76bbae2ca97f39b",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/connector-nodes.test.ts": {
-    "mtime": 1796399746.1538432,
-    "ast_hash": "be58275ee547bb86897a12a0b841a0c6",
+    "mtime": 1796818548.9945261,
+    "ast_hash": "8ad5bb3d080257897be4ba3ff3485ded",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/workflows/google-sheets.test.ts": {
@@ -50975,8 +50975,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/consent-answer.ts": {
-    "mtime": 1796401848.9246838,
-    "ast_hash": "a2b22710ea4fcf21d5b6f1abfae73134",
+    "mtime": 1796818462.555952,
+    "ast_hash": "b0ad623766559fae0a1b600a17af0787",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/consent.ts": {
@@ -51460,8 +51460,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/node-text.ts": {
-    "mtime": 1796480833.148198,
-    "ast_hash": "d4f7b3e84b7e7ce51186509ed53b49fa",
+    "mtime": 1796817977.6008167,
+    "ast_hash": "00bd42b1e2e0bebff774cea6e5cf847f",
     "semantic_hash": ""
   },
   "controller-service/src/i18n/request.ts": {
@@ -51670,8 +51670,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/controller.workflows.json": {
-    "mtime": 1796760861.687589,
-    "ast_hash": "0cbbe6657c588b44e30d501607b4d1f8",
+    "mtime": 1796819183.485163,
+    "ast_hash": "6242eb4c7649e0532106bf727d89c404",
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/documents.json": {
@@ -51790,8 +51790,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.workflows.json": {
-    "mtime": 1796760861.6607108,
-    "ast_hash": "4fce73e42489a5f382c52c2a3e109cdc",
+    "mtime": 1796819183.4865682,
+    "ast_hash": "c494bf42006f13971cf525a34cb32563",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/documents.json": {
@@ -51910,8 +51910,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/controller.workflows.json": {
-    "mtime": 1796760861.7145073,
-    "ast_hash": "10b13dfbae196ef734a1c84e4e2b3aca",
+    "mtime": 1796819183.488613,
+    "ast_hash": "f910db8e884cd6c17387d6c4b96f23a7",
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/documents.json": {
@@ -52030,8 +52030,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/controller.workflows.json": {
-    "mtime": 1796760861.7387815,
-    "ast_hash": "a3de491320fd67e8727974d5ab36fa40",
+    "mtime": 1796819183.490823,
+    "ast_hash": "c71ebf4b1d2150bf484a9027268e58ce",
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/documents.json": {
@@ -52150,8 +52150,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/controller.workflows.json": {
-    "mtime": 1796760861.7648993,
-    "ast_hash": "ecdc3bd0bca7a3e31b03e589dc9399bb",
+    "mtime": 1796819183.4929347,
+    "ast_hash": "019727cf36431c29abbe8446bc36f6ac",
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/documents.json": {
@@ -52270,8 +52270,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/controller.workflows.json": {
-    "mtime": 1796760861.7884343,
-    "ast_hash": "4e85c1532b3f402d0b34db2b3b11d800",
+    "mtime": 1796819183.495401,
+    "ast_hash": "94133fa51888d96f132b50a5324c4f46",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/documents.json": {
@@ -52390,8 +52390,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/controller.workflows.json": {
-    "mtime": 1796760861.814638,
-    "ast_hash": "2198bb93ec760fd2b80038d1150cedb3",
+    "mtime": 1796819183.498106,
+    "ast_hash": "d548b0e079bfba3c02c4c6f855d4e07f",
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/documents.json": {
@@ -52510,8 +52510,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/controller.workflows.json": {
-    "mtime": 1796760861.8428266,
-    "ast_hash": "5776d44cbfc60dcd29fe7d4db39a2b4f",
+    "mtime": 1796819183.5003898,
+    "ast_hash": "8142c20fa2ae665c064078e788de9e46",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/documents.json": {
@@ -52630,8 +52630,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/controller.workflows.json": {
-    "mtime": 1796760861.8690345,
-    "ast_hash": "4f4d6db6487a57ad65a64e32d2105929",
+    "mtime": 1796819183.5025303,
+    "ast_hash": "7c249ba2f78bca3ba2d30b1907a2ed3d",
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/documents.json": {
@@ -53840,8 +53840,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/runs/RunNotice.tsx": {
-    "mtime": 1796655286.8263175,
-    "ast_hash": "6dbed6a0932f20854d5bca8caeca8437",
+    "mtime": 1796819149.1201024,
+    "ast_hash": "b034bd4719d54e301b6f2ccc95fadef3",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/template-values.ts": {
@@ -54555,8 +54555,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/agent/custom-tools.ts": {
-    "mtime": 1796815318.0055795,
-    "ast_hash": "98c94d7d62761a69f3fd948ffeec9032",
+    "mtime": 1796822285.47551,
+    "ast_hash": "4e04479ed492f8e2b3f6f828eee316ac",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/build/facts.ts": {
@@ -54585,18 +54585,18 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/attach.ts": {
-    "mtime": 1796815318.0059574,
-    "ast_hash": "8481605e3c88dd8ddc69a9e5eee747ce",
+    "mtime": 1796818146.0401187,
+    "ast_hash": "3a7e084a2ea0f7117d569f3ae493616d",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/attach.ts": {
-    "mtime": 1796651640.312422,
-    "ast_hash": "3dc303830fb00b23690724d03ad741fa",
+    "mtime": 1796817977.0738149,
+    "ast_hash": "85d6c33077cba26b27aafca2dbbdd545",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/inbound.ts": {
-    "mtime": 1796646784.0622532,
-    "ast_hash": "2d6052b6b91241d837131424704a6a5c",
+    "mtime": 1796818463.0087023,
+    "ast_hash": "a0659123daf2748afe41fbd759587425",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/inbound.ts": {
@@ -54605,13 +54605,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/inbound-call-router.json": {
-    "mtime": 1796646784.0673883,
-    "ast_hash": "2c004669f8748a8e5a54d34618ced85f",
+    "mtime": 1796820055.023738,
+    "ast_hash": "4040f4c8ea1ac747c15abd84d25a69fd",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/showcase-callback.json": {
-    "mtime": 1796646784.0685687,
-    "ast_hash": "2d53e20197ddad2ae4eefffce5eaa538",
+    "mtime": 1796820055.0276437,
+    "ast_hash": "88ba146175b6ac3709b0ef529e5ce03d",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/test-numbers.ts": {
@@ -54805,8 +54805,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/templates/showcase-short-calls.json": {
-    "mtime": 1796760635.6824358,
-    "ast_hash": "764196afe7e47636a95eb30ce74a0dbd",
+    "mtime": 1796820055.0253143,
+    "ast_hash": "c33b6354f095f4ff83f0159a8f676f63",
     "semantic_hash": ""
   },
   "docs/plans/WORKFLOW_ASYNC_TOOLS_AND_CALL_EVENTS.md": {
@@ -54965,8 +54965,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/workflow-call-simulator.test.ts": {
-    "mtime": 1796654037.4728096,
-    "ast_hash": "10226e2dc010f8f83832a154b116b254",
+    "mtime": 1796820255.168801,
+    "ast_hash": "93b9a3b64d157cf6ccd39839353f1279",
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/(home)/Hero.tsx": {
@@ -55285,18 +55285,18 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/canvas/builder-view.ts": {
-    "mtime": 1796647585.2612147,
-    "ast_hash": "57ad952d986c6a4064c730fb0dc2abb2",
+    "mtime": 1796817977.5956023,
+    "ast_hash": "522a6a00ab10fe0aa7e84f63fc66a5a1",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/canvas/overlap.ts": {
-    "mtime": 1796647585.261759,
-    "ast_hash": "be03ba8a4bcbf78d4197a93a1b5a3092",
+    "mtime": 1796817977.59623,
+    "ast_hash": "94298a9a8f3dd2d34613401ff67e217c",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/inspector-groups.ts": {
-    "mtime": 1796647585.262778,
-    "ast_hash": "2a2fd9bf194fa7dd7df066d56c68d336",
+    "mtime": 1796817977.5990384,
+    "ast_hash": "3735d92a220bc61d9b4483b931dd1094",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/build/steps.ts": {
@@ -55315,8 +55315,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/google.ts": {
-    "mtime": 1796649129.9843462,
-    "ast_hash": "6614fa623b757f54f254d50f46d39476",
+    "mtime": 1796819435.7115796,
+    "ast_hash": "0db9d55a13dc044a7029199597ece493",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/calendar-time.ts": {
@@ -55325,8 +55325,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/calendar.ts": {
-    "mtime": 1796649129.984723,
-    "ast_hash": "e81364ce42eefc0e9064fe39e07434e4",
+    "mtime": 1796818463.010948,
+    "ast_hash": "ef325f18b7ba56cfbdf3818f8f971006",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/nodes/gmail.ts": {
@@ -55380,8 +55380,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/workflow-call-ui.test.tsx": {
-    "mtime": 1796647585.2649238,
-    "ast_hash": "2e37a446230aa5976b8d669f5c96409b",
+    "mtime": 1796819422.8761961,
+    "ast_hash": "c80d722b5858045c983ff0e6d4a157dc",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/outreach/build-steps.test.ts": {
@@ -55830,13 +55830,13 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/workflow-showcase-call-facts-e2e.test.ts": {
-    "mtime": 1796761410.6008937,
-    "ast_hash": "f65f018c41c099032a14973cc16f9724",
+    "mtime": 1796820266.8604777,
+    "ast_hash": "1c5c1ba3b5c40c931f4012cc64bccdd0",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/BuilderPanel.tsx": {
-    "mtime": 1796761124.0313525,
-    "ast_hash": "9f2da120fd2b058b908e6a7705565810",
+    "mtime": 1796817977.5670087,
+    "ast_hash": "a114bcea922aae8a4d171a4fee3bc047",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/workflows/canvas/group-colors.ts": {
@@ -55855,8 +55855,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/builder-panel.test.tsx": {
-    "mtime": 1796760636.508643,
-    "ast_hash": "540f2e024483a65c054de472efed3bbe",
+    "mtime": 1796819326.7031772,
+    "ast_hash": "93f03101d5cb34c44669eff123c386a7",
     "semantic_hash": ""
   },
   "controller-service/tests/components/outreach/workflows/wf-node-ports.test.tsx": {
@@ -55895,48 +55895,248 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/migrate/ai-voice.ts": {
-    "mtime": 1796815450.852244,
-    "ast_hash": "ddb340ab952683b0586b115fc9c2005f",
+    "mtime": 1796818248.2233489,
+    "ast_hash": "23e602439261348317dbbd24099d96db",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/migrate/apps.ts": {
-    "mtime": 1796815450.8574502,
-    "ast_hash": "e6a0d8ae3d9e4da4366d258727ab8030",
+    "mtime": 1796818462.5541391,
+    "ast_hash": "da2c9f8b8a743e9d5ca15976fe49c93c",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/migrate/core.ts": {
-    "mtime": 1796815450.8625386,
-    "ast_hash": "fda0f7363cf888c4e4d2f7ffd71c9443",
+    "mtime": 1796820435.365329,
+    "ast_hash": "e4022323e3f3a949ef249070a9cdfa8a",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/migrate/index.ts": {
-    "mtime": 1796815450.8138583,
-    "ast_hash": "87261f6f6b9567f8aa6efe05b131ead5",
+    "mtime": 1796818692.6617033,
+    "ast_hash": "bb03b8429a5b430d0abd7dc46bfedd54",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/migrate/messaging.ts": {
-    "mtime": 1796815450.8467467,
-    "ast_hash": "04f5238ed8d554b570bc4e13d13eea11",
+    "mtime": 1796818658.1123545,
+    "ast_hash": "2af3db6e8f1ef7e5b89c1a95fbca5b96",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-manifest/ops.ts": {
-    "mtime": 1796815619.2821858,
-    "ast_hash": "3c676a1b3ce6707128915c90e346c350",
+    "mtime": 1796818753.0065491,
+    "ast_hash": "886aa18d266915965d3ef7dc22658c73",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-tool-spec.ts": {
-    "mtime": 1796815278.656902,
-    "ast_hash": "7a71312a52a9fac513bc4fc6c8493ff1",
+    "mtime": 1796820413.3554475,
+    "ast_hash": "6332568831b314aa2298f85da2cff80f",
     "semantic_hash": ""
   },
   "controller-service/src/lib/outreach/workflows/node-tool.ts": {
-    "mtime": 1796815304.6490133,
-    "ast_hash": "a12e3cc47d714d89a0546fb41edd131c",
+    "mtime": 1796822285.474834,
+    "ast_hash": "8e1ab90e80b16fe46dcbbbad6967aeda",
     "semantic_hash": ""
   },
   "docs/plans/WORKFLOW_N8N_NODES.md": {
-    "mtime": 1796814160.7846975,
-    "ast_hash": "14459270618471d542b919d0aad97c8a",
+    "mtime": 1796815939.8977034,
+    "ast_hash": "a0be4765bc3a10ef24ca6a78b2be949e",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/block-presets.ts": {
+    "mtime": 1796819183.4827318,
+    "ast_hash": "ecd83a2ddf8f85d2ddc3109957462a49",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/node-icons.ts": {
+    "mtime": 1796817977.600011,
+    "ast_hash": "45dc0d7d7b5e12053f6110b89d9f5dd8",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/palette-model.ts": {
+    "mtime": 1796817977.6017187,
+    "ast_hash": "3b8a6ec5f784b37814afc87cba283e2b",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/CollectionField.tsx": {
+    "mtime": 1796817977.604246,
+    "ast_hash": "ffe2cefedab626f93eaa7ea5a8e7664c",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/FixedCollectionField.tsx": {
+    "mtime": 1796817977.6046093,
+    "ast_hash": "b117254c1727fa7c377bc28dfcbb5859",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/JsonField.tsx": {
+    "mtime": 1796817977.604929,
+    "ast_hash": "db1e4b6b045c36a80238810c46d43e1f",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/LoadedSelect.tsx": {
+    "mtime": 1796817977.6057703,
+    "ast_hash": "0fb653b63876e1b9fb7c0223ad619de9",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/OutputFieldsField.tsx": {
+    "mtime": 1796817977.6065426,
+    "ast_hash": "16a4c1c71be331440ca5d87ec46b0830",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/ParamsField.tsx": {
+    "mtime": 1796817977.6076078,
+    "ast_hash": "4bd96fd593a949473fd6c31cd45a4adf",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/field-values.ts": {
+    "mtime": 1796817977.6081123,
+    "ast_hash": "7bc846c707fecf0848b1fd8d0516d3b8",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/load-options.ts": {
+    "mtime": 1796817977.6086466,
+    "ast_hash": "7eee22b21149ee9c86ae702f8814b839",
+    "semantic_hash": ""
+  },
+  "controller-service/src/components/outreach/workflows/params/model-field.ts": {
+    "mtime": 1796817977.6088998,
+    "ast_hash": "7bc3ef42776c17628f3b7d595fea966c",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/migrate/helpers.ts": {
+    "mtime": 1796820435.3650136,
+    "ast_hash": "17bdfa36774d59c0374a5112e904d0bd",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/node-manifest/retired.ts": {
+    "mtime": 1796819041.3901126,
+    "ast_hash": "6436131f5ff006899823a6e23c05ff1d",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/ai-agent.ts": {
+    "mtime": 1796817977.0789428,
+    "ast_hash": "87d8d31c5f731a4b9654143e9f69c9db",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/ai-chains.ts": {
+    "mtime": 1796817977.0798063,
+    "ast_hash": "e7e7436e576812647381af366120fbc5",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/ai-voice-dry.ts": {
+    "mtime": 1796817977.080789,
+    "ast_hash": "ba6d839dbb0d59baa80e7f80c9dd2ff4",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/ai-voice-hooks.ts": {
+    "mtime": 1796822601.6064596,
+    "ast_hash": "20c1ee983ceb8593e1a68fa303b375eb",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/ai-voice-library.ts": {
+    "mtime": 1796822605.9892135,
+    "ast_hash": "c8472f0fc84489818b6729756b820a64",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/apps-shared.ts": {
+    "mtime": 1796818462.55571,
+    "ast_hash": "7f863564b42aaac4b8fc25059e69c9ac",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/call-flow.ts": {
+    "mtime": 1796817977.0822499,
+    "ast_hash": "24ec07e3ec5cf6e9737cc28f8690d3f6",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/contacts-app.ts": {
+    "mtime": 1796818462.556132,
+    "ast_hash": "3d407e669f2f1dd46ae52e15e38fcff0",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/google-service.ts": {
+    "mtime": 1796818463.011716,
+    "ast_hash": "742a119f306734a9e438315ca5e9b4bb",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/messaging-apps.ts": {
+    "mtime": 1796817976.1282606,
+    "ast_hash": "98804a2abbf755e11788a75bd8d8d92e",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/phone-call.ts": {
+    "mtime": 1796820228.0536385,
+    "ast_hash": "d6caec915625b14dbcbba973a60d8b04",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/registry-ai-voice.ts": {
+    "mtime": 1796817977.0852447,
+    "ast_hash": "71d5182e7c765295a68501371e31f77d",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/registry-apps.ts": {
+    "mtime": 1796818462.556338,
+    "ast_hash": "aad36105b834781900e912e9b8e4ba5d",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/registry-core.ts": {
+    "mtime": 1796818463.012552,
+    "ast_hash": "4b315d6092c0b1fc58393a3dfcce92b9",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/registry-messaging.ts": {
+    "mtime": 1796817976.1310365,
+    "ast_hash": "4c922e1e9995ce05bb2a20df6d0cf58b",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/showcase-app.ts": {
+    "mtime": 1796818462.5565047,
+    "ast_hash": "5efcf57f83e9a756c36bc1fd5e36e5ea",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/stores-app.ts": {
+    "mtime": 1796818462.556657,
+    "ast_hash": "164a2d2c8fa90aa210a29bddc46081e4",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/structured.ts": {
+    "mtime": 1796817977.0869584,
+    "ast_hash": "71b67d84cb3dfd1d3a47736a616c7166",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/team-app.ts": {
+    "mtime": 1796818462.5568073,
+    "ast_hash": "f9259713efc0da00ebd768f6625d10e4",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/wait-node.ts": {
+    "mtime": 1796818463.0130384,
+    "ast_hash": "cf1b0ed491af24fc9fe0b4b99516cde0",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/outreach/workflows/nodes/whatsapp.ts": {
+    "mtime": 1796817976.1365988,
+    "ast_hash": "62759a84d53cbb5cdc7a78bf8bf415ba",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/components/outreach/workflows/params/n8n-fields.test.tsx": {
+    "mtime": 1796819056.4179535,
+    "ast_hash": "79330d636ba00442a043e0b2505cd497",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/outreach/workflows/fixtures/ai-voice.ts": {
+    "mtime": 1796817977.0897143,
+    "ast_hash": "11db37528a731df8a236f994815ed215",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/outreach/workflows/fixtures/apps.ts": {
+    "mtime": 1796818462.5575206,
+    "ast_hash": "a9cdba56a06a8d1504e62df23c6087f9",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/outreach/workflows/fixtures/core.ts": {
+    "mtime": 1796818463.0132782,
+    "ast_hash": "6597dcf56ce41f908a13886620174c1b",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/outreach/workflows/fixtures/messaging.ts": {
+    "mtime": 1796817976.138316,
+    "ast_hash": "2c4bf62730a98e3a5581e6755f3cbe18",
     "semantic_hash": ""
   }
 }
