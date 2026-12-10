@@ -564,7 +564,7 @@
   "packages/store-core/src/components/ui/Linkify.tsx": ["storefront","admin","business"],
   "packages/store-core/src/components/ui/Pagination.tsx": [],
   "packages/store-core/src/components/ui/PdfPreview.tsx": ["controller","admin"],
-  "packages/store-core/src/components/ui/Select.tsx": ["controller","storefront","admin","business"],
+  "packages/store-core/src/components/ui/Select.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/ui/Toggle.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/ui/Tooltip.tsx": ["controller","admin"],
   "packages/store-core/src/components/vault/ContentGuard.tsx": ["storefront"],
