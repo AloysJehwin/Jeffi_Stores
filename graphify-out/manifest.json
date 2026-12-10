@@ -6280,8 +6280,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/ui/Select.tsx": {
-    "mtime": 1796477088.9724474,
-    "ast_hash": "dc1d3def9cf50bafda8e90f09980286d",
+    "mtime": 1796925773.8505368,
+    "ast_hash": "0724904bdd75edd52b95b61f35940494",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/ui/Toggle.tsx": {
@@ -6450,8 +6450,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/Footer.tsx": {
-    "mtime": 1796646785.112877,
-    "ast_hash": "933ce693ca338467c81a68d77cd07123",
+    "mtime": 1796925822.8243449,
+    "ast_hash": "3f29a0546d6d76b6c5b700531c5bbb43",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/Header.tsx": {
@@ -37910,8 +37910,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/visitor/Footer.test.tsx": {
-    "mtime": 1795508434.5283217,
-    "ast_hash": "5c51235d655a5622ca36bc1adbe339b6",
+    "mtime": 1796925822.8250175,
+    "ast_hash": "42769f0c40caf542763c487dff4fa1e4",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/visitor/Header.test.tsx": {
@@ -38370,7 +38370,7 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1796910612.2187722,
+    "mtime": 1796924629.6235683,
     "ast_hash": "07b6205adf95199d8760884697fe9a05",
     "semantic_hash": ""
   },
@@ -52875,8 +52875,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/i18n/LanguageSwitcher.test.tsx": {
-    "mtime": 1796493859.050926,
-    "ast_hash": "ceb553cfee13e3de52312d679135e0be",
+    "mtime": 1796925840.544942,
+    "ast_hash": "ec4b8dd1fe77f26a0074d0fffedf3de5",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/i18n/LocaleLink.test.tsx": {
@@ -52910,8 +52910,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/i18n/LanguageSwitcher.tsx": {
-    "mtime": 1796647368.0824387,
-    "ast_hash": "bf0e3630f77f990fe2751b620d958ef6",
+    "mtime": 1796925783.4609916,
+    "ast_hash": "79fcd9d2b3b54ed998f430c68e391982",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/i18n/LocaleLink.tsx": {
