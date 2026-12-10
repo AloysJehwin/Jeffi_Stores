@@ -3,6 +3,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast, showConfirm: vi.fn() }) }))
+const scopes = vi.hoisted(() => ({ canWrite: true }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite }))
 
 import WaLibraryPanel from '@/components/admin/messaging-templates/WaLibraryPanel'
 
@@ -28,6 +30,7 @@ const json = (b: unknown, status = 200) => Promise.resolve(new Response(JSON.str
 const gets = () => fetchMock.mock.calls.filter(c => !c[1]?.method).map(c => new URL(String(c[0]), 'http://x').searchParams)
 
 beforeEach(() => {
+  scopes.canWrite = true
   fetchMock.mockImplementation((_u: string, init?: RequestInit) => (init?.method === 'POST' ? json({ installed: 2, queued: 2, skipped: [] }) : json(page())))
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -72,6 +75,14 @@ describe('WaLibraryPanel', () => {
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining('2 template copies'), 'success')
     expect(gets().length).toBeGreaterThan(1)
     expect((screen.getByLabelText('Select Name of orders/ready') as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('hides Add and Remove from queue without templates:write', async () => {
+    scopes.canWrite = false
+    render(<WaLibraryPanel api={API} />)
+    fireEvent.click(await screen.findByLabelText('Select Name of orders/late'))
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove from queue' })).toBeNull()
   })
 
   it('offers Remove from queue only when a selected template has a queued copy, and sends DELETE for those copies', async () => {

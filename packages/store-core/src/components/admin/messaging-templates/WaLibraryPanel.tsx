@@ -7,6 +7,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { fieldInputCls } from '@/components/admin/kit/form'
 import { Pager, type PagerControl } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import WaLibraryRow, { type LibItem } from './WaLibraryRow'
 
@@ -39,6 +40,8 @@ const toggle = (set: Set<string>, v: string) => {
 export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api: string; onChanged?: () => void; onClose?: () => void; note?: ReactNode }) {
   const t = useTranslations('admin.marketing.waLibrary')
   const { showToast } = useToast()
+  // The pages open it only for templates:write; adding and removing stay hidden without it all the same.
+  const canWrite = useCanWrite('templates')
   const [q, setQ] = useState('')
   const [qSent, setQSent] = useState('')
   const [domain, setDomain] = useState('')
@@ -248,19 +251,21 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
               {t('bar.clear')}
             </button>
           )}
-          {hasQueued && (
+          {canWrite && hasQueued && (
             <button type="button" className={toggleCls(false)} disabled={!!busy} onClick={() => acting('DELETE')}>
               {busy === 'remove' ? t('bar.removing') : t('bar.remove')}
             </button>
           )}
-          <button
-            type="button"
-            disabled={!!busy || selected.size === 0 || langs.size === 0}
-            onClick={() => acting('POST')}
-            className="inline-flex h-control items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy === 'add' ? t('bar.adding') : t('bar.add')}
-          </button>
+          {canWrite && (
+            <button
+              type="button"
+              disabled={!!busy || selected.size === 0 || langs.size === 0}
+              onClick={() => acting('POST')}
+              className="inline-flex h-control items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy === 'add' ? t('bar.adding') : t('bar.add')}
+            </button>
+          )}
         </div>
       </div>
 
