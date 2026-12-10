@@ -11,6 +11,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/campaigns/sql-safety', () => ({
   validateScenarioSql: vi.fn(),
+  SCENARIO_READER_SQL: 'DO $$ scenario reader $$',
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
@@ -43,6 +44,7 @@ function makeMockClient(audienceRows: any[] = [], productRows: any[] = []) {
   return {
     query: vi.fn().mockImplementation((sql: string) => {
       if (sql === 'BEGIN READ ONLY') return Promise.resolve()
+      if (sql.startsWith('DO $$')) return Promise.resolve()
       if (sql.includes('statement_timeout')) return Promise.resolve()
       if (sql.includes('lock_timeout')) return Promise.resolve()
       if (sql.includes('idle_in_transaction')) return Promise.resolve()
@@ -131,6 +133,7 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
     // Override client.query to handle the actual normalized query call
     client.query = vi.fn().mockImplementation((sql: string) => {
       if (sql === 'BEGIN READ ONLY') return Promise.resolve()
+      if (sql.startsWith('DO $$')) return Promise.resolve()
       if (sql.includes('statement_timeout')) return Promise.resolve()
       if (sql.includes('lock_timeout')) return Promise.resolve()
       if (sql.includes('idle_in_transaction')) return Promise.resolve()
@@ -161,6 +164,7 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
     const client = {
       query: vi.fn().mockImplementation((sql: string) => {
         if (sql === 'BEGIN READ ONLY') return Promise.resolve()
+        if (sql.startsWith('DO $$')) return Promise.resolve()
         if (sql.includes('statement_timeout')) return Promise.resolve()
         if (sql.includes('lock_timeout')) return Promise.resolve()
         if (sql.includes('idle_in_transaction')) return Promise.resolve()
@@ -190,6 +194,7 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
     const client = {
       query: vi.fn().mockImplementation((sql: string) => {
         if (sql === 'BEGIN READ ONLY') return Promise.resolve()
+        if (sql.startsWith('DO $$')) return Promise.resolve()
         if (sql.includes('statement_timeout')) return Promise.resolve()
         if (sql.includes('lock_timeout')) return Promise.resolve()
         if (sql.includes('idle_in_transaction')) return Promise.resolve()
@@ -216,6 +221,7 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
       query: vi.fn().mockImplementation((sql: string) => {
         if (
           ['BEGIN READ ONLY', 'ROLLBACK'].includes(sql) ||
+          sql.startsWith('DO $$') ||
           sql.includes('timeout') ||
           sql.includes('lock_timeout') ||
           sql.includes('idle_in_transaction')
@@ -241,6 +247,7 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
       query: vi.fn().mockImplementation((sql: string) => {
         if (
           ['BEGIN READ ONLY', 'ROLLBACK'].includes(sql) ||
+          sql.startsWith('DO $$') ||
           sql.includes('timeout') ||
           sql.includes('lock') ||
           sql.includes('idle')

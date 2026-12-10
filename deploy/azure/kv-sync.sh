@@ -7,11 +7,12 @@
 # With asm-exec on PATH, values are resolved through it ({{resolve:secretsmanager:...}}) instead of the AWS CLI.
 #
 #   --patch <kv-secret> <KEY>   set one key of a JSON secret in the vault from stdin (read silently). Needs --apply.
-#   --azure-db                  point the service secrets (AZ_DB_SECRETS) at the self-hosted Postgres pod: app_user's URL, its
-#                               password from pg-app-password, in DATABASE_URL, CONTROL_PLANE_DATABASE_URL and any
-#                               MESSAGING_/DOCUMENTS_DATABASE_URL, and the RDS IAM flags set to false. pg-init.sh runs
-#                               it. Once pg-app-password exists the plain sync applies the same overrides, so copying
-#                               from Secrets Manager again never brings the RDS values back. Needs --apply.
+#   --azure-db                  point the service secrets (AZ_DB_SECRETS) at the self-hosted Postgres pod: jeffi_app's URL with
+#                               its password from pg-jeffi-app-password when that secret exists (pg-app-role.sh), else
+#                               app_user's with pg-app-password (pg-init.sh), in DATABASE_URL, CONTROL_PLANE_DATABASE_URL
+#                               and any MESSAGING_/DOCUMENTS_DATABASE_URL, and the RDS IAM flags set to false. Both
+#                               scripts run it. Once either password exists the plain sync applies the same overrides,
+#                               so copying from Secrets Manager again never brings the RDS values back. Needs --apply.
 # Usage: bash deploy/azure/kv-sync.sh [--apply] [--include-local] [--only <sm-id>]
 #        bash deploy/azure/kv-sync.sh --patch jeffi-production SOME_KEY [--apply]
 #        bash deploy/azure/kv-sync.sh --azure-db [--apply]
@@ -40,12 +41,15 @@ sum() { [ -s "$1" ] && shasum -a 256 "$1" | cut -d' ' -f1 || echo none; }
 kv_read() { az keyvault secret show --vault-name "$KV" --name "$1" --query value -o json 2>/dev/null | unjson "$2" 2>/dev/null || : > "$2"; }
 kv_write() { az keyvault secret set --vault-name "$KV" --name "$1" --file "$2" --encoding utf-8 --output none; }
 
-# app_user's in-cluster URL into $tmp/dburl, once pg-app-password exists (pg-init.sh); otherwise no file.
-kv_read pg-app-password "$tmp/pgpw"
+# The services' in-cluster URL into $tmp/dburl: jeffi_app once pg-jeffi-app-password exists (pg-app-role.sh), else
+# app_user once pg-app-password does (pg-init.sh); otherwise no file.
+DBUSER=jeffi_app
+kv_read pg-jeffi-app-password "$tmp/pgpw"
+if [ ! -s "$tmp/pgpw" ]; then DBUSER=app_user; kv_read pg-app-password "$tmp/pgpw"; fi
 if [ -s "$tmp/pgpw" ]; then
   python3 -I -c 'import sys, urllib.parse
 pw = open(sys.argv[1]).read().strip()
-open(sys.argv[2], "w").write(f"postgresql://app_user:{urllib.parse.quote(pw, safe=str())}@{sys.argv[3]}:5432/jeffi_stores?sslmode=require")' "$tmp/pgpw" "$tmp/dburl" "$AZ_PG_HOST"
+open(sys.argv[2], "w").write(f"postgresql://{sys.argv[4]}:{urllib.parse.quote(pw, safe=str())}@{sys.argv[3]}:5432/jeffi_stores?sslmode=require")' "$tmp/pgpw" "$tmp/dburl" "$AZ_PG_HOST" "$DBUSER"
 fi
 rm -f "$tmp/pgpw"
 is_db_secret() { case " $AZ_DB_SECRETS " in *" $1 "*) return 0 ;; esac; return 1; }
@@ -67,8 +71,8 @@ print(",".join(changed) or "nothing", file=sys.stderr)' "$1" "$tmp/dburl" "$2"
 }
 
 if $AZDB; then
-  [ -s "$tmp/dburl" ] || { echo "pg-app-password is not in $KV: run deploy/azure/pg-init.sh --apply first" >&2; exit 1; }
-  echo "Azure DB overrides ($AZ_PG_HOST, app_user) in $KV:"
+  [ -s "$tmp/dburl" ] || { echo "neither pg-jeffi-app-password nor pg-app-password is in $KV: run deploy/azure/pg-init.sh --apply (app_user) or deploy/azure/pg-app-role.sh --apply (jeffi_app) first" >&2; exit 1; }
+  echo "Azure DB overrides ($AZ_PG_HOST, $DBUSER) in $KV:"
   for name in $AZ_DB_SECRETS; do
     kv_read "$name" "$tmp/cur"
     [ -s "$tmp/cur" ] || { echo "  $name: not in $KV, skipped"; continue; }

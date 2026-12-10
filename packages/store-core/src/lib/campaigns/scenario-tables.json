@@ -1,0 +1,17 @@
+[
+  "users",
+  "orders",
+  "order_items",
+  "cart_items",
+  "wishlist_items",
+  "products",
+  "product_variants",
+  "product_images",
+  "product_reviews",
+  "customer_profiles",
+  "customer_health",
+  "email_campaigns_sent",
+  "campaigns",
+  "coupons",
+  "addresses"
+]

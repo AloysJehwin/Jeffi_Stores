@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getClient, query } from '@/lib/shared/db'
-import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import { SCENARIO_READER_SQL, validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
     await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`)
     await client.query("SET LOCAL lock_timeout = '1s'")
     await client.query("SET LOCAL idle_in_transaction_session_timeout = '10s'")
+    await client.query(SCENARIO_READER_SQL)
 
     const result = await client.query<{ id: string }>(validation.normalized, [
       DRY_RUN_KIND,

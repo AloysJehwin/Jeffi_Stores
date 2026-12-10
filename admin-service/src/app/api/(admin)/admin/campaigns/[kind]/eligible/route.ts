@@ -5,7 +5,7 @@ import { getCampaign } from '@/lib/shared/marketing'
 import { getScenario } from '@/lib/campaigns/scenarios/_registry'
 import { resolveScenarioParams } from '@/lib/campaigns/runner'
 import { queryMany, queryOne, getClient } from '@/lib/shared/db'
-import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import { SCENARIO_READER_SQL, validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import { cooldownDays as resolveCooldownDays } from '@/lib/campaigns/duration'
 import { emptyWindowProblem } from '@/lib/campaigns/window-check'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -197,6 +197,7 @@ async function runCustom(
     await client.query('BEGIN READ ONLY')
     await client.query(`SET LOCAL statement_timeout = '${PREVIEW_STATEMENT_TIMEOUT_MS}ms'`)
     await client.query(`SET LOCAL lock_timeout = '1s'`)
+    await client.query(SCENARIO_READER_SQL)
     const r = await client.query<{ id: string }>(validation.normalized, [campaign.kind, cooldownDays, PREVIEW_LIMIT])
     userIds = r.rows.map(x => x.id)
     await client.query('ROLLBACK')

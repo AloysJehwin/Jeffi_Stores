@@ -180,6 +180,16 @@ After the cutover the scripts refuse the AWS side: `release-db.sh`, `rollout.sh`
 
 **Razer after the cutover.** `razer-release.sh` reaches the Razer box over SSM through the AWS core, which stops at the cutover, so Release · AWS · razer is skipped from then on. PaddleOCR changes need a path through the Azure core first (open item in the plan).
 
+### Database logins
+
+The flagship Postgres's roles:
+- `jeffiadmin`: superuser, initdb and break-glass (`pg-admin-password`).
+- `app_user`: owns the database and the tables (the older ones through `jeffi_owner`, which it is a member of); the release's login for the schema diff, migrations and seeds (`pg-app-password`).
+- `jeffi_app`: the services' login, rows only (SELECT/INSERT/UPDATE/DELETE, no DDL; `pg-jeffi-app-password`). `15-app-roles.sh` keeps its grants current on every release.
+- `jeffi_scenario_reader`: NOLOGIN, SELECT on the campaign-scenario allowlist only; the app switches to it for admin-written scenario SQL.
+
+The one-time move of the services from `app_user` to `jeffi_app`: `bash deploy/azure/pg-app-role.sh` (dry run), then `--apply` (generates the password into Key Vault, creates the roles, checks the login, rewrites every service secret's DB URLs). Restart the services afterwards, and rotate `app_user`'s password later, since the services held it until then.
+
 ## Backups and restore
 
 The self-hosted flagship Postgres is protected by the CronJob `flagship-postgres-backup`: every 4 hours a `pg_dump -Fc` of `jeffi_stores` (plus the roles, `pg_dumpall --globals-only`) goes to `jeffiprodpgbackup/pg-backups/flagship/YYYY/MM/DD/`. Blobs are deleted after 30 days, with 7 days of soft delete on top. The disk itself has no snapshots, so these dumps are the recovery path (at most 4 hours of data lost).

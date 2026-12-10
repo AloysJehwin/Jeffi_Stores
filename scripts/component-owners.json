@@ -1035,6 +1035,7 @@
   "packages/store-core/src/lib/campaigns/reorder-intervals.ts": ["admin"],
   "packages/store-core/src/lib/campaigns/runner.ts": ["admin"],
   "packages/store-core/src/lib/campaigns/scenario-drafts.ts": ["admin"],
+  "packages/store-core/src/lib/campaigns/scenario-tables.json": ["admin"],
   "packages/store-core/src/lib/campaigns/scenarios/_TEMPLATE.ts": [],
   "packages/store-core/src/lib/campaigns/scenarios/_registry.ts": ["admin"],
   "packages/store-core/src/lib/campaigns/scenarios/_winback-base.ts": ["admin"],
