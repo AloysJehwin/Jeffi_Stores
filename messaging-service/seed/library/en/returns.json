@@ -1,0 +1,379 @@
+[
+  {
+    "slug": "returns/request_received",
+    "name": "Return request received",
+    "use_case": "The shopper asked to return an item; the store will review it by a set time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your return request for {{2}} from order {{3}}. We will review it and reply within {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the cotton kurta", "3": "JS-10234", "4": "24 hours" },
+    "tags": ["returns"]
+  },
+  {
+    "slug": "returns/request_approved",
+    "name": "Return approved",
+    "use_case": "The return request is approved and a pickup will be arranged.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your return for order {{2}} is approved. We will arrange a pickup from your address within {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "JS-10234", "3": "2 working days" },
+    "tags": ["returns"]
+  },
+  {
+    "slug": "returns/request_rejected",
+    "name": "Return not approved, with reason",
+    "use_case": "The return request was declined; gives the reason and a way to ask again.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we could not approve the return for order {{2}} because {{3}}. Reply here if you would like us to take another look.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "JS-10234", "3": "the 7-day return window ended on 5 Dec" },
+    "tags": ["returns"]
+  },
+  {
+    "slug": "returns/more_info_needed",
+    "name": "More details needed for return",
+    "use_case": "The store needs photos or details before it can decide on the return.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, to process your return for order {{2}}, please reply with {{3}}. We will review it as soon as we have it.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "JS-10234", "3": "two clear photos of the damaged part" },
+    "tags": ["returns"]
+  },
+  {
+    "slug": "returns/pickup_scheduled",
+    "name": "Return pickup scheduled",
+    "use_case": "Gives the pickup date and window for a return and how to pack it.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the pickup for your return {{2}} is scheduled for {{3}}. Please pack the item with its tags and keep it ready.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "RT-5521", "3": "13 Dec, 10 AM to 2 PM" },
+    "tags": ["returns", "pickup"]
+  },
+  {
+    "slug": "returns/pickup_rescheduled",
+    "name": "Return pickup rescheduled",
+    "use_case": "The return pickup moved to a new date or window.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the pickup for your return {{2}} has moved to {{3}}. We are sorry for the change.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "RT-5521", "3": "14 Dec, 10 AM to 2 PM" },
+    "tags": ["returns", "pickup"]
+  },
+  {
+    "slug": "returns/pickup_failed",
+    "name": "Return pickup missed",
+    "use_case": "The courier could not collect the return; asks for a convenient day.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the courier could not pick up your return {{2}} today. Please reply with a convenient day and we will arrange another pickup.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "RT-5521" },
+    "tags": ["returns", "pickup"]
+  },
+  {
+    "slug": "returns/picked_up",
+    "name": "Return picked up",
+    "use_case": "The return parcel was collected; explains what happens next.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your return {{2}} has been picked up. Once it reaches us and passes our check, we will process your refund or exchange.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "RT-5521" },
+    "tags": ["returns", "pickup"]
+  },
+  {
+    "slug": "returns/self_ship_needed",
+    "name": "No pickup at pincode, please ship",
+    "use_case": "Reverse pickup is not available at the shopper's pincode; they ship it and get the cost back.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, reverse pickup is not available at your pincode for return {{2}}. Please send the parcel to us by courier, and we will pay back up to {{3}} of the courier charge.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "RT-5521", "3": "₹150" },
+    "tags": ["returns", "shipping"]
+  },
+  {
+    "slug": "returns/dropoff_instructions",
+    "name": "Drop-off instructions",
+    "use_case": "The shopper drops the return at a counter or store by a date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, please drop the return parcel for order {{2}} at {{3}} by {{4}}. Show the return code from your order page at the counter.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "JS-10234", "3": "any of our stores", "4": "16 Dec" },
+    "tags": ["returns", "shipping"]
+  },
+  {
+    "slug": "returns/label_ready",
+    "name": "Return label ready",
+    "use_case": "A printable return shipping label is ready to download.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the return label for order {{2}} is ready. Print it, stick it on the parcel and hand it to {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "JS-10234", "3": "any India Post counter" },
+    "buttons": { "type": "url", "label": "Download label" },
+    "tags": ["returns", "shipping"]
+  },
+  {
+    "slug": "returns/received_at_warehouse",
+    "name": "Return received",
+    "use_case": "The returned item reached the warehouse and is waiting for its quality check.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your return {{2}} at our warehouse. The quality check takes up to {{3}}, and we will update you after it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "RT-5521", "3": "2 working days" },
+    "tags": ["returns", "qc"]
+  },
+  {
+    "slug": "returns/qc_passed",
+    "name": "Return passed quality check",
+    "use_case": "The returned item passed the check and the refund is being processed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your returned item {{2}} has passed our quality check. Your refund of {{3}} is being processed now.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the cotton kurta", "3": "₹1,299" },
+    "tags": ["returns", "qc"]
+  },
+  {
+    "slug": "returns/qc_failed",
+    "name": "Return failed quality check",
+    "use_case": "The returned item did not pass the check; it will be sent back.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your returned item {{2}} did not pass our quality check because {{3}}. We will send it back to you; reply here if you have questions.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "the running shoes", "3": "they show signs of outdoor use" },
+    "tags": ["returns", "qc"]
+  },
+  {
+    "slug": "returns/item_sent_back",
+    "name": "Rejected return sent back",
+    "use_case": "An item that failed the return check is on its way back to the shopper.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the item from your return {{2}} could not be accepted and is on its way back to you.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "RT-5521" },
+    "buttons": { "type": "url", "label": "Track parcel" },
+    "tags": ["returns", "qc"]
+  },
+  {
+    "slug": "returns/exchange_approved",
+    "name": "Exchange approved",
+    "use_case": "An exchange is approved, naming what is collected and what is sent.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your exchange for order {{2}} is approved. We will collect {{3}} and send {{4}} in its place.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "JS-10234", "3": "the kurta in size M", "4": "the same kurta in size L" },
+    "tags": ["returns", "exchange"]
+  },
+  {
+    "slug": "returns/exchange_shipped",
+    "name": "Exchange item shipped",
+    "use_case": "The exchange item has shipped; the original goes back to the courier on delivery.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the new item for your exchange {{2}} has shipped. Please keep the original item ready to hand over when it arrives.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "EX-3307" },
+    "buttons": { "type": "url", "label": "Track exchange" },
+    "tags": ["returns", "exchange"]
+  },
+  {
+    "slug": "returns/exchange_out_of_stock",
+    "name": "Exchange item out of stock",
+    "use_case": "The chosen exchange item sold out; the shopper picks another or takes a refund.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the item you chose in exchange for order {{2}} is now out of stock. Please pick another size or colour, or take a refund instead.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "JS-10234" },
+    "buttons": { "type": "quick_reply", "labels": ["Pick another", "Refund instead"] },
+    "tags": ["returns", "exchange"]
+  },
+  {
+    "slug": "returns/size_swap_scheduled",
+    "name": "Size swap at the door",
+    "use_case": "The new size is delivered and the old one collected in the same visit.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your size swap for order {{2}} is set. On {{3}} the delivery partner will bring size {{4}} and collect the old one in the same visit.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "JS-10234", "3": "14 Dec", "4": "L" },
+    "tags": ["returns", "exchange"]
+  },
+  {
+    "slug": "returns/replacement_dispatched",
+    "name": "Replacement dispatched",
+    "use_case": "A replacement for a faulty item is on its way at no extra charge.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a replacement for the faulty {{2}} in order {{3}} has been dispatched. You do not need to pay again.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "electric kettle", "3": "JS-10234" },
+    "buttons": { "type": "url", "label": "Track replacement" },
+    "tags": ["returns", "replacement"]
+  },
+  {
+    "slug": "returns/wrong_item_received",
+    "name": "Wrong item sent",
+    "use_case": "The shopper got the wrong item; the store will collect it and send the right one.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry you received the wrong item in order {{2}}. We will pick it up and send the right one by {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "JS-10234", "3": "16 Dec" },
+    "tags": ["returns", "replacement"]
+  },
+  {
+    "slug": "returns/missing_item_reported",
+    "name": "Missing item reported",
+    "use_case": "An item was missing from the parcel; the store is checking with the warehouse.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry that {{2}} was missing from your order {{3}}. We are checking with our warehouse and will update you within {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "one steel tumbler", "3": "JS-10234", "4": "24 hours" },
+    "tags": ["returns", "replacement"]
+  },
+  {
+    "slug": "returns/damage_report_received",
+    "name": "Transit damage report received",
+    "use_case": "The shopper reported damage in transit with photos; the store reviews it.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your report and photos of the damage to order {{2}}. Please keep the item and its packaging until our team replies within {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "JS-10234", "3": "24 hours" },
+    "tags": ["returns", "damage"]
+  },
+  {
+    "slug": "returns/warranty_claim_received",
+    "name": "Warranty claim registered",
+    "use_case": "A warranty claim was logged; a technician will review it and call.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your warranty claim {{2}} for {{3}} is registered. A technician will review it and call you within {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "WC-1182", "3": "the mixer grinder", "4": "2 working days" },
+    "tags": ["returns", "warranty"]
+  },
+  {
+    "slug": "returns/warranty_claim_approved",
+    "name": "Warranty claim approved",
+    "use_case": "The warranty claim is approved, with what the store will do.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your warranty claim {{2}} is approved. We will {{3}} at no charge and keep you posted.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "WC-1182", "3": "replace the motor" },
+    "tags": ["returns", "warranty"]
+  },
+  {
+    "slug": "returns/warranty_claim_rejected",
+    "name": "Warranty claim not approved",
+    "use_case": "The warranty claim was declined; gives the reason.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your warranty claim {{2}} could not be approved because {{3}}. Reply here if you have details that could change this.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "WC-1182", "3": "the warranty ended on 30 Nov" },
+    "tags": ["returns", "warranty"]
+  },
+  {
+    "slug": "returns/repair_received",
+    "name": "Item received for repair",
+    "use_case": "An item came in for repair under a job number.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your {{2}} for repair under job {{3}}. We will share an estimate or an update within {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "phone", "3": "RJ-4410", "4": "2 days" },
+    "tags": ["returns", "repair"]
+  },
+  {
+    "slug": "returns/repair_estimate",
+    "name": "Repair estimate to approve",
+    "use_case": "A paid repair needs the customer's go-ahead on the estimate.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the repair estimate for job {{2}} is {{3}}, covering {{4}}. Please approve it or decline to collect the item as it is.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "RJ-4410", "3": "₹1,800", "4": "a new screen and labour" },
+    "buttons": { "type": "quick_reply", "labels": ["Approve", "Decline"] },
+    "tags": ["returns", "repair"]
+  },
+  {
+    "slug": "returns/repair_in_progress",
+    "name": "Repair in progress",
+    "use_case": "Status update that the repair is under way, with the expected finish date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, repair job {{2}} is in progress. It is expected to be finished by {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "RJ-4410", "3": "15 Dec" },
+    "tags": ["returns", "repair"]
+  },
+  {
+    "slug": "returns/repair_ready",
+    "name": "Repair ready to collect",
+    "use_case": "The repaired item is ready for collection.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} from repair job {{3}} is ready. Please collect it from {{4}} with this message.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "phone", "3": "RJ-4410", "4": "our service counter, 10 AM to 7 PM" },
+    "tags": ["returns", "repair"]
+  },
+  {
+    "slug": "returns/repair_shipped_back",
+    "name": "Repaired item shipped back",
+    "use_case": "The repaired item is being couriered back to the customer.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your repaired {{2}} from job {{3}} has been shipped back to you.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "phone", "3": "RJ-4410" },
+    "buttons": { "type": "url", "label": "Track parcel" },
+    "tags": ["returns", "repair"]
+  },
+  {
+    "slug": "returns/installation_scheduled",
+    "name": "Installation scheduled",
+    "use_case": "Installation of a delivered product is booked.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, installation for your {{2}} from order {{3}} is scheduled on {{4}}. Please keep the product unopened until the technician arrives.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "water purifier", "3": "JS-10234", "4": "14 Dec, 11 AM to 1 PM" },
+    "tags": ["returns", "installation"]
+  },
+  {
+    "slug": "returns/installation_technician",
+    "name": "Installation technician assigned",
+    "use_case": "Names the technician coming for the installation and their phone number.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} is the technician for your installation on {{3}}. They will call you on {{4}} before arriving.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "Murugan", "3": "14 Dec", "4": "this number" },
+    "tags": ["returns", "installation"]
+  },
+  {
+    "slug": "returns/installation_done",
+    "name": "Installation complete",
+    "use_case": "Confirms the installation was done and how to report a problem.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the installation of your {{2}} is complete. Reply here within 48 hours if anything is not working as expected.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "water purifier" },
+    "tags": ["returns", "installation"]
+  },
+  {
+    "slug": "returns/return_window_closing",
+    "name": "Return window closing",
+    "use_case": "Tells the shopper when the return window for their order ends.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the return window for order {{2}} closes on {{3}}. If something is not right with it, please start a return before then.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "JS-10234", "3": "17 Dec" },
+    "tags": ["returns"]
+  },
+  {
+    "slug": "returns/return_cancelled",
+    "name": "Return request withdrawn",
+    "use_case": "Confirms the shopper cancelled their own return request.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your return request for order {{2}} has been cancelled as you asked. The item stays with you and no pickup will come.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "JS-10234" },
+    "tags": ["returns"]
+  },
+  {
+    "slug": "returns/courier_charge_reimbursed",
+    "name": "Courier charge paid back",
+    "use_case": "The shopper shipped the return themselves; the courier cost is added to the refund.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have added {{2}} to your refund for return {{3}} to cover the courier charge you paid.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "₹150", "3": "RT-5521" },
+    "tags": ["returns", "shipping"]
+  }
+]

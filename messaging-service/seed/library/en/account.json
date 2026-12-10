@@ -1,0 +1,305 @@
+[
+  {
+    "slug": "account/new_device_login",
+    "name": "Sign-in on a new device",
+    "use_case": "The account was signed in on a device not seen before.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your account was just signed in on {{2}} at {{3}}. If this was not you, reply here right away so we can secure your account.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "a Chrome browser on Windows", "3": "4:30 PM, 12 Dec" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/signed_out_everywhere",
+    "name": "Signed out of all devices",
+    "use_case": "The customer signed out of every device at once.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you have been signed out of all devices as you asked. Please sign in again on the devices you use.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/password_changed",
+    "name": "Password changed",
+    "use_case": "The account password was changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the password for your account was changed on {{2}}. If you did not make this change, reply here immediately.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec at 4:30 PM" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/two_step_enabled",
+    "name": "Two-step verification turned on",
+    "use_case": "Extra sign-in protection was turned on.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, two-step verification is now on for your account. You will be asked for a second step each time you sign in on a new device.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/two_step_disabled",
+    "name": "Two-step verification turned off",
+    "use_case": "Extra sign-in protection was turned off.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, two-step verification was turned off for your account on {{2}}. If you did not do this, reply here right away.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/locked",
+    "name": "Account locked",
+    "use_case": "The account was locked after repeated failed sign-ins.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your account has been locked after several unsuccessful sign-in attempts. It will unlock on its own at {{2}}, or reply here for help.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "5:30 PM" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/unlocked",
+    "name": "Account unlocked",
+    "use_case": "The locked account is open again.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your account has been unlocked and you can sign in again. If those sign-in attempts were not yours, please change your password.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/email_changed",
+    "name": "Email address changed",
+    "use_case": "The email on the account was changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the email address on your account was changed to {{2}}. If you did not ask for this, please reply here.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "pr***@gmail.com" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/phone_now_linked",
+    "name": "Mobile number now linked",
+    "use_case": "Sent to the new number after the account's mobile number changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, this number is now the mobile number on your account. Updates about your orders and bookings will come here from now on.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/phone_changed_old_number",
+    "name": "Mobile number changed (old number)",
+    "use_case": "Sent to the old number after the account's mobile number changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the mobile number on your account was changed to one ending in {{2}}. If you did not make this change, reply here right away.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "4210" },
+    "tags": ["account", "security"]
+  },
+  {
+    "slug": "account/profile_updated",
+    "name": "Profile updated",
+    "use_case": "Profile details such as name or date of birth were changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your profile details ({{2}}) were updated on {{3}}. Please reply here if you did not make this change.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "name and date of birth", "3": "12 Dec" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/address_added",
+    "name": "Address added",
+    "use_case": "A new delivery address was saved to the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a new delivery address in {{2}} was added to your account. You can choose it at checkout from now on.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Anna Nagar, Chennai" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/address_removed",
+    "name": "Address removed",
+    "use_case": "A saved address was deleted from the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the saved address in {{2}} was removed from your account. Reply here if you did not remove it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Anna Nagar, Chennai" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/whatsapp_optin_confirmed",
+    "name": "WhatsApp updates turned on",
+    "use_case": "Confirms the customer opted in to WhatsApp updates.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you will now get updates about your orders and bookings on WhatsApp. Reply stop at any time to turn them off.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account", "consent"]
+  },
+  {
+    "slug": "account/whatsapp_optout_confirmed",
+    "name": "WhatsApp updates turned off",
+    "use_case": "Confirms the opt-out and says how to rejoin.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you will no longer get WhatsApp updates from us. To turn them back on, reply start or change your preferences in your account.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account", "consent"]
+  },
+  {
+    "slug": "account/preferences_updated",
+    "name": "Message preferences updated",
+    "use_case": "Which messages arrive on which channel was changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your message preferences were updated. From now on you will get {{2}} on {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "order and booking updates", "3": "WhatsApp and email" },
+    "tags": ["account", "consent"]
+  },
+  {
+    "slug": "account/language_updated",
+    "name": "Preferred language updated",
+    "use_case": "The customer's preferred language for messages changed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your preferred language is now {{2}}. Our messages to you will arrive in this language from now on.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Tamil" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/consent_recorded",
+    "name": "Consent recorded",
+    "use_case": "A specific consent the customer gave has been recorded.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have recorded your consent for {{2}} on {{3}}. You can withdraw it at any time from your account settings.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "storing your measurements", "3": "12 Dec" },
+    "tags": ["account", "consent"]
+  },
+  {
+    "slug": "account/consent_withdrawn",
+    "name": "Consent withdrawn",
+    "use_case": "A consent the customer gave has been withdrawn.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your consent for {{2}} has been withdrawn as you asked. We will stop using your data for this purpose.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "storing your measurements" },
+    "tags": ["account", "consent"]
+  },
+  {
+    "slug": "account/data_export_ready",
+    "name": "Data export ready",
+    "use_case": "The copy of account data the customer asked for is ready.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the copy of your account data you asked for is ready. The download link stays active until {{2}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "19 Dec" },
+    "buttons": { "type": "url", "label": "Download data" },
+    "tags": ["account", "privacy"]
+  },
+  {
+    "slug": "account/deletion_scheduled",
+    "name": "Account deletion scheduled",
+    "use_case": "The account will be deleted on a date unless the customer cancels.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your account is scheduled for deletion on {{2}}. If you change your mind, reply here before that date to cancel it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "26 Dec" },
+    "buttons": { "type": "quick_reply", "labels": ["Cancel deletion"] },
+    "tags": ["account", "privacy"]
+  },
+  {
+    "slug": "account/deletion_cancelled",
+    "name": "Account deletion cancelled",
+    "use_case": "The scheduled deletion was cancelled.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the deletion of your account has been cancelled. Your account and order history stay as they were.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya" },
+    "tags": ["account", "privacy"]
+  },
+  {
+    "slug": "account/deletion_completed",
+    "name": "Account deleted",
+    "use_case": "The account has been deleted.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your account was deleted on {{2}} as you asked. Records we must keep by law are retained as per our privacy policy.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "26 Dec" },
+    "tags": ["account", "privacy"]
+  },
+  {
+    "slug": "account/id_documents_received",
+    "name": "ID documents received",
+    "use_case": "The customer's ID documents arrived for verification.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your {{2}} for verification. We will review it within {{3}} working days.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Aadhaar card", "3": "2" },
+    "tags": ["account", "verification"]
+  },
+  {
+    "slug": "account/id_documents_verified",
+    "name": "ID documents verified",
+    "use_case": "The customer's ID document passed verification.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} has been checked and verified. No further action is needed from you.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Aadhaar card" },
+    "tags": ["account", "verification"]
+  },
+  {
+    "slug": "account/id_documents_resubmit",
+    "name": "ID documents need resubmission",
+    "use_case": "The customer's ID document could not be verified and must be uploaded again.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we could not verify your {{2}} because {{3}}. Please upload a clearer copy to finish verification.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Aadhaar card", "3": "the photo is blurred" },
+    "buttons": { "type": "url", "label": "Upload again" },
+    "tags": ["account", "verification"]
+  },
+  {
+    "slug": "account/referral_linked",
+    "name": "Referral code linked",
+    "use_case": "A referral code was linked to the customer's account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the referral code shared by {{2}} is now linked to your account. It will be applied as per the programme terms.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Kavya" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/guest_orders_linked",
+    "name": "Guest orders linked",
+    "use_case": "Orders placed as a guest with this number were linked to the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} orders you placed as a guest with this number are now linked to your account. You can see them in your order history.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "3" },
+    "tags": ["account"]
+  },
+  {
+    "slug": "account/payment_method_added",
+    "name": "Payment method saved",
+    "use_case": "A card or payment method was saved to the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a {{2}} ending in {{3}} was saved to your account. Please reply here if you did not add it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Visa card", "3": "4421" },
+    "tags": ["account", "payments"]
+  },
+  {
+    "slug": "account/payment_method_removed",
+    "name": "Payment method removed",
+    "use_case": "A saved card or payment method was removed from the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the saved {{2}} ending in {{3}} was removed from your account on {{4}}. If you did not do this, reply here.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Visa card", "3": "4421", "4": "12 Dec" },
+    "tags": ["account", "payments"]
+  }
+]

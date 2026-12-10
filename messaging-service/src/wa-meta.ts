@@ -121,9 +121,9 @@ type Due = { entry: TemplateSeed; row?: MetaTemplateRow }
 // Never tried before a retry; what workflows and outreach send before the rest, marketing last.
 const urgency = (t: TemplateSeed) => (t.tags?.some(x => x === 'outreach' || x === 'workflows') ? 0 : t.meta_category === 'UTILITY' ? 1 : 2)
 
-function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, now: number): Due[] {
+function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, now: number, entries = storeCatalog(tenantId)): Due[] {
   const existing = new Map(rows.map(r => [`${r.slug}|${r.locale}`, r]))
-  const due = storeCatalog(tenantId)
+  const due = entries
     .map((entry): Due => ({ entry, row: existing.get(`${entry.slug}|${entry.locale ?? 'en'}`) }))
     .filter(({ entry, row }) => {
       if (!row) return true
@@ -136,13 +136,15 @@ function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, no
 }
 
 /** Submits every store template it has no row for (or whose rejected/failed row needs another go) to its own WABA.
- *  `auto` (the periodic sync) takes missing rows and old failed ones only, one batch at a time. */
-export async function submitStoreTemplates(tenantId: string, opts: { auto?: boolean } = {}) {
+ *  `auto` (the periodic sync) takes missing rows and old failed ones only, one batch at a time. `entries` submits those
+ *  instead of the catalog (the library, scripts/submit-wa-library.ts), at most `limit` of them. */
+export async function submitStoreTemplates(tenantId: string, opts: { auto?: boolean; entries?: TemplateSeed[]; limit?: number } = {}) {
   const sender = await metaSender(tenantId)
   const pool = (await poolsForTenant(tenantId)).pools.tenant
   const handles = new Map<string, string>()
   const results: Array<{ slug: string; status: string; reason?: string | null }> = []
-  for (const { entry, row } of dueEntries(tenantId, await rowsOf(pool), !!opts.auto, Date.now())) {
+  const due = dueEntries(tenantId, await rowsOf(pool), !!opts.auto, Date.now(), opts.entries)
+  for (const { entry, row } of due.slice(0, opts.limit ?? due.length)) {
     const locale = entry.locale ?? 'en'
     const version = row?.status === 'rejected' ? (Number(/_v(\d+)$/.exec(row.meta_name)?.[1] ?? 1) + 1) : Number(/_v(\d+)$/.exec(row?.meta_name ?? '')?.[1] ?? 1)
     const base = { slug: entry.slug, locale, body: entry.body }
@@ -175,7 +177,7 @@ export async function submitStoreTemplates(tenantId: string, opts: { auto?: bool
         results.push({ slug: entry.slug, status: mapMetaStatus(found.status) })
       }
     } catch (e: any) {
-      if (opts.auto && accountRefused(e)) break
+      if ((opts.auto || opts.entries) && accountRefused(e)) break
       const reason = String(e?.message ?? e).slice(0, 500)
       // The name just tried, so the retry asks for the same version.
       await upsert(pool, { ...base, meta_name: rawNameFor(entry.slug, version), ref: null, category: entry.meta_category ?? 'UTILITY', status: 'failed', meta_template_id: null, reason })

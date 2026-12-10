@@ -1,0 +1,563 @@
+[
+  {
+    "slug": "appointments/booking_confirmed",
+    "name": "Booking confirmed",
+    "use_case": "A customer's appointment is booked and the slot is confirmed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment for {{2}} is confirmed for {{3}} at {{4}}. Please arrive 10 minutes early.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec", "4": "4:30 PM" },
+    "buttons": { "type": "url", "label": "View booking" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/booking_request_received",
+    "name": "Booking request received",
+    "use_case": "A booking request needs the business to confirm the slot before it is final.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your booking request for {{2}} on {{3}}. We will confirm the slot within a few hours.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Skin consultation", "3": "12 Dec" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/booking_request_declined",
+    "name": "Booking request declined",
+    "use_case": "The business cannot accept a requested slot and asks the customer to pick another.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry, the slot you asked for on {{2}} at {{3}} is not available. Please reply with another day or time that suits you.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "4:30 PM" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/reminder_week_before",
+    "name": "Reminder a week before",
+    "use_case": "Early reminder about an appointment booked well in advance.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment for {{2}} is coming up on {{3}}. We will send another reminder a day before the visit.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Dental cleaning", "3": "19 Dec" },
+    "buttons": { "type": "quick_reply", "labels": ["Confirm", "Reschedule"] },
+    "tags": ["appointments", "reminders"]
+  },
+  {
+    "slug": "appointments/reminder_day_before",
+    "name": "Reminder a day before",
+    "use_case": "Reminder the day before an appointment, asking the customer to confirm or move it.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a reminder that your appointment for {{2}} is tomorrow, {{3}}, at {{4}}. Please confirm, or choose Reschedule to pick a new time.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec", "4": "4:30 PM" },
+    "buttons": { "type": "quick_reply", "labels": ["Confirm", "Reschedule"] },
+    "tags": ["appointments", "reminders"]
+  },
+  {
+    "slug": "appointments/reminder_hour_before",
+    "name": "Reminder an hour before",
+    "use_case": "Last reminder about an hour before the appointment starts.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment for {{2}} starts in about an hour, at {{3}}. Let us know if you are on your way or need a new time.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "4:30 PM" },
+    "buttons": { "type": "quick_reply", "labels": ["On my way", "Reschedule"] },
+    "tags": ["appointments", "reminders"]
+  },
+  {
+    "slug": "appointments/unconfirmed_final_reminder",
+    "name": "Unconfirmed booking, final reminder",
+    "use_case": "The customer has not confirmed and the slot may be released.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have not heard back about your appointment on {{2}} at {{3}}. Please confirm by {{4}}, or the slot may be given to someone else.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "4:30 PM", "4": "8 PM today" },
+    "buttons": { "type": "quick_reply", "labels": ["Confirm", "Cancel"] },
+    "tags": ["appointments", "reminders"]
+  },
+  {
+    "slug": "appointments/attendance_confirmed",
+    "name": "Attendance confirmed",
+    "use_case": "Acknowledges that the customer confirmed they will attend.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Thank you {{1}}, you have confirmed your appointment for {{2}} at {{3}}. We look forward to seeing you.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "4:30 PM" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/reschedule_request_received",
+    "name": "Reschedule request received",
+    "use_case": "The customer asked to move a booking and the business will send new slots.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your request to move your appointment on {{2}}. We will share the available slots with you shortly.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/rescheduled_by_customer",
+    "name": "Rescheduled as requested",
+    "use_case": "Confirms the new time after the customer rescheduled.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment has been moved to {{2}} at {{3}} as you asked. Your earlier slot has been released.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "14 Dec", "3": "11:00 AM" },
+    "buttons": { "type": "url", "label": "View booking" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/rescheduled_by_business",
+    "name": "Rescheduled by the business",
+    "use_case": "The business had to move the appointment and offers the customer a choice.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry, we had to move your appointment for {{2}} to {{3}}. If the new time does not suit you, choose another one.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "14 Dec, 11:00 AM" },
+    "buttons": { "type": "quick_reply", "labels": ["Accept new time", "Pick another time"] },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/cancelled_by_customer",
+    "name": "Cancelled by the customer",
+    "use_case": "Confirms a cancellation the customer asked for.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment for {{2}} on {{3}} has been cancelled as you asked. Reply here whenever you want to book a new slot.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec" },
+    "tags": ["appointments", "cancellations"]
+  },
+  {
+    "slug": "appointments/cancelled_by_business",
+    "name": "Cancelled by the business",
+    "use_case": "The business cancels an appointment and gives the reason.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry, your appointment for {{2}} on {{3}} has been cancelled because {{4}}. Please reply so we can find you a new slot.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec", "4": "the stylist is unwell" },
+    "tags": ["appointments", "cancellations"]
+  },
+  {
+    "slug": "appointments/cancellation_refund",
+    "name": "Cancellation refund started",
+    "use_case": "A prepaid booking was cancelled and its amount is being refunded.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your booking {{2}} was cancelled and {{3}} will be refunded to your original payment method within 5 to 7 working days.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "BK-20417", "3": "₹1,200" },
+    "tags": ["appointments", "cancellations", "payments"]
+  },
+  {
+    "slug": "appointments/late_cancellation_fee",
+    "name": "Late cancellation fee",
+    "use_case": "A booking was cancelled inside the notice period and a fee applies under the booking policy.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment on {{2}} was cancelled less than {{3}} hours before it started, so a fee of {{4}} applies as per our booking policy.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "24", "4": "₹200" },
+    "tags": ["appointments", "cancellations", "payments"]
+  },
+  {
+    "slug": "appointments/no_show_followup",
+    "name": "Missed appointment follow-up",
+    "use_case": "The customer did not turn up; asks if they want a new time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we missed you at your appointment for {{2}} on {{3}}. If you would like a new time, tap Reschedule and we will share open slots.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec" },
+    "buttons": { "type": "quick_reply", "labels": ["Reschedule", "No, thanks"] },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/waitlist_added",
+    "name": "Added to waitlist",
+    "use_case": "The wanted day is full; the customer is on the waitlist.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you are on the waitlist for {{2}} on {{3}}. We will message you here as soon as a slot opens up.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec" },
+    "tags": ["appointments", "waitlist"]
+  },
+  {
+    "slug": "appointments/waitlist_slot_open",
+    "name": "Waitlist slot opened",
+    "use_case": "A slot opened for a waitlisted customer, who must claim it quickly.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a slot has opened for {{2}} on {{3}} at {{4}}. Reply within 30 minutes to take it before it goes to the next person.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec", "4": "5:00 PM" },
+    "buttons": { "type": "quick_reply", "labels": ["Book this slot", "Not this time"] },
+    "tags": ["appointments", "waitlist"]
+  },
+  {
+    "slug": "appointments/waitlist_closed",
+    "name": "Waitlist closed without a slot",
+    "use_case": "No slot opened for the waitlisted day, so the request is closed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, no slot opened up for {{2}} on {{3}}, so your waitlist request has now closed. Reply here if you would like to try another date.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling", "3": "12 Dec" },
+    "tags": ["appointments", "waitlist"]
+  },
+  {
+    "slug": "appointments/slot_hold_expiring",
+    "name": "Held slot about to expire",
+    "use_case": "A slot is held while the customer finishes booking or payment.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the slot you picked for {{2}} on {{3}} is held for 15 more minutes. Please complete the booking to keep it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Skin consultation", "3": "12 Dec, 4:30 PM" },
+    "buttons": { "type": "url", "label": "Complete booking" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/deposit_due",
+    "name": "Deposit due to hold the slot",
+    "use_case": "A deposit is needed before the appointment is held.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a deposit of {{2}} is needed to hold your appointment on {{3}}. Please pay it before {{4}} to keep the slot.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "₹500", "3": "12 Dec", "4": "8 PM today" },
+    "buttons": { "type": "url", "label": "Pay deposit" },
+    "tags": ["appointments", "payments"]
+  },
+  {
+    "slug": "appointments/deposit_received",
+    "name": "Deposit received",
+    "use_case": "Confirms the deposit and says the balance is paid at the visit.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your deposit of {{2}} for the appointment on {{3}}. The balance is payable at the visit.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "₹500", "3": "12 Dec" },
+    "tags": ["appointments", "payments"]
+  },
+  {
+    "slug": "appointments/deposit_missed_slot_released",
+    "name": "Deposit not paid, slot released",
+    "use_case": "The deposit did not arrive in time, so the held slot was released.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we did not receive the deposit for your appointment on {{2}}, so the slot has been released. Reply here if you would still like to book.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec" },
+    "tags": ["appointments", "payments"]
+  },
+  {
+    "slug": "appointments/balance_due_after_visit",
+    "name": "Balance due after the visit",
+    "use_case": "Part of the visit's charge is still unpaid after the appointment.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you for visiting on {{2}}. A balance of {{3}} is still pending for your appointment; you can pay it using the button below.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "₹700" },
+    "buttons": { "type": "url", "label": "Pay balance" },
+    "tags": ["appointments", "payments"]
+  },
+  {
+    "slug": "appointments/visit_receipt",
+    "name": "Visit receipt",
+    "use_case": "Shares the receipt for a completed, paid appointment.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you for your visit on {{2}}. The receipt for {{3}} is ready, and you can download it using the button below.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "₹1,200" },
+    "buttons": { "type": "url", "label": "View receipt" },
+    "tags": ["appointments", "payments"]
+  },
+  {
+    "slug": "appointments/prep_instructions",
+    "name": "Preparation instructions",
+    "use_case": "What to do before the visit so it goes smoothly.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, before your appointment for {{2}} on {{3}}, please note: {{4}}. Reply here if you have any questions.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Hair colour", "3": "12 Dec", "4": "come with dry hair and no oil applied" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/documents_to_bring",
+    "name": "What to bring",
+    "use_case": "Lists the papers or items the customer must bring.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, please bring {{2}} to your appointment on {{3}}. This helps us finish your visit on time.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "a photo ID and your earlier reports", "3": "12 Dec" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/booking_details_updated",
+    "name": "Booking details updated",
+    "use_case": "Something about the booking changed other than the time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the details of your booking {{2}} have been updated: {{3}}. Please reply here if anything looks wrong.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "BK-20417", "3": "service changed to haircut and hair spa" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/staff_changed",
+    "name": "Staff member changed",
+    "use_case": "A different stylist, doctor, tutor or expert will take the appointment.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment on {{2}} will now be with {{3}} instead of {{4}}. The time stays the same.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "Anjali", "4": "Meera" },
+    "buttons": { "type": "quick_reply", "labels": ["That is fine", "Reschedule"] },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/location_changed",
+    "name": "Appointment location changed",
+    "use_case": "The appointment moves to another branch or address.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your appointment on {{2}} will now take place at our {{3}} branch. The address is {{4}}, so please plan your travel accordingly.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "Anna Nagar", "4": "14, 2nd Avenue, Anna Nagar, Chennai" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/business_running_late",
+    "name": "Running late today",
+    "use_case": "The business is behind schedule and the appointment will start later.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are running about {{2}} minutes behind schedule today, so your appointment at {{3}} will start a little later. We are sorry for the wait.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "20", "3": "4:30 PM" },
+    "tags": ["appointments", "delays"]
+  },
+  {
+    "slug": "appointments/customer_late_slot_held",
+    "name": "Customer running late, slot held",
+    "use_case": "Acknowledges that the customer is late and says how long the slot is held.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for letting us know you are running late. We will hold your slot until {{2}}; after that we may need to reschedule.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "4:45 PM" },
+    "tags": ["appointments", "delays"]
+  },
+  {
+    "slug": "appointments/checkin_open",
+    "name": "Online check-in open",
+    "use_case": "The customer can check in from the phone before reaching the venue.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, online check-in is now open for your appointment at {{2}} today. Check in from the button below to skip the front desk.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "4:30 PM" },
+    "buttons": { "type": "url", "label": "Check in" },
+    "tags": ["appointments", "check-in"]
+  },
+  {
+    "slug": "appointments/checked_in",
+    "name": "Checked in",
+    "use_case": "Confirms the customer has checked in at the venue.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you are checked in for your appointment for {{2}}. Please take a seat and we will call you shortly.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Haircut and styling" },
+    "tags": ["appointments", "check-in"]
+  },
+  {
+    "slug": "appointments/queue_token",
+    "name": "Queue token number",
+    "use_case": "Walk-in or token-based queue: number, people ahead and wait time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your token number is {{2}}. There are {{3}} people ahead of you, and the estimated wait is about {{4}} minutes.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "A-27", "3": "4", "4": "25" },
+    "buttons": { "type": "url", "label": "See live queue" },
+    "tags": ["appointments", "queue"]
+  },
+  {
+    "slug": "appointments/queue_turn_next",
+    "name": "Your turn is next",
+    "use_case": "The customer's token is about to be called.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, token {{2}} is next in line. Please make your way to {{3}} now so you do not miss your turn.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "A-27", "3": "counter 3" },
+    "tags": ["appointments", "queue"]
+  },
+  {
+    "slug": "appointments/video_consultation_link",
+    "name": "Video consultation link",
+    "use_case": "Shares the joining link for an online consultation or session.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your video consultation with {{2}} is at {{3}}. Please join from the button below a few minutes early, from a quiet place.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Anjali", "3": "12 Dec, 4:30 PM" },
+    "buttons": { "type": "url", "label": "Join video call" },
+    "tags": ["appointments", "online"]
+  },
+  {
+    "slug": "appointments/video_host_waiting",
+    "name": "Host waiting on the video call",
+    "use_case": "The expert has joined the call and the customer has not.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} has joined and is waiting for you on the video call. Please join now using the button below.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Anjali" },
+    "buttons": { "type": "url", "label": "Join now" },
+    "tags": ["appointments", "online"]
+  },
+  {
+    "slug": "appointments/consultation_summary",
+    "name": "Consultation summary shared",
+    "use_case": "Notes or a summary from the consultation are ready to view.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the summary of your consultation on {{2}} with {{3}} is ready. You can view it using the button below.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "Anjali" },
+    "buttons": { "type": "url", "label": "View summary" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/followup_visit_due",
+    "name": "Follow-up visit due",
+    "use_case": "A follow-up visit agreed at the last appointment is now due.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the follow-up visit for {{2}} agreed at your last appointment is due around {{3}}. Would you like us to book a slot?\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "your root canal treatment", "3": "20 Dec" },
+    "buttons": { "type": "quick_reply", "labels": ["Book follow-up", "Remind me later"] },
+    "tags": ["appointments", "reminders"]
+  },
+  {
+    "slug": "appointments/recurring_booking_set",
+    "name": "Recurring booking set up",
+    "use_case": "A repeating appointment has been set up.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your recurring appointment for {{2}} is set for every {{3}} at {{4}}. You will get a reminder before each visit.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Physiotherapy", "3": "Tuesday and Friday", "4": "7:00 AM" },
+    "tags": ["appointments", "recurring"]
+  },
+  {
+    "slug": "appointments/recurring_booking_ended",
+    "name": "Recurring booking ended",
+    "use_case": "The series of repeating appointments has finished.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your recurring booking for {{2}} ended on {{3}}. Reply here if you would like to set up new dates.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Physiotherapy", "3": "12 Dec" },
+    "tags": ["appointments", "recurring"]
+  },
+  {
+    "slug": "appointments/package_sessions_left",
+    "name": "Sessions left in a package",
+    "use_case": "How many sessions of a prepaid package remain and until when.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you have {{2}} sessions left in your {{3}} package, valid until {{4}}. Reply here whenever you want to book the next one.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "3", "3": "10-session yoga", "4": "31 Jan" },
+    "tags": ["appointments", "packages"]
+  },
+  {
+    "slug": "appointments/package_expiring",
+    "name": "Package about to expire",
+    "use_case": "A prepaid package is close to its end date with sessions unused.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} package expires on {{3}} and {{4}} sessions are still unused. Please book them before the expiry date.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "10-session yoga", "3": "31 Jan", "4": "3" },
+    "tags": ["appointments", "packages"]
+  },
+  {
+    "slug": "appointments/class_schedule",
+    "name": "Class or batch schedule",
+    "use_case": "Shares the timetable of a class or batch the customer joined.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, here is your schedule for {{2}}: classes run every {{3}} at {{4}}. Please reach a few minutes before each class.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Beginners Bharatanatyam", "3": "Monday, Wednesday and Friday", "4": "6:30 PM" },
+    "tags": ["appointments", "classes"]
+  },
+  {
+    "slug": "appointments/class_cancelled_makeup",
+    "name": "Class cancelled with make-up date",
+    "use_case": "One class in a batch is cancelled and a make-up class is set.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the {{2}} class at {{3}} today is cancelled. A make-up class will be held on {{4}} at the same time.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Beginners Bharatanatyam", "3": "6:30 PM", "4": "14 Dec" },
+    "tags": ["appointments", "classes"]
+  },
+  {
+    "slug": "appointments/trial_class_booked",
+    "name": "Trial class booked",
+    "use_case": "A first trial class or session is booked.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your trial class for {{2}} is booked for {{3}} at {{4}}. Please arrive 10 minutes early to meet the instructor.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Beginners guitar", "3": "12 Dec", "4": "5:00 PM" },
+    "tags": ["appointments", "classes"]
+  },
+  {
+    "slug": "appointments/test_drive_booked",
+    "name": "Test drive booked",
+    "use_case": "A vehicle test drive is booked.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your test drive of the {{2}} is booked for {{3}} at {{4}}. Please bring a valid driving licence.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "compact SUV, automatic", "3": "12 Dec", "4": "11:00 AM" },
+    "tags": ["appointments", "automotive"]
+  },
+  {
+    "slug": "appointments/site_visit_booked",
+    "name": "Site visit booked",
+    "use_case": "A visit to a property, site or showroom is booked with a representative.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your site visit to {{2}} is booked for {{3}}. Our representative {{4}} will meet you at the entrance.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "Green Meadows, Phase 2", "3": "14 Dec, 10:30 AM", "4": "Karthik" },
+    "tags": ["appointments", "real-estate"]
+  },
+  {
+    "slug": "appointments/home_visit_scheduled",
+    "name": "Home visit scheduled",
+    "use_case": "An expert will come to the customer's address in a time window.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, our expert will visit your address for {{2}} on {{3}} between {{4}}. Please make sure someone is at home.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "a measurement visit", "3": "12 Dec", "4": "10 AM and 12 PM" },
+    "tags": ["appointments", "home-visit"]
+  },
+  {
+    "slug": "appointments/group_booking_confirmed",
+    "name": "Group booking confirmed",
+    "use_case": "A booking for several people is confirmed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your group booking for {{2}} people on {{3}} at {{4}} is confirmed. Please share these details with everyone in your group.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "5", "3": "12 Dec", "4": "4:30 PM" },
+    "tags": ["appointments"]
+  },
+  {
+    "slug": "appointments/staff_new_booking",
+    "name": "Staff: new booking on your schedule",
+    "use_case": "Tells a staff member that a booking was added to their schedule.",
+    "audience": "team",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a new booking has been added to your schedule: {{2}} on {{3}} at {{4}}. Please check the client notes before the visit.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "Haircut and styling", "3": "12 Dec", "4": "4:30 PM" },
+    "tags": ["appointments", "staff"]
+  },
+  {
+    "slug": "appointments/staff_booking_cancelled",
+    "name": "Staff: booking cancelled",
+    "use_case": "Tells a staff member that one of their bookings was cancelled.",
+    "audience": "team",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the booking for {{2}} on {{3}} at {{4}} has been cancelled. That time is now open in your schedule.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "Haircut and styling", "3": "12 Dec", "4": "4:30 PM" },
+    "tags": ["appointments", "staff"]
+  },
+  {
+    "slug": "appointments/staff_daily_schedule",
+    "name": "Staff: today's schedule",
+    "use_case": "Morning summary of a staff member's appointments for the day.",
+    "audience": "team",
+    "meta_category": "UTILITY",
+    "body": "Good morning {{1}}, you have {{2}} appointments today, starting at {{3}}. Open your schedule for the client details.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "7", "3": "10:00 AM" },
+    "buttons": { "type": "url", "label": "View schedule" },
+    "tags": ["appointments", "staff"]
+  }
+]

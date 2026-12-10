@@ -1,0 +1,412 @@
+[
+  {
+    "slug": "helpdesk/ticket_assigned",
+    "name": "Request assigned to an agent",
+    "use_case": "A named agent has picked up the customer's request.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your request {{2}} is now with {{3}} from our support team, who will reply to you here soon.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821", "3": "Ramesh" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/awaiting_your_reply",
+    "name": "Waiting for your reply",
+    "use_case": "The agent needs more details before continuing.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we need a few more details to continue with your request {{2}}. Please reply here with the information we asked for.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/auto_close_reminder",
+    "name": "Reminder before auto-close",
+    "use_case": "No reply from the customer; the request closes on a date unless they answer.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have not heard back about your request {{2}}. If you still need help, reply by {{3}}; otherwise we will close it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821", "3": "12 Dec" },
+    "buttons": { "type": "quick_reply", "labels": ["I still need help", "You can close it"] },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/closed_reopen",
+    "name": "Closed, with reopen option",
+    "use_case": "The request was closed; the customer can reopen it within 7 days.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have closed your request {{2}}. If the issue comes back within 7 days, tap Reopen and we will pick it up again.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "buttons": { "type": "quick_reply", "labels": ["Reopen"] },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/escalated",
+    "name": "Request escalated",
+    "use_case": "The request moved to a senior team member, with an expected update time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your request {{2}} has been passed to a senior team member for a closer look. We expect to update you by {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821", "3": "12 Dec, 6:00 PM" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/csat_low_followup",
+    "name": "Follow-up after a low rating",
+    "use_case": "The customer rated the support poorly; a team lead will call.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry our help with request {{2}} did not meet your expectations. A team lead will call you by {{3}} to put it right.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821", "3": "12 Dec" },
+    "tags": ["helpdesk", "csat"]
+  },
+  {
+    "slug": "helpdesk/callback_scheduled",
+    "name": "Call back scheduled",
+    "use_case": "A support call is booked for a date and time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we will call you on {{2}} at {{3}} about your request. If that time does not suit you, tap Reschedule.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "4:30 PM" },
+    "buttons": { "type": "quick_reply", "labels": ["Confirm", "Reschedule"] },
+    "tags": ["helpdesk", "callback"]
+  },
+  {
+    "slug": "helpdesk/callback_missed",
+    "name": "Missed call back",
+    "use_case": "The agent called but could not reach the customer.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we tried to call you at {{2}} about your request but could not reach you. Reply with a time that suits you and we will call again.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "4:30 PM" },
+    "tags": ["helpdesk", "callback"]
+  },
+  {
+    "slug": "helpdesk/callback_request_received",
+    "name": "Call back request received",
+    "use_case": "The customer asked for a call; confirm the number and time window.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have your request for a call back. Someone from our team will call you on {{2}} within the next {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "98765 43210", "3": "2 hours" },
+    "tags": ["helpdesk", "callback"]
+  },
+  {
+    "slug": "helpdesk/queue_position",
+    "name": "Place in the queue",
+    "use_case": "All agents busy; tell the customer their place and wait time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, all our agents are busy right now. You are number {{2}} in the queue, and the expected wait is about {{3}} minutes.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "4", "3": "10" },
+    "tags": ["helpdesk", "chat"]
+  },
+  {
+    "slug": "helpdesk/chat_handover_human",
+    "name": "Chat handed to a person",
+    "use_case": "The bot passes the chat to a named human agent.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are passing this chat to {{2}} from our team, who will reply here in a few minutes.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Ramesh" },
+    "tags": ["helpdesk", "chat"]
+  },
+  {
+    "slug": "helpdesk/agent_reassigned",
+    "name": "Request moved to a colleague",
+    "use_case": "The usual agent is away; a colleague takes over with the history.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your request {{2}} has moved to a new team member because {{3}} is away today. Your chat history is saved, so there is no need to repeat anything.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821", "3": "Ramesh" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/out_of_hours_reply",
+    "name": "Out-of-hours auto-reply",
+    "use_case": "The customer wrote outside support hours.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for your message. Our team is available {{2}}, and we will reply as soon as we are back.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "from 9 AM to 7 PM, Monday to Saturday" },
+    "tags": ["helpdesk", "hours"]
+  },
+  {
+    "slug": "helpdesk/holiday_closure",
+    "name": "Support closed for a holiday",
+    "use_case": "Support is away for a public holiday; the open request is safe.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, our support team is away on {{2}} for a public holiday. Your request {{3}} is safe with us, and we will reply on the next working day.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "25 Dec", "3": "TK-4821" },
+    "tags": ["helpdesk", "hours"]
+  },
+  {
+    "slug": "helpdesk/support_hours_change",
+    "name": "Support hours changing",
+    "use_case": "Announce new WhatsApp support hours from a date.",
+    "audience": "customer",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, from {{2}}, our WhatsApp support hours will be {{3}}. Messages sent outside these hours will be answered the next morning.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "1 Jan", "3": "8 AM to 10 PM" },
+    "tags": ["helpdesk", "hours"]
+  },
+  {
+    "slug": "helpdesk/service_delay",
+    "name": "Replies slower than usual",
+    "use_case": "Support is running behind; the customer's request is queued.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, our replies are slower than usual today because of {{2}}. Your request {{3}} is in the queue and we will get back to you as soon as we can.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "a high number of requests", "3": "TK-4821" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/complaint_received",
+    "name": "Complaint received",
+    "use_case": "A formal complaint is logged with a contact time.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we are sorry about your experience. Your complaint {{2}} has been logged, and a team member will contact you within {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "CP-1093", "3": "24 hours" },
+    "tags": ["helpdesk", "complaint"]
+  },
+  {
+    "slug": "helpdesk/complaint_resolved",
+    "name": "Complaint resolved",
+    "use_case": "A complaint is resolved, with what was done.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your complaint {{2}} has been resolved: {{3}}. If anything is still not right, reply here within 7 days and we will look at it again.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "CP-1093", "3": "a replacement was shipped today" },
+    "tags": ["helpdesk", "complaint"]
+  },
+  {
+    "slug": "helpdesk/request_on_hold",
+    "name": "Request on hold",
+    "use_case": "Waiting on a third party (courier, brand, bank) before continuing.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your request {{2}} is on hold while we wait for an update from {{3}}. We will message you as soon as we hear back.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821", "3": "our courier partner" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/photo_requested",
+    "name": "Photo needed",
+    "use_case": "Ask for a photo of the item and label to continue a request.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, to help with your request {{2}}, please reply with a clear photo of the item and its label. This helps us sort it out faster.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/identity_check",
+    "name": "Confirm identity",
+    "use_case": "Verify the customer before sharing order details in chat.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, to keep your account safe, please reply with the last 4 digits of the phone number on order {{2}} before we share its details.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "JS-10234" },
+    "tags": ["helpdesk", "security"]
+  },
+  {
+    "slug": "helpdesk/duplicate_request_merged",
+    "name": "Duplicate requests merged",
+    "use_case": "Two requests about the same issue were merged into one.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you raised the same issue twice, so we have merged both into request {{2}}. All updates will come on that request.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/request_withdrawn",
+    "name": "Request withdrawn",
+    "use_case": "The customer asked to withdraw their request.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, as you asked, we have withdrawn your request {{2}}. If you need help again, just message us here.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "tags": ["helpdesk", "ticket"]
+  },
+  {
+    "slug": "helpdesk/language_preference_saved",
+    "name": "Chat language saved",
+    "use_case": "The customer's preferred chat language is recorded.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have noted that you prefer to chat in {{2}}. From now on, a team member who speaks it will reply to you.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Tamil" },
+    "tags": ["helpdesk", "chat"]
+  },
+  {
+    "slug": "helpdesk/chat_transcript",
+    "name": "Chat transcript",
+    "use_case": "Send the transcript of a support chat the customer asked for.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, here is the transcript of your chat with us on {{2}}, as you asked. Keep it for your records.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "10 Dec" },
+    "buttons": { "type": "url", "label": "View transcript" },
+    "tags": ["helpdesk", "chat"]
+  },
+  {
+    "slug": "helpdesk/chat_resolved_check",
+    "name": "Did we solve it?",
+    "use_case": "After a chat ends, ask whether the problem was solved.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for chatting with {{2}} today. Did we solve your problem?\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Ramesh" },
+    "buttons": { "type": "quick_reply", "labels": ["Yes, solved", "No, still stuck"] },
+    "tags": ["helpdesk", "csat"]
+  },
+  {
+    "slug": "helpdesk/csat_rating",
+    "name": "Rate our help (1 to 5)",
+    "use_case": "CSAT score from 1 to 5 for a closed request, answered by typing a number.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, how would you rate the help you got with request {{2}}? Reply with a number from 1 (poor) to 5 (excellent).\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "tags": ["helpdesk", "csat"]
+  },
+  {
+    "slug": "helpdesk/csat_quick",
+    "name": "Rate our help (buttons)",
+    "use_case": "Three-button satisfaction check after a support chat.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, how happy are you with the support you got from {{2}} today? Tap one option below.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Ramesh" },
+    "buttons": { "type": "quick_reply", "labels": ["Very happy", "It was okay", "Not happy"] },
+    "tags": ["helpdesk", "csat"]
+  },
+  {
+    "slug": "helpdesk/feedback_thanks",
+    "name": "Thanks for your feedback",
+    "use_case": "Acknowledge feedback the customer left on a request.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you for your feedback on request {{2}}. We have shared it with the team so we can keep improving.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "TK-4821" },
+    "tags": ["helpdesk", "csat"]
+  },
+  {
+    "slug": "helpdesk/store_visit_feedback",
+    "name": "Feedback on a store visit",
+    "use_case": "Ask about the help received during today's store visit.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for visiting our {{2}} store today. How was the help you got from our team?\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Anna Nagar" },
+    "buttons": { "type": "quick_reply", "labels": ["Very helpful", "Could be better"] },
+    "tags": ["helpdesk", "store", "csat"]
+  },
+  {
+    "slug": "helpdesk/product_review_request",
+    "name": "Rate the product you received",
+    "use_case": "A few days after delivery, ask for a rating of the item in that order.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you have had {{2}} from order {{3}} for a few days now. How do you find it? Your rating helps other shoppers choose.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the Cotton Kurta Set", "3": "JS-10234" },
+    "buttons": { "type": "url", "label": "Rate product" },
+    "tags": ["helpdesk", "reviews"]
+  },
+  {
+    "slug": "helpdesk/product_question_answered",
+    "name": "Product question answered",
+    "use_case": "Reply to a question the customer asked about a product.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, here is the answer to your question about {{2}}: {{3}}. Reply here if you would like to know more.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the Cotton Kurta Set", "3": "it is machine washable in cold water" },
+    "tags": ["helpdesk", "product"]
+  },
+  {
+    "slug": "helpdesk/size_fit_help",
+    "name": "Size suggestion",
+    "use_case": "Suggest a size from the measurements the customer shared.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, for {{2}} we suggest size {{3}}, based on the measurements you shared. Reply here if you have any other questions about fit.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the Slim Fit Jeans", "3": "32" },
+    "tags": ["helpdesk", "product"]
+  },
+  {
+    "slug": "helpdesk/store_hours",
+    "name": "Store timings",
+    "use_case": "Answer a question about a store's opening hours.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, as you asked, our {{2}} store is open {{3}}, every day except public holidays. Reply here if you need directions.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Anna Nagar", "3": "from 10 AM to 9 PM" },
+    "tags": ["helpdesk", "store", "hours"]
+  },
+  {
+    "slug": "helpdesk/warranty_info",
+    "name": "Warranty details",
+    "use_case": "Share the warranty end date for a product the customer owns.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} is covered by warranty until {{3}}. Keep this message and your invoice handy in case you need a repair.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Mixer Grinder", "3": "10 Dec 2027" },
+    "tags": ["helpdesk", "warranty"]
+  },
+  {
+    "slug": "helpdesk/technician_visit",
+    "name": "Technician visit booked",
+    "use_case": "A technician visit is scheduled for a service request.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a technician will visit you on {{2}} between {{3}} for your service request. Please keep the product and its invoice ready.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "12 Dec", "3": "10 AM and 1 PM" },
+    "buttons": { "type": "quick_reply", "labels": ["Confirm", "Reschedule"] },
+    "tags": ["helpdesk", "service"]
+  },
+  {
+    "slug": "helpdesk/user_guide_shared",
+    "name": "User guide",
+    "use_case": "Send the user guide for a product the customer asked about.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, here is the user guide for your {{2}}, as you asked. It covers setup, care and answers to common questions.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Air Fryer" },
+    "buttons": { "type": "url", "label": "Open guide" },
+    "tags": ["helpdesk", "product"]
+  },
+  {
+    "slug": "helpdesk/lost_and_found",
+    "name": "Item left at the store",
+    "use_case": "Staff found something the customer probably left behind.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we found {{2}} at our {{3}} store and think it may be yours. Reply here and we will arrange for you to collect it.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "a black umbrella", "3": "Anna Nagar" },
+    "tags": ["helpdesk", "store"]
+  },
+  {
+    "slug": "helpdesk/agent_new_assignment",
+    "name": "New request for an agent",
+    "use_case": "Tell a staff member a request was assigned to them.",
+    "audience": "team",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, request {{2}} from {{3}} has been assigned to you. Please reply to the customer within two hours.\n— from {{brand_name}} team",
+    "samples": { "1": "Ramesh", "2": "TK-4821", "3": "Priya Sharma" },
+    "tags": ["helpdesk", "staff"]
+  },
+  {
+    "slug": "helpdesk/sla_breach_warning",
+    "name": "Response target at risk",
+    "use_case": "Warn the assigned agent that a request is close to missing its reply target.",
+    "audience": "team",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, request {{2}} has had no reply for {{3}} hours and will soon miss its response target. Please pick it up now.\n— from {{brand_name}} team",
+    "samples": { "1": "Ramesh", "2": "TK-4821", "3": "3" },
+    "tags": ["helpdesk", "staff"]
+  }
+]
