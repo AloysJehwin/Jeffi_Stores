@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Plus } from 'lucide-react'
+import { Library, Plus } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Tabs, TabAction, inputCls } from '@/components/admin/kit'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
+import WaLibraryPanel from '@/components/admin/messaging-templates/WaLibraryPanel'
 import TemplateEditor, {
   toEditorTemplate,
   type Channel,
@@ -54,6 +55,7 @@ export default function TemplatesClient() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [query, setQuery] = useState(q)
   const { showToast } = useToast()
   const canWrite = useCanWrite('templates')
@@ -186,10 +188,28 @@ export default function TemplatesClient() {
         onChange={c => {
           updateUrl({ channel: c, slug: null })
           setSelected(null)
+          setLibraryOpen(false)
         }}
-        actions={canWrite ? <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messageTemplates.newTemplate')} /> : undefined}
+        actions={
+          canWrite ? (
+            <>
+              {channel === 'whatsapp' && (
+                <TabAction onClick={() => setLibraryOpen(o => !o)} icon={<Library className="w-4 h-4" />} label={t('messageTemplates.libraryAction')} />
+              )}
+              <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messageTemplates.newTemplate')} />
+            </>
+          ) : undefined
+        }
       />
 
+      {libraryOpen && channel === 'whatsapp' && canWrite ? (
+        <WaLibraryPanel
+          api="/api/admin/ecom/templates/wa/library"
+          onChanged={load}
+          onClose={() => setLibraryOpen(false)}
+          note={t('messageTemplates.libraryNote')}
+        />
+      ) : (
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
         <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
           <div className="border-b border-border-default p-3">
@@ -341,6 +361,7 @@ export default function TemplatesClient() {
           )}
         </section>
       </div>
+      )}
     </div>
   )
 }

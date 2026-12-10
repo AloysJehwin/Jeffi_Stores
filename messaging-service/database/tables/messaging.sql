@@ -163,3 +163,15 @@ CREATE TABLE IF NOT EXISTS public.wa_meta_templates (
     checked_at timestamp with time zone,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+--
+-- wa_meta_template_queue: library templates (seed/library) the store added, waiting for its own WhatsApp Business
+-- Account. The Meta sync (src/wa-meta.ts submitLibraryQueue) submits them inside Meta's hourly limit and the account's
+-- template cap; a row leaves once its wa_meta_templates row is past 'failed'. held: why it is waiting (account_full).
+--
+CREATE TABLE IF NOT EXISTS public.wa_meta_template_queue (
+    slug character varying(120) NOT NULL,
+    locale character varying(10) DEFAULT 'en'::character varying NOT NULL,
+    queued_at timestamp with time zone DEFAULT now() NOT NULL,
+    held character varying(40)
+);

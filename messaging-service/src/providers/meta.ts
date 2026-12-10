@@ -103,6 +103,25 @@ export async function listTemplates(ov: SenderOverride): Promise<MetaTemplate[]>
   return out
 }
 
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+/** Meta's own count of the account's templates and its cap (250, or 6,000 once the business is verified); null when unsaid. */
+export async function templateUsage(ov: SenderOverride): Promise<{ count: number | null; limit: number | null }> {
+  const c = waba(ov)
+  const r: { summary?: Record<string, unknown> } = await graph(`${c.wabaId}/message_templates`, {
+    token: c.token, query: { summary: 'message_template_count,message_template_limit,total_count', fields: 'id', limit: '1' },
+  })
+  const s = r.summary ?? {}
+  return { count: num(s.message_template_count) ?? num(s.total_count), limit: num(s.message_template_limit) }
+}
+
+/** The WABA's business verification ('verified', 'pending', ...), for the cap when the summary has no limit. */
+export async function businessVerification(ov: SenderOverride): Promise<string | null> {
+  const c = waba(ov)
+  const r: { business_verification_status?: string } = await graph(c.wabaId, { token: c.token, query: { fields: 'business_verification_status' } })
+  return r.business_verification_status ?? null
+}
+
 /** Resumable Upload API: a header sample for template review → the header_handle Meta wants. */
 export async function uploadTemplateSample(ov: SenderOverride, bytes: Buffer, mime: string, filename: string): Promise<string> {
   const appId = (process.env.META_APP_ID || '').trim()

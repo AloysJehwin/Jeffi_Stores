@@ -227,6 +227,17 @@ describe('inboxTemplates', () => {
     expect(out.templates.map(t => t.approved)).toEqual([true, false])
   })
 
+  it('lists a library template once, by its best copy (approved, then English)', async () => {
+    vi.mocked(tenantSender).mockResolvedValue(sender as any)
+    const cat = inboxCatalog()
+    const lib = 'account/new_device_login'
+    rows = [rowFor(cat[0]), { ...rowFor(cat[0]), slug: lib, locale: 'en', status: 'pending', body: 'EN' }, { ...rowFor(cat[0]), slug: lib, locale: 'hi', body: 'HI' }, { ...rowFor(cat[0]), slug: lib, locale: 'ta', body: 'TA' }]
+    const out = await inboxTemplates('t1')
+    expect(out.templates.map(t => t.slug)).toEqual([cat[0].slug, lib])
+    expect(out.templates[1]).toMatchObject({ body: 'HI', approved: true })
+    expect(out.templates[1].name).toBeTruthy()
+  })
+
   it('falls back to the provider policy when the sender lookup fails, and lists store templates for twilio/aws', async () => {
     vi.mocked(tenantSender).mockRejectedValue(new Error('down'))
     const cat = inboxCatalog()
@@ -269,7 +280,8 @@ describe('startMetaTemplateSync', () => {
     expect(log).toHaveBeenCalledWith('meta template sync a: bad creds')
     expect(log).toHaveBeenCalledWith('meta template sync: 3 store(s)')
     expect(log).toHaveBeenCalledWith(`meta templates b: submitted ${AUTO_SUBMIT_BATCH}, 0 failed`)
-    expect(poolsForTenant).toHaveBeenCalledTimes(4)
+    // b and c: the sync, the catalog submit and the library queue.
+    expect(poolsForTenant).toHaveBeenCalledTimes(6)
   })
 
   it("the platform's pod leaves out stores that run their own, but never the flagship", async () => {

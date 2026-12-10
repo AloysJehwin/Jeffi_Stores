@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { formatMetaTemplateRef } from '@jeffi/api-contracts'
-import { sendWhatsApp, sendMedia, uploadTemplateSample, metaMediaPlan, createTemplate, listTemplates, toJpeg, MetaError } from '../src/providers/meta'
+import { sendWhatsApp, sendMedia, uploadTemplateSample, metaMediaPlan, createTemplate, listTemplates, templateUsage, businessVerification, toJpeg, MetaError } from '../src/providers/meta'
 
 const ov = { sender: '+919900000000', config: { access_token: 'TOK', phone_number_id: 'PID', waba_id: 'WABA' } }
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
@@ -155,5 +155,27 @@ describe('plans and conversion', () => {
     const out = await toJpeg(png)
     expect(out[0]).toBe(0xff)
     expect(out[1]).toBe(0xd8)
+  })
+})
+
+describe('template usage and verification', () => {
+  it('reads the count and cap from the listing summary', async () => {
+    replies.push(json({ data: [], summary: { message_template_count: 12, message_template_limit: 250 } }))
+    expect(await templateUsage(ov)).toEqual({ count: 12, limit: 250 })
+    expect(calls[0].url).toContain('/WABA/message_templates')
+    expect(calls[0].url).toContain('summary=message_template_count')
+  })
+  it('falls back to total_count and leaves an unsaid cap null', async () => {
+    replies.push(json({ data: [], summary: { total_count: 7 } }))
+    expect(await templateUsage(ov)).toEqual({ count: 7, limit: null })
+    replies.push(json({ data: [] }))
+    expect(await templateUsage(ov)).toEqual({ count: null, limit: null })
+  })
+  it('reads the business verification of the WABA', async () => {
+    replies.push(json({ business_verification_status: 'verified' }))
+    expect(await businessVerification(ov)).toBe('verified')
+    expect(calls[0].url).toContain('fields=business_verification_status')
+    replies.push(json({ id: 'WABA' }))
+    expect(await businessVerification(ov)).toBeNull()
   })
 })

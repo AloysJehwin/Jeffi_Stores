@@ -311,6 +311,8 @@
   "packages/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/messaging-templates/ScenarioFillDiff.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/messaging-templates/TemplateEditor.tsx": ["controller","admin"],
+  "packages/store-core/src/components/admin/messaging-templates/WaLibraryPanel.tsx": ["controller","admin"],
+  "packages/store-core/src/components/admin/messaging-templates/WaLibraryRow.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/messaging-templates/template-call-fields.ts": ["controller","admin"],
   "packages/store-core/src/components/admin/messaging/NumberBuyPanel.tsx": ["controller"],
   "packages/store-core/src/components/admin/messaging/SenderCard.tsx": ["controller","admin"],

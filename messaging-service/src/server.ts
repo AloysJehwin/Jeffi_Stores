@@ -358,8 +358,18 @@ app.get<{ Querystring: { channel?: string; tag?: string; with_body?: string } }>
   let items = await tpl.listTemplatesWithDefaults(pools, req.claims.tenantId, req.query.channel, spaceOf(req), { tag: req.query.tag || undefined, withBody: req.query.with_body === '1', master: isMaster(req) })
   const s = await settingsFor(req)
   if (s && !isAdmin(req)) items = items.filter((i: any) => i.source !== 'platform' || gov.standardAllowed(s, i.channel, i.slug))
+  if (spaceOf(req) === 'store' && !isMaster(req)) items = await withMetaStatus(req.claims.tenantId, items)
   return { items, settings: s ? { editing_enabled: s.editing_enabled, review_required: s.review_required } : null }
 })
+
+// A store on its own Meta number: each WhatsApp template's state on its WABA, which the pickers go by (meta_status).
+async function withMetaStatus(tenantId: string, items: any[]) {
+  if (!items.some(i => i.channel === 'whatsapp')) return items
+  const rows = await (await import('./wa-meta.js')).listStoreTemplates(tenantId).catch(() => [])
+  if (!rows.length) return items
+  const status = new Map(rows.map(r => [`${r.slug}|${r.locale}`, r.status]))
+  return items.map(i => (i.channel === 'whatsapp' ? { ...i, meta_status: status.get(`${i.slug}|${i.locale ?? 'en'}`) ?? status.get(`${i.slug}|en`) ?? null } : i))
+}
 
 // API-key callers get strict validation; the dashboards post the editor's richer shape.
 const upsertBody = (req: FastifyRequest, partial = false) =>
@@ -477,6 +487,16 @@ app.post('/wa/meta/templates/sync', async req => {
 })
 app.get('/wa/meta/templates', async req => ({ templates: await (await import('./wa-meta.js')).listStoreTemplates(req.claims.tenantId) }))
 app.get('/wa/inbox-templates', async req => (await import('./wa-meta.js')).inboxTemplates(req.claims.tenantId))
+
+// The WhatsApp template library (seed/library): browse it, add picks to the store's own templates and its Meta queue, or
+// take queued ones out. The store admin and the controller only (internal, store space).
+const libraryCaller = (req: FastifyRequest) => {
+  if (!isAdmin(req) || spaceOf(req) !== 'store') throw httpErr(403, 'forbidden', 'The template library is for the store admin')
+  return import('./wa-library.js')
+}
+app.get('/wa/library', async req => (await libraryCaller(req)).listLibrary(req.claims.tenantId, req.query))
+app.post('/wa/library', async req => (await libraryCaller(req)).addLibrary(req.claims.tenantId, req.body))
+app.delete('/wa/library', async req => (await libraryCaller(req)).removeFromQueue(req.claims.tenantId, req.body))
 
 // Short-link shortener (first-party, lives in messaging-service).
 app.post<{ Body: { destination_url: string; kind?: string; variant_id?: string; expires_at?: string } }>(
