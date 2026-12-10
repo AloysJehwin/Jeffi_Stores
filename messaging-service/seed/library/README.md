@@ -39,7 +39,8 @@ Meta's limits decide how many can be live: 250 templates per WhatsApp account, 6
 - Variables are `{{1}}`, `{{2}}`, … in order, plus `{{brand_name}}`. Every number has a sample.
 - English bodies end with `\n— from {{brand_name}} team`; translations end with that line in their language, keeping
   `{{brand_name}}`.
-- No variable at the start or end of the body, at least 3 words per variable, at most 1024 characters.
+- No variable at the start or end of the body, at most 1024 characters, and at least 3 words per variable, counting
+  `{{brand_name}}` as one. No two variables side by side with only spaces between them.
 - Button labels at most 25 characters in every language.
 - A translation keeps exactly the English variables.
 - No slug or body repeats one in the library or the catalog (Meta rejects duplicate content).

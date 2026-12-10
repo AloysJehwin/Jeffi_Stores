@@ -13,6 +13,8 @@ const warnings: string[] = []
 const TAIL = '\n— from {{brand_name}} team'
 const PROMO = /\b(offer|discount|sale|deal|coupon|cashback|% off|free shipping|limited time|shop now)\b/i
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
+// Meta rejects two variables with nothing but spaces between them.
+const ADJACENT = /\{\{\s*(\d+|brand_name)\s*\}\}\s*\{\{\s*(\d+|brand_name)\s*\}\}/
 const vars = (s: string) => [...placeholders(s), ...(/\{\{\s*brand_name\s*\}\}/.test(s) ? ['brand_name'] : [])].join(',')
 
 const english = libraryEnglish()
@@ -35,6 +37,7 @@ function checkEntry(domain: string, e: LibraryEntry, i: number) {
   if (e.meta_category !== 'UTILITY' && e.meta_category !== 'MARKETING') err('meta_category must be UTILITY or MARKETING')
   if (typeof e.body !== 'string') return err('body is missing')
   if (!e.body.endsWith(TAIL)) err('body must end with "\\n— from {{brand_name}} team"')
+  if (ADJACENT.test(e.body)) err('two variables side by side: put words between them')
   if (e.meta_category === 'UTILITY' && PROMO.test(e.body)) warnings.push(`${at}: UTILITY body reads as promotional ("${e.body.match(PROMO)?.[0]}")`)
   const b = e.buttons as any
   if (b) {
@@ -65,6 +68,7 @@ function checkWords(locale: string, domain: string, entries: LibraryEntry[]) {
     if (typeof w.body !== 'string' || !w.body.trim()) { err('body is empty'); continue }
     if (vars(w.body) !== vars(e.body)) err(`variables ${vars(w.body) || 'none'} differ from English ${vars(e.body)}`)
     if (!/\n— .*\{\{brand_name\}\}.*$/.test(w.body)) err('must end with a "\\n— … {{brand_name}} …" line')
+    if (ADJACENT.test(w.body)) err('two variables side by side: put words between them')
     const want = e.buttons?.type === 'url' ? 1 : e.buttons?.type === 'quick_reply' ? e.buttons.labels.length : 0
     if ((w.buttons?.length ?? 0) !== want) err(`needs ${want} button label(s)`)
     for (const l of w.buttons ?? []) if (!l?.trim() || l.length > 25) err(`button "${l}": 1–25 characters`)
