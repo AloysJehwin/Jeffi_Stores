@@ -710,8 +710,8 @@
     "semantic_hash": ""
   },
   "messaging-service/package.json": {
-    "mtime": 1796443598.5232391,
-    "ast_hash": "f169476d308fd89038a67dabd7d5326b",
+    "mtime": 1796878609.08951,
+    "ast_hash": "4eb625dcd4446bde67027448d5f6510c",
     "semantic_hash": ""
   },
   "messaging-service/src/db.ts": {
@@ -44505,8 +44505,8 @@
     "semantic_hash": ""
   },
   "messaging-service/src/wa-meta.ts": {
-    "mtime": 1796760635.116389,
-    "ast_hash": "0fc0754bd0e227cb24815d1514734072",
+    "mtime": 1796878595.2069862,
+    "ast_hash": "59e79d73ca4f55d3c7e088d503e2d81c",
     "semantic_hash": ""
   },
   "messaging-service/test/meta.test.ts": {
@@ -56137,6 +56137,686 @@
   "controller-service/tests/lib/outreach/workflows/fixtures/messaging.ts": {
     "mtime": 1796817976.138316,
     "ast_hash": "2c4bf62730a98e3a5581e6755f3cbe18",
+    "semantic_hash": ""
+  },
+  "messaging-service/scripts/check-wa-library.ts": {
+    "mtime": 1796878456.393811,
+    "ast_hash": "c1591960773b4b27b389ea95787a5774",
+    "semantic_hash": ""
+  },
+  "messaging-service/scripts/submit-wa-library.ts": {
+    "mtime": 1796878608.7944825,
+    "ast_hash": "868bd0dc97945658e1d586cc51e67c6f",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library.ts": {
+    "mtime": 1796878475.7287266,
+    "ast_hash": "e201a415f7c4d62bca82755443fd7364",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/account.json": {
+    "mtime": 1796880088.6677918,
+    "ast_hash": "241c713aadbaffec2570d40f1dab6abd",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/appointments.json": {
+    "mtime": 1796879965.1802964,
+    "ast_hash": "6dbe088a7b55270f4806e9ae93b90bad",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/festivals.json": {
+    "mtime": 1796880882.6874492,
+    "ast_hash": "dc5d27b440b4e7e05c9435d19a3d3463",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/helpdesk.json": {
+    "mtime": 1796881889.539346,
+    "ast_hash": "bb3dc4557ce9289c68788cf012ec26ec",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/leads.json": {
+    "mtime": 1796879911.4524314,
+    "ast_hash": "1b91b80afa54f4b0e7a22d1c11a3a3ca",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/marketing.json": {
+    "mtime": 1796880017.5000365,
+    "ast_hash": "6441ef610604d7747f0a38c3a325b988",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/merchants.json": {
+    "mtime": 1796879822.3297293,
+    "ast_hash": "51317c52ea3c0a1fd4e42eb0488da787",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/orders.json": {
+    "mtime": 1796881191.6905515,
+    "ast_hash": "97014bd73d016f66b1c54ca838a9087d",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/payments.json": {
+    "mtime": 1796880075.129609,
+    "ast_hash": "f2182bc6382a7c9538f11fd95c7a9a61",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/returns.json": {
+    "mtime": 1796880121.868153,
+    "ast_hash": "74017ba34a97f89b2f77f44b972220a9",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/team.json": {
+    "mtime": 1796879911.4339845,
+    "ast_hash": "c9fd284e93bdcd2175d1b1528456a9a6",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/bn/verticals.json": {
+    "mtime": 1796880598.325767,
+    "ast_hash": "776e6cd7c2c5779f56c1b62d2fac84e5",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/account.json": {
+    "mtime": 1796878939.7470088,
+    "ast_hash": "14ab48cf03261a5932faa0f2c8bd28c7",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/appointments.json": {
+    "mtime": 1796878794.521509,
+    "ast_hash": "4ab9713e5cce192f39088e6c077854a3",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/festivals.json": {
+    "mtime": 1796879013.74275,
+    "ast_hash": "98937962343640d4607d918104180f86",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/helpdesk.json": {
+    "mtime": 1796881889.5330534,
+    "ast_hash": "b45fda69b2ef58f0b0d57a28c112fc05",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/leads.json": {
+    "mtime": 1796878954.938223,
+    "ast_hash": "8edb95420b069e52332ca3d039c41b18",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/marketing.json": {
+    "mtime": 1796878918.8563578,
+    "ast_hash": "79dc0d309520e446f9e2f78c2fd13bf2",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/merchants.json": {
+    "mtime": 1796878823.4431713,
+    "ast_hash": "c5d81d783ce1cf78041db573f7fff8fe",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/orders.json": {
+    "mtime": 1796878822.3896587,
+    "ast_hash": "eb32b210f1e87a732731342db9e46d1d",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/payments.json": {
+    "mtime": 1796878903.6913831,
+    "ast_hash": "5fa6463f6ba385e176fcf9cba6fa994c",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/returns.json": {
+    "mtime": 1796878962.2962096,
+    "ast_hash": "ed12b87b38884e86c3ef723bb75955f9",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/team.json": {
+    "mtime": 1796878894.293227,
+    "ast_hash": "97abe73c696ca2edaecd378fcbde6651",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/en/verticals.json": {
+    "mtime": 1796878939.7041688,
+    "ast_hash": "371fe359352294aeb5c5ec3566d3b5f6",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/account.json": {
+    "mtime": 1796880274.5944366,
+    "ast_hash": "2097d315b19285a0766ed07394fd2f71",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/appointments.json": {
+    "mtime": 1796880238.4350114,
+    "ast_hash": "d9aab677aaac512e7c1dc7402c9a35fd",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/festivals.json": {
+    "mtime": 1796880590.3710287,
+    "ast_hash": "4943789d8bb547090f8e7ab8d4a7e744",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/helpdesk.json": {
+    "mtime": 1796881889.5427356,
+    "ast_hash": "03b322be1c955b3811b64385858c72f1",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/leads.json": {
+    "mtime": 1796880372.431012,
+    "ast_hash": "89607a8c86b1d481332424ae0d5fa5b0",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/marketing.json": {
+    "mtime": 1796880095.591957,
+    "ast_hash": "c32ab893183a6a78a017e106823f731b",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/merchants.json": {
+    "mtime": 1796880372.4183252,
+    "ast_hash": "bbd1ebe2b333e62544020d739ba5f8c6",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/orders.json": {
+    "mtime": 1796880219.7639208,
+    "ast_hash": "f95118eb40385c1b5e9759e61b244a38",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/payments.json": {
+    "mtime": 1796880278.925214,
+    "ast_hash": "d0b20e7efd6a5637bee61e2aea32a609",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/returns.json": {
+    "mtime": 1796880321.356988,
+    "ast_hash": "4b6f1991a8e1db631cee23712aa1c9b4",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/team.json": {
+    "mtime": 1796880372.4254494,
+    "ast_hash": "10d477adae4e09210bfcbeb8a0cacf64",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/gu/verticals.json": {
+    "mtime": 1796880238.4564095,
+    "ast_hash": "f788868e076c40e86c2ac0ad91e0c067",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/account.json": {
+    "mtime": 1796879171.0158696,
+    "ast_hash": "bb5cb18e3174d51825a175bd897d62d6",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/appointments.json": {
+    "mtime": 1796879075.6401243,
+    "ast_hash": "e5661c9f2aef401f63685d372a28342a",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/festivals.json": {
+    "mtime": 1796880397.7365465,
+    "ast_hash": "bc22d56d9c8ca5d7e96f46b51be23b15",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/helpdesk.json": {
+    "mtime": 1796881889.5365808,
+    "ast_hash": "190e21ffdcaee9ee41e419c73e776b74",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/leads.json": {
+    "mtime": 1796879343.2237537,
+    "ast_hash": "3e1c8c026e2d8cda56b6c435403f062c",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/marketing.json": {
+    "mtime": 1796880356.6288342,
+    "ast_hash": "75fc1851ab0175a50fd51e8abc6d4756",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/merchants.json": {
+    "mtime": 1796879264.7428763,
+    "ast_hash": "694e2207f79fa9a0bdcd594b542fe3d7",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/orders.json": {
+    "mtime": 1796879071.1356244,
+    "ast_hash": "84abee8977b75c06dd4290ab76d0b4b2",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/payments.json": {
+    "mtime": 1796879159.329625,
+    "ast_hash": "a444e94e01e7dbd42c75540ec53a8a41",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/returns.json": {
+    "mtime": 1796879159.3593142,
+    "ast_hash": "1c4bc7e46725d12096e2ddeb5ca1dd09",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/team.json": {
+    "mtime": 1796879343.1882262,
+    "ast_hash": "c68f51eab83692bf6d7ecd41dfeddebd",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/hi/verticals.json": {
+    "mtime": 1796879141.1386054,
+    "ast_hash": "5b82a035a5288f18826fdbbedc7a723c",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/account.json": {
+    "mtime": 1796880562.5992265,
+    "ast_hash": "16b33930e9d2b31ba6078c698ce3773f",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/appointments.json": {
+    "mtime": 1796880380.911259,
+    "ast_hash": "73f2f42619d6bba6ca5b4f485a804306",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/festivals.json": {
+    "mtime": 1796881707.7243674,
+    "ast_hash": "5fa475eef84c3334852f5aca2b15e124",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/helpdesk.json": {
+    "mtime": 1796881889.545768,
+    "ast_hash": "413f76c3a7d53aeead03248faa4ee874",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/leads.json": {
+    "mtime": 1796881168.4993963,
+    "ast_hash": "caf09ab81f32f08c7673c15a6bd35f56",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/marketing.json": {
+    "mtime": 1796880236.032349,
+    "ast_hash": "ad4d21c6301f9e40603b94e089bc40f8",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/merchants.json": {
+    "mtime": 1796881168.497557,
+    "ast_hash": "63688d0a23749e28ad24684c678e0391",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/orders.json": {
+    "mtime": 1796879851.6984236,
+    "ast_hash": "35d7c984da037286c53aac5b0794e04d",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/payments.json": {
+    "mtime": 1796880114.7933753,
+    "ast_hash": "79827fb0c65f134794f3af2e15f87816",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/returns.json": {
+    "mtime": 1796880185.0156736,
+    "ast_hash": "a4ad6a9cedd3912f2c9a39e1e620002a",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/team.json": {
+    "mtime": 1796881168.4986067,
+    "ast_hash": "3926a2630ab1a9416df48056c14007ed",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/kn/verticals.json": {
+    "mtime": 1796880607.7303202,
+    "ast_hash": "6bedc9783029b2029a671c7e54a6faf8",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/account.json": {
+    "mtime": 1796880861.6571343,
+    "ast_hash": "4c8d5bb8555ba78d865bef44b65d887f",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/appointments.json": {
+    "mtime": 1796880708.4682503,
+    "ast_hash": "73519241d29c60fe7099c1003b4bffb6",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/festivals.json": {
+    "mtime": 1796881707.749148,
+    "ast_hash": "b94881eff49c5a2307d086f274f1931d",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/helpdesk.json": {
+    "mtime": 1796881889.5479646,
+    "ast_hash": "16b942e4ac7cc58755e5fc7aac4b921b",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/leads.json": {
+    "mtime": 1796882157.336092,
+    "ast_hash": "c165840b329a96560a5de010c540fb10",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/marketing.json": {
+    "mtime": 1796880353.0464892,
+    "ast_hash": "c7ddb1a9fac5f1d24406efa3dfc8a23c",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/merchants.json": {
+    "mtime": 1796882084.7842035,
+    "ast_hash": "b6fb4176b493b05d15497e7263cbf4d4",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/orders.json": {
+    "mtime": 1796880450.7717667,
+    "ast_hash": "0c6a7606666b8f4dcfdbf5d37f7b791c",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/payments.json": {
+    "mtime": 1796880532.5365145,
+    "ast_hash": "2d1fb38507e41a3618912f7473c70955",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/returns.json": {
+    "mtime": 1796880589.2226744,
+    "ast_hash": "b9d9a0450f1e3271c53d5d92147dad21",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/team.json": {
+    "mtime": 1796881948.4264624,
+    "ast_hash": "ee66c1da1bc23eaa2c4ca4d382d08661",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ml/verticals.json": {
+    "mtime": 1796880861.6274996,
+    "ast_hash": "6c35bac66127b9163d8152d60bad237d",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/account.json": {
+    "mtime": 1796881041.258153,
+    "ast_hash": "5d7344f7f138297440f666ac661afe2c",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/appointments.json": {
+    "mtime": 1796881051.698598,
+    "ast_hash": "b0108444fdfd5c6c6a1efd1ce02dba94",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/festivals.json": {
+    "mtime": 1796880494.9628944,
+    "ast_hash": "81de00960e85073b99dc4bf96fb4e1ca",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/helpdesk.json": {
+    "mtime": 1796881889.5507543,
+    "ast_hash": "1dd244152dd76cfde65e929b503455d2",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/leads.json": {
+    "mtime": 1796880064.235462,
+    "ast_hash": "fe5910de1880905667fa3a6b2ac86f1a",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/marketing.json": {
+    "mtime": 1796880431.8115141,
+    "ast_hash": "7a2f33fa3d288531b236174a21c82d3a",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/merchants.json": {
+    "mtime": 1796880376.485354,
+    "ast_hash": "a7cf15c99e66a09803f822df33c180d6",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/orders.json": {
+    "mtime": 1796879314.799817,
+    "ast_hash": "e19181bd919316009b920c8070f1528f",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/payments.json": {
+    "mtime": 1796879324.2151787,
+    "ast_hash": "c48b12db611a1cf51dc353325e67a9b4",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/returns.json": {
+    "mtime": 1796879314.8493621,
+    "ast_hash": "dc0e169fd92c97af0dae846668b2d12e",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/team.json": {
+    "mtime": 1796880380.7039633,
+    "ast_hash": "5dde08acd9cac927abbc0d5d101ea62b",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/mr/verticals.json": {
+    "mtime": 1796881051.7254934,
+    "ast_hash": "98819e9a909bc1e04a2847bad30b9c28",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/account.json": {
+    "mtime": 1796879652.7139425,
+    "ast_hash": "a0ffb754c339cfc91c82f8c7924c8788",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/appointments.json": {
+    "mtime": 1796879451.243733,
+    "ast_hash": "5c54e40ebe1599f0c3ef038367328597",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/festivals.json": {
+    "mtime": 1796880695.6000724,
+    "ast_hash": "40b2393e3f278a58acfd8e7e14aa9933",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/helpdesk.json": {
+    "mtime": 1796881889.55339,
+    "ast_hash": "7fa00c246b6af0181bd2eaa8239fa4ce",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/leads.json": {
+    "mtime": 1796880567.5667717,
+    "ast_hash": "3330410bb526163e8e05445ef817ad4a",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/marketing.json": {
+    "mtime": 1796880569.8315203,
+    "ast_hash": "9f96b501b2ba047b64292df5f7bca6e3",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/merchants.json": {
+    "mtime": 1796881077.9571047,
+    "ast_hash": "74aff6a5a53e33ec779bf1111b69d1b9",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/orders.json": {
+    "mtime": 1796880756.3894937,
+    "ast_hash": "324cd6d4439542856ee019e59a0d83ed",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/payments.json": {
+    "mtime": 1796880861.2439198,
+    "ast_hash": "d10b80f123b4c4ea1a345fa54446aebe",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/returns.json": {
+    "mtime": 1796880944.9026806,
+    "ast_hash": "cc87035594067223e12045fd1ffac8f4",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/team.json": {
+    "mtime": 1796880779.8758936,
+    "ast_hash": "587dba7ce4a10df01e3871059ba87dbe",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/pa/verticals.json": {
+    "mtime": 1796879652.6857078,
+    "ast_hash": "402f6315562e1bd1687bc8782f3884a8",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/account.json": {
+    "mtime": 1796879910.303028,
+    "ast_hash": "9f4c8ba9f2d6b448293528cb7c7759b7",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/appointments.json": {
+    "mtime": 1796879791.3691804,
+    "ast_hash": "5a692e5b1eb6e9be7893757f75f2bddd",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/festivals.json": {
+    "mtime": 1796881119.445409,
+    "ast_hash": "bde364b779736529a442ca847e65099d",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/helpdesk.json": {
+    "mtime": 1796881889.5561006,
+    "ast_hash": "cd7b44b68c4ffe1ddead399c2143aa5e",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/leads.json": {
+    "mtime": 1796879083.2290547,
+    "ast_hash": "1a1a5e7642f4a835fead015ccf2be7ed",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/marketing.json": {
+    "mtime": 1796880845.217395,
+    "ast_hash": "08c950d2c36381a6422cbd61bce63862",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/merchants.json": {
+    "mtime": 1796882198.3367674,
+    "ast_hash": "6e643ca1e5a171661fd4a6fc0982d5e2",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/orders.json": {
+    "mtime": 1796879430.0616796,
+    "ast_hash": "30aa4856f9f03c5b3c275a2c811879cd",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/payments.json": {
+    "mtime": 1796879540.5618873,
+    "ast_hash": "c3f5adb4675434e7e588a946be20c2dc",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/returns.json": {
+    "mtime": 1796879540.5621684,
+    "ast_hash": "961319191b80f3655e361910e39d40ef",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/team.json": {
+    "mtime": 1796879228.7516549,
+    "ast_hash": "27f844f8bdaa4090ce1ce6809aa83070",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ta/verticals.json": {
+    "mtime": 1796880017.707912,
+    "ast_hash": "e3a75f39ac1aa60db46dc399a561aaac",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/account.json": {
+    "mtime": 1796880367.159906,
+    "ast_hash": "bb442cb07c503d0548c84306b4c79a44",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/appointments.json": {
+    "mtime": 1796880164.8523958,
+    "ast_hash": "69769b3193362f38271cc697108b1012",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/festivals.json": {
+    "mtime": 1796881119.4775128,
+    "ast_hash": "e8d2a78685ed6d01944efba0b2849bb0",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/helpdesk.json": {
+    "mtime": 1796881889.5624745,
+    "ast_hash": "f292d803e0dde27a73f9122b6b47b40b",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/leads.json": {
+    "mtime": 1796879556.5046098,
+    "ast_hash": "2236f422653bc52540962d6309edbe02",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/marketing.json": {
+    "mtime": 1796880845.2176752,
+    "ast_hash": "b0a19d6bb579eb96386c4060cb5a062a",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/merchants.json": {
+    "mtime": 1796879853.0723164,
+    "ast_hash": "f717db7e75315c25615c1f9064cdc82b",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/orders.json": {
+    "mtime": 1796879623.7931356,
+    "ast_hash": "844b9b4e02d6b7ae4b4eb56f0abbf1eb",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/payments.json": {
+    "mtime": 1796879720.2724571,
+    "ast_hash": "e44a7ac7999f1c40da865bdc25f4b1ed",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/returns.json": {
+    "mtime": 1796879720.2954419,
+    "ast_hash": "9bdc622a6e7b3bbb5aa7d5207d6f0df3",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/team.json": {
+    "mtime": 1796879678.1023023,
+    "ast_hash": "5c8f84c3c40285e8d41e0ea288de58f1",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/te/verticals.json": {
+    "mtime": 1796880332.2117736,
+    "ast_hash": "ac3c2b1cb127e06bb0f273bb181277b2",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/account.json": {
+    "mtime": 1796879333.1541288,
+    "ast_hash": "172084db07b3eedbf1621a8ab18bc499",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/appointments.json": {
+    "mtime": 1796879234.3895774,
+    "ast_hash": "ef60865fd8cc4f2a45c20e13f598ec8b",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/festivals.json": {
+    "mtime": 1796880781.9369981,
+    "ast_hash": "d4b827b219e131b8bae931a424e545e0",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/helpdesk.json": {
+    "mtime": 1796881889.570143,
+    "ast_hash": "8bc944f1f54cd4c2fae73a931ab88999",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/leads.json": {
+    "mtime": 1796881178.1948593,
+    "ast_hash": "6a130b47e43f24f274da5470453696b1",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/marketing.json": {
+    "mtime": 1796880835.8120627,
+    "ast_hash": "f55faa281e2a95bca9377d372c03a9c7",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/merchants.json": {
+    "mtime": 1796881456.4706175,
+    "ast_hash": "fd7eadce3f5cd76163cc88b06f0ff730",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/orders.json": {
+    "mtime": 1796881191.6914692,
+    "ast_hash": "44b50546b86f3ffdf7d5ab7a34aea2dd",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/payments.json": {
+    "mtime": 1796881097.0739527,
+    "ast_hash": "b383c4746be2d097a38d490045a62bed",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/returns.json": {
+    "mtime": 1796881146.7749069,
+    "ast_hash": "16d3288501bf2a4ae0c90ae98ec2dbab",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/team.json": {
+    "mtime": 1796881367.065341,
+    "ast_hash": "b1c4871168dad53d9b2235b0998ebb07",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/ur/verticals.json": {
+    "mtime": 1796879333.1312995,
+    "ast_hash": "1424f9d7dbecf866e0412e7b3bd3e651",
+    "semantic_hash": ""
+  },
+  "messaging-service/seed/library/README.md": {
+    "mtime": 1796878417.2559745,
+    "ast_hash": "e0c67d66b257a9cc3b06f18751a2af3d",
     "semantic_hash": ""
   }
 }
