@@ -56140,8 +56140,8 @@
     "semantic_hash": ""
   },
   "messaging-service/scripts/check-wa-library.ts": {
-    "mtime": 1796878456.393811,
-    "ast_hash": "c1591960773b4b27b389ea95787a5774",
+    "mtime": 1796882454.330638,
+    "ast_hash": "8bb4f80666732188d66dd7dde83c4f46",
     "semantic_hash": ""
   },
   "messaging-service/scripts/submit-wa-library.ts": {
@@ -56155,13 +56155,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/bn/account.json": {
-    "mtime": 1796880088.6677918,
-    "ast_hash": "241c713aadbaffec2570d40f1dab6abd",
+    "mtime": 1796883812.5022478,
+    "ast_hash": "2c639e8bb99790ae9b258985fe7d51c3",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/bn/appointments.json": {
-    "mtime": 1796879965.1802964,
-    "ast_hash": "6dbe088a7b55270f4806e9ae93b90bad",
+    "mtime": 1796883812.5029101,
+    "ast_hash": "bdae823f626e98659b22809d261f7856",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/bn/festivals.json": {
@@ -56210,8 +56210,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/bn/verticals.json": {
-    "mtime": 1796880598.325767,
-    "ast_hash": "776e6cd7c2c5779f56c1b62d2fac84e5",
+    "mtime": 1796883812.5039058,
+    "ast_hash": "b749a089ee31bd3ebfef5b81a9d2c83c",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/en/account.json": {
@@ -56275,8 +56275,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/gu/account.json": {
-    "mtime": 1796880274.5944366,
-    "ast_hash": "2097d315b19285a0766ed07394fd2f71",
+    "mtime": 1796883812.5045002,
+    "ast_hash": "6c6d8a3cf9322e2e9f056aa3f8f38122",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/gu/appointments.json": {
@@ -56300,8 +56300,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/gu/marketing.json": {
-    "mtime": 1796880095.591957,
-    "ast_hash": "c32ab893183a6a78a017e106823f731b",
+    "mtime": 1796883676.0616817,
+    "ast_hash": "e38e00b73375a4d676d952a3b4b2a0b2",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/gu/merchants.json": {
@@ -56330,13 +56330,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/gu/verticals.json": {
-    "mtime": 1796880238.4564095,
-    "ast_hash": "f788868e076c40e86c2ac0ad91e0c067",
+    "mtime": 1796883812.5056345,
+    "ast_hash": "7cc909fd840b67a75b5104740cc7534e",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/hi/account.json": {
-    "mtime": 1796879171.0158696,
-    "ast_hash": "bb5cb18e3174d51825a175bd897d62d6",
+    "mtime": 1796883812.501069,
+    "ast_hash": "aa19412a6505e3f2a7e885c45669986c",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/hi/appointments.json": {
@@ -56360,8 +56360,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/hi/marketing.json": {
-    "mtime": 1796880356.6288342,
-    "ast_hash": "75fc1851ab0175a50fd51e8abc6d4756",
+    "mtime": 1796883676.0508626,
+    "ast_hash": "81a4b526672a4c5dc74df72befcac243",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/hi/merchants.json": {
@@ -56390,18 +56390,18 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/hi/verticals.json": {
-    "mtime": 1796879141.1386054,
-    "ast_hash": "5b82a035a5288f18826fdbbedc7a723c",
+    "mtime": 1796883812.5019014,
+    "ast_hash": "59cc78d26c768df856c06b9ab6e0e3e7",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/kn/account.json": {
-    "mtime": 1796880562.5992265,
-    "ast_hash": "16b33930e9d2b31ba6078c698ce3773f",
+    "mtime": 1796883812.505956,
+    "ast_hash": "5c5bc8844581ec7903ee0c4c9a134cf9",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/kn/appointments.json": {
-    "mtime": 1796880380.911259,
-    "ast_hash": "73f2f42619d6bba6ca5b4f485a804306",
+    "mtime": 1796883812.5064664,
+    "ast_hash": "f3106c6f339c9762abb7fbe8eaa9a239",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/kn/festivals.json": {
@@ -56450,13 +56450,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/kn/verticals.json": {
-    "mtime": 1796880607.7303202,
-    "ast_hash": "6bedc9783029b2029a671c7e54a6faf8",
+    "mtime": 1796883812.5070376,
+    "ast_hash": "f9e2d5ad320f44ba8ca070e8c73c85c1",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ml/account.json": {
-    "mtime": 1796880861.6571343,
-    "ast_hash": "4c8d5bb8555ba78d865bef44b65d887f",
+    "mtime": 1796883812.5075269,
+    "ast_hash": "24ec1c178a40cb7f2ad0b7cc04bfd3c3",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ml/appointments.json": {
@@ -56510,13 +56510,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ml/verticals.json": {
-    "mtime": 1796880861.6274996,
-    "ast_hash": "6c35bac66127b9163d8152d60bad237d",
+    "mtime": 1796883812.5085166,
+    "ast_hash": "acf97945510d701be64701d5ff1fe03c",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/mr/account.json": {
-    "mtime": 1796881041.258153,
-    "ast_hash": "5d7344f7f138297440f666ac661afe2c",
+    "mtime": 1796883812.508833,
+    "ast_hash": "2b7c90f122b5c6b0be26f9a4026efc4a",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/mr/appointments.json": {
@@ -56570,13 +56570,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/mr/verticals.json": {
-    "mtime": 1796881051.7254934,
-    "ast_hash": "98819e9a909bc1e04a2847bad30b9c28",
+    "mtime": 1796883812.5095086,
+    "ast_hash": "79ca2785a0a3086d1abf97c8dd0a4d38",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/pa/account.json": {
-    "mtime": 1796879652.7139425,
-    "ast_hash": "a0ffb754c339cfc91c82f8c7924c8788",
+    "mtime": 1796883812.509772,
+    "ast_hash": "96279fe4558f3e7dbb54fa7757dabd31",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/pa/appointments.json": {
@@ -56600,8 +56600,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/pa/marketing.json": {
-    "mtime": 1796880569.8315203,
-    "ast_hash": "9f96b501b2ba047b64292df5f7bca6e3",
+    "mtime": 1796883676.0749238,
+    "ast_hash": "da418e4569835623285f7e02811b68d8",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/pa/merchants.json": {
@@ -56630,13 +56630,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/pa/verticals.json": {
-    "mtime": 1796879652.6857078,
-    "ast_hash": "402f6315562e1bd1687bc8782f3884a8",
+    "mtime": 1796883812.5102818,
+    "ast_hash": "dc4085fcd3ed7b9433b97715c9fae2c7",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ta/account.json": {
-    "mtime": 1796879910.303028,
-    "ast_hash": "9f4c8ba9f2d6b448293528cb7c7759b7",
+    "mtime": 1796883812.510528,
+    "ast_hash": "cb107d19dcc86f6ab2248fb493f8a236",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ta/appointments.json": {
@@ -56690,18 +56690,18 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ta/verticals.json": {
-    "mtime": 1796880017.707912,
-    "ast_hash": "e3a75f39ac1aa60db46dc399a561aaac",
+    "mtime": 1796883812.5115576,
+    "ast_hash": "ac083c89ea9158485a62957f1fe5014f",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/te/account.json": {
-    "mtime": 1796880367.159906,
-    "ast_hash": "bb442cb07c503d0548c84306b4c79a44",
+    "mtime": 1796883812.511774,
+    "ast_hash": "7bc9a389f3e34f124f406500ecef7689",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/te/appointments.json": {
-    "mtime": 1796880164.8523958,
-    "ast_hash": "69769b3193362f38271cc697108b1012",
+    "mtime": 1796883812.5122614,
+    "ast_hash": "da27cdd289024f274a97e165e24be93b",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/te/festivals.json": {
@@ -56750,13 +56750,13 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/te/verticals.json": {
-    "mtime": 1796880332.2117736,
-    "ast_hash": "ac3c2b1cb127e06bb0f273bb181277b2",
+    "mtime": 1796883812.5129235,
+    "ast_hash": "efd276bd2b9106df8cce29ab0e444256",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ur/account.json": {
-    "mtime": 1796879333.1541288,
-    "ast_hash": "172084db07b3eedbf1621a8ab18bc499",
+    "mtime": 1796883812.5131545,
+    "ast_hash": "8462040956dfe1cd1f8d159971ae3a3a",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ur/appointments.json": {
@@ -56780,8 +56780,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ur/marketing.json": {
-    "mtime": 1796880835.8120627,
-    "ast_hash": "f55faa281e2a95bca9377d372c03a9c7",
+    "mtime": 1796883676.082594,
+    "ast_hash": "dddaebae08630472a529264d2d193194",
     "semantic_hash": ""
   },
   "messaging-service/seed/library/ur/merchants.json": {
@@ -56815,8 +56815,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/library/README.md": {
-    "mtime": 1796878417.2559745,
-    "ast_hash": "e0c67d66b257a9cc3b06f18751a2af3d",
+    "mtime": 1796882454.3310528,
+    "ast_hash": "76cf872bc12f07f58c70222af8c9f3ef",
     "semantic_hash": ""
   }
 }
