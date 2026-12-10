@@ -555,8 +555,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/README.md": {
-    "mtime": 1796647054.4935625,
-    "ast_hash": "2f70422b58e845e0c05834fcda094eeb",
+    "mtime": 1796910321.3228137,
+    "ast_hash": "30f3a99220cb36a4a3be9476a9c645d4",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/00-namespaces.yaml": {
@@ -2755,8 +2755,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/db/release-db.sh": {
-    "mtime": 1795792835.6971867,
-    "ast_hash": "60b0bdeffbcf131d39aea17ced1eb95d",
+    "mtime": 1796910311.678044,
+    "ast_hash": "361edd8552ca16fc76d790c8fc0ba379",
     "semantic_hash": ""
   },
   "deploy/k8s/bootstrap/smoke.sh": {
@@ -3225,8 +3225,8 @@
     "semantic_hash": ""
   },
   "mobile-service/client/package.json": {
-    "mtime": 1796493510.9974117,
-    "ast_hash": "ff4f44caa01c6ea1a32a36a88ad54179",
+    "mtime": 1796896512.7975633,
+    "ast_hash": "53b535099f5ee60f67c9d14f59d5653f",
     "semantic_hash": ""
   },
   "mobile-service/client/src/api/account.ts": {
@@ -7655,8 +7655,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/custom-runner.ts": {
-    "mtime": 1796323572.1784096,
-    "ast_hash": "e4301cfdca3f6619ce7c4a87744ddb3f",
+    "mtime": 1796910183.7203496,
+    "ast_hash": "d1909962677a3a5fc3bccdc81390963b",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/default-templates.ts": {
@@ -7860,8 +7860,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/sql-safety.ts": {
-    "mtime": 1794518175.5708525,
-    "ast_hash": "d6c32837bbe080d5e1f12cc8f605d7e7",
+    "mtime": 1796910288.7606506,
+    "ast_hash": "f24d3539e62de06ee6e1568f4d6c5eae",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/template-hints.ts": {
@@ -13915,8 +13915,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/campaigns/[kind]/eligible/route.ts": {
-    "mtime": 1796568186.238327,
-    "ast_hash": "237d1c3da02649cea8744f20e17e21af",
+    "mtime": 1796910183.7197192,
+    "ast_hash": "34e95eecdcc4cf4b68e3efb0f545eeb7",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/campaigns/[kind]/publish/route.ts": {
@@ -13985,8 +13985,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/campaigns/scenarios/dry-run/route.ts": {
-    "mtime": 1796568186.24166,
-    "ast_hash": "bb3a9550260ba7eef87700d5a4fd73b5",
+    "mtime": 1796910183.718844,
+    "ast_hash": "cb44461e8f7f0402bfcf85bef0d798d1",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/campaigns/scenarios/generate/route.ts": {
@@ -18880,8 +18880,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/campaigns/[kind]/eligible/route.test.ts": {
-    "mtime": 1794518172.9049037,
-    "ast_hash": "edf9e21a79ce9cae7aa1d67334627349",
+    "mtime": 1796910204.228692,
+    "ast_hash": "09f3ab19bfc8c227a840e41e38b733b1",
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/campaigns/[kind]/route.test.ts": {
@@ -18940,8 +18940,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/campaigns/scenarios/dry-run/route.test.ts": {
-    "mtime": 1794518172.9208508,
-    "ast_hash": "9a12bdeeff2edc2c55e6b40aa10348e5",
+    "mtime": 1796910204.2280543,
+    "ast_hash": "db72cea741a6f9dca4488c98c522ea13",
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/campaigns/scenarios/generate/route.test.ts": {
@@ -20805,8 +20805,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/campaigns/custom-runner.test.ts": {
-    "mtime": 1794518176.0573025,
-    "ast_hash": "fa6b215e5d677a21d7197c3ccd39f354",
+    "mtime": 1796910204.2292104,
+    "ast_hash": "1cfd475e1938929aad3c69264b199327",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/campaigns/default-templates.test.ts": {
@@ -20955,8 +20955,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/campaigns/sql-safety.test.ts": {
-    "mtime": 1794518176.0680463,
-    "ast_hash": "5cae1f672b2d15efe70e4ecb054d47a1",
+    "mtime": 1796910216.5822628,
+    "ast_hash": "1c19b46c41a3ae8ad0e662fcc242c80c",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/campaigns/template-validation.test.ts": {
@@ -38370,8 +38370,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1796885489.6745222,
-    "ast_hash": "3d27a958371c8eb723475281ce0234a6",
+    "mtime": 1796910612.2187722,
+    "ast_hash": "07b6205adf95199d8760884697fe9a05",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -40490,8 +40490,8 @@
     "semantic_hash": ""
   },
   "deploy/azure/README.md": {
-    "mtime": 1796367762.3826313,
-    "ast_hash": "e73dfd5dbb98230b343cecf3a080839a",
+    "mtime": 1796910501.1365466,
+    "ast_hash": "0f9c82415d5759df2df08203027a951c",
     "semantic_hash": ""
   },
   "deploy/azure/cutover/README.md": {
@@ -49005,8 +49005,8 @@
     "semantic_hash": ""
   },
   "deploy/azure/kv-sync.sh": {
-    "mtime": 1796188773.6970382,
-    "ast_hash": "fabac880ed4ea5cd50716e7dd6b5cc91",
+    "mtime": 1796910311.6790714,
+    "ast_hash": "b73ddde5c97c8ebd00d34c068801f9f6",
     "semantic_hash": ""
   },
   "deploy/azure/pg-disk.sh": {
@@ -56877,6 +56877,31 @@
   "packages/store-core/tests/components/admin/messaging-templates/wa-library-row.test.tsx": {
     "mtime": 1796885566.1001403,
     "ast_hash": "16832b07e5c69e1a68fd02ac4c6e2471",
+    "semantic_hash": ""
+  },
+  "deploy/azure/pg-app-role.sh": {
+    "mtime": 1796910617.3617022,
+    "ast_hash": "e2401116dee4c36ef7bd34ed71e650a3",
+    "semantic_hash": ""
+  },
+  "deploy/k8s/db/15-app-roles.sh": {
+    "mtime": 1796910293.6138816,
+    "ast_hash": "66dab6070358297e7858ecb5a47d35a6",
+    "semantic_hash": ""
+  },
+  "deploy/k8s/db/app-roles.sql": {
+    "mtime": 1796910425.2472486,
+    "ast_hash": "92845dfc3dab58bea767595b6020410a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/campaigns/scenario-tables.json": {
+    "mtime": 1796910171.5125258,
+    "ast_hash": "5a75ad5cce065fa6b3ffc023f7b3ba1c",
+    "semantic_hash": ""
+  },
+  "reports/db-access-inventory.md": {
+    "mtime": 1796908019.4218187,
+    "ast_hash": "34c49d575ea77718a7ab4b196910b3f2",
     "semantic_hash": ""
   }
 }
