@@ -4367,6 +4367,8 @@
     "published": "Published. Every store and the flagship use it now.",
     "draftSaved": "Draft saved.",
     "newTemplate": "New template",
+    "libraryAction": "Template library",
+    "libraryNote": "Templates added here become the platform's own templates, not standards, and go to the platform's WhatsApp number. Edit them in the platform store's admin under Marketing > Messaging templates.",
     "filter": "Filter templates",
     "filterPlaceholder": "Filter by name, slug, or category",
     "loadFailed": "Templates did not load",

@@ -10,6 +10,7 @@ import { messagingProvider } from './providers/policy.js'
 import { tenantSender, type TenantSender } from './providers/senders.js'
 import { awsTemplate } from './wa-approval.js'
 import { onlyLeader } from './leader.js'
+import { HOURLY_LIMIT, librarySeedFor, queueRows, type QueueRow } from './wa-library.js'
 import { CATALOG, type TemplateSeed } from '../seed/catalog.js'
 
 type Db = pg.Pool | pg.PoolClient
@@ -116,14 +117,18 @@ export const AUTO_SUBMIT_BATCH = 20
 export const FAILED_RETRY_MS = 6 * 60 * 60_000
 // Meta refusing the account (rate limit, dead token), not this template: stop the run and leave no failed row.
 const accountRefused = (e: any) => e?.status === 429 || [4, 190, 80007, 80008, 130429].includes(e?.code)
+// Every write stamps submitted_at, so the last hour's rows are the last hour's creations (Meta: 100 an hour per account).
+const recentSubmissions = (pool: Db) =>
+  pool.query<{ n: string }>(`SELECT count(*) AS n FROM wa_meta_templates WHERE submitted_at > now() - interval '1 hour'`)
+    .then(r => Number(r.rows[0]?.n) || 0).catch(e => { if (noTable(e)) return 0; throw e })
 
 type Due = { entry: TemplateSeed; row?: MetaTemplateRow }
 // Never tried before a retry; what workflows and outreach send before the rest, marketing last.
 const urgency = (t: TemplateSeed) => (t.tags?.some(x => x === 'outreach' || x === 'workflows') ? 0 : t.meta_category === 'UTILITY' ? 1 : 2)
 
-function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, now: number): Due[] {
+function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, now: number, entries = storeCatalog(tenantId)): Due[] {
   const existing = new Map(rows.map(r => [`${r.slug}|${r.locale}`, r]))
-  const due = storeCatalog(tenantId)
+  const due = entries
     .map((entry): Due => ({ entry, row: existing.get(`${entry.slug}|${entry.locale ?? 'en'}`) }))
     .filter(({ entry, row }) => {
       if (!row) return true
@@ -135,14 +140,17 @@ function dueEntries(tenantId: string, rows: MetaTemplateRow[], auto: boolean, no
   return due.sort((a, b) => Number(!!a.row) - Number(!!b.row) || urgency(a.entry) - urgency(b.entry)).slice(0, AUTO_SUBMIT_BATCH)
 }
 
-/** Submits every store template it has no row for (or whose rejected/failed row needs another go) to its own WABA.
- *  `auto` (the periodic sync) takes missing rows and old failed ones only, one batch at a time. */
-export async function submitStoreTemplates(tenantId: string, opts: { auto?: boolean } = {}) {
+/** Submits every store template it has no row for (or whose rejected/failed row needs another go) to its own WABA,
+ *  never more than the hour's budget. `auto` (the periodic sync) takes missing rows and old failed ones only, one batch
+ *  at a time. `entries` submits those instead of the catalog (the library queue), at most `limit` of them. */
+export async function submitStoreTemplates(tenantId: string, opts: { auto?: boolean; entries?: TemplateSeed[]; limit?: number } = {}) {
   const sender = await metaSender(tenantId)
   const pool = (await poolsForTenant(tenantId)).pools.tenant
   const handles = new Map<string, string>()
   const results: Array<{ slug: string; status: string; reason?: string | null }> = []
-  for (const { entry, row } of dueEntries(tenantId, await rowsOf(pool), !!opts.auto, Date.now())) {
+  const due = dueEntries(tenantId, await rowsOf(pool), !!opts.auto, Date.now(), opts.entries)
+  const budget = due.length ? Math.max(0, HOURLY_LIMIT - await recentSubmissions(pool)) : 0
+  for (const { entry, row } of due.slice(0, Math.min(opts.limit ?? due.length, budget))) {
     const locale = entry.locale ?? 'en'
     const version = row?.status === 'rejected' ? (Number(/_v(\d+)$/.exec(row.meta_name)?.[1] ?? 1) + 1) : Number(/_v(\d+)$/.exec(row?.meta_name ?? '')?.[1] ?? 1)
     const base = { slug: entry.slug, locale, body: entry.body }
@@ -175,7 +183,7 @@ export async function submitStoreTemplates(tenantId: string, opts: { auto?: bool
         results.push({ slug: entry.slug, status: mapMetaStatus(found.status) })
       }
     } catch (e: any) {
-      if (opts.auto && accountRefused(e)) break
+      if ((opts.auto || opts.entries) && accountRefused(e)) break
       const reason = String(e?.message ?? e).slice(0, 500)
       // The name just tried, so the retry asks for the same version.
       await upsert(pool, { ...base, meta_name: rawNameFor(entry.slug, version), ref: null, category: entry.meta_category ?? 'UTILITY', status: 'failed', meta_template_id: null, reason })
@@ -205,6 +213,46 @@ export async function syncStoreTemplates(tenantId: string): Promise<MetaTemplate
   return rowsOf(pool)
 }
 
+export const WABA_CAP = { unverified: 250, verified: 6000 }
+
+/** Room left on the WABA by Meta's own numbers, else its verification and the rows tracked here. */
+async function wabaRoom(sender: TenantSender, tracked: number) {
+  const u = await meta.templateUsage(sender).catch(() => ({ count: null, limit: null }))
+  const limit = u.limit ?? ((await meta.businessVerification(sender).catch(() => null)) === 'verified' ? WABA_CAP.verified : WABA_CAP.unverified)
+  return limit - (u.count ?? tracked)
+}
+
+const qkey = (r: { slug: string; locale?: string | null }) => `${r.slug}|${r.locale ?? 'en'}`
+const dequeue = async (pool: Db, done: QueueRow[]) => {
+  if (done.length) await pool.query(`DELETE FROM wa_meta_template_queue WHERE slug || '|' || locale = ANY($1::text[])`, [done.map(qkey)])
+}
+
+/** Submits library copies the store queued (wa-library.ts), oldest first: a batch per run, inside the hour's budget and the
+ *  room left on its WABA after the catalog templates it still lacks. A copy leaves the queue once Meta has it; what does
+ *  not fit on the account is marked held, a failed try waits six hours like the catalog's. */
+export async function submitLibraryQueue(tenantId: string) {
+  const pool = (await poolsForTenant(tenantId)).pools.tenant
+  const queue = await queueRows(pool)
+  if (!queue.length) return []
+  const rows = await rowsOf(pool)
+  const byKey = new Map(rows.map(r => [qkey(r), r]))
+  const settled = (q: QueueRow) => { const r = byKey.get(qkey(q)); return (!!r && r.status !== 'failed') || !librarySeedFor(q.slug, q.locale) }
+  await dequeue(pool, queue.filter(settled))
+  const now = Date.now()
+  const due = queue.filter(q => !settled(q) && now - new Date(byKey.get(qkey(q))?.submitted_at ?? 0).getTime() >= FAILED_RETRY_MS)
+  if (!due.length) return []
+  const sender = await metaSender(tenantId)
+  const lacking = storeCatalog(tenantId).filter(e => !byKey.has(qkey(e))).length
+  const room = Math.max(0, (await wabaRoom(sender, rows.filter(r => r.status !== 'failed').length)) - lacking)
+  await pool.query(`UPDATE wa_meta_template_queue SET held = CASE WHEN slug || '|' || locale = ANY($1::text[]) THEN 'account_full' END`, [due.slice(room).map(qkey)])
+  const take = due.slice(0, Math.min(AUTO_SUBMIT_BATCH, room))
+  if (!take.length) return []
+  const results = await submitStoreTemplates(tenantId, { entries: take.map(q => librarySeedFor(q.slug, q.locale)!), limit: take.length })
+  const after = new Map((await rowsOf(pool)).map(r => [qkey(r), r.status]))
+  await dequeue(pool, take.filter(q => { const s = after.get(qkey(q)); return !!s && s !== 'failed' }))
+  return results
+}
+
 const headerOf = (blocks: any): 'document' | 'image' | null => {
   const url: string | undefined = blocks?.types?.['twilio/media']?.media?.[0]
   return url ? (/\.pdf(\?|$)/i.test(url) ? 'document' : 'image') : null
@@ -218,8 +266,12 @@ export async function inboxTemplates(tenantId: string): Promise<{ provider: stri
   const provider = sender?.provider ?? (await messagingProvider(tenantId, 'whatsapp'))
   const bySlug = new Map(CATALOG.filter(t => t.channel === 'whatsapp').map(t => [t.slug, t]))
   if (provider === 'meta') {
-    const templates = (await listStoreTemplates(tenantId)).flatMap((r): TemplateOption[] => {
-      const c = bySlug.get(r.slug)
+    // One option per slug: a library template has a row per language; its approved English copy speaks for it.
+    const rank = (r: MetaTemplateRow) => Number(r.status !== 'approved') * 2 + Number(r.locale !== 'en')
+    const best = new Map<string, MetaTemplateRow>()
+    for (const r of await listStoreTemplates(tenantId)) { const b = best.get(r.slug); if (!b || rank(r) < rank(b)) best.set(r.slug, r) }
+    const templates = [...best.values()].flatMap((r): TemplateOption[] => {
+      const c = bySlug.get(r.slug) ?? librarySeedFor(r.slug, 'en')
       if (!c || !sendable(r.slug, r.category ?? c.meta_category, c.tags)) return []
       return [{ slug: r.slug, name: c.name, body: r.body ?? c.body, variables: placeholders(r.body ?? c.body), category: r.category ?? c.meta_category ?? 'UTILITY', header: headerOf(c.blocks), approved: r.status === 'approved' }]
     })
@@ -253,7 +305,8 @@ export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceSc
         if (stopped) return
         try {
           await syncStoreTemplates(id)
-          const sent = await submitStoreTemplates(id, { auto: true })
+          // The catalog first (the store's own sends need it), then what it queued from the library.
+          const sent = [...await submitStoreTemplates(id, { auto: true }), ...await submitLibraryQueue(id)]
           if (sent.length) log(`meta templates ${id}: submitted ${sent.length}, ${sent.filter(s => s.status === 'failed').length} failed`)
         } catch (e: any) { log(`meta template sync ${id}: ${e?.message}`) }
       }

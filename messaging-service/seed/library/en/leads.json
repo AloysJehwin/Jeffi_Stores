@@ -1,0 +1,392 @@
+[
+  {
+    "slug": "leads/enquiry_from_website_form",
+    "name": "Enquiry received from a website form",
+    "use_case": "A lead filled in an enquiry form on the website.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for filling in the enquiry form about {{2}}. We have your details and will call you on this number within {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "bulk uniform orders", "3": "2 working hours" },
+    "tags": ["enquiry"]
+  },
+  {
+    "slug": "leads/enquiry_from_ad",
+    "name": "Enquiry received from an ad",
+    "use_case": "A lead responded to an ad (click-to-WhatsApp, lead form) and is waiting for details.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for your interest in {{2}} through our ad. Tell us a little about what you need, and we will share the right details here.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "office furniture" },
+    "tags": ["enquiry"]
+  },
+  {
+    "slug": "leads/enquiry_from_marketplace",
+    "name": "Enquiry received through a marketplace",
+    "use_case": "A buyer enquiry arrived through a B2B marketplace or directory.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we received your enquiry about {{2}} through {{3}}. We will reply here shortly with prices and availability.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "steel water bottles", "3": "IndiaMART" },
+    "tags": ["enquiry"]
+  },
+  {
+    "slug": "leads/enquiry_assigned_to_rep",
+    "name": "Enquiry handed to a sales rep",
+    "use_case": "Introduces the sales person who now owns the lead's enquiry.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} from our team will handle your enquiry about {{3}}. You can reply here or call them on {{4}} with any questions.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Karthik", "3": "bulk uniform orders", "4": "+91 98400 12345" },
+    "tags": ["enquiry"]
+  },
+  {
+    "slug": "leads/callback_requested",
+    "name": "Callback request received",
+    "use_case": "A lead asked for a call back.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have your request for a call back. Someone from our team will call you {{2}} on this number. Reply here if another time suits you better.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "today between 4 and 6 PM" },
+    "tags": ["callback"]
+  },
+  {
+    "slug": "leads/callback_scheduled",
+    "name": "Callback scheduled",
+    "use_case": "Confirms the time a sales person will call the lead.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your call with {{2}} is fixed for {{3}}, and they will call you on this number. Does this time still work for you?\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Karthik", "3": "12 Dec, 11 AM" },
+    "buttons": { "type": "quick_reply", "labels": ["Yes, that works", "Change the time"] },
+    "tags": ["callback"]
+  },
+  {
+    "slug": "leads/callback_missed",
+    "name": "Callback missed",
+    "use_case": "The promised call did not connect.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we tried calling you at {{2}} as requested but could not reach you. Reply with a time that suits you and we will call back.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "11 AM" },
+    "tags": ["callback"]
+  },
+  {
+    "slug": "leads/proposal_sent",
+    "name": "Proposal sent",
+    "use_case": "A proposal the lead asked for is ready.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the proposal for {{2}} that you asked for is ready. It covers scope, timeline and pricing; reply here with any questions.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "your office canteen supplies" },
+    "buttons": { "type": "url", "label": "View proposal" },
+    "tags": ["quotes"]
+  },
+  {
+    "slug": "leads/quote_revised",
+    "name": "Quote revised",
+    "use_case": "A quote was revised after a discussion with the lead.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have revised quote {{2}} as we discussed. The new total is {{3}}, and the other terms stay the same.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "QT-2026-0017", "3": "₹84,500" },
+    "buttons": { "type": "url", "label": "View quote" },
+    "tags": ["quotes"]
+  },
+  {
+    "slug": "leads/quote_expiring",
+    "name": "Quote expiring",
+    "use_case": "A quote the lead received is about to expire.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the quote {{2}} we sent you expires on {{3}}. Reply here before then if you would like to go ahead or need any changes.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "QT-2026-0017", "3": "15 Dec" },
+    "tags": ["quotes"]
+  },
+  {
+    "slug": "leads/quote_accepted",
+    "name": "Quote accepted",
+    "use_case": "Thanks the lead for accepting a quote and says what happens next.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you for accepting quote {{2}}. {{3}} will contact you today to confirm the delivery date and payment terms.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "QT-2026-0017", "3": "Karthik" },
+    "tags": ["quotes"]
+  },
+  {
+    "slug": "leads/price_list_shared",
+    "name": "Price list shared",
+    "use_case": "Sends the price list the lead asked for.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, here is the price list for {{2}} that you asked for. These prices are valid until {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "corporate gift hampers", "3": "31 Dec" },
+    "buttons": { "type": "url", "label": "Open price list" },
+    "tags": ["collateral"]
+  },
+  {
+    "slug": "leads/brochure_shared",
+    "name": "Brochure shared",
+    "use_case": "Sends the brochure the lead asked for.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, as requested, here is our brochure on {{2}}. Reply with the items you are interested in and we will send the details.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "modular kitchen designs" },
+    "buttons": { "type": "url", "label": "Open brochure" },
+    "tags": ["collateral"]
+  },
+  {
+    "slug": "leads/sample_dispatched",
+    "name": "Sample dispatched",
+    "use_case": "Samples the lead asked for were sent.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the samples of {{2}} you asked for were sent today with {{3}}. The tracking number is {{4}}; tell us what you think once they arrive.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "cotton fabric swatches", "3": "Delhivery", "4": "DL7782341190" },
+    "tags": ["samples"]
+  },
+  {
+    "slug": "leads/sample_feedback",
+    "name": "Sample feedback",
+    "use_case": "Asks the lead whether the samples arrived and what they thought.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, did the samples of {{2}} reach you? Reply here with your feedback, or tell us if you need a different variant.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "cotton fabric swatches" },
+    "tags": ["samples"]
+  },
+  {
+    "slug": "leads/meeting_confirmed",
+    "name": "Meeting confirmed",
+    "use_case": "Confirms an in-person or video meeting with a sales person.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your meeting with {{2}} is confirmed for {{3}} at {{4}}. Reply here if anything changes.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Karthik", "3": "12 Dec, 3 PM", "4": "our Guindy office" },
+    "tags": ["meetings"]
+  },
+  {
+    "slug": "leads/meeting_rescheduled",
+    "name": "Meeting rescheduled",
+    "use_case": "A meeting with the lead moved to a new time at their request.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, as you asked, your meeting with {{2}} has moved to {{3}}. Everything else about the meeting stays the same.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Karthik", "3": "13 Dec, 11 AM" },
+    "tags": ["meetings"]
+  },
+  {
+    "slug": "leads/webinar_registered",
+    "name": "Webinar registration confirmed",
+    "use_case": "Confirms a lead's registration for a webinar.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you are registered for {{2}} on {{3}}. We will send the joining link here an hour before it starts.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Selling on WhatsApp in 2027", "3": "18 Dec, 5 PM" },
+    "tags": ["events"]
+  },
+  {
+    "slug": "leads/webinar_starting",
+    "name": "Webinar starting soon",
+    "use_case": "Sends the joining link an hour before a webinar.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the webinar {{2}} starts in one hour. Join with this link: {{3}} Keep your questions ready for the Q&A.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Selling on WhatsApp in 2027", "3": "https://meet.google.com/abc-defg-hij" },
+    "tags": ["events"]
+  },
+  {
+    "slug": "leads/webinar_recording",
+    "name": "Webinar recording shared",
+    "use_case": "Shares the recording and slides after a webinar the lead registered for.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thanks for registering for {{2}}. The recording and slides are now ready for you to watch at your own pace.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Selling on WhatsApp in 2027" },
+    "buttons": { "type": "url", "label": "Watch recording" },
+    "tags": ["events"]
+  },
+  {
+    "slug": "leads/event_pass_confirmed",
+    "name": "Event registration confirmed",
+    "use_case": "Confirms a lead's pass for an in-person event.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your pass for {{2}} at {{3}} on {{4}} is confirmed. Show this message at the registration desk.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the Retail Growth Meet", "3": "Chennai Trade Centre", "4": "20 Dec" },
+    "tags": ["events"]
+  },
+  {
+    "slug": "leads/event_reminder",
+    "name": "Event reminder",
+    "use_case": "A reminder the day before an in-person event.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, a reminder that {{2}} is tomorrow. Registration opens at {{3}}, so please carry a photo ID.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the Retail Growth Meet", "3": "9:30 AM" },
+    "tags": ["events"]
+  },
+  {
+    "slug": "leads/trial_started",
+    "name": "Trial started",
+    "use_case": "A lead's product trial has started.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} trial has started and runs until {{3}}. Reply here if you need help setting it up.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "billing software", "3": "24 Dec" },
+    "tags": ["trial"]
+  },
+  {
+    "slug": "leads/trial_halfway",
+    "name": "Trial halfway",
+    "use_case": "Midway check-in during a lead's trial.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you are halfway through your {{2}} trial, which ends on {{3}}. Reply here if you would like a short walkthrough of any feature.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "billing software", "3": "24 Dec" },
+    "tags": ["trial"]
+  },
+  {
+    "slug": "leads/trial_ended",
+    "name": "Trial ended",
+    "use_case": "A lead's trial ended; their data is kept for a while.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} trial ended on {{3}}. Your data is kept for 30 days, so reply here if you want to continue.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "billing software", "3": "24 Dec" },
+    "tags": ["trial"]
+  },
+  {
+    "slug": "leads/onboarding_call_booked",
+    "name": "Onboarding call booked",
+    "use_case": "Confirms a new customer's onboarding call.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your onboarding call with {{2}} is booked for {{3}}. Keep your product list handy so we can set things up together.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Karthik", "3": "16 Dec, 11 AM" },
+    "tags": ["onboarding"]
+  },
+  {
+    "slug": "leads/contract_sent",
+    "name": "Contract sent for signature",
+    "use_case": "A contract is waiting for the lead's signature.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the contract for {{2}} is ready for your signature. Please review and sign it by {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the annual supply agreement", "3": "18 Dec" },
+    "buttons": { "type": "url", "label": "Review contract" },
+    "tags": ["contracts"]
+  },
+  {
+    "slug": "leads/contract_signed",
+    "name": "Contract signed",
+    "use_case": "Confirms the contract is signed by both sides.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you. The contract for {{2}} is now signed by both sides, and a copy has been emailed to {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "the annual supply agreement", "3": "priya@example.com" },
+    "tags": ["contracts"]
+  },
+  {
+    "slug": "leads/renewal_coming_up",
+    "name": "Renewal coming up",
+    "use_case": "A customer's subscription or contract renews soon.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} subscription renews on {{3}} for {{4}}. Reply here if you want to change anything before then.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "billing software", "3": "1 Jan 2027", "4": "₹11,800" },
+    "tags": ["renewals"]
+  },
+  {
+    "slug": "leads/referral_thank_you",
+    "name": "Referral thank-you",
+    "use_case": "Thanks a contact for referring someone.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you for referring {{2}} to us. We have reached out to them and will keep you posted on how it goes.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Sri Lakshmi Traders" },
+    "tags": ["referrals"]
+  },
+  {
+    "slug": "leads/referral_reward_credited",
+    "name": "Referral reward credited",
+    "use_case": "A referred contact signed up and the referrer's reward was credited.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} has signed up through your referral, and your reward of {{3}} has been credited to your account.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Sri Lakshmi Traders", "3": "₹1,000" },
+    "tags": ["referrals"]
+  },
+  {
+    "slug": "leads/partner_application_received",
+    "name": "Partner application received",
+    "use_case": "A partner, reseller or distributor application was received.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your application to become our {{2}} partner in {{3}}. Our team will review it and reply within {{4}} working days.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "distribution", "3": "Coimbatore", "4": "5" },
+    "tags": ["partners"]
+  },
+  {
+    "slug": "leads/partner_application_needs_info",
+    "name": "Partner application needs details",
+    "use_case": "More details are needed before a partner application can be reviewed.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we need a few more details to process your partner application: {{2}}. Reply here with them and we will continue the review.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "GST certificate and warehouse address" },
+    "tags": ["partners"]
+  },
+  {
+    "slug": "leads/partner_application_approved",
+    "name": "Partner application approved",
+    "use_case": "A partner or distributor application was approved.",
+    "audience": "lead",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your application to become our partner in {{2}} is approved. {{3}} will call you this week to plan the next steps.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "Coimbatore", "3": "Karthik" },
+    "tags": ["partners"]
+  },
+  {
+    "slug": "leads/reengage_no_reply",
+    "name": "Re-engage after no reply",
+    "use_case": "A lead went quiet after an earlier conversation.",
+    "audience": "lead",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, we have not heard back since we last spoke about {{2}}. Is this still on your list? Reply and we will pick up where we left off.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "bulk uniform orders" },
+    "buttons": { "type": "quick_reply", "labels": ["Yes, let's talk", "Not right now"] },
+    "tags": ["re-engagement"]
+  },
+  {
+    "slug": "leads/reengage_quote_lapsed",
+    "name": "Re-engage after a quote lapsed",
+    "use_case": "A quote expired without a decision; checks whether the lead still plans to buy.",
+    "audience": "lead",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, your quote for {{2}} lapsed some time ago. If you are still planning this purchase, reply here and we will send current prices.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "corporate gift hampers" },
+    "tags": ["re-engagement"]
+  },
+  {
+    "slug": "leads/reengage_new_range",
+    "name": "New range for an earlier enquiry",
+    "use_case": "Tells a past enquirer that a new range in their area of interest is out.",
+    "audience": "lead",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, you asked us about {{2}} earlier, and our new range is now out. Would you like us to send you the latest catalogue? 📘\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "office furniture" },
+    "buttons": { "type": "quick_reply", "labels": ["Send catalogue", "No, thanks"] },
+    "tags": ["re-engagement"]
+  },
+  {
+    "slug": "leads/reengage_trial_unused",
+    "name": "Trial signed up but unused",
+    "use_case": "A lead signed up for a trial but never tried the product.",
+    "audience": "lead",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, you signed up for {{2}} but have not tried it yet. Would a 15-minute walkthrough at a time that suits you help?\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "billing software" },
+    "buttons": { "type": "quick_reply", "labels": ["Book a time", "Not now"] },
+    "tags": ["re-engagement", "trial"]
+  }
+]

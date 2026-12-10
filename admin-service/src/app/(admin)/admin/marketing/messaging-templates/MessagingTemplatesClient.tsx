@@ -5,13 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Plus } from 'lucide-react'
+import { Library, Plus } from 'lucide-react'
 import { Tabs, TabAction } from '@/components/admin/channels/ui'
 import TemplateEditor, {
   toEditorTemplate,
   type Channel,
   type EditorTemplate,
 } from '@/components/admin/messaging-templates/TemplateEditor'
+import WaLibraryPanel from '@/components/admin/messaging-templates/WaLibraryPanel'
 import { PageHeader, fieldInputCls } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -30,6 +31,8 @@ type ListItem = {
   category?: string | null
   status?: string
   approval_status?: string | null
+  // The store's own Meta status, when it sends on its own number; wins over approval_status.
+  meta_status?: string | null
   source?: 'tenant' | 'platform'
   standard?: boolean
   updated_at?: string
@@ -46,6 +49,8 @@ const showOn = (t: T, tags?: string[]) =>
     const scenario = s && (t.has(`messagingTemplates.scenario.${s.id}`) ? t(`messagingTemplates.scenario.${s.id}`) : s.label)
     return [page, scenario].filter(Boolean).join(' · ')
   })
+
+const approval = (i: ListItem) => i.meta_status ?? i.approval_status
 
 const isStandard = (i: { standard?: boolean; source?: string }) => i.standard ?? i.source !== 'tenant'
 
@@ -71,6 +76,7 @@ export default function MessagingTemplatesClient() {
   const [selectedStandard, setSelectedStandard] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [query, setQuery] = useState(q)
   const { showToast } = useToast()
 
@@ -259,6 +265,7 @@ export default function MessagingTemplatesClient() {
           onChange={c => {
             updateUrl({ channel: c, slug: null })
             setSelected(null)
+            setLibraryOpen(false)
           }}
           actions={
             <>
@@ -267,13 +274,19 @@ export default function MessagingTemplatesClient() {
                   {t('messagingTemplates.counts', { yours: counts.tenant, standard: counts.platform })}
                 </span>
               )}
+              {channel === 'whatsapp' && canUseScenarioFill && (
+                <TabAction onClick={() => setLibraryOpen(o => !o)} icon={<Library className="w-4 h-4" />} label={t('messagingTemplates.libraryAction')} />
+              )}
               <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messagingTemplates.newTemplate')} />
             </>
           }
         />
       </div>
 
-      {/* Desktop: the list and the editor scroll separately; the offset is the page header and tabs above. */}
+      {libraryOpen && channel === 'whatsapp' && canUseScenarioFill ? (
+        <WaLibraryPanel api="/api/admin/messaging-templates/wa/library" onChanged={load} onClose={() => setLibraryOpen(false)} />
+      ) : (
+      /* Desktop: the list and the editor scroll separately; the offset is the page header and tabs above. */
       <div
         className="admin-split grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start"
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
@@ -344,13 +357,13 @@ export default function MessagingTemplatesClient() {
                                   {l}
                                 </span>
                               ))}
-                              {it.channel === 'whatsapp' && it.approval_status && (
+                              {it.channel === 'whatsapp' && approval(it) && (
                                 <span
                                   className={badgeCls(
-                                    it.approval_status === 'approved' ? 'green' : it.approval_status === 'rejected' ? 'red' : 'amber'
+                                    approval(it) === 'approved' ? 'green' : approval(it) === 'rejected' ? 'red' : 'amber'
                                   )}
                                 >
-                                  {it.approval_status}
+                                  {approval(it)}
                                 </span>
                               )}
                             </div>
@@ -430,6 +443,7 @@ export default function MessagingTemplatesClient() {
           )}
         </section>
       </div>
+      )}
     </div>
   )
 }

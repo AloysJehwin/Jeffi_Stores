@@ -2159,6 +2159,7 @@
     "emailWord": "email",
     "counts": "{yours} yours · {standard} standard",
     "newTemplate": "New template",
+    "libraryAction": "Template library",
     "filterPlaceholder": "Filter by name, slug, or category",
     "noMatch": "No templates match",
     "tryFilter": "Try a different filter.",
@@ -4192,6 +4193,99 @@
       "syncFailed": "Sync failed.",
       "syncFinishedErrors": "Sync finished with {count} error(s).",
       "pushedItems": "Pushed {count} items to Google."
+    }
+  },
+  "waLibrary": {
+    "title": "WhatsApp template library",
+    "close": "Close",
+    "intro": "Templates you add go to Meta on your own WhatsApp number over the next hours, 100 an hour. A WhatsApp account holds 250 templates (6,000 once your business is verified), and each language counts as its own template.",
+    "noNumber": "No WhatsApp number of your own is connected on Meta yet, so added templates wait in the queue. Link one on the WhatsApp page.",
+    "waiting": "{count, plural, one {{count} template waiting to be sent} other {{count} templates waiting to be sent}}",
+    "held": "{count, plural, one {{count} template held, the account is full} other {{count} templates held, the account is full}}",
+    "hourly": "Up to {count} an hour",
+    "filters": {
+      "search": "Search templates",
+      "searchPlaceholder": "Search by name, use or text",
+      "domain": "Domain",
+      "allDomains": "All domains",
+      "audience": "Audience",
+      "allAudiences": "All audiences",
+      "category": "Category",
+      "allCategories": "All categories",
+      "language": "Show in",
+      "addedOnly": "Added only"
+    },
+    "domain": {
+      "account": "Account",
+      "appointments": "Appointments",
+      "festivals": "Festivals",
+      "helpdesk": "Help desk",
+      "leads": "Leads",
+      "marketing": "Marketing",
+      "merchants": "Merchants",
+      "orders": "Orders",
+      "payments": "Payments",
+      "returns": "Returns",
+      "team": "Team",
+      "verticals": "Industry"
+    },
+    "audience": {
+      "customer": "Customer",
+      "owner": "Owner",
+      "team": "Team",
+      "lead": "Lead"
+    },
+    "category": {
+      "UTILITY": "Utility",
+      "MARKETING": "Marketing"
+    },
+    "lang": {
+      "en": "English",
+      "hi": "Hindi",
+      "bn": "Bengali",
+      "gu": "Gujarati",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "pa": "Punjabi",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "ur": "Urdu"
+    },
+    "state": {
+      "queued": "Queued",
+      "held": "Account full",
+      "installed": "Added",
+      "pending": "In review",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "paused": "Paused",
+      "disabled": "Disabled",
+      "failed": "Failed, retrying"
+    },
+    "list": {
+      "noun": "templates",
+      "select": "Select {name}",
+      "empty": "No templates match these filters.",
+      "emptyAdded": "You have not added any templates from the library yet.",
+      "loadFailed": "The library did not load.",
+      "retry": "Try again",
+      "variable": "Example: {sample}"
+    },
+    "bar": {
+      "languages": "Languages to add",
+      "summary": "{templates, plural, one {{templates} template} other {{templates} templates}} \u00d7 {languages, plural, one {{languages} language} other {{languages} languages}}",
+      "add": "Add",
+      "adding": "Adding...",
+      "remove": "Remove from queue",
+      "removing": "Removing...",
+      "clear": "Clear selection"
+    },
+    "toast": {
+      "added": "{queued, plural, one {{queued} template copy added to the queue.} other {{queued} template copies added to the queue.}}",
+      "addedSkipped": "{queued, plural, one {{queued} template copy added to the queue} other {{queued} template copies added to the queue}}, {skipped} skipped.",
+      "removed": "{count, plural, one {{count} template copy taken out of the queue.} other {{count} template copies taken out of the queue.}}",
+      "failed": "Could not update the library: {reason}"
     }
   }
 }

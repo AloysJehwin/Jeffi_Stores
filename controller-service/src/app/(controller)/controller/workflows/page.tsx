@@ -32,7 +32,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
       </div>
       {tab === 'workflows' && <WorkflowsClient />}
       {tab === 'executions' && <ExecutionsClient />}
-      {tab === 'runs' && <RunsSearchClient executionId={sp.executionId && /^[0-9a-f-]{36}$/i.test(sp.executionId) ? sp.executionId : undefined} />}
+      {tab === 'runs' && <RunsSearchClient />}
       {tab === 'insights' && <InsightsClient />}
       {tab === 'lists' && <OutreachListsClient />}
       {tab === 'skills' && <OutreachSkillsClient />}

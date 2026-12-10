@@ -1,0 +1,504 @@
+[
+  {
+    "slug": "payments/payment_received",
+    "name": "Payment received",
+    "use_case": "Confirms a payment with its amount, what it was for and the reference number.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received your payment of {{2}} for {{3}}. Payment reference: {{4}}. Keep this message as your confirmation.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "₹2,499", "3": "order JS-10234", "4": "UTR 4123 5678 9012" },
+    "tags": ["payments"]
+  },
+  {
+    "slug": "payments/upi_pending",
+    "name": "UPI payment pending",
+    "use_case": "A UPI payment is stuck as pending at the bank; tells the shopper not to pay twice.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your UPI payment of {{2}} for order {{3}} is still pending with your bank. Most pending payments settle within 30 minutes, so please do not pay again yet.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "₹2,499", "3": "JS-10234" },
+    "tags": ["payments", "upi"]
+  },
+  {
+    "slug": "payments/upi_collect_request",
+    "name": "UPI collect request sent",
+    "use_case": "A UPI collect request was sent to the shopper's UPI ID and needs approval in their app.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have sent a UPI payment request of {{2}} to {{3}}. Please open your UPI app and approve it within 15 minutes.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "₹2,499", "3": "anjali@okaxis" },
+    "tags": ["payments", "upi"]
+  },
+  {
+    "slug": "payments/upi_request_expired",
+    "name": "UPI request expired",
+    "use_case": "The UPI collect request expired unapproved; offers a fresh way to pay.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the UPI request of {{2}} for order {{3}} expired before it was approved. Please use the button below to pay again.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "₹2,499", "3": "JS-10234" },
+    "buttons": { "type": "url", "label": "Pay now" },
+    "tags": ["payments", "upi"]
+  },
+  {
+    "slug": "payments/link_expiring",
+    "name": "Payment link expiring",
+    "use_case": "A payment link sent earlier is about to expire.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the payment link for {{2}} expires at {{3}}. Please complete the payment before then to keep your order.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "order JS-10234", "3": "6 PM today" },
+    "buttons": { "type": "url", "label": "Pay now" },
+    "tags": ["payments", "link"]
+  },
+  {
+    "slug": "payments/link_expired",
+    "name": "Payment link expired",
+    "use_case": "The payment link has expired; the shopper can ask for a new one.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the payment link for {{2}} has expired and can no longer be used. Reply here and we will send you a new one.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "order JS-10234" },
+    "tags": ["payments", "link"]
+  },
+  {
+    "slug": "payments/partial_received",
+    "name": "Part payment received",
+    "use_case": "Part of the amount was paid; shows the balance still due.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received {{2}} towards {{3}}. The balance of {{4}} is still due.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "₹5,000", "3": "order JS-10234", "4": "₹3,200" },
+    "buttons": { "type": "url", "label": "Pay balance" },
+    "tags": ["payments"]
+  },
+  {
+    "slug": "payments/advance_received",
+    "name": "Advance received",
+    "use_case": "An advance or deposit for a made-to-order or booked item was received; says when the balance is payable.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you, we have received your advance of {{2}} for {{3}}. The balance is payable at {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "₹10,000", "3": "your custom sofa order JS-10234", "4": "delivery" },
+    "tags": ["payments", "advance"]
+  },
+  {
+    "slug": "payments/balance_due",
+    "name": "Balance due before dispatch",
+    "use_case": "The remaining balance must be paid by a date before the order is dispatched.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the balance of {{2}} for {{3}} is due by {{4}}. Please pay it so we can go ahead with dispatch.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "₹18,500", "3": "order JS-10234", "4": "15 Dec" },
+    "buttons": { "type": "url", "label": "Pay now" },
+    "tags": ["payments", "advance"]
+  },
+  {
+    "slug": "payments/emi_scheduled",
+    "name": "EMI plan set up",
+    "use_case": "The purchase was converted to EMI; states the monthly amount and tenure.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your order {{2}} is now on EMI: {{3}} a month for {{4}}. Your bank or lender will share the full schedule.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "JS-10234", "3": "₹1,250", "4": "6 months" },
+    "tags": ["payments", "emi"]
+  },
+  {
+    "slug": "payments/emi_due",
+    "name": "EMI due soon",
+    "use_case": "Reminder that the next EMI instalment is due.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your EMI of {{2}} for order {{3}} is due on {{4}}. Please keep enough balance in your account for the debit.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "₹1,250", "3": "JS-10234", "4": "5 Jan" },
+    "tags": ["payments", "emi"]
+  },
+  {
+    "slug": "payments/emi_paid",
+    "name": "EMI instalment paid",
+    "use_case": "Confirms one EMI instalment was received and how many remain.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have received EMI instalment {{2}} for order {{3}}. Instalments left: {{4}}. Thank you.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "3 of 6", "3": "JS-10234", "4": "3" },
+    "tags": ["payments", "emi"]
+  },
+  {
+    "slug": "payments/emi_missed",
+    "name": "EMI missed",
+    "use_case": "An EMI instalment was not paid on the due date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your EMI of {{2}} for order {{3}} was not paid on the due date. Please pay it soon to avoid late charges from your lender.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "₹1,250", "3": "JS-10234" },
+    "buttons": { "type": "url", "label": "Pay now" },
+    "tags": ["payments", "emi"]
+  },
+  {
+    "slug": "payments/card_saved",
+    "name": "Card saved",
+    "use_case": "Security notice that a card was saved to the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your card ending {{2}} has been saved securely to your account. If you did not do this, reply here right away.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "4321" },
+    "tags": ["payments", "card"]
+  },
+  {
+    "slug": "payments/card_expiring",
+    "name": "Saved card expiring",
+    "use_case": "A saved card used for recurring payments is about to expire.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your saved card ending {{2}} expires at the end of {{3}}. Please update it so your recurring payments keep working.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "4321", "3": "December" },
+    "buttons": { "type": "url", "label": "Update card" },
+    "tags": ["payments", "card"]
+  },
+  {
+    "slug": "payments/card_removed",
+    "name": "Card removed",
+    "use_case": "Security notice that a saved card was removed from the account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the card ending {{2}} has been removed from your account. If you did not ask for this, reply here and we will look into it.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "4321" },
+    "tags": ["payments", "card"]
+  },
+  {
+    "slug": "payments/wallet_topup",
+    "name": "Wallet top-up",
+    "use_case": "Money was added to the shopper's store wallet.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} has been added to your store wallet. Your new wallet balance is {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "₹1,000", "3": "₹1,450" },
+    "tags": ["payments", "wallet"]
+  },
+  {
+    "slug": "payments/wallet_debit",
+    "name": "Wallet debit",
+    "use_case": "An order was paid from the store wallet; shows what is left.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} was paid from your store wallet for order {{3}}. Your remaining wallet balance is {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "₹799", "3": "JS-10234", "4": "₹651" },
+    "tags": ["payments", "wallet"]
+  },
+  {
+    "slug": "payments/wallet_low",
+    "name": "Wallet balance low",
+    "use_case": "The shopper's wallet, used for auto-payments such as daily deliveries, is running low.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your store wallet balance is down to {{2}}, which covers about {{3}} more. Please add money to keep your scheduled orders running.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "₹120", "3": "2 days of milk delivery" },
+    "buttons": { "type": "url", "label": "Add money" },
+    "tags": ["payments", "wallet"]
+  },
+  {
+    "slug": "payments/store_credit_issued",
+    "name": "Store credit issued",
+    "use_case": "Store credit was added to the account, with the reason and validity.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, store credit of {{2}} has been added to your account for {{3}}. It is valid until {{4}} and is applied at checkout.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "₹500", "3": "the late delivery of order JS-10234", "4": "31 Mar 2027" },
+    "tags": ["payments", "credit"]
+  },
+  {
+    "slug": "payments/store_credit_expiring",
+    "name": "Store credit expiring",
+    "use_case": "Reminder that unused store credit expires soon. Nudges a purchase, so MARKETING.",
+    "audience": "customer",
+    "meta_category": "MARKETING",
+    "body": "Hi {{1}}, the store credit of {{2}} in your account expires on {{3}}. It is applied automatically when you check out before then.\n— from {{brand_name}} team",
+    "samples": { "1": "Anjali", "2": "₹500", "3": "31 Mar" },
+    "tags": ["payments", "credit"]
+  },
+  {
+    "slug": "payments/gift_card_sent",
+    "name": "Gift card sent (to buyer)",
+    "use_case": "Confirms to the buyer that the gift card they bought was delivered to the recipient.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your gift card of {{2}} has been sent to {{3}} by email and WhatsApp. They can use it on our store until {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "₹2,000", "3": "Kavya", "4": "10 Dec 2027" },
+    "tags": ["payments", "gift_card"]
+  },
+  {
+    "slug": "payments/gift_card_received",
+    "name": "Gift card received (to recipient)",
+    "use_case": "Tells the recipient that someone sent them a gift card and where to find the code.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} has sent you a gift card worth {{3}}. The card code is in your email, and it is valid until {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Kavya", "2": "Rahul", "3": "₹2,000", "4": "10 Dec 2027" },
+    "tags": ["payments", "gift_card"]
+  },
+  {
+    "slug": "payments/gift_card_balance",
+    "name": "Gift card used, balance left",
+    "use_case": "After a gift card is used on an order, shows the amount used and the balance.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} was used from your gift card ending {{3}}. The balance left on the card is {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Kavya", "2": "₹1,299", "3": "8842", "4": "₹701" },
+    "tags": ["payments", "gift_card"]
+  },
+  {
+    "slug": "payments/refund_initiated",
+    "name": "Refund started",
+    "use_case": "The refund has been started; a second message follows when the bank confirms it.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have started a refund of {{2}} for order {{3}}. You will get another message when your bank confirms it.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "₹2,499", "3": "JS-10234" },
+    "tags": ["payments", "refund"]
+  },
+  {
+    "slug": "payments/refund_reference",
+    "name": "Refund sent, with bank reference",
+    "use_case": "The refund left the store with a bank reference (ARN or UTR) the shopper can quote to their bank.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the refund of {{2}} for order {{3}} has been sent to your bank. If it does not show yet, quote this reference to your bank: {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "₹2,499", "3": "JS-10234", "4": "ARN 74332 2061 1234" },
+    "tags": ["payments", "refund"]
+  },
+  {
+    "slug": "payments/refund_to_wallet",
+    "name": "Refunded to store wallet",
+    "use_case": "The refund went to the shopper's store wallet and can be used straight away.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the refund of {{2}} for order {{3}} has been added to your store wallet and can be used right away.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "₹2,499", "3": "JS-10234" },
+    "tags": ["payments", "refund", "wallet"]
+  },
+  {
+    "slug": "payments/refund_credited",
+    "name": "Refund credited",
+    "use_case": "The bank confirmed the refund reached the shopper's account.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your refund of {{2}} for order {{3}} was credited to your account on {{4}}, as confirmed by your bank.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "₹2,499", "3": "JS-10234", "4": "12 Dec" },
+    "tags": ["payments", "refund"]
+  },
+  {
+    "slug": "payments/refund_delayed",
+    "name": "Refund delayed",
+    "use_case": "The refund is taking longer than usual at the bank; gives a new expected date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your refund of {{2}} for order {{3}} is taking longer than usual at the bank. We are following up and expect it by {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "₹2,499", "3": "JS-10234", "4": "18 Dec" },
+    "tags": ["payments", "refund", "delay"]
+  },
+  {
+    "slug": "payments/refund_details_needed",
+    "name": "Refund details needed (COD)",
+    "use_case": "A cash-on-delivery order needs a UPI ID or bank account before the refund can be sent.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, to refund {{2}} for your cash on delivery order {{3}}, we need your UPI ID or bank account. Please add it using the button below.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "₹1,199", "3": "JS-10234" },
+    "buttons": { "type": "url", "label": "Add refund details" },
+    "tags": ["payments", "refund", "cod"]
+  },
+  {
+    "slug": "payments/chargeback_received",
+    "name": "Payment disputed with bank",
+    "use_case": "The shopper's bank raised a chargeback; the store asks what went wrong.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your bank has told us that the payment of {{2}} for order {{3}} was disputed. Please reply here with what went wrong so we can help sort it out quickly.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "₹2,499", "3": "JS-10234" },
+    "tags": ["payments", "dispute"]
+  },
+  {
+    "slug": "payments/dispute_response_sent",
+    "name": "Dispute response sent to bank",
+    "use_case": "The store answered the bank on a payment dispute; says how long the bank takes.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we have sent our response to your bank about the disputed payment for order {{2}}. Banks usually decide within {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "JS-10234", "3": "30 days" },
+    "tags": ["payments", "dispute"]
+  },
+  {
+    "slug": "payments/dispute_closed",
+    "name": "Dispute closed",
+    "use_case": "The payment dispute is closed; states the outcome.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the dispute on your payment for order {{2}} is now closed. The outcome: {{3}}. Reply here if you have any questions.\n— from {{brand_name}} team",
+    "samples": { "1": "Sandeep", "2": "JS-10234", "3": "the amount stays refunded to your card" },
+    "tags": ["payments", "dispute"]
+  },
+  {
+    "slug": "payments/gst_invoice_ready",
+    "name": "GST invoice ready",
+    "use_case": "A tax invoice with the buyer's GSTIN is ready to download.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the GST invoice for order {{2}} under GSTIN {{3}} is ready. You can download it for your input tax credit.\n— from {{brand_name}} team",
+    "samples": { "1": "Mr. Iyer", "2": "JS-10234", "3": "33ABCDE1234F1Z5" },
+    "buttons": { "type": "url", "label": "Download invoice" },
+    "tags": ["payments", "gst"]
+  },
+  {
+    "slug": "payments/gstin_missing",
+    "name": "GSTIN needed for invoice",
+    "use_case": "The buyer asked for a GST invoice but did not give a GSTIN.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, you asked for a GST invoice for order {{2}}, but we do not have your GSTIN. Please reply with it within {{3}} so we can issue the invoice.\n— from {{brand_name}} team",
+    "samples": { "1": "Mr. Iyer", "2": "JS-10234", "3": "2 days" },
+    "tags": ["payments", "gst"]
+  },
+  {
+    "slug": "payments/credit_note_issued",
+    "name": "Credit note issued",
+    "use_case": "A credit note was issued against an earlier invoice (return, price correction).",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, credit note {{2}} for {{3}} has been issued against invoice {{4}}. Please keep it with your records.\n— from {{brand_name}} team",
+    "samples": { "1": "Mr. Iyer", "2": "CN-2026-0018", "3": "₹1,180", "4": "INV-2026-0042" },
+    "buttons": { "type": "url", "label": "View credit note" },
+    "tags": ["payments", "gst"]
+  },
+  {
+    "slug": "payments/cash_receipt",
+    "name": "Cash payment receipt",
+    "use_case": "Receipt for a cash payment taken in store or at the door.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, this is your receipt for the cash payment of {{2}} received on {{3}} for {{4}}. Thank you.\n— from {{brand_name}} team",
+    "samples": { "1": "Meena", "2": "₹1,560", "3": "12 Dec", "4": "order JS-10234" },
+    "tags": ["payments", "receipt"]
+  },
+  {
+    "slug": "payments/autopay_set_up",
+    "name": "Autopay mandate set up",
+    "use_case": "A UPI AutoPay or card mandate was registered; states the limit and debit day.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, autopay is now set up for {{2}}. Up to {{3}} will be debited on {{4}} of each month, and you will get a notice before every debit.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "your monthly grocery plan", "3": "₹3,000", "4": "the 5th" },
+    "tags": ["payments", "autopay"]
+  },
+  {
+    "slug": "payments/autopay_upcoming_debit",
+    "name": "Upcoming autopay debit",
+    "use_case": "Pre-debit notice before an autopay mandate charges the shopper.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, {{2}} will be debited for {{3}} on {{4}} through your autopay mandate. No action is needed if this is fine.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "₹2,840", "3": "your monthly grocery plan", "4": "5 Jan" },
+    "tags": ["payments", "autopay"]
+  },
+  {
+    "slug": "payments/autopay_failed",
+    "name": "Autopay failed",
+    "use_case": "An automatic debit failed; the shopper pays by hand to avoid a break.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, the automatic payment of {{2}} for {{3}} failed because {{4}}. Please pay it yourself to avoid a break in your deliveries.\n— from {{brand_name}} team",
+    "samples": { "1": "Karthik", "2": "₹2,840", "3": "your monthly grocery plan", "4": "the account balance was low" },
+    "buttons": { "type": "url", "label": "Pay now" },
+    "tags": ["payments", "autopay"]
+  },
+  {
+    "slug": "payments/subscription_renewed",
+    "name": "Subscription renewed",
+    "use_case": "A paid subscription renewed and was charged; gives the next renewal date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} subscription has renewed. We have charged {{3}}, and the next renewal is on {{4}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "monthly snack box", "3": "₹899", "4": "10 Jan" },
+    "tags": ["payments", "subscription"]
+  },
+  {
+    "slug": "payments/subscription_payment_failed",
+    "name": "Subscription payment failed",
+    "use_case": "The renewal charge failed; the subscriber updates the payment method by a date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we could not charge {{2}} for your {{3}} subscription. Please update your payment method by {{4}} to keep it active.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "₹899", "3": "monthly snack box", "4": "13 Dec" },
+    "buttons": { "type": "url", "label": "Update payment" },
+    "tags": ["payments", "subscription"]
+  },
+  {
+    "slug": "payments/subscription_cancelled",
+    "name": "Subscription cancelled",
+    "use_case": "Confirms a subscription cancellation and until when it stays active.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your {{2}} subscription is cancelled as you asked. You will not be charged again, and it stays active until {{3}}.\n— from {{brand_name}} team",
+    "samples": { "1": "Priya", "2": "monthly snack box", "3": "9 Jan" },
+    "tags": ["payments", "subscription"]
+  },
+  {
+    "slug": "payments/bank_transfer_awaiting_proof",
+    "name": "Bank transfer: send proof",
+    "use_case": "The shopper chose bank transfer; asks for the screenshot or UTR after paying.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, please transfer {{2}} for order {{3}} to the account shown at checkout, then reply with a screenshot or the UTR number. We will confirm the order once it is verified.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "₹12,500", "3": "JS-10234" },
+    "tags": ["payments", "bank_transfer"]
+  },
+  {
+    "slug": "payments/payment_verified",
+    "name": "Payment proof verified",
+    "use_case": "The bank-transfer or UPI screenshot was checked and the order is confirmed.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, thank you for the payment proof. We have verified {{2}} for order {{3}}, and your order is now confirmed.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "₹12,500", "3": "JS-10234" },
+    "tags": ["payments", "bank_transfer"]
+  },
+  {
+    "slug": "payments/proof_not_matched",
+    "name": "Payment proof not matched",
+    "use_case": "The proof sent could not be matched with the bank statement; asks for the UTR and date.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we could not match the payment proof for order {{2}} with our bank statement. Please reply with the UTR number and the date you paid.\n— from {{brand_name}} team",
+    "samples": { "1": "Fatima", "2": "JS-10234" },
+    "tags": ["payments", "bank_transfer"]
+  },
+  {
+    "slug": "payments/duplicate_payment",
+    "name": "Paid twice, extra refunded",
+    "use_case": "The shopper was charged twice for one order; the extra is being refunded.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, we received two payments of {{2}} for order {{3}}. The extra payment will be refunded to the same method within 5 to 7 working days.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "₹2,499", "3": "JS-10234" },
+    "tags": ["payments", "refund"]
+  },
+  {
+    "slug": "payments/failed_money_deducted",
+    "name": "Payment failed but money deducted",
+    "use_case": "The payment failed after the bank debited the shopper; the bank reverses it automatically.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your payment for order {{2}} did not complete. If money was deducted, your bank will return it within 5 to 7 working days; you do not need to do anything.\n— from {{brand_name}} team",
+    "samples": { "1": "Rahul", "2": "JS-10234" },
+    "tags": ["payments"]
+  },
+  {
+    "slug": "payments/deposit_refunded",
+    "name": "Security deposit refunded",
+    "use_case": "A refundable deposit (rental, sample, container) was returned after the item came back.",
+    "audience": "customer",
+    "meta_category": "UTILITY",
+    "body": "Hi {{1}}, your security deposit of {{2}} for {{3}} has been refunded after the returned item was checked.\n— from {{brand_name}} team",
+    "samples": { "1": "Arjun", "2": "₹3,000", "3": "the camera rental JS-10234" },
+    "tags": ["payments", "refund"]
+  }
+]

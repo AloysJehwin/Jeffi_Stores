@@ -166,6 +166,8 @@ const ALLOWED_HANDLERS_WITHOUT_WRITE_SCOPE = new Set([
   'ecom/templates/[...path]:POST',
   'ecom/templates/[...path]:PUT',
   'ecom/templates/[...path]:DELETE',
+  'ecom/templates/wa/library:POST',
+  'ecom/templates/wa/library:DELETE',
   // Platform admin on the controller host only (controllerHostRefusal + isPlatformAdmin), like the other ecom/customers controls.
   'ecom/customers/[id]/messaging/[...path]:POST',
   'ecom/customers/[id]/messaging/[...path]:PUT',
