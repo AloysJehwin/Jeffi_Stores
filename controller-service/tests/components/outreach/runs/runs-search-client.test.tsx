@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-vi.mock('@/components/admin/AdminSelect', () => ({
-  default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
-      <option value="">-</option>
-      {options.filter(o => o.value !== '').map(o => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  ),
+// The filter bar keeps its filters in the URL; a test sets them here.
+const url = vi.hoisted(() => ({ search: '' }))
+const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/workflows',
+  useSearchParams: () => new URLSearchParams(url.search),
+}))
+const bar = vi.hoisted(() => ({ props: null as any }))
+vi.mock('@/components/admin/kit/list-filters', () => ({
+  ListFilters: (props: any) => {
+    bar.props = props
+    return null
+  },
 }))
 
 const calls: string[] = []
@@ -22,6 +25,8 @@ const mk = (i: number, extra: object = {}) => ({
 
 beforeEach(() => {
   calls.length = 0
+  url.search = 'tab=runs'
+  bar.props = null
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
@@ -43,24 +48,33 @@ afterEach(() => {
 import RunsSearchClient from '@controller/components/outreach/runs/RunsSearchClient'
 
 describe('RunsSearchClient', () => {
-  it('loads runs with a link to each run, and refetches when the status filter changes', async () => {
+  it('loads runs with a link to each run, filtered by the status in the URL', async () => {
+    url.search = 'tab=runs&status=failed'
     render(<RunsSearchClient />)
     expect(await screen.findByText('Acme 0 · ••••3210')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'Open run' })[0].getAttribute('href')).toBe('/workflows/runs/r0')
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'failed' } })
-    await waitFor(() => expect(calls.some(c => c.includes('/runs?') && c.includes('status=failed'))).toBe(true))
+    expect(calls.some(c => c.includes('/runs?') && c.includes('status=failed'))).toBe(true)
   })
 
-  it('filters by tag, node, meta key=value and dry, and shows the top failures panel', async () => {
+  it('gives the shared filter bar the run fields, with workflow, status and source as quick filters', async () => {
     render(<RunsSearchClient />)
     await screen.findByText('Acme 0 · ••••3210')
-    fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 'refund' } })
-    fireEvent.change(screen.getByLabelText('Node reached'), { target: { value: 'wa' } })
-    fireEvent.change(screen.getByLabelText('Run data'), { target: { value: 'order=A-1' } })
-    fireEvent.change(screen.getByLabelText('Dry'), { target: { value: '1' } })
-    await waitFor(() => expect(calls.some(c => c.includes('/runs?') && c.includes('tag=refund') && c.includes('node=wa') && c.includes('meta.order=A-1') && c.includes('dry=1'))).toBe(true))
+    await waitFor(() => expect(bar.props.fields[0].options).toEqual([{ value: 'w1', label: 'Intro' }]))
+    expect(bar.props).toMatchObject({ tab: 'runs', views: false, search: { param: 'q' } })
+    expect(bar.props.fields.filter((f: any) => f.quick).map((f: any) => f.name)).toEqual(['workflowId', 'status', 'source'])
+    expect(bar.props.fields.map((f: any) => f.label)).toEqual(['Workflow', 'Status', 'Source', 'Started', 'Test', 'Dry', 'Tag', 'Node reached', 'Run data'])
+  })
+
+  it('sends tag, node, meta key=value, dry and the started days from the URL, and shows the top failures panel', async () => {
+    url.search = 'tab=runs&tag=refund&node=wa&meta=order%3DA-1&dry=1&from=2026-12-01&to=2026-12-02&executionId=11111111-2222-3333-4444-555555555555'
+    render(<RunsSearchClient />)
+    await screen.findByText('Acme 0 · ••••3210')
+    const c = calls.find(x => x.includes('/runs?'))!
+    for (const part of ['tag=refund', 'node=wa', 'meta.order=A-1', 'dry=1', 'from=', 'to=', 'executionId=11111111-2222-3333-4444-555555555555']) expect(c).toContain(part)
+    fireEvent.click(screen.getByRole('button', { name: 'clear' }))
+    expect(push.mock.calls[0][0]).not.toContain('executionId')
     fireEvent.click(screen.getByRole('button', { name: 'Top failures' }))
-    await waitFor(() => expect(calls.some(c => c.includes('/runs/top-failures?period=24h'))).toBe(true))
+    await waitFor(() => expect(calls.some(x => x.includes('/runs/top-failures?period=24h'))).toBe(true))
   })
 
   it('shows Dry and tag badges and a column per saved meta key', async () => {
