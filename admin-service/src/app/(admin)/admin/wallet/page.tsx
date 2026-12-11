@@ -42,11 +42,13 @@ export const revalidate = 0
 export default async function WalletPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = toParams(await searchParams)
   const tenantId = await billingTenantId()
-  const ledgerPage = (p: number) => listWalletLedger(normalizeQuery(WALLET_ENTITY, sp), p, LEDGER_PAGE_SIZE, sp)
+  // An inline action's closure is serialized into the page: capture the query string, never a function or URLSearchParams.
+  const query = sp.toString()
   async function loadPage(p: number) {
     'use server'
     await requireListAccess('/admin/wallet')
-    const res = await ledgerPage(p)
+    const params = new URLSearchParams(query)
+    const res = await listWalletLedger(normalizeQuery(WALLET_ENTITY, params), p, LEDGER_PAGE_SIZE, params)
     return { rows: res.rows as LedgerEntry[], total: res.total }
   }
   const [wallet, ai, upiEnabled, ledger] = await Promise.all([
@@ -54,7 +56,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     getTenantWallet(tenantId, 0).catch(() => null),
     aiSpend(),
     walletUpiAvailable().catch(() => false),
-    ledgerPage(1),
+    listWalletLedger(normalizeQuery(WALLET_ENTITY, sp), 1, LEDGER_PAGE_SIZE, sp),
   ])
 
   return (
