@@ -30,7 +30,9 @@ psql_master postgres -At -c "select 'socket sessions now: ' || count(*) from pg_
 if ! $APPLY; then echo "Dry run: nothing changed (--apply)."; exit 0; fi
 
 say "Certificate and pg_hba.conf onto the data disk"
-script=$(k create --dry-run=client -f "$OVERLAY/postgres.yaml" -o jsonpath='{.items[?(@.kind=="StatefulSet")].spec.template.spec.initContainers[0].command[2]}')
+# kubectl prints a multi-document file as one List or as separate objects, by version: take either.
+script=$(k create --dry-run=client -f "$OVERLAY/postgres.yaml" -o json |
+  jq -rs '[.[] | if .kind == "List" then .items[] else . end | select(.kind == "StatefulSet")][0].spec.template.spec.initContainers[0].command[2] // empty')
 [ -n "$script" ] || { echo "Could not read tls-init's script from $OVERLAY/postgres.yaml" >&2; exit 1; }
 stage=/var/lib/postgresql/data/.tls-stage
 k exec "$POD" -c postgres -- sh -c "rm -rf $stage; mkdir -m 700 $stage"
