@@ -13580,13 +13580,13 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/wallet/WalletClient.tsx": {
-    "mtime": 1796655289.8213503,
-    "ast_hash": "af3ac89a22020d25cb0d1b947d8fb6f0",
+    "mtime": 1796963425.4702296,
+    "ast_hash": "490a7db26d4e71bef9d5fd25559e4c50",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/wallet/page.tsx": {
-    "mtime": 1796239065.8740761,
-    "ast_hash": "cc2c998619cb27ea0c0ff5720614e40d",
+    "mtime": 1796963611.513722,
+    "ast_hash": "8973806ff9052938277beb8d61fdde91",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/access-request/route.ts": {
@@ -25435,8 +25435,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/wallet/loading.tsx": {
-    "mtime": 1796482060.8471646,
-    "ast_hash": "690ee442f910d05c3788535349c3b748",
+    "mtime": 1796963438.5736027,
+    "ast_hash": "5a0412d2822cc23ad932bf5ff8d9997d",
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/(home)/loading.tsx": {
@@ -33300,8 +33300,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/wallet/WalletClient.test.tsx": {
-    "mtime": 1796576512.2240493,
-    "ast_hash": "08f626b429f5e74d2e29da49c2101e06",
+    "mtime": 1796963683.454561,
+    "ast_hash": "1b909999bbc5b4ef30a208ad30f17cc8",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/EcomPresets.tsx": {
@@ -38370,8 +38370,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1796924629.6235683,
-    "ast_hash": "07b6205adf95199d8760884697fe9a05",
+    "mtime": 1796926051.0309048,
+    "ast_hash": "c2a800cf8d4a9297c14c9957f1377569",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
