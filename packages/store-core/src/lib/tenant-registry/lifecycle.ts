@@ -2,7 +2,7 @@ import { controlPlanePool } from './shared'
 import { clearTenantCache } from './host-resolution'
 import { getTenant, type UpiMode } from './tenants'
 import { getTenantWarehouse, reopenDraft } from './kyc'
-import { PLATFORM_TENANT_ID, purgeBlocker } from './purge-rule'
+import { PLATFORM_TENANT_ID, isApiWorkspace, purgeBlocker } from './purge-rule'
 
 /** Set a tenant's status (e.g. provisioning->active) or instance_state (running/stopped). Never Jeffi Stores' (kind 'flagship'). */
 export async function setTenantStatus(tenantId: string, status: string): Promise<void> {
@@ -256,12 +256,36 @@ const UNCASCADED_TABLES = [
   'showcase_sites',
 ]
 
+// An API workspace's Messaging and Documents data sits in the shared DB (a store's is in its own DB); every FK
+// between these cascades. platform_invoices stay (tax records).
+const WORKSPACE_TABLES = [
+  'messages',
+  'message_dispatch',
+  'messaging_tenant_settings',
+  'short_link',
+  'bulk_job_items',
+  'bulk_jobs',
+  'sms_dlt',
+  'tenant_messaging_senders',
+  'template_asset',
+  'template_variable',
+  'template_variant',
+  'template',
+  'template_family',
+  'documents',
+  'document_settings',
+  'document_sequences',
+  'tenant_service_approvals',
+  'admin_api_tokens',
+]
+
 /**
- * Permanently purge a dead tenant: preserve the owner's Razorpay linked account, delete both S3 backup
- * copies, its servers, its database-disk snapshot and password secret, then DELETE the tenant row (with
- * its rows in UNCASCADED_TABLES; the rest cascade). Cloud cleanup is best-effort; the DELETE is the commit
- * point. The owners row and the owner-scoped tenant_bank_accounts row are intentionally kept so a
- * returning owner can reuse their existing Route account. No restore after this.
+ * Permanently purge a dead store or an API workspace: preserve the owner's Razorpay linked account, delete both S3
+ * backup copies, its servers, its database-disk snapshot and password secret, then DELETE the tenant row (with its
+ * rows in UNCASCADED_TABLES, and for a workspace WORKSPACE_TABLES; the rest, wallet and billing included, cascade).
+ * Cloud cleanup is best-effort; the DELETE is the commit point. The owners row and the owner-scoped
+ * tenant_bank_accounts row are intentionally kept so a returning owner can reuse their existing Route account.
+ * No restore after this.
  */
 export async function purgeTenant(tenantId: string): Promise<{ ok: boolean; error?: string; deletedBackups?: number }> {
   if (tenantId === PLATFORM_TENANT_ID) return { ok: false, error: 'The platform cannot be deleted' }
@@ -271,6 +295,7 @@ export async function purgeTenant(tenantId: string): Promise<{ ok: boolean; erro
   const blocked = purgeBlocker(tenant)
   if (blocked) return { ok: false, error: blocked }
   const slug = tenant.slug
+  const workspace = isApiWorkspace(tenant)
   const warn = (what: string) => (e: any) => console.error(`[purge] ${slug}: ${what}: ${e?.message || e}`)
 
   const ownerRow = await pool
@@ -286,7 +311,7 @@ export async function purgeTenant(tenantId: string): Promise<{ ok: boolean; erro
   // store's origin stops being usable. Deprovision already does this; repeated here so a purge of
   // a tenant deprovisioned before that change (or a partial teardown) still retires it. The name is
   // the store's own: once its owner applies again, their draft holds the new application's warehouse.
-  if (ownerId) {
+  if (ownerId && !workspace) {
     const wh = await getTenantWarehouse(tenantId).catch(() => null)
     const pickupName = wh?.pickupLocation || tenant.slug
     const { deactivateDelhiveryPickupLocation } = await import('@/lib/shipping/delhivery')
@@ -330,8 +355,9 @@ export async function purgeTenant(tenantId: string): Promise<{ ok: boolean; erro
     for (const { id } of snaps.rows) await deleteSnapshot(id).catch(warn(`snapshot ${id} delete`))
   }
 
+  const tables = workspace ? [...UNCASCADED_TABLES, ...WORKSPACE_TABLES] : UNCASCADED_TABLES
   await pool.query(
-    `WITH ${UNCASCADED_TABLES.map((t, i) => `d${i} AS (DELETE FROM ${t} WHERE tenant_id=$1)`).join(', ')}
+    `WITH ${tables.map((t, i) => `d${i} AS (DELETE FROM ${t} WHERE tenant_id=$1)`).join(', ')}
      DELETE FROM tenants WHERE id=$1`,
     [tenantId]
   )
