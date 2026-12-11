@@ -7,7 +7,7 @@ vi.mock('@/lib/traffic/user-agent', () => ({
   parseUserAgent: vi.fn(),
 }))
 
-import { surfaceForUA, getWebSurface } from '@/lib/catalog/web-surface'
+import { surfaceForUA, getWebSurface, isCrawler } from '@/lib/catalog/web-surface'
 import { headers } from 'next/headers'
 import { parseUserAgent } from '@/lib/traffic/user-agent'
 
@@ -51,5 +51,16 @@ describe('getWebSurface', () => {
   it('an explicit layout still wins through the header path', async () => {
     vi.mocked(headers).mockResolvedValue({ get: () => 'desktop-ua' } as any)
     expect(await getWebSurface('mobile')).toBe('web_mobile')
+  })
+})
+
+describe('isCrawler', () => {
+  it('is true only for what the traffic parser calls a bot', async () => {
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'user-agent': 'Googlebot/2.1' }) as any)
+    vi.mocked(parseUserAgent).mockReturnValue({ device: 'Bot' } as any)
+    expect(await isCrawler()).toBe(true)
+    expect(parseUserAgent).toHaveBeenLastCalledWith('Googlebot/2.1')
+    vi.mocked(parseUserAgent).mockReturnValue({ device: 'Mobile' } as any)
+    expect(await isCrawler()).toBe(false)
   })
 })

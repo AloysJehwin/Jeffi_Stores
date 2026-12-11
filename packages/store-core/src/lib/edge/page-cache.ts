@@ -8,7 +8,8 @@ import { isTrackingParam } from './tracking-params'
 export const EDGE_PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400'
 
 // Judged without the locale prefix (the caller passes the routed request). One segment after a section, as the routes are.
-const PUBLIC_PATH = /^\/(?:$|(?:about|contact|return-policy)$|(?:products|categories|brands|legal)(?:\/[^/]+)?$|p\/[^/]+$)/
+// Not the homepage: crawlers get its every section and visitors load them on scroll, which the key can't tell apart.
+const PUBLIC_PATH = /^\/(?:(?:about|contact|return-policy)$|(?:products|categories|brands|legal)(?:\/[^/]+)?$|p\/[^/]+$)/
 
 // The listing's own parameters (buildPageUrl in the products page; categories and brands pass the same ones on), the
 // page number, and the product page's ?sku= (preselects a variant in the server HTML). preview and layout are not here.

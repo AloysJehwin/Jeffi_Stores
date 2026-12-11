@@ -35,7 +35,6 @@ describe('edgeCacheControl', () => {
   })
 
   const cacheable: Array<[string, Opts]> = [
-    ['home', { url: 'https://jeffistores.in/' }],
     ['products', { url: 'https://jeffistores.in/products' }],
     ['product', { url: 'https://jeffistores.in/products/steel-bolt' }],
     ['product variant', { url: 'https://jeffistores.in/products/steel-bolt?sku=SB-10' }],
@@ -51,7 +50,7 @@ describe('edgeCacheControl', () => {
     ['custom page', { url: 'https://jeffistores.in/p/our-story' }],
     ['HEAD', { method: 'HEAD' }],
     ['listing params', { url: 'https://jeffistores.in/products?category=tools&sort=price&dir=asc&minPrice=10&inStock=1&page=2' }],
-    ['tracking params', { url: 'https://jeffistores.in/?utm_source=x&utm_medium=y&fbclid=1&gclid=2&gbraid=3&wbraid=4&msclkid=5' }],
+    ['tracking params', { url: 'https://jeffistores.in/products?utm_source=x&utm_medium=y&fbclid=1&gclid=2&gbraid=3&wbraid=4&msclkid=5' }],
     ['cookies that are not sessions', { cookies: { _ga: '1', jeffi_consent: 'granted', 'jeffi-theme': 'dark' } }],
     ['a valid locale cookie', { cookies: { jeffi_locale: 'ta' } }],
     ['forwarded host equal to host', { headers: { 'x-forwarded-host': 'jeffistores.in' } }],
@@ -70,7 +69,7 @@ describe('edgeCacheControl', () => {
 
   const refused: Array<[string, Opts]> = [
     ...[
-      '/cart', '/checkout', '/account', '/account/orders', '/wishlist', '/compare', '/support', '/login', '/signup', '/api/products',
+      '/', '/cart', '/checkout', '/account', '/account/orders', '/wishlist', '/compare', '/support', '/login', '/signup', '/api/products',
       '/admin', '/vault/library', '/forms/x', '/r/abc', '/pay/upi/1', '/subscribe', '/review', '/birthday',
       '/products/', '/products/a/b', '/categories/a/b', '/brands/a/b', '/legal/a/b', '/about/x', '/aboutx', '/p', '/p/', '/p/a/b', '/Products',
     ].map((p): [string, Opts] => [`path ${p}`, { url: `https://jeffistores.in${p}` }]),

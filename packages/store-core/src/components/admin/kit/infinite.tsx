@@ -278,7 +278,7 @@ function pendingLazies(v: unknown, seen: Set<object>, out: Promise<unknown>[], d
   } else if (Object.getPrototypeOf(v) === Object.prototype) for (const k in o) pendingLazies(o[k], seen, out, depth + 1)
 }
 
-async function settle(v: unknown): Promise<void> {
+export async function settle(v: unknown): Promise<void> {
   for (let i = 0; i < 20; i++) {
     const out: Promise<unknown>[] = []
     pendingLazies(v, new Set(), out)

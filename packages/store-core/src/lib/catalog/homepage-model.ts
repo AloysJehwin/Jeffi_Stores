@@ -345,10 +345,34 @@ export async function getPageSections(opts: PageModelOptions = {}): Promise<Home
   return (await shopperSections(opts)).sections
 }
 
+/** Loads the data of any of a page's sections; the page-wide part is read once and shared. */
+export type SectionLoader = (sections: HomepageSection[]) => Promise<SectionData>
+
+// A section slower than this is logged, so the one holding up a page shows in the pod logs.
+const SLOW_SECTION_MS = 3000
+
+/** A page's sections and a loader for their data, for a page that loads each section on its own (streamed). */
+export async function homeSections(opts: PageModelOptions = {}): Promise<{ audience: HomepageAudience; sections: HomepageSection[]; load: SectionLoader }> {
+  const { resolved, audience, sections } = await shopperSections(opts)
+  const base = loadHomeBase({ ...resolved, audience })
+  // Nothing may await it (no sections); a failure then still reaches each loader that does.
+  base.catch(() => {})
+  const load: SectionLoader = async picked => {
+    const started = Date.now()
+    try {
+      return await loadSectionDataWith(picked, await base)
+    } finally {
+      const ms = Date.now() - started
+      if (ms > SLOW_SECTION_MS) console.warn('[home] slow section', picked.map(s => s.type).join(','), ms)
+    }
+  }
+  return { audience, sections, load }
+}
+
 /** Everything a page's sections render: the sections plus the data each one needs. */
 export async function buildHomeModel(opts: PageModelOptions = {}): Promise<HomeModel> {
-  const { resolved, audience, sections } = await shopperSections(opts)
-  return { audience, sections, data: await loadSectionData(sections, { ...resolved, audience }) }
+  const { audience, sections, load } = await homeSections(opts)
+  return { audience, sections, data: await load(sections) }
 }
 
 /**
@@ -371,20 +395,61 @@ export async function loadSectionData(
   sections: HomepageSection[],
   opts: Pick<PageModelOptions, 'surface' | 'page' | 'audience' | 'draft'> = {}
 ): Promise<SectionData> {
+  return loadSectionDataWith(sections, await loadHomeBase(opts))
+}
+
+/** What a page's sections share, read once per page: flags, the store's own copy, the business links. */
+export interface HomeBase {
+  locale: Locale | null
+  surface: HomepageSurface
+  page: HomepagePage
+  audience: HomepageAudience
+  draft?: HomepageDraftState | null
+  shared: Pick<SectionData, 'gstEnabled' | 'codEnabled' | 'flagshipCopy' | 'stats' | 'aboutCopy' | 'storeName' | 'businessLandingUrl' | 'businessSignupUrl'>
+}
+
+async function businessLinks() {
+  const host = await getHost()
+  const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|$)/.test(host) || /\.local(:|$)/.test(host)
+  // THIS tenant's business portal ({slug}.business.<root>), not the flagship's.
+  const { businessHostForHost } = await import('@/lib/tenancy/forms-host')
+  const businessOrigin = isLocal ? '' : `https://${businessHostForHost(host)}`
+  return {
+    businessLandingUrl: isLocal ? '/business' : `${businessOrigin}/`,
+    businessSignupUrl: isLocal ? '/business/signup' : `${businessOrigin}/signup`,
+  }
+}
+
+export async function loadHomeBase(opts: Pick<PageModelOptions, 'surface' | 'page' | 'audience' | 'draft'> = {}): Promise<HomeBase> {
   // Cached reads hold the source text; the visitor's language is laid over them here, once per request.
   const locale = await contentLocaleForRequest()
   const { surface = 'web', page = 'home', audience = 'store', draft } = await withSite(opts, locale)
-  const storefront = await localizeStorefrontContent(await getStorefrontContent(), locale)
-  const { gstEnabled, codEnabled } = await getFeatureFlags()
-
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-  // Platform hosts resolve to no tenant context: Jeffi Stores' own copy.
-  const tenantId = await resolveTenantId().catch(() => null)
-  const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
+  const [storefront, { gstEnabled, codEnabled }, tenantId, identity, links] = await Promise.all([
+    getStorefrontContent().then(c => localizeStorefrontContent(c, locale)),
+    getFeatureFlags(),
+    // Platform hosts resolve to no tenant context: Jeffi Stores' own copy.
+    resolveTenantId().catch(() => null),
+    getStoreIdentity(),
+    businessLinks(),
+  ])
   // Flagship copy is withheld from tenants; an unset value means a tenant that hasn't written one.
-  const identity = await getStoreIdentity()
+  const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
   const { stats, aboutCopy } = await builtInAbout(storefront, identity.name, flagshipCopy)
+  return {
+    locale,
+    surface,
+    page,
+    audience,
+    draft,
+    shared: { gstEnabled, codEnabled, flagshipCopy, stats, aboutCopy, storeName: identity.name, ...links },
+  }
+}
 
+/** The given sections' own data over the page-wide part. */
+export async function loadSectionDataWith(sections: HomepageSection[], base: HomeBase): Promise<SectionData> {
+  const { locale, surface, page, audience, draft } = base
+  const { gstEnabled } = base.shared
   const needs = planDataNeeds(sections, surface, page)
   const rowPlan = planProductRows(sections)
 
@@ -442,15 +507,8 @@ export async function loadSectionData(
     productRows.set(s.id, rowsByKey.get(productRowKey(s, sectionLimit(s, 8))) ?? [])
   }
 
-  const host = await getHost()
-  const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|$)/.test(host) || /\.local(:|$)/.test(host)
-  // THIS tenant's business portal ({slug}.business.<root>), not the flagship's.
-  const { businessHostForHost } = await import('@/lib/tenancy/forms-host')
-  const businessOrigin = isLocal ? '' : `https://${businessHostForHost(host)}`
-  const businessLandingUrl = isLocal ? '/business' : `${businessOrigin}/`
-  const businessSignupUrl = isLocal ? '/business/signup' : `${businessOrigin}/signup`
-
   return {
+    ...base.shared,
     heroSlides: localHero,
     offers: localOffers,
     mainCategories: localMainCategories,
@@ -459,14 +517,6 @@ export async function loadSectionData(
     dealOfTheDay: localDeals,
     productRows,
     freeShippingThreshold,
-    gstEnabled,
-    codEnabled,
-    flagshipCopy,
-    stats,
-    aboutCopy,
-    storeName: identity.name,
-    businessLandingUrl,
-    businessSignupUrl,
     extras,
   }
 }

@@ -5,12 +5,13 @@ import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, normalizeDoc, normalizeTheme, themeCssVars } from '@jeffi/site-blocks'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
 import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
+import { isCrawler } from '@/lib/catalog/web-surface'
 import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { currentSite, liveView, siteOrigin } from '@showcase/lib/site'
 import { localBusinessJsonLd, siteMetadata } from '@showcase/lib/seo'
 import Paused from './Paused'
-import SiteSections from './SiteSections'
+import SiteSections, { siteSectionNodes } from './SiteSections'
 import Tracker from './Tracker'
 
 export const dynamic = 'force-dynamic'
@@ -49,7 +50,16 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
   const data = showcaseSiteData(liveView(site))
   const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
   const doc = normalizeDoc(site.page)
-  const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} />)
+  // Crawlers get every section in the HTML; visitors the first, and the rest as they scroll near them.
+  async function loadSections(ids: string[]) {
+    'use server'
+    const live = await currentSite()
+    if (!live?.page || live.status === 'draft' || live.status === 'paused' || live.workspaceSuspended) return {}
+    const liveData = showcaseSiteData(liveView(live))
+    return runWithSiteData(liveData, () => siteSectionNodes(ids, normalizeDoc(live.page), liveData))
+  }
+  const load = (await isCrawler()) ? undefined : loadSections
+  const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} load={load} />)
 
   return (
     <>
