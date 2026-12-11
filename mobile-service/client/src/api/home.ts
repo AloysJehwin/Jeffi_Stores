@@ -15,3 +15,16 @@ export async function getHome(page: HomePage = 'home', audience: HomeAudience = 
   if (page === 'home' && audience === 'store' && model.theme !== undefined) useSiteThemeStore.getState().set(model.theme?.vars ?? null)
   return model
 }
+
+// The home shell: every section, with data for the first only; `pending` lists the rest (see getHomeSections).
+export async function getHomeFeed(audience: HomeAudience = 'store'): Promise<HomeModel> {
+  const model = await api<HomeModel>(`/api/home?surface=app&lazy=1${audience === 'business' ? '&audience=business' : ''}`)
+  useHomeLayoutStore.getState().remember('home', audience, model.sections)
+  if (audience === 'store' && model.theme !== undefined) useSiteThemeStore.getState().set(model.theme?.vars ?? null)
+  return model
+}
+
+/** The named sections with their final copy and data. */
+export function getHomeSections(ids: string[], audience: HomeAudience = 'store'): Promise<HomeModel> {
+  return api<HomeModel>(`/api/home?surface=app&ids=${ids.map(encodeURIComponent).join(',')}${audience === 'business' ? '&audience=business' : ''}`)
+}
