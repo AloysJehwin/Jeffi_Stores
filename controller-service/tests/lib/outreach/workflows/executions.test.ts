@@ -37,7 +37,7 @@ vi.mock('@controller/lib/outreach/workflows/store', () => {
   return { WorkflowError, getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null, getVersion: async (id: string) => h.versions.get(id) ?? null }
 })
 
-import { againExecution, cancelExecution, createExecution, executionInputs, getExecution, listExecutions, startDueExecutions, ExecutionInputError } from '@controller/lib/outreach/workflows/executions'
+import { againExecution, cancelExecution, createExecution, deleteExecution, executionInputs, getExecution, listExecutions, startDueExecutions, ExecutionInputError } from '@controller/lib/outreach/workflows/executions'
 
 const actor = { id: 'a1', label: 'admin:a1' }
 const INPUTS = [
@@ -584,6 +584,38 @@ describe('cancelExecution', () => {
   it('null when it was already over', async () => {
     h.query.mockImplementation(async () => ({ rows: [] }))
     expect(await cancelExecution('e1', actor)).toBeNull()
+    expect(h.cancelRun).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleteExecution', () => {
+  it('cancels it, then deletes its runs, the series occurrences not started and the execution', async () => {
+    h.query.mockImplementation(async (sql: string) => {
+      const s = sql.trimStart()
+      if (s.startsWith('SELECT 1 FROM workflow_executions')) return { rows: [{ x: 1 }] }
+      if (s.startsWith("UPDATE workflow_executions SET status = 'cancelled', repeat = NULL, finished_at = now() WHERE id")) return { rows: [{ id: 'e1', workflow_id: 'w1', parent_id: 'root' }] }
+      if (s.startsWith('SELECT id FROM workflow_runs')) return { rows: [{ id: 'r1' }] }
+      if (s.startsWith('SELECT e.*')) return { rows: [{ ...execRow, status: 'cancelled' }] }
+      if (s.startsWith('SELECT id, workflow_id, parent_id FROM workflow_executions')) return { rows: [{ id: 'e1', workflow_id: 'w1', parent_id: 'root' }] }
+      if (s.startsWith('DELETE FROM workflow_runs')) return { rows: [], rowCount: 3 }
+      if (s.startsWith('DELETE FROM workflow_executions WHERE id <>')) return { rows: [], rowCount: 2 }
+      if (s.startsWith('DELETE FROM workflow_executions WHERE id = $1')) return { rows: [], rowCount: 1 }
+      return { rows: [] }
+    })
+    expect(await deleteExecution('e1', actor)).toEqual({ runs: 3, occurrences: 2 })
+    expect(h.cancelRun).toHaveBeenCalledWith('r1', actor)
+    expect(sqlCalls('DELETE FROM workflow_runs')[0][1]).toEqual(['e1'])
+    expect(sqlCalls('DELETE FROM workflow_executions WHERE id <>')[0][1]).toEqual(['e1', 'root'])
+    expect(sqlCalls('DELETE FROM workflow_executions WHERE id = $1')[0][1]).toEqual(['e1'])
+    expect(sqlCalls('COMMIT')).toHaveLength(1)
+    expect(h.release).toHaveBeenCalled()
+    expect(h.event).toHaveBeenCalledWith(null, 'execution_deleted', expect.objectContaining({ actor: 'admin:a1', data: expect.objectContaining({ executionId: 'e1', runs: 3, occurrences: 2 }) }))
+  })
+
+  it('null when there is no such execution, and nothing is deleted', async () => {
+    h.query.mockImplementation(async () => ({ rows: [] }))
+    expect(await deleteExecution('e1', actor)).toBeNull()
+    expect(sqlCalls('DELETE')).toHaveLength(0)
     expect(h.cancelRun).not.toHaveBeenCalled()
   })
 })

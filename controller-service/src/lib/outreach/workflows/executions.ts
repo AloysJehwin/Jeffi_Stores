@@ -497,3 +497,45 @@ export async function cancelExecution(id: string, actor: WorkflowActor): Promise
   await recordEvent(null, 'execution_cancelled', { actor: actor.label, data: { executionId: id, workflowId: row.workflow_id } }).catch(() => {})
   return fetchExecution(id)
 }
+
+/**
+ * Deletes an execution with what it holds: it is cancelled first (open runs stopped, no more rows started), then its
+ * runs (steps, logs and branches go with them), its repeat's occurrences not started yet and the execution itself.
+ * Null when there is no such execution.
+ */
+export async function deleteExecution(id: string, actor: WorkflowActor): Promise<{ runs: number; occurrences: number } | null> {
+  const pool = outreachPool()
+  if (!(await pool.query(`SELECT 1 FROM workflow_executions WHERE id = $1`, [id])).rows[0]) return null
+  await cancelExecution(id, actor)
+  const open = await pool.query(`SELECT id FROM workflow_runs WHERE execution_id = $1 AND status IN ('running', 'waiting')`, [id])
+  for (const { id: runId } of (open.rows ?? []) as { id: string }[]) await cancelRun(runId, actor).catch(() => {})
+  const client = await pool.connect()
+  let out: { runs: number; occurrences: number; workflowId: string }
+  try {
+    await client.query('BEGIN')
+    const e = (await client.query(`SELECT id, workflow_id, parent_id FROM workflow_executions WHERE id = $1 FOR UPDATE`, [id])).rows[0]
+    if (!e) {
+      await client.query('ROLLBACK')
+      return null
+    }
+    const runs = (await client.query(`DELETE FROM workflow_runs WHERE execution_id = $1`, [id])).rowCount ?? 0
+    // Cancel above turned the series' waiting occurrences to cancelled; never started, they hold only the rows.
+    const occurrences =
+      (
+        await client.query(`DELETE FROM workflow_executions WHERE id <> $1 AND COALESCE(parent_id, id) = $2 AND status IN ('scheduled', 'cancelled') AND started = 0`, [
+          id,
+          e.parent_id ?? id,
+        ])
+      ).rowCount ?? 0
+    await client.query(`DELETE FROM workflow_executions WHERE id = $1`, [id])
+    await client.query('COMMIT')
+    out = { runs, occurrences, workflowId: e.workflow_id }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw err
+  } finally {
+    client.release()
+  }
+  await recordEvent(null, 'execution_deleted', { actor: actor.label, data: { executionId: id, workflowId: out.workflowId, runs: out.runs, occurrences: out.occurrences } }).catch(() => {})
+  return { runs: out.runs, occurrences: out.occurrences }
+}
