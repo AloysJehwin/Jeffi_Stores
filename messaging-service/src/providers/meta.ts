@@ -1,4 +1,4 @@
-import { cloudMedia, cloudTemplate, cloudText, isMetaTemplateRef, parseMetaTemplateRef } from '@jeffi/api-contracts'
+import { cloudErrorText, cloudMedia, cloudTemplate, cloudText, isMetaTemplateRef, parseMetaTemplateRef } from '@jeffi/api-contracts'
 import { resilientFetch } from '@jeffi/resilience'
 import { normalizePhone } from './twilio.js'
 import type { SenderOverride } from './senders.js'
@@ -50,7 +50,7 @@ async function graph<T = Json>(path: string, init: { method?: string; token: str
   const data: Json = await res.json().catch(() => ({}))
   if (!res.ok || data?.error) {
     const e = data?.error ?? {}
-    throw new MetaError(e.error_user_msg || e.message || `Meta returned HTTP ${res.status}`, res.status, e.code)
+    throw new MetaError(cloudErrorText(e, `Meta returned HTTP ${res.status}`), res.status, e.code)
   }
   return data as T
 }

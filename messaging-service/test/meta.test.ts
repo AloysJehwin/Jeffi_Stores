@@ -71,8 +71,13 @@ describe('meta send', () => {
   })
 
   it('surfaces the Graph error message', async () => {
-    replies.push(json({ error: { message: 'bad token', code: 190 } }, { status: 401 }))
-    await expect(sendWhatsApp({ to: '+919876543210', body: 'x', messageId: 'm' }, ov)).rejects.toThrow('bad token')
+    replies.push(json({ error: { message: 'bad param', code: 100 } }, { status: 400 }))
+    await expect(sendWhatsApp({ to: '+919876543210', body: 'x', messageId: 'm' }, ov)).rejects.toThrow('bad param')
+  })
+
+  it('says what to fix for a known Meta code', async () => {
+    replies.push(json({ error: { message: 'Business eligibility payment issue', code: 131042 } }, { status: 400 }))
+    await expect(sendWhatsApp({ to: '+919876543210', body: 'x', messageId: 'm' }, ov)).rejects.toThrow(/payment method in Meta Business Suite/)
   })
 })
 
