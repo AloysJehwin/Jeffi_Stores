@@ -1,3 +1,5 @@
+import SCENARIO_TABLES from './scenario-tables.json'
+
 export interface SqlValidationOk {
   ok: true
   normalized: string
@@ -12,23 +14,22 @@ export interface SqlValidationFail {
 
 export type SqlValidation = SqlValidationOk | SqlValidationFail
 
-const ALLOWED_TABLES = new Set([
-  'users',
-  'orders',
-  'order_items',
-  'cart_items',
-  'wishlist_items',
-  'products',
-  'product_variants',
-  'product_images',
-  'product_reviews',
-  'customer_profiles',
-  'customer_health',
-  'email_campaigns_sent',
-  'campaigns',
-  'coupons',
-  'addresses',
-])
+// deploy/k8s/db/app-roles.sql grants jeffi_scenario_reader SELECT on exactly this list
+const ALLOWED_TABLES = new Set<string>(SCENARIO_TABLES)
+
+/**
+ * Run inside the scenario's READ ONLY transaction, before its SQL, so the database enforces the allowlist too.
+ * A no-op where this database hasn't granted the role (stores' own databases until they get it). Nested IFs:
+ * pg_has_role errors on a missing role, and SQL AND has no evaluation order.
+ */
+export const SCENARIO_READER_SQL = `DO $$ BEGIN
+  IF to_regrole('jeffi_scenario_reader') IS NOT NULL THEN
+    IF pg_has_role('jeffi_scenario_reader', 'MEMBER')
+      AND has_table_privilege('jeffi_scenario_reader', to_regclass('public.users'), 'SELECT') THEN
+      SET LOCAL ROLE jeffi_scenario_reader;
+    END IF;
+  END IF;
+END $$`
 
 const BANNED_KEYWORDS = [
   'INSERT',
@@ -91,6 +92,20 @@ const BANNED_FUNCTIONS = [
   'dblink_exec',
   'pg_advisory_lock',
   'pg_advisory_xact_lock',
+  'query_to_xml',
+  'query_to_xmlschema',
+  'query_to_xml_and_xmlschema',
+  'cursor_to_xml',
+  'cursor_to_xmlschema',
+  'table_to_xml',
+  'table_to_xmlschema',
+  'table_to_xml_and_xmlschema',
+  'schema_to_xml',
+  'schema_to_xmlschema',
+  'schema_to_xml_and_xmlschema',
+  'database_to_xml',
+  'database_to_xmlschema',
+  'database_to_xml_and_xmlschema',
 ]
 
 const COMMENT_PATTERNS = [/--/g, /\/\*[\s\S]*?\*\//g]
@@ -146,6 +161,10 @@ export function validateScenarioSql(rawSql: string, intent: 'audience' | 'produc
     }
   }
 
+  if (/\bU&["']/i.test(stripped)) {
+    return { ok: false, reason: 'Unicode-escape identifiers are not allowed', matched: 'U&' }
+  }
+
   const upper = stripped.toUpperCase()
 
   if (!/^\s*(WITH\s+[A-Z_][A-Z0-9_]*\s+AS\s*\(|SELECT\s)/i.test(stripped)) {
@@ -160,7 +179,7 @@ export function validateScenarioSql(rawSql: string, intent: 'audience' | 'produc
   }
 
   for (const fn of BANNED_FUNCTIONS) {
-    const pattern = new RegExp(`\\b${fn}\\s*\\(`, 'i')
+    const pattern = new RegExp(`\\b${fn}"?\\s*\\(`, 'i')
     if (pattern.test(stripped)) {
       return { ok: false, reason: `Disallowed function: ${fn}`, matched: fn }
     }

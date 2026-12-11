@@ -17,6 +17,7 @@ vi.mock('@/lib/shared/automation-emails', () => ({
 
 vi.mock('@/lib/campaigns/sql-safety', () => ({
   validateScenarioSql: vi.fn(),
+  SCENARIO_READER_SQL: 'DO $$ scenario reader $$',
 }))
 
 import { isCustomScenario, runCustomScenario } from '@/lib/campaigns/custom-runner'
@@ -127,6 +128,7 @@ describe('runCustomScenario', () => {
       { rows: [] }, // BEGIN
       { rows: [] }, // SET statement_timeout
       { rows: [] }, // SET lock_timeout
+      { rows: [] }, // scenario reader role
       { rows: [{ id: 'user-1' }, { id: 'user-2' }] }, // audience query
       { rows: [] }, // ROLLBACK
     ])
@@ -154,6 +156,7 @@ describe('runCustomScenario', () => {
       { rows: [] },
       { rows: [] },
       { rows: [] },
+      { rows: [] },
       { rows: [{ id: 'ghost-user' }] },
       { rows: [] },
     ])
@@ -174,7 +177,7 @@ describe('runCustomScenario', () => {
     })
     mockValidateSql.mockReturnValue({ ok: true, normalized: 'SELECT id FROM users' })
 
-    const client = makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [{ id: 'u1' }] }, { rows: [] }])
+    const client = makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [{ id: 'u1' }] }, { rows: [] }])
     mockGetClient.mockResolvedValue(client)
     mockFetchUserContext.mockResolvedValue({ id: 'u1', first_name: 'Bob', email: 'b@x.com' })
     mockResolveCoupon.mockResolvedValue({ couponCode: null, discountPercent: 0 })
@@ -199,6 +202,7 @@ describe('runCustomScenario', () => {
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [] }) // SET statement_timeout
         .mockResolvedValueOnce({ rows: [] }) // SET lock_timeout
+        .mockResolvedValueOnce({ rows: [] }) // scenario reader role
         .mockRejectedValueOnce(new Error('query failed')), // audience query throws
       release: vi.fn(),
     }
@@ -219,13 +223,13 @@ describe('runCustomScenario', () => {
     })
     mockValidateSql.mockReturnValue({ ok: true, normalized: 'SELECT id FROM users' })
 
-    const client = makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }])
+    const client = makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }])
     mockGetClient.mockResolvedValue(client)
 
     const campaign = makeCampaign({ parameters: { sendCooldownDays: 14, maxRecipientsPerSweep: 100 } })
     await runCustomScenario('my_scenario', campaign)
 
-    const callArgs = client.query.mock.calls[3]
+    const callArgs = client.query.mock.calls[4]
     expect(callArgs[1]).toContain(14)
     expect(callArgs[1]).toContain(100)
   })
@@ -242,6 +246,7 @@ describe('runCustomScenario', () => {
       .mockReturnValueOnce({ ok: true, normalized: 'SELECT product_id, name, slug, image_url, price FROM products' })
 
     const client = makeDbClient([
+      { rows: [] },
       { rows: [] },
       { rows: [] },
       { rows: [] },
@@ -264,7 +269,7 @@ describe('runCustomScenario {itemsHtml} order fallback', () => {
     mockQueryOne.mockResolvedValue({ kind: 'k', generated_sql: 'SELECT id FROM users LIMIT $3', product_sql: productSql, enabled: true })
     mockValidateSql.mockReturnValue({ ok: true, normalized: 'SELECT 1' })
     mockGetClient.mockResolvedValue(
-      makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [{ id: 'user-1' }] }, { rows: [] }, { rows: [] }])
+      makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [{ id: 'user-1' }] }, { rows: [] }, { rows: [] }])
     )
     mockFetchUserContext.mockResolvedValue({ id: 'user-1', first_name: 'A', email: 'a@x.com', baseUrl: 'https://s.example' })
     mockResolveCoupon.mockResolvedValue({ couponCode: '', discountPercent: 0 })

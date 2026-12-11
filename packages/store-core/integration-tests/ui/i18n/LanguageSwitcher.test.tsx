@@ -14,6 +14,11 @@ const show = (value: LocaleRoutingValue) =>
       <LanguageSwitcher showLabel />
     </LocaleRoutingProvider>,
   )
+const pick = async (name: RegExp) => {
+  fireEvent.click(screen.getByRole('combobox', { name: 'Language' }))
+  await waitFor(() => screen.getByRole('listbox'))
+  fireEvent.click(screen.getByRole('option', { name }))
+}
 
 beforeEach(() => {
   m.save.mockResolvedValue({ saved: true })
@@ -26,17 +31,21 @@ describe('LanguageSwitcher', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('names each language in its own script', () => {
+  it('names each language in its own script, with its English name under it', async () => {
     show(STORE)
     expect(screen.getByText('Language')).toBeInTheDocument()
-    expect(screen.getByRole('combobox')).toHaveValue('en')
-    expect(screen.getByRole('option', { name: 'தமிழ்' })).toHaveAttribute('lang', 'ta')
+    const box = screen.getByRole('combobox', { name: 'Language' })
+    expect(box).toHaveTextContent('English')
+    fireEvent.click(box)
+    await waitFor(() => screen.getByRole('listbox'))
+    expect(screen.getByText('தமிழ்')).toHaveAttribute('lang', 'ta')
+    expect(screen.getByRole('option', { name: /தமிழ்/ })).toHaveTextContent('Tamil')
   })
 
   it('remembers the choice and goes to the prefixed address', async () => {
     const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
     show(STORE)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ta' } })
+    await pick(/தமிழ்/)
     await waitFor(() => expect(assign).toHaveBeenCalled())
     expect(m.save).toHaveBeenCalledWith('ta')
     expect(document.cookie).toContain('jeffi_locale=ta')
@@ -49,7 +58,7 @@ describe('LanguageSwitcher', () => {
     m.save.mockRejectedValue(new Error('offline'))
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
     show({ ...STORE, prefixed: false })
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ta' } })
+    await pick(/தமிழ்/)
     await waitFor(() => expect(reload).toHaveBeenCalled())
   })
 

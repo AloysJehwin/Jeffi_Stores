@@ -2,7 +2,7 @@ import { getClient, queryMany, queryOne } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
 import type { Campaign, CampaignKind } from '@/lib/shared/marketing'
 import type { SweepResult } from './types'
-import { validateScenarioSql } from './sql-safety'
+import { SCENARIO_READER_SQL, validateScenarioSql } from './sql-safety'
 import { cooldownDays as resolveCooldownDays } from './duration'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
@@ -101,6 +101,7 @@ export async function runCustomScenario(scenarioKind: string, campaign: Campaign
     await client.query('BEGIN READ ONLY')
     await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`)
     await client.query(`SET LOCAL lock_timeout = '1s'`)
+    await client.query(SCENARIO_READER_SQL)
     const r = await client.query<{ id: string }>(validation.normalized, [campaign.kind, cooldownDays, maxRecipients])
     userIds = r.rows.map(x => x.id)
 

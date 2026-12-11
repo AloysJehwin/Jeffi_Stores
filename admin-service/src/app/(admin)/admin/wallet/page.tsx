@@ -4,7 +4,11 @@ import { queryMany } from '@/lib/shared/db'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { requireListAccess } from '@/lib/admin/list-access'
 import { listWalletLedger } from '@/lib/admin/wallet-ledger'
+import { isListUrl, tabHref } from '@/lib/admin/filter-url'
 import { WALLET_ENTITY } from '@/lib/filters/entities/wallet'
+import { WALLET_FIELDS } from '@/lib/filters/fields/wallet'
+import { ap } from '@/lib/shared/admin-path'
+import { getHost } from '@/lib/tenancy/get-host'
 import WalletClient, { type AiSpendRow, type LedgerEntry } from './WalletClient'
 import { walletUpiAvailable } from '@/lib/payments/upi/creds'
 import { platformBrandName } from '@/lib/catalog/brand'
@@ -38,33 +42,42 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 // Every tenant, Jeffi Stores included: the wallet pays for platform Delhivery shipping, messaging and AI usage.
-// An unlimited wallet shows "Unlimited" and still records every charge.
+// An unlimited wallet shows "Unlimited" and still records every charge. Overview: top-up and AI spend; ?tab=list: the ledger.
 export default async function WalletPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = toParams(await searchParams)
+  const raw = await searchParams
+  const sp = toParams(raw)
+  const tab = isListUrl(raw, WALLET_FIELDS) ? 'list' : 'overview'
+  const host = await getHost()
+  const tabs = { overview: ap('/admin/wallet', host), list: ap(tabHref('/admin/wallet', 'list', sp, WALLET_FIELDS), host) }
   const tenantId = await billingTenantId()
-  const ledgerPage = (p: number) => listWalletLedger(normalizeQuery(WALLET_ENTITY, sp), p, LEDGER_PAGE_SIZE, sp)
+  // An inline action's closure is serialized into the page: capture the query string, never a function or URLSearchParams.
+  const query = sp.toString()
   async function loadPage(p: number) {
     'use server'
     await requireListAccess('/admin/wallet')
-    const res = await ledgerPage(p)
+    const params = new URLSearchParams(query)
+    const res = await listWalletLedger(normalizeQuery(WALLET_ENTITY, params), p, LEDGER_PAGE_SIZE, params)
     return { rows: res.rows as LedgerEntry[], total: res.total }
   }
+  const list = tab === 'list'
   const [wallet, ai, upiEnabled, ledger] = await Promise.all([
-    // Balance only; the ledger's first page renders here, later pages come through loadPage.
     getTenantWallet(tenantId, 0).catch(() => null),
-    aiSpend(),
-    walletUpiAvailable().catch(() => false),
-    ledgerPage(1),
+    list ? [] : aiSpend(),
+    list ? false : walletUpiAvailable().catch(() => false),
+    // The ledger's first page renders here, later pages come through loadPage; the overview takes only the totals.
+    listWalletLedger(normalizeQuery(WALLET_ENTITY, sp), 1, list ? LEDGER_PAGE_SIZE : 0, sp),
   ])
 
   return (
     <WalletClient
       initial={wallet}
+      tab={tab}
+      tabs={tabs}
       aiSpend={ai}
       aiSpendDays={AI_SPEND_DAYS}
       upiEnabled={upiEnabled}
       ledger={{ rows: ledger.rows as LedgerEntry[], total: ledger.total, credit: ledger.credit, debit: ledger.debit, pageSize: LEDGER_PAGE_SIZE }}
-      loadPage={loadPage}
+      loadPage={list ? loadPage : undefined}
     />
   )
 }

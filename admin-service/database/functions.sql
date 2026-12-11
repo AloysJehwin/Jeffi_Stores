@@ -419,6 +419,22 @@ $$;
 
 
 --
+-- Name: normalize_product_specifications(); Type: FUNCTION; Schema: public; Owner: -
+-- Specifications are a key/value object or NULL: JSON null, arrays and scalars become NULL, so jsonb_each over them never throws.
+--
+
+CREATE FUNCTION public.normalize_product_specifications() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.specifications := NULL;
+    RETURN NEW;
+END;
+$$;
+
+
+
+--
 -- Name: orders_search_vector_update(); Type: FUNCTION; Schema: public; Owner: -
 --
 

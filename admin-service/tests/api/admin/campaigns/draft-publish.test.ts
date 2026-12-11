@@ -37,6 +37,7 @@ vi.mock('@/lib/campaigns/types', () => ({
 
 const mockValidateScenarioSql = vi.fn()
 vi.mock('@/lib/campaigns/sql-safety', () => ({
+  SCENARIO_READER_SQL: 'DO $$ scenario reader $$',
   validateScenarioSql: (...a: any[]) => mockValidateScenarioSql(...a),
 }))
 
@@ -358,6 +359,7 @@ describe('campaigns eligible route', () => {
         .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({}) // statement_timeout
         .mockResolvedValueOnce({}) // lock_timeout
+        .mockResolvedValueOnce({}) // scenario reader role
         .mockResolvedValueOnce({ rows: [{ id: 'u1' }] }) // main query
         .mockResolvedValueOnce({}), // ROLLBACK
       release: vi.fn(),
@@ -392,6 +394,7 @@ describe('campaigns eligible route', () => {
         .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({}) // statement_timeout
         .mockResolvedValueOnce({}) // lock_timeout
+        .mockResolvedValueOnce({}) // scenario reader role
         .mockRejectedValueOnce(new Error('query boom')) // main query throws
         .mockResolvedValueOnce({}), // ROLLBACK in catch
       release: vi.fn(),

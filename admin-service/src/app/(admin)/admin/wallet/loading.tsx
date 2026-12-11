@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { LoadingKpis, LoadingSection, LoadingTable, PageLoading, Sk } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingSection, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 
 export default function Loading() {
   const t = useTranslations('admin.commerce')
@@ -8,6 +8,7 @@ export default function Loading() {
       title={t('wallet.title')}
       description={t('wallet.description')}
     >
+      <LoadingTabs tabs={[t('shared.overviewTabs.overview'), t('wallet.ledger')]} />
       <LoadingKpis labels={[t('wallet.balance'), t('wallet.credits'), t('wallet.debits')]} />
       <LoadingSection title={t('wallet.topUp')}>
         <div className="flex flex-wrap items-end gap-3">
@@ -17,14 +18,6 @@ export default function Loading() {
           </div>
           <Sk className="h-control w-24 rounded-lg" />
         </div>
-      </LoadingSection>
-      <LoadingSection title={t('wallet.ledger')}>
-        <LoadingTable
-          bare
-          toolbar={2}
-          columns={[t('wallet.col.when'), t('wallet.col.category'), t('wallet.col.what'), t('wallet.col.reference'), t('wallet.col.amount')]}
-          numeric={[t('wallet.col.amount')]}
-        />
       </LoadingSection>
     </PageLoading>
   )

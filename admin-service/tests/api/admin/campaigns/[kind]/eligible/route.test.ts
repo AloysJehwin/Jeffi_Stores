@@ -33,6 +33,7 @@ vi.mock('@/lib/shared/db', () => ({
 
 vi.mock('@/lib/campaigns/sql-safety', () => ({
   validateScenarioSql: vi.fn(),
+  SCENARIO_READER_SQL: 'DO $$ scenario reader $$',
 }))
 
 // ---------------------------------------------------------------------------
@@ -248,6 +249,7 @@ describe('GET /api/admin/campaigns/[kind]/eligible', () => {
         .mockResolvedValueOnce(undefined) // BEGIN READ ONLY
         .mockResolvedValueOnce(undefined) // SET statement_timeout
         .mockResolvedValueOnce(undefined) // SET lock_timeout
+        .mockResolvedValueOnce(undefined) // scenario reader role
         .mockResolvedValueOnce({ rows: [{ id: 'user-uuid-1' }, { id: 'user-uuid-2' }] }) // audience query
         .mockResolvedValueOnce(undefined), // ROLLBACK
       release: vi.fn(),
@@ -296,6 +298,7 @@ describe('GET /api/admin/campaigns/[kind]/eligible', () => {
         .mockResolvedValueOnce(undefined) // BEGIN
         .mockResolvedValueOnce(undefined) // SET timeout
         .mockResolvedValueOnce(undefined) // SET lock
+        .mockResolvedValueOnce(undefined) // scenario reader role
         .mockRejectedValueOnce(new Error('statement timeout')),
       release: vi.fn(),
     }
@@ -326,6 +329,7 @@ describe('GET /api/admin/campaigns/[kind]/eligible', () => {
         .mockResolvedValueOnce(undefined)
         .mockResolvedValueOnce(undefined)
         .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined) // scenario reader role
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce(undefined),
       release: vi.fn(),

@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 let cfg: any
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => cfg }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+vi.mock('@/components/i18n/LanguageSwitcher', () => ({ default: ({ tone }: any) => <div data-testid="language" data-tone={tone} /> }))
 vi.mock('@/components/visitor/CookieConsentBanner', () => ({ CookieSettingsLink: () => <button>Cookie settings</button> }))
 vi.mock('@/components/visitor/site/PhotoCredits', () => ({
   default: ({ credits }: any) => (credits?.length ? <p>credits:{credits.length}</p> : null),
@@ -29,6 +30,10 @@ describe('Footer', () => {
     expect(screen.getAllByRole('navigation').length).toBeGreaterThan(0)
     expect(screen.getByText(new RegExp(`© ${new Date().getFullYear()} Halo Audio`))).toBeInTheDocument()
     expect(screen.queryByText('Cookie settings')).not.toBeInTheDocument()
+    // The language choice sits in the brand block, beside the name and email.
+    const language = screen.getByTestId('language')
+    expect(language).toHaveAttribute('data-tone', 'bar')
+    expect(language.parentElement).toContainElement(screen.getByText('Halo Audio'))
   })
 
   it('uses the logo image and omits email/tagline when absent', () => {

@@ -13,6 +13,8 @@ export interface Option<T extends string | number> {
   label: string
   disabled?: boolean
   hint?: string
+  /** The label's language (BCP 47), so it is read in its own voice. */
+  lang?: string
 }
 
 interface BaseProps {
@@ -28,6 +30,8 @@ export interface SelectProps<T extends string | number> extends BaseProps {
   value: T
   onChange: (v: T) => void
   options: Option<T>[]
+  /** The value and chevron take the trigger's text colour (a trigger on a dark bar). */
+  inheritColor?: boolean
 }
 
 export interface MultiSelectProps<T extends string | number> extends BaseProps {
@@ -47,10 +51,10 @@ function defaultTriggerCls(open: boolean, disabled: boolean | undefined, size: '
   } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`
 }
 
-function Chevron({ open }: { open: boolean }) {
+function Chevron({ open, tone = 'text-foreground-muted' }: { open: boolean; tone?: string }) {
   return (
     <svg
-      className={`w-4 h-4 text-foreground-muted shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`}
+      className={`w-4 h-4 ${tone} shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -139,6 +143,7 @@ export default function Select<T extends string | number>({
   triggerClassName,
   size = 'md',
   'aria-label': ariaLabel,
+  inheritColor = false,
 }: SelectProps<T>) {
   const t = useTranslations('ui.select')
   const placeholder = placeholderProp ?? t('placeholder')
@@ -232,8 +237,14 @@ export default function Select<T extends string | number>({
         onKeyDown={onKey}
         className={triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-500 dark:ring-accent-400' : ''}` : defaultTriggerCls(open, disabled, size)}
       >
-        <span title={selected?.label || placeholder} className={`truncate min-w-0 ${selected ? 'text-foreground' : 'text-foreground-muted'}`}>{selected?.label || placeholder}</span>
-        <Chevron open={open} />
+        <span
+          title={selected?.label || placeholder}
+          lang={selected?.lang}
+          className={`truncate min-w-0 ${inheritColor ? (selected ? '' : 'opacity-70') : selected ? 'text-foreground' : 'text-foreground-muted'}`}
+        >
+          {selected?.label || placeholder}
+        </span>
+        <Chevron open={open} tone={inheritColor ? 'opacity-80' : undefined} />
       </button>
 
       {open &&
@@ -264,7 +275,7 @@ export default function Select<T extends string | number>({
                     }`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate">{opt.label}</span>
+                      <span lang={opt.lang} className="block truncate">{opt.label}</span>
                       {opt.hint && <span className="block text-[10px] text-foreground-muted truncate">{opt.hint}</span>}
                     </span>
                     {sel && (
@@ -444,7 +455,7 @@ export function MultiSelect<T extends string | number>({
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate ${sel ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}>{opt.label}</span>
+                      <span lang={opt.lang} className={`block truncate ${sel ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}>{opt.label}</span>
                       {opt.hint && <span className="block text-[10px] text-foreground-muted truncate">{opt.hint}</span>}
                     </span>
                   </li>

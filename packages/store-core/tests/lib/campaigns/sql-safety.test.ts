@@ -196,6 +196,26 @@ describe('validateScenarioSql — banned functions', () => {
     const result = validateScenarioSql(`SELECT current_setting('is_superuser') FROM users LIMIT $3`)
     expect(result.ok).toBe(false)
   })
+
+  it('rejects a quoted set_config() call', () => {
+    const result = validateScenarioSql(`SELECT "set_config"('role','x',true) FROM users LIMIT $3`)
+    expect(result.ok).toBe(false)
+  })
+
+  it('rejects a schema-qualified quoted set_config() call', () => {
+    const result = validateScenarioSql(`SELECT "pg_catalog"."set_config"('role','x',true) FROM users LIMIT $3`)
+    expect(result.ok).toBe(false)
+  })
+
+  it('rejects Unicode-escape identifiers', () => {
+    const result = validateScenarioSql(`SELECT U&"set\\005fconfig"('role','x',true) FROM users LIMIT $3`)
+    expect(result.ok).toBe(false)
+  })
+
+  it('rejects query_to_xml()', () => {
+    const result = validateScenarioSql(`SELECT query_to_xml('select 1', true, false, '') FROM users LIMIT $3`)
+    expect(result.ok).toBe(false)
+  })
 })
 
 // ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
+import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
 import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
@@ -26,9 +26,10 @@ export type LedgerEntry = {
   occurred_at: string
   detail?: WalletEntryDetail
 }
-/** The ledger's first page, rendered on the server; later pages come through loadPage. */
+/** The ledger's first page, rendered on the server (no rows on the overview); later pages come through loadPage. */
 export type LedgerPage = { rows: LedgerEntry[]; total: number; credit: number; debit: number; pageSize: number }
 type Wallet = { balance: number; minBalance: number; currency: string; unlimited?: boolean }
+export type WalletTab = 'overview' | 'list'
 /** paidBy: the platform's name on calls it paid for (spent is then 0 to the store). */
 export type AiSpendRow = { feature: string; calls: number; spent: number; unpaid: number; paidBy?: string }
 
@@ -71,6 +72,8 @@ function loadRazorpayScript(): Promise<boolean> {
 
 export default function WalletClient({
   initial,
+  tab = 'overview',
+  tabs = { overview: '/admin/wallet', list: '/admin/wallet?tab=list' },
   aiSpend = [],
   aiSpendDays = 30,
   upiEnabled = false,
@@ -78,6 +81,9 @@ export default function WalletClient({
   loadPage,
 }: {
   initial: Wallet | null
+  tab?: WalletTab
+  /** Tab links (tabHref: the ledger's keeps its filters). */
+  tabs?: Record<WalletTab, string>
   aiSpend?: AiSpendRow[]
   aiSpendDays?: number
   /** The platform takes UPI for top-ups (walletUpiAvailable). */
@@ -217,85 +223,99 @@ export default function WalletClient({
         description={t('wallet.description')}
       />
 
-      <KpiGrid>
-        <Kpi
-          label={t('wallet.balance')}
-          value={unlimited ? t('wallet.unlimited') : inr(balance)}
-          sub={unlimited ? t('wallet.netRecorded', { amount: inr(balance) }) : low ? t('wallet.belowMinimum', { amount: inr(wallet?.minBalance ?? 0) }) : t('wallet.minimum', { amount: inr(wallet?.minBalance ?? 0) })}
-          highlight
+      <TabActionsHost>
+        <TabLinks
+          value={tab}
+          tabs={[
+            { id: 'overview', label: t('shared.overviewTabs.overview'), href: tabs.overview },
+            { id: 'list', label: t('wallet.ledger'), href: tabs.list },
+          ]}
         />
-        <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
-        <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
-      </KpiGrid>
 
-      {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
+        <KpiGrid>
+          <Kpi
+            label={t('wallet.balance')}
+            value={unlimited ? t('wallet.unlimited') : inr(balance)}
+            sub={unlimited ? t('wallet.netRecorded', { amount: inr(balance) }) : low ? t('wallet.belowMinimum', { amount: inr(wallet?.minBalance ?? 0) }) : t('wallet.minimum', { amount: inr(wallet?.minBalance ?? 0) })}
+            highlight
+          />
+          <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
+          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
+        </KpiGrid>
 
-      {canWrite && !unlimited && (
-        <Card title={t('wallet.topUp')}>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-40">
-              <FormField label={t('wallet.amountInr')} htmlFor="wallet-topup">
-                <input id="wallet-topup" type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="2000" className={fieldInputCls} />
-              </FormField>
+        {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
+
+        {tab === 'list' ? (
+          <Card title={t('wallet.ledger')} flush>
+            <div className="px-4 pb-4 sm:px-5">
+              <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun={t('wallet.entriesTitle')} tab="list" exportable />
             </div>
-            <FormButton type="button" onClick={topUp} pending={busy || upi.busy} pendingLabel={t('wallet.processing')}>
-              {t('wallet.topUp')}
-            </FormButton>
-            {Number(amount) > 0 && (
-              <span className="pb-1.5 text-xs tabular-nums text-foreground-muted">
-                {t('wallet.preview', {
-                  amount: Number(amount).toLocaleString('en-IN'),
-                  gst: topupAmounts(Number(amount)).gst.toLocaleString('en-IN'),
-                  total: topupAmounts(Number(amount)).total.toLocaleString('en-IN'),
-                })}
-              </span>
+            <DataTable<LedgerEntry>
+              bare
+              mode="server"
+              loadPage={loadPage}
+              rows={ledger.rows}
+              total={ledger.total}
+              page={1}
+              pageSize={ledger.pageSize}
+              noun={t('wallet.entries')}
+              cols={cols}
+              rowKey={e => e.id}
+              exportKey="wallet"
+              empty={t('wallet.noEntries')}
+              mobileCard={e => {
+                const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
+                return (
+                  <div className="mx-3 space-y-1.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-3 text-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 [overflow-wrap:anywhere]">{cell('what')}</div>
+                      <span className="shrink-0 whitespace-nowrap tabular-nums">{cell('amount')}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      {cell('date')}
+                      {cell('cat')}
+                    </div>
+                  </div>
+                )
+              }}
+            />
+          </Card>
+        ) : (
+          <>
+            {canWrite && !unlimited && (
+              <Card title={t('wallet.topUp')}>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="w-40">
+                    <FormField label={t('wallet.amountInr')} htmlFor="wallet-topup">
+                      <input id="wallet-topup" type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="2000" className={fieldInputCls} />
+                    </FormField>
+                  </div>
+                  <FormButton type="button" onClick={topUp} pending={busy || upi.busy} pendingLabel={t('wallet.processing')}>
+                    {t('wallet.topUp')}
+                  </FormButton>
+                  {Number(amount) > 0 && (
+                    <span className="pb-1.5 text-xs tabular-nums text-foreground-muted">
+                      {t('wallet.preview', {
+                        amount: Number(amount).toLocaleString('en-IN'),
+                        gst: topupAmounts(Number(amount)).gst.toLocaleString('en-IN'),
+                        total: topupAmounts(Number(amount)).total.toLocaleString('en-IN'),
+                      })}
+                    </span>
+                  )}
+                </div>
+                {upiEnabled && (
+                  <div className="mt-4 max-w-md">
+                    <PaymentSections compact upi razorpay value={method} onChange={setMethod} />
+                  </div>
+                )}
+                <UpiManualDialog manual={upi.manual} busy={upi.busy} error={upi.error} onConfirm={upi.confirmUtr} onClose={upi.dismissManual} />
+              </Card>
             )}
-          </div>
-          {upiEnabled && (
-            <div className="mt-4 max-w-md">
-              <PaymentSections compact upi razorpay value={method} onChange={setMethod} />
-            </div>
-          )}
-          <UpiManualDialog manual={upi.manual} busy={upi.busy} error={upi.error} onConfirm={upi.confirmUtr} onClose={upi.dismissManual} />
-        </Card>
-      )}
 
-      {aiSpend.length > 0 && <AiSpendSection rows={aiSpend} days={aiSpendDays} />}
-
-      <Card title={t('wallet.ledger')} flush>
-        <div className="px-4 pb-4 sm:px-5">
-          <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun={t('wallet.entriesTitle')} exportable />
-        </div>
-        <DataTable<LedgerEntry>
-          bare
-          mode="server"
-          loadPage={loadPage}
-          rows={ledger.rows}
-          total={ledger.total}
-          page={1}
-          pageSize={ledger.pageSize}
-          noun={t('wallet.entries')}
-          cols={cols}
-          rowKey={e => e.id}
-          exportKey="wallet"
-          empty={t('wallet.noEntries')}
-          mobileCard={e => {
-            const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
-            return (
-              <div className="mx-3 space-y-1.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-3 text-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 [overflow-wrap:anywhere]">{cell('what')}</div>
-                  <span className="shrink-0 whitespace-nowrap tabular-nums">{cell('amount')}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  {cell('date')}
-                  {cell('cat')}
-                </div>
-              </div>
-            )
-          }}
-        />
-      </Card>
+            {aiSpend.length > 0 && <AiSpendSection rows={aiSpend} days={aiSpendDays} />}
+          </>
+        )}
+      </TabActionsHost>
     </PageBody>
   )
 }

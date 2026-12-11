@@ -1,4 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { specObjectSql } from '@/lib/catalog/product-specs'
 
 const PRICE_SQL = 'COALESCE(p.price_ex_gst, p.base_price)'
 
@@ -168,6 +169,14 @@ function facetQuery(column: string, baseWhere: string): string {
   `
 }
 
+// One failing facet (a bad row, a timeout) drops only that filter, never the listing page.
+function facet<T>(name: string, run: Promise<T>, fallback: T): Promise<T> {
+  return run.catch(err => {
+    console.error('[filter-facets] facet query failed', name, err)
+    return fallback
+  })
+}
+
 export async function getFilterFacets(baseConditions: string[], baseParams: any[]): Promise<FilterFacets> {
   const baseWhere = baseConditions.length ? baseConditions.join(' AND ') : 'TRUE'
 
@@ -184,54 +193,98 @@ export async function getFilterFacets(baseConditions: string[], baseParams: any[
     variantValues,
     specRows,
   ] = await Promise.all([
-    queryMany<{ id: string; name: string; count: string }>(
-      `SELECT b.id, b.name, COUNT(p.id)::text AS count
-       FROM brands b JOIN products p ON p.brand_id = b.id
-       WHERE p.is_active = true AND b.is_active = true AND ${baseWhere}
-       GROUP BY b.id, b.name ORDER BY b.name`,
-      baseParams
+    facet(
+      'brands',
+      queryMany<{ id: string; name: string; count: string }>(
+        `SELECT b.id, b.name, COUNT(p.id)::text AS count
+         FROM brands b JOIN products p ON p.brand_id = b.id
+         WHERE p.is_active = true AND b.is_active = true AND ${baseWhere}
+         GROUP BY b.id, b.name ORDER BY b.name`,
+        baseParams
+      ),
+      []
     ),
-    queryMany<{ value: string; hex: string | null; count: string }>(
-      `SELECT p.color AS value, MAX(p.color_hex) AS hex, COUNT(*)::text AS count
-       FROM products p
-       WHERE p.is_active = true AND p.color IS NOT NULL AND p.color != '' AND ${baseWhere}
-       GROUP BY p.color ORDER BY COUNT(*) DESC`,
-      baseParams
+    facet(
+      'colors',
+      queryMany<{ value: string; hex: string | null; count: string }>(
+        `SELECT p.color AS value, MAX(p.color_hex) AS hex, COUNT(*)::text AS count
+         FROM products p
+         WHERE p.is_active = true AND p.color IS NOT NULL AND p.color != '' AND ${baseWhere}
+         GROUP BY p.color ORDER BY COUNT(*) DESC`,
+        baseParams
+      ),
+      []
     ),
-    queryMany<{ value: string; count: string }>(facetQuery('p.grade', baseWhere), baseParams),
-    queryMany<{ value: string; count: string }>(facetQuery('p.material', baseWhere), baseParams),
-    queryMany<{ value: string; count: string }>(facetQuery('p.finish', baseWhere), baseParams),
-    queryMany<{ value: string; count: string }>(facetQuery('p.compliance_standard', baseWhere), baseParams),
-    queryMany<{ value: string; count: string }>(facetQuery('p.country_of_origin', baseWhere), baseParams),
-    queryOne<{ in_stock_count: string; on_sale_count: string; price_min: string | null; price_max: string | null }>(
-      `SELECT
-         COUNT(*) FILTER (WHERE p.stock_status != 'Out of Stock') AS in_stock_count,
-         COUNT(*) FILTER (WHERE p.discount_pct > 0) AS on_sale_count,
-         MIN(${PRICE_SQL}) AS price_min,
-         MAX(${PRICE_SQL}) AS price_max
-       FROM products p WHERE p.is_active = true AND ${baseWhere}`,
-      baseParams
+    facet(
+      'grades',
+      queryMany<{ value: string; count: string }>(facetQuery('p.grade', baseWhere), baseParams),
+      []
     ),
-    queryMany<{ value: string; count: string }>(
-      `SELECT pv.variant_type AS value, COUNT(DISTINCT p.id)::text AS count
-       FROM product_variants pv JOIN products p ON p.id = pv.product_id
-       WHERE p.is_active = true AND pv.is_active = true AND pv.variant_type IS NOT NULL AND ${baseWhere}
-       GROUP BY pv.variant_type ORDER BY pv.variant_type`,
-      baseParams
+    facet(
+      'materials',
+      queryMany<{ value: string; count: string }>(facetQuery('p.material', baseWhere), baseParams),
+      []
     ),
-    queryMany<{ value: string; count: string }>(
-      `SELECT pv.variant_name AS value, COUNT(DISTINCT p.id)::text AS count
-       FROM product_variants pv JOIN products p ON p.id = pv.product_id
-       WHERE p.is_active = true AND pv.is_active = true AND pv.variant_name IS NOT NULL AND ${baseWhere}
-       GROUP BY pv.variant_name ORDER BY pv.variant_name`,
-      baseParams
+    facet(
+      'finishes',
+      queryMany<{ value: string; count: string }>(facetQuery('p.finish', baseWhere), baseParams),
+      []
     ),
-    queryMany<{ key: string; val: string; cnt: string }>(
-      `SELECT key, value AS val, COUNT(DISTINCT p.id)::text AS cnt
-       FROM products p, jsonb_each_text(p.specifications)
-       WHERE p.is_active = true AND p.specifications IS NOT NULL AND ${baseWhere}
-       GROUP BY key, value ORDER BY key, COUNT(DISTINCT p.id) DESC`,
-      baseParams
+    facet(
+      'compliances',
+      queryMany<{ value: string; count: string }>(facetQuery('p.compliance_standard', baseWhere), baseParams),
+      []
+    ),
+    facet(
+      'origins',
+      queryMany<{ value: string; count: string }>(facetQuery('p.country_of_origin', baseWhere), baseParams),
+      []
+    ),
+    facet(
+      'aggregates',
+      queryOne<{ in_stock_count: string; on_sale_count: string; price_min: string | null; price_max: string | null }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE p.stock_status != 'Out of Stock') AS in_stock_count,
+           COUNT(*) FILTER (WHERE p.discount_pct > 0) AS on_sale_count,
+           MIN(${PRICE_SQL}) AS price_min,
+           MAX(${PRICE_SQL}) AS price_max
+         FROM products p WHERE p.is_active = true AND ${baseWhere}`,
+        baseParams
+      ),
+      null
+    ),
+    facet(
+      'variantTypes',
+      queryMany<{ value: string; count: string }>(
+        `SELECT pv.variant_type AS value, COUNT(DISTINCT p.id)::text AS count
+         FROM product_variants pv JOIN products p ON p.id = pv.product_id
+         WHERE p.is_active = true AND pv.is_active = true AND pv.variant_type IS NOT NULL AND ${baseWhere}
+         GROUP BY pv.variant_type ORDER BY pv.variant_type`,
+        baseParams
+      ),
+      []
+    ),
+    facet(
+      'variantValues',
+      queryMany<{ value: string; count: string }>(
+        `SELECT pv.variant_name AS value, COUNT(DISTINCT p.id)::text AS count
+         FROM product_variants pv JOIN products p ON p.id = pv.product_id
+         WHERE p.is_active = true AND pv.is_active = true AND pv.variant_name IS NOT NULL AND ${baseWhere}
+         GROUP BY pv.variant_name ORDER BY pv.variant_name`,
+        baseParams
+      ),
+      []
+    ),
+    facet(
+      'specRows',
+      queryMany<{ key: string; val: string; cnt: string }>(
+        `SELECT key, value AS val, COUNT(DISTINCT p.id)::text AS cnt
+         FROM products p, jsonb_each_text(${specObjectSql('p.specifications')})
+         WHERE p.is_active = true AND ${baseWhere}
+         GROUP BY key, value ORDER BY key, COUNT(DISTINCT p.id) DESC`,
+        baseParams
+      ),
+      []
     ),
   ])
 
