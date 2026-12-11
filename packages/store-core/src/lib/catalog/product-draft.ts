@@ -574,7 +574,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          target_audience          = CASE WHEN jsonb_typeof(($2::jsonb)->'target_audience') = 'array' THEN ARRAY(SELECT jsonb_array_elements_text(($2::jsonb)->'target_audience')) ELSE NULL END,
          serialized               = (($2::jsonb)->>'serialized')::boolean,
          grade                    = ($2::jsonb)->>'grade',
-         specifications           = ($2::jsonb)->'specifications',
+         specifications           = CASE WHEN jsonb_typeof(($2::jsonb)->'specifications') = 'object' THEN ($2::jsonb)->'specifications' END,
          is_active                = CASE WHEN $3::boolean OR is_draft THEN true ELSE is_active END,
          is_draft                 = false,
          updated_at               = NOW()

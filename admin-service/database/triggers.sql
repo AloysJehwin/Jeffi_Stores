@@ -13,6 +13,14 @@ CREATE TRIGGER check_product_image_limit BEFORE INSERT ON public.product_images 
 
 
 --
+-- Name: products normalize_products_specifications; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER normalize_products_specifications BEFORE INSERT OR UPDATE OF specifications ON public.products FOR EACH ROW WHEN (((new.specifications IS NOT NULL) AND (jsonb_typeof(new.specifications) <> 'object'::text))) EXECUTE FUNCTION public.normalize_product_specifications();
+
+
+
+--
 -- Name: orders orders_search_vector_trig; Type: TRIGGER; Schema: public; Owner: -
 --
 

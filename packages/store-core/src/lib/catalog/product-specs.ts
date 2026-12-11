@@ -20,6 +20,9 @@ export function specKeySql(expr: string): string {
 const JUNK_VALUES = ['', 'nan', 'null', 'undefined', 'n/a', '-']
 export const SPEC_JUNK_SQL = `(${JUNK_VALUES.map(v => `'${v}'`).join(', ')})`
 
+/** A specifications column as an object: JSON null, arrays and scalars read as {}, so jsonb_each never throws. */
+export const specObjectSql = (col: string) => `CASE WHEN jsonb_typeof(${col}) = 'object' THEN ${col} ELSE '{}'::jsonb END`
+
 export function isJunkSpecValue(value: string): boolean {
   return JUNK_VALUES.includes(value.trim().toLowerCase())
 }

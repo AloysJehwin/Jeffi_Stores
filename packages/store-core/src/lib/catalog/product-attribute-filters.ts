@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
-import { ALIASED_SPEC_KEYS, COLUMN_SPEC_ALIASES, SPEC_JUNK_SQL, specKeySql, specLabel } from '@/lib/catalog/product-specs'
+import { ALIASED_SPEC_KEYS, COLUMN_SPEC_ALIASES, SPEC_JUNK_SQL, specKeySql, specLabel, specObjectSql } from '@/lib/catalog/product-specs'
 import {
   SPEC_PARAM_PREFIX,
   SPEC_SECTION,
@@ -92,7 +92,7 @@ const RANGES: Record<string, string> = {
 const MAX_VALUES = 50
 const MAX_SPEC_FILTERS = 30
 const PAGE_SIZE = 50
-const SPEC_OBJECT = `CASE WHEN jsonb_typeof(p.specifications) = 'object' THEN p.specifications ELSE '{}'::jsonb END`
+const SPEC_OBJECT = specObjectSql('p.specifications')
 
 function specRowsSql(keys: readonly string[], bind: Bind, split: boolean): string {
   const rows = `SELECT btrim(x.val) AS val

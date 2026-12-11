@@ -111,6 +111,35 @@ describe('getFilterFacets', () => {
     expect(vi.mocked(queryMany).mock.calls[0][1]).toEqual(['c', 'b'])
   })
 
+  it('reads specs only when they are an object, so JSON null or arrays never throw', async () => {
+    await getFilterFacets([], [])
+    const spec = vi.mocked(queryMany).mock.calls.map(c => String(c[0])).find(q => q.includes('jsonb_each_text'))
+    expect(spec).toContain("jsonb_typeof(p.specifications) = 'object'")
+  })
+
+  it('drops a failing facet instead of failing the whole listing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(queryMany)
+      .mockResolvedValueOnce([{ id: 'b1', name: 'Nike', count: '3' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('cannot call jsonb_each_text on a non-object'))
+    vi.mocked(queryOne).mockRejectedValueOnce(new Error('timeout'))
+
+    const f = await getFilterFacets([], [])
+    expect(f.brands).toEqual([{ id: 'b1', name: 'Nike', count: 3 }])
+    expect(f.specFacets).toEqual([])
+    expect(f.priceMax).toBe(0)
+    expect(error).toHaveBeenCalledTimes(2)
+    error.mockRestore()
+  })
+
   it('maps rows into typed facets with numeric counts and spec grouping', async () => {
     vi.mocked(queryMany)
       .mockResolvedValueOnce([{ id: 'b1', name: 'Nike', count: '3' }]) // brands
