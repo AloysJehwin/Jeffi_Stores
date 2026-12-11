@@ -236,12 +236,15 @@ spec:
                   ls -l /backup
               env:
                 - { name: PGHOST, value: flagship-postgres }
-                - { name: PGSSLMODE, value: require }
+                - { name: PGSSLMODE, value: verify-full }
+                - { name: PGSSLROOTCERT, value: /etc/pg-ca/ca.crt }
                 - { name: PGUSER, valueFrom: { secretKeyRef: { name: flagship-postgres, key: username } } }
                 - { name: PGPASSWORD, valueFrom: { secretKeyRef: { name: flagship-postgres, key: password } } }
                 - { name: PGDATABASE, valueFrom: { secretKeyRef: { name: flagship-postgres, key: database } } }
               resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
-              volumeMounts: [{ name: backup, mountPath: /backup }]
+              volumeMounts:
+                - { name: backup, mountPath: /backup }
+                - { name: pg-ca, mountPath: /etc/pg-ca, readOnly: true }
           containers:
             - name: upload
               image: mcr.microsoft.com/azure-cli:2.67.0
@@ -275,6 +278,8 @@ spec:
           volumes:
             - name: backup
               emptyDir: {}
+            - name: pg-ca
+              secret: { secretName: flagship-postgres-tls, items: [{ key: ca.crt, path: ca.crt }] }
             - name: azure-identity-token
               projected:
                 sources:
