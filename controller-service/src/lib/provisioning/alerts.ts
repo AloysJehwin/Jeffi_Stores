@@ -16,7 +16,7 @@ async function send(subject: string, body: string): Promise<void> {
 }
 
 /** Which kicker and footer an alert wears, in the admin's language. Subjects and bodies are the caller's. */
-export type AlertChrome = 'provisioning' | 'aiHealth' | 'walletHolds' | 'licenceReview'
+export type AlertChrome = 'provisioning' | 'aiHealth' | 'walletHolds' | 'licenceReview' | 'dbAccess'
 
 /** Mail the platform admin through the audited mail service (shared by other platform monitors). */
 export async function sendPlatformAlert(

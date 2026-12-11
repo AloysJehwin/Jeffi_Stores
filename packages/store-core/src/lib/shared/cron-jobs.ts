@@ -670,6 +670,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Platform job: mails the admin about logins to the flagship database outside the expected roles and paths.
+    id: 'db_logins',
+    name: 'Database login watch',
+    path: '/api/cron/db-logins',
+    method: 'GET',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 105 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: null,
+    k8sOnly: true,
+  },
+  {
     id: 'wallet_drift',
     name: 'Wallet drift check',
     path: '/api/cron/wallet-drift',
