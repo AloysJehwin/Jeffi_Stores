@@ -50,8 +50,8 @@ describe('WalletClient', () => {
     delete (window as any).Razorpay
   })
 
-  it('shows balance, ledger totals and the ledger rows', async () => {
-    render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} />))
+  it('shows balance, ledger totals and the ledger rows on the ledger tab', async () => {
+    render(asAdmin(<WalletClient tab="list" ledger={ledgerPage} initial={wallet} />))
     expect(screen.getByText('Shipping Wallet')).toBeInTheDocument()
     expect(screen.getByText('₹1,500.00')).toBeInTheDocument()
     expect(screen.getByText('minimum ₹500.00')).toBeInTheDocument()
@@ -60,10 +60,21 @@ describe('WalletClient', () => {
     expect(screen.getByText('−₹85.50')).toBeInTheDocument()
     expect(screen.getAllByText('ORD-9').length).toBeGreaterThan(0)
     expect(screen.getByText('₹89.70')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Top up' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the ledger off the overview, which links to it as its own tab', () => {
+    render(asAdmin(<WalletClient ledger={{ ...ledgerPage, rows: [] }} initial={wallet} tabs={{ overview: '/admin/wallet', list: '/admin/wallet?tab=list&direction=out' }} />))
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Ledger' })).toHaveAttribute('href', '/admin/wallet?tab=list&direction=out')
+    expect(screen.getByRole('button', { name: 'Top up' })).toBeInTheDocument()
+    expect(screen.getByText('₹89.70')).toBeInTheDocument()
+    expect(screen.queryByText('filters')).not.toBeInTheDocument()
+    expect(screen.queryByText('No matching entries.')).not.toBeInTheDocument()
   })
 
   it('describes an AI entry with its model, units and status, and never lists a ledger fetch', () => {
-    render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} />))
+    render(asAdmin(<WalletClient tab="list" ledger={ledgerPage} initial={wallet} />))
     expect(screen.getByText('Admin agent')).toBeInTheDocument()
     expect(screen.getByText('claude-sonnet-5-5 · 28.8k in · 51 out')).toBeInTheDocument()
     expect(screen.getByText('OK')).toBeInTheDocument()
