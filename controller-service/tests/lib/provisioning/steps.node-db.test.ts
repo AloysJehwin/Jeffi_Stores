@@ -21,8 +21,10 @@ const k8s = vi.hoisted(() => ({ ensureTenantNodes: vi.fn(), ensureNodeDbVolume: 
 vi.mock('@/lib/k8s/tenant-compute', () => k8s)
 const ec2 = vi.hoisted(() => ({ describeTenantDbVolume: vi.fn() }))
 vi.mock('@/lib/shared/ec2-client', () => ec2)
-const secret = vi.hoisted(() => ({ getOrCreateTenantDbPassword: vi.fn() }))
+const secret = vi.hoisted(() => ({ getOrCreateTenantDbPassword: vi.fn(), getOrCreateTenantDbAppPassword: vi.fn() }))
 vi.mock('@controller/lib/provisioning/tenant-db-secret', () => secret)
+const appRole = vi.hoisted(() => ({ ensureStoreAppRole: vi.fn() }))
+vi.mock('@controller/lib/provisioning/node-app-role', () => appRole)
 const adminPool = vi.hoisted(() => ({ withTenantAdminPool: vi.fn() }))
 vi.mock('@controller/lib/provisioning/tenant-admin-pool', async importOriginal => ({ ...(await importOriginal<any>()), ...adminPool }))
 
@@ -49,6 +51,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   process.env.PROVISIONING_COMPUTE = 'k8s'
   secret.getOrCreateTenantDbPassword.mockResolvedValue('pw')
+  secret.getOrCreateTenantDbAppPassword.mockResolvedValue('app-pw')
 })
 afterEach(() => {
   delete process.env.PROVISIONING_COMPUTE
@@ -135,6 +138,8 @@ describe('node-db steps', () => {
     expect(await createDatabase(c)).toEqual({ ok: true })
     expect(q).toHaveBeenCalledWith(expect.stringMatching(/^CREATE DATABASE/))
     expect(adminPool.withTenantAdminPool).toHaveBeenCalledWith(expect.objectContaining({ dbName: 'postgres', dbPassword: 'pw' }), expect.any(Function))
+    // The app login is made right after, on the store database.
+    expect(appRole.ensureStoreAppRole).toHaveBeenCalledWith('acme', 'pw')
 
     adminPool.withTenantAdminPool.mockRejectedValueOnce(new Error('ECONNREFUSED'))
     const down = ctx()

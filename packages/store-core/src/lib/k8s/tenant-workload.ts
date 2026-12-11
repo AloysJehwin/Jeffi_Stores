@@ -53,6 +53,7 @@ export interface TenantWorkloadInput {
   routeTo?: StoreLayout // while switching layouts: traffic stays on this one, which runs a single copy
   storeSecret?: string // Secrets Manager id for the store's app pods (default: the platform's)
   dbPassword?: string // node-mode Postgres password (tenant-db-secret.ts); without it the Secret is rendered with none
+  dbAppPassword?: string // the jeffi_app login's password, in the same Secret (app-password); the app pods connect with it
   platform?: PlatformLink // how the pods reach the platform; default: today's (AWS)
   nodeDbBaseline?: boolean // node-mode stores: priority classes and database hardening; restarts the database
   readOnlyRootFs?: boolean // store services, messaging, documents and redis (not the old all-in-one app)
@@ -70,6 +71,7 @@ export interface PlatformLink {
   secrets: 'secretsmanager' | 'kubernetes'
   dbIamAuth: boolean
   dbSsl?: string // DB_SSL for the flagship database (disable | require | verify)
+  dbSslCa?: string // inline PEM of the internal CA: DB_SSL_CA for the flagship database, TENANT_DB_SSL_CA for the store's own
   nodeCidrs?: string[] // node addresses beyond the VPC that probe pods (Tailscale, when nodes join over it)
 }
 export const DEFAULT_PLATFORM_LINK: PlatformLink = { secrets: 'secretsmanager', dbIamAuth: true }
@@ -108,7 +110,7 @@ export function tenantEnvSecrets(objs: K8sObject[]): { name: string; id: string;
 // The flagship database. Messaging and documents always say how they log in; the store apps follow their secret
 // until the platform takes a password, which then overrides whatever IAM flags the secret carries.
 function platformDbEnv(link: PlatformLink, service: boolean): EnvVar[] {
-  const ssl = link.dbSsl ? [{ name: 'DB_SSL', value: link.dbSsl }] : []
+  const ssl = [...(link.dbSsl ? [{ name: 'DB_SSL', value: link.dbSsl }] : []), ...(link.dbSslCa ? [{ name: 'DB_SSL_CA', value: link.dbSslCa }] : [])]
   if (service) return [{ name: 'DB_IAM_AUTH', value: link.dbIamAuth ? 'true' : 'false' }, ...ssl]
   if (link.dbIamAuth) return ssl
   return [...['DB_IAM_AUTH', 'RDS_IAM_AUTH', 'CONTROL_PLANE_IAM_AUTH'].map(name => ({ name, value: 'false' })), ...ssl]
@@ -148,12 +150,17 @@ const labels = (slug: string, app: string, service: TenantService) => ({ ...sele
 const mem = (m: string) => parseInt(m)
 type EnvVar = { name: string; value?: string; valueFrom?: unknown }
 
-// A node-mode store's pods read its database password from the Postgres Secret: their servers' role
-// can't read jeffi/tenant-db/*. TENANT_DB_SLUG names the store it belongs to (db.ts / tenancy pools).
-const nodeDbEnv = (slug: string): EnvVar[] => [
+// A node-mode store's pods read their database password from the Postgres Secret: their servers' role
+// can't read jeffi/tenant-db/*. They log in as jeffi_app (rows only), not the admin `jeffi`, and verify the
+// server's certificate against the internal CA when the platform has given one. TENANT_DB_SLUG names the
+// store it belongs to (db.ts / tenancy pools).
+const nodeDbEnv = (slug: string, link: PlatformLink): EnvVar[] => [
   { name: 'TENANT_DB_SLUG', value: slug },
-  { name: 'TENANT_DB_PASSWORD', valueFrom: { secretKeyRef: { name: postgresName(slug), key: 'password', optional: true } } },
+  { name: 'TENANT_DB_USER', value: NODE_APP_USER },
+  { name: 'TENANT_DB_PASSWORD', valueFrom: { secretKeyRef: { name: postgresName(slug), key: 'app-password', optional: true } } },
+  ...(link.dbSslCa ? [{ name: 'TENANT_DB_SSL', value: 'verify' }, { name: 'TENANT_DB_SSL_CA', value: link.dbSslCa }] : []),
 ]
+const NODE_APP_USER = 'jeffi_app'
 const postgresName = (slug: string) => `${slug}-postgres`
 const redisPing = { exec: { command: ['sh', '-c', 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG'] }, timeoutSeconds: 3 }
 // Postgres memory limit; counted in the namespace quota (its init container's limit is below it).
@@ -365,12 +372,12 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   const place = placement(slug, spec.node, input.nodeGen ?? 0)
   const poolEnv = input.dbPoolMax ? [{ name: 'DB_POOL_MAX', value: String(input.dbPoolMax) }] : []
   const nodeDb = spec.db.mode === 'node'
-  const dbEnv = nodeDb ? nodeDbEnv(slug) : []
+  const link = input.platform ?? DEFAULT_PLATFORM_LINK
+  const dbEnv = nodeDb ? nodeDbEnv(slug, link) : []
   // Priority ranks who is evicted first: a node-mode store's apps take a class only when its database does too.
   const priority: Priority = !nodeDb || input.nodeDbBaseline ? { priorityClassName: TENANT_PRIORITY_CLASS } : {}
   const image = (s: TenantService) => input.images?.[s] || DEFAULT_IMAGES[s]
   const redisDisk = redisFiles(input.readOnlyRootFs)
-  const link = input.platform ?? DEFAULT_PLATFORM_LINK
   // The store apps' narrower secret; the old all-in-one app keeps the platform's.
   const secret = input.storeSecret || 'jeffi/store'
   const roles = activeServices(input.plan).filter((k): k is ServiceRole => (STORE_ROLES as readonly string[]).includes(k))
@@ -501,7 +508,7 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   }
 
   // Node mode: the store's Postgres on its own server, on the database disk.
-  if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword, input.nodeDbBaseline))
+  if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword, input.nodeDbBaseline, input.dbAppPassword))
 
   objs.push(...networkPolicies(slug, ns, nodeDb, link.nodeCidrs ?? []))
 
@@ -576,12 +583,19 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
 
 // Ingress is denied unless a policy here allows it. Traefik (kube-system, with cert-manager's HTTP-01 solver
 // pods) and the platform (jeffi: cron, public API, messaging) reach the app ports only; the platform also the
-// store's own Postgres. Redis takes the store's own pods only. The allows come first: tenant-compute applies in
+// store's own Postgres, which takes only the store's app pods and the platform's database clients (not the VPC
+// or nodes: `isolate` leaves it out). Redis takes the store's own pods only. The allows come first: tenant-compute applies in
 // order, so `isolate` narrows only once they are in place.
+// Platform pods that open store databases (cron/API, messaging, documents, release jobs, anything labelled a db client).
+const PLATFORM_DB_CLIENTS = ['controller-service', 'messaging-service', 'document-service', 'public-api-service', 'public-api-edge']
+// The store's own app pods, by the jeffi.io/service label their Deployments carry.
+const DB_APP_SERVICES = ['controller', ...STORE_ROLES, 'messaging', 'documents']
+
 function networkPolicies(slug: string, ns: string, nodeDb: boolean, nodeCidrs: string[]): K8sObject[] {
   const from = (name: string) => ({ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': name } } })
   const apps = { matchExpressions: [{ key: 'app', operator: 'NotIn', values: ['redis', postgresName(slug)] }] }
   const ports = (...list: number[]) => list.map(port => ({ protocol: 'TCP', port }))
+  const pg = { matchLabels: { app: postgresName(slug) } }
   const appPorts = [3000, SERVICES.messaging.port, SERVICES.documents.port]
   const policy = (name: string, podSelector: Record<string, unknown>, ingress: unknown[]): K8sObject => ({
     apiVersion: 'networking.k8s.io/v1',
@@ -592,8 +606,24 @@ function networkPolicies(slug: string, ns: string, nodeDb: boolean, nodeCidrs: s
   return [
     policy('allow-traefik', apps, [{ from: [from('kube-system')], ports: ports(...appPorts, 8089) }]),
     policy('allow-platform', apps, [{ from: [from('jeffi')], ports: ports(...appPorts) }]),
-    ...(nodeDb ? [policy('allow-platform-db', { matchLabels: { app: postgresName(slug) } }, [{ from: [from('jeffi')], ports: ports(5432) }])] : []),
-    policy('isolate', {}, [
+    ...(nodeDb
+      ? [
+          policy('allow-platform-db', pg, [
+            {
+              from: [
+                { ...from('jeffi'), podSelector: { matchExpressions: [{ key: 'app', operator: 'In', values: PLATFORM_DB_CLIENTS }] } },
+                { ...from('jeffi'), podSelector: { matchExpressions: [{ key: 'jeffi.io/release-job', operator: 'Exists' }] } },
+                { ...from('jeffi'), podSelector: { matchLabels: { 'jeffi.io/db-client': 'true' } } },
+              ],
+              ports: ports(5432),
+            },
+          ]),
+          policy('allow-app-db', pg, [
+            { from: [{ podSelector: { matchExpressions: [{ key: 'jeffi.io/service', operator: 'In', values: DB_APP_SERVICES }] } }], ports: ports(5432) },
+          ]),
+        ]
+      : []),
+    policy('isolate', nodeDb ? { matchExpressions: [{ key: 'app', operator: 'NotIn', values: [postgresName(slug)] }] } : {}, [
       { from: [{ podSelector: {} }, from('observability'), { ipBlock: { cidr: '172.31.0.0/16' } }, ...nodeCidrs.map(cidr => ({ ipBlock: { cidr } }))] },
     ]),
   ]
@@ -601,12 +631,24 @@ function networkPolicies(slug: string, ns: string, nodeDb: boolean, nodeCidrs: s
 
 // The store's Postgres (pgvector image, uid 999): one pod on the server holding its database disk
 // (jeffi.io/db-ready, set by the server's db agent once the disk is mounted at /var/lib/jeffi/db), so
-// it never starts on the server's own disk. TLS is self-signed, made on the disk at first start. The
-// Secret carries `password` only when the caller passes it (provisioning, from Secrets Manager);
-// Postgres reads it once, when it initialises an empty data directory.
+// it never starts on the server's own disk. TLS is a cert-manager Certificate from the platform's internal CA
+// (jeffi-db-ca), copied onto the disk at each start; pg_hba.conf rejects non-TLS. The Secret carries `password`
+// (and the jeffi_app login's `app-password`) only when the caller passes them (provisioning, from Secrets
+// Manager); Postgres reads `password` once, when it initialises an empty data directory.
 const PG_UID = 999
 
-function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof placement>, dbPassword?: string, harden?: boolean): K8sObject[] {
+const PG_HBA = [
+  'local all all scram-sha-256',
+  'host all all 127.0.0.1/32 scram-sha-256',
+  'host all all ::1/128 scram-sha-256',
+  'hostssl all all 0.0.0.0/0 scram-sha-256',
+  'hostssl all all ::/0 scram-sha-256',
+  'hostnossl all all 0.0.0.0/0 reject',
+  'hostnossl all all ::/0 reject',
+]
+const pgTlsSecret = (slug: string) => `${postgresName(slug)}-tls`
+
+function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof placement>, dbPassword?: string, harden?: boolean, dbAppPassword?: string): K8sObject[] {
   const name = postgresName(slug)
   const lbl = { app: name, 'jeffi.io/tenant': slug, 'jeffi.io/service': 'postgres' }
   const dataMount = { name: 'data', mountPath: '/var/lib/postgresql/data' }
@@ -616,9 +658,10 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
     'set -e; D=/var/lib/postgresql/data',
     // An ext4 disk has lost+found; the server's own disk under it does not.
     '[ -d "$D/lost+found" ] || { echo "database disk not mounted"; exit 1; }',
-    'if [ ! -s "$D/server.crt" ] || [ ! -s "$D/server.key" ]; then apk add --no-cache openssl >/dev/null && ' +
-      'openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -subj "/CN=postgres" -keyout "$D/server.key" -out "$D/server.crt"; fi',
-    `chown ${PG_UID}:${PG_UID} "$D/server.key" "$D/server.crt"; chmod 600 "$D/server.key" "$D/server.crt"`,
+    'cp /tls/tls.crt "$D/server.crt"; cp /tls/tls.key "$D/server.key"',
+    // Outside PGDATA, so initdb still sees an empty directory.
+    `printf '%s\\n' ${PG_HBA.map(l => `'${l}'`).join(' ')} > "$D/pg_hba.conf"`,
+    `chown ${PG_UID}:${PG_UID} "$D/server.key" "$D/server.crt" "$D/pg_hba.conf"; chmod 600 "$D/server.key" "$D/server.crt" "$D/pg_hba.conf"`,
   ].join('; ')
   const ready = { exec: { command: ['pg_isready', '-h', '127.0.0.1', '-U', 'jeffi'] } }
   return [
@@ -627,7 +670,19 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
       kind: 'Secret',
       metadata: { name, namespace: ns, labels: lbl },
       type: 'Opaque',
-      stringData: { username: 'jeffi', database: 'jeffi_stores', ...(dbPassword ? { password: dbPassword } : {}) },
+      stringData: { username: 'jeffi', database: 'jeffi_stores', ...(dbPassword ? { password: dbPassword } : {}), 'app-username': NODE_APP_USER, ...(dbAppPassword ? { 'app-password': dbAppPassword } : {}) },
+    },
+    {
+      apiVersion: 'cert-manager.io/v1',
+      kind: 'Certificate',
+      metadata: { name: pgTlsSecret(slug), namespace: ns, labels: lbl },
+      spec: {
+        secretName: pgTlsSecret(slug),
+        issuerRef: { kind: 'ClusterIssuer', name: 'jeffi-db-ca' },
+        dnsNames: [name, `${name}.${ns}`, `${name}.${ns}.svc`, `${name}.${ns}.svc.cluster.local`],
+        duration: '87600h',
+        renewBefore: '720h',
+      },
     },
     {
       apiVersion: 'apps/v1',
@@ -653,7 +708,7 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
                 command: ['sh', '-c', tlsInit],
                 securityContext: { runAsUser: 0 },
                 resources: TLS_INIT_RESOURCES,
-                volumeMounts: [dataMount],
+                volumeMounts: [dataMount, { name: 'tls', mountPath: '/tls', readOnly: true }],
               },
             ],
             containers: [
@@ -665,6 +720,11 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
                   '-c', 'ssl=on',
                   '-c', 'ssl_cert_file=/var/lib/postgresql/data/server.crt',
                   '-c', 'ssl_key_file=/var/lib/postgresql/data/server.key',
+                  '-c', 'hba_file=/var/lib/postgresql/data/pg_hba.conf',
+                  '-c', 'password_encryption=scram-sha-256',
+                  '-c', 'log_connections=on',
+                  '-c', 'log_disconnections=on',
+                  '-c', 'log_statement=ddl',
                   // Pool sizes are planned against this (validate.ts nodeDbMaxConnections).
                   '-c', `max_connections=${NODE_DB_MAX_CONNECTIONS}`,
                 ],
@@ -685,6 +745,8 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
             ],
             volumes: [
               { name: 'data', hostPath: { path: '/var/lib/jeffi/db', type: 'Directory' } },
+              // Not optional: the pod waits for cert-manager to issue it.
+              { name: 'tls', secret: { secretName: pgTlsSecret(slug) } },
               { name: 'shm', emptyDir: { medium: 'Memory', sizeLimit: '128Mi' } },
             ],
           },

@@ -1,10 +1,10 @@
 import type { Pool } from 'pg'
-import { createPgPool, rdsSslOption } from '@/lib/shared/pg-pool'
+import { createPgPool, rdsSslOption, sslFromConfig } from '@/lib/shared/pg-pool'
 import { fetchDbSecret } from '@/lib/shared/db-secret'
 
 // One way for the controller to reach a store's database as its admin, whichever kind it is:
 //  - node mode (Postgres on the store's own server): superuser `jeffi`, password from Secrets Manager
-//    (or the one provisioning just generated), self-signed TLS;
+//    (or the one provisioning just generated), TLS verified against DB_SSL_CA (the platform's internal CA) when set;
 //  - localhost (local dev tenants): the DATABASE_URL server's credentials, no TLS;
 //  - RDS: the master user with RDS TLS.
 
@@ -50,7 +50,7 @@ export async function tenantAdminPool(t: TenantDbTarget, max = 2): Promise<Pool>
   }
   if (isNodeDb(t) || t.dbPassword) {
     const password = t.dbPassword ?? (await fetchDbSecret(t.dbSecretRef!, AWS_REGION)).password
-    return createPgPool({ ...common, user: NODE_DB_USER, password, ssl: { rejectUnauthorized: false } })
+    return createPgPool({ ...common, user: NODE_DB_USER, password, ssl: process.env.DB_SSL_CA ? sslFromConfig('verify', process.env.DB_SSL_CA) : { rejectUnauthorized: false } })
   }
   const password = process.env.RDS_MASTER_PASSWORD
   if (!password) throw new Error('RDS_MASTER_PASSWORD is not set — required to reach a tenant RDS database')

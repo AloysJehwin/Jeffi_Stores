@@ -365,6 +365,31 @@ describe('tenantPool / buildTenantPool', () => {
     expect(cfg.ssl).toEqual({ rejectUnauthorized: false })
   })
 
+  it('password auth: TENANT_DB_USER and a verified TLS config from the pod env', async () => {
+    const pem = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----'
+    process.env.NODE_ENV = 'production'
+    process.env.TENANT_DB_PASSWORD = 'test-fake-not-real'
+    process.env.TENANT_DB_SLUG = 'acme'
+    process.env.TENANT_DB_USER = 'jeffi_app'
+    process.env.TENANT_DB_SSL = 'verify'
+    process.env.TENANT_DB_SSL_CA = pem
+    const m = await load()
+    m.tenantPool(tenant({ infra: infra({ iamAuth: false, rdsUser: 'jeffi' }) }) as any)
+    const cfg = pgCtorCalls.at(-1)
+    expect(cfg.user).toBe('jeffi_app')
+    expect(cfg.password).toBe('test-fake-not-real')
+    expect(cfg.ssl).toEqual({ rejectUnauthorized: true, ca: pem })
+  })
+
+  it('password auth: TENANT_DB_USER is ignored when the password comes from the secret', async () => {
+    process.env.NODE_ENV = 'production'
+    delete process.env.TENANT_DB_PASSWORD
+    process.env.TENANT_DB_USER = 'jeffi_app'
+    const m = await load()
+    m.tenantPool(tenant({ infra: infra({ iamAuth: false, dbSecretRef: 'secret/db' }) }) as any)
+    expect(pgCtorCalls.at(-1).user).toBe('jeffi')
+  })
+
   it('password auth: resolves the Secrets Manager password lazily', async () => {
     process.env.NODE_ENV = 'production'
     delete process.env.TENANT_DB_PASSWORD

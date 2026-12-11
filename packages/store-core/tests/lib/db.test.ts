@@ -674,3 +674,49 @@ describe('getPool – tenant isolation (fail closed)', () => {
     expect(pg.PoolSpy).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('node-mode tenant pool (the store\'s own Postgres)', () => {
+  const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----'
+  const ctx = {
+    tenantId: 't-1',
+    slug: 'acme',
+    plan: 'basic',
+    infra: { rdsEndpoint: 'acme-postgres.tenant-acme.svc.cluster.local', rdsPort: 5432, rdsDb: 'jeffi_stores', rdsUser: 'jeffi', iamAuth: false, dbSecretRef: 'jeffi/tenant-db/acme', region: 'us-east-1' },
+  }
+  const KEYS = ['TENANT_DB_PASSWORD', 'TENANT_DB_SLUG', 'TENANT_DB_USER', 'TENANT_DB_SSL', 'TENANT_DB_SSL_CA']
+  beforeEach(() => {
+    vi.resetModules()
+    for (const k of KEYS) delete process.env[k]
+    Object.assign(process.env, { NODE_ENV: 'production', TENANT_DB_PASSWORD: 'pod-pw', TENANT_DB_SLUG: 'acme' })
+  })
+  afterAll(() => {
+    for (const k of KEYS) delete process.env[k]
+  })
+  const tenantConfig = async () => {
+    const { mod, pg } = await importDb({})
+    await mod.runWithTenantContext(ctx as any, () => mod.query('SELECT 1'))
+    return pg.capturedConfigs.at(-1)
+  }
+
+  it('logs in as TENANT_DB_USER with the pod password, verifying the internal CA', async () => {
+    Object.assign(process.env, { TENANT_DB_USER: 'jeffi_app', TENANT_DB_SSL: 'verify', TENANT_DB_SSL_CA: PEM })
+    const cfg = await tenantConfig()
+    expect(cfg.user).toBe('jeffi_app')
+    expect(cfg.password).toBe('pod-pw')
+    expect(cfg.ssl).toEqual({ rejectUnauthorized: true, ca: PEM })
+  })
+
+  it('without them: the admin user and unverified TLS, as before', async () => {
+    const cfg = await tenantConfig()
+    expect(cfg.user).toBe('jeffi')
+    expect(cfg.ssl).toEqual({ rejectUnauthorized: false })
+  })
+
+  it('TENANT_DB_USER never pairs with the Secrets Manager (admin) password', async () => {
+    delete process.env.TENANT_DB_PASSWORD
+    process.env.TENANT_DB_USER = 'jeffi_app'
+    const cfg = await tenantConfig()
+    expect(cfg.user).toBe('jeffi')
+    expect(typeof cfg.password).toBe('function')
+  })
+})

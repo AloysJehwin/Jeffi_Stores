@@ -98,6 +98,8 @@ export async function createDatabase(ctx: NodeDbCtx): Promise<StepResult> {
       const found = await pool.query('SELECT 1 FROM pg_database WHERE datname = $1', [TENANT_DB_NAME])
       if (!found.rowCount) await pool.query(`CREATE DATABASE ${TENANT_DB_NAME}`)
     })
+    const { ensureStoreAppRole } = await import('./node-app-role')
+    await ensureStoreAppRole(slug, dbPassword)
   } catch (e: any) {
     res.dbConnectError = e?.message || String(e)
     return wait(res.dbConnectError)

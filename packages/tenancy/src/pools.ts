@@ -134,14 +134,16 @@ function buildTenantPool(infra: TenantInfra, slug: string): pg.Pool {
     config.password = rdsIamPassword(infra.rdsEndpoint, infra.rdsPort, user, infra.region)
     return createPgPool(config)
   }
-  // Password auth: the store's own Postgres on its EC2 node, self-signed TLS (unverified). The
+  // Password auth: the store's own Postgres on its EC2 node, own TLS (verified when TENANT_DB_SSL is set). The
   // password is the pod's env one, else the secret at db_secret_ref (cached 5 min).
   const envPw = podDbPassword(slug)
   if (!infra.dbSecretRef && !envPw) throw new Error('Tenant has neither IAM auth nor db_secret_ref set')
   const ref = infra.dbSecretRef!
   const region = infra.region
-  config.ssl = { rejectUnauthorized: false }
-  config.user = infra.rdsUser || 'jeffi'
+  // The pod's env carries TENANT_DB_SSL (verify) + TENANT_DB_SSL_CA once the platform has an internal CA, and
+  // TENANT_DB_USER (jeffi_app) beside the password it belongs to; the admin `jeffi` is for the controller.
+  config.ssl = process.env.TENANT_DB_SSL ? sslFromConfig(process.env.TENANT_DB_SSL, process.env.TENANT_DB_SSL_CA) : { rejectUnauthorized: false }
+  config.user = (envPw && process.env.TENANT_DB_USER) || infra.rdsUser || 'jeffi'
   config.password = envPw ?? (async () => (await fetchDbSecret(ref, region)).password)
   return createPgPool(config)
 }

@@ -203,7 +203,7 @@ describe('applyTenantWorkload – the old all-in-one app', () => {
 })
 
 describe('platform on Azure, stores on AWS', () => {
-  const KEYS = ['SECRETS_BACKEND', 'TENANT_PLATFORM_DB_IAM_AUTH', 'TENANT_PLATFORM_DB_SSL', 'TENANT_NODE_CIDRS', 'K8S_NODES_OVER_TAILSCALE', 'K8S_JOIN_SECRET_ID']
+  const KEYS = ['SECRETS_BACKEND', 'TENANT_PLATFORM_DB_IAM_AUTH', 'TENANT_PLATFORM_DB_SSL', 'TENANT_PLATFORM_DB_SSL_CA', 'DB_SSL_CA', 'TENANT_NODE_CIDRS', 'K8S_NODES_OVER_TAILSCALE', 'K8S_JOIN_SECRET_ID']
   const applied = () => k8s.apply.mock.calls.map(c => c[0])
   beforeEach(() => {
     vi.clearAllMocks()
@@ -220,6 +220,15 @@ describe('platform on Azure, stores on AWS', () => {
     expect(
       tenantPlatformLink({ SECRETS_BACKEND: 'keyvault', TENANT_PLATFORM_DB_IAM_AUTH: 'false', TENANT_PLATFORM_DB_SSL: 'require', TENANT_NODE_CIDRS: '100.64.0.0/10, 10.60.0.0/16' } as unknown as NodeJS.ProcessEnv)
     ).toEqual({ secrets: 'kubernetes', dbIamAuth: false, dbSsl: 'require', nodeCidrs: ['100.64.0.0/10', '10.60.0.0/16'] })
+  })
+
+  it('carries the internal CA: its own variable, else DB_SSL_CA when verifying', async () => {
+    const { tenantPlatformLink } = await import('@/lib/k8s/tenant-compute')
+    const e = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv
+    expect(tenantPlatformLink(e({ TENANT_PLATFORM_DB_SSL: 'verify', DB_SSL_CA: ' PEM-A ' })).dbSslCa).toBe('PEM-A')
+    expect(tenantPlatformLink(e({ TENANT_PLATFORM_DB_SSL: 'verify', TENANT_PLATFORM_DB_SSL_CA: 'PEM-B', DB_SSL_CA: 'PEM-A' })).dbSslCa).toBe('PEM-B')
+    expect(tenantPlatformLink(e({ TENANT_PLATFORM_DB_SSL: 'require', DB_SSL_CA: 'PEM-A' }))).not.toHaveProperty('dbSslCa')
+    expect(tenantPlatformLink(e({ DB_SSL_CA: 'PEM-A' }))).not.toHaveProperty('dbSslCa')
   })
 
   it('on AWS it copies nothing and lists no secrets', async () => {
