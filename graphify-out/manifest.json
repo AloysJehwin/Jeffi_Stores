@@ -10735,8 +10735,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/lifecycle.ts": {
-    "mtime": 1796142411.8751028,
-    "ast_hash": "d7e1eaafbea5c972f0aa6c18b076454a",
+    "mtime": 1797006351.613105,
+    "ast_hash": "85949a1556d4eb60afd70b1861193082",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/owners.ts": {
@@ -22130,8 +22130,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/tenant-registry/purge-tenant.test.ts": {
-    "mtime": 1794518176.2173512,
-    "ast_hash": "1485d35698dc6662bf26aa84d7277ce9",
+    "mtime": 1797006382.653696,
+    "ast_hash": "e522da68a2dc0aa09d61f50243afa2d4",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/traffic/channels.test.ts": {
@@ -22910,8 +22910,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/PurgeCustomerButton.tsx": {
-    "mtime": 1796480833.1132128,
-    "ast_hash": "29feb5396891cc24694059efbc7aada2",
+    "mtime": 1797006365.0668674,
+    "ast_hash": "9dce289e7c43c27c6ebc2f4f9902bc0c",
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/TenantActions.tsx": {
@@ -22920,8 +22920,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/TenantObjectHeader.tsx": {
-    "mtime": 1796480833.113705,
-    "ast_hash": "f4cd74750e9e2f9bcb01f7b2eafa518b",
+    "mtime": 1797006365.0674467,
+    "ast_hash": "4b261252147a0fab2e5f82911e14ffbb",
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/AccessTab.tsx": {
@@ -23730,8 +23730,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/ecom/rows.ts": {
-    "mtime": 1796146709.3379443,
-    "ast_hash": "697858638bda54b11989cc4ed9c40283",
+    "mtime": 1797006365.066195,
+    "ast_hash": "413c522b7836667e1964915c1beb0da1",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/ecom/cost.test.ts": {
@@ -23745,8 +23745,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/purge-rule.ts": {
-    "mtime": 1794518175.9896872,
-    "ast_hash": "e351eeb5696c90a10bd7c7aaed4a2ae0",
+    "mtime": 1797006328.8077295,
+    "ast_hash": "9ee63b92c0187258e569975c6b1c5d97",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/service-accounts/add/AddServiceAccountForm.tsx": {
@@ -38365,7 +38365,7 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797002512.966098,
+    "mtime": 1797006670.374162,
     "ast_hash": "523abe7d203fdfad91cf38e6966bcfc1",
     "semantic_hash": ""
   },
@@ -51775,8 +51775,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.console.json": {
-    "mtime": 1796885004.5944746,
-    "ast_hash": "c823273c8b30362dedbb2f8c86f7d182",
+    "mtime": 1797006365.0683918,
+    "ast_hash": "17d03cfd2946efc7452ae870c51027df",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.ecom.json": {
