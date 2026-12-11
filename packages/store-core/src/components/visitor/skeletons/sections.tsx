@@ -341,8 +341,8 @@ function CategoryTabs() {
       <div className="container mx-auto px-4">
         <RowHead bar={false} viewAll={false} />
         <div className="flex gap-2 mb-6 overflow-hidden">
-          {['w-24', 'w-20', 'w-28', 'w-20'].map(w => (
-            <Sk key={w} className={`h-9 ${w} rounded-full`} />
+          {['w-24', 'w-20', 'w-28', 'w-20'].map((w, i) => (
+            <Sk key={i} className={`h-9 ${w} rounded-full`} />
           ))}
         </div>
         <Cards n={4} className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5" />
