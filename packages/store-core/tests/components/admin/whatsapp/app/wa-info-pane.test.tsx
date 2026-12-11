@@ -91,6 +91,30 @@ describe('WaInfoPane', () => {
     expect(bodyOf('PATCH').body).toEqual({ aiEnabled: false })
   })
 
+  it('shows the reply window', () => {
+    render(<Wa><WaInfoPane chat={{ ...c, waWindowExpiresAt: new Date(Date.now() + 5 * 3600_000).toISOString() }} onClose={vi.fn()} onChatChange={vi.fn()} /></Wa>)
+    expect(screen.getByText(/Reply window open until/)).toBeTruthy()
+  })
+
+  it('sets the AI timer with a PUT and reports the chat', async () => {
+    const onChatChange = vi.fn()
+    mount(onChatChange)
+    fireEvent.click(screen.getByText('AI timer'))
+    fireEvent.click(screen.getByRole('radio', { name: '30 min' }))
+    fireEvent.click(screen.getByText('Set timer'))
+    await waitFor(() => expect(fetchMock.mock.calls.filter(x => String(x[0]).includes('/ai-timer'))).toHaveLength(1))
+    expect(bodyOf('PUT').body).toEqual({ minutes: 30, until: null })
+    await waitFor(() => expect(onChatChange).toHaveBeenCalled())
+  })
+
+  it('shows the countdown chip while an AI answer is pending and cancels it', async () => {
+    render(<Wa><WaInfoPane chat={{ ...c, aiTimer: { minutes: 10, until: null, dueAt: new Date(Date.now() + 125_000).toISOString() } } as typeof c} onClose={vi.fn()} onChatChange={vi.fn()} /></Wa>)
+    expect(screen.getByTestId('timer-chip').textContent).toMatch(/AI replies in 2:0\d/)
+    fireEvent.click(screen.getByLabelText('Cancel the AI timer'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(bodyOf('PUT').body).toEqual({ minutes: null })
+  })
+
   it('is read-only without write access', () => {
     canWrite = false
     mount()

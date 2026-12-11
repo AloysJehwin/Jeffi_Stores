@@ -63,7 +63,6 @@ describe('WaThread', () => {
     expect(screen.getByLabelText('Customer reaction 👍')).toBeTruthy()
     expect(screen.getByLabelText('Sent')).toBeTruthy()
     expect(screen.getByLabelText('Delivered')).toBeTruthy()
-    expect(screen.getByText(/Reply window open until/)).toBeTruthy()
   })
 
   it('reacts from the message menu with a POST', async () => {
@@ -73,24 +72,6 @@ describe('WaThread', () => {
     fireEvent.click(screen.getByLabelText('React ❤️'))
     await waitFor(() => expect(calls('/messages/m1/reaction', 'POST')).toHaveLength(1))
     expect(JSON.parse(calls('/messages/m1/reaction', 'POST')[0][1].body)).toEqual({ emoji: '❤️' })
-  })
-
-  it('sets the AI timer with a PUT and reports the chat', async () => {
-    const p = mount()
-    fireEvent.click(await screen.findByText('AI timer'))
-    fireEvent.click(screen.getByRole('radio', { name: '30 min' }))
-    fireEvent.click(screen.getByText('Set timer'))
-    await waitFor(() => expect(calls('/ai-timer', 'PUT')).toHaveLength(1))
-    expect(JSON.parse(calls('/ai-timer', 'PUT')[0][1].body)).toEqual({ minutes: 30, until: null })
-    await waitFor(() => expect(p.onChatChange).toHaveBeenCalled())
-  })
-
-  it('shows the countdown chip while an AI answer is pending and cancels it', async () => {
-    mount({ chat: { ...chat, aiTimer: { minutes: 10, until: null, dueAt: new Date(Date.now() + 125_000).toISOString() } } as SupportSession })
-    expect((await screen.findByTestId('timer-chip')).textContent).toMatch(/AI replies in 2:0\d/)
-    fireEvent.click(screen.getByLabelText('Cancel the AI timer'))
-    await waitFor(() => expect(calls('/ai-timer', 'PUT')).toHaveLength(1))
-    expect(JSON.parse(calls('/ai-timer', 'PUT')[0][1].body)).toEqual({ minutes: null })
   })
 
   it('selects messages and opens the AI quotation draft (and the info pane)', async () => {

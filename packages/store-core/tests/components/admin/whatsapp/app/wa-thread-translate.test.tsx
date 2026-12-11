@@ -8,6 +8,7 @@ vi.mock('@/components/admin/whatsapp/app/events', () => ({ useWaEvents: () => {}
 vi.mock('@/components/admin/whatsapp/app/context', () => ({ useWaApp: () => ({ settings: { aiEnabled: false }, me: { adminId: 'a1', canWrite: true, isOwner: true }, connection: null, refresh: vi.fn() }) }))
 
 import WaThread from '@/components/admin/whatsapp/app/thread/WaThread'
+import { useChatControls } from '@/components/admin/whatsapp/app/chat-controls-store'
 import type { SupportMessage, SupportSession } from '@/lib/support/types'
 
 const base = { original: null, lang: null, payloads: [] as SupportMessage['payloads'], attachments: [] as SupportMessage['attachments'], clientId: null, channel: 'whatsapp' as const, sessionId: 's1', status: 'read' as const }
@@ -43,7 +44,18 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-const mount = () => render(<WaThread chat={chat} onBack={vi.fn()} onToggleInfo={vi.fn()} infoOpen={false} onChatChange={vi.fn()} />)
+// The switch sits in the contact panel, which reads the thread's controls from the shared store.
+function PanelSwitch() {
+  const c = useChatControls('s1')
+  if (!c) return null
+  return (
+    <>
+      <input type="checkbox" aria-label="Auto-translate" checked={c.autoTranslate} onChange={e => c.setAutoTranslate(e.target.checked)} />
+      {c.autoPaused && <p>Auto-translate is paused</p>}
+    </>
+  )
+}
+const mount = () => render(<><WaThread chat={chat} onBack={vi.fn()} onToggleInfo={vi.fn()} infoOpen={false} onChatChange={vi.fn()} /><PanelSwitch /></>)
 
 describe('WaThread auto-translate', () => {
   it('translates the customer messages the reader cannot read in one batch, never plain English or sent messages', async () => {
@@ -67,8 +79,8 @@ describe('WaThread auto-translate', () => {
   it('is on by default, and turning it off saves the switch and translates nothing', async () => {
     page = { ...page, autoTranslate: false }
     mount()
-    const sw = await screen.findByRole('switch', { name: 'Auto-translate' })
-    expect(sw.getAttribute('aria-checked')).toBe('false')
+    const sw = await screen.findByRole<HTMLInputElement>('checkbox', { name: 'Auto-translate' })
+    await waitFor(() => expect(sw.checked).toBe(false))
     await screen.findByText('எப்போது வரும்')
     await new Promise(r => setTimeout(r, 400))
     expect(calls('/chats/s1/translate', 'POST')).toHaveLength(0)

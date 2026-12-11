@@ -413,6 +413,7 @@
   "packages/store-core/src/components/admin/whatsapp/app/alerts/useWaAlerts.ts": ["admin"],
   "packages/store-core/src/components/admin/whatsapp/app/api.ts": ["admin"],
   "packages/store-core/src/components/admin/whatsapp/app/avatar.tsx": ["controller","admin"],
+  "packages/store-core/src/components/admin/whatsapp/app/chat-controls-store.ts": ["admin"],
   "packages/store-core/src/components/admin/whatsapp/app/composer-bridge.ts": ["admin"],
   "packages/store-core/src/components/admin/whatsapp/app/context.tsx": ["admin"],
   "packages/store-core/src/components/admin/whatsapp/app/events.tsx": ["admin"],
