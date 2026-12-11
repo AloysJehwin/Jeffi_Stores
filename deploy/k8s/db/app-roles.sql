@@ -21,3 +21,16 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM jeffi_scenario_reader;
 SELECT format('GRANT SELECT ON public.%I TO jeffi_scenario_reader', t) FROM unnest(:'tables'::text[]) t
   WHERE to_regclass(format('public.%I', t)) IS NOT NULL \gexec
 GRANT jeffi_scenario_reader TO jeffi_app;
+-- db_login_sessions(secs): every session opened in the last secs seconds, its login and where from, for the
+-- controller's login watch (cron db-logins). jeffi_app can't see other logins' addresses in pg_stat_activity; this
+-- returns those four columns only, as the superuser running this file.
+CREATE OR REPLACE FUNCTION public.db_login_sessions(secs integer)
+RETURNS TABLE (usename name, client text, application text, started timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+  SELECT a.usename, host(a.client_addr), a.application_name, a.backend_start
+    FROM pg_stat_activity a
+   WHERE a.backend_type = 'client backend' AND a.usename IS NOT NULL
+     AND a.backend_start > now() - make_interval(secs => $1)
+$$;
+REVOKE ALL ON FUNCTION public.db_login_sessions(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.db_login_sessions(integer) TO jeffi_app;

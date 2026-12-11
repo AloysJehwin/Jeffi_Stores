@@ -3,7 +3,8 @@
 # On top of the base:
 #   - the cluster identity: projected service-account tokens for AWS STS (self-hosted IRSA, deploy/azure/irsa) and
 #     for Entra (Key Vault, SECRETS_BACKEND=keyvault), on the platform services, the controller, ecr-refresh and
-#     cert-manager; DB_IAM_AUTH off and DB_SSL=require (the flagship Postgres takes a password over TLS)
+#     cert-manager; DB_IAM_AUTH off and DB_SSL=require (the flagship Postgres takes a password over TLS; its
+#     certificate comes from the databases' CA, db-tls.yaml)
 #   - the AWS tenant edge (../../edge): its Traefik, and store-facing copies of public-api (and mobile, parked) that
 #     only it routes to (the core's Traefik skips jeffi.io/edge-only routes, patches/traefik-core.yaml)
 #   - the flagship Postgres (postgres.yaml): a StatefulSet on the core's data disk, its backup CronJob to Blob Storage
@@ -18,6 +19,7 @@ resources:
   - ../../edge
   - identity.yaml
   - coredns-custom.yaml
+  - db-tls.yaml
   - postgres.yaml
 configMapGenerator:
   - name: azure-identity

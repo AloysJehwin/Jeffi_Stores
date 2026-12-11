@@ -1,6 +1,7 @@
 # The flagship Postgres, self-hosted on the core: one pod on the data disk pg-disk.sh mounts at /var/lib/jeffi-pg
 # (the same pattern as a store's database, tenant-workload.ts postgresWorkload). The `flagship-postgres` Secret
-# (username, password, database) comes from Key Vault via deploy/azure/pg-init.sh, never from git. TLS only.
+# (username, password, database) comes from Key Vault via deploy/azure/pg-init.sh, never from git. TLS only, with a
+# certificate from the databases' CA (db-tls.yaml); every login takes a password, the pod's own socket too.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata: { name: jeffi-database }
@@ -40,23 +41,29 @@ spec:
       # With OnDelete above, a change here (hardening included) takes effect at the next restart of the pod.
       securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
       initContainers:
-        # Self-signed cert made on the disk at first start; pg_hba.conf sits next to it (outside PGDATA, so initdb
-        # still sees an empty pgdata/) and is rewritten each start: SSL and scram only, trust on the container's socket.
+        # The certificate cert-manager issues (flagship-postgres-tls), copied onto the disk each start; a self-signed
+        # one made at first start only while that secret is missing. pg_hba.conf sits next to it (outside PGDATA, so
+        # initdb still sees an empty pgdata/) and is rewritten each start: SSL and scram only, the socket included.
+        # deploy/azure/pg-harden.sh runs this same script in the running pod and reloads.
         - name: tls-init
           image: pgvector/pgvector:pg16
           command:
             - sh
             - -c
             - |
-              set -e; D=/var/lib/postgresql/data
-              if [ ! -s "$D/server.crt" ] || [ ! -s "$D/server.key" ]; then
+              set -e; D=/var/lib/postgresql/data; T=${PG_TLS_DIR:-/etc/pg-tls}
+              if [ -s "$T/tls.crt" ] && [ -s "$T/tls.key" ]; then
+                cat "$T/tls.crt" > "$D/server.crt.new"; cat "$T/tls.key" > "$D/server.key.new"
+                chmod 600 "$D/server.crt.new" "$D/server.key.new"
+                mv "$D/server.crt.new" "$D/server.crt"; mv "$D/server.key.new" "$D/server.key"
+              elif [ ! -s "$D/server.crt" ] || [ ! -s "$D/server.key" ]; then
                 openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -subj "/CN=postgres" -keyout "$D/server.key" -out "$D/server.crt"
               fi
               chmod 600 "$D/server.key" "$D/server.crt"
               # kubectl port-forward connects on the pod's own loopback, already inside the API server's TLS tunnel.
               # Plain TCP there: a TLS close races into a reset, and kubectl drops the whole forward on a reset.
               printf '%s\n' \
-                'local all all trust' \
+                'local all all scram-sha-256' \
                 'host all all 127.0.0.1/32 scram-sha-256' \
                 'host all all ::1/128 scram-sha-256' \
                 'hostssl all all 0.0.0.0/0 scram-sha-256' \
@@ -69,6 +76,7 @@ spec:
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql/data }
             - { name: tmp, mountPath: /tmp }
+            - { name: tls, mountPath: /etc/pg-tls, readOnly: true }
       containers:
         - name: postgres
           image: pgvector/pgvector:pg16
@@ -98,6 +106,14 @@ spec:
             - password_encryption=scram-sha-256
             - -c
             - log_min_duration_statement=1000
+            # Who logs in and every schema or role change (scripts that set a password turn statement logging off
+            # in their own session first). pg-harden.sh sets the same with ALTER SYSTEM on the running pod.
+            - -c
+            - log_connections=on
+            - -c
+            - log_disconnections=on
+            - -c
+            - log_statement=ddl
             - -c
             - checkpoint_timeout=15min
             - -c
@@ -136,9 +152,14 @@ spec:
           emptyDir: {}
         - name: tmp
           emptyDir: {}
+        # Optional: without it tls-init keeps the certificate already on the disk.
+        - name: tls
+          secret: { secretName: flagship-postgres-tls, optional: true, defaultMode: 0440 }
 ---
-# The namespace's ingress-from-edge policy admits this namespace, kube-system, observability and node IPs; the
-# stores' pods connect too.
+# The only way in (42-netpol.yaml's other policies all leave this pod out): the platform services that use the
+# database, by app label; jobs labelled jeffi.io/db-client (the backup) or jeffi.io/release-job; and in store
+# namespaces only their app pods (jeffi.io/service), never a store's own database or cache. A new caller needs a
+# line here. kubectl port-forward (the release scripts) enters through the pod's loopback, which no policy filters.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: flagship-postgres-from-stores, namespace: jeffi }
@@ -147,10 +168,29 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        # This namespace too (the platform services, the backup job): the policy must stand on its own when Postgres
-        # is applied before the rest of the platform.
-        - podSelector: {}
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - controller-service
+                  - storefront-service
+                  - admin-service
+                  - business-service
+                  - showcase-service
+                  - messaging-service
+                  - document-service
+                  - public-api-service
+                  - public-api-edge
+                  - mobile-service
+                  - mobile-edge
+                  - voice-service
+        - podSelector: { matchLabels: { jeffi.io/db-client: 'true' } }
+        - podSelector: { matchExpressions: [{ key: jeffi.io/release-job, operator: Exists }] }
         - namespaceSelector: { matchLabels: { jeffi.io/tier: tenant } }
+          podSelector:
+            matchExpressions:
+              - { key: jeffi.io/service, operator: In, values: [controller, storefront, admin, business, messaging, documents] }
       ports: [{ port: 5432 }]
 ---
 # Not labelled part-of=jeffi-cron: the azure-standby overlay suspends those, and backups must run on standby too.
@@ -168,6 +208,7 @@ spec:
       backoffLimit: 1
       activeDeadlineSeconds: 3600
       template:
+        metadata: { labels: { jeffi.io/db-client: 'true' } }
         spec:
           restartPolicy: Never
           serviceAccountName: pg-backup

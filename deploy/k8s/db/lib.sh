@@ -203,6 +203,16 @@ pg_master_env() {
 }
 psql_app() { local db=$1; shift; (pg_env; psql -d "$db" -v ON_ERROR_STOP=1 "$@"); }
 psql_master() { local db=$1; shift; (pg_master_env; psql -d "$db" -v ON_ERROR_STOP=1 "$@"); }
+# role_password ROLE FILE: the password in a 0600 FILE reaches psql as a variable over stdin (not in argv or the
+# environment), with statement logging off for that session: the server logs DDL, and ALTER ROLE is DDL.
+role_password() {
+  {
+    echo "SET log_statement = 'none';"
+    echo "SET log_min_error_statement = 'panic';"
+    printf '\\set pw `cat %s`\n' "$2"
+    echo "SELECT format('ALTER ROLE %I PASSWORD %L', '$1', :'pw') \\gexec"
+  } | psql_master postgres -q
+}
 pg_major() { psql_app jeffi_stores -Atc "show server_version_num" | cut -c1-2; }
 # pg_dump/pg_restore matching the server's major version (the local client may be older).
 pg_docker() {

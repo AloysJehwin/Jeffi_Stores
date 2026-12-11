@@ -59,15 +59,11 @@ if [ -z "$pw_set" ]; then
 else
   az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name pg-app-password --query value -o tsv > "$d/pw"
 fi
-# The password reaches psql as a variable over stdin, so it is in neither argv nor the log.
-{
-  printf '\\set pw `cat %s`\n' "$d/pw"
-  cat <<'SQL'
-SELECT format('CREATE ROLE app_user LOGIN PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') \gexec
-SELECT format('ALTER ROLE app_user PASSWORD %L', :'pw') \gexec
+psql_master postgres -q <<'SQL'
+SELECT 'CREATE ROLE app_user LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') \gexec
 ALTER DATABASE jeffi_stores OWNER TO app_user;
 SQL
-} | psql_master postgres -q
+role_password app_user "$d/pw"
 psql_master jeffi_stores -q <<'SQL'
 GRANT ALL ON SCHEMA public TO app_user;
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
