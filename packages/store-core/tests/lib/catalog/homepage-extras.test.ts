@@ -137,14 +137,21 @@ describe('getBundles', () => {
 })
 
 describe('getBackInStock', () => {
-  it('passes the restock window and in-stock clause to getProductCards', async () => {
+  it('passes the restock window, then the restocked ids and in-stock clause to getProductCards', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([{ product_key: 'AAAAAAAA-0000-0000-0000-000000000000' }] as any)
     vi.mocked(getProductCards).mockResolvedValue([{ id: 'b' }] as any)
     const out = await getBackInStock({ config: { days: 30 } } as any, true)
+    expect(vi.mocked(queryMany).mock.calls[0][0]).toContain('inventory_transactions')
+    expect(vi.mocked(queryMany).mock.calls[0][1]).toEqual([30])
     const opts = vi.mocked(getProductCards).mock.calls[0][0] as any
-    expect(opts.params).toEqual([30])
-    expect(opts.where).toContain('inventory_transactions')
+    expect(opts.params).toEqual([['aaaaaaaa-0000-0000-0000-000000000000']])
     expect(opts.orderBy).toContain('back_in_stock_notify')
     expect(out).toEqual([{ id: 'b' }])
+  })
+
+  it('[] without a restock in the window', async () => {
+    expect(await getBackInStock({ config: {} } as any, true)).toEqual([])
+    expect(getProductCards).not.toHaveBeenCalled()
   })
 })
 

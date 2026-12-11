@@ -134,21 +134,31 @@ describe('getBundles', () => {
 })
 
 describe('getBackInStock', () => {
-  it('requires a restock from empty inside the window and stock now', async () => {
+  it('reads restocks from empty inside the window once, then ranks those products in stock now', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([{ product_key: A }, { product_key: B }] as any)
     await getBackInStock(s('back_in_stock', { days: 7 }), true)
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('FROM inventory_transactions t')
+    expect(sql).toContain('FROM shelf_stock_transactions s')
+    expect(sql).toContain('t.quantity_after - t.quantity_change <= 0')
+    expect(sql).toContain('s.quantity_after - s.quantity_change <= 0')
+    expect(sql).toContain('FROM admin_audit_log a')
+    expect(sql).toContain("a.diff->'stock_status'->>'from' = 'Out of Stock'")
+    expect(sql).toContain("'product_variants', 'product_sub_variants'")
+    expect(sql).toContain('ORDER BY max(r.created_at) DESC')
+    expect(params).toEqual([7])
     const opts = vi.mocked(getProductCards).mock.calls[0][0]
-    expect(opts.where).toContain('FROM inventory_transactions t')
-    expect(opts.where).toContain('FROM shelf_stock_transactions s')
-    expect(opts.where).toContain('t.quantity_after - t.quantity_change <= 0')
-    expect(opts.where).toContain('s.quantity_after - s.quantity_change <= 0')
-    expect(opts.where).toContain('FROM admin_audit_log a')
-    expect(opts.where).toContain("a.diff->'stock_status'->>'from' = 'Out of Stock'")
-    expect(opts.where).toContain("'product_variants', 'product_sub_variants'")
-    expect(opts.orderBy).toContain('t.product_id = p.id')
-    expect(opts.orderBy).toContain("ELSE a.metadata->>'product_id' END = p.id::text")
     expect(opts.where).toContain("p.stock_status IS DISTINCT FROM 'Out of Stock'")
-    expect(opts.params).toEqual([7])
+    expect(opts.where).toContain('p.id = ANY($1::uuid[])')
+    expect(opts.params).toEqual([[A, B]])
     expect(opts.orderBy).toContain('back_in_stock_notify')
+    expect(opts.orderBy).toContain('array_position($1::uuid[], p.id)')
+  })
+
+  it('skips the cards query when nothing came back', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([] as any)
+    expect(await getBackInStock(s('back_in_stock'), true)).toEqual([])
+    expect(getProductCards).not.toHaveBeenCalled()
   })
 })
 
