@@ -212,10 +212,12 @@ const postSchema = z
     attachments: z.array(z.string().uuid()).max(10).optional(),
     replyToId: z.string().uuid().nullish(),
     clientId: z.string().max(64).nullish(),
+    customerText: z.object({ lang: z.string().min(2).max(12), text: z.string().min(1).max(4096) }).nullish(),
   })
   .refine(b => !!b.text?.trim() || !!b.attachments?.length, { message: 'Write a message or attach a file' })
 
-// Reply as the agent: text and/or Drive files (from the attachments upload), optionally quoting a message.
+// Reply as the agent: text and/or Drive files (from the attachments upload), optionally quoting a message. The text
+// goes out as written unless the composer sends the translation the agent reviewed ("Send in customer's language").
 export async function messagesPost(request: NextRequest, ctx: ChatCtx) {
   try {
     const parsed = parseBody(postSchema, await request.json().catch(() => ({})))
@@ -230,7 +232,14 @@ export async function messagesPost(request: NextRequest, ctx: ChatCtx) {
       await updateWaChat(session.id, { status: 'open' })
       session = (await getSessionRow(session.id)) ?? session
     }
-    const message = await agentReply(session, await agentRef(ctx.admin), { text: (parsed.data.text ?? '').trim(), clientId: parsed.data.clientId ?? null, attachments, replyToId: replyToId ?? null })
+    const message = await agentReply(session, await agentRef(ctx.admin), {
+      text: (parsed.data.text ?? '').trim(),
+      clientId: parsed.data.clientId ?? null,
+      attachments,
+      replyToId: replyToId ?? null,
+      customerText: parsed.data.customerText ?? null,
+      autoTranslate: false,
+    })
     return NextResponse.json({ message })
   } catch (err) {
     const known = inboxErrorResponse(err)

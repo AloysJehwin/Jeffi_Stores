@@ -44,7 +44,7 @@ describe('WaComposer: send in the customer\'s language', () => {
     expect(toggle().getAttribute('aria-checked')).toBe('false')
     type('It arrives tomorrow')
     fireEvent.keyDown(screen.getByLabelText('Message'), { key: 'Enter' })
-    expect(onSend).toHaveBeenCalledWith({ text: 'It arrives tomorrow', attachments: [], replyTo: null })
+    expect(onSend).toHaveBeenCalledWith({ text: 'It arrives tomorrow', attachments: [], replyTo: null, customerText: null })
     expect(calls('/translate-reply')).toHaveLength(0)
   })
 
@@ -59,7 +59,7 @@ describe('WaComposer: send in the customer\'s language', () => {
     expect(JSON.parse(calls('/translate-reply')[0][1].body)).toEqual({ text: 'It arrives tomorrow' })
     expect(onSend).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Send translated' }))
-    expect(onSend).toHaveBeenCalledWith({ text: 'நாளை வரும்', attachments: [], replyTo: null })
+    expect(onSend).toHaveBeenCalledWith({ text: 'It arrives tomorrow', attachments: [], replyTo: null, customerText: { text: 'நாளை வரும்', lang: 'ta' } })
     expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('')
     expect(screen.queryByText('நாளை வரும்')).toBeNull()
   })
@@ -88,7 +88,7 @@ describe('WaComposer: send in the customer\'s language', () => {
     fireEvent.click(toggle())
     type('It arrives tomorrow')
     fireEvent.click(screen.getByLabelText('Send message'))
-    await waitFor(() => expect(onSend).toHaveBeenCalledWith({ text: 'It arrives tomorrow', attachments: [], replyTo: null }))
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith({ text: 'It arrives tomorrow', attachments: [], replyTo: null, customerText: null }))
   })
 
   it('sends nothing and says so when the translation fails or the AI wallet is empty', async () => {

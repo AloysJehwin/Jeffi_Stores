@@ -356,7 +356,7 @@ describe('messages', () => {
     const res = await messages.POST(req('POST', `/chats/${SID}/messages`, { text: '  On it ', replyToId: MID, clientId: 'c-1' }), PARAMS)
     expect(await res.json()).toEqual({ message: { id: 'm-new' } })
     expect(messageInChat).toHaveBeenCalledWith(SID, MID)
-    expect(agentReply).toHaveBeenCalledWith(expect.objectContaining({ id: SID }), { adminId: 'admin-1', name: 'Priya Agent', lang: 'en' }, { text: 'On it', clientId: 'c-1', attachments: [], replyToId: MID })
+    expect(agentReply).toHaveBeenCalledWith(expect.objectContaining({ id: SID }), { adminId: 'admin-1', name: 'Priya Agent', lang: 'en' }, { text: 'On it', clientId: 'c-1', attachments: [], replyToId: MID, customerText: null, autoTranslate: false })
   })
 
   it('POST refuses to quote a message from another chat', async () => {
