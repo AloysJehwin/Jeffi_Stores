@@ -5,7 +5,7 @@ import { query, queryMany } from '@/lib/shared/db'
 import { contentEntity, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
 import { detectScriptLocale } from './language'
 import { getContentLocales, loadSources, sourceHash } from './source'
-import { translateFree } from './mt'
+import { CHARS_PER_CALL, translateFree } from './mt'
 import type { TranslationEngine } from './queue'
 import { batchItems, translateBatch, type TranslateItem } from './translate'
 
@@ -173,7 +173,7 @@ export async function drainTranslationQueue(opts: DrainScope & { cacheNamespace:
     const pending = new Set(jobs)
     for (const [key, group] of groups) {
       const [engine, entity, locale, policy, from] = key.split('\u0000') as [TranslationEngine, ContentEntityName, Locale, Exclude<FieldPolicy, 'keep'>, Locale]
-      for (const batch of batchItems(group)) {
+      for (const batch of batchItems(group, engine === 'free' ? CHARS_PER_CALL : undefined)) {
         if (!open.has(engine)) break
         if (result.calls >= maxCalls) {
           await release([...pending].map(j => j.row))
@@ -198,7 +198,9 @@ export async function drainTranslationQueue(opts: DrainScope & { cacheNamespace:
           result.translated += await writeDone(items, out.values, out.model)
           const rejected = items.filter(j => out.rejected.includes(j.key))
           await writeFailed(rejected, 'reply rejected: missing, changed numbers or tags, or the wrong script')
-          result.failed += rejected.length
+          const unread = items.filter(j => out.unread?.includes(j.key))
+          await writeFailed(unread, 'reply cut off at the token limit or not JSON')
+          result.failed += rejected.length + unread.length
         } catch (err) {
           if (err instanceof AiWalletError || err instanceof AiTranslateUnavailable) {
             refused = err instanceof AiWalletError ? 'wallet' : 'engine'
