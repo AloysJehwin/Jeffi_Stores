@@ -31,6 +31,8 @@ const READS: Array<[string, string, number[]?]> = [
   ['returns:read', 'returns/overview'],
   ['replacements:read', 'replacements/overview'],
   ['delhivery:read', 'delhivery/overview'],
+  ['warehouses:read', 'warehouses'],
+  ['packing:read', 'packing/warehouses'],
   ['quotations:read', 'quotations/overview'],
   ['invoices:read', 'invoices/overview'],
   ['customers:read', 'customers/overview'],
@@ -68,6 +70,7 @@ const READS: Array<[string, string, number[]?]> = [
   ['controls:read', 'controls/attribute-values', [200, 400]],
   ['audit:read', 'audit/overview'],
   ['service_accounts:read', 'service-accounts'],
+  ['team_hub:read', 'team-hub/members'],
 ]
 
 // write scope, method, route dir, the weaker scope held to prove the 403
@@ -90,6 +93,8 @@ const WRITES: Array<[string, string, string, string]> = [
   ['returns:write', 'POST', 'returns/[id]/valuate', 'returns:read'],
   ['replacements:write', 'POST', 'returns/[id]/valuate', 'replacements:read'],
   ['delhivery:write', 'POST', 'delhivery/pickup-locations/create', 'delhivery:read'],
+  ['warehouses:write', 'POST', 'warehouses', 'warehouses:read'],
+  ['packing:write', 'POST', 'packing/boxes', 'packing:read'],
   ['quotations:write', 'POST', 'quotations/[id]/convert-to-invoice', 'quotations:read'],
   ['invoices:write', 'POST', 'invoices/drafts', 'invoices:read'],
   ['customers:write', 'POST', 'customers/[id]/notes', 'customers:read'],
@@ -129,6 +134,7 @@ const WRITES: Array<[string, string, string, string]> = [
   ['audit:write', 'POST', 'audit', 'audit:read'],
   ['service_accounts:write', 'POST', 'service-accounts', 'service_accounts:read'],
   ['templates:write', 'POST', 'messaging-templates', 'templates:read'],
+  ['team_hub:write', 'POST', 'team-hub/channels', 'team_hub:read'],
 ]
 
 // Scopes with no representative route here, and why.
@@ -182,6 +188,11 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'customers/overview': () => import('@admin/app/api/(admin)/admin/customers/overview/route') as any,
   'dashboard/analytics': () => import('@admin/app/api/(admin)/admin/dashboard/analytics/route') as any,
   'delhivery/overview': () => import('@admin/app/api/(admin)/admin/delhivery/overview/route') as any,
+  'warehouses': () => import('@admin/app/api/(admin)/admin/warehouses/route') as any,
+  'packing/warehouses': () => import('@admin/app/api/(admin)/admin/packing/warehouses/route') as any,
+  'packing/boxes': () => import('@admin/app/api/(admin)/admin/packing/boxes/route') as any,
+  'team-hub/members': () => import('@admin/app/api/(admin)/admin/team-hub/members/route') as any,
+  'team-hub/channels': () => import('@admin/app/api/(admin)/admin/team-hub/channels/route') as any,
   'delhivery/pickup-locations/create': () => import('@admin/app/api/(admin)/admin/delhivery/pickup-locations/create/route') as any,
   'drive': () => import('@admin/app/api/(admin)/admin/drive/route') as any,
   'drive/folders': () => import('@admin/app/api/(admin)/admin/drive/folders/route') as any,

@@ -136,7 +136,8 @@ describe('DelhiveryPageClient', () => {
 
   it('shows the pickup history with AWBs, status and the label download', async () => {
     draw()
-    expect(await screen.findByText('DL-77')).toBeInTheDocument()
+    // The pickup id shows in the history table and in the mobile reschedule row.
+    expect((await screen.findAllByText('DL-77')).length).toBeGreaterThan(0)
     expect(screen.getByText('AWB900')).toBeInTheDocument()
     expect(screen.getByText('pending')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Labels' }))
@@ -156,7 +157,7 @@ describe('DelhiveryPageClient', () => {
 
   it('changes a request status through PATCH and reflects it', async () => {
     draw()
-    await screen.findByText('DL-77')
+    await screen.findAllByText('DL-77')
     fireEvent.change(screen.getByLabelText('sel:Pending'), { target: { value: 'picked_up' } })
     await waitFor(() => expect(screen.getByText('picked up')).toBeInTheDocument())
     const patch = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
@@ -170,7 +171,7 @@ describe('DelhiveryPageClient', () => {
       return json(true, { orders, pickupHistory: history })
     })
     draw()
-    await screen.findByText('DL-77')
+    await screen.findAllByText('DL-77')
     fireEvent.click(screen.getByTitle('Poll AWB tracking for live pickup status'))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pickup #DL-77 status updated to picked up.', expect.anything()))
   })
@@ -182,14 +183,14 @@ describe('DelhiveryPageClient', () => {
       return json(true, { orders, pickupHistory: history })
     })
     draw()
-    await screen.findByText('DL-77')
+    await screen.findAllByText('DL-77')
     fireEvent.click(screen.getByTitle('Poll AWB tracking for live pickup status'))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('No change — still pending.', expect.anything()))
   })
 
   it('adds an eligible order to an existing pickup and removes it from the eligible list', async () => {
     draw()
-    await screen.findByText('DL-77')
+    await screen.findAllByText('DL-77')
     fireEvent.click(screen.getByRole('button', { name: '+ Add AWB' }))
     fireEvent.change(screen.getByLabelText('— select an order —'), { target: { value: 'o1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
@@ -198,58 +199,5 @@ describe('DelhiveryPageClient', () => {
     expect(JSON.parse(patch[1].body)).toEqual({ id: 'r1', add_awb_order_id: 'o1' })
     await waitFor(() => expect(screen.getByText('1 found')).toBeInTheDocument())
     expect(screen.getByText('(2)')).toBeInTheDocument()
-  })
-
-  it('lists warehouses, adds one, and validates required fields', async () => {
-    fetchMock.mockImplementation(async (url: string, init?: any) => {
-      if (url === '/api/admin/delhivery/pickup-locations/create') return json(true, { name: 'Goa WH' })
-      if (url === '/api/admin/delhivery/pickup-locations') return json(true, { locations })
-      return json(true, { orders, pickupHistory: history })
-    })
-    draw()
-    expect(await screen.findByText('3 registered')).toBeInTheDocument()
-    expect(screen.getAllByText('Pune WH').length).toBeGreaterThan(0)
-    expect(screen.getByText('inactive')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '+ Add warehouse' }))
-    const add = screen.getByRole('button', { name: 'Add warehouse' })
-    expect(add).toBeDisabled()
-    const inputs = document.querySelectorAll('.grid input')
-    fireEvent.change(inputs[0], { target: { value: 'Goa WH' } })
-    fireEvent.change(inputs[1], { target: { value: '999' } })
-    fireEvent.change(inputs[2], { target: { value: '403001' } })
-    fireEvent.change(inputs[inputs.length - 1], { target: { value: 'Panaji' } })
-    expect(add).toBeEnabled()
-    fireEvent.click(add)
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Warehouse "Goa WH" added.', expect.anything()))
-    const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/delhivery/pickup-locations/create')!
-    expect(JSON.parse(post[1].body)).toMatchObject({ name: 'Goa WH', phone: '999', pincode: '403001', address: 'Panaji' })
-  })
-
-  it('sets another warehouse as default and reloads the page', async () => {
-    draw()
-    await screen.findAllByText('Pune WH')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Set as default' })[0])
-    await waitFor(() => expect(reload).toHaveBeenCalled())
-    const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/delhivery/pickup-locations/set-default')!
-    expect(JSON.parse(post[1].body)).toEqual({ name: 'Pune WH' })
-  })
-
-  it('removes a warehouse and toasts, or toasts the server error', async () => {
-    draw()
-    await screen.findAllByText('Pune WH')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Warehouse "Pune WH" removed.', expect.anything()))
-    fetchMock.mockImplementation(async (url: string) =>
-      url.endsWith('/deactivate') ? json(false, { error: 'In use' }) : url.endsWith('pickup-locations') ? json(true, { locations }) : json(true, { orders, pickupHistory: history }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('In use', expect.anything()))
-  })
-
-  it('expands the default warehouse to edit its identity settings', async () => {
-    draw()
-    await screen.findByText('Main WH')
-    fireEvent.click(screen.getByText('Default').closest('button')!)
-    expect(screen.getByText('Pickup location name=Main WH')).toBeInTheDocument()
-    expect(screen.getByText('Pickup pincode=560001')).toBeInTheDocument()
   })
 })

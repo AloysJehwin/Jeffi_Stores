@@ -48,20 +48,55 @@ export async function findForm(path: string, test: boolean): Promise<{ workflowI
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-/** Only harmless markup survives in an HTML element: no scripts, handlers, frames or javascript: links. */
+const SAFE_TAGS = new Set(
+  'a abbr article aside b blockquote br caption center cite code col colgroup dd del details div dl dt em figcaption figure font footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd label li mark nav ol p pre q s section small span strong sub summary sup table tbody td tfoot th thead time tr u ul wbr'.split(' ')
+)
+const SAFE_ATTRS = new Set('align alt class colspan color dir height href id lang rel rowspan src style target title width'.split(' '))
+// Tags whose contents go too, not only the tags.
+const DROP_WITH_CONTENT = new Set('script style iframe object embed noscript template textarea title xmp noembed noframes'.split(' '))
+const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#|\.{0,2}\/|[^:/?#]*$)/i
+// Text keeps well-formed entities (&nbsp;): in a text node they never decode into markup.
+const escText = (s: string) => s.replace(/&(?!(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+function safeAttrs(raw: string): string {
+  let out = ''
+  for (const m of raw.matchAll(/([a-zA-Z][\w:-]*)\s*(?:=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?/g)) {
+    const name = m[1].toLowerCase()
+    if (!SAFE_ATTRS.has(name)) continue
+    const value = (m[2] ?? '').replace(/^["']|["']$/g, '')
+    if ((name === 'href' || name === 'src') && !SAFE_URL.test(value.trim())) continue
+    if (name === 'style' && /expression|javascript:|url\s*\(|@import/i.test(value)) continue
+    out += ` ${name}="${esc(value)}"`
+  }
+  return out
+}
+
+/** Only an allowlist of plain markup survives in an HTML element: every other tag is dropped, all text is escaped. */
 export const safeHtml = (html: string) => {
-  // Repeat until nothing changes: one pass can join the leftovers of a removal into a new tag or handler.
-  let out = html
-  let previous: string
-  do {
-    previous = out
-    out = out
-      .replace(/<\s*(script|style|iframe|object|embed|link|meta|base|form)[\s\S]*?(<\s*\/\s*\1\s*>|\/?>)/gi, '')
-      .replace(/([\s/"'])on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1')
-      .replace(/(href|src)\s*=\s*(["']?)\s*javascript:[^"'>\s]*\2/gi, '$1="#"')
-  } while (out !== previous)
-  // An unclosed opening tag left at the end would swallow the page markup after it.
-  return out.replace(/<(?=\s*\/?\s*(?:script|style|iframe|object|embed|link|meta|base|form)\b)/gi, '&lt;')
+  let out = ''
+  let dropping: string | null = null
+  // A tag starts with < and a letter (as in a browser); quoted attribute values may hold > .
+  for (const part of html.split(/(<\/?[a-zA-Z](?:[^<>"']|"[^"]*"|'[^']*')*>|<[!?][^<>]*>)/)) {
+    if (/^<[!?]/.test(part)) continue
+    const tag = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)([\s\S]*)>$/.exec(part)
+    if (!tag) {
+      if (!dropping) out += escText(part)
+      continue
+    }
+    const [, closing, rawName, rest] = tag
+    const name = rawName.toLowerCase()
+    if (dropping) {
+      if (closing && name === dropping) dropping = null
+      continue
+    }
+    if (DROP_WITH_CONTENT.has(name)) {
+      if (!closing && !/\/\s*$/.test(rest)) dropping = name
+      continue
+    }
+    if (!SAFE_TAGS.has(name)) continue
+    out += closing ? `</${name}>` : `<${name}${safeAttrs(rest)}>`
+  }
+  return out
 }
 
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
