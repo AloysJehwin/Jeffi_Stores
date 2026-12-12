@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, Card, useActionToast } from '@/components/admin/kit'
+import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import type { OrderRouting } from '@/lib/warehouses/order-routing'
 import type { WarehouseLite } from '../../_components/use-warehouses'
 
@@ -20,17 +21,31 @@ export default function OrderWarehouseCard({ orderId }: { orderId: string }) {
   const [data, setData] = useState<Payload | null>(null)
   const [warehouses, setWarehouses] = useState<WarehouseLite[]>([])
   const [busy, setBusy] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const mayWrite = useCanWrite('warehouses:write')
 
   const load = useCallback(async () => {
-    const r = await api<Payload>(`/api/admin/warehouses/orders/${orderId}`)
-    if (r.ok) setData(r.data)
+    try {
+      const r = await api<Payload>(`/api/admin/warehouses/orders/${orderId}`)
+      if (r.ok) setData(r.data)
+    } finally {
+      setLoaded(true)
+    }
   }, [orderId])
   useEffect(() => {
     load()
     api<{ warehouses: WarehouseLite[] }>('/api/admin/warehouses?active=1').then(r => r.ok && setWarehouses(r.data.warehouses))
   }, [load])
 
+  if (!loaded)
+    return (
+      <Card title={t('card.title')}>
+        <div className="space-y-4" role="status" aria-busy="true" aria-label={t('card.title')}>
+          <Sk className="h-4 w-2/3" />
+          <LoadingLines lines={3} />
+        </div>
+      </Card>
+    )
   if (!data || data.routing.items.length === 0) return null
   const { routing: r, allowSplit, canWrite } = data
   const editable = canWrite && mayWrite && !r.awb

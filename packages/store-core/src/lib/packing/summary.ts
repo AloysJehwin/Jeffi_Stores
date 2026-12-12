@@ -11,7 +11,7 @@ export interface OrderPackingSummary {
 export async function orderPackingSummary(orderId: string): Promise<OrderPackingSummary> {
   const rows = await queryMany(
     `SELECT ${SESSION_COLS.split(',').map(c => `ps.${c.trim()}`).join(', ')}, w.name AS warehouse_name,
-            (SELECT TRIM(COALESCE(a.first_name, '') || ' ' || COALESCE(a.last_name, '')) FROM admins a WHERE a.id = ps.packer_id) AS packer_name
+            (SELECT TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = ps.packer_id) AS packer_name
        FROM pack_sessions ps LEFT JOIN warehouses w ON w.id = ps.warehouse_id
       WHERE ps.order_id = $1 AND ps.status <> 'cancelled' ORDER BY ps.started_at`,
     [orderId]

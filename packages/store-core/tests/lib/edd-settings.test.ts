@@ -4,6 +4,12 @@ import { EDD_DEFAULTS } from '@/lib/shipping/edd'
 
 describe('eddSettingsSchema', () => {
   it('accepts the defaults', () => expect(eddSettingsSchema.safeParse(EDD_DEFAULTS).success).toBe(true))
+  it('takes a known source, defaults a missing one to rules and rejects an unknown one', () => {
+    expect(eddSettingsSchema.parse({ ...EDD_DEFAULTS, source: 'delhivery' }).source).toBe('delhivery')
+    const { source: _omit, ...rest } = EDD_DEFAULTS
+    expect(eddSettingsSchema.parse(rest).source).toBe('rules')
+    expect(eddSettingsSchema.safeParse({ ...EDD_DEFAULTS, source: 'ups' }).success).toBe(false)
+  })
   it('dedupes metro prefixes', () => {
     const r = eddSettingsSchema.parse({ ...EDD_DEFAULTS, metroPrefixes: ['110', '110', ' 400 '] })
     expect(r.metroPrefixes).toEqual(['110', '400'])

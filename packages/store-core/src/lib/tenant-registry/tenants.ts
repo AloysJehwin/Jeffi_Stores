@@ -24,6 +24,7 @@ export interface TenantRow {
   max_custom_domains: number
   daily_payout: boolean
   own_delhivery: boolean
+  own_shiprocket?: boolean
   own_razorpay: boolean
   upi_mode: UpiMode
   service_types: string[] // store | messaging | documents | showcase
@@ -106,7 +107,7 @@ export async function listTenants(filters?: { status?: string; plan?: string; q?
     where.push(`(lower(t.display_name) LIKE $${args.length} OR lower(t.slug) LIKE $${args.length})`)
   }
   const res = await pool.query(
-    `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
+    `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_shiprocket, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
             t.instance_state, t.billing_interval, t.subscription_status,
             p.slug AS plan, p.monthly_price_inr, COALESCE(CASE WHEN COALESCE(tc.applied, tc.desired)->'db'->>'mode' = 'dedicated' THEN p.rds_margin END, p.infra_margin)::float8 AS infra_margin,
             i.rds_endpoint, i.s3_bucket, i.ec2_target, i.ec2_instance_id, i.region, i.s3_usage_bytes::float8 AS s3_usage_bytes,
@@ -182,6 +183,7 @@ export interface CreateTenantInput {
   billingInterval?: string
   dailyPayout?: boolean
   ownDelhivery?: boolean
+  ownShiprocket?: boolean
   ownRazorpay?: boolean
   status?: string
   /** The signed-in owner: lets them take back the name of their own terminated store. */
@@ -248,8 +250,8 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
       }
     }
     const t = await client.query(
-      `INSERT INTO tenants (slug, display_name, plan_id, status, billing_interval, daily_payout, own_delhivery, own_razorpay, service_types)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      `INSERT INTO tenants (slug, display_name, plan_id, status, billing_interval, daily_payout, own_delhivery, own_shiprocket, own_razorpay, service_types)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
       [
         slug,
         input.displayName.trim(),
@@ -258,6 +260,7 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
         input.billingInterval ?? 'monthly',
         !!input.dailyPayout,
         !!input.ownDelhivery,
+        !!input.ownShiprocket,
         !!input.ownRazorpay,
         input.serviceTypes?.length ? input.serviceTypes : ['store'],
       ]
@@ -345,7 +348,7 @@ export interface TenantDetail extends TenantRow {
 export async function getTenant(id: string): Promise<TenantDetail | null> {
   const pool = controlPlanePool()
   const res = await pool.query(
-    `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.requested_addons, t.created_at, t.instance_state,
+    `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_shiprocket, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.requested_addons, t.created_at, t.instance_state,
             t.billing_interval, t.payment_required, t.razorpay_subscription_id, t.razorpay_checkout_url, t.subscription_status,
             t.razorpay_linked_account_id,
             p.slug AS plan, p.monthly_price_inr,
@@ -510,16 +513,16 @@ export async function setStoreRequest(tenantId: string, value: StoreRequest | nu
 /** Services tenant applies for a store: plan + store options, then KYC review. Status and service_types stay as they are until the first payment. */
 export async function applyStoreUpgrade(
   tenantId: string,
-  input: { planSlug: string; billingInterval: string; displayName?: string; dailyPayout?: boolean; ownDelhivery?: boolean; ownRazorpay?: boolean }
+  input: { planSlug: string; billingInterval: string; displayName?: string; dailyPayout?: boolean; ownDelhivery?: boolean; ownShiprocket?: boolean; ownRazorpay?: boolean }
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const pool = controlPlanePool()
   const plan = await pool.query(`SELECT id FROM plans WHERE slug = $1 AND is_active = true AND product = 'store'`, [input.planSlug])
   if (!plan.rows[0]) return { ok: false, error: `Unknown or inactive plan "${input.planSlug}".` }
   const r = await pool.query(
-    `UPDATE tenants SET plan_id = $2, billing_interval = $3, daily_payout = $4, own_delhivery = $5, own_razorpay = $6,
+    `UPDATE tenants SET plan_id = $2, billing_interval = $3, daily_payout = $4, own_delhivery = $5, own_razorpay = $6, own_shiprocket = $8,
             display_name = COALESCE(NULLIF(trim($7), ''), display_name), store_request = 'pending_approval', updated_at = now()
      WHERE id = $1 AND NOT ('store' = ANY(service_types)) AND store_request IS NULL`,
-    [tenantId, plan.rows[0].id, input.billingInterval, !!input.dailyPayout, !!input.ownDelhivery, !!input.ownRazorpay, input.displayName ?? '']
+    [tenantId, plan.rows[0].id, input.billingInterval, !!input.dailyPayout, !!input.ownDelhivery, !!input.ownRazorpay, input.displayName ?? '', !!input.ownShiprocket]
   )
   clearTenantCache()
   if (!r.rowCount) return { ok: false, error: 'This workspace already has a store or a store application.' }

@@ -22,6 +22,7 @@ vi.mock('@admin/app/(admin)/admin/orders/packing/BenchView', async () => {
 })
 vi.mock('@admin/app/(admin)/admin/orders/packing/DispatchView', () => ({ default: () => <div>dispatch view</div> }))
 vi.mock('@admin/app/(admin)/admin/orders/packing/HoldsView', () => ({ default: () => <div>holds view</div> }))
+vi.mock('@admin/app/(admin)/admin/orders/packing/PackingOverview', () => ({ default: ({ warehouseId, onOpen }: any) => <button onClick={() => onOpen('hold')}>overview {warehouseId}</button> }))
 vi.mock('@admin/app/(admin)/admin/orders/packing/SettingsView', () => ({ default: () => <div>settings view</div> }))
 vi.mock('@admin/app/(admin)/admin/orders/packing/bench-scan', () => ({ classifyScan: vi.fn(async () => ({ kind: 'order', orderId: 'o9', orderNumber: 'ORD-9' })) }))
 
@@ -44,9 +45,12 @@ describe('PackingClient', () => {
     vi.clearAllMocks()
   })
 
-  it('opens the bench for the default warehouse', async () => {
+  it('opens the bench for the default warehouse under the standard page header', async () => {
     render(<PackingClient />)
     expect(await screen.findByText('bench w1')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Packing station' })).toBeTruthy()
+    expect(screen.getByText('Pack outgoing orders, seal the box and hand parcels to the courier.')).toBeTruthy()
+    expect(screen.getAllByRole('tab').map(x => x.textContent)).toEqual(['Overview', 'Bench', 'Dispatch', 'On hold', 'Settings'])
     expect(screen.getByRole('button', { name: /Main/ })).toBeTruthy()
     expect(screen.getByPlaceholderText('Scan order, AWB, SKU or bin')).toBeTruthy()
   })
@@ -77,6 +81,7 @@ describe('PackingClient', () => {
   })
 
   it.each([
+    ['overview', 'overview w1'],
     ['dispatch', 'dispatch view'],
     ['hold', 'holds view'],
     ['settings', 'settings view'],
@@ -86,13 +91,20 @@ describe('PackingClient', () => {
     expect(await screen.findByText(text)).toBeTruthy()
   })
 
-  it('switches tabs and reaches settings through the icon', async () => {
+  it('switches tabs and reaches settings as the last tab', async () => {
     render(<PackingClient />)
     await screen.findByText('bench w1')
     fireEvent.click(screen.getByRole('tab', { name: 'Dispatch' }))
     expect(replace).toHaveBeenCalledWith('/admin/orders/packing?view=dispatch', { scroll: false })
-    fireEvent.click(screen.getByRole('button', { name: 'Station settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(replace).toHaveBeenLastCalledWith('/admin/orders/packing?view=settings', { scroll: false })
+  })
+
+  it('lets the overview jump to a tab', async () => {
+    params = new URLSearchParams({ view: 'overview' })
+    render(<PackingClient />)
+    fireEvent.click(await screen.findByText('overview w1'))
+    expect(replace).toHaveBeenCalledWith('/admin/orders/packing?view=hold', { scroll: false })
   })
 
   it('jumps to the bench when an order is scanned on another view', async () => {

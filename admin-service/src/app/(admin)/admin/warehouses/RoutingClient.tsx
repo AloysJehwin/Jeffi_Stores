@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, Badge, btnPrimary, Card, useActionToast } from '@/components/admin/kit'
+import { LoadingLines, LoadingSection, Sk } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import Link from 'next/link'
@@ -18,14 +19,15 @@ export default function RoutingClient() {
   const canWrite = useCanWrite('warehouses:write')
   const [s, setS] = useState<RoutingSettings>(DEFAULT_ROUTING)
   const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [mismatches, setMismatches] = useState<MismatchRow[]>([])
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     const r = await api<{ settings: RoutingSettings; mismatches: MismatchRow[] }>('/api/admin/warehouses/routing')
-    if (r.ok) { setS(r.data.settings); setMismatches(r.data.mismatches); setLoaded(true); setDirty(false) }
-    else toast.error(r.data.error ?? t('loadFailed'))
+    if (r.ok) { setS(r.data.settings); setMismatches(r.data.mismatches); setLoaded(true); setFailed(false); setDirty(false) }
+    else { setFailed(true); toast.error(r.data.error ?? t('loadFailed')) }
   }, [toast, t])
   useEffect(() => {
     load()
@@ -62,7 +64,20 @@ export default function RoutingClient() {
     if (r.ok) load()
   }
 
-  if (!loaded) return <p className="text-sm text-foreground-muted">{t('loading')}</p>
+  if (!loaded && failed) return <p className="text-sm text-foreground-muted">{t('loadFailed')}</p>
+  if (!loaded)
+    return (
+      <div className="space-y-4" role="status" aria-busy="true" aria-label={t('loading')}>
+        <LoadingSection title={t('routing.title')}>
+          <div className="space-y-4">
+            <Sk className="h-5 w-56" />
+            <Sk className="h-control w-full max-w-sm rounded-lg" />
+            <LoadingLines lines={3} />
+          </div>
+        </LoadingSection>
+        <LoadingSection title={t('routing.mismatchTitle')} lines={3} />
+      </div>
+    )
   const RULES: TieBreaker[] = ['stock', 'pincode', 'default']
   const disabled = !canWrite
 

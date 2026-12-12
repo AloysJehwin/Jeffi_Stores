@@ -70,6 +70,7 @@ vi.mock('@/lib/shipping/delhivery', () => ({
 vi.mock('@/lib/shipping/edd', () => ({
   computeEdd: vi.fn().mockReturnValue('2026-09-30'),
 }))
+vi.mock('@/lib/shipping/edd-resolve', () => ({ resolveCheckoutEdd: vi.fn().mockResolvedValue('2026-09-30') }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }

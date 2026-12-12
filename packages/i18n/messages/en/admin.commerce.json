@@ -5566,25 +5566,7 @@
     "description": "Shipments, deliveries, pickups and COD remittance",
     "tabs": {
       "overview": "Overview",
-      "pickups": "Pickup requests",
-      "providers": "Providers"
-    },
-    "providers": {
-      "connections": "Carriers",
-      "connectNote": "The store owner connects its own carrier accounts in the ecom portal; otherwise the platform account is used.",
-      "state": { "own": "Own account", "platform": "Platform account", "not_connected": "Not connected" },
-      "defaults": "Defaults",
-      "defaultProvider": "Default carrier",
-      "courierRule": "Shiprocket courier choice",
-      "rule": { "recommended": "Recommended", "cheapest": "Cheapest", "fastest": "Fastest" },
-      "save": "Save",
-      "saved": "Saved",
-      "saveFailed": "Could not save",
-      "loadFailed": "Could not load carriers",
-      "webhook": "Shiprocket status webhook",
-      "webhookNote": "In Shiprocket, add this URL as the tracking webhook and send the token in the x-api-key header.",
-      "token": { "store": "A token is set for this store.", "platform": "The platform token is used.", "none": "No token set: status pushes are rejected." },
-      "generateToken": "Generate new token"
+      "pickups": "Pickup requests"
     },
     "slotNote": "Orders with an AWB not yet included in a pickup request. Pickup slot: 14:00–18:00.",
     "col": {
@@ -5595,7 +5577,7 @@
       "status": "Status",
       "pickupDate": "Pickup Date",
       "pickupDateShort": "Pickup date",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "Requested At",
       "request": "Request",
       "raised": "Raised",
@@ -5604,8 +5586,8 @@
       "promised": "Promised",
       "withinPromise": "Within promise"
     },
-    "accountTitle": "Delhivery Account",
-    "ownNote": "This store ships on its own Delhivery account and is billed by Delhivery directly. The store owner manages the API token from the ecom portal.",
+    "accountTitle": "{carrier} Account",
+    "ownNote": "This store ships on its own {carrier} account and is billed by {carrier} directly. The store owner manages the credentials from the ecom portal.",
     "centralNote": "Central account, managed in the controller.",
     "wh": {
       "title": "Pickup Warehouses",

@@ -372,6 +372,16 @@ export const shiprocketProvider: DeliveryProvider = {
     }
   },
 
+  async transitDays(input, tenantId) {
+    try {
+      const lane = await couriers(tenantId, input)
+      const courier = pickCourier(lane.list, await loadCourierRule(), lane.recommendedId)
+      return courier && etaDays(courier) < 99 ? etaDays(courier) : null
+    } catch {
+      return null
+    }
+  },
+
   async verifyCredentials(creds) {
     try {
       await shiprocketLogin(String(creds.email ?? ''), String(creds.password ?? ''))

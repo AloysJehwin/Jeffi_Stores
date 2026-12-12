@@ -4,7 +4,14 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null) }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null), billingTenantId: vi.fn(async () => 't1') }))
+const { mockTransit } = vi.hoisted(() => ({ mockTransit: vi.fn() }))
+vi.mock('@/lib/shared/redis', () => ({ getRedisClient: () => ({ get: async () => null, set: async () => 'OK' }) }))
+vi.mock('@/lib/shipping/providers', () => ({
+  isProviderId: (v: unknown) => v === 'delhivery' || v === 'shiprocket',
+  getProvider: () => ({ id: 'shiprocket', transitDays: mockTransit }),
+  enabledProviders: async () => [{ id: 'shiprocket' }],
+}))
 vi.mock('@/lib/shipping/delhivery', () => ({ listDelhiveryPickupLocations: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/edd-settings/preview/route'
@@ -62,6 +69,18 @@ describe('POST /api/admin/edd-settings/preview', () => {
     expect(d.zone).toBe('remote')
     expect(d.state).toBe('Assam')
     expect(d.totalDays).toBe(22)
+  })
+  it('quotes transit days from the chosen carrier and says so', async () => {
+    mockTransit.mockResolvedValue(3)
+    const d = await (await post({ pin: '600001', settings: { ...EDD_DEFAULTS, source: 'shiprocket' } })).json()
+    expect(d.transitDays).toBe(3)
+    expect(d.source).toBe('shiprocket')
+  })
+  it('falls back to store rules when the carrier cannot answer', async () => {
+    mockTransit.mockResolvedValue(null)
+    const d = await (await post({ pin: '600001', settings: { ...EDD_DEFAULTS, source: 'shiprocket' } })).json()
+    expect(d.transitDays).toBe(EDD_DEFAULTS.metroDays)
+    expect(d.source).toBe('rules')
   })
   it('previews from a newly picked warehouse origin', async () => {
     const d = await (await post({ pin: '411045', defaultWarehouse: 'Pune WH' })).json()

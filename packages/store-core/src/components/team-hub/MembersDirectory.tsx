@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, btnGhost, useActionToast } from '@/components/admin/kit'
 import { fieldCls, initials, type TeamBase } from './shared'
+import { MemberRowsSkeleton } from './TeamHubSkeletons'
 
 export interface DirectoryMember {
   adminId: string
@@ -23,12 +24,17 @@ export default function MembersDirectory({ apiBase, events, onOpenChat }: Member
   const [members, setMembers] = useState<DirectoryMember[]>([])
   const [me, setMe] = useState('')
   const [q, setQ] = useState('')
+  const [loaded, setLoaded] = useState(false)
 
   const load = useCallback(async () => {
-    const r = await api<{ members: DirectoryMember[]; me: string }>(`${apiBase}/members`)
-    if (!r.ok) return toast.error(r.data.error ?? 'Could not load members')
-    setMembers(r.data.members)
-    setMe(r.data.me)
+    try {
+      const r = await api<{ members: DirectoryMember[]; me: string }>(`${apiBase}/members`)
+      if (!r.ok) return toast.error(r.data.error ?? 'Could not load members')
+      setMembers(r.data.members)
+      setMe(r.data.me)
+    } finally {
+      setLoaded(true)
+    }
   }, [apiBase, toast])
 
   useEffect(() => {
@@ -54,6 +60,7 @@ export default function MembersDirectory({ apiBase, events, onOpenChat }: Member
   return (
     <div className="space-y-3">
       <input aria-label="Search members" className={fieldCls} placeholder="Search members" value={q} onChange={e => setQ(e.target.value)} />
+      {!loaded ? <MemberRowsSkeleton /> : (
       <ul className="divide-y divide-border-default rounded-lg border border-border-default">
         {shown.map(m => (
           <li key={m.adminId} className="flex items-center gap-3 px-3 py-2">
@@ -74,6 +81,7 @@ export default function MembersDirectory({ apiBase, events, onOpenChat }: Member
         ))}
         {!shown.length && <li className="px-3 py-4 text-sm text-foreground-muted">No members match.</li>}
       </ul>
+      )}
     </div>
   )
 }

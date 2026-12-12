@@ -8,7 +8,7 @@ import { getTenant, lookupTenantContextById } from '@/lib/tenant-registry'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { queryOne, query } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
-import { settleDelhiveryCostToWallet, correctWalletDebitForAwb } from '@/lib/payments/wallet'
+import { settleDelhiveryCostToWallet, correctWalletDebitForAwb, ownsCarrier } from '@/lib/payments/wallet'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -36,13 +36,6 @@ export async function POST(
   const { tenantId, orderId } = await params
   const tenant = await getTenant(tenantId)
   if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
-  if (tenant.own_delhivery === true) {
-    return NextResponse.json(
-      { error: 'Own-Delhivery tenants are billed by Delhivery directly; no wallet correction applies.' },
-      { status: 409 }
-    )
-  }
-
   const parsed = parseBody(Schema, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   const { chargedAmount, proofNote } = parsed.data
@@ -53,16 +46,22 @@ export async function POST(
   const result = await runWithTenantContext(ctx, async () => {
     const order = await queryOne<{
       awb_number: string | null
+      shipping_provider: string | null
       order_number: string | null
       shipping_amount: string | null
       delhivery_billed_at: string | null
     }>(
-      `SELECT awb_number, order_number, shipping_amount, delhivery_billed_at
+      `SELECT awb_number, shipping_provider, order_number, shipping_amount, delhivery_billed_at
          FROM orders WHERE id = $1`,
       [orderId]
     )
     if (!order) return { status: 404 as const, error: 'Order not found' }
     if (!order.awb_number) return { status: 400 as const, error: 'Order has no AWB' }
+    const carrier = order.shipping_provider === 'shiprocket' ? ('shiprocket' as const) : ('delhivery' as const)
+    // The carrier's own account bills a store that ships on it directly: no wallet movement applies.
+    if (ownsCarrier(tenant, carrier)) {
+      return { status: 409 as const, error: `Own-${carrier === 'shiprocket' ? 'Shiprocket' : 'Delhivery'} shipments are billed by the carrier directly; no wallet correction applies.` }
+    }
 
     const isCorrection = order.delhivery_billed_at != null
     const walletNote = `Delhivery charge ${isCorrection ? 'correction' : 'set'} — AWB ${order.awb_number} — ${proofNote}`
@@ -76,6 +75,7 @@ export async function POST(
           orderRef: order.order_number,
           newAmountInr: chargedAmount,
           note: walletNote,
+          carrier,
         }).catch(() => ({ ok: false as const, error: 'wallet correction failed' }))
         settled = res.ok
       } else {
@@ -84,6 +84,7 @@ export async function POST(
           awb: order.awb_number,
           orderRef: order.order_number,
           amountInr: chargedAmount,
+          carrier,
         }).catch(() => false)
       }
     }

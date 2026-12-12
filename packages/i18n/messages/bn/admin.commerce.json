@@ -5574,7 +5574,7 @@
       "status": "স্থিতি",
       "pickupDate": "পিকআপের তারিখ",
       "pickupDateShort": "পিকআপের তারিখ",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "অনুরোধের সময়",
       "request": "অনুরোধ",
       "raised": "তোলা হয়েছে",
@@ -5583,8 +5583,8 @@
       "promised": "প্রতিশ্রুত",
       "withinPromise": "প্রতিশ্রুতির মধ্যে"
     },
-    "accountTitle": "Delhivery অ্যাকাউন্ট",
-    "ownNote": "এই স্টোর নিজের Delhivery অ্যাকাউন্টে পাঠায় এবং Delhivery সরাসরি বিল করে। স্টোর মালিক ecom পোর্টাল থেকে API টোকেন পরিচালনা করেন।",
+    "accountTitle": "{carrier} অ্যাকাউন্ট",
+    "ownNote": "এই স্টোর নিজের {carrier} অ্যাকাউন্টে পাঠায় এবং {carrier} সরাসরি বিল করে। স্টোর মালিক ecom পোর্টাল থেকে API টোকেন পরিচালনা করেন।",
     "centralNote": "কেন্দ্রীয় অ্যাকাউন্ট, কন্ট্রোলারে পরিচালিত।",
     "wh": {
       "title": "পিকআপ গুদাম",

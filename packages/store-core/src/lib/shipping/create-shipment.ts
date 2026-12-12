@@ -6,7 +6,7 @@ import { notifyOrderShipped } from '@/lib/shared/notify'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { courierConsignee } from '@/lib/shipping/delhivery'
-import { getProvider, defaultProvider, type ProviderId, type ProviderPackage, type PickupLocationInfo } from '@/lib/shipping/providers'
+import { carrierForBooking, type ProviderId, type ProviderPackage, type PickupLocationInfo } from '@/lib/shipping/providers'
 import { aggregatePackages } from '@/lib/shipping/providers/packages'
 import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
@@ -60,7 +60,9 @@ export async function createOrderShipment(
 
   // Platform-account tenants (Jeffi Stores included) pay from the prepaid wallet; own-account tenants don't.
   const tenantId = await billingTenantId()
-  const provider = opts.provider ? getProvider(opts.provider) : await defaultProvider(tenantId)
+  const booking = await carrierForBooking(tenantId, { cod: order.payment_mode === 'cod' && order.payment_status !== 'cod_collected', requested: opts.provider })
+  if (!booking.ok) return { ok: false, status: 409, body: { error: booking.error } }
+  const provider = booking.provider
   const account = await resolveShippingAccount(tenantId, provider.id)
   if (!account.ok) return { ok: false, status: 409, body: { error: account.error } }
 

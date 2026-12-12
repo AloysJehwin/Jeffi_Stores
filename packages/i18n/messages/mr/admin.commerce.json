@@ -5574,7 +5574,7 @@
       "status": "स्थिती",
       "pickupDate": "पिकअप तारीख",
       "pickupDateShort": "पिकअप तारीख",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "विनंतीची वेळ",
       "request": "विनंती",
       "raised": "नोंदवली",
@@ -5583,8 +5583,8 @@
       "promised": "आश्वासित",
       "withinPromise": "आश्वासनाच्या आत"
     },
-    "accountTitle": "Delhivery खाते",
-    "ownNote": "हे स्टोअर स्वतःच्या Delhivery खात्यातून पाठवते आणि Delhivery थेट बिल करते. स्टोअर मालक ecom पोर्टलमधून API टोकन सांभाळतो.",
+    "accountTitle": "{carrier} खाते",
+    "ownNote": "हे स्टोअर स्वतःच्या {carrier} खात्यातून पाठवते आणि {carrier} थेट बिल करते. स्टोअर मालक ecom पोर्टलमधून API टोकन सांभाळतो.",
     "centralNote": "केंद्रीय खाते, कंट्रोलरमध्ये व्यवस्थापित.",
     "wh": {
       "title": "पिकअप गोदामे",

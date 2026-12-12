@@ -16,7 +16,10 @@ export const EXCLUDE_STATUSES = [
   'return_rejected',
 ]
 
-export async function loadPickupLists() {
+/** `provider` scopes both lists to one carrier (NULL on a row is Delhivery); none keeps them all. */
+export async function loadPickupLists(provider?: string | null) {
+  const carrier = provider ? [provider] : []
+  const orderCarrier = provider ? `AND COALESCE(o.shipping_provider, 'delhivery') = $${EXCLUDE_STATUSES.length + 1}` : ''
   const [orders, pickupHistory] = await Promise.all([
     queryMany(
       `
@@ -31,19 +34,21 @@ export async function loadPickupLists() {
             SELECT UNNEST(awbs) FROM delhivery_pickup_requests
             WHERE pickup_status IN ('pending', 'picked_up')
           )
+          ${orderCarrier}
         ORDER BY o.created_at DESC
         LIMIT 100
       `,
-      [...EXCLUDE_STATUSES]
+      [...EXCLUDE_STATUSES, ...carrier]
     ),
     queryMany(
       `
         SELECT id, pickup_id, pickup_date, awb_count, awbs, raw_response, pickup_status, provider, created_at
         FROM delhivery_pickup_requests
+        ${provider ? `WHERE COALESCE(provider, 'delhivery') = $1` : ''}
         ORDER BY created_at DESC
         LIMIT 20
       `,
-      []
+      carrier
     ),
   ])
   return { orders: orders || [], pickupHistory: pickupHistory || [] }

@@ -3,9 +3,35 @@
   "title": "Packing station",
   "description": "Pack outgoing orders, seal the box and hand parcels to the courier.",
   "tabs": {
+    "overview": "Overview",
     "bench": "Bench",
     "dispatch": "Dispatch",
-    "hold": "On hold"
+    "hold": "On hold",
+    "settings": "Settings"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "To pack",
+      "onHold": "On hold",
+      "packed": "Packed",
+      "awaitingPickup": "Awaiting pickup",
+      "handedOver": "Handed over",
+      "cod": "COD to pack"
+    },
+    "sub": {
+      "toPack": "Confirmed orders waiting for a bench",
+      "onHold": "Held for the team to sort out",
+      "packed": "Sealed, not yet picked up",
+      "awaitingPickup": "Ready for the courier",
+      "handedOver": "In the last 3 days",
+      "cod": "Cash on delivery among the waiting orders"
+    },
+    "waiting": "Oldest waiting",
+    "held": "Held longest",
+    "allClear": "Nothing waiting.",
+    "noneHeld": "Nothing on hold.",
+    "open": "Open the bench",
+    "viewHolds": "View all holds"
   },
   "warehouse": {
     "none": "Warehouse",
@@ -41,13 +67,16 @@
   "queue": {
     "title": "Queue",
     "empty": "No orders waiting for this warehouse.",
+    "filter": "Filter by order, name or city",
+    "noMatch": "Nothing matches this filter.",
     "items": "{count, plural, one {{count} item} other {{count} items}}"
   },
   "pick": {
     "title": "Pick list",
     "toggle": "Pick list",
     "empty": "Nothing to pick.",
-    "noBin": "No bin"
+    "noBin": "No bin",
+    "filter": "Filter by bin or item"
   },
   "bench": {
     "inBox": "in the box, opened {time}",
@@ -145,6 +174,7 @@
   },
   "holds": {
     "empty": "Nothing on hold.",
+    "filter": "Filter by order, name or reason",
     "age": "held {age}",
     "by": "by {name}",
     "task": "Task",

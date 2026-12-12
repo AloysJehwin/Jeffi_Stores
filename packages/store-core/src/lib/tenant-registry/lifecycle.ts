@@ -71,6 +71,12 @@ export async function setOwnDelhivery(tenantId: string, value: boolean): Promise
   await pool.query(`UPDATE tenants SET own_delhivery=$1, updated_at=now() WHERE id=$2`, [value, tenantId])
 }
 
+/** Flip whether a tenant ships on its own Shiprocket login; the caller checks a login is saved before enabling. */
+export async function setOwnShiprocket(tenantId: string, value: boolean): Promise<void> {
+  const pool = controlPlanePool()
+  await pool.query(`UPDATE tenants SET own_shiprocket=$1, updated_at=now() WHERE id=$2`, [value, tenantId])
+}
+
 /**
  * Copy the Razorpay linked account (acc_xxx) onto the owner-scoped bank row so it survives a
  * hard tenant purge. tenant_bank_accounts cascades off owners (not tenants), so this value

@@ -5574,7 +5574,7 @@
       "status": "நிலை",
       "pickupDate": "பிக்கப் தேதி",
       "pickupDateShort": "பிக்கப் தேதி",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "கோரிய நேரம்",
       "request": "கோரிக்கை",
       "raised": "எழுப்பியது",
@@ -5583,8 +5583,8 @@
       "promised": "உறுதியளித்தது",
       "withinPromise": "உறுதிக்குள்"
     },
-    "accountTitle": "Delhivery கணக்கு",
-    "ownNote": "இந்தக் கடை தன் சொந்த Delhivery கணக்கில் அனுப்புகிறது, Delhivery நேரடியாகக் கட்டணம் விதிக்கிறது. கடை உரிமையாளர் ecom போர்ட்டலில் இருந்து API டோக்கனை நிர்வகிக்கிறார்.",
+    "accountTitle": "{carrier} கணக்கு",
+    "ownNote": "இந்தக் கடை தன் சொந்த {carrier} கணக்கில் அனுப்புகிறது, {carrier} நேரடியாகக் கட்டணம் விதிக்கிறது. கடை உரிமையாளர் ecom போர்ட்டலில் இருந்து API டோக்கனை நிர்வகிக்கிறார்.",
     "centralNote": "மையக் கணக்கு, கன்ட்ரோலரில் நிர்வகிக்கப்படுகிறது.",
     "wh": {
       "title": "பிக்கப் கிடங்குகள்",

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Card } from '@/components/admin/kit'
+import { Sk } from '@/components/admin/kit/skeleton'
 import type { PackBox } from '@/lib/packing/types'
 import { call } from './packing-api'
 
@@ -19,12 +21,17 @@ export default function BoxCatalogue() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [fresh, setFresh] = useState<Draft>(blank)
   const [error, setError] = useState('')
+  const [loaded, setLoaded] = useState(false)
 
   const load = useCallback(async () => {
-    const r = await call('/api/admin/packing/boxes')
-    if (r.ok) {
-      setBoxes(r.data.boxes)
-      setDrafts(Object.fromEntries((r.data.boxes as PackBox[]).map(b => [b.id, toDraft(b)])))
+    try {
+      const r = await call('/api/admin/packing/boxes')
+      if (r.ok) {
+        setBoxes(r.data.boxes)
+        setDrafts(Object.fromEntries((r.data.boxes as PackBox[]).map(b => [b.id, toDraft(b)])))
+      }
+    } finally {
+      setLoaded(true)
     }
   }, [])
   useEffect(() => {
@@ -44,10 +51,17 @@ export default function BoxCatalogue() {
   )
 
   return (
-    <section className="rounded-xl border border-border-default bg-surface-elevated p-4">
-      <h3 className="text-sm font-semibold text-foreground">{t('catalogue.title')}</h3>
-      <p className="mb-3 text-xs text-foreground-muted">{t('catalogue.hint')}</p>
+    <Card title={t('catalogue.title')} hint={t('catalogue.hint')}>
       <ul className="space-y-2">
+        {!loaded &&
+          [0, 1, 2].map(i => (
+            <li key={i} aria-hidden className="flex flex-wrap items-center gap-2">
+              <Sk className="h-control w-40 rounded-lg" />
+              {[0, 1, 2, 3].map(j => <Sk key={j} className="h-control w-20 rounded-lg" />)}
+              <Sk className="h-control w-24 rounded-lg" />
+              <Sk className="h-control w-16 rounded-lg" />
+            </li>
+          ))}
         {boxes.map(b => {
           const d = drafts[b.id] ?? toDraft(b)
           const set = (n: Draft) => setDrafts(p => ({ ...p, [b.id]: n }))
@@ -81,6 +95,6 @@ export default function BoxCatalogue() {
         </li>
       </ul>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-    </section>
+    </Card>
   )
 }

@@ -5,6 +5,7 @@ import { Card, api, badgeCls, btnGhost, btnPrimary, useActionToast, when } from 
 import GoogleConnectCard, { type GoogleStatus } from './GoogleConnectCard'
 import MeetingForm from './MeetingForm'
 import type { TeamBase } from './shared'
+import { GoogleCardSkeleton, MeetingRowsSkeleton } from './TeamHubSkeletons'
 
 export interface MeetingRow {
   id: string
@@ -34,14 +35,19 @@ export default function MeetingsPanel({ apiBase, events, channelId, me }: Meetin
   const [google, setGoogle] = useState<GoogleStatus>(NO_GOOGLE)
   const [configured, setConfigured] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [loaded, setLoaded] = useState(false)
 
   const load = useCallback(async () => {
-    const r = await api<any>(`${apiBase}/meetings`)
-    if (!r.ok) return toast.error(r.data.error ?? 'Could not load meetings')
-    setMeetings(r.data.meetings)
-    setCalendar(r.data.calendar)
-    setGoogle(r.data.google)
-    setConfigured(r.data.googleConfigured)
+    try {
+      const r = await api<any>(`${apiBase}/meetings`)
+      if (!r.ok) return toast.error(r.data.error ?? 'Could not load meetings')
+      setMeetings(r.data.meetings)
+      setCalendar(r.data.calendar)
+      setGoogle(r.data.google)
+      setConfigured(r.data.googleConfigured)
+    } finally {
+      setLoaded(true)
+    }
   }, [apiBase, toast])
 
   useEffect(() => {
@@ -59,9 +65,10 @@ export default function MeetingsPanel({ apiBase, events, channelId, me }: Meetin
 
   return (
     <div className="space-y-3">
-      <GoogleConnectCard apiBase={apiBase} status={google} configured={configured} onChanged={() => void load()} />
+      {loaded ? <GoogleConnectCard apiBase={apiBase} status={google} configured={configured} onChanged={() => void load()} /> : <GoogleCardSkeleton />}
       <Card title="Upcoming meetings" action={!adding && <button type="button" className={btnPrimary} onClick={() => setAdding(true)}>New meeting</button>}>
         {adding && <MeetingForm apiBase={apiBase} channelId={channelId} googleConnected={google.calendar} onCancel={() => setAdding(false)} onCreated={() => { setAdding(false); void load() }} />}
+        {!loaded && <MeetingRowsSkeleton />}
         <ul className="divide-y divide-border-default">
           {meetings.map(m => (
             <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
@@ -74,7 +81,7 @@ export default function MeetingsPanel({ apiBase, events, channelId, me }: Meetin
               {m.createdBy === me && <button type="button" className={btnGhost} aria-label={`Cancel ${m.title}`} onClick={() => void cancel(m.id)}>Cancel</button>}
             </li>
           ))}
-          {!meetings.length && <li className="py-3 text-sm text-foreground-muted">Nothing scheduled.</li>}
+          {loaded && !meetings.length && <li className="py-3 text-sm text-foreground-muted">Nothing scheduled.</li>}
         </ul>
       </Card>
       {calendar.length > 0 && (

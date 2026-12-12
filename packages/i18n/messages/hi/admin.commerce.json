@@ -5574,7 +5574,7 @@
       "status": "स्थिति",
       "pickupDate": "पिकअप तारीख",
       "pickupDateShort": "पिकअप तारीख",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "अनुरोध का समय",
       "request": "अनुरोध",
       "raised": "दर्ज",
@@ -5583,8 +5583,8 @@
       "promised": "वादा किया",
       "withinPromise": "वादे के भीतर"
     },
-    "accountTitle": "Delhivery खाता",
-    "ownNote": "यह स्टोर अपने Delhivery खाते से शिप करता है और बिल सीधे Delhivery से आता है। स्टोर मालिक ecom पोर्टल से API टोकन संभालता है।",
+    "accountTitle": "{carrier} खाता",
+    "ownNote": "यह स्टोर अपने {carrier} खाते से शिप करता है और बिल सीधे {carrier} से आता है। स्टोर मालिक ecom पोर्टल से API टोकन संभालता है।",
     "centralNote": "सेंट्रल खाता, कंट्रोलर में प्रबंधित।",
     "wh": {
       "title": "पिकअप वेयरहाउस",

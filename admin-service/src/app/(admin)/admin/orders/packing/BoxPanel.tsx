@@ -38,7 +38,7 @@ export default function BoxPanel({ bench, locked, onSave, onPhoto }: Props) {
   }
 
   return (
-    <aside className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-3">
+    <aside className="space-y-4 rounded-xl border border-border-default bg-surface p-3">
       <BoxPicker boxes={bench.boxes} suggestedId={suggested?.id ?? null} selectedId={row?.boxId ?? null} weightGrams={row?.weightGrams ?? null} expectedGrams={expected} locked={locked} onBox={pickBox} onWeight={g => onSave(patch(cur, { weightGrams: g }))} />
       <PackagesList
         packages={bench.packages}

@@ -3,7 +3,6 @@ import * as messages from '@/lib/team-hub/messages'
 import * as meetings from '@/lib/team-hub/meetings'
 import * as google from '@/lib/team-hub/google-account'
 import * as directory from '@/lib/team-hub/directory'
-import * as overview from '@/lib/team-hub/overview'
 import * as email from '@/lib/team-hub/email'
 import * as presence from '@/lib/team-hub/presence'
 import * as reminders from '@/lib/team-hub/reminders'
@@ -40,7 +39,6 @@ export const saveGoogleAccount = (id: string, x: Parameters<typeof google.saveGo
 export const disconnectGoogle = (id: string) => google.disconnectGoogle(id, S)
 
 export const listMembers = () => directory.listMembers(S)
-export const getTeamHubOverview = (id: string) => overview.getTeamHubOverview(id, S)
 export const sendTeamEmail = (id: string, input: Parameters<typeof email.sendTeamEmail>[1]) => email.sendTeamEmail(id, input, S)
 export const touchMember = (id: string) => presence.touchMember(id, {}, S)
 export const sendMeetingReminders = () => reminders.sendMeetingReminders(S)

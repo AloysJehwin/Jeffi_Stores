@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScanLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Card } from '@/components/admin/kit'
+import { Sk } from '@/components/admin/kit/skeleton'
 import type { DispatchRow } from '@/lib/packing/dispatch'
 import type { DispatchStage } from '@/lib/packing/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -20,6 +22,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
   const t = useTranslations('admin.packing')
   const canWrite = useCanWrite('packing:write')
   const [rows, setRows] = useState<DispatchRow[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [scanMode, setScanMode] = useState(false)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -29,10 +32,15 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
   const say = useCallback((title: string, tone?: ToastState['tone']) => setToast({ id: Date.now(), title, tone }), [])
 
   const load = useCallback(async () => {
-    const r = await call(packingUrl.dispatch(warehouseId))
-    if (r.ok) setRows(r.data.rows ?? [])
+    try {
+      const r = await call(packingUrl.dispatch(warehouseId))
+      if (r.ok) setRows(r.data.rows ?? [])
+    } finally {
+      setLoaded(true)
+    }
   }, [warehouseId])
   useEffect(() => {
+    setLoaded(false)
     load()
   }, [load])
 
@@ -88,10 +96,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">{t('dispatch.title')}</h2>
-          <p className="text-xs text-foreground-muted">{t('dispatch.summary', { count: by.packed.length + by.labelled.length, since: oldest ? new Date(oldest.packedAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-' })}</p>
-        </div>
+        {!loaded ? <Sk className="h-4 w-56" /> : <p className="text-sm text-foreground-muted">{t('dispatch.summary', { count: by.packed.length + by.labelled.length, since: oldest ? new Date(oldest.packedAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-' })}</p>}
         <button type="button" disabled={!canWrite} onClick={() => setScanMode(m => !m)} aria-pressed={scanMode} className={`inline-flex h-control items-center gap-2 rounded-lg px-4 text-sm font-medium ${scanMode ? 'bg-accent-500 text-white' : 'bg-zinc-900 text-white hover:bg-zinc-800'}`}>
           <ScanLine className="h-4 w-4" />
           {scanMode ? t('dispatch.scanOn') : t('dispatch.scanNext')}
@@ -100,11 +105,17 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
       <Conveyor rows={rows} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {STAGES.map(s => (
-          <section key={s} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
-            <h3 className="border-b border-border-default px-3 py-2 text-sm font-semibold text-foreground">
-              {t(`dispatch.columns.${s}`)} <span className="ml-1 text-xs font-normal text-foreground-muted">{by[s].length}</span>
-            </h3>
-            {by[s].length === 0 ? (
+          <Card key={s} flush title={<>{t(`dispatch.columns.${s}`)} {loaded && <span className="ml-1 text-xs font-normal normal-case text-foreground-muted">{by[s].length}</span>}</>}>
+            {!loaded ? (
+              <ul aria-busy="true" aria-label={t(`dispatch.columns.${s}`)}>
+                {[0, 1].map(i => (
+                  <li key={i} className="space-y-1.5 border-b border-border-default px-3 py-2">
+                    <Sk className={`h-3.5 ${i ? 'w-1/2' : 'w-2/3'}`} />
+                    <Sk className="h-3 w-1/3" />
+                  </li>
+                ))}
+              </ul>
+            ) : by[s].length === 0 ? (
               <p className="p-3 text-xs text-foreground-muted">{t('dispatch.columnEmpty')}</p>
             ) : (
               groups(by[s]).map(([label, list]) => (
@@ -130,7 +141,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
                 </div>
               ))
             )}
-          </section>
+          </Card>
         ))}
       </div>
       <UndoToast toast={toast} onClose={() => setToast(null)} />

@@ -53,7 +53,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ pickup_status: newStatus, rescheduledDate, updated: newStatus !== req.pickup_status })
     }
 
-    return NextResponse.json(await loadPickupLists())
+    const carrier = request.nextUrl.searchParams.get('provider')
+    return NextResponse.json(await loadPickupLists(isProviderId(carrier) ? carrier : null))
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }

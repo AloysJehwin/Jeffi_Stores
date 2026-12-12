@@ -11,7 +11,11 @@ const db = vi.hoisted(() => ({ queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/shared/db', () => db)
 const audit = vi.hoisted(() => ({ logAdminAudit: vi.fn() }))
 vi.mock('@/lib/shared/admin-audit', () => audit)
-const wallet = vi.hoisted(() => ({ settleDelhiveryCostToWallet: vi.fn(), correctWalletDebitForAwb: vi.fn() }))
+const wallet = vi.hoisted(() => ({
+  settleDelhiveryCostToWallet: vi.fn(),
+  correctWalletDebitForAwb: vi.fn(),
+  ownsCarrier: (row: any, carrier = 'delhivery') => !!(carrier === 'shiprocket' ? row?.own_shiprocket : row?.own_delhivery),
+}))
 vi.mock('@/lib/payments/wallet', () => wallet)
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/[tenantId]/shipments/[orderId]/correct/route'
@@ -51,6 +55,15 @@ describe('POST /api/admin/ecom/[tenantId]/shipments/[orderId]/correct', () => {
     expect((await call(good)).status).toBe(409)
   })
 
+  it('judges own-account by the carrier that shipped the order', async () => {
+    reg.getTenant.mockResolvedValue({ id: 't-1', slug: 'acme', own_delhivery: true, own_shiprocket: false })
+    db.queryOne.mockResolvedValue(order({ shipping_provider: 'shiprocket' }))
+    expect((await call(good)).status).toBe(200)
+    expect(wallet.settleDelhiveryCostToWallet).toHaveBeenCalledWith(expect.objectContaining({ carrier: 'shiprocket' }))
+    reg.getTenant.mockResolvedValue({ id: 't-1', slug: 'acme', own_delhivery: false, own_shiprocket: true })
+    expect((await call(good)).status).toBe(409)
+  })
+
   it.each([[{}], [{ chargedAmount: -1, proofNote: 'x' }], [{ chargedAmount: 5, proofNote: ' ' }]])('400s for a bad body %#', async body => {
     expect((await call(body)).status).toBe(400)
   })
@@ -71,7 +84,7 @@ describe('POST /api/admin/ecom/[tenantId]/shipments/[orderId]/correct', () => {
   it('first set settles the cost to the wallet, records it, and audits', async () => {
     const res = await call(good)
     expect(await res.json()).toEqual({ ok: true, charged: 90, quoted: 80, difference: 10 })
-    expect(wallet.settleDelhiveryCostToWallet).toHaveBeenCalledWith({ tenantId: 't-1', awb: 'AWB1', orderRef: 'ORD-1', amountInr: 90 })
+    expect(wallet.settleDelhiveryCostToWallet).toHaveBeenCalledWith({ tenantId: 't-1', awb: 'AWB1', orderRef: 'ORD-1', amountInr: 90, carrier: 'delhivery' })
     expect(wallet.correctWalletDebitForAwb).not.toHaveBeenCalled()
     expect(db.query.mock.calls[0][1]).toEqual(['o-1', 90, true])
     expect(audit.logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ entityId: 'o-1', metadata: expect.objectContaining({ correction: false, awb: 'AWB1' }) }))

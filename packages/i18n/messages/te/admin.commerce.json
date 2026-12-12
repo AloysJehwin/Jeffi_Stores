@@ -5574,7 +5574,7 @@
       "status": "స్థితి",
       "pickupDate": "పికప్ తేదీ",
       "pickupDateShort": "పికప్ తేదీ",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "అభ్యర్థించిన సమయం",
       "request": "అభ్యర్థన",
       "raised": "నమోదు",
@@ -5583,8 +5583,8 @@
       "promised": "హామీ ఇచ్చినది",
       "withinPromise": "హామీ లోపల"
     },
-    "accountTitle": "Delhivery ఖాతా",
-    "ownNote": "ఈ స్టోర్ తన సొంత Delhivery ఖాతాలో షిప్ చేస్తుంది, Delhivery నేరుగా బిల్ వేస్తుంది. స్టోర్ యజమాని ecom పోర్టల్ నుంచి API టోకెన్‌ను నిర్వహిస్తారు.",
+    "accountTitle": "{carrier} ఖాతా",
+    "ownNote": "ఈ స్టోర్ తన సొంత {carrier} ఖాతాలో షిప్ చేస్తుంది, {carrier} నేరుగా బిల్ వేస్తుంది. స్టోర్ యజమాని ecom పోర్టల్ నుంచి API టోకెన్‌ను నిర్వహిస్తారు.",
     "centralNote": "సెంట్రల్ ఖాతా, కంట్రోలర్‌లో నిర్వహిస్తారు.",
     "wh": {
       "title": "పికప్ గిడ్డంగులు",

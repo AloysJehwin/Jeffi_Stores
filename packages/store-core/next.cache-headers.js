@@ -22,7 +22,7 @@ const PRIVATE = {
 // Listed after PRIVATE, so these win.
 const STREAMS = {
   admin: ['/api/admin/events', '/api/admin/agent/chat', '/api/admin/support/stream', '/api/admin/whatsapp/stream'],
-  controller: ['/api/ecom/onboard/:path*'],
+  controller: ['/api/ecom/onboard/:path*', '/api/controller/team-hub/events'],
   storefront: ['/api/support/sessions/:sessionId/stream'],
 }
 

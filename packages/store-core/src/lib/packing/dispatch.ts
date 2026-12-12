@@ -36,7 +36,7 @@ export async function dispatchBoard(warehouseId?: string | null): Promise<Dispat
             COALESCE(NULLIF(o.customer_name, ''), sa.full_name, '') AS customer_name,
             COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city,
             w.name AS warehouse_name,
-            (SELECT TRIM(COALESCE(a.first_name, '') || ' ' || COALESCE(a.last_name, '')) FROM admins a WHERE a.id = ps.packer_id) AS packer_name,
+            (SELECT TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = ps.packer_id) AS packer_name,
             COALESCE((SELECT array_agg(op.awb_number ORDER BY op.package_no) FILTER (WHERE op.awb_number IS NOT NULL) FROM order_packages op WHERE op.pack_session_id = ps.id), '{}') AS awbs,
             (SELECT COUNT(*)::int FROM order_packages op WHERE op.pack_session_id = ps.id) AS package_count,
             COALESCE((SELECT SUM(op.weight_grams) FROM order_packages op WHERE op.pack_session_id = ps.id), 0)::int AS weight_grams,

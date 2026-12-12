@@ -218,6 +218,27 @@ export const delhiveryProvider: DeliveryProvider = {
 
   serviceability: (pincode, _opts, tenantId) => checkPincodeServiceability(pincode, tenantId),
 
+  async transitDays(input, tenantId) {
+    try {
+      const token = await resolveDelhiveryToken(tenantId).catch(() => '')
+      if (!token) return null
+      const params = new URLSearchParams({
+        origin_pin: input.originPin,
+        destination_pin: input.destPin,
+        mot: 'S',
+        pdt: 'B2C',
+        expected_pickup_date: new Date().toISOString().slice(0, 10),
+      })
+      const res = await resilientFetch('delhivery', `${BASE}/api/dc/expected_tat?${params}`, { headers: { Authorization: `Token ${token}` }, next: { revalidate: 0 } }, { retries: 0 })
+      if (!res.ok) return null
+      const data = await res.json()
+      const tat = Number(data?.data?.tat ?? data?.tat ?? data?.[0]?.tat ?? NaN)
+      return Number.isFinite(tat) && tat > 0 ? Math.round(tat) : null
+    } catch {
+      return null
+    }
+  },
+
   async verifyCredentials(creds) {
     return verifyDelhiveryToken(String(creds.token ?? ''))
   },

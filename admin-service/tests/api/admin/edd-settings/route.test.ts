@@ -9,6 +9,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   invalidateSiteControlsCache: vi.fn(),
 }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null) }))
+vi.mock('@/lib/shipping/providers', () => ({ enabledProviders: async () => [{ id: 'delhivery', label: 'Delhivery' }] }))
 vi.mock('@/lib/shipping/delhivery', () => ({
   listDelhiveryPickupLocations: vi.fn(),
   setDefaultPickupLocation: vi.fn(),
@@ -57,6 +58,7 @@ describe('GET /api/admin/edd-settings', () => {
     const res = await GET(new NextRequest('http://localhost/x'))
     const d = await res.json()
     expect(d.settings).toEqual(EDD_DEFAULTS)
+    expect(d.carriers).toEqual([{ id: 'delhivery', label: 'Delhivery' }])
     expect(d.defaultWarehouse).toBe('Raipur WH')
     expect(d.originPin).toBe('492001')
     expect(d.warehouses.map((w: any) => w.name)).toEqual(['Raipur WH', 'Pune WH'])
@@ -82,6 +84,12 @@ describe('PUT /api/admin/edd-settings', () => {
     expect(JSON.parse(params![0] as string)).toEqual({ ...settings, metroPrefixes: ['110'] })
     expect(invalidateSiteControlsCache).toHaveBeenCalled()
     expect(setDefaultPickupLocation).not.toHaveBeenCalled()
+  })
+  it('stores the chosen estimate source and rejects an unknown one', async () => {
+    expect((await put({ settings: { ...EDD_DEFAULTS, source: 'ups' } })).status).toBe(400)
+    const res = await put({ settings: { ...EDD_DEFAULTS, source: 'shiprocket' } })
+    expect(res.status).toBe(200)
+    expect(JSON.parse(vi.mocked(query).mock.calls[0][1]![0] as string).source).toBe('shiprocket')
   })
   it('switches the default warehouse when a different one is picked', async () => {
     vi.mocked(setDefaultPickupLocation).mockResolvedValueOnce({ ok: true })

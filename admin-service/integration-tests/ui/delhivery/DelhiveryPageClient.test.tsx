@@ -47,7 +47,7 @@ let history: any[]
 const reload = vi.fn()
 
 const draw = (scopes = ['delhivery:write'], mode: 'central' | 'own' | 'platform' = 'central') =>
-  render(asMember(<DelhiveryPageClient deliveryMode={mode} defaultWarehouse={dw} />, scopes))
+  render(asMember(<DelhiveryPageClient carrier="delhivery" carrierLabel="Delhivery" deliveryMode={mode} defaultWarehouse={dw} />, scopes))
 
 describe('DelhiveryPageClient', () => {
   beforeEach(() => {
@@ -59,7 +59,7 @@ describe('DelhiveryPageClient', () => {
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/delhivery/pickup-locations') return json(true, { locations })
-      if (url === '/api/admin/delhivery/pickup-request' && !init?.method) return json(true, { orders, pickupHistory: history })
+      if (url === '/api/admin/delhivery/pickup-request?provider=delhivery' && !init?.method) return json(true, { orders, pickupHistory: history })
       if (url === '/api/admin/delhivery/pickup-request' && init?.method === 'POST') return json(true, { orderCount: 2, pickupDate: '2026-03-06' })
       if (url === '/api/admin/delhivery/pickup-request' && init?.method === 'PATCH') return json(true, { awb: 'AWB111' })
       return json(true, {})

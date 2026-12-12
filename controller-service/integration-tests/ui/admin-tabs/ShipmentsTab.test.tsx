@@ -13,7 +13,7 @@ const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `s${i}` }
 describe('ShipmentsTab', () => {
   it('on the platform account explains netting and offers billing reconciliation', () => {
     render(<ShipmentsTab tenantId="t1" ownDelhivery={false} shipments={rows(2)} />)
-    expect(screen.getByText(/Platform Delhivery: the wallet holds an estimate/)).toBeInTheDocument()
+    expect(screen.getByText(/Delhivery: platform account\. Shiprocket: platform account/)).toBeInTheDocument()
     expect(screen.getByTestId('table')).toHaveTextContent('2 rows, own=false')
     expect(screen.getByText('Delhivery billing reconciliation')).toBeInTheDocument()
     expect(screen.getByTestId('reconcile')).toHaveTextContent('reconcile:t1')
@@ -22,8 +22,9 @@ describe('ShipmentsTab', () => {
 
   it('on the store own account is read-only and hides reconciliation', () => {
     render(<ShipmentsTab tenantId="t1" ownDelhivery shipments={rows(1)} />)
-    expect(screen.getByText(/ships on their own Delhivery account/)).toBeInTheDocument()
-    expect(screen.queryByText('Delhivery billing reconciliation')).toBeNull()
+    expect(screen.getByText(/Delhivery: own account\. Shiprocket: platform account/)).toBeInTheDocument()
+    // Shiprocket still on the platform account, so reconciliation stays.
+    expect(screen.getByText('Delhivery billing reconciliation')).toBeInTheDocument()
   })
 
   it('notes the 100-row cap', () => {

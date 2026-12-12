@@ -2,6 +2,7 @@ import 'server-only'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import type { WarehouseInput } from './schemas'
 import { deactivateWarehouseAtProviders, setDefaultAtProviders, syncWarehouseToProviders } from './provider-sync'
+import { invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { OPEN_ORDER_SQL, type ProviderLocation, type Warehouse, type WarehouseRow } from './types'
 
 export { warehouseSchema, warehousePatchSchema, type WarehouseInput } from './schemas'
@@ -49,6 +50,36 @@ export async function getWarehouse(id: string): Promise<WarehouseRow | null> {
   return (await listWarehouses()).find(w => w.id === id) ?? null
 }
 
+/**
+ * The default warehouse is the store's ship-from: mirror it into the delhivery_* site settings that the
+ * delivery charge, the expected-delivery origin and shipment booking read. A pincode that is not 6 digits
+ * leaves the stored origin untouched. The provider's registered name wins over the warehouse name.
+ */
+export async function syncDefaultToSiteSettings(id: string): Promise<void> {
+  const w = await queryOne<Warehouse>(`SELECT * FROM warehouses WHERE id = $1 AND is_default AND is_active`, [id])
+  if (!w) return
+  const remote = await queryOne<{ remote_name: string | null }>(
+    `SELECT remote_name FROM warehouse_provider_locations WHERE warehouse_id = $1 AND provider = 'delhivery' AND status = 'synced'`,
+    [id]
+  )
+  const name = remote?.remote_name || w.name
+  const settings: Array<[string, string]> = [
+    ['delhivery_pickup_location', name],
+    ['delhivery_seller_name', name],
+    ['delhivery_seller_address', [w.address, w.address_line2].filter(Boolean).join(', ')],
+    ['delhivery_seller_phone', w.phone ?? ''],
+  ]
+  if (/^\d{6}$/.test(w.pincode ?? '')) settings.push(['delhivery_origin_pincode', w.pincode as string])
+  for (const [key, value] of settings) {
+    await query(
+      `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [key, value]
+    )
+  }
+  invalidateSiteControlsCache()
+}
+
 export async function createWarehouse(input: WarehouseInput): Promise<WhResult> {
   const code = await uniqueCode(input.name, input.code)
   const count = await queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM warehouses WHERE is_active`)
@@ -68,6 +99,7 @@ export async function createWarehouse(input: WarehouseInput): Promise<WhResult> 
     return r.rows[0]
   })
   await syncWarehouseToProviders(row.id).catch(() => {})
+  if (makeDefault) await syncDefaultToSiteSettings(row.id).catch(() => {})
   if (makeDefault) await setDefaultAtProviders(row.id).catch(() => {})
   return { ok: true, warehouse: row }
 }
@@ -92,6 +124,7 @@ export async function updateWarehouse(id: string, input: Partial<WarehouseInput>
   if (input.is_default && !cur.is_default) return setDefaultWarehouse(id)
   const fresh = (await queryOne<Warehouse>(`SELECT * FROM warehouses WHERE id = $1`, [id]))!
   if (fresh.is_active) await syncWarehouseToProviders(id).catch(() => {})
+  if (fresh.is_default) await syncDefaultToSiteSettings(id).catch(() => {})
   return { ok: true, warehouse: fresh }
 }
 
@@ -104,6 +137,7 @@ export async function setDefaultWarehouse(id: string): Promise<WhResult> {
     await c.query(`UPDATE warehouses SET is_default = true, updated_at = NOW() WHERE id = $1`, [id])
   })
   await syncWarehouseToProviders(id).catch(() => {})
+  await syncDefaultToSiteSettings(id).catch(() => {})
   await setDefaultAtProviders(id).catch(() => {})
   return { ok: true, warehouse: { ...cur, is_default: true } }
 }

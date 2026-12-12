@@ -36,6 +36,13 @@ export interface ServiceabilityOptions {
   weightKg: number
 }
 
+export interface TransitInput {
+  originPin: string
+  destPin: string
+  cod: boolean
+  weightKg: number
+}
+
 export interface PickupAddress {
   name: string
   phone: string
@@ -220,6 +227,9 @@ export interface DeliveryProvider {
     deactivate(remoteName: string, tenantId?: string): Promise<{ ok: boolean; error?: string }>
     setDefault(remoteName: string, tenantId?: string): Promise<{ ok: boolean; error?: string }>
   }
+
+  /** Carrier-quoted transit days for a lane; null when the carrier cannot say. Never throws. */
+  transitDays(input: TransitInput, tenantId?: string): Promise<number | null>
 
   quoteRate(input: RateQuoteInput, tenantId?: string): Promise<RateQuote>
 

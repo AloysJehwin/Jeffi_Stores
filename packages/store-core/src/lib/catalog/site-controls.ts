@@ -164,7 +164,7 @@ export interface SiteControls {
   marketing: MarketingTags
   // The store's mobile app (EAS project ID). null = no app: every push send and push UI is off.
   mobileApp: { buildId: string | null }
-  // Whether COD cash remits to the tenant's own Delhivery account: own mode, or the tenant that owns the
+  // Whether COD cash remits to the tenant's own carrier account (Delhivery or Shiprocket), or the tenant that owns the
   // central account. Drives the COD gate and the admin COD-toggle lock.
   ownDelhivery: boolean
   // Why SMS / WhatsApp is locked on a tenant store: 'addon' = not bought (ecom portal, Billing),
@@ -666,7 +666,7 @@ export async function getSiteControls(): Promise<SiteControls> {
       ) as unknown as MediaLimits,
     }
 
-    // COD is offered only when its cash remits to the tenant's own Delhivery account: a store in own mode, or
+    // COD is offered only when its cash remits to the tenant's own carrier account: a store in own mode for any carrier, or
     // the tenant that owns the central account (tenants.kind = 'flagship'). A platform-mode store's shipping
     // cost is fronted by the platform and reconciled post-pickup against the prepaid wallet, so COD (no upfront
     // collection) would leave that charge unrecoverable. Gate it here at the single source that flows to the
@@ -675,9 +675,10 @@ export async function getSiteControls(): Promise<SiteControls> {
       const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
       const tenantId = await billingTenantId()
       const { controlPlanePool } = await import('@/lib/tenant-registry')
-      const cp = await controlPlanePool().query(`SELECT own_delhivery, kind FROM tenants WHERE id = $1`, [tenantId])
+      const cp = await controlPlanePool().query(`SELECT own_delhivery, own_shiprocket, kind FROM tenants WHERE id = $1`, [tenantId])
       const row = cp.rows[0]
-      result.ownDelhivery = !!row && (row.own_delhivery === true || row.kind === 'flagship')
+      // Any own carrier account (not only Delhivery): COD cash remits to the account that ships it.
+      result.ownDelhivery = !!row && (row.own_delhivery === true || row.own_shiprocket === true || row.kind === 'flagship')
       if (!result.ownDelhivery) result.flags.codEnabled = false
     } catch {
       // Control-plane hiccup: fail closed on COD (and the toggle lock) so a platform-Delhivery tenant

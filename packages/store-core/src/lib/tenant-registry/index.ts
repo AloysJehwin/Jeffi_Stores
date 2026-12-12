@@ -78,6 +78,7 @@ export {
   saveLinkedAccountId,
   setOwnRazorpay,
   setOwnDelhivery,
+  setOwnShiprocket,
   setUpiMode,
   setPaymentRequired,
   persistLinkedAccountToOwnerBank,

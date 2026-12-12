@@ -20,7 +20,7 @@ export async function holdList(warehouseId?: string | null): Promise<HoldRow[]> 
   const rows = await queryMany(
     `SELECT ps.id, ps.order_id, ps.warehouse_id, ps.hold_reason, ps.hold_note, ps.task_id, ps.updated_at,
             o.order_number, COALESCE(NULLIF(o.customer_name, ''), sa.full_name, '') AS customer_name, w.name AS warehouse_name,
-            (SELECT TRIM(COALESCE(a.first_name, '') || ' ' || COALESCE(a.last_name, '')) FROM admins a WHERE a.id = ps.packer_id) AS packer_name,
+            (SELECT TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = ps.packer_id) AS packer_name,
             COALESCE((SELECT MAX(pe.created_at) FROM pack_events pe WHERE pe.session_id = ps.id AND pe.kind = 'hold' AND pe.undone_at IS NULL), ps.updated_at) AS held_at
        FROM pack_sessions ps
        JOIN orders o ON o.id = ps.order_id

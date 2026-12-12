@@ -4,33 +4,29 @@ import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { useTab } from '../../orders/_components/overview-shared'
 import DelhiveryOverview from './DelhiveryOverview'
-import DelhiveryProvidersTab from './DelhiveryProvidersTab'
+import DelhiveryPageClient, { type DeliveryMode } from '../DelhiveryPageClient'
 
-type Tab = 'overview' | 'pickups' | 'providers'
+export type CarrierTab = { id: 'delhivery' | 'shiprocket'; label: string; mode: DeliveryMode }
+type Warehouse = Parameters<typeof DelhiveryPageClient>[0]['defaultWarehouse']
 
-export default function DelhiveryTabs({ pickups }: { pickups: React.ReactNode }) {
+// One tab per carrier the store can ship with, after the overview.
+export default function DelhiveryTabs({ carriers, defaultWarehouse }: { carriers: CarrierTab[]; defaultWarehouse: Warehouse }) {
   const t = useTranslations('admin.commerce')
-  const [tab, setTab] = useTab<Tab>(['overview', 'pickups', 'providers'], 'overview')
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: t('delhivery.tabs.overview') },
-    { id: 'pickups', label: t('delhivery.tabs.pickups') },
-    { id: 'providers', label: t('delhivery.tabs.providers') },
-  ]
+  const ids = ['overview', ...carriers.map(c => c.id)] as string[]
+  const [tab, setTab] = useTab<string>(ids, 'overview', { legacy: sp => (sp.get('tab') === 'pickups' ? (carriers[0]?.id ?? null) : null) })
+  const tabs = [{ id: 'overview', label: t('delhivery.tabs.overview') }, ...carriers.map(c => ({ id: c.id, label: c.label }))]
+  const active = carriers.find(c => c.id === tab)
   return (
     <TabActionsHost>
       <div className="space-y-5">
         <Tabs tabs={tabs} value={tab} onChange={setTab} />
-        {tab === 'overview' ? (
-          <DelhiveryOverview />
-        ) : tab === 'providers' ? (
-          <DelhiveryProvidersTab />
-        ) : (
+        {active ? (
           <div className="space-y-4">
-            <p className="text-sm text-foreground-secondary">
-              {t('delhivery.slotNote')}
-            </p>
-            {pickups}
+            <p className="text-sm text-foreground-secondary">{t('delhivery.slotNote')}</p>
+            <DelhiveryPageClient key={active.id} carrier={active.id} carrierLabel={active.label} deliveryMode={active.mode} defaultWarehouse={defaultWarehouse} />
           </div>
+        ) : (
+          <DelhiveryOverview />
         )}
       </div>
     </TabActionsHost>

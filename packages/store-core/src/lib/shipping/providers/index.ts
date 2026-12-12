@@ -51,6 +51,35 @@ export async function enabledProviders(tenantId?: string): Promise<DeliveryProvi
   return [dl && delhiveryProvider, sr && shiprocketProvider].filter(Boolean) as DeliveryProvider[]
 }
 
+/**
+ * The carrier a new booking goes on. COD cash is remitted by the carrier account that ships it, so a COD
+ * order must use an own-account carrier (the flagship's central accounts excepted): the store's default when
+ * that is its own, else another own carrier; never a platform-billed one.
+ */
+export async function carrierForBooking(
+  tenantId: string | undefined,
+  opts: { cod: boolean; requested?: ProviderId | null }
+): Promise<{ ok: true; provider: DeliveryProvider } | { ok: false; error: string }> {
+  const base = opts.requested ? getProvider(opts.requested) : await defaultProvider(tenantId)
+  if (!opts.cod) return { ok: true, provider: base }
+  const id = tenantId ?? (await billingTenantId())
+  const kind = await controlPlanePool()
+    .query(`SELECT kind FROM tenants WHERE id = $1`, [id])
+    .then(r => r.rows[0]?.kind)
+    .catch(() => null)
+  if (kind === 'flagship') return { ok: true, provider: base }
+  const states = await providerStates(id)
+  if (states[base.id] === 'own') return { ok: true, provider: base }
+  if (!opts.requested) {
+    const own = PROVIDER_IDS.find(p => states[p] === 'own')
+    if (own) return { ok: true, provider: getProvider(own) }
+  }
+  return {
+    ok: false,
+    error: `COD orders must ship on your own carrier account. ${base.label} is billed through the platform for this store; connect your own account to ship COD.`,
+  }
+}
+
 export type ProviderAccountState = 'own' | 'platform' | 'not_connected'
 
 /** How each carrier is connected for the tenant: its own login, the platform account, or not at all. */

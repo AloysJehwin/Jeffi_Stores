@@ -12,7 +12,7 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
 import { quoteShipping, validateCouponForUser } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
-import { computeEdd } from '@/lib/shipping/edd'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { createDraftInvoice } from '@/lib/documents/invoice'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
@@ -289,7 +289,7 @@ async function post(request: NextRequest) {
     const _eddPin = String(destinationPin || '')
     const _eddHandling = Math.max(0, ...cartItems.map((i: any) => Number(i.products?.handling_days ?? 0)))
     const _eddExtra = Math.max(0, ...cartItems.map((i: any) => Number(i.products?.extra_delivery_days ?? 0)))
-    const _edd = computeEdd({
+    const _edd = await resolveCheckoutEdd({
       pin: _eddPin,
       store: await getBusinessValues(),
       handlingDays: _eddHandling,

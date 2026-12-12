@@ -32,4 +32,11 @@ describe('ShipmentsTable (render + branches)', () => {
     // +₹15 extra on the first shipment.
     expect(screen.getAllByText(/\+₹15/).length).toBeGreaterThan(0)
   })
+
+  it('shows the carrier and hides Correct for a shipment on an own carrier account', () => {
+    const rows = [{ ...shipments()[0], shipping_provider: 'shiprocket' }] as ShipmentRow[]
+    render(<ShipmentsTable tenantId="t1" ownDelhivery={false} ownShiprocket shipments={rows} />)
+    expect(screen.getAllByText(/Shiprocket · own/).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Correct charge')).toBeNull()
+  })
 })

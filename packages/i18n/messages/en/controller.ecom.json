@@ -102,6 +102,24 @@
       "replace": "Replace login",
       "usePlatform": "Use platform account"
     },
+    "settings": {
+      "title": "Shipping settings",
+      "description": "Which carrier new shipments use by default, and how Shiprocket picks a courier.",
+      "defaultCarrier": "Default carrier",
+      "courierRule": "Shiprocket courier choice",
+      "rule": { "recommended": "Recommended", "cheapest": "Cheapest", "fastest": "Fastest" },
+      "save": "Save",
+      "saved": "Saved",
+      "saveError": "Could not save",
+      "loadError": "Could not load shipping settings",
+      "webhook": "Shiprocket status webhook",
+      "webhookNote": "In Shiprocket, add this URL as the tracking webhook and send the token in the x-api-key header.",
+      "tokenSet": "A token is set for this store.",
+      "tokenNone": "No token set: status pushes are rejected.",
+      "tokenOnce": "Copy this token now. It is not shown again.",
+      "generate": "Generate token",
+      "regenerate": "Generate new token"
+    },
     "facts": {
       "courier": "Courier",
       "account": "Shipping account",
@@ -3067,7 +3085,12 @@
         "ownDelhivery": "I have my own Delhivery account",
         "ownDelhiveryHint": "You'll connect your own Delhivery token and be billed by Delhivery directly — we won't deduct courier cost from a wallet.",
         "tokenIntro": "Enter your Delhivery API token so shipments are created on your account. It is encrypted and never shown again.",
-        "tokenLabel": "Delhivery API token"
+        "tokenLabel": "Delhivery API token",
+        "ownShiprocket": "I have my own Shiprocket account",
+        "ownShiprocketHint": "You'll connect your own Shiprocket API user and be billed by Shiprocket directly — we won't deduct courier cost from a wallet.",
+        "shiprocketIntro": "Enter the login of a Shiprocket API user so shipments are created on your account. It is encrypted and never shown again.",
+        "shiprocketEmail": "Shiprocket API user email",
+        "shiprocketPassword": "Shiprocket API user password"
       },
       "bank": {
         "onFile": "Verified account on file",
@@ -3132,6 +3155,7 @@
         "upiId": "UPI ID",
         "payouts": "Payouts",
         "delhivery": "Delhivery",
+        "shiprocket": "Shiprocket",
         "payments": "Payments",
         "ownerName": "Owner name",
         "mobile": "Mobile",

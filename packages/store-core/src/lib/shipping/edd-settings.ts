@@ -5,6 +5,7 @@ const days = (max: number) => z.number().int().min(0).max(max)
 /** Strict validation for admin writes (the runtime parser is lenient and never throws). */
 export const eddSettingsSchema = z
   .object({
+    source: z.enum(['rules', 'delhivery', 'shiprocket']).default('rules'),
     handlingDays: days(30),
     sameCityDays: days(60),
     sameRegionDays: days(60),

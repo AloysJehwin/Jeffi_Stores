@@ -5574,7 +5574,7 @@
       "status": "ಸ್ಥಿತಿ",
       "pickupDate": "ಪಿಕಪ್ ದಿನಾಂಕ",
       "pickupDateShort": "ಪಿಕಪ್ ದಿನಾಂಕ",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "ವಿನಂತಿಸಿದ ಸಮಯ",
       "request": "ವಿನಂತಿ",
       "raised": "ದಾಖಲಿಸಿದ್ದು",
@@ -5583,8 +5583,8 @@
       "promised": "ಭರವಸೆ ನೀಡಿದ್ದು",
       "withinPromise": "ಭರವಸೆಯೊಳಗೆ"
     },
-    "accountTitle": "Delhivery ಖಾತೆ",
-    "ownNote": "ಈ ಅಂಗಡಿ ತನ್ನದೇ Delhivery ಖಾತೆಯಲ್ಲಿ ರವಾನಿಸುತ್ತದೆ ಮತ್ತು Delhivery ನೇರವಾಗಿ ಬಿಲ್ ಮಾಡುತ್ತದೆ. ಅಂಗಡಿ ಮಾಲೀಕರು ecom ಪೋರ್ಟಲ್‌ನಿಂದ API ಟೋಕನ್ ನಿರ್ವಹಿಸುತ್ತಾರೆ.",
+    "accountTitle": "{carrier} ಖಾತೆ",
+    "ownNote": "ಈ ಅಂಗಡಿ ತನ್ನದೇ {carrier} ಖಾತೆಯಲ್ಲಿ ರವಾನಿಸುತ್ತದೆ ಮತ್ತು {carrier} ನೇರವಾಗಿ ಬಿಲ್ ಮಾಡುತ್ತದೆ. ಅಂಗಡಿ ಮಾಲೀಕರು ecom ಪೋರ್ಟಲ್‌ನಿಂದ API ಟೋಕನ್ ನಿರ್ವಹಿಸುತ್ತಾರೆ.",
     "centralNote": "ಕೇಂದ್ರ ಖಾತೆ, ಕಂಟ್ರೋಲರ್‌ನಲ್ಲಿ ನಿರ್ವಹಿಸಲಾಗುತ್ತದೆ.",
     "wh": {
       "title": "ಪಿಕಪ್ ಗೋದಾಮುಗಳು",

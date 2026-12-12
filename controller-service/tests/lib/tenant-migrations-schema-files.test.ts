@@ -63,7 +63,8 @@ describe('schema file manifest', () => {
       .filter(t => !tenantTables.has(t))
     expect(flagshipOnly.length).toBeGreaterThan(0)
     const touched = migrationFiles('tenant').filter(f => path.basename(f) !== CONVERGE).flatMap(f => {
-      const body = fs.readFileSync(f, 'utf8').replace(/--[^\n]*/g, '')
+      // A to_regclass() probe only asks whether the table exists (how a migration tells the flagship apart); it touches nothing.
+      const body = fs.readFileSync(f, 'utf8').replace(/--[^\n]*/g, '').replace(/to_regclass\('[^']*'\)/gi, '')
       return flagshipOnly.filter(t => new RegExp(`\\b(?:public\\.)?${t}\\b`, 'i').test(body)).map(t => `${path.basename(f)}: ${t}`)
     })
     expect(touched).toEqual([])

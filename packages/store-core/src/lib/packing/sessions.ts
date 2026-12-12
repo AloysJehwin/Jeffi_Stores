@@ -195,7 +195,7 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
     listBoxes({ activeOnly: true }),
     getPackingSettings(),
     session.warehouseId ? queryOne(`SELECT id, name, code FROM warehouses WHERE id = $1`, [session.warehouseId]) : Promise.resolve(null),
-    session.packerId ? queryOne(`SELECT TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')) AS name FROM admins WHERE id = $1`, [session.packerId]) : Promise.resolve(null),
+    session.packerId ? queryOne(`SELECT TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) AS name FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [session.packerId]) : Promise.resolve(null),
   ])
   const isCod = o.payment_mode === 'cod' && o.payment_status !== 'cod_collected'
   return {

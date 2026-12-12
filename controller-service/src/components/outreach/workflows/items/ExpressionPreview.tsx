@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ExpressionResponse } from '@controller/lib/outreach/workflows/items/api-types'
+import { Sk } from '@/components/admin/kit/skeleton'
 import { useItemsCtx } from './context'
 import { evaluateItems } from './api'
 import { IT } from './text'
@@ -65,7 +66,10 @@ export default function ResultLine({ preview, big }: { preview: Preview; big?: b
         {stepper}
       </div>
       {'loading' in preview ? (
-        <p className="text-foreground-muted">{IT.evaluating}</p>
+        <div role="status" aria-busy="true" className="py-0.5">
+          <span className="sr-only">{IT.evaluating}</span>
+          <Sk className="h-3 w-2/3" />
+        </div>
       ) : preview.ok ? (
         <p data-testid="expr-preview" className={`break-words font-mono text-foreground-secondary ${big ? 'max-h-48 overflow-auto whitespace-pre-wrap' : ''}`}>{big ? (typeof preview.value === 'string' ? preview.value : JSON.stringify(preview.value, null, 2) ?? IT.resultNothing) : shown(preview.value)}</p>
       ) : (

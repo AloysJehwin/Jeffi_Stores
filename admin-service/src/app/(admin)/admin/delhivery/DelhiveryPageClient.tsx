@@ -68,9 +68,9 @@ const ORDER_SORT: Record<string, (o: EligibleOrder) => string | number> = {
   placed: o => new Date(o.created_at).getTime(),
   status: o => o.status || '',
 }
-const pickupColumns = (t: Translate): SortCol[] => [
+const pickupColumns = (t: (key: string, v?: Record<string, string>) => string, carrier: string): SortCol[] => [
   { key: 'pickup_date', label: t('delhivery.col.pickupDate'), type: 'date' },
-  { key: 'pickup_id', label: t('delhivery.col.delhiveryId') },
+  { key: 'pickup_id', label: t('delhivery.col.delhiveryId', { carrier }) },
   { key: 'awbs', label: 'AWBs', type: 'number' },
   { key: 'created_at', label: t('delhivery.col.requestedAt'), type: 'date' },
   { key: 'status', label: t('delhivery.col.status') },
@@ -101,23 +101,23 @@ function todayIST(): string {
   return ist.toISOString().slice(0, 10)
 }
 
-function OwnDelhiveryNote() {
+function OwnCarrierNote({ carrier }: { carrier: string }) {
   const t = useTranslations('admin.commerce')
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle')}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle', { carrier })}</h2>
       <p className="text-sm text-foreground-secondary mt-1">
-        {t('delhivery.ownNote')}
+        {t('delhivery.ownNote', { carrier })}
       </p>
     </div>
   )
 }
 
-function CentralDelhiveryNote() {
+function CentralCarrierNote({ carrier }: { carrier: string }) {
   const t = useTranslations('admin.commerce')
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle')}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle', { carrier })}</h2>
       <p className="text-sm text-foreground-secondary mt-1">{t('delhivery.centralNote')}</p>
     </div>
   )
@@ -140,10 +140,15 @@ const STATUS_STYLES: Record<PickupRequest['pickup_status'], string> = {
 
 export type DeliveryMode = 'central' | 'own' | 'platform'
 
+/** One carrier's pickups: its eligible orders, pickup history and requests. */
 export default function DelhiveryPageClient({
+  carrier,
+  carrierLabel,
   deliveryMode,
   defaultWarehouse,
 }: {
+  carrier: 'delhivery' | 'shiprocket'
+  carrierLabel: string
   deliveryMode: DeliveryMode
   defaultWarehouse: DefaultWarehouse
 }) {
@@ -153,7 +158,7 @@ export default function DelhiveryPageClient({
   const formatters = createFormatters(useLocale())
   const dayTime = (v: string) => formatters.date(v, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   const ORDER_COLS = orderColumns(t)
-  const PICKUP_COLS = pickupColumns(t)
+  const PICKUP_COLS = pickupColumns(t, carrierLabel)
   const STATUS_OPTIONS: { value: PickupRequest['pickup_status']; label: string }[] = [
     { value: 'pending', label: tc('status.pending') },
     { value: 'picked_up', label: t('delhivery.pickedUpOption') },
@@ -165,7 +170,7 @@ export default function DelhiveryPageClient({
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [pickupDate, setPickupDate] = useState(todayIST())
   const [pickupLocations, setPickupLocations] = useState<Warehouse[]>([])
-  const [pickupLocation, setPickupLocation] = useState<string>(defaultWarehouse.pickupLocation || '')
+  const [pickupLocation, setPickupLocation] = useState<string>((carrier === 'delhivery' && defaultWarehouse.pickupLocation) || '')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
@@ -195,7 +200,7 @@ export default function DelhiveryPageClient({
 
   const loadData = () => {
     setLoading(true)
-    fetch('/api/admin/delhivery/pickup-request')
+    fetch(`/api/admin/delhivery/pickup-request?provider=${carrier}`)
       .then(r => r.json())
       .then(d => {
         setOrders(d.orders || [])
@@ -211,7 +216,7 @@ export default function DelhiveryPageClient({
   }, [])
 
   useEffect(() => {
-    const seed: Warehouse[] = defaultWarehouse.pickupLocation
+    const seed: Warehouse[] = defaultWarehouse.pickupLocation && carrier === 'delhivery'
       ? [
           {
             name: defaultWarehouse.pickupLocation,
@@ -228,13 +233,14 @@ export default function DelhiveryPageClient({
         type Prov = { provider: string; status: string; remote_name: string | null }
         type Wh = { id: string; pincode: string | null; phone: string | null; address: string | null; providers?: Prov[] }
         const synced: Warehouse[] = ((d.warehouses ?? []) as Wh[]).flatMap(w => {
-          const p = w.providers?.find(x => x.provider === 'delhivery' && x.status === 'synced' && x.remote_name)
-          return p ? [{ warehouseId: w.id, name: p.remote_name!, pin: w.pincode ?? '', phone: w.phone ?? '', address: w.address ?? '', active: true }] : []
+          const p = w.providers?.find(x => x.provider === carrier && x.status === 'synced' && x.remote_name)
+          // Only Delhivery pickups go through the warehouse flow (slot, package count); other carriers book per shipment.
+          return p ? [{ warehouseId: carrier === 'delhivery' ? w.id : undefined, name: p.remote_name!, pin: w.pincode ?? '', phone: w.phone ?? '', address: w.address ?? '', active: true }] : []
         })
         const locs: Warehouse[] = synced.length ? synced : seed
         setPickupLocations(locs)
         if (locs.length && !locs.some(l => l.name === pickupLocation)) {
-          setPickupLocation(defaultWarehouse.pickupLocation || locs[0].name)
+          setPickupLocation((carrier === 'delhivery' && defaultWarehouse.pickupLocation) || locs[0].name)
         }
       })
       .catch(() => {
@@ -267,7 +273,7 @@ export default function DelhiveryPageClient({
         body: JSON.stringify(
           wh
             ? { warehouseId: wh, orderIds: Array.from(selected), pickupDate, slot, packageCount: packageCount ? Number(packageCount) : null }
-            : { orderIds: Array.from(selected), pickupDate, pickupLocation }
+            : { orderIds: Array.from(selected), pickupDate, pickupLocation, provider: carrier }
         ),
       })
       const data = await res.json()
@@ -422,8 +428,8 @@ export default function DelhiveryPageClient({
       {/* An own-account tenant is billed by Delhivery and manages its token in the ecom portal.
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}
-      {deliveryMode === 'own' && <OwnDelhiveryNote />}
-      {deliveryMode === 'central' && <CentralDelhiveryNote />}
+      {deliveryMode === 'own' && <OwnCarrierNote carrier={carrierLabel} />}
+      {deliveryMode === 'central' && <CentralCarrierNote carrier={carrierLabel} />}
 
       <p className="text-sm text-foreground-secondary">
         <Link href={ap('/admin/warehouses?view=warehouses')} className="text-accent-500 hover:underline">

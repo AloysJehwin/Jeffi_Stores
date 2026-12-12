@@ -29,7 +29,11 @@ vi.mock('@/lib/integrations/resolve', () => ({
 // The store default carrier is Delhivery; its site_settings read would take a queued queryOne row.
 vi.mock('@/lib/shipping/providers', async orig => {
   const real = await orig<typeof import('@/lib/shipping/providers')>()
-  return { ...real, defaultProvider: vi.fn(async () => real.getProvider('delhivery')) }
+  return {
+    ...real,
+    defaultProvider: vi.fn(async () => real.getProvider('delhivery')),
+    carrierForBooking: vi.fn(async () => ({ ok: true, provider: real.getProvider('delhivery') })),
+  }
 })
 vi.mock('@/lib/payments/wallet', () => ({
   checkWalletForShipment: vi.fn(async () => ({ ok: true, exempt: false, balance: 100, floor: 0 })),

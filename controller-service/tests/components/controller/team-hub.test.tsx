@@ -20,8 +20,7 @@ vi.mock('@/components/admin/kit', () => ({
   ),
   api: (...a: unknown[]) => h.api(...a),
 }))
-vi.mock('@/components/team-hub/TeamHubOverview', () => ({ default: (p: any) => <div>overview {p.apiBase}</div> }))
-vi.mock('@/components/team-hub/TeamHubChat', () => ({ default: (p: any) => <div>chat {p.initialChannelId}</div> }))
+vi.mock('@/components/team-hub/TeamHubChat', () => ({ default: (p: any) => <div>chat {p.apiBase} {p.initialChannelId}</div> }))
 vi.mock('@/components/team-hub/MeetingsPanel', () => ({ default: (p: any) => <div>meetings as {p.me}</div> }))
 vi.mock('@/components/team-hub/MembersDirectory', () => ({ default: (p: any) => <button onClick={() => p.onOpenChat('c9')}>members</button> }))
 
@@ -36,17 +35,18 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('TeamHubClient', () => {
-  it('opens on the overview with the controller API base and reads who the caller is', async () => {
+  it('opens on chat with the controller API base and reads who the caller is', async () => {
     render(<TeamHubClient />)
-    expect(screen.getByText('overview /api/controller/team-hub')).toBeTruthy()
+    expect(screen.getByText(/chat \/api\/controller\/team-hub/)).toBeTruthy()
     await waitFor(() => expect(h.api).toHaveBeenCalledWith('/api/controller/team-hub/members'))
   })
 
-  it('shows the tab named in ?tab= and falls back to the overview for junk', async () => {
+  it('shows the tab named in ?tab= and falls back to chat for junk', async () => {
     h.search = new URLSearchParams('tab=meetings')
     render(<TeamHubClient />)
     await waitFor(() => expect(screen.getByText('meetings as u1')).toBeTruthy())
-    expect(viewFor(new URLSearchParams('tab=nope'))).toBe('overview')
+    expect(viewFor(new URLSearchParams('tab=nope'))).toBe('chat')
+    expect(viewFor(new URLSearchParams('tab=overview'))).toBe('chat')
   })
 
   it('switches tabs through the URL and opens a chat from the directory', () => {

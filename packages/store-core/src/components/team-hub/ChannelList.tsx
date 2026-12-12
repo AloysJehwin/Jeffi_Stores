@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus, Users } from 'lucide-react'
 import { api, btnGhost, btnPrimary, useActionToast } from '@/components/admin/kit'
 import { fieldCls, initials, type TeamBase } from './shared'
+import { ChannelListSkeleton } from './TeamHubSkeletons'
 
 export interface ChannelRow {
   id: string
@@ -37,9 +38,12 @@ export default function ChannelList({ apiBase, events, activeId, onSelect }: Cha
   const [chosen, setChosen] = useState<Person[]>([])
 
   const load = useCallback(async () => {
-    const r = await api<{ channels: ChannelRow[] }>(`${apiBase}/channels`)
-    if (r.ok) setRows(r.data.channels)
-    setLoaded(true)
+    try {
+      const r = await api<{ channels: ChannelRow[] }>(`${apiBase}/channels`)
+      if (r.ok) setRows(r.data.channels)
+    } finally {
+      setLoaded(true)
+    }
   }, [apiBase])
 
   useEffect(() => {
@@ -138,6 +142,7 @@ export default function ChannelList({ apiBase, events, activeId, onSelect }: Cha
           )}
         </div>
       )}
+      {!loaded && <ChannelListSkeleton />}
       <ul className="space-y-0.5">
         {rows.map(c => (
           <li key={c.id}>

@@ -25,6 +25,7 @@ import { OnboardSchema } from '@controller/lib/catalog/onboard-schema'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { dedicatedCapacityError } from '@controller/lib/k8s/capacity'
 import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
+import { getProvider } from '@/lib/shipping/providers'
 import { computeSpecEnabled, getCatalog, planCompute } from '@controller/lib/compute/catalog'
 import { presetSpec } from '@/lib/compute/presets'
 import { quoteForPlan } from '@controller/lib/compute/quote'
@@ -99,6 +100,14 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  // Same for a Shiprocket login: only a positive refusal blocks; an unreachable Shiprocket is accepted.
+  if (d.ownShiprocket && d.shiprocketEmail && d.shiprocketPassword) {
+    const check = await getProvider('shiprocket').verifyCredentials({ email: d.shiprocketEmail.trim(), password: d.shiprocketPassword })
+    if (check === 'invalid') {
+      return NextResponse.json({ error: 'Shiprocket did not accept this login. Use an API user created in Shiprocket and try again.' }, { status: 400 })
+    }
+  }
+
   // The server size the owner chose (when they may choose), else the plan's floor; Basic is one fixed
   // shape with only its database chosen (on the server or RDS). Always saved with its price: approval and
   // the dashboard read tenant_compute.price_inr_month.
@@ -134,6 +143,7 @@ export async function POST(request: NextRequest) {
     billingInterval: d.billingInterval,
     dailyPayout: d.dailyPayout,
     ownDelhivery: d.ownDelhivery,
+    ownShiprocket: d.ownShiprocket,
     ownRazorpay: d.ownRazorpay,
     warehouse: d.warehouse,
     status: 'pending_approval',
@@ -183,6 +193,18 @@ export async function POST(request: NextRequest) {
       label: 'Delhivery',
       configEnc: encryptToken(JSON.stringify({ token: d.delhiveryToken.trim() })),
       meta: {},
+    })
+  }
+
+  // 2d. Own-Shiprocket tenant: the API-user login, encrypted the way the dashboard saves it (resolveShiprocketAuth reads it).
+  if (d.ownShiprocket && d.shiprocketEmail && d.shiprocketPassword) {
+    const email = d.shiprocketEmail.trim()
+    await saveIntegrationCredential({
+      tenantId: result.tenantId,
+      provider: 'shiprocket',
+      label: 'Shiprocket',
+      configEnc: encryptToken(JSON.stringify({ email, password: d.shiprocketPassword })),
+      meta: { email },
     })
   }
 

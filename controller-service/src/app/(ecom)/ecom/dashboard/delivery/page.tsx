@@ -7,6 +7,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import DeliveryAccount from '../DeliveryAccount'
+import ShippingSettings from '../ShippingSettings'
 import { Stagger, StaggerItem } from '../../_ui/motion'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +36,7 @@ export default async function DeliveryPage() {
       <PageHeader eyebrow={t('delivery.eyebrow')} title={t('delivery.title')} description={t('delivery.description')} />
       <div className="space-y-6">
         <DeliveryAccount tenantId={tenant.id} ownDelhivery={ownDelhivery} tokenConnected={tokenConnected} ownShiprocket={ownShiprocket} shiprocketConnected={shiprocketConnected} />
+        {tenant.rds_endpoint && <ShippingSettings tenantId={tenant.id} webhookUrl={`https://${tenant.slug}.jeffistores.in/api/webhooks/shiprocket`} />}
         <Card
           title={t('delivery.how.title')}
           action={

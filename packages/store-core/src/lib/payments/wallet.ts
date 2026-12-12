@@ -89,7 +89,7 @@ export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promi
 export type WalletCarrier = 'delhivery' | 'shiprocket'
 
 // A store can be on its own Delhivery and the platform Shiprocket (or the reverse): exemption is per carrier.
-const ownsCarrier = (row: any, carrier: WalletCarrier = 'delhivery') =>
+export const ownsCarrier = (row: any, carrier: WalletCarrier = 'delhivery') =>
   !!(carrier === 'shiprocket' ? row?.own_shiprocket : row?.own_delhivery)
 
 /** 'own' | 'platform', or null when the control plane can't be read (callers must fail closed). */
@@ -396,11 +396,12 @@ export async function correctWalletDebitForAwb(opts: {
   orderRef?: string | null
   newAmountInr: number
   note?: string
+  carrier?: WalletCarrier
 }): Promise<{ ok: true; outcome: 'adjusted' | 'noop' | 'exempt'; delta: number } | { ok: false; error: string }> {
   if (!opts.tenantId || !opts.awb) return { ok: false, error: 'tenantId and awb are required.' }
   if (!(opts.newAmountInr >= 0)) return { ok: false, error: 'Corrected amount must be zero or positive.' }
 
-  const mode = await tenantMode(opts.tenantId)
+  const mode = await tenantMode(opts.tenantId, opts.carrier)
   if (!mode) return { ok: false, error: 'Failed to read tenant delivery mode.' }
   await loadMargins()
   const charged = withPlatformMargin('shipping', Math.abs(opts.newAmountInr))
@@ -445,6 +446,7 @@ export async function settleDelhiveryCostToWallet(opts: {
   orderRef?: string | null
   amountInr: number
   note?: string
+  carrier?: WalletCarrier
 }): Promise<boolean> {
   if (!opts.tenantId || !opts.awb || !(opts.amountInr > 0)) return false
   const res = await correctWalletDebitForAwb({
@@ -453,6 +455,7 @@ export async function settleDelhiveryCostToWallet(opts: {
     orderRef: opts.orderRef,
     newAmountInr: opts.amountInr,
     note: opts.note ?? `Delhivery invoiced charge — AWB ${opts.awb}`,
+    carrier: opts.carrier,
   }).catch(() => ({ ok: false as const, error: 'settle failed' }))
   return res.ok
 }

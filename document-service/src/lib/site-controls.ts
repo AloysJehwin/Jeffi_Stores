@@ -495,8 +495,9 @@ export async function getSiteControls(): Promise<SiteControls> {
     try {
       const tenantId = getCurrentTenant()?.tenantId ?? null
       if (tenantId) {
-        const cp = await controlPlanePool().query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [tenantId])
-        result.ownDelhivery = !!cp.rows[0]?.own_delhivery
+        const cp = await controlPlanePool().query(`SELECT own_delhivery, own_shiprocket FROM tenants WHERE id = $1`, [tenantId])
+        // Any own carrier account: its cash remits to the tenant directly.
+        result.ownDelhivery = !!(cp.rows[0]?.own_delhivery || cp.rows[0]?.own_shiprocket)
         if (!result.ownDelhivery) result.flags.codEnabled = false
       } else {
         result.ownDelhivery = true

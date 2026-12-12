@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Card } from '@/components/admin/kit'
+import { Sk } from '@/components/admin/kit/skeleton'
 import type { PackingSettings } from '@/lib/packing/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import BoxCatalogue from './BoxCatalogue'
@@ -31,12 +33,22 @@ export default function SettingsView() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4">
-        <h2 className="text-sm font-semibold text-foreground">{t('settings.title')}</h2>
+      <Card title={t('settings.title')}>
         {!s ? (
-          <p className="mt-2 text-sm text-foreground-muted">{t('settings.loading')}</p>
+          <div className="space-y-3" role="status" aria-busy="true" aria-label={t('settings.loading')}>
+            {TOGGLES.map(k => (
+              <div key={k} className="flex items-start gap-3">
+                <Sk className="mt-1 h-4 w-4" />
+                <span className="min-w-0 flex-1 space-y-1.5">
+                  <Sk className="h-3.5 w-40" />
+                  <Sk className="h-3 w-2/3" />
+                </span>
+              </div>
+            ))}
+            <Sk className="h-control w-56 rounded-lg" />
+          </div>
         ) : (
-          <div className="mt-3 space-y-3">
+          <div className="space-y-3">
             {TOGGLES.map(k => (
               <label key={k} className="flex items-start gap-3">
                 <input type="checkbox" disabled={!canWrite} checked={s[k]} onChange={e => save({ ...s, [k]: e.target.checked })} className="mt-1 h-4 w-4 rounded border-border-default accent-accent-500" />
@@ -53,7 +65,7 @@ export default function SettingsView() {
             </label>
           </div>
         )}
-      </section>
+      </Card>
       {canWrite && <BoxCatalogue />}
       <UndoToast toast={toast} onClose={() => setToast(null)} />
     </div>

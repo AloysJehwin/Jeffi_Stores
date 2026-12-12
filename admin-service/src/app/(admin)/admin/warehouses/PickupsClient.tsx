@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { api, Badge, btnPrimary, Card, FormField, NumberInput, useActionToast, type Tone } from '@/components/admin/kit'
+import { Sk } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { PickupOrder, PickupRow } from '@/lib/warehouses/pickups'
@@ -16,6 +17,21 @@ export const SLOTS = ['10:00', '12:00', '14:00', '16:00', '18:00']
 const STATUS_TONE: Record<string, Tone> = { pending: 'amber', picked_up: 'green', failed: 'red', cancelled: 'muted', rescheduled: 'muted' }
 
 const todayIST = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10)
+
+function PickupRowsSkeleton({ label }: { label: string }) {
+  return (
+    <ul className="divide-y divide-border-default" role="status" aria-busy="true" aria-label={label}>
+      {[0, 1, 2].map(i => (
+        <li key={i} className="flex flex-wrap items-center gap-3 py-3">
+          <Sk className="h-4 w-4" />
+          <Sk className="h-3.5 w-16" />
+          <Sk className="h-3.5 w-28" />
+          <Sk className="h-3.5 w-24" />
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /** Request, reschedule and cancel pickups for one warehouse; poll the provider for pick-ups. */
 export default function PickupsClient() {
@@ -31,23 +47,31 @@ export default function PickupsClient() {
   const [slot, setSlot] = useState('14:00')
   const [count, setCount] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [resched, setResched] = useState<{ id: string; date: string; slot: string } | null>(null)
 
   useEffect(() => {
     api<{ warehouses: WarehouseRow[] }>('/api/admin/warehouses?active=1').then(r => {
-      if (!r.ok) return
+      if (!r.ok) return setLoaded(true)
       setWarehouses(r.data.warehouses)
-      setWarehouseId(w => w || (r.data.warehouses.find(x => x.is_default) ?? r.data.warehouses[0])?.id || '')
+      const first = (r.data.warehouses.find(x => x.is_default) ?? r.data.warehouses[0])?.id || ''
+      setWarehouseId(w => w || first)
+      if (!first) setLoaded(true)
     })
   }, [])
 
   const load = useCallback(async () => {
     if (!warehouseId) return
-    const r = await api<{ pickups: PickupRow[]; orders: PickupOrder[] }>(`/api/admin/warehouses/pickups?warehouseId=${warehouseId}`)
-    if (r.ok) { setPickups(r.data.pickups); setOrders(r.data.orders); setSelected(new Set(r.data.orders.map(o => o.id))) }
-    else toast.error(r.data.error ?? t('loadFailed'))
+    try {
+      const r = await api<{ pickups: PickupRow[]; orders: PickupOrder[] }>(`/api/admin/warehouses/pickups?warehouseId=${warehouseId}`)
+      if (r.ok) { setPickups(r.data.pickups); setOrders(r.data.orders); setSelected(new Set(r.data.orders.map(o => o.id))) }
+      else toast.error(r.data.error ?? t('loadFailed'))
+    } finally {
+      setLoaded(true)
+    }
   }, [warehouseId, toast, t])
   useEffect(() => {
+    setLoaded(false)
     load()
   }, [load])
 
@@ -97,7 +121,9 @@ export default function PickupsClient() {
       </div>
 
       <Card title={t('pickups.eligibleTitle')} hint={t('pickups.eligibleHint')}>
-        {orders.length === 0 ? (
+        {!loaded ? (
+          <PickupRowsSkeleton label={t('pickups.eligibleTitle')} />
+        ) : orders.length === 0 ? (
           <p className="text-sm text-foreground-muted">{t('pickups.noOrders')}</p>
         ) : (
           <ul className="divide-y divide-border-default">
@@ -128,7 +154,9 @@ export default function PickupsClient() {
       </Card>
 
       <Card title={t('pickups.historyTitle')} hint={t('pickups.cancelNote')}>
-        {pickups.length === 0 ? (
+        {!loaded ? (
+          <PickupRowsSkeleton label={t('pickups.historyTitle')} />
+        ) : pickups.length === 0 ? (
           <p className="text-sm text-foreground-muted">{t('pickups.noHistory')}</p>
         ) : (
           <ul className="divide-y divide-border-default">

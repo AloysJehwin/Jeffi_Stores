@@ -6,6 +6,7 @@ import { api, btnGhost, useActionToast } from '@/components/admin/kit'
 import Composer from './Composer'
 import EmailForm from './EmailForm'
 import { clock, day, fieldCls, type MemberLite, type TeamBase } from './shared'
+import { MessageRowsSkeleton } from './TeamHubSkeletons'
 
 export interface ThreadMessage {
   id: string
@@ -42,6 +43,7 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
   const toast = useActionToast()
   const [messages, setMessages] = useState<ThreadMessage[]>([])
   const [more, setMore] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [openThread, setOpenThread] = useState<ThreadMessage | null>(null)
   const [replies, setReplies] = useState<ThreadMessage[]>([])
   const [editing, setEditing] = useState<string | null>(null)
@@ -57,17 +59,23 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
   }, [base])
 
   const load = useCallback(async () => {
-    const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages`)
-    if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
-    setMessages(r.data.messages)
-    setMore(r.data.hasMore)
-    last.current = r.data.messages.at(-1)?.id ?? null
-    markRead()
+    try {
+      const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages`)
+      if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
+      setMessages(r.data.messages)
+      setMore(r.data.hasMore)
+      last.current = r.data.messages.at(-1)?.id ?? null
+      markRead()
+    } finally {
+      setLoaded(true)
+    }
   }, [base, markRead, toast])
 
   useEffect(() => {
     setOpenThread(null)
     setEmailing(false)
+    setLoaded(false)
+    setMessages([])
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId])
@@ -226,8 +234,9 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
         {more && (
           <button type="button" className={`${btnGhost} mb-2 w-full`} onClick={() => void older()}>Load earlier messages</button>
         )}
+        {!loaded && <MessageRowsSkeleton />}
         <ul className="space-y-0.5">{messages.map(m => row(m))}</ul>
-        {!messages.length && <p className="p-4 text-center text-sm text-foreground-muted">No messages yet. Say hello.</p>}
+        {loaded && !messages.length && <p className="p-4 text-center text-sm text-foreground-muted">No messages yet. Say hello.</p>}
         <div ref={end} />
       </div>
       {openThread && (

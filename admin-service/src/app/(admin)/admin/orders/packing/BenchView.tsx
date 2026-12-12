@@ -37,6 +37,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   const canWrite = useCanWrite('packing:write')
   const [queue, setQueue] = useState<QueueRow[]>([])
   const [bins, setBins] = useState<PickBin[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [pick, setPick] = useState(false)
   const [bench, setBench] = useState<BenchPayload | null>(null)
   const [busy, setBusy] = useState(false)
@@ -48,10 +49,14 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   const say = useCallback((title: string, extra: Partial<ToastState> = {}) => setToast({ id: ++toastSeq, title, ...extra }), [])
 
   const loadQueue = useCallback(async () => {
-    const [q, p] = await Promise.all([call(packingUrl.queue(warehouseId)), call(packingUrl.pickList(warehouseId))])
-    if (q.ok) setQueue(q.data.queue ?? [])
-    if (p.ok) setBins(p.data.bins ?? [])
-    return (q.data.queue ?? []) as QueueRow[]
+    try {
+      const [q, p] = await Promise.all([call(packingUrl.queue(warehouseId)), call(packingUrl.pickList(warehouseId))])
+      if (q.ok) setQueue(q.data.queue ?? [])
+      if (p.ok) setBins(p.data.bins ?? [])
+      return (q.data.queue ?? []) as QueueRow[]
+    } finally {
+      setLoaded(true)
+    }
   }, [warehouseId])
 
   const loadBench = useCallback(
@@ -71,6 +76,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
 
   useEffect(() => {
     setBench(null)
+    setLoaded(false)
     loadQueue()
   }, [loadQueue])
 
@@ -238,25 +244,26 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   const locked = !bench || bench.session.status !== 'packing'
   const nextNumber = queue.find(q => q.id !== bench?.order.id)?.orderNumber ?? null
 
+  // Same split as the message templates page: the queue scrolls on its own, the open order fills the rest.
   return (
-    <div className="flex min-h-[32rem] flex-col rounded-xl border border-border-default bg-surface">
-      <div className="grid min-h-0 flex-1 gap-4 p-3 lg:grid-cols-[16rem_minmax(0,1fr)_20rem]">
-        <QueueList queue={queue} activeOrderId={bench?.order.id ?? null} onOpen={openOrder} pick={pick} onTogglePick={() => setPick(p => !p)} bins={bins} highlightBin={bin} onBin={setBin} />
-        <section className="min-w-0 space-y-4">
-          {!bench ? (
-            <div className="flex h-full min-h-64 flex-col items-center justify-center gap-2 text-foreground-muted">
-              <PackageOpen className="h-10 w-10" />
-              <p className="text-sm">{queue.length ? (canWrite ? t('bench.pickOne') : t('bench.readOnly')) : t('bench.nothing')}</p>
-            </div>
-          ) : (
-            <>
+    <div className="grid grid-cols-1 gap-5 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
+      <QueueList queue={queue} activeOrderId={bench?.order.id ?? null} onOpen={openOrder} pick={pick} onTogglePick={() => setPick(p => !p)} bins={bins} highlightBin={bin} onBin={setBin} loading={!loaded} />
+      <section className="flex min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:min-h-0">
+        {!bench ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-16 text-center">
+            <PackageOpen className="h-10 w-10 text-foreground-muted" />
+            <p className="text-sm font-medium text-foreground">{queue.length || !loaded ? (canWrite ? t('bench.pickOne') : t('bench.readOnly')) : t('bench.nothing')}</p>
+          </div>
+        ) : (
+          <>
+            <div className="admin-pane flex-1 space-y-5 p-4 sm:p-5">
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-base font-semibold text-foreground">
-                    <span className="mr-2 rounded bg-surface-secondary px-2 py-0.5 font-mono text-sm">{bench.order.orderNumber}</span>
-                    {bench.order.customerName}
+                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
+                  <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">
+                    <span className="font-mono">{bench.order.orderNumber}</span>
+                    <span className="truncate font-normal text-foreground-secondary">{bench.order.customerName}</span>
                   </p>
-                  <p className="text-xs text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {bench.order.isCod && <span className={badgeCls('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
@@ -266,32 +273,36 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
               </header>
               {bench.order.notes && <p className="rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-sm text-foreground-secondary break-words">{bench.order.notes}</p>}
               <OpenBox packed={bench.tally.packed} total={bench.tally.total} openedAt={bench.session.startedAt} />
-              <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-                {bench.items.map(it => {
-                  const line = bench.tally.lines.find(l => l.itemId === it.id)!
-                  return (
-                    <ItemCard
-                      key={it.id}
-                      item={it}
-                      line={line}
-                      events={bench.events}
-                      locked={locked}
-                      highlight={!!bin && it.bins.includes(bin)}
-                      scanEachUnit={bench.settings.scanEachUnit}
-                      onPack={(qty, payload) => record('pack', it.id, { quantity: qty, payload, label: t('item.packedToast', { name: it.name }) })}
-                      onUnpack={() => record('unpack', it.id, { quantity: 1, label: t('item.unpackedToast', { name: it.name }) })}
-                      onShort={() => record('short', it.id, { label: t('item.shortToast', { name: it.name }) })}
-                      onDamaged={() => record('damaged', it.id, { quantity: 1, label: t('item.damagedToast', { name: it.name }) })}
-                    />
-                  )
-                })}
+              <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {bench.items.map(it => {
+                    const line = bench.tally.lines.find(l => l.itemId === it.id)!
+                    return (
+                      <ItemCard
+                        key={it.id}
+                        item={it}
+                        line={line}
+                        events={bench.events}
+                        locked={locked}
+                        highlight={!!bin && it.bins.includes(bin)}
+                        scanEachUnit={bench.settings.scanEachUnit}
+                        onPack={(qty, payload) => record('pack', it.id, { quantity: qty, payload, label: t('item.packedToast', { name: it.name }) })}
+                        onUnpack={() => record('unpack', it.id, { quantity: 1, label: t('item.unpackedToast', { name: it.name }) })}
+                        onShort={() => record('short', it.id, { label: t('item.shortToast', { name: it.name }) })}
+                        onDamaged={() => record('damaged', it.id, { quantity: 1, label: t('item.damagedToast', { name: it.name }) })}
+                      />
+                    )
+                  })}
+                </div>
+                <BoxPanel bench={bench} locked={locked} onSave={savePackages} onPhoto={uploadPhoto} />
               </div>
-            </>
-          )}
-        </section>
-        {bench ? <BoxPanel bench={bench} locked={locked} onSave={savePackages} onPhoto={uploadPhoto} /> : <div />}
-      </div>
-      {bench && <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={book} />}
+            </div>
+            <div className="shrink-0">
+              <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={book} />
+            </div>
+          </>
+        )}
+      </section>
       <UndoToast toast={toast} onClose={() => setToast(null)} />
     </div>
   )

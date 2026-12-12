@@ -9,7 +9,7 @@ import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { resolveBuyNowItem, quoteShipping, validateCouponForUser, loadAddress } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
-import { computeEdd } from '@/lib/shipping/edd'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
@@ -274,7 +274,7 @@ async function post(request: NextRequest) {
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
 
     const _eddPin = String(destinationPin || '')
-    const _edd = computeEdd({
+    const _edd = await resolveCheckoutEdd({
       pin: _eddPin,
       store: await getBusinessValues(),
       handlingDays: Number(product.handling_days ?? 0),

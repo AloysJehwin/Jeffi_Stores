@@ -7,8 +7,9 @@ import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
+import { Sk } from '@/components/admin/kit/skeleton'
 import { SectionCard, FullSpan } from '@/components/admin/site-controls/controls'
-import type { EddSettings } from '@/lib/shipping/edd'
+import type { EddSettings, EddSource } from '@/lib/shipping/edd'
 
 type Warehouse = { name: string; pin: string; city: string; state: string }
 type Preview = {
@@ -19,7 +20,9 @@ type Preview = {
   transitDays: number
   totalDays: number
   edd: string
+  source?: EddSource
 }
+type Carrier = { id: string; label: string }
 
 // Label and hint: admin.core.siteControls.estimate.fields.<key>.
 const DAY_FIELDS: Array<keyof EddSettings> = ['handlingDays', 'sameCityDays', 'sameRegionDays', 'metroDays', 'restDays', 'remoteDays']
@@ -45,6 +48,7 @@ export default function DeliveryEstimateCard() {
   const [settings, setSettings] = useState<EddSettings | null>(null)
   const [defaults, setDefaults] = useState<EddSettings | null>(null)
   const [metroText, setMetroText] = useState('')
+  const [carriers, setCarriers] = useState<Carrier[]>([])
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [warehouse, setWarehouse] = useState('')
   const [saving, setSaving] = useState(false)
@@ -60,6 +64,7 @@ export default function DeliveryEstimateCard() {
         setSettings(d.settings)
         setDefaults(d.defaults)
         setMetroText(d.settings.metroPrefixes.join(', '))
+        setCarriers(d.carriers ?? [])
         setWarehouses(d.warehouses ?? [])
         setWarehouse(d.defaultWarehouse ?? '')
       })
@@ -141,6 +146,19 @@ export default function DeliveryEstimateCard() {
           <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
         </FullSpan>
       )}
+      {!settings && !error && (
+        <FullSpan>
+          <div className="space-y-4" role="status" aria-busy="true" aria-label={t('siteControls.estimate.title')}>
+            <Sk className="h-control w-full rounded-lg" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Sk className="h-control rounded-lg" />
+              <Sk className="h-control rounded-lg" />
+              <Sk className="h-control rounded-lg" />
+              <Sk className="h-control rounded-lg" />
+            </div>
+          </div>
+        </FullSpan>
+      )}
       {settings && (
         <>
           <FullSpan>
@@ -154,6 +172,19 @@ export default function DeliveryEstimateCard() {
                 label: `${w.name} — ${w.pin || t('siteControls.estimate.noPincode')}${w.city ? `, ${w.city}` : ''}`,
               }))}
               onChange={setWarehouse}
+            />
+          </FullSpan>
+          <FullSpan>
+            <AdminSelect
+              label={t('siteControls.estimate.source')}
+              hint={t('siteControls.estimate.sourceHint')}
+              value={settings.source}
+              disabled={!canWrite}
+              options={[
+                { value: 'rules', label: t('siteControls.estimate.sourceRules') },
+                ...carriers.map(c => ({ value: c.id, label: c.label })),
+              ]}
+              onChange={v => setSettings({ ...settings, source: v as EddSource })}
             />
           </FullSpan>
           {/* i18n-keys: admin.core.siteControls.estimate.fields.* */}
@@ -230,6 +261,11 @@ export default function DeliveryEstimateCard() {
                       b: chunks => <span className="font-semibold">{chunks}</span>,
                       muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
                     })}
+                  </p>
+                )}
+                {preview && settings.source !== 'rules' && (
+                  <p className="text-xs text-foreground-muted">
+                    {preview.source === 'rules' ? t('siteControls.estimate.sourceFallback') : t('siteControls.estimate.sourceUsed', { carrier: carriers.find(c => c.id === preview.source)?.label ?? '' })}
                   </p>
                 )}
                 {previewError && <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{previewError}</p>}

@@ -65,7 +65,12 @@ export const EDD_ZONE_LABELS: Record<EddZone, string> = {
   unknown: 'No pincode yet',
 }
 
+export type EddSource = 'rules' | 'delhivery' | 'shiprocket'
+export const EDD_SOURCES: EddSource[] = ['rules', 'delhivery', 'shiprocket']
+
 export interface EddSettings {
+  /** Where transit days come from: the store's zone rules, or a carrier's quote (rules are the fallback). */
+  source: EddSource
   /** Dispatch days; also the floor for a product's own handling days. */
   handlingDays: number
   sameCityDays: number
@@ -79,6 +84,7 @@ export interface EddSettings {
 }
 
 export const EDD_DEFAULTS: EddSettings = {
+  source: 'rules',
   handlingDays: 2,
   sameCityDays: 7,
   sameRegionDays: 7,
@@ -110,6 +116,7 @@ export function parseEddSettings(raw: unknown): EddSettings {
     ? [...new Set(o.metroPrefixes.map((x: unknown) => String(x).trim()).filter((x: string) => /^\d{3}$/.test(x)))]
     : d.metroPrefixes
   return {
+    source: EDD_SOURCES.includes(o.source) ? o.source : 'rules',
     handlingDays: int(o.handlingDays, d.handlingDays, 30),
     sameCityDays: int(o.sameCityDays, d.sameCityDays, 60),
     sameRegionDays: int(o.sameRegionDays, d.sameRegionDays, 60),
@@ -187,6 +194,8 @@ export interface EddBreakdown {
   extraDays: number
   totalDays: number
   edd: string
+  /** What supplied the transit days: the store rules or a carrier. */
+  source?: EddSource
 }
 
 /** Site-controls business values: the ship-from pin and the stored EDD settings. */
@@ -201,13 +210,15 @@ export function computeEddBreakdown(opts: {
   /** Resolves originPin/settings when those are not passed explicitly. */
   store?: EddStore
   from?: Date
+  /** Carrier-quoted transit days; replaces the zone figure. */
+  transitOverride?: number | null
 }): EddBreakdown {
   const s = opts.settings ?? (opts.store ? eddSettingsFromValues(opts.store) : EDD_DEFAULTS)
   const originPin = opts.originPin ?? opts.store?.delhiveryOriginPincode
   const handling = Math.max(s.handlingDays, Number(opts.handlingDays ?? s.handlingDays) || 0)
   const extra = Math.max(0, Number(opts.extraDays ?? 0) || 0)
   const zone = eddZone(opts.pin, originPin, s)
-  const transit = zoneTransitDays(zone, s)
+  const transit = opts.transitOverride != null && opts.transitOverride >= 0 ? Math.round(opts.transitOverride) : zoneTransitDays(zone, s)
   const totalDays = handling + transit + extra
   const edd = addDays(opts.from ?? new Date(), totalDays, s.skipSundays)
     .toISOString()
@@ -227,6 +238,7 @@ export function computeEdd(opts: {
   extraDays?: number
   settings?: EddSettings
   store?: EddStore
+  transitOverride?: number | null
 }): string {
   return computeEddBreakdown(opts).edd
 }

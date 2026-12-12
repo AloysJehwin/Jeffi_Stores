@@ -4,14 +4,15 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
-import { getTenant, setOwnDelhivery } from '@/lib/tenant-registry'
-import { hasOwnDelhiveryToken } from '@/lib/integrations/resolve'
+import { getTenant, setOwnDelhivery, setOwnShiprocket } from '@/lib/tenant-registry'
+import { hasOwnDelhiveryToken, hasOwnShiprocketAuth } from '@/lib/integrations/resolve'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
-const PatchSchema = z.object({ own_delhivery: z.boolean() })
+// One carrier per call.
+const PatchSchema = z.union([z.object({ own_delhivery: z.boolean() }).strict(), z.object({ own_shiprocket: z.boolean() }).strict()])
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
   const refused = await controllerHostRefusal(request)
@@ -26,6 +27,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const parsed = parseBody(PatchSchema, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
+  if ('own_shiprocket' in parsed.data) {
+    const own_shiprocket = parsed.data.own_shiprocket
+    if (own_shiprocket && tenantId === FLAGSHIP_TENANT_ID) {
+      return NextResponse.json({ error: 'Jeffi Stores ships on the central Shiprocket account.' }, { status: 409 })
+    }
+    // Own mode never falls back to the central login, so it needs the store's own saved.
+    if (own_shiprocket && !(await hasOwnShiprocketAuth(tenantId))) {
+      return NextResponse.json({ error: 'Cannot enable own-Shiprocket: tenant has no connected Shiprocket login.' }, { status: 409 })
+    }
+    await setOwnShiprocket(tenantId, own_shiprocket)
+    return NextResponse.json({ success: true, own_shiprocket })
+  }
   const { own_delhivery } = parsed.data
 
   // Jeffi Stores owns the central account: it ships on it, never on an own token.
