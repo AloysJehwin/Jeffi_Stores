@@ -14,6 +14,7 @@ import {
   sameScopes,
   scopeLabel,
   ungrantableScopes,
+  withLockedScopes,
   type ControllerRole,
   type ControllerScope,
 } from '@/lib/controller-auth/roles'
@@ -193,8 +194,9 @@ export async function setMemberScopes(actor: Actor, id: string, raw: unknown, re
   if (u.role === 'administrator') throw new TeamError(400, 'Administrators follow the Administrator role: edit it on the Roles tab.')
   let next: ControllerScope[] | null = null
   if (raw !== null) {
-    next = normalizeScopes(raw, true)
-    if (!next) throw new TeamError(400, 'Pick scopes from the list.')
+    const picked = normalizeScopes(raw, true)
+    if (!picked) throw new TeamError(400, 'Pick scopes from the list.')
+    next = withLockedScopes(u.role, picked)
     if (next.includes('access:approve') && actor.role !== 'administrator') throw new TeamError(403, 'Only an administrator can give the right to approve cloud access.')
   }
   const before = effectiveScopes(u)

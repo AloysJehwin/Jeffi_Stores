@@ -35,8 +35,8 @@ describe('role presets', () => {
     expect(o.canEdit).toBe(false)
     expect(o.roles.map(r => r.role)).toEqual(['administrator', 'manager', 'developer', 'finance', 'support', 'viewer'])
     const dev = o.roles.find(r => r.role === 'developer')!
-    expect(dev).toMatchObject({ label: 'Developer', scopes: ROLE_SCOPES.developer, builtIn: ROLE_SCOPES.developer, edited: false, members: 2, locked: [], updatedAt: null })
-    expect(o.roles[0]).toMatchObject({ role: 'administrator', locked: ['team:read', 'team:write'], members: 1 })
+    expect(dev).toMatchObject({ label: 'Developer', scopes: ROLE_SCOPES.developer, builtIn: ROLE_SCOPES.developer, edited: false, members: 2, locked: ['collab:read', 'collab:write'], updatedAt: null })
+    expect(o.roles[0]).toMatchObject({ role: 'administrator', locked: ['team:read', 'team:write', 'collab:read', 'collab:write'], members: 1 })
     expect((await listRoles(admin)).canEdit).toBe(true)
   })
 
@@ -50,15 +50,15 @@ describe('role presets', () => {
     await expect(setRoleScopes(admin, 'owner', ['overview:read'])).rejects.toMatchObject({ status: 404 })
     await expect(setRoleScopes(admin, 'developer', ['billing:delete'])).rejects.toMatchObject({ status: 400 })
     await expect(setRoleScopes(admin, 'developer', 'all')).rejects.toMatchObject({ status: 400 })
-    await expect(setRoleScopes(admin, 'administrator', ['overview:read', 'team:read'])).rejects.toMatchObject({ status: 400, message: expect.stringContaining('Team & access (write)') })
+    await expect(setRoleScopes(admin, 'administrator', ['overview:read', 'team:read', 'collab:read', 'collab:write'])).rejects.toMatchObject({ status: 400, message: expect.stringContaining('Team & access (write)') })
     expect(h.sql).toEqual([])
   })
 
   it('stores an edited preset with who changed what in the audit', async () => {
-    const o = await setRoleScopes(admin, 'developer', ['overview:read', 'billing:read', 'tenants:read'], new Request('http://controller.localhost/x'))
-    expect(h.rows.get('developer')!.scopes).toEqual(['overview:read', 'tenants:read', 'billing:read'])
-    expect(h.sql[0].p).toEqual(['developer', JSON.stringify(['overview:read', 'tenants:read', 'billing:read']), 'a1'])
-    expect(o.roles.find(r => r.role === 'developer')).toMatchObject({ edited: true, updatedBy: 'admin@jeffistores.in', scopes: ['overview:read', 'tenants:read', 'billing:read'] })
+    const o = await setRoleScopes(admin, 'developer', ['overview:read', 'billing:read', 'tenants:read', 'collab:read', 'collab:write'], new Request('http://controller.localhost/x'))
+    expect(h.rows.get('developer')!.scopes).toEqual(['overview:read', 'tenants:read', 'billing:read', 'collab:read', 'collab:write'])
+    expect(h.sql[0].p).toEqual(['developer', JSON.stringify(['overview:read', 'tenants:read', 'billing:read', 'collab:read', 'collab:write']), 'a1'])
+    expect(o.roles.find(r => r.role === 'developer')).toMatchObject({ edited: true, updatedBy: 'admin@jeffistores.in', scopes: ['overview:read', 'tenants:read', 'billing:read', 'collab:read', 'collab:write'] })
     expect(controllerAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         actorId: 'a1',
@@ -69,16 +69,16 @@ describe('role presets', () => {
         metadata: expect.objectContaining({ added: ['billing:read'], removed: ['infrastructure:read', 'devcreds:read', 'devcreds:write'], built_in: false }),
       })
     )
-    expect(await loadRolePresets()).toEqual({ developer: ['overview:read', 'tenants:read', 'billing:read'] })
+    expect(await loadRolePresets()).toEqual({ developer: ['overview:read', 'tenants:read', 'billing:read', 'collab:read', 'collab:write'] })
   })
 
   it('lets an administrator edit the administrator role, keeping Team & access', async () => {
-    await setRoleScopes(admin, 'administrator', ['overview:read', 'team:read', 'team:write'])
-    expect(h.rows.get('administrator')!.scopes).toEqual(['overview:read', 'team:read', 'team:write'])
+    await setRoleScopes(admin, 'administrator', ['overview:read', 'team:read', 'team:write', 'collab:read', 'collab:write'])
+    expect(h.rows.get('administrator')!.scopes).toEqual(['overview:read', 'team:read', 'team:write', 'collab:read', 'collab:write'])
   })
 
   it('a reset (or the built-in set) deletes the row; no change writes nothing', async () => {
-    await setRoleScopes(admin, 'viewer', ['overview:read'])
+    await setRoleScopes(admin, 'viewer', ['overview:read', 'collab:read', 'collab:write'])
     vi.mocked(controllerAudit).mockClear()
     await setRoleScopes(admin, 'viewer', null)
     expect(h.rows.has('viewer')).toBe(false)

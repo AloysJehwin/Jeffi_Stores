@@ -39,3 +39,15 @@ ALTER TABLE ONLY public.team_dev_tokens ADD CONSTRAINT team_dev_tokens_user_id_f
 ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_dev_credential_use ADD CONSTRAINT team_dev_credential_use_last_user_id_fkey FOREIGN KEY (last_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.ctl_team_channels ADD CONSTRAINT ctl_team_channels_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ctl_team_channel_members ADD CONSTRAINT ctl_team_channel_members_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.ctl_team_channels(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ctl_team_channel_members ADD CONSTRAINT ctl_team_channel_members_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ctl_team_messages ADD CONSTRAINT ctl_team_messages_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.ctl_team_channels(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ctl_team_messages ADD CONSTRAINT ctl_team_messages_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ctl_team_messages ADD CONSTRAINT ctl_team_messages_thread_root_id_fkey FOREIGN KEY (thread_root_id) REFERENCES public.ctl_team_messages(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.ctl_team_channels(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_meeting_id_fkey FOREIGN KEY (meeting_id) REFERENCES public.ctl_team_meetings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_accounts_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;

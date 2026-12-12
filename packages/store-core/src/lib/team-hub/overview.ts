@@ -1,6 +1,5 @@
-import { queryOne, queryMany } from '@/lib/shared/db'
 import { listMembers } from './directory'
-import { NAME_SQL } from './channels'
+import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
 
 export interface TeamHubOverview {
   online: number
@@ -12,33 +11,34 @@ export interface TeamHubOverview {
   nextMeetings: { id: string; title: string; startsAt: string; meetUrl: string | null }[]
 }
 
-export async function getTeamHubOverview(adminId: string): Promise<TeamHubOverview> {
+export async function getTeamHubOverview(adminId: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<TeamHubOverview> {
+  const t = s.tables
   const [people, mine, meetings, busiest, next] = await Promise.all([
-    listMembers(),
-    queryOne<{ channels: string; unread: string }>(
+    listMembers(s),
+    s.db.queryOne<{ channels: string; unread: string }>(
       `SELECT COUNT(*) AS channels,
-              COALESCE(SUM((SELECT COUNT(*) FROM team_messages x WHERE x.channel_id = c.id AND x.deleted_at IS NULL
+              COALESCE(SUM((SELECT COUNT(*) FROM ${t.messages} x WHERE x.channel_id = c.id AND x.deleted_at IS NULL
                 AND x.author_id IS DISTINCT FROM $1 AND x.created_at > m.last_read_at)), 0) AS unread
-         FROM team_channel_members m JOIN team_channels c ON c.id = m.channel_id AND c.archived_at IS NULL WHERE m.admin_id = $1`,
+         FROM ${t.members} m JOIN ${t.channels} c ON c.id = m.channel_id AND c.archived_at IS NULL WHERE m.admin_id = $1`,
       [adminId]
     ),
-    queryOne<{ n: string }>(
-      `SELECT COUNT(*) AS n FROM team_meetings m WHERE m.status = 'scheduled' AND m.ends_at >= now()
-          AND (m.created_by = $1 OR EXISTS (SELECT 1 FROM team_meeting_attendees t WHERE t.meeting_id = m.id AND t.admin_id = $1))`,
+    s.db.queryOne<{ n: string }>(
+      `SELECT COUNT(*) AS n FROM ${t.meetings} m WHERE m.status = 'scheduled' AND m.ends_at >= now()
+          AND (m.created_by = $1 OR EXISTS (SELECT 1 FROM ${t.attendees} t WHERE t.meeting_id = m.id AND t.admin_id = $1))`,
       [adminId]
     ),
-    queryMany<{ name: string; n: string }>(
-      `SELECT ${NAME_SQL} AS name, COUNT(*) AS n FROM team_messages x
-         JOIN admins a ON a.id = x.author_id JOIN users u ON u.id = a.user_id
+    s.db.queryMany<{ name: string; n: string }>(
+      `SELECT ${s.users.nameSql} AS name, COUNT(*) AS n FROM ${t.messages} x
+         ${s.users.join('x.author_id')}
         WHERE x.created_at > now() - interval '7 days' AND x.deleted_at IS NULL
-          AND x.channel_id IN (SELECT channel_id FROM team_channel_members WHERE admin_id = $1)
+          AND x.channel_id IN (SELECT channel_id FROM ${t.members} WHERE admin_id = $1)
         GROUP BY name ORDER BY n DESC LIMIT 5`,
       [adminId]
     ),
-    queryMany<any>(
-      `SELECT m.id, m.title, m.starts_at, m.meet_url FROM team_meetings m
+    s.db.queryMany<any>(
+      `SELECT m.id, m.title, m.starts_at, m.meet_url FROM ${t.meetings} m
         WHERE m.status = 'scheduled' AND m.ends_at >= now()
-          AND (m.created_by = $1 OR EXISTS (SELECT 1 FROM team_meeting_attendees t WHERE t.meeting_id = m.id AND t.admin_id = $1))
+          AND (m.created_by = $1 OR EXISTS (SELECT 1 FROM ${t.attendees} t WHERE t.meeting_id = m.id AND t.admin_id = $1))
         ORDER BY m.starts_at LIMIT 5`,
       [adminId]
     ),

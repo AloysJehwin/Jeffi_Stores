@@ -1,34 +1,34 @@
 import { getRedisClient } from '@/lib/shared/redis'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { publishTeamEvent } from './events'
+import { publishScoped } from './events'
+import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
 
-// When a member's tab last checked in, per store. Online = a beat within ONLINE_MS.
+// When a member's tab last checked in, per realm. Online = a beat within ONLINE_MS.
 
 export const ONLINE_MS = 90_000
 const KEEP_SECONDS = 7 * 24 * 60 * 60
-const key = (tid: string | null, adminId: string) => `team:${tid || 'platform'}:seen:${adminId}`
+const key = (realm: string, memberId: string) => `${realm}:seen:${memberId}`
 
 export const isOnline = (at: string | null | undefined, now = Date.now()) => !!at && now - new Date(at).getTime() < ONLINE_MS
 
-export async function touchMember(adminId: string, opts: { leaving?: boolean; peers?: string[] } = {}): Promise<string> {
+export async function touchMember(adminId: string, opts: { leaving?: boolean; peers?: string[] } = {}, scope: TeamScope = ADMIN_TEAM_SCOPE): Promise<string> {
   const at = new Date(Date.now() - (opts.leaving ? ONLINE_MS + 1000 : 0)).toISOString()
-  const tid = await resolveTenantId().catch(() => null)
+  const realm = await scope.realm()
   try {
-    await getRedisClient().set(key(tid, adminId), at, 'EX', KEEP_SECONDS)
+    await getRedisClient().set(key(realm, adminId), at, 'EX', KEEP_SECONDS)
   } catch {
     /* best effort */
   }
-  if (opts.peers?.length) await publishTeamEvent(opts.peers, { type: 'presence', adminId, online: !opts.leaving, at }, tid)
+  if (opts.peers?.length) await publishScoped(scope, opts.peers, { type: 'presence', adminId, online: !opts.leaving, at }, realm)
   return at
 }
 
-export async function lastSeen(adminIds: string[]): Promise<Map<string, string>> {
+export async function lastSeen(adminIds: string[], scope: TeamScope = ADMIN_TEAM_SCOPE): Promise<Map<string, string>> {
   const out = new Map<string, string>()
-  const tid = await resolveTenantId().catch(() => null)
+  const realm = await scope.realm()
   await Promise.all(
     adminIds.map(async id => {
       try {
-        const at = await getRedisClient().get(key(tid, id))
+        const at = await getRedisClient().get(key(realm, id))
         if (at) out.set(id, at)
       } catch {
         /* unknown */

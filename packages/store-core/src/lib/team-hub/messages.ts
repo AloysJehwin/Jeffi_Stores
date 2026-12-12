@@ -1,18 +1,17 @@
-import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { createAdminNotification } from '@/lib/shared/admin-notify'
-import { channelMemberIds, channelMembers, NAME_SQL, requireMember } from './channels'
-import { publishTeamEvent } from './events'
+import { channelMemberIds, channelMembers, requireMember } from './channels'
+import { publishScoped } from './events'
 import { parseMentions } from './mentions'
+import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
 import { TeamHubError, type TeamAttachment, type TeamMessage } from './types'
 
 export const MAX_BODY = 4000
 export const MAX_ATTACHMENTS = 5
 const PAGE = 40
 
-const SELECT = `SELECT x.id, x.channel_id, x.author_id, ${NAME_SQL} AS author_name, x.body, x.thread_root_id, x.mentions,
+const selectSql = (s: TeamScope) => `SELECT x.id, x.channel_id, x.author_id, ${s.users.nameSql} AS author_name, x.body, x.thread_root_id, x.mentions,
                        x.attachments, x.reactions, x.edited_at, x.deleted_at, x.created_at,
-                       (SELECT COUNT(*) FROM team_messages r WHERE r.thread_root_id = x.id AND r.deleted_at IS NULL) AS reply_count
-                  FROM team_messages x LEFT JOIN admins a ON a.id = x.author_id LEFT JOIN users u ON u.id = a.user_id`
+                       (SELECT COUNT(*) FROM ${s.tables.messages} r WHERE r.thread_root_id = x.id AND r.deleted_at IS NULL) AS reply_count
+                  FROM ${s.tables.messages} x ${s.users.join('x.author_id', 'LEFT')}`
 
 /** Attachments sit in the bucket under their key; readers get short-lived signed links. */
 export async function presignAttachments(list: TeamMessage[]): Promise<TeamMessage[]> {
@@ -39,8 +38,8 @@ export function toMessage(r: any): TeamMessage {
   }
 }
 
-async function loadMessage(id: string): Promise<TeamMessage | null> {
-  const r = await queryOne(`${SELECT} WHERE x.id = $1`, [id])
+async function loadMessage(id: string, s: TeamScope): Promise<TeamMessage | null> {
+  const r = await s.db.queryOne(`${selectSql(s)} WHERE x.id = $1`, [id])
   return r ? toMessage(r) : null
 }
 
@@ -48,9 +47,10 @@ async function loadMessage(id: string): Promise<TeamMessage | null> {
 export async function listMessages(
   adminId: string,
   channelId: string,
-  opts: { before?: string; after?: string; limit?: number; threadRootId?: string } = {}
+  opts: { before?: string; after?: string; limit?: number; threadRootId?: string } = {},
+  s: TeamScope = ADMIN_TEAM_SCOPE
 ): Promise<{ messages: TeamMessage[]; hasMore: boolean }> {
-  await requireMember(channelId, adminId)
+  await requireMember(channelId, adminId, s)
   const limit = Math.min(Math.max(opts.limit ?? PAGE, 1), 100)
   const params: unknown[] = [channelId]
   let where = `x.channel_id = $1`
@@ -60,13 +60,13 @@ export async function listMessages(
   } else where += ` AND x.thread_root_id IS NULL`
   const cursor = (op: '<' | '>', id: string) => {
     params.push(id)
-    where += ` AND (x.created_at, x.id) ${op} (SELECT created_at, id FROM team_messages WHERE id = $${params.length})`
+    where += ` AND (x.created_at, x.id) ${op} (SELECT created_at, id FROM ${s.tables.messages} WHERE id = $${params.length})`
   }
   const forward = !!opts.after
   if (opts.before) cursor('<', opts.before)
   if (opts.after) cursor('>', opts.after)
   params.push(limit + 1)
-  const rows = await queryMany(`${SELECT} WHERE ${where} ORDER BY x.created_at ${forward ? 'ASC' : 'DESC'}, x.id ${forward ? 'ASC' : 'DESC'} LIMIT $${params.length}`, params)
+  const rows = await s.db.queryMany(`${selectSql(s)} WHERE ${where} ORDER BY x.created_at ${forward ? 'ASC' : 'DESC'}, x.id ${forward ? 'ASC' : 'DESC'} LIMIT $${params.length}`, params)
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit).map(toMessage)
   return { messages: await presignAttachments(forward ? page : page.reverse()), hasMore }
@@ -84,95 +84,98 @@ function cleanAttachments(list: TeamAttachment[] | undefined): TeamAttachment[] 
 export async function postMessage(
   adminId: string,
   channelId: string,
-  input: { body: string; threadRootId?: string | null; attachments?: TeamAttachment[] }
+  input: { body: string; threadRootId?: string | null; attachments?: TeamAttachment[] },
+  s: TeamScope = ADMIN_TEAM_SCOPE
 ): Promise<TeamMessage> {
-  const m = await requireMember(channelId, adminId)
+  const t = s.tables
+  const m = await requireMember(channelId, adminId, s)
   const body = input.body.trim()
   const attachments = cleanAttachments(input.attachments)
   if (!body && !attachments.length) throw new TeamHubError(400, 'Write a message first')
   if (body.length > MAX_BODY) throw new TeamHubError(400, `Messages are limited to ${MAX_BODY} characters`)
   if (input.threadRootId) {
-    const root = await queryOne<{ thread_root_id: string | null }>(`SELECT thread_root_id FROM team_messages WHERE id = $1 AND channel_id = $2`, [input.threadRootId, channelId])
+    const root = await s.db.queryOne<{ thread_root_id: string | null }>(`SELECT thread_root_id FROM ${t.messages} WHERE id = $1 AND channel_id = $2`, [input.threadRootId, channelId])
     if (!root) throw new TeamHubError(404, 'That thread is gone')
     if (root.thread_root_id) throw new TeamHubError(400, 'Reply to the first message of the thread')
   }
-  const members = await channelMembers(channelId)
+  const members = await channelMembers(channelId, s)
   const mentions = parseMentions(body, members).filter(id => id !== adminId)
-  const row = await queryOne<{ id: string }>(
-    `INSERT INTO team_messages (channel_id, author_id, body, thread_root_id, mentions, attachments)
+  const row = await s.db.queryOne<{ id: string }>(
+    `INSERT INTO ${t.messages} (channel_id, author_id, body, thread_root_id, mentions, attachments)
      VALUES ($1, $2, $3, $4, $5::uuid[], $6::jsonb) RETURNING id`,
     [channelId, adminId, body, input.threadRootId ?? null, mentions, JSON.stringify(attachments)]
   )
-  await query(`UPDATE team_channels SET last_message_at = now() WHERE id = $1`, [channelId])
+  await s.db.query(`UPDATE ${t.channels} SET last_message_at = now() WHERE id = $1`, [channelId])
   // Writing in a channel means you've read it up to here.
-  await query(`UPDATE team_channel_members SET last_read_at = now(), last_read_message_id = $3 WHERE channel_id = $1 AND admin_id = $2`, [channelId, adminId, row!.id])
-  const message = (await loadMessage(row!.id))!
-  await publishTeamEvent(members.map(x => x.adminId), { type: 'message', channelId, message })
+  await s.db.query(`UPDATE ${t.members} SET last_read_at = now(), last_read_message_id = $3 WHERE channel_id = $1 AND admin_id = $2`, [channelId, adminId, row!.id])
+  const message = (await loadMessage(row!.id, s))!
+  await publishScoped(s, members.map(x => x.adminId), { type: 'message', channelId, message })
 
+  if (!s.notify) return message
   const author = members.find(x => x.adminId === adminId)?.name ?? 'A teammate'
-  const link = `/admin/team-hub?tab=chat&channel=${channelId}`
+  const link = `${s.pagePath}?tab=chat&channel=${channelId}`
   const notified = new Set<string>()
   for (const id of mentions) {
     notified.add(id)
-    await createAdminNotification({ type: 'team_mention', category: 'team', title: `${author} mentioned you`, message: body.slice(0, 140), link, recipientAdminId: id, scope: 'team_hub:read' })
+    await s.notify({ type: 'team_mention', title: `${author} mentioned you`, message: body.slice(0, 140), link, recipientId: id })
   }
   if (m.kind === 'dm' && !input.threadRootId) {
-    const n = await queryOne<{ n: string }>(`SELECT COUNT(*) AS n FROM team_messages WHERE channel_id = $1`, [channelId])
+    const n = await s.db.queryOne<{ n: string }>(`SELECT COUNT(*) AS n FROM ${t.messages} WHERE channel_id = $1`, [channelId])
     const other = members.find(x => x.adminId !== adminId)
     if (Number(n?.n) === 1 && other && !notified.has(other.adminId)) {
-      await createAdminNotification({ type: 'team_dm', category: 'team', title: `New message from ${author}`, message: body.slice(0, 140), link, recipientAdminId: other.adminId, scope: 'team_hub:read' })
+      await s.notify({ type: 'team_dm', title: `New message from ${author}`, message: body.slice(0, 140), link, recipientId: other.adminId })
     }
   }
   return message
 }
 
-async function ownMessage(adminId: string, messageId: string) {
-  const r = await queryOne<{ channel_id: string; author_id: string | null; deleted_at: string | null }>(`SELECT channel_id, author_id, deleted_at FROM team_messages WHERE id = $1`, [messageId])
+async function ownMessage(adminId: string, messageId: string, s: TeamScope) {
+  const r = await s.db.queryOne<{ channel_id: string; author_id: string | null; deleted_at: string | null }>(`SELECT channel_id, author_id, deleted_at FROM ${s.tables.messages} WHERE id = $1`, [messageId])
   if (!r) throw new TeamHubError(404, 'Message not found')
-  await requireMember(r.channel_id, adminId)
+  await requireMember(r.channel_id, adminId, s)
   if (r.deleted_at) throw new TeamHubError(404, 'Message not found')
   return r
 }
 
-export async function editMessage(adminId: string, messageId: string, bodyIn: string): Promise<TeamMessage> {
-  const r = await ownMessage(adminId, messageId)
+export async function editMessage(adminId: string, messageId: string, bodyIn: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<TeamMessage> {
+  const r = await ownMessage(adminId, messageId, s)
   if (r.author_id !== adminId) throw new TeamHubError(403, 'You can only edit your own messages')
   const body = bodyIn.trim()
   if (!body) throw new TeamHubError(400, 'A message can not be empty')
   if (body.length > MAX_BODY) throw new TeamHubError(400, `Messages are limited to ${MAX_BODY} characters`)
-  const mentions = parseMentions(body, await channelMembers(r.channel_id)).filter(id => id !== adminId)
-  await query(`UPDATE team_messages SET body = $2, mentions = $3::uuid[], edited_at = now() WHERE id = $1`, [messageId, body, mentions])
-  const message = (await loadMessage(messageId))!
-  await publishTeamEvent(await channelMemberIds(r.channel_id), { type: 'message_edited', channelId: r.channel_id, message })
+  const mentions = parseMentions(body, await channelMembers(r.channel_id, s)).filter(id => id !== adminId)
+  await s.db.query(`UPDATE ${s.tables.messages} SET body = $2, mentions = $3::uuid[], edited_at = now() WHERE id = $1`, [messageId, body, mentions])
+  const message = (await loadMessage(messageId, s))!
+  await publishScoped(s, await channelMemberIds(r.channel_id, s), { type: 'message_edited', channelId: r.channel_id, message })
   return message
 }
 
-export async function deleteMessage(adminId: string, messageId: string): Promise<void> {
-  const r = await ownMessage(adminId, messageId)
+export async function deleteMessage(adminId: string, messageId: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<void> {
+  const r = await ownMessage(adminId, messageId, s)
   if (r.author_id !== adminId) throw new TeamHubError(403, 'You can only delete your own messages')
-  await query(`UPDATE team_messages SET deleted_at = now(), body = '', attachments = '[]'::jsonb, reactions = '{}'::jsonb WHERE id = $1`, [messageId])
-  await publishTeamEvent(await channelMemberIds(r.channel_id), { type: 'message_deleted', channelId: r.channel_id, messageId })
+  await s.db.query(`UPDATE ${s.tables.messages} SET deleted_at = now(), body = '', attachments = '[]'::jsonb, reactions = '{}'::jsonb WHERE id = $1`, [messageId])
+  await publishScoped(s, await channelMemberIds(r.channel_id, s), { type: 'message_deleted', channelId: r.channel_id, messageId })
 }
 
-export async function toggleReaction(adminId: string, messageId: string, emojiIn: string): Promise<Record<string, string[]>> {
+export async function toggleReaction(adminId: string, messageId: string, emojiIn: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<Record<string, string[]>> {
   const emoji = emojiIn.trim()
   if (!emoji || emoji.length > 16 || /\s/.test(emoji)) throw new TeamHubError(400, 'Pick an emoji')
-  const r = await ownMessage(adminId, messageId)
-  const cur = (await queryOne<{ reactions: Record<string, string[]> }>(`SELECT reactions FROM team_messages WHERE id = $1`, [messageId]))?.reactions ?? {}
+  const r = await ownMessage(adminId, messageId, s)
+  const cur = (await s.db.queryOne<{ reactions: Record<string, string[]> }>(`SELECT reactions FROM ${s.tables.messages} WHERE id = $1`, [messageId]))?.reactions ?? {}
   const who = new Set(cur[emoji] ?? [])
   if (who.has(adminId)) who.delete(adminId)
   else who.add(adminId)
   const next = { ...cur }
   if (who.size) next[emoji] = [...who]
   else delete next[emoji]
-  await query(`UPDATE team_messages SET reactions = $2::jsonb WHERE id = $1`, [messageId, JSON.stringify(next)])
-  await publishTeamEvent(await channelMemberIds(r.channel_id), { type: 'reaction', channelId: r.channel_id, messageId, reactions: next })
+  await s.db.query(`UPDATE ${s.tables.messages} SET reactions = $2::jsonb WHERE id = $1`, [messageId, JSON.stringify(next)])
+  await publishScoped(s, await channelMemberIds(r.channel_id, s), { type: 'reaction', channelId: r.channel_id, messageId, reactions: next })
   return next
 }
 
-export async function markRead(adminId: string, channelId: string): Promise<void> {
-  await requireMember(channelId, adminId)
-  const last = await queryOne<{ id: string }>(`SELECT id FROM team_messages WHERE channel_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, [channelId])
-  await query(`UPDATE team_channel_members SET last_read_at = now(), last_read_message_id = $3 WHERE channel_id = $1 AND admin_id = $2`, [channelId, adminId, last?.id ?? null])
-  await publishTeamEvent([adminId], { type: 'read', channelId, adminId, at: new Date().toISOString() })
+export async function markRead(adminId: string, channelId: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<void> {
+  await requireMember(channelId, adminId, s)
+  const last = await s.db.queryOne<{ id: string }>(`SELECT id FROM ${s.tables.messages} WHERE channel_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, [channelId])
+  await s.db.query(`UPDATE ${s.tables.members} SET last_read_at = now(), last_read_message_id = $3 WHERE channel_id = $1 AND admin_id = $2`, [channelId, adminId, last?.id ?? null])
+  await publishScoped(s, [adminId], { type: 'read', channelId, adminId, at: new Date().toISOString() })
 }

@@ -35,23 +35,26 @@ export function googleClient(): { clientId: string; clientSecret: string } | nul
 }
 
 /** Registered with Google; the callback lands on the platform OAuth host, then returns to the store's admin. */
-export const teamRedirectUri = () => `${platformOAuthBaseUrl()}/api/admin/team-hub/google/callback`
+export const teamRedirectUri = (path = '/api/admin/team-hub/google/callback', base: string = platformOAuthBaseUrl()) => `${base}${path}`
 
 export const googleConfigured = () => !!googleClient()
 
+export type TeamGoogleProvider = 'team_hub_google' | 'ctl_team_hub_google'
+
 export interface TeamGoogleState extends AdminOAuthState {
-  provider: 'team_hub_google'
+  provider: TeamGoogleProvider
   adminId: string
 }
 
-export function signTeamState(adminId: string, tenantId: string, returnBase?: string): string {
-  const s: TeamGoogleState = { tenantId, provider: 'team_hub_google', nonce: crypto.randomBytes(8).toString('hex'), adminId, returnBase }
+// `provider` keeps a store's state from finishing the controller's flow and the other way round (the controller's tenantId is 'controller').
+export function signTeamState(adminId: string, tenantId: string, returnBase?: string, provider: TeamGoogleProvider = 'team_hub_google'): string {
+  const s: TeamGoogleState = { tenantId, provider, nonce: crypto.randomBytes(8).toString('hex'), adminId, returnBase }
   return signAdminState(s)
 }
 
-export function verifyTeamState(state: string | null | undefined): TeamGoogleState | null {
+export function verifyTeamState(state: string | null | undefined, provider: TeamGoogleProvider = 'team_hub_google'): TeamGoogleState | null {
   const s = state ? verifyAdminState(state) : null
-  return s && s.provider === 'team_hub_google' && s.adminId ? (s as TeamGoogleState) : null
+  return s && s.provider === provider && s.adminId ? (s as TeamGoogleState) : null
 }
 
 export function authorizeUrl(opts: { redirectUri: string; state: string; loginHint?: string | null }): string {

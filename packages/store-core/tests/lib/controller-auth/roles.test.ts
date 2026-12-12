@@ -43,6 +43,10 @@ describe('controller roles', () => {
     expect(pageArea('/domains')).toBe('pricing')
     expect(pageArea('/templates')).toBe('templates')
     expect(pageArea('/platform-apps')).toBe('providers')
+    expect(pageArea('/team-hub')).toBe('collab')
+    expect(pageArea('/team')).toBe('team')
+    expect(apiArea('/api/controller/team-hub/channels')).toBe('collab')
+    expect(apiArea('/api/controller/team/members')).toBe('team')
     expect(pageArea('/profile')).toBeNull()
     expect(pageArea('/settings')).toBeNull()
     expect(pageArea('/somewhere-new')).toBe('platform')
@@ -87,7 +91,7 @@ describe('custom scopes', () => {
   it('uses the custom set when present, else the role preset', () => {
     expect(effectiveScopes({ role: 'finance', scopes: null })).toEqual(ROLE_SCOPES.finance)
     expect(effectiveScopes({ role: 'finance' })).toEqual(ROLE_SCOPES.finance)
-    expect(effectiveScopes(fin)).toEqual(['overview:read', 'support:read', 'support:write'])
+    expect(effectiveScopes(fin)).toEqual(['overview:read', 'support:read', 'support:write', 'collab:read', 'collab:write'])
     expect(effectiveScopes({ role: 'nobody', scopes: ['overview:read'] })).toEqual([])
     expect(isCustomScopes(fin)).toBe(true)
     expect(isCustomScopes({ role: 'finance', scopes: [...ROLE_SCOPES.finance] })).toBe(false)
@@ -133,29 +137,29 @@ describe('edited role presets', () => {
   it('uses a stored preset, else the built-in one', () => {
     expect(presetScopes('developer', null)).toEqual(ROLE_SCOPES.developer)
     expect(presetScopes('developer', 'junk')).toEqual(ROLE_SCOPES.developer)
-    expect(presetScopes('developer', ['billing:write', 'nope'])).toEqual(['billing:read', 'billing:write'])
-    expect(presetScopes('developer', [])).toEqual([])
+    expect(presetScopes('developer', ['billing:write', 'nope'])).toEqual(['billing:read', 'billing:write', 'collab:read', 'collab:write'])
+    expect(presetScopes('developer', [])).toEqual(['collab:read', 'collab:write'])
     expect(presetScopes('nobody', ['overview:read'])).toEqual([])
-    expect(roleScopes('finance', { finance: ['audit:read'] })).toEqual(['audit:read'])
+    expect(roleScopes('finance', { finance: ['audit:read'] })).toEqual(['audit:read', 'collab:read', 'collab:write'])
     expect(roleScopes('viewer', { finance: ['audit:read'] })).toEqual(ROLE_SCOPES.viewer)
   })
 
   it('always keeps Team & access on the administrator role', () => {
-    expect(presetScopes('administrator', ['overview:read'])).toEqual(['overview:read', 'team:read', 'team:write'])
+    expect(presetScopes('administrator', ['overview:read'])).toEqual(['overview:read', 'team:read', 'team:write', 'collab:read', 'collab:write'])
     expect(hasControllerScope({ role: 'administrator', preset: [] }, 'team:write')).toBe(true)
     expect(canEditRoles({ role: 'administrator', preset: [] })).toBe(true)
   })
 
   it('applies the preset to members without custom scopes, everywhere a scope is checked', () => {
     const dev = { role: 'developer', scopes: null, preset: ['overview:read', 'billing:read'] }
-    expect(effectiveScopes(dev)).toEqual(['overview:read', 'billing:read'])
+    expect(effectiveScopes(dev)).toEqual(['overview:read', 'billing:read', 'collab:read', 'collab:write'])
     expect(hasControllerScope(dev, 'infrastructure:read')).toBe(false)
     expect(pageRefusal(dev, '/billing')).toBeNull()
     expect(pageRefusal(dev, '/instances')).toBe('infrastructure:read')
     expect(apiRefusal(dev, '/api/admin/ecom/billing/x', 'GET')).toBeNull()
     expect(isCustomScopes(dev)).toBe(false)
     // Custom scopes still win over the preset.
-    expect(effectiveScopes({ ...dev, scopes: ['support:read'] })).toEqual(['support:read'])
+    expect(effectiveScopes({ ...dev, scopes: ['support:read'] })).toEqual(['support:read', 'collab:read', 'collab:write'])
     expect(isCustomScopes({ ...dev, scopes: ['support:read'] })).toBe(true)
     // Administrators follow their role's preset, never per-member scopes.
     const admin = { role: 'administrator', scopes: ['overview:read'], preset: ['overview:read', 'team:read', 'team:write'] }

@@ -139,6 +139,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Controller Team hub: reminders for the controller staff's meetings (the stores' run in team_hub_reminders).
+    id: 'controller_team_hub_reminders',
+    name: 'Controller Team hub meeting reminders',
+    path: '/api/internal/team-hub/reminders',
+    method: 'POST',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 110 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: null,
+  },
+  {
     // Moves customer domains along TXT check → certificate → live (lib/domains/verify-cron.ts).
     id: 'custom_domain_verify',
     name: 'Custom domain verification',

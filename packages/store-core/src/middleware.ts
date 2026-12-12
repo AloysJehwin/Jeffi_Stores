@@ -458,6 +458,9 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
         if (proxyCert.commonName) stripped.set('x-client-cert-cn', proxyCert.commonName)
         return addSecurityHeaders(passThrough())
       }
+      // Google returns cross-site without the SameSite=Strict cookie: this GET only checks the signed state and hands the
+      // code to the member's tab in the URL fragment; the POST that finishes the sign-in is gated as usual.
+      if (pathname === '/api/controller/team-hub/google/callback' && request.method === 'GET') return addSecurityHeaders(passThrough())
       if (pathname.startsWith('/api/controller/')) {
         const s = await controllerSession()
         if (!s) return addSecurityHeaders(NextResponse.json({ error: 'Sign in to the controller.' }, { status: 401 }))
