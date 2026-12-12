@@ -54,6 +54,8 @@ CREATE TABLE public.cart_items (
 CREATE TABLE public.order_items (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     order_id uuid,
+    -- Split shipment: the warehouse this line ships from when it differs from orders.warehouse_id.
+    warehouse_id uuid,
     product_id uuid,
     variant_id uuid,
     product_name character varying(255) NOT NULL,

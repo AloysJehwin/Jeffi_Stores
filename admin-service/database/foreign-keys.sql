@@ -1048,3 +1048,27 @@ ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_created_by_fk
 ALTER TABLE ONLY public.team_meeting_attendees ADD CONSTRAINT team_meeting_attendees_meeting_id_fkey FOREIGN KEY (meeting_id) REFERENCES public.team_meetings(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.team_meeting_attendees ADD CONSTRAINT team_meeting_attendees_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.team_google_accounts ADD CONSTRAINT team_google_accounts_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+-- Warehouses section (tables/warehouses.sql) and order routing columns.
+ALTER TABLE ONLY public.warehouse_provider_locations ADD CONSTRAINT warehouse_provider_locations_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_suggested_warehouse_id_fkey FOREIGN KEY (suggested_warehouse_id) REFERENCES public.warehouses(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.order_items ADD CONSTRAINT order_items_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.delhivery_pickup_requests ADD CONSTRAINT delhivery_pickup_requests_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE SET NULL;
+
+-- Packing station (tables/packing.sql).
+ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_pack_session_id_fkey FOREIGN KEY (pack_session_id) REFERENCES public.pack_sessions(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_box_id_fkey FOREIGN KEY (box_id) REFERENCES public.packaging_boxes(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_packer_id_fkey FOREIGN KEY (packer_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.pack_sessions(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.pack_sessions(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_package_id_fkey FOREIGN KEY (package_id) REFERENCES public.order_packages(id) ON DELETE SET NULL;

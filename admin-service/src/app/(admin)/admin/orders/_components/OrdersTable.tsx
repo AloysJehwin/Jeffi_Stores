@@ -14,6 +14,8 @@ import { Badge, DataTable, StatusBadge, type DataCol, type LoadPage } from '@/co
 import OrderDetailModal from './OrderDetailModal'
 import OrdersMobileList from './OrdersMobileList'
 import { useMarketplaceBulk } from './marketplace-bulk'
+import { useWarehouseBulk } from './warehouse-bulk'
+import { useWarehouseColumn } from './warehouse-column'
 import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 
 const customerName = (o: any, guest: string) =>
@@ -73,7 +75,10 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
   const canPackingSlips = useHasScope('packing_slips:read')
   const [selected, setSelected] = useState<any>(null)
   const canWriteOrders = useCanWrite('orders')
-  const bulk = useMarketplaceBulk()
+  const marketplaceBulk = useMarketplaceBulk()
+  const warehouseBulk = useWarehouseBulk()
+  const bulk = [...marketplaceBulk, ...warehouseBulk]
+  const warehouseCol = useWarehouseColumn()
   const viewHref = (o: any) => ap(`/admin/orders/${o.id}/view?back=${encodeURIComponent(backUrl)}`)
 
   const cols: DataCol<any>[] = [
@@ -167,6 +172,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
     { key: 'total', label: t('orders.columns.total'), sortParam: 'total', num: true, render: o => <span className="font-medium text-foreground">{inr(o.total_amount)}</span> },
     { key: 'payment', label: t('orders.columns.payment'), sortParam: 'payment', hideBelow: 'lg', render: o => <StatusBadge status={o.payment_status} map={paymentStatuses} /> },
     { key: 'status', label: t('orders.columns.status'), sortParam: 'status', render: o => <StatusBadge status={o.status} map={orderStatuses} /> },
+    ...warehouseCol,
   ]
 
   return (

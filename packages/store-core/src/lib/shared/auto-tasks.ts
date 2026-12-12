@@ -34,6 +34,7 @@ export type AutoTaskKind =
   | 'chase_quote_payment'
   | 'login_anomaly'
   | 'save_customer'
+  | 'pack_exception'
 
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 

@@ -68,7 +68,7 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
 const USER = { userId: 'user-1', isBusiness: false }
 const BIZ_USER = { userId: 'biz-1', isBusiness: true }
-const ADMIN = { adminId: 'admin-1', username: 'root', role: 'super_admin', scopes: [] }
+const ADMIN = { adminId: 'admin-1', username: 'root', role: 'super_admin', scopes: ['orders:write'] }
 
 function makeReq(method: string, body?: any, headers: Record<string, string> = {}) {
   const init: any = {

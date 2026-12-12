@@ -85,6 +85,11 @@ const SQL: Record<OrderKey, FieldSql> = {
   city: { kind: 'values', expr: shipTo('city', 'city') },
   pincode: { kind: 'values', expr: shipTo('postal_code', 'postal_code') },
   shipping_method: { kind: 'values', expr: 'o.shipping_method' },
+  // Warehouse routing
+  warehouse: { kind: 'values', expr: '(SELECT w.name FROM warehouses w WHERE w.id = o.warehouse_id)' },
+  unassigned: { kind: 'flag', expr: 'o.warehouse_id IS NULL' },
+  warehouse_differs: { kind: 'flag', expr: 'o.suggested_warehouse_id IS NOT NULL AND o.suggested_warehouse_id IS DISTINCT FROM o.warehouse_id' },
+  // End warehouse routing
 
   customer: { kind: 'text', expr: ['o.customer_name', 'o.customer_email', 'o.customer_phone'] },
   // Razorpay payment / order ids and refund ids, wherever a payment, an order edit or a variant change keeps them.

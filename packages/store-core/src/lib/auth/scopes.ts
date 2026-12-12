@@ -275,6 +275,35 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     routes: ['/admin/delhivery'],
     group: 'Fulfilment',
   },
+  // Warehouses section and packing station (2026-12-12).
+  {
+    key: 'warehouses:read',
+    label: 'Warehouses (Read)',
+    description: 'View warehouses, product assignments, order routing and pickups',
+    routes: ['/admin/warehouses'],
+    group: 'Fulfilment',
+  },
+  {
+    key: 'warehouses:write',
+    label: 'Warehouses (Write)',
+    description: 'Add warehouses, assign products, route orders and schedule pickups',
+    routes: ['/admin/warehouses'],
+    group: 'Fulfilment',
+  },
+  {
+    key: 'packing:read',
+    label: 'Packing Station (Read)',
+    description: 'View the packing queue, dispatch and orders on hold',
+    routes: ['/admin/orders/packing'],
+    group: 'Fulfilment',
+  },
+  {
+    key: 'packing:write',
+    label: 'Packing Station (Write)',
+    description: 'Pack orders, scan items, take proof photos and hand parcels over',
+    routes: ['/admin/orders/packing'],
+    group: 'Fulfilment',
+  },
   {
     key: 'quotations:read',
     label: 'Quotations (Read)',
@@ -978,6 +1007,8 @@ export function isPlanLocked(locked: string[] | undefined, scope: string): boole
 export function getScopeForPath(pathname: string): string | null {
   if (pathname === '/admin/login') return null
   if (pathname === '/admin') return 'dashboard:read'
+  // The packing station sits under /admin/orders but has its own scope, so a packer needs no orders scope.
+  if (pathname === '/admin/orders/packing' || pathname.startsWith('/admin/orders/packing/')) return 'packing:read'
   // Under /admin/settings but gated as the control-plane billing page, not settings:*.
   if (pathname === '/admin/settings/ai-pricing' || pathname.startsWith('/admin/settings/ai-pricing/')) return 'ecom_billing:read'
   // Old Server Pricing URL; it redirects to /admin/ecom/configuration.
@@ -1009,6 +1040,9 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/labels')) return 'labels:read'
   if (pathname.startsWith('/api/admin/quotations')) return 'quotations:read'
   if (pathname.startsWith('/api/admin/invoices')) return 'invoices:read'
+  // Warehouses section and packing station. The trailing slash keeps /api/admin/packing-slips out.
+  if (pathname.startsWith('/api/admin/warehouses')) return 'warehouses:read'
+  if (pathname.startsWith('/api/admin/packing/')) return 'packing:read'
   if (pathname.startsWith('/api/admin/orders/create')) return 'invoices:read'
   if (pathname.startsWith('/api/admin/orders')) return 'orders:read'
   if (pathname.startsWith('/api/admin/subscriptions')) return 'subscriptions:read'
@@ -1121,6 +1155,9 @@ const LEGACY_SCOPE_PARENTS: Record<string, string> = {
   'delhivery:write': 'orders:write',
   'shelving:read': 'inventory:read',
   'shelving:write': 'inventory:write',
+  // Warehouses grew out of the shelving warehouse list; both sell from Growth (and warehouses on Basic too).
+  'warehouses:read': 'shelving:read',
+  'warehouses:write': 'shelving:write',
   'campaigns:read': 'mailer:read',
   'campaigns:write': 'mailer:write',
   'social:read': 'campaigns:read',

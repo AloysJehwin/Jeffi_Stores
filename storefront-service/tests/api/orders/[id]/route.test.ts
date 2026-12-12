@@ -266,6 +266,31 @@ describe('PATCH /api/orders/[id]', () => {
     expect(res.status).toBe(403)
   })
 
+  const PACKER = { ...ADMIN, role: 'viewer', scopes: ['packing:write'] }
+
+  it('lets a packer (packing:write) move an order to processing or shipped', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(PACKER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(null)
+    const res = await PATCH(makeReq('PATCH', { status: 'processing' }) as any, PARAMS)
+    expect(res.status).toBe(404)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(null)
+    const res2 = await PATCH(makeReq('PATCH', { status: 'shipped' }) as any, PARAMS)
+    expect(res2.status).toBe(404)
+  })
+
+  it('refuses a packer any other move, a payment change or an override', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(PACKER as any)
+    for (const body of [
+      { status: 'cancelled' },
+      { status: 'processing', payment_status: 'paid' },
+      { status: 'processing', override: true, override_reason: 'because of reasons' },
+      { payment_status: 'paid' },
+    ]) {
+      const res = await PATCH(makeReq('PATCH', body) as any, PARAMS)
+      expect(res.status).toBe(403)
+    }
+  })
+
   it('returns 404 when order missing', async () => {
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce(null)

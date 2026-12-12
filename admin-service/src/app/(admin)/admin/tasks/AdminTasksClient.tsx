@@ -67,6 +67,7 @@ const KIND_SEGMENT: Record<string, string> = {
   create_shipment: 'orders',
   stuck_processing: 'orders',
   stuck_shipment: 'orders',
+  pack_exception: 'orders',
   ndr_check: 'orders',
   address_rto: 'orders',
   chase_refund: 'orders',

@@ -70,6 +70,7 @@ export async function checkoutStockError(lines: CheckoutLine[]): Promise<string 
  */
 export async function afterOrderPlaced(orderId: string): Promise<void> {
   try {
+    await (await import('@/lib/warehouses/routing')).autoAssignOnPlacement(orderId).catch(() => {})
     if ((await defaultOrderStatus()) !== 'processing') return
     const moved = await moveToProcessing(orderId)
     if (moved) await afterProcessing(orderId)
@@ -139,7 +140,7 @@ export async function afterProcessing(orderId: string): Promise<{ awb: string } 
     // An unchecked bank transfer ships nothing by itself; approving the proof comes back here.
     if (o.payment_mode === 'bank_transfer' && o.payment_status !== 'paid') return null
     const { createOrderShipment } = await import('@/lib/shipping/create-shipment')
-    const r = await createOrderShipment(orderId)
+    const r = await createOrderShipment(orderId, { pickupLocation: await (await import('@/lib/warehouses/provider-sync')).pickupLocationForOrder(orderId).catch(() => null) })
     const awb = r.ok ? String((r.body as { awb?: unknown }).awb ?? '') : ''
     if (r.ok && awb) return { awb }
     const b = r.body as { error?: unknown; details?: unknown }

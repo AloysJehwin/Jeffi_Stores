@@ -30,7 +30,7 @@ describe('POST /api/admin/scan/resolve', () => {
     vi.mocked(hasScope).mockReturnValue(false)
     expect((await call({ code: 'A' })).status).toBe(403)
     expect(vi.mocked(hasScope).mock.calls.map(c => c[2])).toEqual([
-      'quick_scan:write', 'invoices:write', 'quotations:write', 'inventory:write', 'orders:write', 'labels:write',
+      'quick_scan:write', 'invoices:write', 'quotations:write', 'inventory:write', 'orders:write', 'labels:write', 'packing:write',
     ])
     expect(mockQ).not.toHaveBeenCalled()
   })
@@ -109,5 +109,35 @@ describe('POST /api/admin/scan/resolve', () => {
   it('returns 500 when a lookup fails', async () => {
     mockQ.mockRejectedValue(new Error('db'))
     expect((await call({ code: 'A' })).status).toBe(500)
+  })
+  it('lets a packer (packing:write only) resolve a code', async () => {
+    vi.mocked(hasScope).mockImplementation((_role, _scopes, required) => required === 'packing:write')
+    mockQ.mockResolvedValueOnce({ id: 'p1' })
+    expect((await call({ code: 'sku-1' })).status).toBe(200)
+  })
+
+  it('does not look up orders or bins unless asked', async () => {
+    for (let i = 0; i < 7; i++) mockQ.mockResolvedValueOnce(null)
+    expect(await (await call({ code: 'ORD-1' })).json()).toEqual({ kind: 'not_found', code: 'ORD-1' })
+    expect(mockQ).toHaveBeenCalledTimes(7)
+  })
+
+  it('resolves an order when asked, before not_found', async () => {
+    for (let i = 0; i < 7; i++) mockQ.mockResolvedValueOnce(null)
+    mockQ.mockResolvedValueOnce({ id: 'o1', order_number: 'ORD-1' })
+    const body = await (await call({ code: 'ORD-1', also: ['order'] })).json()
+    expect(body).toEqual({ kind: 'order', code: 'ORD-1', order: { id: 'o1', order_number: 'ORD-1' } })
+  })
+
+  it('resolves a shelf bin when asked', async () => {
+    for (let i = 0; i < 7; i++) mockQ.mockResolvedValueOnce(null)
+    mockQ.mockResolvedValueOnce({ id: 'l1', display_code: 'A-01', warehouse_id: 'w1' })
+    const body = await (await call({ code: 'a-01', also: ['location'] })).json()
+    expect(body).toEqual({ kind: 'location', code: 'a-01', location: { id: 'l1', display_code: 'A-01', warehouse_id: 'w1' } })
+  })
+
+  it('still answers not_found when asked for orders and bins and neither matches', async () => {
+    for (let i = 0; i < 9; i++) mockQ.mockResolvedValueOnce(null)
+    expect((await (await call({ code: 'zzz', also: ['order', 'location'] })).json()).kind).toBe('not_found')
   })
 })
