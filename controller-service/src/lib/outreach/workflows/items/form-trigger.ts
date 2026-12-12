@@ -49,11 +49,20 @@ export async function findForm(path: string, test: boolean): Promise<{ workflowI
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /** Only harmless markup survives in an HTML element: no scripts, handlers, frames or javascript: links. */
-export const safeHtml = (html: string) =>
-  html
-    .replace(/<\s*(script|style|iframe|object|embed|link|meta|base|form)[\s\S]*?(<\s*\/\s*\1\s*>|\/?>)/gi, '')
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*(["']?)\s*javascript:[^"'>\s]*\2/gi, '$1="#"')
+export const safeHtml = (html: string) => {
+  // Repeat until nothing changes: one pass can join the leftovers of a removal into a new tag or handler.
+  let out = html
+  let previous: string
+  do {
+    previous = out
+    out = out
+      .replace(/<\s*(script|style|iframe|object|embed|link|meta|base|form)[\s\S]*?(<\s*\/\s*\1\s*>|\/?>)/gi, '')
+      .replace(/([\s/"'])on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1')
+      .replace(/(href|src)\s*=\s*(["']?)\s*javascript:[^"'>\s]*\2/gi, '$1="#"')
+  } while (out !== previous)
+  // An unclosed opening tag left at the end would swallow the page markup after it.
+  return out.replace(/<(?=\s*\/?\s*(?:script|style|iframe|object|embed|link|meta|base|form)\b)/gi, '&lt;')
+}
 
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 

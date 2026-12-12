@@ -53,7 +53,7 @@ function matrix(items: Item[]): { headers: string[]; rows: unknown[][] } {
   return { headers, rows: items.map(it => headers.map(h => cellOf(it.json[h]))) }
 }
 
-const icsText = (s: string): string => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const icsText = (s: string): string => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 
 function icsDate(v: unknown, allDay: boolean, label: string, itemIndex: number, plusDay = false): string {
   const dt = v instanceof Date ? DateTime.fromJSDate(v) : DateTime.fromISO(text(v))

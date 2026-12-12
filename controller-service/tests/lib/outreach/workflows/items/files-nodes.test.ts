@@ -108,7 +108,7 @@ describe('core.convertToFile', () => {
     expect(ics).toContain('DTEND:20261212T110000Z')
     expect(ics).toContain('SUMMARY:Demo\\, call')
     expect(ics).toContain('DESCRIPTION:Line 1\\nLine 2')
-    expect(ics).toContain('LOCATION:Room\; 1')
+    expect(ics).toContain('LOCATION:Room\\; 1')
     expect(ics).toContain('X-WR-CALNAME:Cal')
     expect(out[0].binary?.data).toMatchObject({ mimeType: 'text/calendar', fileName: 'event.ics' })
   })

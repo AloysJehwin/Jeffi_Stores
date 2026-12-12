@@ -1,5 +1,5 @@
 import 'server-only'
-import { createHash, timingSafeEqual } from 'crypto'
+import { timingSafeEqual } from 'crypto'
 import { NextResponse } from 'next/server'
 import { queryOne } from '@/lib/shared/db'
 import { resolveTenantFromHost, slugFromHost } from '@/lib/tenant-registry'
@@ -16,8 +16,11 @@ import { applyShipmentUpdate } from '@/lib/shipping/providers/apply-update'
 
 const MAX_BYTES = 1024 * 1024
 const json = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-const digest = (s: string) => createHash('sha256').update(s, 'utf8').digest()
-const same = (a: string, b: string) => timingSafeEqual(digest(a), digest(b))
+const same = (a: string, b: string) => {
+  const x = Buffer.from(a, 'utf8')
+  const y = Buffer.from(b, 'utf8')
+  return x.length === y.length && timingSafeEqual(x, y)
+}
 
 async function expectedToken(): Promise<string> {
   const row = await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = $1`, [SHIPROCKET_WEBHOOK_TOKEN_KEY]).catch(() => null)

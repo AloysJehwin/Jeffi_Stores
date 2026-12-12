@@ -925,7 +925,15 @@ function wrapCdata(v: unknown, attrkey: string, charkey: string): unknown {
 }
 
 // ---------- Markdown ----------
-const slug = (s: string): string => s.replace(/<[^>]*>/g, '').toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')
+const stripTags = (s: string): string => {
+  let previous: string
+  do {
+    previous = s
+    s = s.replace(/<[^>]*>/g, '')
+  } while (s !== previous)
+  return s
+}
+const slug = (s: string): string => stripTags(s).toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')
 
 const markdown: ItemsNodeExecutor = {
   async run(ctx) {

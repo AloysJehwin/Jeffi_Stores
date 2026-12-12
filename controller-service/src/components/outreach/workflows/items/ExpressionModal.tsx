@@ -71,7 +71,7 @@ export default function ExpressionModal({ label, text, onChange, onClose }: { la
                 const name = nodeLabel(n)
                 return (
                   <li key={n.id}>
-                    <button type="button" className="block w-full rounded px-1.5 py-1 text-left hover:bg-surface-secondary" onClick={() => insert(`{{ $('${name.replace(/'/g, "\\'")}').item.json }}`)}>
+                    <button type="button" className="block w-full rounded px-1.5 py-1 text-left hover:bg-surface-secondary" onClick={() => insert(`{{ $('${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}').item.json }}`)}>
                       <span className="block truncate font-mono text-xs text-foreground">{`$('${name}')`}</span>
                     </button>
                   </li>
