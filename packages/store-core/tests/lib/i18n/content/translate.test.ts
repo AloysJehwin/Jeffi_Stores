@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const aiChat = vi.fn()
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => aiChat(...a), chatPriceInr: async () => 0.12 }))
 
-import { acceptTranslation, batchItems, parseReply, systemPrompt, translateBatch } from '@/lib/i18n/content/translate'
+import { acceptTranslation, batchItems, parseReply, replyTokens, systemPrompt, translateBatch } from '@/lib/i18n/content/translate'
 
 beforeEach(() => aiChat.mockReset())
 
@@ -15,6 +15,17 @@ describe('batchItems', () => {
 
   it('caps the item count', () => {
     expect(batchItems([{ text: 'a' }, { text: 'b' }, { text: 'c' }], 100, 2).map(b => b.length)).toEqual([2, 1])
+  })
+
+  it('keeps a default batch small enough for its reply to fit', () => {
+    const items = Array.from({ length: 5 }, () => ({ text: 'x'.repeat(1000) }))
+    expect(batchItems(items).map(b => b.length)).toEqual([2, 2, 1])
+    expect(replyTokens(2000)).toBeGreaterThanOrEqual(2000 * 3)
+  })
+
+  it('caps the reply budget', () => {
+    expect(replyTokens(100)).toBe(650)
+    expect(replyTokens(100000)).toBe(16000)
   })
 
   it('sends an oversized item on its own', () => {
@@ -104,5 +115,44 @@ describe('translateBatch', () => {
     expect(aiChat).toHaveBeenCalledWith(expect.objectContaining({ feature: 'content_translation', cacheNamespace: 'tenant-1', jsonMode: true }))
     const user = aiChat.mock.calls[0][0].messages[1].content
     expect(JSON.parse(user)).toEqual({ t0: 'Hammer 500 g', t1: 'Pack of 12' })
+  })
+})
+
+describe('translateBatch with a cut-off reply', () => {
+  const base = { locale: 'hi' as const, policy: 'translate' as const, context: 'A product.', glossary: [], cacheNamespace: 'tenant-1' }
+  const items = [
+    { key: 't0', text: 'Hammer', kind: 'short' as const },
+    { key: 't1', text: 'Spanner', kind: 'short' as const },
+    { key: 't2', text: 'Drill', kind: 'short' as const },
+  ]
+  const cut = { content: '{"t0":"हथौड़ा","t1":"स्पै', stopReason: 'max_tokens', provider: 'anthropic', model: 'haiku' }
+
+  it('asks again in halves and bills every call', async () => {
+    aiChat
+      .mockResolvedValueOnce(cut)
+      .mockResolvedValueOnce({ content: '{"t0":"हथौड़ा","t1":"स्पैनर"}', stopReason: 'end_turn', provider: 'anthropic', model: 'haiku' })
+      .mockResolvedValueOnce({ content: '{"t2":"ड्रिल"}', stopReason: 'end_turn', provider: 'anthropic', model: 'haiku' })
+    const out = await translateBatch({ ...base, items })
+    expect(out.values).toEqual({ t0: 'हथौड़ा', t1: 'स्पैनर', t2: 'ड्रिल' })
+    expect(out.unread).toBeUndefined()
+    expect(out.chargedInr).toBeCloseTo(0.36)
+    expect(aiChat.mock.calls.map(c => Object.keys(JSON.parse(c[0].messages[1].content)))).toEqual([['t0', 't1', 't2'], ['t0', 't1'], ['t2']])
+  })
+
+  it('lists the keys still unread and keeps the rest', async () => {
+    aiChat
+      .mockResolvedValueOnce(cut)
+      .mockResolvedValueOnce(cut)
+      .mockResolvedValueOnce({ content: '{"t0":"हथौड़ा"}', stopReason: 'end_turn', provider: 'anthropic', model: 'haiku' })
+      .mockResolvedValueOnce({ content: 'no json', stopReason: 'end_turn', provider: 'anthropic', model: 'haiku' })
+      .mockResolvedValueOnce({ content: '{"t2":"ड्रिल"}', stopReason: 'end_turn', provider: 'anthropic', model: 'haiku' })
+    const out = await translateBatch({ ...base, items })
+    expect(out.values).toEqual({ t0: 'हथौड़ा', t2: 'ड्रिल' })
+    expect(out.unread).toEqual(['t1'])
+  })
+
+  it('throws for a single item cut off', async () => {
+    aiChat.mockResolvedValueOnce(cut)
+    await expect(translateBatch({ ...base, items: items.slice(0, 1) })).rejects.toThrow('reply cut off at the token limit')
   })
 })
