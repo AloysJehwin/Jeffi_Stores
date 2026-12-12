@@ -12,6 +12,7 @@ export const TASK_KIND_SEGMENTS: Record<string, string[]> = {
     'create_shipment',
     'stuck_processing',
     'stuck_shipment',
+    'pack_exception',
     'ndr_check',
     'address_rto',
     'chase_refund',

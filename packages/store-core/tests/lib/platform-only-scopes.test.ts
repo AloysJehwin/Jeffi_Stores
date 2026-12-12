@@ -51,10 +51,11 @@ describe('control-plane scopes belong to the platform operator alone', () => {
 // +2 with drive:read/write, the staff Drive, on every plan;
 // +10 with Myntra, AJIO and their Ads pages, sold on Pro and up;
 // +2 with setup_guide:read/write, the setup guide, on every plan;
-// +2 with whatsapp:read/write, the WhatsApp page, on every plan.)
+// +2 with whatsapp:read/write, the WhatsApp page, on every plan;
+// +4 with warehouses:read/write (every plan) and packing:read/write (Growth and up).)
 describe('the plan ladder never exceeds what a tenant may hold', () => {
   it('caps the top tier at the full tenant scope set', () => {
-    expect(TENANT_SCOPE_KEYS.length).toBe(114)
+    expect(TENANT_SCOPE_KEYS.length).toBe(118)
   })
 
   it('keeps every control-plane scope out of the tenant set', () => {

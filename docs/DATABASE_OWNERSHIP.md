@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 208 | 0 |
+| admin-service | 215 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 48 |
 | document-service | 27 | 0 |
@@ -113,6 +113,12 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `channel_change_log` | `tables/channels.sql` | writes: admin 1 |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
+| `order_packages` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
+| `pack_events` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
+| `pack_photos` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
+| `pack_sessions` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
+| `packaging_boxes` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
+| `product_warehouses` | `tables/warehouses.sql` | new 2026-12-12: warehouses section and packing station |
 | `text_translations` | `tables/translations.sql` | new (on-demand translations of RFQ and quotation notes; admin and storefront write it) |
 | `controls_operation_log` | `tables/catalog.sql` | writes: admin 4 |
 | `coupon_drafts` | `tables/marketing.sql` | no writes found; follows marketing.sql |
@@ -245,6 +251,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `variant_change_requests` | `tables/orders.sql` | writes: admin 8, storefront 4 |
 | `variant_images` | `tables/catalog.sql` | writes: admin 13 |
 | `wa_quick_replies` | `tables/whatsapp-inbox.sql` | WhatsApp inbox: team quick replies |
+| `warehouse_provider_locations` | `tables/warehouses.sql` | new 2026-12-12: warehouses section and packing station |
 | `websocket_connections` | `tables/logs.sql` | no writes found; follows logs.sql |
 
 ## business-service

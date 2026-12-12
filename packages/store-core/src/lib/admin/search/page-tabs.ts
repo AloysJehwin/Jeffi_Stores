@@ -168,6 +168,20 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'labels', label: 'Labels', href: '/admin/shelving?tab=labels', keywords: ['barcode', 'print'] },
   ],
 
+  // Warehouses section and packing station: their tabs are ?view.
+  '/admin/warehouses': [
+    { id: 'overview', label: 'Overview', href: '/admin/warehouses?view=overview' },
+    { id: 'warehouses', label: 'Warehouses', href: '/admin/warehouses?view=warehouses', keywords: ['pickup address', 'ship from'] },
+    { id: 'products', label: 'Products', href: '/admin/warehouses?view=products', keywords: ['assign'] },
+    { id: 'routing', label: 'Routing', href: '/admin/warehouses?view=routing', keywords: ['auto assign', 'split'] },
+    { id: 'pickups', label: 'Pickups', href: '/admin/warehouses?view=pickups', keywords: ['courier', 'schedule'] },
+  ],
+  '/admin/orders/packing': [
+    { id: 'bench', label: 'Bench', href: '/admin/orders/packing?view=bench', keywords: ['pack', 'scan'] },
+    { id: 'dispatch', label: 'Dispatch', href: '/admin/orders/packing?view=dispatch', keywords: ['handover', 'pickup'] },
+    { id: 'hold', label: 'On hold', href: '/admin/orders/packing?view=hold', keywords: ['short', 'damaged'] },
+  ],
+
   '/admin/subscriptions': overviewList('Subscriptions'),
 
   '/admin/data-source': [

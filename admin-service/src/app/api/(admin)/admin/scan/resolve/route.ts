@@ -78,7 +78,8 @@ export async function POST(request: NextRequest) {
       hasScope(role, scopes, 'quotations:write') ||
       hasScope(role, scopes, 'inventory:write') ||
       hasScope(role, scopes, 'orders:write') ||
-      hasScope(role, scopes, 'labels:write')
+      hasScope(role, scopes, 'labels:write') ||
+      hasScope(role, scopes, 'packing:write')
     if (!allowed) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
@@ -168,6 +169,23 @@ export async function POST(request: NextRequest) {
         }
         return NextResponse.json({ kind: 'batch', code, item })
       }
+    }
+
+    // Opt-in: only callers that ask (the packing station) get orders and shelf bins resolved.
+    const also: unknown[] = Array.isArray(body?.also) ? body.also : []
+    if (also.includes('order')) {
+      const order = await queryOne<any>(
+        `SELECT o.id, o.order_number FROM orders o
+          WHERE LOWER(o.order_number) = LOWER($1) OR LOWER(o.invoice_number) = LOWER($1) OR o.awb_number = $1
+             OR EXISTS (SELECT 1 FROM order_packages op WHERE op.order_id = o.id AND op.awb_number = $1)
+          LIMIT 1`,
+        [code]
+      )
+      if (order) return NextResponse.json({ kind: 'order', code, order: { id: order.id, order_number: order.order_number } })
+    }
+    if (also.includes('location')) {
+      const loc = await queryOne<any>(`SELECT id, display_code, warehouse_id FROM shelf_locations WHERE LOWER(display_code) = LOWER($1) LIMIT 1`, [code])
+      if (loc) return NextResponse.json({ kind: 'location', code, location: { id: loc.id, display_code: loc.display_code, warehouse_id: loc.warehouse_id } })
     }
 
     return NextResponse.json({ kind: 'not_found', code })

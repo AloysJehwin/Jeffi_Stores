@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { assignableScopes, isPlatformOwner } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
+import ScopePresets from '@/components/admin/ScopePresets'
 import AdminSelect from '@/components/admin/AdminSelect'
 
 interface AdminUser {
@@ -474,6 +475,7 @@ export default function AdminUserActions({
                       {allSelected ? t('team.actions.deselectAll') : t('team.actions.selectAll')}
                     </button>
                   </div>
+                  <ScopePresets onApply={setScopes} allowedKeys={allowedScopeKeys} />
                   <ScopeGrid selected={scopes} onToggle={toggleScope} variant="button" allowedKeys={allowedScopeKeys} />
                 </div>
 

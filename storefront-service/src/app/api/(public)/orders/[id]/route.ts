@@ -21,7 +21,7 @@ import { attributeConversion } from '@/lib/shared/marketing'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody } from '@/lib/shared/validate'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { askAboutOrder } from '@/lib/replies/ask'
 import { ORDER_STATUSES, orderLockedError, orderTransitionError, paymentStatusError } from '@/lib/orders/status-flow'
@@ -344,7 +344,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
 async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   try {
-    const admin = await requireAdminScope(request, 'orders:write')
+    const admin = await requireAdminScope(request, null)
     if (admin instanceof NextResponse) return admin
 
     const orderId = id
@@ -352,6 +352,15 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const parsed = parseBody(OrderPatchSchema, body)
     if (!parsed.ok) return parsed.response
     const { status, payment_status, batch_assignments, serial_assignments } = parsed.data
+    // gate: orders:write; the packing station moves an order to processing or shipped with packing:write
+    const packerMove =
+      (status === 'processing' || status === 'shipped') &&
+      !payment_status &&
+      parsed.data.override !== true &&
+      hasScope(admin.role, admin.scopes, 'packing:write')
+    if (!hasScope(admin.role, admin.scopes, 'orders:write') && !packerMove) {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    }
     const wantsOverride = parsed.data.override === true
     const overrideReason = parsed.data.override_reason?.trim() || ''
 

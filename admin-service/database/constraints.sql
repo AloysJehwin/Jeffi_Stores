@@ -2050,3 +2050,24 @@ ALTER TABLE public.support_messages ADD CONSTRAINT support_messages_origin_check
 ALTER TABLE public.support_sessions ADD CONSTRAINT support_sessions_ai_timer_minutes_check CHECK (ai_timer_minutes IS NULL OR (ai_timer_minutes >= 1 AND ai_timer_minutes <= 1440));
 ALTER TABLE ONLY public.support_message_parts ADD CONSTRAINT support_message_parts_pkey PRIMARY KEY (provider_sid);
 ALTER TABLE ONLY public.wa_quick_replies ADD CONSTRAINT wa_quick_replies_pkey PRIMARY KEY (id);
+
+-- Warehouses section (tables/warehouses.sql) and order routing columns.
+ALTER TABLE ONLY public.warehouse_provider_locations ADD CONSTRAINT warehouse_provider_locations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.warehouse_provider_locations ADD CONSTRAINT warehouse_provider_locations_warehouse_provider_key UNIQUE (warehouse_id, provider);
+ALTER TABLE ONLY public.warehouse_provider_locations ADD CONSTRAINT warehouse_provider_locations_status_check CHECK (status IN ('pending','synced','failed','deactivated'));
+ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_stock_check CHECK (stock_quantity IS NULL OR stock_quantity >= 0);
+ALTER TABLE public.orders ADD CONSTRAINT orders_warehouse_assigned_by_check CHECK (warehouse_assigned_by IS NULL OR warehouse_assigned_by IN ('auto','manual'));
+
+-- Packing station (tables/packing.sql).
+ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_dims_check CHECK (length_cm > 0 AND breadth_cm > 0 AND height_cm > 0 AND tare_grams >= 0);
+ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_weight_check CHECK (weight_grams IS NULL OR weight_grams > 0);
+ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_status_check CHECK (status IN ('packing','on_hold','packed','labelled','awaiting_pickup','handed_over','cancelled'));
+ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_hold_reason_check CHECK (hold_reason IS NULL OR hold_reason IN ('short','damaged','wrong_item','address','other'));
+ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_kind_check CHECK (kind IN ('scan','pack','short','damaged','unpack','wrong_item','box','weight','photo','hold','release','seal','label','book','pickup','handover','note'));
+ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_kind_check CHECK (kind IN ('proof','sealed','damage','label'));

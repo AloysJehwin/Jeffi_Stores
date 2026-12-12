@@ -1,0 +1,177 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
+const scopes = vi.hoisted(() => ({ canWrite: true }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
+
+import BenchView from '@admin/app/(admin)/admin/orders/packing/BenchView'
+
+const queueRow = { id: 'o1', orderNumber: 'ORD-1', firstName: 'Asha', city: 'Pune', lines: 1, units: 2, ageMinutes: 5, isCod: true, hasNote: false, hasGift: false, status: 'confirmed' }
+const nextRow = { ...queueRow, id: 'o2', orderNumber: 'ORD-2' }
+
+function benchPayload(over: Record<string, any> = {}) {
+  const packed = over.packed ?? 0
+  return {
+    session: { id: 's1', orderId: 'o1', status: over.status ?? 'packing', startedAt: '2026-12-12T05:00:00Z', holdReason: null },
+    warehouse: { id: 'w1', name: 'Main', code: 'MAIN' },
+    order: { id: 'o1', orderNumber: 'ORD-1', status: over.orderStatus ?? 'confirmed', customerName: 'Asha Rao', city: 'Pune', isCod: true, codAmount: 499, notes: null, hasGift: false, awbNumber: null },
+    items: [{ id: 'i1', productId: 'p1', variantId: null, name: 'Travel pouch', sku: 'FL-TP', variantName: null, imageUrl: null, qty: 2, serialized: false, batchTracked: false, bins: ['A-01'], lengthCm: null, breadthCm: null, heightCm: null, weightGrams: null }],
+    events: [],
+    tally: { lines: [{ itemId: 'i1', qty: 2, packed, short: 0, damaged: 0, remaining: 2 - packed, done: packed >= 2 }], packed, total: 2, short: 0, damaged: 0, complete: packed >= 2 },
+    packages: [],
+    photos: [],
+    boxes: [],
+    settings: { requireBox: false, requireWeight: false, requireSealedPhoto: false, scanEachUnit: false, autoBookOnSeal: false, autoPrintLabel: false, weightTolerancePct: 15 },
+    assignments: { batch_assignments: [], serial_assignments: [{ order_item_id: 'i1', serial_number: 'S1' }] },
+  }
+}
+
+type Handler = (url: string, init?: RequestInit) => { status?: number; body: unknown } | undefined
+let calls: { url: string; method: string; body?: any }[] = []
+let queue: any[] = []
+let benchOver: Record<string, any> = {}
+let extra: Handler = () => undefined
+
+function install() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? 'GET'
+      let body: any
+      try { body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined } catch { body = undefined }
+      calls.push({ url, method, body })
+      const r = extra(url, init) ??
+        (url.includes('/queue') ? { body: { queue } }
+        : url.includes('/pick-list') ? { body: { bins: [] } }
+        : url.endsWith('/packing/sessions') ? { body: { session: { id: 's1' } } }
+        : url.includes('/events') ? { body: { event: { id: 'e1' } } }
+        : url.includes('/packing/sessions/s1') && method === 'GET' ? { body: benchPayload(benchOver) }
+        : { body: {} })
+      return new Response(JSON.stringify(r.body), { status: r.status ?? 200 })
+    })
+  )
+}
+
+let scan: ((code: string) => Promise<void> | void) | null = null
+const mount = () => render(<BenchView warehouseId="w1" registerScan={fn => (scan = fn)} />)
+const sent = (re: RegExp, method = 'POST') => calls.find(c => re.test(c.url) && c.method === method)
+
+describe('BenchView', () => {
+  beforeEach(() => {
+    calls = []
+    queue = [queueRow, nextRow]
+    benchOver = {}
+    extra = () => undefined
+    scan = null
+    install()
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('lists the queue and opens an order on the bench', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    expect(await screen.findByText('Travel pouch')).toBeTruthy()
+    expect(sent(/\/packing\/sessions$/)!.body).toEqual({ orderId: 'o1', warehouseId: 'w1' })
+    expect(screen.getByText('A-01')).toBeTruthy()
+  })
+
+  it('packs the open quantity with Packed and offers Undo', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Packed' }))
+    await waitFor(() => expect(sent(/\/events$/)).toBeTruthy())
+    expect(sent(/\/events$/)!.body).toMatchObject({ kind: 'pack', orderItemId: 'i1', quantity: 2 })
+    fireEvent.click(await screen.findByRole('button', { name: /Undo/ }))
+    await waitFor(() => expect(sent(/events\/e1\/undo$/)).toBeTruthy())
+  })
+
+  it('packs one unit for a scanned product and records a wrong item otherwise', async () => {
+    extra = (url, init) => (url.endsWith('/scan/resolve') ? { body: JSON.parse(String(init!.body)).code === 'FL-TP' ? { kind: 'product', item: { product_id: 'p1' } } : { kind: 'product', item: { product_id: 'zzz' } } } : undefined)
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    await screen.findByText('Travel pouch')
+    await act(async () => { await scan!('FL-TP') })
+    expect(calls.filter(c => /\/events$/.test(c.url)).at(-1)!.body).toMatchObject({ kind: 'pack', orderItemId: 'i1', quantity: 1, code: 'FL-TP' })
+    await act(async () => { await scan!('OTHER') })
+    expect(calls.filter(c => /\/events$/.test(c.url)).at(-1)!.body).toMatchObject({ kind: 'wrong_item', code: 'OTHER' })
+    expect(await screen.findByText(/Wrong item/)).toBeTruthy()
+  })
+
+  it('opens an order scanned by number', async () => {
+    extra = url => (url.endsWith('/packing/lookup') ? { body: { orderId: 'o1', orderNumber: 'ORD-1', sessionId: null } } : undefined)
+    mount()
+    await screen.findByRole('button', { name: /ORD-1/ })
+    await act(async () => { await scan!('ORD-1') })
+    expect(await screen.findByText('Travel pouch')).toBeTruthy()
+  })
+
+  it('highlights the items in a scanned bin', async () => {
+    extra = url => (url.endsWith('/scan/resolve') ? { body: { kind: 'location', location: { display_code: 'A-01' } } } : undefined)
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    await screen.findByText('Travel pouch')
+    await act(async () => { await scan!('a-01') })
+    expect(await screen.findByText(/Bin A-01: 1 item to pick/)).toBeTruthy()
+  })
+
+  it('moves a confirmed order to processing with the scanned serials, seals, then opens the next order', async () => {
+    benchOver = { packed: 2 }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next ORD-2/ }))
+    await waitFor(() => expect(sent(/\/seal$/)).toBeTruthy())
+    const patch = sent(/\/api\/orders\/o1$/, 'PATCH')!
+    expect(patch.body).toEqual({ status: 'processing', serial_assignments: [{ order_item_id: 'i1', serial_number: 'S1' }] })
+    expect(calls.findIndex(c => c === patch)).toBeLessThan(calls.findIndex(c => /\/seal$/.test(c.url)))
+    await waitFor(() => expect(calls.filter(c => /\/packing\/sessions$/.test(c.url) && c.method === 'POST')).toHaveLength(2))
+    expect(calls.filter(c => /\/packing\/sessions$/.test(c.url)).at(-1)!.body.orderId).toBe('o2')
+  })
+
+  it('skips the status PATCH for an order already processing', async () => {
+    benchOver = { packed: 2, orderStatus: 'processing' }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(sent(/\/seal$/)).toBeTruthy())
+    expect(sent(/\/api\/orders\/o1$/, 'PATCH')).toBeUndefined()
+  })
+
+  it('stays on the order and says what is missing when the seal is refused', async () => {
+    extra = (url, init) => (url.endsWith('/seal') && init?.method === 'POST' ? { status: 422, body: { error: 'The box is not ready to seal', problems: ['noWeight'] } } : undefined)
+    benchOver = { packed: 2, orderStatus: 'processing' }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    expect(await screen.findByText('Enter the weight')).toBeTruthy()
+    expect(calls.filter(c => /\/packing\/sessions$/.test(c.url))).toHaveLength(1)
+  })
+
+  it('does not move the order when the status PATCH fails', async () => {
+    extra = (url, init) => (url.includes('/api/orders/o1') && init?.method === 'PATCH' ? { status: 400, body: { error: 'Insufficient stock' } } : undefined)
+    benchOver = { packed: 2 }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    expect(await screen.findByText('Insufficient stock')).toBeTruthy()
+    expect(sent(/\/seal$/)).toBeUndefined()
+  })
+
+  it('puts an order on hold with a reason and moves to the next', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Hold' }))
+    // the item card has a Damaged button too; the reason chip is the later one
+    fireEvent.click(screen.getAllByRole('button', { name: 'Damaged' }).at(-1)!)
+    fireEvent.click(screen.getByRole('button', { name: 'Put on hold' }))
+    await waitFor(() => expect(sent(/\/hold$/)).toBeTruthy())
+    expect(sent(/\/hold$/)!.body).toEqual({ reason: 'damaged', note: '' })
+  })
+
+  it('shows an empty state when nothing is waiting', async () => {
+    queue = []
+    mount()
+    expect(await screen.findAllByText(/Nothing waiting|No orders waiting/)).toBeTruthy()
+  })
+})

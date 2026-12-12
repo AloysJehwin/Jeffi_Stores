@@ -1,0 +1,298 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { PackageOpen } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { matchScan } from '@/lib/packing/logic'
+import type { PickBin, QueueRow } from '@/lib/packing/queue'
+import type { HoldReason, PackEventKind } from '@/lib/packing/types'
+import BoxPanel from './BoxPanel'
+import ItemCard from './ItemCard'
+import OpenBox from './OpenBox'
+import QueueList from './QueueList'
+import TallyBar from './TallyBar'
+import UndoToast, { type ToastState } from './UndoToast'
+import { classifyScan } from './bench-scan'
+import { call, moveOrder, packingUrl, printUrl, type BenchPayload, type PackageInput } from './packing-api'
+import { badgeCls } from '@/components/admin/kit/tones'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+
+// i18n-keys: admin.packing.seal.problems.*
+// i18n-keys: admin.packing.status.*
+
+export type ScanHandler = (code: string) => Promise<void> | void
+
+interface Props {
+  warehouseId: string
+  registerScan: (fn: ScanHandler | null) => void
+  /** Open this order on the bench (set once by the parent when the scan box finds one on another tab). */
+  openOrderId?: string | null
+  onOpened?: () => void
+}
+
+let toastSeq = 0
+
+export default function BenchView({ warehouseId, registerScan, openOrderId, onOpened }: Props) {
+  const t = useTranslations('admin.packing')
+  const canWrite = useCanWrite('packing:write')
+  const [queue, setQueue] = useState<QueueRow[]>([])
+  const [bins, setBins] = useState<PickBin[]>([])
+  const [pick, setPick] = useState(false)
+  const [bench, setBench] = useState<BenchPayload | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState<ToastState | null>(null)
+  const [bin, setBin] = useState<string | null>(null)
+  const benchRef = useRef<BenchPayload | null>(null)
+  benchRef.current = bench
+
+  const say = useCallback((title: string, extra: Partial<ToastState> = {}) => setToast({ id: ++toastSeq, title, ...extra }), [])
+
+  const loadQueue = useCallback(async () => {
+    const [q, p] = await Promise.all([call(packingUrl.queue(warehouseId)), call(packingUrl.pickList(warehouseId))])
+    if (q.ok) setQueue(q.data.queue ?? [])
+    if (p.ok) setBins(p.data.bins ?? [])
+    return (q.data.queue ?? []) as QueueRow[]
+  }, [warehouseId])
+
+  const loadBench = useCallback(
+    async (id: string) => {
+      const r = await call<BenchPayload>(packingUrl.session(id))
+      if (r.ok) setBench(r.data)
+      else {
+        setBench(null)
+        say(r.error ?? t('errors.generic'), { tone: 'error' })
+      }
+    },
+    [say, t]
+  )
+  const reload = useCallback(async () => {
+    if (benchRef.current) await loadBench(benchRef.current.session.id)
+  }, [loadBench])
+
+  useEffect(() => {
+    setBench(null)
+    loadQueue()
+  }, [loadQueue])
+
+  const openOrder = useCallback(
+    async (orderId: string) => {
+      if (!canWrite) return say(t('bench.readOnly'), { tone: 'error' })
+      const r = await call(packingUrl.sessions, { method: 'POST', json: { orderId, warehouseId } })
+      if (!r.ok) return say(r.error ?? t('errors.generic'), { tone: 'error' })
+      await loadBench(r.data.session.id)
+      loadQueue()
+    },
+    [warehouseId, canWrite, loadBench, loadQueue, say, t]
+  )
+
+  useEffect(() => {
+    if (!openOrderId) return
+    openOrder(openOrderId).finally(() => onOpened?.())
+  }, [openOrderId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function record(kind: PackEventKind, itemId: string | null, opts: { quantity?: number; code?: string; payload?: Record<string, unknown>; label: string }) {
+    const b = benchRef.current
+    if (!b) return false
+    const r = await call(packingUrl.events(b.session.id), { method: 'POST', json: { kind, orderItemId: itemId, quantity: opts.quantity, code: opts.code, payload: opts.payload } })
+    if (!r.ok) {
+      say(r.error ?? t('errors.generic'), { tone: 'warn' })
+      return false
+    }
+    const evId = r.data.event.id as string
+    say(opts.label, { undo: () => undo(evId) })
+    await reload()
+    return true
+  }
+
+  async function undo(eventId: string) {
+    const b = benchRef.current
+    if (!b) return
+    const r = await call(packingUrl.undo(b.session.id, eventId), { method: 'POST' })
+    if (!r.ok) say(r.error ?? t('errors.generic'), { tone: 'error' })
+    await reload()
+  }
+
+  async function savePackages(pkgs: PackageInput[]) {
+    const b = benchRef.current
+    if (!b) return
+    const r = await call(packingUrl.packages(b.session.id), { method: 'PUT', json: { packages: pkgs } })
+    if (!r.ok) say(r.error ?? t('errors.generic'), { tone: 'error' })
+    await reload()
+  }
+
+  async function uploadPhoto(file: File, packageId: string | null) {
+    const b = benchRef.current
+    if (!b) return
+    const form = new FormData()
+    form.set('file', file)
+    form.set('kind', b.session.status === 'packing' ? 'proof' : 'sealed')
+    if (packageId) form.set('packageId', packageId)
+    const r = await call(packingUrl.photos(b.session.id), { method: 'POST', body: form })
+    say(r.ok ? t('photos.saved') : r.error ?? t('errors.generic'), r.ok ? {} : { tone: 'error' })
+    await reload()
+  }
+
+  async function goNext() {
+    const q = await loadQueue()
+    const cur = benchRef.current?.order.id
+    const next = q.find(x => x.id !== cur)
+    if (next) await openOrder(next.id)
+    else setBench(null)
+  }
+
+  async function seal() {
+    const b = benchRef.current
+    if (!b) return
+    setBusy(true)
+    try {
+      // The existing status PATCH deducts stock and numbers the invoice; the scanned lots and serials ride along.
+      if (b.order.status === 'confirmed') {
+        const m = await moveOrder(b.order.id, 'processing', b.assignments)
+        if (!m.ok) return say(m.error ?? t('errors.generic'), { tone: 'error' })
+      }
+      const s = await call(packingUrl.seal(b.session.id), { method: 'POST' })
+      if (!s.ok) {
+        const problems: string[] = s.data.problems ?? []
+        say(t('seal.blocked'), { tone: 'warn', sub: problems.length ? problems.map(p => t(`seal.problems.${p}`)).join(' · ') : s.error ?? undefined })
+        return await reload()
+      }
+      let awb: string | null = null
+      if (b.settings.autoBookOnSeal) {
+        const bk = await call(packingUrl.book(b.session.id), { method: 'POST' })
+        if (bk.ok) awb = bk.data.awb
+        else say(bk.error ?? t('errors.generic'), { tone: 'warn' })
+      }
+      if (awb && b.settings.autoPrintLabel) window.open(printUrl.label(b.order.id), '_blank')
+      if (!awb || !b.settings.autoPrintLabel) say(t('seal.done', { order: b.order.orderNumber }), { sub: awb ? t('seal.booked', { awb }) : undefined })
+      await goNext()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function hold(reason: HoldReason, note: string) {
+    const b = benchRef.current
+    if (!b) return
+    setBusy(true)
+    const r = await call(packingUrl.hold(b.session.id), { method: 'POST', json: { reason, note } })
+    setBusy(false)
+    if (!r.ok) return say(r.error ?? t('errors.generic'), { tone: 'error' })
+    say(t('hold.done', { order: b.order.orderNumber }))
+    await goNext()
+  }
+
+  async function release() {
+    const b = benchRef.current
+    if (!b) return
+    const r = await call(packingUrl.hold(b.session.id), { method: 'DELETE' })
+    if (!r.ok) say(r.error ?? t('errors.generic'), { tone: 'error' })
+    await reload()
+  }
+
+  async function book() {
+    const b = benchRef.current
+    if (!b) return
+    setBusy(true)
+    const r = await call(packingUrl.book(b.session.id), { method: 'POST' })
+    setBusy(false)
+    say(r.ok ? t('dispatch.booked', { awb: r.data.awb ?? '' }) : r.error ?? t('errors.generic'), r.ok ? {} : { tone: 'error' })
+    await reload()
+  }
+
+  const handleScan = useCallback(
+    async (raw: string) => {
+      const code = raw.trim()
+      if (!code) return
+      const b = benchRef.current
+      const out = await classifyScan(code)
+      if (out.kind === 'order') {
+        await openOrder(out.orderId)
+        return say(t('scan.opened', { order: out.orderNumber }))
+      }
+      if (out.kind === 'location') {
+        setBin(out.bin)
+        const n = b?.items.filter(i => i.bins.includes(out.bin)).length ?? 0
+        return say(t('scan.bin', { bin: out.bin, count: n }))
+      }
+      if (out.kind === 'none') return say(t('scan.unknown', { code }), { tone: 'warn' })
+      if (!b || b.session.status !== 'packing') return say(t('scan.openFirst'), { tone: 'warn' })
+      const m = matchScan(out.resolve, b.items, b.tally)
+      if (m.type === 'match') {
+        const it = b.items.find(i => i.id === m.itemId)!
+        const line = b.tally.lines.find(l => l.itemId === m.itemId)!
+        await record('pack', m.itemId, { quantity: 1, code, payload: { serial: m.serial, batchId: m.batchId, lot: m.lot }, label: t('scan.packed', { name: it.name, packed: line.packed + 1, qty: line.qty }) })
+      } else if (m.type === 'full') {
+        say(t('scan.full'), { tone: 'warn' })
+      } else {
+        // Recorded for the trail, counted for nothing.
+        await record('wrong_item', null, { code, payload: { kind: out.resolve.kind }, label: t('scan.wrong', { code }) })
+      }
+    },
+    [openOrder, say, t] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  useEffect(() => {
+    registerScan(handleScan)
+    return () => registerScan(null)
+  }, [registerScan, handleScan])
+
+  const locked = !bench || bench.session.status !== 'packing'
+  const nextNumber = queue.find(q => q.id !== bench?.order.id)?.orderNumber ?? null
+
+  return (
+    <div className="flex min-h-[32rem] flex-col rounded-xl border border-border-default bg-surface">
+      <div className="grid min-h-0 flex-1 gap-4 p-3 lg:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+        <QueueList queue={queue} activeOrderId={bench?.order.id ?? null} onOpen={openOrder} pick={pick} onTogglePick={() => setPick(p => !p)} bins={bins} highlightBin={bin} onBin={setBin} />
+        <section className="min-w-0 space-y-4">
+          {!bench ? (
+            <div className="flex h-full min-h-64 flex-col items-center justify-center gap-2 text-foreground-muted">
+              <PackageOpen className="h-10 w-10" />
+              <p className="text-sm">{queue.length ? (canWrite ? t('bench.pickOne') : t('bench.readOnly')) : t('bench.nothing')}</p>
+            </div>
+          ) : (
+            <>
+              <header className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-base font-semibold text-foreground">
+                    <span className="mr-2 rounded bg-surface-secondary px-2 py-0.5 font-mono text-sm">{bench.order.orderNumber}</span>
+                    {bench.order.customerName}
+                  </p>
+                  <p className="text-xs text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {bench.order.isCod && <span className={badgeCls('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
+                  {bench.order.hasGift && <span className={badgeCls('green')}>{t('badge.gift')}</span>}
+                  <span className={badgeCls(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
+                </div>
+              </header>
+              {bench.order.notes && <p className="rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-sm text-foreground-secondary break-words">{bench.order.notes}</p>}
+              <OpenBox packed={bench.tally.packed} total={bench.tally.total} openedAt={bench.session.startedAt} />
+              <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                {bench.items.map(it => {
+                  const line = bench.tally.lines.find(l => l.itemId === it.id)!
+                  return (
+                    <ItemCard
+                      key={it.id}
+                      item={it}
+                      line={line}
+                      events={bench.events}
+                      locked={locked}
+                      highlight={!!bin && it.bins.includes(bin)}
+                      scanEachUnit={bench.settings.scanEachUnit}
+                      onPack={(qty, payload) => record('pack', it.id, { quantity: qty, payload, label: t('item.packedToast', { name: it.name }) })}
+                      onUnpack={() => record('unpack', it.id, { quantity: 1, label: t('item.unpackedToast', { name: it.name }) })}
+                      onShort={() => record('short', it.id, { label: t('item.shortToast', { name: it.name }) })}
+                      onDamaged={() => record('damaged', it.id, { quantity: 1, label: t('item.damagedToast', { name: it.name }) })}
+                    />
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </section>
+        {bench ? <BoxPanel bench={bench} locked={locked} onSave={savePackages} onPhoto={uploadPhoto} /> : <div />}
+      </div>
+      {bench && <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={book} />}
+      <UndoToast toast={toast} onClose={() => setToast(null)} />
+    </div>
+  )
+}

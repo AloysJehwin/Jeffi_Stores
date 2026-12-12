@@ -284,3 +284,34 @@ describe('hasScope', () => {
     expect(hasScope('', ['orders:read'], 'products:read')).toBe(false)
   })
 })
+
+describe('warehouses and packing station scopes', () => {
+  it('gates the packing station on its own scope, not orders', () => {
+    expect(getScopeForPath('/admin/orders/packing')).toBe('packing:read')
+    expect(getScopeForPath('/admin/orders/packing/anything')).toBe('packing:read')
+    expect(getScopeForPath('/admin/orders/abc/view')).toBe('orders:read')
+    expect(getScopeForPath('/api/admin/packing/queue')).toBe('packing:read')
+  })
+
+  it('keeps packing slips on their own scope', () => {
+    expect(getScopeForPath('/api/admin/packing-slips/abc')).toBe('packing_slips:read')
+  })
+
+  it('maps the warehouses section and its API', () => {
+    expect(getScopeForPath('/admin/warehouses')).toBe('warehouses:read')
+    expect(getScopeForPath('/api/admin/warehouses/products')).toBe('warehouses:read')
+  })
+
+  it('lets a shelving grant reach warehouses, but no orders grant reach packing', () => {
+    expect(hasScope('admin', ['shelving:write'], 'warehouses:write')).toBe(true)
+    expect(hasScope('admin', ['shelving:read'], 'warehouses:read')).toBe(true)
+    expect(hasScope('admin', ['orders:write'], 'packing:write')).toBe(false)
+  })
+})
+
+describe('packer reach to the order status PATCH', () => {
+  it('leaves /api/orders/<id> to the route, which admits packing:write for processing and shipped', () => {
+    const scope = getScopeForPath('/api/orders/abc')
+    expect(scope === null || scope === undefined || hasScope('admin', ['packing:write', 'orders:read'], scope)).toBe(true)
+  })
+})

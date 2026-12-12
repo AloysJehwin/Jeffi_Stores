@@ -590,6 +590,7 @@
       "dashboard": "Dashboard",
       "traffic": "Traffic",
       "orders": "Orders",
+      "packingStation": "Packing station",
       "subscriptions": "Subscriptions",
       "returns": "Returns",
       "replacements": "Replacements",
@@ -606,6 +607,7 @@
       "suppliers": "Suppliers",
       "purchaseOrders": "Purchase orders",
       "shelving": "Shelving",
+      "warehouses": "Warehouses",
       "customers": "Customers",
       "tasks": "Tasks",
       "reviews": "Reviews",
@@ -3281,6 +3283,10 @@
     }
   },
   "team": {
+    "presets": {
+      "label": "Presets",
+      "packer": "Packer"
+    },
     "you": "(you)",
     "roles": {
       "superAdmin": "super admin",
