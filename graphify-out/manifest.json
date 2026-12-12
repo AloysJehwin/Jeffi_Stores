@@ -23770,8 +23770,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797072569.5117877,
-    "ast_hash": "a55f75465ed1cd0a01089c39c8c08313",
+    "mtime": 1797087867.9372256,
+    "ast_hash": "d57747b20ec47d25cb4b8b4d76ad57ed",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -54275,13 +54275,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/content/translate.ts": {
-    "mtime": 1796647054.569548,
-    "ast_hash": "9930af3418882fba4a2c2e74761fe2a2",
+    "mtime": 1797091619.3089125,
+    "ast_hash": "8aa7fc6a4a72fa3046f4699a07b82955",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/content/worker.ts": {
-    "mtime": 1796647054.5698211,
-    "ast_hash": "96a1351e5a683d0f42ce774f9760a398",
+    "mtime": 1797091619.3090866,
+    "ast_hash": "d23c0eb5d337c6118518e55d19db247a",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/locale-sync.ts": {
@@ -54455,8 +54455,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/i18n/content/translate.test.ts": {
-    "mtime": 1796647054.5724375,
-    "ast_hash": "0251459f1799e89c88ce90f36a558341",
+    "mtime": 1797091619.3094127,
+    "ast_hash": "cfc87665391eb4939b2078fe424f9b2f",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/messaging/content.test.ts": {
@@ -55480,8 +55480,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/content/mt.ts": {
-    "mtime": 1796647054.5673363,
-    "ast_hash": "3af1722a607fd282e8e3418c17c62f2b",
+    "mtime": 1797091619.3086996,
+    "ast_hash": "c0e3d37da24cfedea077f5f0c8d28580",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/content/prompt.ts": {
