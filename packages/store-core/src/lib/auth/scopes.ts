@@ -363,6 +363,21 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     group: 'Sales',
   },
 
+  {
+    key: 'team_hub:read',
+    label: 'Team hub (Read)',
+    description: 'Chat with the team, see members and meetings',
+    routes: ['/admin/team-hub'],
+    group: 'Sales',
+  },
+  {
+    key: 'team_hub:write',
+    label: 'Team hub (Write)',
+    description: 'Send messages, schedule meetings and connect Google',
+    routes: ['/admin/team-hub'],
+    group: 'Sales',
+  },
+
   // Fulfilment
   {
     key: 'packing_slips:read',
@@ -1008,6 +1023,7 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/customers')) return 'customers:read'
   if (pathname.startsWith('/api/admin/crm')) return 'crm:read'
   if (pathname.startsWith('/api/admin/tasks')) return 'tasks:read'
+  if (pathname.startsWith('/api/admin/team-hub')) return 'team_hub:read'
   if (pathname.startsWith('/api/admin/suppliers')) return 'inventory:read'
   if (pathname.startsWith('/api/admin/purchase-orders')) return 'inventory:read'
   if (pathname.startsWith('/api/admin/shelving')) return 'shelving:read'

@@ -928,6 +928,7 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
     // sent. These authenticate via the HMAC-signed `state` in the route handler, not the session cookie.
     const oauthCallbackPaths = [
       '/api/admin/data-source/google/callback',
+      '/api/admin/team-hub/google/callback',
       '/api/admin/integrations/google/callback',
       '/api/admin/integrations/amazon/callback',
       '/api/admin/integrations/amazon/login',

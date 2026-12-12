@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { resolveShipmentStatus } from '@/lib/shipping/shipment-status'
+import { providerForOrder } from '@/lib/shipping/providers'
+import { TrackingError } from '@/lib/shipping/tracking-types'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -14,62 +14,27 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!hasScope(admin.role, admin.scopes, 'orders:read'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const rr = await queryOne<{ rvp_awb_number: string | null }>(
-      `SELECT rvp_awb_number FROM return_requests WHERE order_id = $1 ORDER BY created_at DESC LIMIT 1`,
+    const rr = await queryOne<{ rvp_awb_number: string | null; shipping_provider: string | null }>(
+      `SELECT rr.rvp_awb_number, o.shipping_provider FROM return_requests rr
+       LEFT JOIN orders o ON o.id = rr.order_id
+       WHERE rr.order_id = $1 ORDER BY rr.created_at DESC LIMIT 1`,
       [id]
     )
 
     if (!rr?.rvp_awb_number) return NextResponse.json({ tracking: null })
-    const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: await adminApi('trackingServiceNotConfigured') }, { status: 503 })
-
-    const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${rr.rvp_awb_number}`, {
-      headers: { Authorization: `Token ${TOKEN}` },
-      next: { revalidate: 60 },
-    })
-
-    if (!res.ok) return NextResponse.json({ error: await adminApi('trackingUnavailable') }, { status: 502 })
-
-    const data = await res.json()
-    const shipment = data?.ShipmentData?.[0]?.Shipment
-
-    if (!shipment) return NextResponse.json({ tracking: null })
-
-    const scans = (shipment.Scans ?? []).map((s: any) => ({
-      date: s.ScanDetail?.ScanDateTime ?? null,
-      location: s.ScanDetail?.ScannedLocation ?? null,
-      activity: s.ScanDetail?.Scan ?? null,
-      instructions: s.ScanDetail?.Instructions ?? null,
-      scanType: s.ScanDetail?.ScanType ?? null,
-    }))
-
-    // Resolve to our internal ShipmentStatus (scan-walk) so the reverse tracker advances past
-    // "Pickup Scheduled" — the raw Status.Status alone left shipmentStatus null and stuck at step 0.
-    const shipmentStatus = resolveShipmentStatus(
-      shipment.Status?.StatusType ?? null,
-      scans,
-      shipment.Status?.Status ?? null
-    )
-
-    return NextResponse.json({
-      tracking: {
-        awb: shipment.AWB,
-        status: shipment.Status?.Status ?? null,
-        statusType: shipment.Status?.StatusType ?? null,
-        statusDateTime: shipment.Status?.StatusDateTime ?? null,
-        shipmentStatus,
-        instructions: shipment.Status?.Instructions ?? null,
-        pickUpDate: shipment.PickUpDate ?? null,
-        expectedDelivery: shipment.ExpectedDeliveryDate ?? null,
-        origin: shipment.Origin ?? null,
-        destination: shipment.Destination ?? null,
-        orderType: shipment.OrderType ?? null,
-        reverseInTransit: shipment.ReverseInTransit ?? false,
-        destReceiveDate: shipment.DestRecieveDate ?? null,
-        returnedDate: shipment.ReturnedDate ?? null,
-        scans,
-      },
-    })
+    let tracking
+    try {
+      tracking = await providerForOrder(rr).trackReverse(rr.rvp_awb_number)
+    } catch (e) {
+      if (e instanceof TrackingError) {
+        const key = e.status === 503 ? 'trackingServiceNotConfigured' : 'trackingUnavailable'
+        return NextResponse.json({ error: await adminApi(key) }, { status: e.status })
+      }
+      throw e
+    }
+    if (!tracking) return NextResponse.json({ tracking: null })
+    const { chargedWeightKg: _w, courierName: _c, isNdr: _n, ...plain } = tracking
+    return NextResponse.json({ tracking: plain })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }

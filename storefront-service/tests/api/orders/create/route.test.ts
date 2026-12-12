@@ -61,6 +61,9 @@ vi.mock('@/lib/catalog/site-controls', () => ({
     sellerPhone: '',
   }),
 }))
+vi.mock('@/lib/shipping/serviceability', () => ({
+  checkoutServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
+}))
 vi.mock('@/lib/shipping/delhivery', () => ({
   checkPincodeServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
 }))

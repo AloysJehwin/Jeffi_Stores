@@ -2016,4 +2016,11 @@ CREATE INDEX idx_support_sessions_remind_at ON public.support_sessions USING btr
 CREATE INDEX idx_support_message_parts_message ON public.support_message_parts USING btree (message_id);
 CREATE INDEX idx_support_messages_text_trgm ON public.support_messages USING gin (message public.gin_trgm_ops);
 CREATE UNIQUE INDEX idx_wa_quick_replies_shortcut ON public.wa_quick_replies USING btree (lower((shortcut)::text));
+-- Team hub (tables/team-hub.sql).
+CREATE INDEX idx_team_channel_members_admin ON public.team_channel_members USING btree (admin_id);
+CREATE INDEX idx_team_messages_channel_created ON public.team_messages USING btree (channel_id, created_at DESC, id DESC);
+CREATE INDEX idx_team_messages_thread ON public.team_messages USING btree (thread_root_id) WHERE (thread_root_id IS NOT NULL);
+CREATE INDEX idx_team_channels_last_message ON public.team_channels USING btree (last_message_at DESC NULLS LAST);
+CREATE INDEX idx_team_meetings_starts ON public.team_meetings USING btree (starts_at) WHERE ((status)::text = 'scheduled'::text);
+CREATE INDEX idx_team_meeting_attendees_admin ON public.team_meeting_attendees USING btree (admin_id);
 CREATE INDEX idx_support_sessions_wa_phone10 ON public.support_sessions USING btree (right(regexp_replace((contact_phone)::text, '\D'::text, ''::text, 'g'::text), 10)) WHERE (((wa_provider)::text = 'meta'::text) AND (contact_phone IS NOT NULL));

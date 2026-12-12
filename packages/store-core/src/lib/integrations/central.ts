@@ -11,7 +11,12 @@ export interface CentralDelhivery {
   token: string
 }
 
-export type CentralProvider = 'razorpay' | 'delhivery'
+export interface CentralShiprocket {
+  email: string
+  password: string
+}
+
+export type CentralProvider = 'razorpay' | 'delhivery' | 'shiprocket'
 
 export async function centralRazorpay(): Promise<CentralRazorpay | null> {
   const key_id = process.env.RAZORPAY_KEY_ID || ''
@@ -23,4 +28,10 @@ export async function centralRazorpay(): Promise<CentralRazorpay | null> {
 export async function centralDelhivery(): Promise<CentralDelhivery | null> {
   const token = process.env.DELHIVERY_API_KEY || process.env.DELHIVERY_TOKEN || ''
   return token ? { token } : null
+}
+
+export async function centralShiprocket(): Promise<CentralShiprocket | null> {
+  const email = process.env.SHIPROCKET_EMAIL || ''
+  const password = process.env.SHIPROCKET_PASSWORD || ''
+  return email && password ? { email, password } : null
 }

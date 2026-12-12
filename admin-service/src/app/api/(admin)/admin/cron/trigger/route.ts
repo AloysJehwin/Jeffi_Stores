@@ -16,6 +16,7 @@ const JOB_ROUTE_IMPORTS: Record<string, () => Promise<Record<string, any>>> = {
   delhivery_sync: () => import('@admin/app/api/(admin)/admin/delhivery/sync-statuses/route'),
   cancel_stale_orders: () => import('@admin/app/api/(internal)/cron/cancel-stale-orders/route'),
   sweep_auto_tasks: () => import('@admin/app/api/(internal)/cron/sweep-auto-tasks/route'),
+  team_hub_reminders: () => import('@admin/app/api/(internal)/cron/team-hub-reminders/route'),
   dispatch_mailer: () => import('@admin/app/api/(internal)/cron/dispatch-mailer/route'),
   run_campaigns: () => import('@admin/app/api/(internal)/cron/run-campaigns/route'),
   compute_health: () => import('@admin/app/api/(internal)/cron/compute-health/route'),

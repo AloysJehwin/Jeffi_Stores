@@ -7,6 +7,8 @@ import { resolveShipmentStatus, isAdvancement, shipmentStatusToSyncType, rankOf 
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { notifyOrderDelivered, notifyOutForDelivery } from '@/lib/shared/notify'
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
+import { getProvider } from '@/lib/shipping/providers'
+import { applyShipmentUpdate } from '@/lib/shipping/providers/apply-update'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
@@ -71,9 +73,10 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const orders = await queryMany<{
+  const allOrders = await queryMany<{
     id: string
     awb_number: string
+    shipping_provider?: string | null
     status: string
     shipment_status: string | null
     order_number: string
@@ -91,7 +94,7 @@ async function handle(request: NextRequest) {
     gbraid: string | null
     wbraid: string | null
   }>(
-    `SELECT o.id, o.awb_number, o.status, o.shipment_status, o.order_number, o.user_id,
+    `SELECT o.id, o.awb_number, o.shipping_provider, o.status, o.shipment_status, o.order_number, o.user_id,
             o.payment_mode, o.shipping_amount, o.delhivery_quoted_weight_kg,
             o.delhivery_charged_weight_kg, o.delhivery_billed_at, o.gclid, o.gbraid, o.wbraid,
             o.shipping_address_snapshot->>'postal_code' AS dest_pin,
@@ -110,16 +113,20 @@ async function handle(request: NextRequest) {
     []
   )
 
-  if (orders.length === 0) {
+  if (allOrders.length === 0) {
     return NextResponse.json({ synced: 0, total: 0 })
   }
+  // Each carrier is polled through its own provider; the Delhivery batch below is unchanged.
+  const isShiprocket = (o: { shipping_provider?: string | null }) => o.shipping_provider === 'shiprocket'
+  const orders = allOrders.filter(o => !isShiprocket(o))
+  const shiprocketOrders = allOrders.filter(isShiprocket)
 
   // Origin pincode is the same for every shipment — resolve once, not per order.
   const originPin = (await getBusinessValues()).delhiveryOriginPincode
   const tenantId = await billingTenantId()
 
-  const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId)
-  if (!DELHIVERY_TOKEN) {
+  const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId).catch(() => '')
+  if (!DELHIVERY_TOKEN && orders.length > 0) {
     return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
   }
 
@@ -352,6 +359,24 @@ async function handle(request: NextRequest) {
     }
   }
 
+  const shiprocket = getProvider('shiprocket')
+  for (const order of shiprocketOrders) {
+    try {
+      const t = await shiprocket.track(order.awb_number, tenantId)
+      if (!t) continue
+      if (rankOf(t.shipmentStatus as any) >= rankOf('picked_up')) pickedUpAwbs.add(order.awb_number)
+      const r = await applyShipmentUpdate(order.id, {
+        shipmentStatus: t.shipmentStatus as any,
+        statusDateTime: t.statusDateTime,
+        courierEdd: t.expectedDelivery,
+        courierName: t.courierName,
+      })
+      if (r.moved && r.orderStatus) results.push({ orderId: order.id, awb: order.awb_number, syncedTo: r.orderStatus })
+    } catch (err: any) {
+      errors.push({ awb: order.awb_number, error: err?.message || 'Shiprocket tracking failed' })
+    }
+  }
+
   // Auto-update pickup request status: if any AWB in a pending request has been
   // picked up (PU/IT/OT/OD/DL or RTO variants), mark the whole request picked_up.
   if (pickedUpAwbs.size > 0) {
@@ -365,14 +390,15 @@ async function handle(request: NextRequest) {
     ).catch(() => {})
   }
 
-  const rvpRequests = await queryMany<{
+  const allRvp = await queryMany<{
     id: string
+    shipping_provider?: string | null
     rvp_awb_number: string
     order_id: string
     user_id: string | null
     order_number: string
   }>(
-    `SELECT rr.id, rr.rvp_awb_number, rr.order_id,
+    `SELECT rr.id, rr.rvp_awb_number, rr.order_id, o.shipping_provider,
             o.user_id, o.order_number
      FROM return_requests rr
      LEFT JOIN orders o ON o.id = rr.order_id
@@ -381,8 +407,10 @@ async function handle(request: NextRequest) {
        AND rr.received_at IS NULL`,
     []
   ).catch(
-    () => [] as { id: string; rvp_awb_number: string; order_id: string; user_id: string | null; order_number: string }[]
+    () => [] as { id: string; shipping_provider?: string | null; rvp_awb_number: string; order_id: string; user_id: string | null; order_number: string }[]
   )
+  const rvpRequests = allRvp.filter(r => !isShiprocket(r))
+  const shiprocketRvp = allRvp.filter(isShiprocket)
 
   const rvpResults: { returnRequestId: string; awb: string; receivedAt: boolean }[] = []
   const rvpErrors: { awb: string; error: string }[] = []
@@ -449,13 +477,36 @@ async function handle(request: NextRequest) {
     }
   }
 
+  for (const rr of shiprocketRvp) {
+    try {
+      const t = await shiprocket.trackReverse(rr.rvp_awb_number, tenantId)
+      if (!t || (t.shipmentStatus !== 'delivered' && t.shipmentStatus !== 'rto_delivered')) continue
+      await query(`UPDATE return_requests SET received_at = $2, updated_at = NOW() WHERE id = $1`, [rr.id, t.statusDateTime || new Date().toISOString()]).catch(() => {})
+      if (rr.user_id) {
+        completeAutoTask('schedule_pickup', rr.order_id).catch(() => {})
+        createAutoTask({
+          userId: rr.user_id,
+          sourceKind: 'inspect_refund',
+          sourceRefId: rr.order_id,
+          title: `Inspect returned item & process refund for #${rr.order_number}`,
+          description: 'RVP package received at warehouse. Inspect condition and issue refund.',
+          priority: 'high',
+          dueInDays: 2,
+        }).catch(() => {})
+      }
+      rvpResults.push({ returnRequestId: rr.id, awb: rr.rvp_awb_number, receivedAt: true })
+    } catch (err: any) {
+      rvpErrors.push({ awb: rr.rvp_awb_number, error: err?.message || 'Shiprocket tracking failed' })
+    }
+  }
+
   return NextResponse.json({
-    total: orders.length,
+    total: allOrders.length,
     synced: results.length,
     results,
     errors: errors.length > 0 ? errors : undefined,
     rvp: {
-      total: rvpRequests.length,
+      total: allRvp.length,
       received: rvpResults.length,
       results: rvpResults,
       errors: rvpErrors.length > 0 ? rvpErrors : undefined,
@@ -463,5 +514,5 @@ async function handle(request: NextRequest) {
   })
 }
 
-// Status moves this sync makes show as Delhivery's on each order's change log.
+// Status moves this sync makes show as the courier's on each order's change log.
 export const POST = (request: NextRequest) => runWithAuditActor('delhivery', () => handle(request))

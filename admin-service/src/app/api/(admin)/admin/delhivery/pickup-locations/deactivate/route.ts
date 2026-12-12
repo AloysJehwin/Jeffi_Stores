@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
-import { deactivateDelhiveryPickupLocation } from '@/lib/shipping/delhivery'
+import { getProvider } from '@/lib/shipping/providers'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { adminApi } from '@/lib/i18n/api-text'
 
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   }
 
   const tenantId = await billingTenantId()
-  const result = await deactivateDelhiveryPickupLocation(name, tenantId)
+  const result = await getProvider(body?.provider).pickupLocations.deactivate(name, tenantId)
   if (!result.ok)
     return NextResponse.json({ error: result.error || 'Could not remove the warehouse.' }, { status: 502 })
 

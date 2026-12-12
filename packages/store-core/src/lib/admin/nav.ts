@@ -113,6 +113,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
+  { href: '/admin/team-hub', label: 'Team hub', scope: 'team_hub:read', group: 'Team & settings' },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]

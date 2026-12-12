@@ -18,7 +18,7 @@ export interface CentralStatus {
 export interface CentralUsage {
   /** Razorpay: stores paid out through Route (linked account set). */
   storesOnRoute?: number
-  /** Delhivery: stores shipping on the platform account. */
+  /** Delhivery, Shiprocket: stores shipping on the platform account. */
   storesOnPlatform?: number
   storesOwn: number
 }
@@ -26,12 +26,14 @@ export interface CentralUsage {
 export interface CentralProvidersPayload {
   razorpay: CentralStatus
   delhivery: CentralStatus
+  shiprocket: CentralStatus
 }
 
 /** The env vars each account is read from. */
 export const CENTRAL_ENV = {
   razorpay: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'],
   delhivery: ['DELHIVERY_API_KEY'],
+  shiprocket: ['SHIPROCKET_EMAIL', 'SHIPROCKET_PASSWORD'],
 } as const
 
 export const CENTRAL_URL = '/api/controller/providers/central'

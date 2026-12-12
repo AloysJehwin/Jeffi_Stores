@@ -3,8 +3,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pdf'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { DelhiveryLabelError, fetchDelhiveryA4Label } from '@/lib/documents/delhivery-label'
+import { providerForOrder } from '@/lib/shipping/providers'
+import { delhiveryLabelPackage } from '@/lib/shipping/providers/delhivery'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const runtime = 'nodejs'
@@ -22,11 +22,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!hasScope(admin.role, admin.scopes, 'orders:read'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
-
     const order = await queryOne<any>(
-      `SELECT o.order_number, o.awb_number, o.total_amount,
+      `SELECT o.order_number, o.awb_number, o.total_amount, o.shipping_provider,
               sa.full_name, sa.address_line1, sa.address_line2, sa.landmark,
               sa.city, sa.state, sa.postal_code
        FROM orders o
@@ -55,13 +52,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const inline = request.nextUrl.searchParams.get('inline') === '1'
     const safeOrderNum = (order.order_number || id.slice(0, 8)).replace(/[^a-zA-Z0-9-]/g, '-')
 
-    if (pdfSize === '4R') {
-      const labelUrl = `https://track.delhivery.com/api/p/packing_slip?wbns=${encodeURIComponent(order.awb_number)}`
-      const res = await fetch(labelUrl, { headers: { Authorization: `Token ${TOKEN}` }, next: { revalidate: 0 } })
-      if (!res.ok) return NextResponse.json({ error: `Delhivery label API returned ${res.status}` }, { status: 502 })
+    const provider = providerForOrder(order)
+    // Shiprocket renders its own label (size is an account setting): send the browser to it.
+    if (provider.id !== 'delhivery') {
+      const lbl = await provider.printLabels([order.awb_number], pdfSize === '4R' ? '4x6' : 'a4')
+      if (!lbl.ok) return NextResponse.json({ error: lbl.error }, { status: lbl.status ?? 502 })
+      if (lbl.kind === 'url') return NextResponse.redirect(lbl.url)
+      return new NextResponse(lbl.pdf, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="shipping-label-${safeOrderNum}.pdf"` } })
+    }
 
-      const data = await res.json()
-      const pkg = data?.packages?.[0] ?? {}
+    if (pdfSize === '4R') {
+      const got = await delhiveryLabelPackage(order.awb_number)
+      if (!got.ok) {
+        const error = got.status === 503 ? await adminApi('delhiveryApiKeyNotConfigured') : got.error
+        return NextResponse.json({ error }, { status: got.status })
+      }
+      const pkg = got.pkg
 
       const buffer = await build4RPDF(pkg, order.awb_number, order, items)
 
@@ -82,13 +88,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       })
     }
 
-    let buffer: ArrayBuffer
-    try {
-      buffer = await fetchDelhiveryA4Label(order.awb_number, TOKEN)
-    } catch (e) {
-      if (e instanceof DelhiveryLabelError) return NextResponse.json({ error: e.message }, { status: 502 })
-      throw e
+    const a4 = await provider.printLabels([order.awb_number], 'a4')
+    if (!a4.ok) {
+      const error = a4.status === 503 ? await adminApi('delhiveryApiKeyNotConfigured') : a4.error
+      return NextResponse.json({ error }, { status: a4.status ?? 502 })
     }
+    if (a4.kind !== 'pdf') return NextResponse.redirect(a4.url)
+    const buffer = a4.pdf
 
     if (print) {
       const pdfBase64 = Buffer.from(buffer).toString('base64')

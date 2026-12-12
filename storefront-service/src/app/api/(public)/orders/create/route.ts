@@ -17,7 +17,7 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { createDraftInvoice } from '@/lib/documents/invoice'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { sendOrderConfirmedSMS } from '@/lib/shared/sms'
-import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { checkoutServiceability } from '@/lib/shipping/serviceability'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
@@ -243,11 +243,11 @@ async function post(request: NextRequest) {
         }, 0)
 
     const destinationPin = String(shippingAddress?.postalCode || shippingAddress?.postal_code || '')
-    // Serviceability gate: the buyer's pincode must be one Delhivery actually delivers to.
+    // Serviceability gate: the buyer's pincode must be one the store's carrier actually delivers to.
     // The rate endpoint quotes a charge even for unserviceable pins, so this is checked
     // explicitly and authoritatively here — never trust the client's shown quote.
     if (destinationPin) {
-      const service = await checkPincodeServiceability(destinationPin)
+      const service = await checkoutServiceability(destinationPin, { cod: !!isCod })
       if (!service.serviceable) {
         return NextResponse.json(
           { error: t('errors.order.pinNotServiceable'), unserviceable: true },

@@ -88,6 +88,20 @@
     "cancel": "Cancel",
     "replaceToken": "Replace token",
     "addToken": "Add token",
+    "shiprocket": {
+      "title": "Shiprocket",
+      "own": "Shiprocket shipments use your own Shiprocket account, and Shiprocket bills you directly.",
+      "platform": "Shiprocket shipments use our account, and courier charges are paid from your wallet.",
+      "noLogin": "No login is on file, so Shiprocket shipments cannot be created until you add one.",
+      "emailPlaceholder": "Shiprocket API user email",
+      "passwordPlaceholder": "Shiprocket API user password",
+      "hint": "Create an API user in Shiprocket (Settings, API) and use its login. It is checked with Shiprocket before it is saved.",
+      "saved": "Shiprocket login verified and saved. New Shiprocket shipments use it right away.",
+      "switched": "Shiprocket now ships on the platform account.",
+      "connect": "Connect your Shiprocket",
+      "replace": "Replace login",
+      "usePlatform": "Use platform account"
+    },
     "facts": {
       "courier": "Courier",
       "account": "Shipping account",

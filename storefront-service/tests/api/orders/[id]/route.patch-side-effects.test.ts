@@ -195,7 +195,7 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
     await flush()
 
     // Even though everything rejected, the response succeeded and delhivery cancel was attempted
-    expect(vi.mocked(delhivery.cancelDelhiveryShipment)).toHaveBeenCalledWith('AWB123')
+    expect(vi.mocked(delhivery.cancelDelhiveryShipment).mock.calls[0]?.[0]).toBe('AWB123')
     expect(vi.mocked(email.sendOrderStatusUpdate)).toHaveBeenCalled()
   })
 

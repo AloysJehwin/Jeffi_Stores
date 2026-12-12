@@ -66,6 +66,13 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/tasks': overviewList('Tasks'),
 
+  '/admin/team-hub': [
+    overview(),
+    { id: 'chat', label: 'Chat', keywords: ['messages', 'dm', 'channels'] },
+    { id: 'meetings', label: 'Meetings', keywords: ['calendar', 'meet', 'google'] },
+    { id: 'members', label: 'Members', keywords: ['directory', 'online', 'presence'] },
+  ],
+
   '/admin/gst': [
     { id: 'gstr1', label: 'GSTR-1', keywords: ['gstr1', 'returns', 'outward'] },
     { id: 'gstr3b', label: 'GSTR-3B', keywords: ['gstr3b', 'returns', 'summary'] },

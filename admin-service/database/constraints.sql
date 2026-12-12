@@ -1924,6 +1924,8 @@ ALTER TABLE ONLY public.razorpay_settlement_items ADD CONSTRAINT razorpay_settle
 -- Marketplaces (database/marketplace.sql).
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_order_key UNIQUE (channel, external_order_id);
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_shipping_provider_check CHECK (shipping_provider IN ('delhivery','shiprocket'));
+ALTER TABLE ONLY public.delhivery_pickup_requests ADD CONSTRAINT delhivery_pickup_requests_provider_check CHECK (provider IN ('delhivery','shiprocket'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_status_check CHECK (status IN ('created','accepted','packed','ready_to_dispatch','shipped','delivered','cancelled','rejected','returned'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_stock_state_check CHECK (stock_state IN ('none','deducted','restored','short','unmatched'));
@@ -2050,3 +2052,16 @@ ALTER TABLE public.support_messages ADD CONSTRAINT support_messages_origin_check
 ALTER TABLE public.support_sessions ADD CONSTRAINT support_sessions_ai_timer_minutes_check CHECK (ai_timer_minutes IS NULL OR (ai_timer_minutes >= 1 AND ai_timer_minutes <= 1440));
 ALTER TABLE ONLY public.support_message_parts ADD CONSTRAINT support_message_parts_pkey PRIMARY KEY (provider_sid);
 ALTER TABLE ONLY public.wa_quick_replies ADD CONSTRAINT wa_quick_replies_pkey PRIMARY KEY (id);
+
+-- Team hub (tables/team-hub.sql).
+ALTER TABLE ONLY public.team_channels ADD CONSTRAINT team_channels_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_channels ADD CONSTRAINT team_channels_dm_key_key UNIQUE (dm_key);
+ALTER TABLE ONLY public.team_channels ADD CONSTRAINT team_channels_kind_check CHECK (kind IN ('dm','group'));
+ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_pkey PRIMARY KEY (channel_id, admin_id);
+ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_role_check CHECK (role IN ('owner','member'));
+ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_status_check CHECK (status IN ('scheduled','cancelled'));
+ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_range_check CHECK (ends_at > starts_at);
+ALTER TABLE ONLY public.team_meeting_attendees ADD CONSTRAINT team_meeting_attendees_pkey PRIMARY KEY (meeting_id, email);
+ALTER TABLE ONLY public.team_google_accounts ADD CONSTRAINT team_google_accounts_pkey PRIMARY KEY (admin_id);

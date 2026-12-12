@@ -5,27 +5,15 @@ import { computeShipmentDims, fallbackShippingRate, ShipmentItem, PackageType } 
 import { notifyOrderShipped } from '@/lib/shared/notify'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { listDelhiveryPickupLocations, cancelDelhiveryShipment, courierConsignee } from '@/lib/shipping/delhivery'
+import { courierConsignee } from '@/lib/shipping/delhivery'
+import { getProvider, defaultProvider, type ProviderId, type ProviderPackage, type PickupLocationInfo } from '@/lib/shipping/providers'
+import { aggregatePackages } from '@/lib/shipping/providers/packages'
 import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
 import { applyCourierEdd } from '@/lib/shipping/courier-edd'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { completeAutoTask } from '@/lib/shared/auto-tasks'
-import { resilientFetch } from '@jeffi/resilience'
-
-const DELHIVERY_CREATE_URL = 'https://track.delhivery.com/api/cmu/create.json'
-
-function addBusinessDays(from: Date, days: number): Date {
-  const d = new Date(from)
-  let added = 0
-  while (added < days) {
-    d.setDate(d.getDate() + 1)
-    if (d.getDay() !== 0) added++ // skip Sundays
-  }
-  return d
-}
 
 export type CreateShipmentResult =
   | { ok: true; status?: number; body: Record<string, unknown> }
@@ -33,7 +21,7 @@ export type CreateShipmentResult =
 
 export async function createOrderShipment(
   orderId: string,
-  opts: { pickupLocation?: string | null } = {}
+  opts: { pickupLocation?: string | null; provider?: ProviderId | null; packages?: ProviderPackage[] | null } = {}
 ): Promise<CreateShipmentResult> {
   const id = orderId
   const bv = await getBusinessValues()
@@ -72,21 +60,18 @@ export async function createOrderShipment(
 
   // Platform-account tenants (Jeffi Stores included) pay from the prepaid wallet; own-account tenants don't.
   const tenantId = await billingTenantId()
-  const account = await resolveShippingAccount(tenantId)
+  const provider = opts.provider ? getProvider(opts.provider) : await defaultProvider(tenantId)
+  const account = await resolveShippingAccount(tenantId, provider.id)
   if (!account.ok) return { ok: false, status: 409, body: { error: account.error } }
 
-  const TOKEN = await resolveDelhiveryToken(tenantId)
-  if (!TOKEN) return { ok: false, status: 503, body: { error: 'Delhivery API key not configured' } }
-
   // Pickup warehouse: honour the posted choice only if it belongs to this account's
-  // warehouses (cross-validated against the live list); otherwise fall back to the
-  // tenant's stored default so a bad/foreign name can never reach Delhivery.
-  let pickupLocationName = PICKUP_LOCATION
+  // warehouses (cross-validated against the carrier's list); otherwise fall back to the
+  // tenant's stored default so a bad/foreign name can never reach the carrier.
+  const owned = await provider.pickupLocations.list(tenantId).catch(() => [])
+  let pickupLocationName = provider.id === 'shiprocket' ? await shiprocketPickupDefault(PICKUP_LOCATION, owned) : PICKUP_LOCATION
   const requested = String(opts.pickupLocation || '').trim()
-  if (requested) {
-    const owned = await listDelhiveryPickupLocations(tenantId)
-    if (owned.some(w => w.name === requested)) pickupLocationName = requested
-  }
+  if (requested && owned.some(w => w.name === requested)) pickupLocationName = requested
+  const originPin = String((provider.id === 'delhivery' ? '' : owned.find(w => w.name === pickupLocationName)?.pin) || ORIGIN_PIN || '')
 
   const pin = order.postal_code
   if (!pin || !/^\d{6}$/.test(pin)) {
@@ -110,7 +95,6 @@ export async function createOrderShipment(
   // order that was already paid (cod_collected) — then it's effectively prepaid.
   const isCodShipment = order.payment_mode === 'cod' && order.payment_status !== 'cod_collected'
   const codAmount = isCodShipment ? totalAmount : '0'
-  const deliveryPaymentMode = isCodShipment ? 'COD' : 'Prepaid'
   const orderDate = new Date(order.created_at).toISOString().slice(0, 10)
   const baseRef = order.order_number || order.id.slice(0, 12)
   const invoiceRef = `${baseRef}-${Date.now()}`
@@ -120,6 +104,7 @@ export async function createOrderShipment(
     SELECT
       COALESCE(oi.base_quantity, oi.quantity * COALESCE(${orderItemFactorSql()}, 1)) AS pieces,
       oi.variant_id,
+      oi.product_name, oi.quantity AS line_qty, oi.unit_price,
       COALESCE(pv.variant_name, '') AS variant_name,
       COALESCE(oi.weight_grams, sv.weight_grams, pv.weight_grams, p.weight_grams, 500) AS weight_grams,
       COALESCE(oi.package_type, sv.package_type, pv.package_type, p.package_type) AS package_type,
@@ -161,7 +146,12 @@ export async function createOrderShipment(
         ]
   )
 
-  const weightKg = Math.max(0.1, Math.round(dims.chargedWeightGrams / 10) / 100)
+  const packages: ProviderPackage[] = opts.packages?.length
+    ? opts.packages
+    : [{ weightGrams: dims.chargedWeightGrams, lengthCm: dims.length_cm, breadthCm: dims.breadth_cm, heightCm: dims.height_cm }]
+  const parcel = aggregatePackages(packages)
+  const weightKg = parcel.weightKg
+  const chargedWeightGrams = opts.packages?.length ? Math.round(weightKg * 1000) : dims.chargedWeightGrams
 
   // Wallet hold = the quoted shipping, or a rate-card estimate when the customer shipped free.
   // Checked BEFORE the AWB is minted so an unpaid shipment is never created.
@@ -171,133 +161,58 @@ export async function createOrderShipment(
       Number(order.shipping_amount) > 0
         ? Number(order.shipping_amount)
         : fallbackShippingRate({
-            chargedWeightGrams: dims.chargedWeightGrams,
+            chargedWeightGrams,
             destinationPin: pin,
-            originPin: String(ORIGIN_PIN || pin),
+            originPin: String(originPin || pin),
             cartonCount: 1,
           }).charge
-    const check = await checkWalletForShipment({ tenantId, estimateInr })
+    const check = await checkWalletForShipment({ tenantId, estimateInr, carrier: provider.id })
     if (!check.ok) {
       return { ok: false, status: 402, body: { error: check.error, neededInr: check.neededInr, balanceInr: check.balanceInr, floorInr: check.floorInr } }
     }
   }
 
-  const shipmentPayload = {
-    shipments: [
-      {
-        name: consigneeName,
-        add: address,
-        pin,
-        city: consignee.city,
-        state: consignee.state,
-        country: 'India',
-        phone: consigneePhone,
-        order: invoiceRef,
-        payment_mode: deliveryPaymentMode,
-        return_pin: ORIGIN_PIN,
-        return_city: RETURN_ORIGIN.city,
-        return_phone: SELLER_PHONE,
-        return_add: SELLER_ADD,
-        return_state: RETURN_ORIGIN.state,
-        return_country: 'India',
-        products_desc: productDesc,
-        hsn_code: '7318',
-        cod_amount: codAmount,
-        order_date: orderDate,
-        total_amount: totalAmount,
-        seller_add: SELLER_ADD,
-        seller_name: SELLER_NAME,
-        seller_inv: invoiceRef,
-        quantity: '1',
-        waybill: '',
-        shipment_width: String(dims.breadth_cm),
-        shipment_height: String(dims.height_cm),
-        shipment_length: String(dims.length_cm),
-        weight: String(weightKg),
-      },
-    ],
-    pickup_location: { name: pickupLocationName },
-  }
-
-  const formData = new URLSearchParams()
-  formData.append('format', 'json')
-  formData.append('data', JSON.stringify(shipmentPayload))
-
-  const res = await resilientFetch('delhivery:book', DELHIVERY_CREATE_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Token ${TOKEN}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: formData.toString(),
-    next: { revalidate: 0 },
+  const created = await provider.createShipment({
+    tenantId,
+    orderRef: order.order_number,
+    invoiceRef,
+    orderDate,
+    consignee: { name: consigneeName, phone: consigneePhone, address, city: consignee.city, state: consignee.state, pin, email: order.user_email || order.customer_email || undefined },
+    payment: { mode: isCodShipment ? 'cod' : 'prepaid', codAmount: Number(codAmount), totalAmount: Number(totalAmount) },
+    packages,
+    pickupLocation: pickupLocationName,
+    origin: { pin: String(ORIGIN_PIN || ''), address: SELLER_ADD, phone: SELLER_PHONE, sellerName: SELLER_NAME, city: RETURN_ORIGIN.city, state: RETURN_ORIGIN.state },
+    items: (orderItemRows || []).map((r: any) => ({
+      name: [r.product_name, r.variant_name].filter(Boolean).join(' - ') || productDesc,
+      units: Number(r.line_qty) || 1,
+      price: Number(r.unit_price) || 0,
+    })),
+    productDesc,
+    ewayBill: order.eway_bill_no || null,
   })
-
-  const data = await res.json()
-
-  if (!res.ok || !data.packages || data.packages.length === 0) {
-    return { ok: false, status: 502, body: {
-        error: 'Delhivery API error',
-        details: data.rmk || 'Unknown error',
-      } }
+  if (!created.ok) {
+    return { ok: false, status: created.status, body: { error: created.error, ...(created.code ? { code: created.code } : {}), ...(created.details ? { details: created.details } : {}) } }
   }
-
-  const pkg = data.packages[0]
-
-  if (pkg.status === 'Fail' || pkg.err_code) {
-    const details = pkg.remarks?.join('; ') || 'Unknown error'
-    console.error(`[create-shipment] Delhivery ${pkg.err_code} order=${id} ref=${invoiceRef}: ${details}`)
-    return { ok: false, status: 422, body: {
-        error: 'Shipment creation failed',
-        code: pkg.err_code,
-        details:
-          pkg.err_code === 'ER0005'
-            ? `Delhivery flagged the consignee as suspicious. Check the customer's name, phone and address on this order (no placeholders, full street address), then retry — a retry uses a fresh reference. (${details})`
-            : details,
-      } }
-  }
-
-  const awb = pkg.waybill
-  if (!awb) {
-    return { ok: false, status: 502, body: { error: 'No AWB returned by Delhivery' } }
-  }
-
-  // Courier TAT from Delhivery's expected-TAT API (read-only, non-fatal). Recorded as the courier
-  // EDD; the tracking sync replaces it with Delhivery's own expected date once the parcel moves.
-  let estimatedDeliveryDate: string | null = null
-  try {
-    const tatRes = await resilientFetch('delhivery',
-      `https://track.delhivery.com/api/dc/expected_tat?origin_pin=${ORIGIN_PIN}&destination_pin=${pin}&mot=S&pdt=B2C`,
-      { headers: { Authorization: `Token ${TOKEN}` }, next: { revalidate: 0 } },
-      { retries: 0 }
-    )
-    if (tatRes.ok) {
-      const tatData = await tatRes.json()
-      const tat = Number(tatData?.data?.tat ?? tatData?.tat ?? tatData?.[0]?.tat ?? NaN)
-      if (Number.isFinite(tat) && tat > 0) {
-        estimatedDeliveryDate = addBusinessDays(new Date(), tat).toISOString().slice(0, 10)
-      }
-    }
-  } catch {
-    // TAT lookup failed — keep the promised EDD
-  }
+  const { awb, estimatedDeliveryDate } = created
 
   // Single deduction point for a forward shipment, keyed to the AWB (idempotent). If a concurrent
   // charge drained the wallet since the pre-check, cancel the AWB rather than ship unpaid.
   if (account.mode === 'platform') {
     const charge = await chargeDeliveryEstimate({
       tenantId,
+      carrier: provider.id,
       kind: 'forward',
       items: [{ awb, orderRef: order.order_number, estimateInr }],
     })
     if (!charge.ok) {
-      const cancelled = await cancelDelhiveryShipment(awb, tenantId)
-        .then(() => true)
+      const cancelled = await provider
+        .cancelShipment({ awb, providerOrderId: created.providerOrderId, providerShipmentId: created.providerShipmentId }, tenantId)
+        .then(r => r.ok)
         .catch(() => false)
       return { ok: false, status: 402, body: {
           error: cancelled
             ? charge.error
-            : `${charge.error} AWB ${awb} was created but could not be cancelled automatically — cancel it in Delhivery.`,
+            : `${charge.error} AWB ${awb} was created but could not be cancelled automatically — cancel it in ${provider.label}.`,
         } }
     }
   }
@@ -306,22 +221,35 @@ export async function createOrderShipment(
     `UPDATE orders SET awb_number = $1, status = 'processing',
       shipment_status = COALESCE(shipment_status, 'created'),
       delhivery_quoted_weight_kg = $3,
+      shipping_provider = $4, provider_order_id = $5, provider_shipment_id = $6, courier_name = $7, package_count = $8,
       updated_at = NOW()
      WHERE id = $2`,
-    [awb, id, weightKg]
+    [awb, id, weightKg, provider.id, created.providerOrderId ?? null, created.providerShipmentId ?? null, created.courierName ?? provider.label, packages.length]
   )
-  await applyCourierEdd(id, estimatedDeliveryDate, 'created').catch(() => {})
+  await applyCourierEdd(id, estimatedDeliveryDate ?? null, 'created').catch(() => {})
   // An earlier automatic attempt may have left "Create the shipment" open (lib/orders/placement.ts).
   await completeAutoTask('create_shipment', id).catch(() => {})
 
   // The customer's own channel (SMS, or WhatsApp with SMS as its fallback) plus the app inbox.
-  notifyOrderShipped(order.user_id ?? null, order.order_number, 'Delhivery', awb).catch(() => {})
+  notifyOrderShipped(order.user_id ?? null, order.order_number, created.courierName || provider.label, awb).catch(() => {})
 
   return { ok: true, body: {
     awb,
-    sortCode: pkg.sort_code,
+    provider: provider.id,
+    courierName: created.courierName ?? provider.label,
+    sortCode: created.sortCode ?? undefined,
     estimatedDeliveryDate,
     message: `Shipment created. AWB: ${awb}`,
     walletChargedInr: account.mode === 'platform' ? estimateInr : undefined,
   } }
+}
+
+// Shiprocket names pickup locations by a nickname set in its panel: the store's saved one, else the
+// shared warehouse name when Shiprocket knows it, else its first location.
+async function shiprocketPickupDefault(sharedName: string, owned: PickupLocationInfo[]): Promise<string> {
+  const row = await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'shiprocket_pickup_location'`, []).catch(() => null)
+  const saved = row?.value
+  if (saved && (!owned.length || owned.some(o => o.name === saved))) return saved
+  if (owned.some(o => o.name === sharedName)) return sharedName
+  return owned[0]?.name || sharedName
 }

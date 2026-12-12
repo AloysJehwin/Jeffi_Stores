@@ -840,7 +840,7 @@ export default async function OrderDetailsPage({
             !isAllDigital &&
             !['cancelled', 'cancel_requested', 'cancel_rejected', ...RETURN_STATUSES].includes(order.status) &&
             canWrite && (
-              <Card title={t('orders.view.delhiveryShipment')}>
+              <Card title={t('orders.view.shipment')}>
                   <CreateShipmentButton orderId={order.id} awbNumber={order.awb_number} />
                 </Card>
             )}
@@ -849,6 +849,13 @@ export default async function OrderDetailsPage({
 
           {order.awb_number && (
             <Card title={t('orders.view.shipmentTracking')}>
+                <p className="mb-2 text-xs text-foreground-secondary">
+                  {t('orders.view.shippedVia', {
+                    carrier: order.shipping_provider === 'shiprocket' ? 'Shiprocket' : 'Delhivery',
+                    courier: order.courier_name || '—',
+                    awb: String(order.awb_number),
+                  })}
+                </p>
                 <DelhiveryTracking orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
               </Card>
           )}

@@ -8,11 +8,11 @@ import { api, btnGhost } from '@/components/admin/kit/core'
 import { Panel } from '@/components/admin/providers/parts'
 import { CENTRAL_ENV, CENTRAL_URL, type CentralProvidersPayload, type CentralStatus } from '@controller/lib/providers/central-model'
 
-// The platform's own Razorpay and Delhivery accounts. Jeffi Stores collects and ships on them; stores without their own
+// The platform's own Razorpay, Delhivery and Shiprocket accounts. Jeffi Stores collects and ships on them; stores without their own
 // account use them too. Their keys live in the platform secrets: the page shows their state, what runs on them and
 // masked hints, and tests them.
 
-type Provider = 'razorpay' | 'delhivery'
+type Provider = 'razorpay' | 'delhivery' | 'shiprocket'
 type Result = { ok: boolean; message: string; at: string }
 type Health = { label: string; dot: string; text: string }
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -265,11 +265,13 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
 
   const rz = data.razorpay
   const dl = data.delhivery
+  const sr = data.shiprocket
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Tile name="Razorpay" s={rz} provider="razorpay" />
         <Tile name="Delhivery" s={dl} provider="delhivery" />
+        {sr && <Tile name="Shiprocket" s={sr} provider="shiprocket" />}
       </div>
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <Card
@@ -300,6 +302,20 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
             { label: t('providers.central.delhivery.ownStores'), value: n(dl.usage.storesOwn) },
           ]}
         />
+        {sr && (
+          <Card
+            provider="shiprocket"
+            title="Shiprocket"
+            description={t('providers.central.shiprocket.description')}
+            breaks={t('providers.central.shiprocket.breaks')}
+            status={sr}
+            canWrite={canWrite}
+            runs={[
+              { label: t('providers.central.shiprocket.platformStores'), value: n(sr.usage.storesOnPlatform) },
+              { label: t('providers.central.shiprocket.ownStores'), value: n(sr.usage.storesOwn) },
+            ]}
+          />
+        )}
       </div>
     </div>
   )

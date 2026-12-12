@@ -5,6 +5,7 @@
       "razorpayCentralKeys": "This store collects on the central account; its Razorpay keys are not set here.",
       "razorpayOwnerOnly": "Only the store owner can change the Razorpay keys.",
       "delhiveryOwnerManaged": "The Delhivery account is managed by the store owner in the ecom portal.",
+      "shiprocketOwnerManaged": "The Shiprocket account is managed by the store owner in the ecom portal.",
       "razorpayOwnerManaged": "The Razorpay account is managed by the store owner under Financial → Razorpay settlements.",
       "merchantIdNumeric": "Merchant ID must be the numeric Merchant Center account id",
       "oauthClientIdSuffix": "OAuth client ID ends with .apps.googleusercontent.com",

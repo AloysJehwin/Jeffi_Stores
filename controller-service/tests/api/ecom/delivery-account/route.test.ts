@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const { mockOwner, mockTenants, mockSave, mockHasToken, mockVerify } = vi.hoisted(() => ({
+const { mockOwner, mockTenants, mockSave, mockHasToken, mockVerify, mockQuery, mockHasSr, mockSrVerify } = vi.hoisted(() => ({
+  mockQuery: vi.fn(),
+  mockHasSr: vi.fn(),
+  mockSrVerify: vi.fn(),
   mockOwner: vi.fn(),
   mockTenants: vi.fn(),
   mockSave: vi.fn(),
@@ -14,8 +17,9 @@ const TID = '11111111-1111-4111-8111-111111111111'
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
 vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'owner_sid', resolveOwnerSession: mockOwner }))
 vi.mock('@/lib/auth/session-signals-request', () => ({ extractSessionSignals: () => ({}) }))
-vi.mock('@/lib/tenant-registry', () => ({ getOwnerTenants: mockTenants, saveIntegrationCredential: mockSave }))
-vi.mock('@/lib/integrations/resolve', () => ({ hasOwnDelhiveryToken: mockHasToken }))
+vi.mock('@/lib/tenant-registry', () => ({ getOwnerTenants: mockTenants, saveIntegrationCredential: mockSave, controlPlanePool: () => ({ query: mockQuery }) }))
+vi.mock('@/lib/integrations/resolve', () => ({ hasOwnDelhiveryToken: mockHasToken, hasOwnShiprocketAuth: mockHasSr }))
+vi.mock('@/lib/shipping/providers', () => ({ getProvider: () => ({ verifyCredentials: mockSrVerify }) }))
 vi.mock('@/lib/shipping/delhivery', () => ({ verifyDelhiveryToken: mockVerify }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: (s: string) => `enc(${s})` }))
 
@@ -35,6 +39,9 @@ describe('/api/ecom/delivery-account', () => {
     mockTenants.mockResolvedValue([{ id: TID, own_delhivery: true }])
     mockHasToken.mockResolvedValue(true)
     mockVerify.mockResolvedValue('valid')
+    mockQuery.mockResolvedValue({ rows: [{ own_shiprocket: false }] })
+    mockHasSr.mockResolvedValue(false)
+    mockSrVerify.mockResolvedValue('valid')
   })
 
   it('401s signed-out callers and 404s a foreign tenant', async () => {
@@ -47,7 +54,7 @@ describe('/api/ecom/delivery-account', () => {
 
   it('GET reports own account and token state', async () => {
     const body = await (await GET(new NextRequest(`${base}?tenantId=${TID}`))).json()
-    expect(body).toEqual({ ownDelhivery: true, tokenConnected: true })
+    expect(body).toEqual({ ownDelhivery: true, tokenConnected: true, ownShiprocket: false, shiprocketConnected: false })
     expect(mockHasToken).toHaveBeenCalledWith(TID)
   })
 
@@ -72,5 +79,26 @@ describe('/api/ecom/delivery-account', () => {
     mockVerify.mockResolvedValueOnce('unverified')
     expect((await PUT(put({ tenantId: TID, token: 'tok-12345678' }))).status).toBe(502)
     expect(mockSave).not.toHaveBeenCalled()
+  })
+
+  it('PUT shiprocket verifies the login, saves it and switches the store to its own account', async () => {
+    const res = await PUT(put({ tenantId: TID, provider: 'shiprocket', email: 'a@b.in', password: 'secret1' }))
+    expect(res.status).toBe(200)
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ provider: 'shiprocket', configEnc: 'enc({"email":"a@b.in","password":"secret1"})' }))
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('own_shiprocket = true'), [TID])
+  })
+
+  it('PUT shiprocket rejects an invalid login and saves nothing', async () => {
+    mockSrVerify.mockResolvedValue('invalid')
+    expect((await PUT(put({ tenantId: TID, provider: 'shiprocket', email: 'a@b.in', password: 'secret1' }))).status).toBe(400)
+    mockSrVerify.mockResolvedValue('unverified')
+    expect((await PUT(put({ tenantId: TID, provider: 'shiprocket', email: 'a@b.in', password: 'secret1' }))).status).toBe(502)
+    expect(mockSave).not.toHaveBeenCalled()
+  })
+
+  it('PUT shiprocket mode platform switches back', async () => {
+    const res = await PUT(put({ tenantId: TID, provider: 'shiprocket', mode: 'platform' }))
+    expect(res.status).toBe(200)
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('own_shiprocket = false'), [TID])
   })
 })

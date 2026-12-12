@@ -12,7 +12,7 @@ import { listSharedNotesForOrder } from '@/lib/shared/customer-notes'
 import { addressChangeBlockReason, hasPendingAddressChange } from '@/lib/orders/address-change'
 import { sendOrderStatusUpdate, sendPaymentStatusUpdate } from '@/lib/email'
 import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoice'
-import { cancelDelhiveryShipment } from '@/lib/shipping/delhivery'
+import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
@@ -677,12 +677,12 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
       const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : currentOrder.customer_name
 
       if (statusChanged && status === 'cancelled') {
-        const orderWithAwb = await queryOne<{ awb_number: string | null }>(
-          'SELECT awb_number FROM orders WHERE id = $1',
+        const orderWithAwb = await queryOne<{ awb_number: string | null; shipping_provider?: string | null; provider_order_id?: string | null; provider_shipment_id?: string | null; shipment_status?: string | null }>(
+          'SELECT awb_number, shipping_provider, provider_order_id, provider_shipment_id, shipment_status FROM orders WHERE id = $1',
           [orderId]
         )
         if (orderWithAwb?.awb_number) {
-          await cancelDelhiveryShipment(orderWithAwb.awb_number).catch(() => {})
+          await cancelOrderAwb(orderWithAwb.awb_number, undefined, orderWithAwb).catch(() => {})
         }
       }
 
@@ -703,10 +703,10 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
           if (status === 'confirmed' || status === 'processing') {
             notifyOrderConfirmed(uid, on, parseFloat(currentOrder.total_amount)).catch(() => {})
           } else if (status === 'shipped') {
-            const awb = await queryOne<{ awb_number: string | null }>('SELECT awb_number FROM orders WHERE id = $1', [
+            const awb = await queryOne<{ awb_number: string | null; courier_name?: string | null }>('SELECT awb_number, courier_name FROM orders WHERE id = $1', [
               orderId,
             ])
-            notifyOrderShipped(uid, on, 'Delhivery', awb?.awb_number || null).catch(() => {})
+            notifyOrderShipped(uid, on, awb?.courier_name || 'Delhivery', awb?.awb_number || null).catch(() => {})
           } else if (status === 'out_for_delivery') {
             notifyOutForDelivery(uid, on).catch(() => {})
           } else if (status === 'delivered') {

@@ -1,7 +1,7 @@
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { createSign } from 'crypto'
 import { resolveTenant, resolveTenantId, billingTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
-import { centralDelhivery, centralRazorpay } from '@/lib/integrations/central'
+import { centralDelhivery, centralRazorpay, centralShiprocket } from '@/lib/integrations/central'
 import { clientSecretFor } from '@/lib/integrations/platform-clients'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
@@ -301,6 +301,39 @@ export async function hasOwnDelhiveryToken(tenantId: string): Promise<boolean> {
   if (!tenantId) return false
   const cfg = await tenantConfigFor(tenantId, 'delhivery').catch(() => null)
   return !!cfg?.token
+}
+
+export interface ShiprocketAuth {
+  email: string
+  password: string
+  isOwn: boolean
+}
+
+async function shiprocketIsOwn(tenantId: string): Promise<boolean> {
+  const res = await controlPlanePool().query(`SELECT own_shiprocket FROM tenants WHERE id = $1`, [tenantId])
+  if (!res.rows[0]) throw new Error(`Could not read the delivery account for tenant ${tenantId}`)
+  return res.rows[0].own_shiprocket === true
+}
+
+/** Resolve the Shiprocket API-user login by the tenant's mode (tenants.own_shiprocket): own mode uses the
+ * tenant's saved email and password and throws when it has none; platform mode uses the central account
+ * (env SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD). Null when the platform account isn't configured. */
+export async function resolveShiprocketAuth(tenantId?: string): Promise<ShiprocketAuth | null> {
+  const id = tenantId ?? (await billingTenantId())
+  if (await shiprocketIsOwn(id)) {
+    const cfg = await tenantConfigFor(id, 'shiprocket')
+    if (!cfg?.email || !cfg?.password) throw new IntegrationNotConnectedError('shiprocket', id)
+    return { email: String(cfg.email), password: String(cfg.password), isOwn: true }
+  }
+  const central = await centralShiprocket()
+  return central ? { ...central, isOwn: false } : null
+}
+
+/** True iff the tenant has a saved Shiprocket email and password of their own (ignoring the central account). */
+export async function hasOwnShiprocketAuth(tenantId: string): Promise<boolean> {
+  if (!tenantId) return false
+  const cfg = await tenantConfigFor(tenantId, 'shiprocket').catch(() => null)
+  return !!(cfg?.email && cfg?.password)
 }
 
 export interface RazorpayCreds {

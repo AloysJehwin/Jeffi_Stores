@@ -8,6 +8,8 @@ import { changedSince, DRAFT_RESOURCES } from '@jeffi/draft-locks'
 import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
 import { subscribeLockFrames, type LockFrame } from '@/lib/admin/draft-lock-events'
+import { subscribeTeamEvents } from '@/lib/team-hub/events'
+import { touchMember } from '@/lib/team-hub/presence'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -18,6 +20,8 @@ const DEADLINE_GRACE_MS = 1500
 
 /**
  * One event stream per admin tab. Frames are `{ kind: 'session' | 'notifications' | 'lock', ... }`.
+
+ * Team hub frames (`{ kind: 'team', type, ... }`, lib/team-hub/types) come from the admin's own pub/sub channel and need team_hub:read.
  * Lock frames come from the tenant's pub/sub channel and from a draft_locks.updated_at poll on
  * the same 5 s tick (no Redis, other instances, document-service); clients treat them as idempotent.
  * Session frames: `hello` (current deadline on connect), `deadline` (another tab or browser
@@ -42,6 +46,7 @@ export async function GET(request: NextRequest) {
       let deadlineTimer: ReturnType<typeof setTimeout> | null = null
       let unsubscribe: (() => void) | null = null
       let unsubscribeLocks: (() => void) | null = null
+      let unsubscribeTeam: (() => void) | null = null
       let pollTimer: ReturnType<typeof setInterval> | null = null
       let keepaliveTimer: ReturnType<typeof setInterval> | null = null
 
@@ -61,6 +66,7 @@ export async function GET(request: NextRequest) {
         if (keepaliveTimer) clearInterval(keepaliveTimer)
         unsubscribe?.()
         unsubscribeLocks?.()
+        unsubscribeTeam?.()
         try {
           controller.close()
         } catch {
@@ -119,6 +125,12 @@ export async function GET(request: NextRequest) {
       unsubscribeLocks = subscribeLockFrames(tenant?.tenantId ?? null, frame => {
         if (!closed && canRead(frame.resourceType)) send(frame)
       })
+      const teamOn = !admin.review && !!admin.adminId && hasScope(admin.role, admin.scopes, 'team_hub:read')
+      if (teamOn) {
+        unsubscribeTeam = subscribeTeamEvents(tenant?.tenantId ?? null, admin.adminId, ev => {
+          if (!closed) send({ kind: 'team', ...ev })
+        })
+      }
       let lockCursor: string | null = null
       const db = { query: (t: string, p?: unknown[]) => query(t, p as any[]) }
       const pollLocks = async () => {
@@ -139,6 +151,8 @@ export async function GET(request: NextRequest) {
       const tick = async () => {
         if (closed) return
         await pollLocks()
+        // The stream is the member's presence beat.
+        if (teamOn) await inCtx(() => touchMember(admin.adminId)).catch(() => {})
         // Notification rows carry customer names: none go to a review session.
         if (admin.review) return
         try {

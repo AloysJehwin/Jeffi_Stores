@@ -41,6 +41,9 @@ vi.mock('@/lib/catalog/site-controls', () => ({
 }))
 vi.mock('@/lib/shipping/edd', () => ({ computeEdd: vi.fn().mockReturnValue('2026-09-30') }))
 vi.mock('@/lib/shared/sms', () => ({ sendOrderConfirmedSMS: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/lib/shipping/serviceability', () => ({
+  checkoutServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
+}))
 vi.mock('@/lib/shipping/delhivery', () => ({
   checkPincodeServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
 }))

@@ -4,50 +4,12 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, query } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { listDelhiveryPickupLocations } from '@/lib/shipping/delhivery'
+import { getProvider, isProviderId } from '@/lib/shipping/providers'
+import { TrackingError } from '@/lib/shipping/tracking-types'
+import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
 import { walletBlocksShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { EXCLUDE_STATUSES, loadPickupLists } from '@/lib/shipping/delhivery-pickups'
 import { adminApi } from '@/lib/i18n/api-text'
-
-const DELHIVERY_PICKUP_URL = 'https://track.delhivery.com/fm/request/new/'
-
-// AWB status types that indicate the shipment has been physically picked up
-const PICKED_UP_TYPES = new Set([
-  'PU',
-  'IT',
-  'RAD',
-  'OT',
-  'OD',
-  'DL',
-  'RTO',
-  'RTRN',
-  'RTO-IT',
-  'RTO-OT',
-  'RTO-OFD',
-  'RTO-DL',
-])
-const EXCEPTION_TYPES = new Set(['UD', 'NDR', 'HOLD', 'LOST', 'MIS'])
-
-/** Resolve a Delhivery rawStatusType to a canonical code (walks scans for ambiguous types) */
-function resolveStatusCode(rawType: string, scans: { scanType?: string | null; activity?: string | null }[]): string {
-  if (!EXCEPTION_TYPES.has(rawType) && rawType !== 'PP' && rawType !== 'MF') return rawType
-  for (const scan of [...scans].reverse()) {
-    const t = (scan.scanType ?? '').toUpperCase()
-    if (t && !EXCEPTION_TYPES.has(t) && t !== 'PP' && t !== 'MF') return t
-    const a = (scan.activity ?? '').toLowerCase()
-    if (a.includes('out for delivery')) return 'OD'
-    if (a.includes('rto delivered') || a.includes('returned to origin')) return 'RTO-DL'
-    if (a.includes('out for return')) return 'RTO-OT'
-    if (a.includes('return in transit') || a.includes('in return transit')) return 'RTO-IT'
-    if (a.includes('rto initiated') || a.includes('return initiated')) return 'RTO'
-    if (a.includes('in transit') || a === 'transit') return 'IT'
-    if (a.includes('picked up') || a.includes('shipment picked') || a.includes('pickup')) return 'PU'
-    if (a === 'manifested' || a.includes('manifest')) return 'MF'
-    if (a.includes('delivered')) return 'DL'
-  }
-  return rawType
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -59,53 +21,25 @@ export async function GET(request: NextRequest) {
     // ?poll=<db_id> — fetch live AWB status for a specific pickup request
     const pollId = request.nextUrl.searchParams.get('poll')
     if (pollId) {
-      const token = await resolveDelhiveryToken(await billingTenantId())
-      if (!token) return NextResponse.json({ error: await adminApi('trackingServiceNotConfigured') }, { status: 503 })
-
-      const req = await queryOne<{ id: string; awbs: string[]; pickup_status: string }>(
-        `SELECT id, awbs, pickup_status FROM delhivery_pickup_requests WHERE id = $1`,
+      const req = await queryOne<{ id: string; awbs: string[]; pickup_status: string; provider: string | null }>(
+        `SELECT id, awbs, pickup_status, provider FROM delhivery_pickup_requests WHERE id = $1`,
         [pollId]
       )
       if (!req) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
       if (req.awbs.length === 0) return NextResponse.json({ pickup_status: req.pickup_status, updated: false })
 
-      const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${req.awbs.join(',')}`, {
-        headers: { Authorization: `Token ${token}` },
-        next: { revalidate: 0 },
-      })
-      if (!res.ok) return NextResponse.json({ error: await adminApi('trackingUnavailable') }, { status: 502 })
-
-      const data = await res.json()
-      const shipments: any[] = data?.ShipmentData ?? []
-
-      let anyPickedUp = false
-      let rescheduledDate: string | null = null
-      for (const entry of shipments) {
-        const shipment = entry?.Shipment
-        if (!shipment) continue
-        const rawType: string = (shipment.Status?.StatusType ?? '').toUpperCase()
-        const scans = (shipment.Scans ?? []).map((s: any) => ({
-          scanType: s.ScanDetail?.ScanType ?? null,
-          activity: s.ScanDetail?.Scan ?? null,
-        }))
-        const resolved = resolveStatusCode(rawType, scans)
-        if (PICKED_UP_TYPES.has(resolved)) {
-          anyPickedUp = true
-          break
+      let polled
+      try {
+        polled = await getProvider(req.provider).pickupStatus(req.awbs, await billingTenantId())
+      } catch (e) {
+        if (e instanceof TrackingError) {
+          const key = e.status === 503 ? 'trackingServiceNotConfigured' : 'trackingUnavailable'
+          return NextResponse.json({ error: await adminApi(key) }, { status: e.status })
         }
-        // Delhivery reschedules a pickup to a later day (unpicked, will retry). Surface the new
-        // expected date so a reload shows the pickup was moved rather than looking stuck on pending.
-        const rescheduleScan = [...scans]
-          .reverse()
-          .find(
-            (s: any) =>
-              (s.activity ?? '').toLowerCase().includes('reschedul') ||
-              (s.activity ?? '').toLowerCase().includes('pickup rescheduled')
-          )
-        const expected = shipment.ExpectedDate ?? shipment.PickupDate ?? shipment.Status?.StatusDateTime ?? null
-        if (rescheduleScan && expected) rescheduledDate = String(expected).slice(0, 10)
+        throw e
       }
+      const { pickedUp: anyPickedUp, rescheduledDate } = polled
 
       let newStatus = req.pickup_status
       if (anyPickedUp && req.pickup_status === 'pending') {
@@ -140,9 +74,11 @@ export async function PATCH(request: NextRequest) {
     if (add_awb_order_id) {
       const order = await queryMany(
         `
-        SELECT id, awb_number, order_number, shipping_amount FROM orders
+        SELECT id, awb_number, order_number, shipping_amount, shipping_provider FROM orders
         WHERE id = $1
           AND awb_number IS NOT NULL
+          -- only onto a pickup with the same carrier
+          AND shipping_provider = (SELECT COALESCE(provider, 'delhivery') FROM delhivery_pickup_requests WHERE id = $${EXCLUDE_STATUSES.length + 2})
           AND payment_status = 'paid'
           AND status NOT IN (${EXCLUDE_STATUSES.map((_, i) => `$${i + 2}`).join(', ')})
           AND awb_number NOT IN (
@@ -150,7 +86,7 @@ export async function PATCH(request: NextRequest) {
             WHERE pickup_status IN ('pending', 'picked_up')
           )
       `,
-        [add_awb_order_id, ...EXCLUDE_STATUSES]
+        [add_awb_order_id, ...EXCLUDE_STATUSES, id]
       )
 
       if (!order || order.length === 0) {
@@ -161,7 +97,8 @@ export async function PATCH(request: NextRequest) {
 
       // Charged at AWB creation; this only catches an AWB that never got its hold (legacy).
       const addTenantId = await billingTenantId()
-      if (await walletBlocksShipment(addTenantId).catch(() => true)) {
+      const addCarrier = isProviderId((order[0] as any).shipping_provider) ? (order[0] as any).shipping_provider : 'delhivery'
+      if (await walletBlocksShipment(addTenantId, addCarrier).catch(() => true)) {
         return NextResponse.json(
           { error: 'Wallet balance is below the minimum. Recharge the wallet before adding to a pickup.' },
           { status: 402 }
@@ -169,6 +106,7 @@ export async function PATCH(request: NextRequest) {
       }
       const held = await chargeDeliveryEstimate({
         tenantId: addTenantId,
+        carrier: addCarrier,
         items: [
           {
             awb,
@@ -210,17 +148,18 @@ export async function POST(request: NextRequest) {
 
     const tenantId = await billingTenantId()
 
-    const token = await resolveDelhiveryToken(tenantId)
-    if (!token) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
-
     const bv = await getBusinessValues()
 
     const body = await request.json()
     const { orderIds, pickupDate, pickupLocation: requestedLocation } = body
+    const provider = getProvider(isProviderId(body.provider) ? body.provider : 'delhivery')
+    // An own Shiprocket account is billed by Shiprocket, so no wallet hold applies to it.
+    const walletApplies =
+      provider.id === 'delhivery' || (await resolveShippingAccount(tenantId, provider.id).then(a => a.ok && a.mode === 'platform').catch(() => true))
 
     let pickupLocation = bv.pickupLocation
     if (requestedLocation) {
-      const known = await listDelhiveryPickupLocations(tenantId).catch(() => [])
+      const known = await provider.pickupLocations.list(tenantId).catch(() => [])
       if (known.some(l => l.name === requestedLocation)) pickupLocation = requestedLocation
     }
 
@@ -231,8 +170,9 @@ export async function POST(request: NextRequest) {
 
     const eligible = await queryMany(
       `
-      SELECT id, awb_number, order_number, shipping_amount FROM orders
+      SELECT id, awb_number, order_number, shipping_amount, provider_shipment_id FROM orders
       WHERE id = ANY($1::uuid[])
+        AND shipping_provider = '${provider.id}'
         AND awb_number IS NOT NULL
         AND payment_status = 'paid'
         AND status NOT IN (${EXCLUDE_STATUSES.map((_, i) => `$${i + 2}`).join(', ')})
@@ -251,58 +191,48 @@ export async function POST(request: NextRequest) {
 
     // Charged at AWB creation (no second deduction); AWBs that never got a hold (legacy) are
     // charged now. Own-account stores pass through.
-    if (await walletBlocksShipment(tenantId).catch(() => true)) {
-      return NextResponse.json(
-        { error: 'Wallet balance is below the minimum. Recharge the wallet before requesting pickups.' },
-        { status: 402 }
-      )
+    if (walletApplies) {
+      if (await walletBlocksShipment(tenantId, provider.id).catch(() => true)) {
+        return NextResponse.json(
+          { error: 'Wallet balance is below the minimum. Recharge the wallet before requesting pickups.' },
+          { status: 402 }
+        )
+      }
+      const held = await chargeDeliveryEstimate({
+        tenantId,
+        carrier: provider.id,
+        items: eligible.map((o: any) => ({
+          awb: o.awb_number,
+          orderRef: o.order_number,
+          estimateInr: Number(o.shipping_amount) || 0,
+        })),
+      })
+      if (!held.ok) return NextResponse.json({ error: held.error }, { status: 402 })
     }
-    const held = await chargeDeliveryEstimate({
-      tenantId,
-      items: eligible.map((o: any) => ({
-        awb: o.awb_number,
-        orderRef: o.order_number,
-        estimateInr: Number(o.shipping_amount) || 0,
-      })),
-    })
-    if (!held.ok) return NextResponse.json({ error: held.error }, { status: 402 })
 
-    const res = await fetch(DELHIVERY_PICKUP_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Token ${token}`,
-        'Content-Type': 'application/json',
+    const scheduled = await provider.schedulePickup(
+      {
+        pickupDate,
+        pickupLocation,
+        awbs: awbList,
+        shipmentIds: eligible.map((o: any) => o.provider_shipment_id).filter(Boolean),
       },
-      body: JSON.stringify({
-        pickup_time: '14:00:00',
-        pickup_date: pickupDate,
-        pickup_location: pickupLocation,
-        expected_package_count: awbList.length,
-      }),
-      next: { revalidate: 0 },
-    })
-
-    const data = await res.json().catch(() => ({}))
-
-    if (!res.ok || data.error) {
+      tenantId
+    )
+    if (!scheduled.ok) {
+      if (scheduled.error.includes('API key not configured')) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
       // NOTE: a rejected pickup does NOT refund. The AWB/shipment still exists and will be picked
       // up another way, so the estimate stays held (reconciled at delivery). The estimate is only
       // refunded when the AWB itself is cancelled (see cancel-shipment).
-      return NextResponse.json(
-        {
-          error: 'Delhivery rejected the pickup request',
-          details: data.error || data.prepaid || JSON.stringify(data),
-        },
-        { status: 422 }
-      )
+      return NextResponse.json({ error: scheduled.error, details: scheduled.details }, { status: 422 })
     }
-
-    const pickupId = data.pickup_id ?? null
+    const data = scheduled.raw
+    const pickupId = scheduled.pickupId
 
     await query(
-      `INSERT INTO delhivery_pickup_requests (pickup_id, pickup_date, awb_count, awbs, raw_response, pickup_status)
-       VALUES ($1, $2, $3, $4, $5, 'pending')`,
-      [pickupId, pickupDate, awbList.length, awbList, JSON.stringify(data)]
+      `INSERT INTO delhivery_pickup_requests (pickup_id, pickup_date, awb_count, awbs, raw_response, pickup_status, provider)
+       VALUES ($1, $2, $3, $4, $5, 'pending', $6)`,
+      [pickupId, pickupDate, awbList.length, awbList, JSON.stringify(data), provider.id]
     )
 
     for (const ord of eligible) {

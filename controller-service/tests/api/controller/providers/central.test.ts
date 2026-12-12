@@ -9,7 +9,9 @@ vi.mock('@/lib/controller-auth/gate', () => ({
     return h.session ?? NextResponse.json({ error: 'Sign in' }, { status: 401 })
   }),
 }))
-vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn(), centralDelhivery: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn(), centralDelhivery: vi.fn(), centralShiprocket: vi.fn() }))
+const sr = vi.hoisted(() => ({ verify: vi.fn() }))
+vi.mock('@/lib/shipping/providers', () => ({ getProvider: () => ({ verifyCredentials: sr.verify }) }))
 const db = vi.hoisted(() => ({ query: vi.fn(), sqls: [] as string[] }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: db.query }) }))
 vi.mock('@/lib/payments/rzp-webhook-health', () => ({ lastRazorpayWebhook: vi.fn(async () => '2026-12-01T08:00:00.000Z') }))
@@ -17,7 +19,7 @@ vi.mock('@/lib/integrations/test-connection', () => ({ verifyRazorpayKeys: vi.fn
 vi.mock('@/lib/shipping/delhivery', () => ({ verifyDelhiveryToken: vi.fn() }))
 
 import * as route from '@controller/app/api/(controller)/controller/providers/central/route'
-import { centralDelhivery, centralRazorpay } from '@/lib/integrations/central'
+import { centralDelhivery, centralRazorpay, centralShiprocket } from '@/lib/integrations/central'
 import { verifyRazorpayKeys } from '@/lib/integrations/test-connection'
 import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
 
@@ -41,6 +43,7 @@ beforeEach(() => {
   })
   vi.mocked(centralRazorpay).mockResolvedValue(rzp)
   vi.mocked(centralDelhivery).mockResolvedValue({ token: 'DELHIVERY-TOKEN-123456' })
+  vi.mocked(centralShiprocket).mockResolvedValue(null)
 })
 
 describe('Central providers API', () => {
@@ -98,5 +101,15 @@ describe('Central providers API', () => {
     vi.mocked(centralDelhivery).mockResolvedValue(null)
     expect(await (await POST(req('POST', { provider: 'delhivery' }))).json()).toEqual({ ok: false, message: 'No central Delhivery account is set.' })
     expect(verifyDelhiveryToken).not.toHaveBeenCalled()
+  })
+
+  it('reports the Shiprocket API user without its password and tests it by logging in', async () => {
+    vi.mocked(centralShiprocket).mockResolvedValue({ email: 'api-user@example.test', password: 'SR-PASSWORD' })
+    sr.verify.mockResolvedValue('valid')
+    const text = JSON.stringify(await (await GET(req('GET'))).json())
+    expect(JSON.parse(text).shiprocket).toMatchObject({ configured: true })
+    expect(text).not.toContain('SR-PASSWORD')
+    expect(await (await POST(req('POST', { provider: 'shiprocket' }))).json()).toMatchObject({ ok: true })
+    expect(sr.verify).toHaveBeenCalledWith({ email: 'api-user@example.test', password: 'SR-PASSWORD' })
   })
 })

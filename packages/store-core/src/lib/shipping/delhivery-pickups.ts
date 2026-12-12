@@ -20,7 +20,7 @@ export async function loadPickupLists() {
   const [orders, pickupHistory] = await Promise.all([
     queryMany(
       `
-        SELECT o.id, o.order_number, o.awb_number, o.status, o.created_at,
+        SELECT o.id, o.order_number, o.awb_number, o.status, o.created_at, o.shipping_provider, o.courier_name,
                o.customer_name, sa.city, sa.state, sa.postal_code
         FROM orders o
         LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
@@ -38,7 +38,7 @@ export async function loadPickupLists() {
     ),
     queryMany(
       `
-        SELECT id, pickup_id, pickup_date, awb_count, awbs, raw_response, pickup_status, created_at
+        SELECT id, pickup_id, pickup_date, awb_count, awbs, raw_response, pickup_status, provider, created_at
         FROM delhivery_pickup_requests
         ORDER BY created_at DESC
         LIMIT 20
