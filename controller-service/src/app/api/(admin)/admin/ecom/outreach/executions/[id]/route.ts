@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, { params }: IdCtx) {
   }
 }
 
-// DELETE → { ok, runs, occurrences }: cancels the execution, then deletes it with its runs and its repeats not started yet.
+// Cancels the execution, then deletes it with its runs and its repeats not started yet → { ok, runs, occurrences }.
 export async function DELETE(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin

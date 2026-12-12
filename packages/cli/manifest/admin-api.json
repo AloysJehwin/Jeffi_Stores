@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "55bbc51a9bf457f9b3355365785d5cac422007fc2e5e3450167f28d61f2fdb4e",
+ "manifestHash": "8a1b53781de2ea5ff0f6cf3853d1a8e95ae34a2522ca193581603aa4dba4c1f5",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -59149,7 +59149,7 @@
    "platform": "admin",
    "body": null,
    "noBody": true,
-   "summary": "DELETE → { ok, runs, occurrences }: cancels the execution, then deletes it with its runs and its repeats not started yet.",
+   "summary": "Cancels the execution, then deletes it with its runs and its repeats not started yet → { ok, runs, occurrences }.",
    "command": "platform outreach-executions delete"
   },
   {
