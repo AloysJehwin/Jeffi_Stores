@@ -97,10 +97,10 @@ export async function ensureTenantDbSecret(slug: string, password: string): Prom
 }
 
 /** The store's on-node Postgres password (stored once, read back after), for a node-mode spec. */
-async function nodeDbPassword(slug: string, spec: { db: { mode: string } }): Promise<{ dbPassword?: string }> {
+async function nodeDbPassword(slug: string, spec: { db: { mode: string } }): Promise<{ dbPassword?: string; dbAppPassword?: string }> {
   if (spec.db.mode !== 'node') return {}
-  const { getOrCreateTenantDbPassword } = await import('./tenant-db-secret')
-  return { dbPassword: await getOrCreateTenantDbPassword(slug) }
+  const { getOrCreateTenantDbPassword, getOrCreateTenantDbAppPassword } = await import('./tenant-db-secret')
+  return { dbPassword: await getOrCreateTenantDbPassword(slug), dbAppPassword: await getOrCreateTenantDbAppPassword(slug) }
 }
 
 const isNodeJob = (r: Record<string, any>) => r.computeSpec?.db?.mode === 'node'
@@ -1305,6 +1305,7 @@ async function nodeDbReady(
       const found = await pool.query('SELECT 1 FROM pg_database WHERE datname = $1', [TENANT_DB])
       if (!found.rowCount) await pool.query(`CREATE DATABASE ${TENANT_DB}`)
     })
+    await (await import('./node-app-role')).ensureStoreAppRole(slug, dbPassword, TENANT_DB)
   } catch (e: any) {
     res.dbConnectError = e?.message || String(e)
     return false

@@ -16,7 +16,7 @@
  *   node scripts/enrich-products.mjs --product=<uuid>
  *
  * Env:
- *   DATABASE_URL        postgres://... (live RDS via tunnel by default)
+ *   DATABASE_URL        postgres://... the database to stage into (required)
  *   AI_GATEWAY_URL      the AI gateway (required), with AI_GATEWAY_TOKEN
  *   TENANT_ID           the store whose provider order the gateway uses (default: the platform)
  *   ENRICH_RESTAGE_DAYS default 90

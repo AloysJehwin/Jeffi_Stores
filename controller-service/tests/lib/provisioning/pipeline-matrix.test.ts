@@ -35,7 +35,8 @@ vi.mock('@/lib/k8s/tenant-compute', async importOriginal => ({
   postgresPodReady: vi.fn(async () => true),
 }))
 vi.mock('@/lib/shared/ec2-client', () => ({ describeTenantDbVolume: vi.fn(async () => null) }))
-vi.mock('@controller/lib/provisioning/tenant-db-secret', () => ({ getOrCreateTenantDbPassword: vi.fn(async () => 'pw') }))
+vi.mock('@controller/lib/provisioning/tenant-db-secret', () => ({ getOrCreateTenantDbPassword: vi.fn(async () => 'pw'), getOrCreateTenantDbAppPassword: vi.fn(async () => 'app-pw') }))
+vi.mock('@controller/lib/provisioning/node-app-role', () => ({ ensureStoreAppRole: vi.fn() }))
 vi.mock('@controller/lib/provisioning/tenant-admin-pool', async importOriginal => ({
   ...(await importOriginal<any>()),
   withTenantAdminPool: vi.fn(async (_t: unknown, fn: (p: any) => unknown) => fn({ query: async () => ({ rowCount: 1, rows: [{}] }) })),

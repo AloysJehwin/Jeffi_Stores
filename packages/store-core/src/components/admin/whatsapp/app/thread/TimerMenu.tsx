@@ -29,10 +29,12 @@ interface Props {
   /** The store and chat AI switches are both on. */
   aiOn: boolean
   onChange: (chat: SupportSession) => void
+  /** Which edge of the button the dialog lines up with. */
+  align?: 'left' | 'right'
 }
 
 /** "AI replies if nobody answers in N min": a chip that counts down while an answer is pending, with an inline menu to set or cancel it. */
-export default function TimerMenu({ chat, canWrite, aiOn, onChange }: Props) {
+export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'right' }: Props) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const toast = useActionToast()
@@ -88,7 +90,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange }: Props) {
         <Timer className="w-3 h-3" /> {t('waThread.timer.button')}
       </button>
       {open && (
-        <div role="dialog" aria-label={t('waThread.timer.dialog')} className="absolute right-0 top-full mt-1 z-30 w-72 max-md:left-2 max-md:right-2 max-md:w-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2.5">
+        <div role="dialog" aria-label={t('waThread.timer.dialog')} className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full mt-1 z-30 w-72 max-md:left-2 max-md:right-2 max-md:w-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2.5`}>
           <p className="text-xs text-foreground">{t('waThread.timer.intro')}</p>
           <div role="radiogroup" aria-label={t('waThread.timer.minutes')} className="flex gap-1.5">
             {PRESETS.map(p => (

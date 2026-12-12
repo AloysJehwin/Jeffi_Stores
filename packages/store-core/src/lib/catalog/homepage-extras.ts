@@ -183,37 +183,50 @@ export async function getBundles(section: SectionShape, gstEnabled: boolean): Pr
  *   admin_audit_log, which the row-audit trigger writes on every change (it skips inventory_quantity,
  *   hence the ledgers above).
  */
-function restockEvents(days: string, product?: string): string {
-  const own = (col: string, asText = false) => (product ? ` AND ${col} = ${product}${asText ? '::text' : ''}` : '')
+function restockEvents(days: string): string {
   const since = `now() - make_interval(days => ${days})`
   return `(
     SELECT t.product_id::text AS product_key, t.created_at FROM inventory_transactions t
-    WHERE t.quantity_change > 0 AND t.quantity_after - t.quantity_change <= 0 AND t.created_at > ${since}${own('t.product_id')}
+    WHERE t.quantity_change > 0 AND t.quantity_after - t.quantity_change <= 0 AND t.created_at > ${since}
     UNION ALL
     SELECT s.product_id::text, s.created_at FROM shelf_stock_transactions s
-    WHERE s.quantity_change > 0 AND s.quantity_after - s.quantity_change <= 0 AND s.created_at > ${since}${own('s.product_id')}
+    WHERE s.quantity_change > 0 AND s.quantity_after - s.quantity_change <= 0 AND s.created_at > ${since}
     UNION ALL
     SELECT CASE WHEN a.entity_type = 'products' THEN a.entity_id ELSE a.metadata->>'product_id' END, a.created_at
     FROM admin_audit_log a
     WHERE a.entity_type IN ('products', 'product_variants', 'product_sub_variants')
       AND a.diff->'stock_status'->>'from' = 'Out of Stock'
       AND a.diff->'stock_status'->>'to' IN ('In Stock', 'Low Stock')
-      AND a.created_at > ${since}${own("CASE WHEN a.entity_type = 'products' THEN a.entity_id ELSE a.metadata->>'product_id' END", true)}
+      AND a.created_at > ${since}
   )`
 }
+
+const UUID_RE = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+// Products ranked, most recently restocked first; a bound on the id list the cards query ranks.
+const RESTOCKED_MAX = 1000
 
 /**
  * In stock now after coming back within the window. Products shoppers were waiting on
  * (back-in-stock requests, wishlists) come first, then the most recent return to stock.
  */
 export async function getBackInStock(section: SectionShape, gstEnabled: boolean): Promise<any[]> {
+  // One pass over the window, latest first. Ranking inside the cards query rescanned the audit log once per product,
+  // which held the live homepage up for ~24 s.
+  const restocked = await queryMany<{ product_key: string }>(
+    `SELECT r.product_key FROM ${restockEvents('$1::int')} r
+     WHERE r.product_key ~* '${UUID_RE}'
+     GROUP BY r.product_key
+     ORDER BY max(r.created_at) DESC
+     LIMIT ${RESTOCKED_MAX}`,
+    [configNumber(section, 'days', 14, 90)]
+  )
+  if (restocked.length === 0) return []
   return localizedCards(await getProductCards({
-    where: `p.is_active = true AND ${IN_STOCK_SQL}
-      AND p.id::text IN (SELECT r.product_key FROM ${restockEvents('$1::int')} r)`,
+    where: `p.is_active = true AND ${IN_STOCK_SQL} AND p.id = ANY($1::uuid[])`,
     orderBy: `((SELECT count(*) FROM back_in_stock_notify n WHERE n.product_id = p.id)
       + (SELECT count(*) FROM wishlist_items w WHERE w.product_id = p.id)) DESC,
-      (SELECT max(r.created_at) FROM ${restockEvents('$1::int', 'p.id')} r) DESC NULLS LAST`,
-    params: [configNumber(section, 'days', 14, 90)],
+      array_position($1::uuid[], p.id)`,
+    params: [restocked.map(r => r.product_key.toLowerCase())],
     limit: sectionLimit(section, 8),
     gstEnabled,
   }))

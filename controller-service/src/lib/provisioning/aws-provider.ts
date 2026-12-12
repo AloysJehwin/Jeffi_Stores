@@ -116,6 +116,9 @@ export class AwsProvisioningProvider implements ProvisioningProvider {
     // SG each run. NEVER set in production — prod tenant DBs must stay PubliclyAccessible:false
     // (the default when the flag is absent).
     const publicTest = process.env.TENANT_RDS_PUBLIC_TEST === 'true'
+    if (publicTest && (process.env.NODE_ENV === 'production' || process.env.KUBERNETES_SERVICE_HOST)) {
+      throw new Error('TENANT_RDS_PUBLIC_TEST is set in a production or in-cluster controller: refusing to create a public tenant database')
+    }
     // Public accessibility alone is not enough: the RDS security group must also admit this
     // machine's IP on 5432, or load_schema/restore/backup hang until the 20s connect timeout.
     // Under the same flag, self-authorize the current public IP so a local run is turnkey.

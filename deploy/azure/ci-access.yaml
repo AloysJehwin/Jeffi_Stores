@@ -1,0 +1,95 @@
+# CI's own login to the Azure core (deploy/azure/ci-kubeconfig.sh builds the kubeconfig from this token), in place of
+# the k3s admin certificate. Applied by hand with the admin kubeconfig, never by the release: CI can't edit its own
+# rights.
+# What it buys: the token is revoked by deleting its Secret (ci-kubeconfig.sh --rotate) and shows in the audit log as
+# system:serviceaccount:jeffi-ci:jeffi-ci; the admin client certificate can only be voided by rotating the cluster CA.
+# What it doesn't: the release applies HelmCharts (helm-controller installs them as cluster-admin) and ClusterRoles,
+# reads and writes secrets, and execs into the controller, so this role is still close to admin in effect. The
+# rules are what the release applies and runs (rollout.sh, release-db.sh, release-job.py, smoke.sh), nothing more;
+# a new kind in the manifests needs a line here, and ci-kubeconfig.sh's server-side dry run says which.
+apiVersion: v1
+kind: Namespace
+metadata: { name: jeffi-ci }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: jeffi-ci, namespace: jeffi-ci }
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jeffi-ci-token
+  namespace: jeffi-ci
+  annotations: { kubernetes.io/service-account.name: jeffi-ci }
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: jeffi-ci-release }
+rules:
+  - apiGroups: ['']
+    resources: [namespaces, nodes, secrets, configmaps, services, serviceaccounts, resourcequotas, persistentvolumeclaims, pods, endpoints]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: ['']
+    resources: [events]
+    verbs: [get, list, watch]
+  # release-db.sh's port-forward to the flagship Postgres, in_cluster's exec into the controller, Job logs.
+  - apiGroups: ['']
+    resources: [pods/exec, pods/portforward]
+    verbs: [get, create]
+  - apiGroups: ['']
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments, deployments/scale, statefulsets, daemonsets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [replicasets, controllerrevisions]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies, ingresses, ingressclasses]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [scheduling.k8s.io]
+    resources: [priorityclasses]
+    verbs: [get, list, watch, create, update, patch, delete]
+  # Without escalate or bind: the API server only lets it apply roles and bindings whose rights it already holds.
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles, clusterrolebindings, roles, rolebindings]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [traefik.io]
+    resources: ['*']
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [cert-manager.io]
+    resources: [certificates, clusterissuers, issuers]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [helm.cattle.io]
+    resources: [helmcharts, helmchartconfigs]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [coroot.com]
+    resources: [coroots]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods, nodes]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: jeffi-ci-release }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: jeffi-ci-release }
+subjects: [{ kind: ServiceAccount, name: jeffi-ci, namespace: jeffi-ci }]

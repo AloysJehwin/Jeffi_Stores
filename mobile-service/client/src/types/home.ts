@@ -318,6 +318,8 @@ export interface HomeModel {
   audience?: HomeAudience
   /** Site Builder theme variables (colour channels, radius); null or absent keeps the built-in look. */
   theme?: { vars: Record<string, string> } | null
+  /** Ids of the sections whose data comes later (GET /api/home?ids=); absent from older servers. */
+  pending?: string[]
 }
 
 /** Every home section component takes the section and the shared data, like the web's SectionRenderer. */

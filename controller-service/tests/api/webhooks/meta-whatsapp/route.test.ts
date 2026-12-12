@@ -134,7 +134,7 @@ describe('POST /api/webhooks/meta-whatsapp', () => {
   it('a status updates the message ticks', async () => {
     await POST(post(payload(messagesChange({ statuses: [{ id: 'wamid.out', status: 'read', recipient_id: '919876543210' }, { id: 'wamid.bad', status: 'failed', errors: [{ code: 131047, title: 'Re-engagement message' }] }] }))))
     expect(applyDeliveryStatus).toHaveBeenCalledWith({ providerSid: 'wamid.out', status: 'read', provider: 'meta', error: null })
-    expect(applyDeliveryStatus).toHaveBeenCalledWith({ providerSid: 'wamid.bad', status: 'failed', provider: 'meta', error: 'Re-engagement message' })
+    expect(applyDeliveryStatus).toHaveBeenCalledWith({ providerSid: 'wamid.bad', status: 'failed', provider: 'meta', error: 'More than 24 hours have passed since the customer last wrote, so only an approved template can be sent.' })
     expect(handleInboundWhatsApp).not.toHaveBeenCalled()
   })
 

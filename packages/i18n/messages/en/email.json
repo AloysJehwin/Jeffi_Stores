@@ -1080,6 +1080,10 @@
         "kicker": "Wallet Alert",
         "footer": "Automated AI wallet hold sweep (every 15 min)."
       },
+      "dbAccess": {
+        "kicker": "Database Access Alert",
+        "footer": "Automated check of who is logged in to the platform database (every 5 min)."
+      },
       "licenceReview": {
         "kicker": "Licence Review",
         "footer": "Sent when a store owner uploads a licence from the console."

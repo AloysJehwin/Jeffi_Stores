@@ -37,7 +37,10 @@ spec:
             - { name: DB_IAM_AUTH, value: 'false' }
             - { name: RDS_IAM_AUTH, value: 'false' }
             - { name: CONTROL_PLANE_IAM_AUTH, value: 'false' }
-            - { name: DB_SSL, value: require }
+            # The flagship's certificate is checked against the databases' CA (db-tls.yaml); ca.crt is public.
+            - { name: DB_SSL, value: verify }
+            - name: DB_SSL_CA
+              valueFrom: { secretKeyRef: { name: flagship-postgres-tls, key: ca.crt } }
           volumeMounts:
             - { name: aws-iam-token, mountPath: /var/run/secrets/aws, readOnly: true }
             - { name: azure-identity-token, mountPath: /var/run/secrets/azure/tokens, readOnly: true }

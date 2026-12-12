@@ -203,6 +203,8 @@ export default function WaBubble(p: BubbleProps) {
   const contacts = m.payloads.find(x => x.type === 'contacts')
   const cart = m.payloads.find(x => x.type === 'cart')
   const productRef = m.payloads.find(x => x.type === 'product_ref')
+  // Media and cards share one width, as on WhatsApp (height follows the content); plain text keeps to its length.
+  const card = !stickerOnly && (m.attachments.some(x => !isSticker(x)) || m.payloads.length > 0)
   const reactions = [m.reactions?.customer && { who: 'customer' as const, e: m.reactions.customer }, m.reactions?.business && { who: 'business' as const, e: m.reactions.business }].filter(Boolean) as Array<{ who: 'customer' | 'business'; e: string }>
   const QIcon = m.replyTo?.kind ? KIND_ICON[m.replyTo.kind] : undefined
   const startPress = () => {
@@ -221,7 +223,7 @@ export default function WaBubble(p: BubbleProps) {
           {selected ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
         </span>
       )}
-      <div className={`relative max-w-[82%] sm:max-w-[70%] min-w-0 ${reactions.length ? 'mb-3' : ''}`} onTouchStart={!selectMode ? startPress : undefined} onTouchEnd={endPress} onTouchMove={endPress}>
+      <div className={`relative min-w-0 ${card ? 'w-[20rem] max-w-[82%]' : 'max-w-[82%] sm:max-w-[70%]'} ${reactions.length ? 'mb-3' : ''}`} onTouchStart={!selectMode ? startPress : undefined} onTouchEnd={endPress} onTouchMove={endPress}>
         <div
           className={`rounded-2xl px-2.5 py-1.5 ${stickerOnly ? '' : mine ? 'bg-primary-100 dark:bg-primary-900/40 rounded-br-md' : 'bg-surface-elevated border border-border-default rounded-bl-md'} text-foreground space-y-1`}
         >

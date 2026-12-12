@@ -43,7 +43,7 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
   const many = view.kind === 'images' && view.items.length > 1
   const step = (d: number) => view.kind === 'images' && onChange({ ...view, index: (view.index + d + view.items.length) % view.items.length })
   return (
-    <div role="dialog" aria-label={item.name} className={inline ? 'mt-1.5 rounded-lg overflow-hidden border border-border-default bg-surface flex flex-col h-80 w-[min(26rem,70vw)]' : 'absolute inset-0 z-30 bg-surface flex flex-col'}>
+    <div role="dialog" aria-label={item.name} className={inline ? 'mt-1.5 rounded-lg overflow-hidden border border-border-default bg-surface flex flex-col h-80 w-full' : 'absolute inset-0 z-30 bg-surface flex flex-col'}>
       <div className="shrink-0 flex items-center gap-2 px-3 h-11 border-b border-border-default text-foreground">
         <span className="flex-1 min-w-0 truncate text-sm font-medium">{item.name}</span>
         {view.kind === 'images' && many && <span className="text-[11px] text-foreground-muted tabular-nums">{view.index + 1} / {view.items.length}</span>}
@@ -140,7 +140,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
   const shown = progress > 0 && dur ? dur * progress : dur
 
   return (
-    <div className="w-[15.5rem] max-w-full">
+    <div className="w-full">
       <div className="flex items-center gap-2">
         <button type="button" onClick={toggle} aria-label={playing ? t('waThread.media.pauseVoice') : t('waThread.media.playVoice')} className="shrink-0 h-9 w-9 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
           {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
@@ -215,7 +215,7 @@ export function DocTile({ a, previewing, onPreview }: { a: SupportAttachment; pr
   const t = useTranslations('admin.customers')
   const { Icon, tone } = docIcon(a)
   return (
-    <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground min-w-0 w-[16rem] max-w-full">
+    <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground min-w-0 w-full">
       <Icon className={`w-6 h-6 shrink-0 ${tone}`} />
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium truncate" title={a.name}>{a.name}</span>
@@ -237,7 +237,7 @@ export function LocationCard({ p }: { p: LocationPayload }) {
   const t = useTranslations('admin.customers')
   const href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
   return (
-    <div className="w-[15rem] max-w-full rounded-lg border border-border-default bg-surface text-foreground overflow-hidden">
+    <div className="w-full rounded-lg border border-border-default bg-surface text-foreground overflow-hidden">
       <div className="h-16 bg-surface-secondary flex items-center justify-center text-red-500">
         <MapPin className="w-7 h-7" />
       </div>
@@ -272,7 +272,7 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
     return true
   }
   return (
-    <div className="space-y-1.5 w-[min(20rem,70vw)] max-w-full">
+    <div className="space-y-1.5 w-full">
       {p.contacts.map((c, i) => (
         <div key={`${c.name}:${i}`} className="rounded-lg border border-border-default bg-surface text-foreground px-3 py-2">
           <div className="flex items-center gap-2.5">
@@ -326,7 +326,7 @@ export default function MessageMedia({ items, onView }: { items: SupportAttachme
         <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('waThread.media.sticker')} loading="lazy" className="h-28 w-28 object-contain" />
       ))}
       {shown.length > 0 && (
-        <div data-testid="image-grid" className={`grid gap-1 w-[min(17rem,100%)] ${shown.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        <div data-testid="image-grid" className={`grid gap-1 w-full ${shown.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {shown.map((a, i) => (
             <button key={a.id} type="button" aria-label={t('waThread.media.openNamed', { name: a.name })} onClick={() => open({ kind: 'images', items: images, index: i })} className="relative block overflow-hidden rounded-lg bg-black/5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -344,7 +344,7 @@ export default function MessageMedia({ items, onView }: { items: SupportAttachme
       )}
       {rest.map(a =>
         a.kind === 'video' ? (
-          <video key={a.id} src={a.url} poster={a.thumbUrl ?? undefined} controls preload="metadata" className="w-full max-w-[20rem] max-h-72 rounded-lg bg-black" />
+          <video key={a.id} src={a.url} poster={a.thumbUrl ?? undefined} controls preload="metadata" className="w-full max-h-72 rounded-lg bg-black" />
         ) : a.kind === 'audio' ? (
           <VoiceNote key={a.id} a={a} />
         ) : (

@@ -191,6 +191,18 @@ describe('AwsProvisioningProvider', () => {
       expect(shapes).toEqual(['db.t4g.micro/gp3', 'db.t4g.micro/gp2', 'db.t3.micro/gp3'])
     })
 
+    it('refuses the public-test flag in production and in the cluster', async () => {
+      vi.stubEnv('TENANT_RDS_PUBLIC_TEST', 'true')
+      vi.stubEnv('NODE_ENV', 'production')
+      const p = await makeProvider()
+      await expect(p.createDbInstance({ dbInstanceId: 'x', paramGroup: 'pg', maxConnections: 45 })).rejects.toThrow('TENANT_RDS_PUBLIC_TEST')
+      vi.stubEnv('NODE_ENV', 'test')
+      vi.stubEnv('KUBERNETES_SERVICE_HOST', '10.43.0.1')
+      await expect(p.createDbInstance({ dbInstanceId: 'x', paramGroup: 'pg', maxConnections: 45 })).rejects.toThrow('TENANT_RDS_PUBLIC_TEST')
+      expect(rdsSend).not.toHaveBeenCalled()
+      vi.unstubAllEnvs()
+    })
+
     it('rethrows a genuine failure', async () => {
       const p = await makeProvider()
       rdsSend.mockRejectedValueOnce(awsError('InvalidParameterValue'))

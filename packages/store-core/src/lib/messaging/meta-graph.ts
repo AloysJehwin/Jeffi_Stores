@@ -1,6 +1,6 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'crypto'
-import { cloudRead } from '@jeffi/api-contracts'
+import { cloudErrorText, cloudRead } from '@jeffi/api-contracts'
 import { resilientFetch } from '@jeffi/resilience'
 
 // Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
@@ -76,7 +76,7 @@ async function graph<T = Json>(path: string, init: { method?: string; token?: st
   const data: Json = await res.json().catch(() => ({}))
   if (!res.ok || data?.error) {
     const e = data?.error ?? {}
-    throw new MetaGraphError(e.error_user_msg || e.message || `Meta returned HTTP ${res.status}`, res.status, e.code, e.error_subcode, e.fbtrace_id)
+    throw new MetaGraphError(cloudErrorText(e, `Meta returned HTTP ${res.status}`), res.status, e.code, e.error_subcode, e.fbtrace_id)
   }
   return data as T
 }

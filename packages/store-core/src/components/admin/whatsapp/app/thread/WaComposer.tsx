@@ -169,7 +169,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
       } else toast.success(t('waThread.composer.noteSaved'))
       return
     }
-    if (preview) return sendNow(preview.text)
+    if (preview) return sendNow(text.trim(), preview)
     if (inCustomer && text.trim()) return void (await previewReply())
     sendNow(text.trim())
   }
@@ -184,8 +184,8 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
     else setPreview({ text: r.data.text, lang: r.data.lang })
   }
 
-  const sendNow = (body: string) => {
-    onSend({ text: body, attachments: ready, replyTo })
+  const sendNow = (body: string, customerText?: { text: string; lang: string } | null) => {
+    onSend({ text: body, attachments: ready, replyTo, customerText: customerText ?? null })
     setPreview(null)
     setPreviewError(null)
     const urls = pending.map(p => p.previewUrl).filter(Boolean) as string[]

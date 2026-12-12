@@ -46,8 +46,9 @@ When `EDGE_PAGE_CACHE=1`, the middleware sets
 when all of these hold:
 
 - storefront host, method GET or HEAD;
-- a public catalog/content path: `/`, `/products[/slug]`, `/categories…`, `/brands…`, `/about`, `/contact`,
-  `/return-policy`, `/legal…`, `/p/…` (after the locale prefix is stripped);
+- a public catalog/content path: `/products[/slug]`, `/categories…`, `/brands…`, `/about`, `/contact`,
+  `/return-policy`, `/legal…`, `/p/…` (after the locale prefix is stripped). Not `/`: crawlers get every homepage
+  section in the HTML while visitors load them on scroll, and the cache key has no crawler dimension;
 - no session cookie (`*_sid`) and no `rsc` / `next-router-*` / `next-action` header. Documents only: RSC navigation
   payloads stay uncached in this phase;
 - every query parameter is a known listing parameter (plus `sku`, which the product page renders) or a tracking

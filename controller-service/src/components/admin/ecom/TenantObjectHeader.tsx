@@ -54,7 +54,7 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
                   locked={locked}
                 />
               )}
-              {d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} afterHref="/tenants?tab=list" />}
+              {d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} workspace={!d.isStore} afterHref="/tenants?tab=list" />}
             </>
           ) : undefined
         }

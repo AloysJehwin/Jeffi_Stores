@@ -6,7 +6,8 @@ vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ quer
 vi.mock('@/lib/tenant-registry/host-resolution', () => ({ clearTenantCache: vi.fn() }))
 const getTenant = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/tenant-registry/tenants', () => ({ getTenant }))
-vi.mock('@/lib/shipping/delhivery', () => ({ deactivateDelhiveryPickupLocation: vi.fn(async () => {}) }))
+const delhivery = vi.hoisted(() => ({ deactivateDelhiveryPickupLocation: vi.fn(async () => {}) }))
+vi.mock('@/lib/shipping/delhivery', () => delhivery)
 vi.mock('@/lib/tenancy/tenant-backup-store', () => ({ deleteTenantBackups: vi.fn(async () => ({ deleted: 0 })) }))
 const k8s = vi.hoisted(() => ({
   k8sComputeEnabled: vi.fn(() => true),
@@ -53,6 +54,24 @@ describe('purgeTenant', () => {
     expect(sqls.some(s => s.includes(`UPDATE onboarding_drafts SET status='draft'`))).toBe(true)
   })
 
+  it('deletes a live Messaging and Documents workspace with its shared-DB data, keeping tax invoices', async () => {
+    getTenant.mockResolvedValue({ id: 't2', slug: 'api-co', kind: 'store', status: 'active', service_types: ['messaging', 'documents'], rds_endpoint: null })
+    expect((await purgeTenant('t2')).ok).toBe(true)
+    expect(delhivery.deactivateDelhiveryPickupLocation).not.toHaveBeenCalled()
+    const del = query.mock.calls.map(c => c[0] as string).find(s => s.includes('DELETE FROM tenants'))!
+    for (const t of ['messages', 'message_dispatch', 'tenant_messaging_senders', 'sms_dlt', 'template_family', 'documents', 'document_settings', 'admin_api_tokens', 'showcase_sites'])
+      expect(del).toContain(`DELETE FROM ${t} WHERE tenant_id=$1`)
+    expect(del).not.toContain('platform_invoices')
+  })
+
+  it('leaves the shared Messaging and Documents tables alone for a store', async () => {
+    getTenant.mockResolvedValue({ id: 't1', slug: 'fancy-park', kind: 'store', status: 'terminated', service_types: ['store', 'messaging'], rds_endpoint: null })
+    expect((await purgeTenant('t1')).ok).toBe(true)
+    const del = query.mock.calls.map(c => c[0] as string).find(s => s.includes('DELETE FROM tenants'))!
+    expect(del).not.toContain('DELETE FROM messages ')
+    expect(del).not.toContain('DELETE FROM documents ')
+  })
+
   it('refuses while a database or server still exists, the store is live, or it is the platform', async () => {
     getTenant.mockResolvedValue({ id: 't1', slug: 'x', status: 'suspended', rds_endpoint: 'db.host' })
     expect((await purgeTenant('t1')).ok).toBe(false)
@@ -73,5 +92,16 @@ describe('purgeBlocker', () => {
     expect(purgeBlocker({ id: 't', status: 'suspended' }, 1)).toMatch(/servers/)
     expect(purgeBlocker({ id: 't', status: 'deprovisioned' })).toMatch(/terminated/)
     expect(purgeBlocker({ id: PLATFORM, status: 'terminated' })).toMatch(/platform/)
+  })
+
+  it('allows a Messaging and Documents workspace in any state, never a live store, Showcase or the flagship', () => {
+    const api = { id: 't', kind: 'store', service_types: ['messaging', 'documents'] }
+    expect(purgeBlocker({ ...api, status: 'active' })).toBeNull()
+    expect(purgeBlocker({ ...api, service_types: ['documents'], status: 'pending_review' })).toBeNull()
+    expect(purgeBlocker({ ...api, status: 'active', rds_endpoint: 'db.host' })).toMatch(/database/)
+    expect(purgeBlocker({ ...api, status: 'active', service_types: ['messaging', 'showcase'] })).toMatch(/terminated/)
+    expect(purgeBlocker({ ...api, status: 'active', service_types: ['store', 'messaging'] })).toMatch(/terminated/)
+    expect(purgeBlocker({ ...api, status: 'active', service_types: null })).toMatch(/terminated/)
+    expect(purgeBlocker({ ...api, status: 'active', kind: 'flagship' })).toMatch(/terminated/)
   })
 })

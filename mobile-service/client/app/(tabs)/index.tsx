@@ -4,14 +4,15 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useFocusEffect } from 'expo-router'
 import TopNav from '../../src/components/layout/TopNav'
-import { FeedItemView, feedItems, type FeedItem } from '../../src/components/home/SectionRenderer'
+import { FeedItemView, type FeedItem } from '../../src/components/home/SectionRenderer'
+import { HOME_VIEWABILITY, useLazySections } from '../../src/components/home/useLazySections'
 import { HomeScrollContext } from '../../src/components/home/scroll-context'
 import { BusinessHomeContext, businessHomeParams } from '../../src/components/home/business/useBusinessHome'
 import { useBusiness } from '../../src/components/account/hooks'
 import { useAuthStore } from '../../src/stores/authStore'
 import { Screen, setFeedScrolling, useBottomInset } from '../../src/ui'
 import { HomeLayoutSkeleton } from '../../src/components/home/HomeLayoutSkeleton'
-import { getHome } from '../../src/api/home'
+import { getHomeFeed } from '../../src/api/home'
 import { useTokens } from '../../src/theme'
 
 const scrolling = () => setFeedScrolling(true)
@@ -27,9 +28,10 @@ export default function HomeScreen() {
   // the store only waits for the saved portal, read from storage at launch.
   const authLoading = useAuthStore(s => s.isLoading && s.savedPortal !== 'customer')
   const audience = useBusiness().approved ? 'business' : 'store'
-  const { data, isLoading, isError, refetch, isRefetching } = useQuery({
-    queryKey: ['home', audience],
-    queryFn: () => getHome('home', audience),
+  // Not ['home', audience]: the category screens share that key and need the full mainCategories.
+  const { data, isLoading, isError, refetch, isRefetching, dataUpdatedAt } = useQuery({
+    queryKey: ['home-feed', audience],
+    queryFn: () => getHomeFeed(audience),
     enabled: !authLoading,
     staleTime: 120_000,
   })
@@ -42,14 +44,14 @@ export default function HomeScreen() {
   // A fling cut short by leaving the tab may never report its end.
   useFocusEffect(useCallback(() => settled, []))
 
-  const items = useMemo(() => (data ? feedItems(data.sections, data.data) : []), [data])
+  const { items, onViewableItemsChanged } = useLazySections(data, dataUpdatedAt, audience)
   // The business sections share one fetch of the business's own data.
   const businessParams = useMemo(() => (data ? businessHomeParams(data.sections, data.data) : null), [data])
   const onRefresh = useCallback(() => {
     refetch()
     if (businessParams) qc.invalidateQueries({ queryKey: ['business-home'] })
   }, [refetch, qc, businessParams])
-  const renderItem = useCallback<ListRenderItem<FeedItem>>(({ item }) => (data ? <FeedItemView item={item} data={data.data} /> : null), [data])
+  const renderItem = useCallback<ListRenderItem<FeedItem>>(({ item }) => <FeedItemView item={item} />, [])
 
   // A failed load gets a retry and pull to refresh (Screen's scroll mode), with the generic connection message.
   if (!authLoading && !isLoading && (isError || !data)) {
@@ -69,6 +71,8 @@ export default function HomeScreen() {
               initialNumToRender={3}
               maxToRenderPerBatch={2}
               windowSize={9}
+              onViewableItemsChanged={onViewableItemsChanged}
+              viewabilityConfig={HOME_VIEWABILITY}
               onScroll={onScroll}
               scrollEventThrottle={16}
               onScrollBeginDrag={scrolling}

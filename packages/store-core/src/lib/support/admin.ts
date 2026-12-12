@@ -75,19 +75,29 @@ export async function agentAttachments(actor: DriveActor, ids: string[]): Promis
     }))
 }
 
-/** An agent's reply. Joins the chat first if the assistant (or another agent) had it. */
+/**
+ * An agent's reply. Joins the chat first if the assistant (or another agent) had it. `customerText` is a translation
+ * the agent reviewed: it is what the customer gets. `autoTranslate: false` sends the text exactly as written.
+ */
 export async function agentReply(
   s: SessionRow,
   agent: AgentRef,
-  input: { text: string; clientId?: string | null; attachments: AttachmentInput[]; replyToId?: string | null }
+  input: { text: string; clientId?: string | null; attachments: AttachmentInput[]; replyToId?: string | null; customerText?: { lang: string; text: string } | null; autoTranslate?: boolean }
 ): Promise<SupportMessage> {
   let session = s
   if (s.handler !== 'human' || !s.assigned_admin_id) session = await joinChat(s, agent)
-  const target = session.customer_lang
   const translations: Record<string, string> = {}
-  if (input.text && target && target !== agent.lang) {
-    const t = await translateOne(input.text, target, agent.lang)
-    if (t) translations[target] = t
+  const reviewed = input.customerText?.text.trim() ? input.customerText : null
+  if (input.text && reviewed && reviewed.lang !== agent.lang) {
+    // Delivery picks the customer_lang translation, so the reviewed language becomes the chat's.
+    if (session.customer_lang !== reviewed.lang) session = (await updateSession(session.id, { customer_lang: reviewed.lang })) ?? session
+    translations[reviewed.lang] = reviewed.text.trim()
+  } else if (input.text && input.autoTranslate !== false) {
+    const target = session.customer_lang
+    if (target && target !== agent.lang) {
+      const t = await translateOne(input.text, target, agent.lang)
+      if (t) translations[target] = t
+    }
   }
   const m = await postMessage({
     session: (await getSessionRow(session.id)) ?? session,

@@ -246,6 +246,6 @@ describe('blocked and closed chats', () => {
     render(<WaComposer {...base} onSend={onSend} chat={{ ...chat, status: 'closed' } as SupportSession} />)
     type('Back again')
     fireEvent.keyDown(box(), { key: 'Enter' })
-    expect(onSend).toHaveBeenCalledWith({ text: 'Back again', attachments: [], replyTo: null })
+    expect(onSend).toHaveBeenCalledWith({ text: 'Back again', attachments: [], replyTo: null, customerText: null })
   })
 })

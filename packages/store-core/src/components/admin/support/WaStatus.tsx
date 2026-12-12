@@ -55,3 +55,15 @@ export function WaWindowChip({ expiresAt, short = false }: { expiresAt: string |
     </span>
   )
 }
+
+/** The window chip with what it allows, in words: for the contact panel. */
+export function WaWindowDetail({ expiresAt }: { expiresAt: string | null | undefined }) {
+  const t = useTranslations('admin.customers')
+  const w = useWaStatus(expiresAt, t)
+  return (
+    <div className="space-y-1.5">
+      <WaWindowChip expiresAt={expiresAt} />
+      {!w.open && <p className="text-xs text-foreground-muted">{t('support.wa.closedTitle')}</p>}
+    </div>
+  )
+}

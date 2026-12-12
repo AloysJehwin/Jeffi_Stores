@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderTenantWorkload } from '@/lib/k8s/tenant-workload'
+import { legacySpecFor } from '@/lib/compute/legacy'
 import { agentNodeUserData } from '@/lib/k8s/node-user-data'
 import { resourcePath } from '@/lib/k8s/client'
 import { routeFor } from '@/lib/service-routing'
@@ -40,7 +41,7 @@ describe('renderTenantWorkload', () => {
     expect(byKind(objs, 'HorizontalPodAutoscaler')).toHaveLength(0)
     expect(byKind(objs, 'PodDisruptionBudget')).toHaveLength(0)
     // Allows first, so `isolate` only narrows once they are applied.
-    expect(byKind(objs, 'NetworkPolicy').map(o => o.metadata.name)).toEqual(['allow-traefik', 'allow-platform', 'allow-platform-db', 'isolate'])
+    expect(byKind(objs, 'NetworkPolicy').map(o => o.metadata.name)).toEqual(['allow-traefik', 'allow-platform', 'allow-platform-db', 'allow-app-db', 'isolate'])
     // Tenant pods never mount the platform CA key.
     expect(JSON.stringify(app)).not.toContain('platform-ca')
   })
@@ -123,7 +124,7 @@ describe('renderTenantWorkload', () => {
       hosts: hosts('acme'),
       customDomains: ['shop.acme.com'],
     }) as any[]
-    const cert = byKind(objs, 'Certificate')[0]
+    const cert = byKind(objs, 'Certificate', 'custom-shop.acme.com')[0]
     expect(cert.spec).toMatchObject({ dnsNames: ['shop.acme.com'], issuerRef: { name: 'letsencrypt-http' } })
     const route = byKind(objs, 'IngressRoute', 'custom-shop.acme.com')[0]
     expect(route.spec.tls.secretName).toBe(cert.spec.secretName)
@@ -317,6 +318,131 @@ describe('platform link (platform on Azure, stores on AWS)', () => {
   it('admits node addresses beyond the VPC', () => {
     const from = (byKind(render(AZURE), 'NetworkPolicy', 'isolate')[0] as any).spec.ingress[0].from
     expect(from.slice(-2)).toEqual([{ ipBlock: { cidr: '172.31.0.0/16' } }, { ipBlock: { cidr: '100.64.0.0/10' } }])
+  })
+})
+
+describe('the store database: login, TLS, network', () => {
+  const CA = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----'
+  const link = { secrets: 'secretsmanager' as const, dbIamAuth: true, dbSsl: 'verify', dbSslCa: CA }
+  const render = (extra: any = {}) =>
+    renderTenantWorkload({ slug: 'acme', plan: 'basic', hosts: hosts('acme'), layout: 'services', dbPassword: 'adminpw', dbAppPassword: 'apppw', platform: link, ...extra }) as any[]
+  const pod = (objs: any[]) => byKind(objs, 'Deployment', 'acme-postgres')[0].spec.template.spec
+  const env = (objs: any[], n: string) => Object.fromEntries(byKind(objs, 'Deployment', n)[0].spec.template.spec.containers[0].env.map((e: any) => [e.name, e]))
+
+  it('the Secret carries the app login beside the admin one', () => {
+    const sec = byKind(render(), 'Secret', 'acme-postgres')[0]
+    expect(sec.stringData).toEqual({ username: 'jeffi', database: 'jeffi_stores', password: 'adminpw', 'app-username': 'jeffi_app', 'app-password': 'apppw' })
+    expect(byKind(render({ dbPassword: undefined, dbAppPassword: undefined }), 'Secret', 'acme-postgres')[0].stringData).toEqual({ username: 'jeffi', database: 'jeffi_stores', 'app-username': 'jeffi_app' })
+  })
+
+  it('app pods log in as jeffi_app and verify the server', () => {
+    const e = env(render(), 'acme-storefront-service')
+    expect(e.TENANT_DB_USER.value).toBe('jeffi_app')
+    expect(e.TENANT_DB_PASSWORD.valueFrom.secretKeyRef).toEqual({ name: 'acme-postgres', key: 'app-password', optional: true })
+    expect(e.TENANT_DB_SSL.value).toBe('verify')
+    expect(e.TENANT_DB_SSL_CA.value).toBe(CA)
+    for (const n of ['acme-messaging-service', 'acme-document-service']) expect(env(render(), n).TENANT_DB_USER.value).toBe('jeffi_app')
+    // The flagship link carries the same CA.
+    expect(e.DB_SSL).toMatchObject({ value: 'verify' })
+    expect(e.DB_SSL_CA.value).toBe(CA)
+    expect(env(render(), 'acme-messaging-service').DB_SSL_CA.value).toBe(CA)
+  })
+
+  it('without a CA the pods keep today\'s unverified TLS', () => {
+    const e = env(render({ platform: undefined }), 'acme-storefront-service')
+    expect(e.TENANT_DB_USER.value).toBe('jeffi_app')
+    expect(e).not.toHaveProperty('TENANT_DB_SSL')
+    expect(e).not.toHaveProperty('TENANT_DB_SSL_CA')
+    expect(e).not.toHaveProperty('DB_SSL_CA')
+  })
+
+  it('a cert-manager Certificate from the internal CA, for every name the service has', () => {
+    const cert = byKind(render(), 'Certificate', 'acme-postgres-tls')[0]
+    expect(cert.metadata.namespace).toBe('tenant-acme')
+    expect(cert.spec).toMatchObject({
+      secretName: 'acme-postgres-tls',
+      issuerRef: { kind: 'ClusterIssuer', name: 'jeffi-db-ca' },
+      duration: '87600h',
+      dnsNames: ['acme-postgres', 'acme-postgres.tenant-acme', 'acme-postgres.tenant-acme.svc', 'acme-postgres.tenant-acme.svc.cluster.local'],
+    })
+    expect(cert.spec.renewBefore).toBeTruthy()
+    // Not a custom-domain certificate: the pruner leaves it be.
+    expect(cert.metadata.name.startsWith('custom-')).toBe(false)
+  })
+
+  it('tls-init copies the issued pair and writes pg_hba next to it', () => {
+    const p = pod(render())
+    const init = p.initContainers[0]
+    expect(init.volumeMounts).toEqual(expect.arrayContaining([{ name: 'tls', mountPath: '/tls', readOnly: true }]))
+    const sh = init.command[2]
+    expect(sh).toContain('cp /tls/tls.crt "$D/server.crt"')
+    expect(sh).toContain('cp /tls/tls.key "$D/server.key"')
+    expect(sh).not.toContain('openssl')
+    expect(sh).toContain('> "$D/pg_hba.conf"')
+    for (const l of [
+      'local all all scram-sha-256',
+      'host all all 127.0.0.1/32 scram-sha-256',
+      'host all all ::1/128 scram-sha-256',
+      'hostssl all all 0.0.0.0/0 scram-sha-256',
+      'hostssl all all ::/0 scram-sha-256',
+      'hostnossl all all 0.0.0.0/0 reject',
+      'hostnossl all all ::/0 reject',
+    ])
+      expect(sh).toContain(`'${l}'`)
+    expect(sh).toMatch(/chmod 600 .*pg_hba\.conf/)
+    // The pod waits for the Certificate's Secret.
+    expect(p.volumes.find((v: any) => v.name === 'tls')).toEqual({ name: 'tls', secret: { secretName: 'acme-postgres-tls' } })
+  })
+
+  it('postgres runs with hba_file, scram, connection and DDL logging', () => {
+    const args: string[] = pod(render()).containers[0].args
+    const has = (a: string) => expect(args.some((x, i) => args[i - 1] === '-c' && x === a)).toBe(true)
+    for (const a of [
+      'hba_file=/var/lib/postgresql/data/pg_hba.conf',
+      'password_encryption=scram-sha-256',
+      'log_connections=on',
+      'log_disconnections=on',
+      'log_statement=ddl',
+      'ssl=on',
+    ])
+      has(a)
+  })
+
+  describe('network policies', () => {
+    const pol = (name: string) => byKind(render(), 'NetworkPolicy', name)[0].spec
+    it('isolate leaves the database pod out, so the VPC and nodes cannot reach it', () => {
+      const s = pol('isolate')
+      expect(s.podSelector).toEqual({ matchExpressions: [{ key: 'app', operator: 'NotIn', values: ['acme-postgres'] }] })
+      expect(s.ingress[0].from).toEqual(expect.arrayContaining([{ ipBlock: { cidr: '172.31.0.0/16' } }]))
+    })
+    it('the database takes the store\'s app pods and the platform\'s database clients on 5432 only', () => {
+      const db = pol('allow-platform-db')
+      expect(db.podSelector).toEqual({ matchLabels: { app: 'acme-postgres' } })
+      expect(db.ingress).toHaveLength(1)
+      expect(db.ingress[0].ports).toEqual([{ protocol: 'TCP', port: 5432 }])
+      const ns = { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'jeffi' } } }
+      expect(db.ingress[0].from).toEqual([
+        { ...ns, podSelector: { matchExpressions: [{ key: 'app', operator: 'In', values: ['controller-service', 'messaging-service', 'document-service', 'public-api-service', 'public-api-edge'] }] } },
+        { ...ns, podSelector: { matchExpressions: [{ key: 'jeffi.io/release-job', operator: 'Exists' }] } },
+        { ...ns, podSelector: { matchLabels: { 'jeffi.io/db-client': 'true' } } },
+      ])
+      const app = pol('allow-app-db')
+      expect(app.podSelector).toEqual({ matchLabels: { app: 'acme-postgres' } })
+      expect(app.ingress[0].ports).toEqual([{ protocol: 'TCP', port: 5432 }])
+      expect(app.ingress[0].from).toEqual([
+        { podSelector: { matchExpressions: [{ key: 'jeffi.io/service', operator: 'In', values: ['controller', 'storefront', 'admin', 'business', 'messaging', 'documents'] }] } },
+      ])
+    })
+    it('the app pods carry the label the policy matches', () => {
+      const objs = render()
+      for (const n of ['acme-storefront-service', 'acme-messaging-service', 'acme-document-service'])
+        expect(['storefront', 'messaging', 'documents']).toContain(byKind(objs, 'Deployment', n)[0].spec.template.metadata.labels['jeffi.io/service'])
+    })
+    it('a store on RDS keeps the plain isolate', () => {
+      const objs = renderTenantWorkload({ slug: 'acme', plan: 'basic', hosts: hosts('acme'), layout: 'services', compute: { ...legacySpecFor('basic'), db: { mode: 'dedicated' as const, class: 'db.t4g.small', storageGb: 20, multiAz: false } } }) as any[]
+      expect(byKind(objs, 'NetworkPolicy', 'isolate')[0].spec.podSelector).toEqual({})
+      expect(byKind(objs, 'NetworkPolicy', 'allow-app-db')).toHaveLength(0)
+    })
   })
 })
 

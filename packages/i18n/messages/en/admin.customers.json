@@ -2042,7 +2042,10 @@
       "media": "Media, docs and links",
       "sell": "Sell",
       "orderActions": "Order actions",
-      "saveContact": "Save this contact as a customer to see their record"
+      "saveContact": "Save this contact as a customer to see their record",
+      "replyWindow": "Reply window",
+      "translation": "Translation",
+      "replyLanguageHint": "Your replies go out exactly as you type them. To reply in the customer's language, turn on the language switch above the message box: you see the translation before it is sent."
     },
     "block": {
       "unblocked": "Contact unblocked",
@@ -2428,18 +2431,12 @@
     "thread": {
       "furtherBack": "That message is further back",
       "copied": "Copied",
-      "aiSettingFailed": "Could not change the AI setting",
       "reopenFailed": "Could not reopen the chat",
       "backToChats": "Back to chats",
       "contactInfo": "Contact info",
       "typing": "{name} is typing…",
       "customer": "Customer",
       "translateTo": "Translate messages to",
-      "aiForChat": "AI assistant for this chat",
-      "aiOnTitle": "The AI reads this chat and suggests replies",
-      "aiOffTitle": "The AI is off for this chat",
-      "aiOn": "AI on",
-      "aiOff": "AI off",
       "searchInChat": "Search in chat",
       "hideInfo": "Hide contact info",
       "showInfo": "Show contact info",

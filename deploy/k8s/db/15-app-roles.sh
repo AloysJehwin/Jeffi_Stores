@@ -54,11 +54,7 @@ if [ "$CLOUD" = azure ] && ! $REHEARSAL; then
   d=$(mktemp -d); on_exit "rm -rf '$d'"
   kv_secret pg-jeffi-app-password 2>/dev/null | tr -d '\n' > "$d/pw" || true
   if [ -s "$d/pw" ]; then
-    # The password reaches psql as a variable over stdin, so it is in neither argv, the environment nor the log.
-    {
-      printf '\\set pw `cat %s`\n' "$d/pw"
-      echo "SELECT format('ALTER ROLE jeffi_app PASSWORD %L', :'pw') \\gexec"
-    } | psql_master postgres -q
+    role_password jeffi_app "$d/pw"
     echo "jeffi_app's password set from pg-jeffi-app-password"
   else
     echo "pg-jeffi-app-password is not in $AZ_KEY_VAULT: jeffi_app has no password yet, so it can't log in and the services keep app_user (deploy/azure/pg-app-role.sh)"

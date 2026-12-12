@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Eye, Repeat2, RefreshCw, X } from 'lucide-react'
+import { Eye, Repeat2, RefreshCw, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, Table, type Col } from '@/components/admin/kit/core'
@@ -31,7 +31,7 @@ const SKIP_REASON: Record<string, string> = {
 }
 export const skipReason = (r: string) => SKIP_REASON[r] ?? r
 
-/** One execution: its progress, its runs (open one for the graph and step log) and Cancel. */
+/** One execution: its progress, its runs (open one for the graph and step log), Cancel and Delete. */
 export default function ExecutionDetail({ executionId, onClose, onChanged, onOpen }: { executionId: string; onClose: () => void; onChanged?: () => void; onOpen?: (id: string) => void }) {
   const te = useTranslations('controller.workflows.executions')
   const tr = useTranslations('controller.workflows.runs')
@@ -42,6 +42,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   const [d, setD] = useState<ExecutionDetailData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [stale, setStale] = useState(false)
   const hasData = useRef(false)
@@ -83,6 +84,16 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
     toast.success(te('detail.cancelled'))
     await load()
     onChanged?.()
+  }
+  async function remove() {
+    setBusy(true)
+    const { ok, data } = await api(`${EXEC_API}/${executionId}`, { method: 'DELETE' })
+    setBusy(false)
+    setConfirmDelete(false)
+    if (!ok) return toast.error(data.error || te('detail.deleteFailed'))
+    toast.success(te('detail.deleted'))
+    onChanged?.()
+    onClose()
   }
 
   const closeBtn = <IconButton icon={X} label={te('detail.close')} onClick={onClose} />
@@ -137,6 +148,13 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
               <button type="button" className={btnGhost} onClick={() => setConfirming(true)}>
                 {te('detail.cancel')}
               </button>
+            ))}
+            {canWrite && (confirmDelete ? (
+              <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={busy} onClick={remove}>
+                {te('detail.confirmDelete')}
+              </button>
+            ) : (
+              <IconButton icon={Trash2} label={te('detail.delete')} variant="danger" disabled={busy} onClick={() => setConfirmDelete(true)} />
             ))}
             {closeBtn}
           </div>

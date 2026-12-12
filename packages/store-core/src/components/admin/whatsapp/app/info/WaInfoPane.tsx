@@ -12,13 +12,17 @@ import AssignMenu from '@/components/admin/support/AssignMenu'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import { Section } from '@/components/admin/support/ops-ui'
 import SupportOpsPanel from '@/components/admin/support/SupportOpsPanel'
+import { WaWindowDetail } from '@/components/admin/support/WaStatus'
+import LanguagePicker from '@/components/chat/LanguagePicker'
 import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { chatTitle, waApi } from '../api'
 import WaAvatar from '../avatar'
+import { useChatControls } from '../chat-controls-store'
 import { useWaApp } from '../context'
 import { useWaSubscribe } from '../events'
 import LabelEditor from '../LabelEditor'
 import { closeQuoteDraft, useQuoteDraft } from '../quote-draft-store'
+import TimerMenu from '../thread/TimerMenu'
 import BlockContact from './BlockContact'
 import WaCustomerTools from './WaCustomerTools'
 import WaMediaTab from './WaMediaTab'
@@ -108,6 +112,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
   const canWrite = useCanWrite('whatsapp')
   const busAll = useWaSubscribe()
   const draft = useQuoteDraft()
+  const view = useChatControls(chat.id)
   const t = useTranslations('admin.customers')
   const [labelBusy, setLabelBusy] = useState(false)
   const subscribe = useCallback((fn: (e: SupportEvent) => void) => busAll(e => e.sessionId === chat.id && fn(e)), [busAll, chat.id])
@@ -154,6 +159,30 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
             )}
           </div>
 
+          {(chat.channel === 'whatsapp' || !!chat.waWindowExpiresAt) && (
+            <Section title={t('waApp.info.replyWindow')}>
+              <WaWindowDetail expiresAt={chat.waWindowExpiresAt} />
+            </Section>
+          )}
+
+          {view && (
+            <Section title={t('waApp.info.translation')}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-foreground">{t('waThread.thread.translateTo')}</span>
+                <LanguagePicker value={view.lang} onChange={view.setLang} title={t('waThread.thread.translateTo')} />
+              </div>
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" className="mt-0.5 h-4 w-4" checked={view.autoTranslate} onChange={e => view.setAutoTranslate(e.target.checked)} />
+                <span className="min-w-0">
+                  <span className="block font-medium text-foreground">{t('waThread.thread.autoTranslate')}</span>
+                  <span className="block text-xs text-foreground-muted">{t('waThread.thread.autoTranslateTitle')}</span>
+                </span>
+              </label>
+              {view.autoTranslate && view.autoPaused && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{t('waThread.thread.autoTranslatePaused')}</p>}
+              <p className="text-xs text-foreground-muted">{t('waApp.info.replyLanguageHint')}</p>
+            </Section>
+          )}
+
           <Section title={t('waApp.info.labels')} count={chat.labels?.length}>
             <LabelEditor labels={chat.labels ?? []} disabled={!canWrite || labelBusy} onChange={setLabels} />
           </Section>
@@ -176,6 +205,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
                 </span>
               </span>
             </label>
+            {settings.aiEnabled && <TimerMenu chat={chat} canWrite={canWrite} aiOn={aiOn} onChange={onChatChange} align="left" />}
           </Section>
 
           <Section title={t('waApp.info.media')} defaultOpen={false}>

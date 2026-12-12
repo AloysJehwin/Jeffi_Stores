@@ -64,7 +64,9 @@ async function advance(tenantId: string, retry: boolean): Promise<LayoutResult> 
   const c = await resolveCompute(tenantId, tenant.plan, { which: 'applied' })
   const customDomains = await routedCustomDomains(tenantId).catch(() => [])
   // A database on the store's server: every render carries its stored password (a re-created namespace's Secret needs it).
-  const dbPassword = c.spec.db.mode === 'node' ? await (await import('./tenant-db-secret')).getOrCreateTenantDbPassword(tenant.slug) : undefined
+  const dbSecret = c.spec.db.mode === 'node' ? await import('./tenant-db-secret') : undefined
+  const dbPassword = await dbSecret?.getOrCreateTenantDbPassword(tenant.slug)
+  const dbAppPassword = await dbSecret?.getOrCreateTenantDbAppPassword(tenant.slug)
   const base = {
     slug: tenant.slug,
     plan: tenant.plan,
@@ -73,6 +75,7 @@ async function advance(tenantId: string, retry: boolean): Promise<LayoutResult> 
     dbPoolMax: c.dbPoolMax,
     nodeGen: c.nodeGen,
     ...(dbPassword ? { dbPassword } : {}),
+    ...(dbAppPassword ? { dbAppPassword } : {}),
   }
   const input = { ...base, compute: { ...c.spec, layout: 'services' as const } }
   const applied = { ...row.applied, layout: 'services' as const }

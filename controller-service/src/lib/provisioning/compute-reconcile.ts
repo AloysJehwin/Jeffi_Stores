@@ -190,10 +190,10 @@ async function workloadInput(ctx: Ctx) {
 const poolMaxFor = async (spec: ComputeSpec, plan: string | null) => computeParams(spec, await catalogOrDefault(), plan).dbPoolMax
 
 /** The stored password of a database on the store's server (never a new one once stored), for every render. */
-async function nodeDbPassword(slug: string, db: { mode: string }): Promise<{ dbPassword?: string }> {
+async function nodeDbPassword(slug: string, db: { mode: string }): Promise<{ dbPassword?: string; dbAppPassword?: string }> {
   if (db.mode !== 'node') return {}
-  const { getOrCreateTenantDbPassword } = await import('./tenant-db-secret')
-  return { dbPassword: await getOrCreateTenantDbPassword(slug) }
+  const { getOrCreateTenantDbPassword, getOrCreateTenantDbAppPassword } = await import('./tenant-db-secret')
+  return { dbPassword: await getOrCreateTenantDbPassword(slug), dbAppPassword: await getOrCreateTenantDbAppPassword(slug) }
 }
 
 /** How the provider logs in to a database on the store's server (its admin `jeffi`); nothing extra for RDS. */
@@ -270,6 +270,7 @@ async function moveDatabase(ctx: Ctx): Promise<Outcome> {
         const found = await pool.query('SELECT 1 FROM pg_database WHERE datname = $1', [target.dbName])
         if (!found.rowCount) await pool.query(`CREATE DATABASE ${target.dbName}`)
       })
+      await (await import('./node-app-role')).ensureStoreAppRole(slug, pw.dbPassword, target.dbName!)
       await provider.loadSchema(target.endpoint!, target.dbName, undefined, { iamAuth: false, dbSecretRef: tenantDbSecretRef(slug), ...pw })
       m.step = 'freeze'
       return 'wait'

@@ -37,7 +37,7 @@ vi.mock('@/lib/secrets/index.mjs', async (orig) => ({
   },
 }))
 
-import { getOrCreateTenantDbPassword, deleteTenantDbSecret } from '@controller/lib/provisioning/tenant-db-secret'
+import { getOrCreateTenantDbPassword, getOrCreateTenantDbAppPassword, deleteTenantDbSecret } from '@controller/lib/provisioning/tenant-db-secret'
 
 const NAME = 'jeffi/tenant-db/acme'
 const blob = (password: string, extra: Record<string, string> = {}) => JSON.stringify({ username: 'jeffi', password, database: 'jeffi_stores', ...extra })
@@ -109,5 +109,30 @@ describe('deleteTenantDbSecret', () => {
   it('schedules deletion with a 7-day recovery window', async () => {
     await deleteTenantDbSecret('acme')
     expect(store.client.remove).toHaveBeenCalledWith(NAME, { recoveryDays: 7 })
+  })
+})
+
+describe('getOrCreateTenantDbAppPassword', () => {
+  it('adds a jeffi_app password to the same secret, keeping the admin one', async () => {
+    store.data.set(NAME, blob('admin-pw'))
+    const app = await getOrCreateTenantDbAppPassword('acme')
+    expect(app).toMatch(/^[A-Za-z0-9_-]{20,}$/)
+    expect(JSON.parse(store.data.get(NAME)!)).toEqual({ username: 'jeffi', password: 'admin-pw', database: 'jeffi_stores', appPassword: app })
+    await expect(getOrCreateTenantDbAppPassword('acme')).resolves.toBe(app)
+    await expect(getOrCreateTenantDbPassword('acme')).resolves.toBe('admin-pw')
+  })
+
+  it('creates the secret first when there is none', async () => {
+    const app = await getOrCreateTenantDbAppPassword('acme')
+    const body = JSON.parse(store.data.get(NAME)!)
+    expect(body.appPassword).toBe(app)
+    expect(body.password).toBeTruthy()
+    expect(body.password).not.toBe(app)
+  })
+
+  it('the label correction keeps the app password', async () => {
+    store.data.set(NAME, JSON.stringify({ username: 'jeffi', password: 'admin-pw', database: 'jeffi', appPassword: 'app-pw' }))
+    await getOrCreateTenantDbPassword('acme')
+    expect(JSON.parse(store.data.get(NAME)!)).toMatchObject({ database: 'jeffi_stores', appPassword: 'app-pw' })
   })
 })

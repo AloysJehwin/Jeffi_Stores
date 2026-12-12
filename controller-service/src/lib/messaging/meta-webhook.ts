@@ -1,5 +1,5 @@
 import 'server-only'
-import { cloudInboundMedia, cloudWebhookChanges, type CloudInboundMessage, type CloudWebhookChange } from '@jeffi/api-contracts'
+import { cloudErrorText, cloudInboundMedia, cloudWebhookChanges, type CloudInboundMessage, type CloudWebhookChange } from '@jeffi/api-contracts'
 import { query } from '@/lib/shared/db'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
@@ -113,7 +113,7 @@ async function handleChange(wabaId: string, { field, value }: CloudWebhookChange
 
 async function onMessages(value: Value, sender: MetaSender): Promise<void> {
   for (const st of value.statuses ?? []) {
-    const error = st.errors?.[0] ? st.errors[0].title || st.errors[0].message || `Error ${st.errors[0].code}` : null
+    const error = st.errors?.[0] ? cloudErrorText(st.errors[0]) : null
     await applyDeliveryStatus({ providerSid: st.id, status: st.status, provider: 'meta', error })
   }
   if (!value.messages?.length) return

@@ -1,6 +1,6 @@
 import 'server-only'
 import { listTenants, type TenantListRow } from '@/lib/tenant-registry/tenants'
-import { purgeBlocker } from '@/lib/tenant-registry/purge-rule'
+import { purgeBlocker, type PurgeCandidate } from '@/lib/tenant-registry/purge-rule'
 import { costsFor, type StoreCost } from './cost'
 import { getFleet, type Fleet, type TenantFleet } from './fleet'
 
@@ -13,7 +13,7 @@ export interface EcomRow extends TenantListRow {
   fleet: TenantFleet | null
   /** Running EC2 servers dedicated to it; null when the fleet is unknown. */
   serversRunning: number | null
-  /** Delete is offered (purgeBlocker): terminated, rejected or rolled back, with no database and nothing running. */
+  /** Delete is offered (purgeBlocker): a store terminated, rejected or rolled back, or an API workspace; no database and nothing running. */
   purgeable: boolean
 }
 
@@ -37,7 +37,7 @@ export interface EcomTotals {
 
 export const isStoreRow = (t: { service_types: string[] | null }) => (t.service_types ?? ['store']).includes('store')
 
-export const isPurgeable = (t: { id: string; status: string; rds_endpoint: string | null; ec2_instance_id?: string | null }, serversRunning: number | null) =>
+export const isPurgeable = (t: PurgeCandidate, serversRunning: number | null) =>
   purgeBlocker(t, serversRunning ?? 0) === null
 
 const running = (f: TenantFleet | undefined) => (f ? f.servers.filter(s => s.state === 'running' || s.state === 'pending').length : 0)

@@ -49,16 +49,19 @@ export function clusterIngressIp(): string {
 /**
  * How store pods reach the platform, from the controller's config (the provisioning ConfigMap): the platform's
  * secrets in Key Vault (SECRETS_BACKEND=keyvault) are copied into each store namespace; TENANT_PLATFORM_DB_IAM_AUTH
- * =false and TENANT_PLATFORM_DB_SSL give the flagship database's login; TENANT_NODE_CIDRS (comma list) the node
+ * =false and TENANT_PLATFORM_DB_SSL (+ TENANT_PLATFORM_DB_SSL_CA, else DB_SSL_CA when verify) give the flagship database's login; TENANT_NODE_CIDRS (comma list) the node
  * addresses outside the VPC. Unset, it is today's AWS link.
  */
 export function tenantPlatformLink(env: NodeJS.ProcessEnv = process.env): PlatformLink {
   const ssl = (env.TENANT_PLATFORM_DB_SSL || '').trim()
+  // The internal CA's PEM (public): the flagship's own, unless the platform names another for the stores.
+  const ca = (env.TENANT_PLATFORM_DB_SSL_CA || (ssl.toLowerCase() === 'verify' ? env.DB_SSL_CA : '') || '').trim()
   const cidrs = (env.TENANT_NODE_CIDRS || '').split(',').map(c => c.trim()).filter(Boolean)
   return {
     secrets: secretsBackend(env) === 'keyvault' ? 'kubernetes' : 'secretsmanager',
     dbIamAuth: (env.TENANT_PLATFORM_DB_IAM_AUTH || '').trim().toLowerCase() !== 'false',
     ...(ssl && { dbSsl: ssl }),
+    ...(ca && { dbSslCa: ca }),
     ...(cidrs.length ? { nodeCidrs: cidrs } : {}),
   }
 }

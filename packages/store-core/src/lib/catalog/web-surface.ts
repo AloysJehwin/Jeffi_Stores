@@ -15,3 +15,11 @@ export function surfaceForUA(ua: string | null | undefined, layout?: string | nu
 export async function getWebSurface(layout?: string | null, preview = false): Promise<HomepageSurface> {
   return surfaceForUA((await headers()).get('user-agent'), layout, preview)
 }
+
+/**
+ * Crawlers, link previews and audit tools (lib/traffic/user-agent's bot list) get a page's every homepage section in
+ * the HTML; browsers load them as the visitor scrolls.
+ */
+export async function isCrawler(): Promise<boolean> {
+  return parseUserAgent((await headers()).get('user-agent')).device === 'Bot'
+}

@@ -33,6 +33,7 @@ import { Composed } from './ComposedBlock'
 import BusinessOffers from './business/BusinessOffers'
 import BusinessQuotes from './business/BusinessQuotes'
 import BusinessAccount from './business/BusinessAccount'
+import { SectionSkeleton } from './HomeLayoutSkeleton'
 
 // Mirror of controller-service components/visitor/home/SectionRenderer.tsx.
 const SIMPLE = {
@@ -127,10 +128,17 @@ type Rows =
   | { kind: 'deal'; products: CardProduct[] }
   | { kind: 'showcase'; cats: HomeData['categoryShowcase']; aspect?: number | null }
 
+// Every item carries the data it renders with; a pending one is a placeholder that asks for its section.
 export type FeedItem =
-  | { key: string; type: 'section'; section: HomeSection; rowIndex: number }
-  | { key: string; type: 'head'; section: HomeSection; rows: Rows }
-  | { key: string; type: 'row'; rows: Rows; products: CardProduct[]; cats: HomeData['categoryShowcase']; last: boolean }
+  | { key: string; type: 'section'; section: HomeSection; rowIndex: number; data: HomeData }
+  | { key: string; type: 'pending'; section: HomeSection; rowIndex: number; data: HomeData }
+  | { key: string; type: 'head'; section: HomeSection; rows: Rows; data: HomeData }
+  | { key: string; type: 'row'; rows: Rows; products: CardProduct[]; cats: HomeData['categoryShowcase']; last: boolean; data: HomeData }
+
+/** A section whose data is still on its way: the home screen asks for it as it nears the screen (useLazySections). */
+function PendingSection({ section, rowIndex }: { section: HomeSection; rowIndex: number }) {
+  return <SectionSkeleton type={section.type} rowIndex={rowIndex} />
+}
 
 function gridRows(section: HomeSection, data: HomeData, rowIndex: number): Rows | null {
   if (section.layout === 'carousel' && section.type !== 'deal_of_the_day' && section.type !== 'category_showcase') return null
@@ -164,20 +172,29 @@ function gridRows(section: HomeSection, data: HomeData, rowIndex: number): Rows 
 
 const rowCount = (rows: Rows) => (rows.kind === 'showcase' ? rows.cats.length : rows.products.length)
 
-export function feedItems(sections: HomeSection[], data: HomeData): FeedItem[] {
+export function feedItems(
+  sections: HomeSection[],
+  dataOf: HomeData | ((section: HomeSection) => HomeData),
+  opts?: { pending?: (section: HomeSection) => boolean }
+): FeedItem[] {
   const out: FeedItem[] = []
   let n = 0
   for (const section of sections) {
     // Each product row's position among the rows, for its alternating style.
     const rowIndex = isRow(section.type) ? n++ : n
+    const data = typeof dataOf === 'function' ? dataOf(section) : dataOf
+    if (opts?.pending?.(section)) {
+      out.push({ key: section.id, type: 'pending', section, rowIndex, data })
+      continue
+    }
     const rows = gridRows(section, data, rowIndex)
     if (!rows) {
-      out.push({ key: section.id, type: 'section', section, rowIndex })
+      out.push({ key: section.id, type: 'section', section, rowIndex, data })
       continue
     }
     const count = rowCount(rows)
     if (count === 0) continue
-    out.push({ key: `${section.id}:head`, type: 'head', section, rows })
+    out.push({ key: `${section.id}:head`, type: 'head', section, rows, data })
     for (let i = 0; i < count; i += 2) {
       out.push({
         key: `${section.id}:${i}`,
@@ -186,15 +203,17 @@ export function feedItems(sections: HomeSection[], data: HomeData): FeedItem[] {
         products: rows.kind === 'showcase' ? [] : rows.products.slice(i, i + 2),
         cats: rows.kind === 'showcase' ? rows.cats.slice(i, i + 2) : [],
         last: i + 2 >= count,
+        data,
       })
     }
   }
   return out
 }
 
-export function FeedItemView({ item, data }: { item: FeedItem; data: HomeData }) {
+export function FeedItemView({ item, data }: { item: FeedItem; data?: HomeData }) {
   const tr = useTranslations('mobile.home')
-  if (item.type === 'section') return <SectionRenderer section={item.section} data={data} rowIndex={item.rowIndex} />
+  if (item.type === 'pending') return <PendingSection section={item.section} rowIndex={item.rowIndex} />
+  if (item.type === 'section') return <SectionRenderer section={item.section} data={item.data ?? data!} rowIndex={item.rowIndex} />
   const { rows } = item
   if (item.type === 'head') {
     if (rows.kind === 'products') return <ProductRowHead title={rows.title ?? tr('products')} eyebrow={rows.eyebrow} style={rows.style} />

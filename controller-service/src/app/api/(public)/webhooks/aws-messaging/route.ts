@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cloudInboundMedia, cloudInboundText, cloudWebhookValues } from '@jeffi/api-contracts'
+import { cloudErrorText, cloudInboundMedia, cloudInboundText, cloudWebhookValues } from '@jeffi/api-contracts'
 import { confirmSnsSubscription, verifySns, type SnsEnvelope } from '@controller/lib/shared/messaging/sns'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
@@ -84,7 +84,7 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
   for (const value of cloudWebhookValues(event.whatsAppWebhookEntry)) {
     const ours = value.metadata?.display_phone_number ? `+${value.metadata.display_phone_number.replace(/\D/g, '')}` : ''
     for (const st of value.statuses ?? []) {
-      const error = st.errors?.[0] ? st.errors[0].title || st.errors[0].message || `Error ${st.errors[0].code}` : null
+      const error = st.errors?.[0] ? cloudErrorText(st.errors[0]) : null
       await inCtx(hintCtx, () => applyDeliveryStatus({ providerSid: st.id, status: st.status, provider: 'aws', error }))
     }
     if (!value.messages?.length) continue

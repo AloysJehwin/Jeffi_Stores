@@ -49,7 +49,7 @@ describe('WaComposer', () => {
     fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })
     expect(onSend).not.toHaveBeenCalled()
     fireEvent.keyDown(box, { key: 'Enter' })
-    expect(onSend).toHaveBeenCalledWith({ text: 'Hello there', attachments: [], replyTo: null })
+    expect(onSend).toHaveBeenCalledWith({ text: 'Hello there', attachments: [], replyTo: null, customerText: null })
     expect((box as HTMLTextAreaElement).value).toBe('')
   })
 
@@ -60,7 +60,7 @@ describe('WaComposer', () => {
     expect(screen.getByText('Need nails')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'On it' } })
     fireEvent.click(screen.getByLabelText('Send message'))
-    expect(onSend).toHaveBeenCalledWith({ text: 'On it', attachments: [], replyTo: quoted })
+    expect(onSend).toHaveBeenCalledWith({ text: 'On it', attachments: [], replyTo: quoted, customerText: null })
     expect(onCancelReply).toHaveBeenCalled()
   })
 

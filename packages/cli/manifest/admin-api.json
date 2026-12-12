@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ec3278afe9c4dd6be37fc00028c053fef4fb32c87855191aa2697b1706d8db7b",
+ "manifestHash": "8a1b53781de2ea5ff0f6cf3853d1a8e95ae34a2522ca193581603aa4dba4c1f5",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -52984,6 +52984,32 @@
         "type": "null"
        }
       ]
+     },
+     "customerText": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "lang": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 12
+         },
+         "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+         }
+        },
+        "required": [
+         "lang",
+         "text"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    },
@@ -59099,6 +59125,32 @@
    "body": null,
    "summary": "GET → { execution, runs } with the execution's newest 200 runs, phones masked.",
    "command": "platform outreach-executions get"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/executions/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/executions/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Cancels the execution, then deletes it with its runs and its repeats not started yet → { ok, runs, occurrences }.",
+   "command": "platform outreach-executions delete"
   },
   {
    "id": "platform POST /api/admin/ecom/outreach/executions/{id}/again",

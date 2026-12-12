@@ -2,26 +2,25 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isPhoneOnlyText } from '@/lib/support/phone-only'
-import { ArrowDown, ArrowLeft, Bot, Copy, Languages, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Copy, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
+import { WaActiveDot, WaActivity } from '@/components/admin/support/WaStatus'
 import { windowInfo } from '@/components/admin/support/window'
 import { dayLabel, sameDay } from '@/components/chat/format'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
 import { useWaEvents } from '@/components/admin/whatsapp/app/events'
 import { clearFocus, useFocusMessage } from '@/components/admin/whatsapp/app/focus-store'
 import { openQuoteDraft } from '@/components/admin/whatsapp/app/quote-draft-store'
+import { clearChatControls, setChatControls } from '@/components/admin/whatsapp/app/chat-controls-store'
 import { registerComposer } from '@/components/admin/whatsapp/app/composer-bridge'
 import type { SupportEvent, SupportMessage, SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 import AiStrip from './AiStrip'
 import { MediaViewer, type MediaView } from './MessageMedia'
 import ThreadSearch from './ThreadSearch'
-import TimerMenu from './TimerMenu'
-import LanguagePicker from '@/components/chat/LanguagePicker'
 import WaBubble from './WaBubble'
 import WaComposer, { type WaComposerHandle } from './WaComposer'
 import { useWaInsights } from './useWaInsights'
@@ -58,7 +57,6 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   const [view, setView] = useState<MediaView | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [unseen, setUnseen] = useState(0)
-  const [busyAi, setBusyAi] = useState(false)
   const [searching, setSearching] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const composer = useRef<WaComposerHandle>(null)
@@ -69,6 +67,10 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   const chatRef = useRef(chat)
   chatRef.current = chat
   useEffect(() => registerComposer(chat.id, text => composer.current?.fill(text)), [chat.id])
+  // The translation switches live in the contact panel; the state stays here, with the messages it translates.
+  const { lang, setLang, autoTranslate, setAutoTranslate, autoPaused } = m
+  useEffect(() => setChatControls({ chatId: chat.id, lang, setLang, autoTranslate, setAutoTranslate, autoPaused }), [chat.id, lang, setLang, autoTranslate, setAutoTranslate, autoPaused])
+  useEffect(() => () => clearChatControls(chat.id), [chat.id])
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
@@ -212,13 +214,6 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     exitSelect()
   }
 
-  const setAi = async (on: boolean) => {
-    setBusyAi(true)
-    const r = await wa.api<{ chat: SupportSession }>(chatPath(chat.id), 'PATCH', { aiEnabled: on })
-    setBusyAi(false)
-    if (r.ok && r.data.chat) onChatChange(r.data.chat)
-    else toast.error(r.error ?? t('waThread.thread.aiSettingFailed'))
-  }
   const reopen = async () => {
     const r = await wa.api<{ chat: SupportSession }>(chatPath(chat.id), 'PATCH', { status: 'open' })
     if (r.ok && r.data.chat) onChatChange(r.data.chat)
@@ -258,34 +253,6 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
           </span>
         </button>
         <div className="flex max-w-full flex-wrap items-center gap-1.5 shrink-0">
-          <LanguagePicker value={m.lang} onChange={m.setLang} title={t('waThread.thread.translateTo')} />
-          <button
-            type="button"
-            role="switch"
-            aria-checked={m.autoTranslate}
-            onClick={() => m.setAutoTranslate(!m.autoTranslate)}
-            title={t('waThread.thread.autoTranslateTitle')}
-            className={`relative max-md:hit-44 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${m.autoTranslate ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'bg-surface-secondary text-foreground-muted'}`}
-          >
-            <Languages className="w-3 h-3" /> {t('waThread.thread.autoTranslate')}
-          </button>
-          {m.autoTranslate && m.autoPaused && <span role="status" className="text-[11px] text-foreground-muted">{t('waThread.thread.autoTranslatePaused')}</span>}
-          <WaWindowChip expiresAt={chat.waWindowExpiresAt} />
-          {storeAi && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={chatAi}
-              aria-label={t('waThread.thread.aiForChat')}
-              disabled={!canWrite || busyAi}
-              onClick={() => setAi(!chatAi)}
-              title={chatAi ? t('waThread.thread.aiOnTitle') : t('waThread.thread.aiOffTitle')}
-              className={`relative max-md:hit-44 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium disabled:opacity-60 ${chatAi ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' : 'bg-surface-secondary text-foreground-muted'}`}
-            >
-              {busyAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3 h-3" />} {chatAi ? t('waThread.thread.aiOn') : t('waThread.thread.aiOff')}
-            </button>
-          )}
-          {storeAi && <TimerMenu chat={chat} canWrite={canWrite} aiOn={aiOn} onChange={onChatChange} />}
           <button type="button" onClick={() => setSearching(v => !v)} aria-pressed={searching} aria-label={t('waThread.thread.searchInChat')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <Search className="w-4 h-4" />
           </button>

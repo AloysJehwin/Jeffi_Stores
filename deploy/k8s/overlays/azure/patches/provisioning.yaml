@@ -11,9 +11,9 @@ data:
   CLUSTER_INGRESS_IP: 100.49.129.228
   # Flannel over tailscale0, node IP = Tailscale IP, the core's subnet routes accepted.
   K8S_NODES_OVER_TAILSCALE: 'true'
-  # Store pods log in to the flagship database on Azure with the password in their secret, over TLS. Their own
-  # database is unchanged (on-node Postgres: password; dedicated RDS: IAM).
+  # Store pods log in to the flagship database on Azure with the password in their secret, over TLS checked against
+  # the databases' CA (the controller passes its DB_SSL_CA on). Their own on-node Postgres verifies the same way.
   TENANT_PLATFORM_DB_IAM_AUTH: 'false'
-  TENANT_PLATFORM_DB_SSL: require
+  TENANT_PLATFORM_DB_SSL: verify
   # Node addresses are Tailscale ones: kubelet probes and node traffic come from them.
   TENANT_NODE_CIDRS: 100.64.0.0/10

@@ -22,8 +22,9 @@ vi.mock('@/lib/tenant-registry', () => reg)
 vi.mock('@/lib/tenant-registry/custom-domains', () => ({ listCustomDomains: vi.fn().mockResolvedValue([]), routedCustomDomains: vi.fn().mockResolvedValue([]) }))
 vi.mock('@/lib/tenant-registry/lifecycle', () => ({ clearTenantEc2Instance: vi.fn() }))
 vi.mock('@controller/lib/provisioning/alerts', () => ({ alertProvisioningFailure: vi.fn() }))
-const secret = vi.hoisted(() => ({ getOrCreateTenantDbPassword: vi.fn(), deleteTenantDbSecret: vi.fn() }))
+const secret = vi.hoisted(() => ({ getOrCreateTenantDbPassword: vi.fn(), getOrCreateTenantDbAppPassword: vi.fn(), deleteTenantDbSecret: vi.fn() }))
 vi.mock('@controller/lib/provisioning/tenant-db-secret', () => secret)
+vi.mock('@controller/lib/provisioning/node-app-role', () => ({ ensureStoreAppRole: vi.fn() }))
 
 let row: any
 const store = vi.hoisted(() => ({ getTenantCompute: vi.fn(), patchTenantCompute: vi.fn() }))
@@ -91,6 +92,7 @@ beforeEach(() => {
   k8s.nodeCanHostDb.mockResolvedValue(true)
   k8s.handOffNodeDb.mockResolvedValue('done')
   secret.getOrCreateTenantDbPassword.mockResolvedValue('stored-pw')
+  secret.getOrCreateTenantDbAppPassword.mockResolvedValue('stored-app-pw')
 })
 
 describe('reconcileCompute', () => {
@@ -104,7 +106,7 @@ describe('reconcileCompute', () => {
     expect(await reconcileCompute('t-1', provider)).toMatchObject({ ok: true, status: 'applied' })
     expect(k8s.ensureTenantNodes.mock.calls[0][2]).toBe(1)
     // The database on its server: the stored password in the render, its disk onto the new first server.
-    expect(k8s.applyTenantWorkload.mock.calls[0][0]).toMatchObject({ nodeGen: 1, dbPassword: 'stored-pw' })
+    expect(k8s.applyTenantWorkload.mock.calls[0][0]).toMatchObject({ nodeGen: 1, dbPassword: 'stored-pw', dbAppPassword: 'stored-app-pw' })
     expect(k8s.handOffNodeDb).toHaveBeenCalledWith('acme', 't-acme.1-0', expect.any(Function))
     expect(k8s.removeTenantNodes).toHaveBeenCalledWith('acme', ['t-acme.1-0'])
     expect(k8s.terminateTenantInstance).toHaveBeenCalledWith('acme', 'i-old', expect.any(Function))

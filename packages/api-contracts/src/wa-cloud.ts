@@ -164,12 +164,49 @@ export interface CloudInboundMessage {
   context?: { from?: string; id?: string; referred_product?: { catalog_id?: string; product_retailer_id?: string } }
 }
 
+export interface CloudError {
+  code?: number | string
+  title?: string
+  message?: string
+  error_user_msg?: string
+  error_data?: { details?: string }
+}
+
+// What the sender can do about Meta's commonest refusals; anything else keeps Meta's own words.
+const CLOUD_ERRORS: Record<number, string> = {
+  131042: "Meta refused it because of a payment problem on the WhatsApp Business account. Add or fix the payment method in Meta Business Suite → WhatsApp Manager → Billing, then send again. Replies inside the 24-hour window are free and still go out.",
+  131047: 'More than 24 hours have passed since the customer last wrote, so only an approved template can be sent.',
+  131026: "WhatsApp could not deliver it: the number may not be on WhatsApp, or the customer's app may be out of date.",
+  131049: 'Meta held this marketing message back so the customer does not get too many business messages. Try later, or use a utility template.',
+  131050: 'The customer has turned off marketing messages from this business.',
+  131056: 'Too many messages to this customer in a short time. Wait a moment, then try again.',
+  131048: "Meta limited sending from this number after customer feedback. Check the number's quality rating in WhatsApp Manager.",
+  130429: "Meta's sending rate limit was reached. Try again shortly.",
+  131031: 'Meta has locked the WhatsApp Business account. Check Account quality in WhatsApp Manager.',
+  368: 'Meta has temporarily blocked the account for a policy issue. Check Account quality in WhatsApp Manager.',
+  132000: "The template's fields do not match what Meta approved. Check the values filled in.",
+  132001: 'Meta has no approved version of this template in this language yet.',
+  132012: "A template field is in the wrong format for what Meta approved.",
+  132015: 'Meta has paused this template for low quality. Edit it, or send another.',
+  132016: 'Meta has disabled this template. Send another one.',
+  133010: 'This WhatsApp number is not registered with the Cloud API. Reconnect it in WhatsApp settings.',
+  190: 'The WhatsApp access token has expired. Reconnect WhatsApp in settings.',
+}
+
+/** A Meta (or AWS-forwarded) WhatsApp error in words the sender can act on: known codes say what to fix. */
+export function cloudErrorText(e: CloudError | null | undefined, fallback = 'WhatsApp did not accept the message'): string {
+  const known = e?.code != null ? CLOUD_ERRORS[Number(e.code)] : undefined
+  if (known) return known
+  const own = e?.error_user_msg || e?.error_data?.details || e?.title || e?.message
+  return own || (e?.code != null ? `WhatsApp error ${e.code}` : fallback)
+}
+
 export interface CloudStatus {
   id: string
   status: 'sent' | 'delivered' | 'read' | 'failed' | string
   timestamp?: string
   recipient_id?: string
-  errors?: Array<{ code?: number; title?: string; message?: string }>
+  errors?: CloudError[]
   pricing?: { billable?: boolean; category?: string; pricing_model?: string }
 }
 

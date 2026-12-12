@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { Pool } from 'pg'
-import { tenantAdminPool } from '@controller/lib/provisioning/tenant-admin-pool'
+import { isNodeDb, tenantAdminPool } from '@controller/lib/provisioning/tenant-admin-pool'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { buildTenantSchemaSql, desiredTableColumns, schemaTables } from '@controller/lib/tenant-migrations-schema'
 import { migrationFiles } from '@controller/lib/db-files'
@@ -50,6 +50,16 @@ interface TenantTarget {
   region: string
   iam_auth: boolean | null
   db_secret_ref: string | null
+}
+
+/** A store's own Postgres: jeffi_app gets the grants on tables the schema just added (no-op for RDS). */
+async function grantNodeAppRole(pool: Pool, t: TenantTarget): Promise<void> {
+  if (!isNodeDb({ iamAuth: t.iam_auth, dbSecretRef: t.db_secret_ref })) return
+  const [{ ensureNodeAppRole }, { getOrCreateTenantDbAppPassword }] = await Promise.all([
+    import('@controller/lib/provisioning/node-app-role'),
+    import('@controller/lib/provisioning/tenant-db-secret'),
+  ])
+  await ensureNodeAppRole(pool, await getOrCreateTenantDbAppPassword(t.slug))
 }
 
 /** Active stores with a database; `slug` limits it to one. */
@@ -235,6 +245,7 @@ export async function runMigrationFanout(gitSha: string, opts: { slug?: string }
     try {
       pool = await tenantPool(t)
       await applySchemaToTenant(pool, schemaSql, desired)
+      await grantNodeAppRole(pool, t)
       await recordRun(t.id, gitSha, 'success')
       result.applied++
     } catch (err: any) {
@@ -302,6 +313,7 @@ export async function runMigrationFilesFanout(gitSha: string, opts: { slug?: str
         await pool.query(f.sql)
         await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [f.filename])
       }
+      await grantNodeAppRole(pool, t)
       await recordRun(t.id, gitSha, 'success')
       result.applied++
     } catch (err: any) {

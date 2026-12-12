@@ -1889,7 +1889,9 @@
       "deleted": "Deleted {slug}",
       "networkError": "Network error",
       "buttonTitle": "Permanently delete this store, its servers and its backups",
-      "deleting": "Deleting…"
+      "deleting": "Deleting…",
+      "workspaceWarning": "This deletes the Messaging and Documents customer for good: its messages, templates, senders, DLT entries, documents, API keys, wallet (any balance left goes with it), billing records and every control-plane record. Tax invoices are kept. There is no restore. The owner account, their bank / Razorpay linked account and onboarding answers are kept, so they can apply again.",
+      "workspaceButtonTitle": "Permanently delete this customer and its Messaging and Documents data"
     },
     "overview": {
       "series": {

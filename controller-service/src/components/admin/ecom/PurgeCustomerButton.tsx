@@ -7,11 +7,13 @@ import { Trash2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { usePrompt } from '@/contexts/ConfirmContext'
 
-// Hard-delete a dead store (terminated, rejected, or suspended with nothing left running). Irreversible.
+// Hard-delete a dead store (terminated, rejected, or suspended with nothing left running) or an API workspace. Irreversible.
 
 export interface PurgeTarget {
   id: string
   slug: string
+  /** A Messaging and Documents workspace: the warning lists its data, not servers. */
+  workspace?: boolean
 }
 
 export interface PurgeResult extends PurgeTarget {
@@ -52,7 +54,7 @@ export function usePurgeCustomer() {
       const { slug } = store
       const typed = await prompt({
         title: t('tenants.purge.title', { slug }),
-        message: `${t('tenants.purge.warning')}\n\n${t('tenants.purge.typeToConfirm', { slug })}`,
+        message: `${t(store.workspace ? 'tenants.purge.workspaceWarning' : 'tenants.purge.warning')}\n\n${t('tenants.purge.typeToConfirm', { slug })}`,
         placeholder: slug,
         confirmLabel: t('tenants.purge.confirm'),
       })
@@ -77,7 +79,7 @@ export function usePurgeCustomer() {
 }
 
 // afterHref: where to go once deleted (a detail page would 404 on refresh).
-export default function PurgeCustomerButton({ tenantId, slug, variant = 'button', afterHref }: { tenantId: string; slug: string; variant?: 'button' | 'menu'; afterHref?: string }) {
+export default function PurgeCustomerButton({ tenantId, slug, workspace, variant = 'button', afterHref }: { tenantId: string; slug: string; workspace?: boolean; variant?: 'button' | 'menu'; afterHref?: string }) {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
   const purge = usePurgeCustomer()
@@ -85,7 +87,7 @@ export default function PurgeCustomerButton({ tenantId, slug, variant = 'button'
   const run = async (e: React.MouseEvent) => {
     e.stopPropagation()
     try {
-      await purge({ id: tenantId, slug }, () => setBusy(true), afterHref)
+      await purge({ id: tenantId, slug, workspace }, () => setBusy(true), afterHref)
     } finally {
       setBusy(false)
     }
@@ -95,7 +97,7 @@ export default function PurgeCustomerButton({ tenantId, slug, variant = 'button'
       ? 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
       : 'inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap transition-colors'
   return (
-    <button type="button" onClick={run} disabled={busy} className={cls} title={t('tenants.purge.buttonTitle')}>
+    <button type="button" onClick={run} disabled={busy} className={cls} title={t(workspace ? 'tenants.purge.workspaceButtonTitle' : 'tenants.purge.buttonTitle')}>
       <Trash2 className={variant === 'menu' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
       {busy ? t('tenants.purge.deleting') : tc('actions.delete')}
     </button>

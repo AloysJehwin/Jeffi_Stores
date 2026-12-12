@@ -34,6 +34,8 @@ export interface SendInput {
   text: string
   attachments?: ReadyAttachment[]
   replyTo?: SupportMessage | null
+  // The reviewed translation the customer gets; without it the text goes as written.
+  customerText?: { lang: string; text: string } | null
 }
 
 /** The open chat's messages: newest page, older pages on demand, live events, optimistic sends with retry, reactions. */
@@ -165,6 +167,7 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
         attachments: (input.attachments ?? []).map(a => a.id),
         replyToId: input.replyTo?.id,
         clientId,
+        customerText: input.customerText ?? null,
       })
       if (r.ok && r.data.message) {
         pending.current.delete(clientId)

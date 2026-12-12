@@ -1,12 +1,14 @@
-import { outreachPool } from './db'
+import { outreachPool, type Queryable } from './db'
 import { maskPhone } from './agent/guards'
 import { RECORDING_KEY } from './call-events'
+import { normalizePhone } from './phone'
 
 // Deleting a contact's data on request: the contact with everything that cascades from it (calls, messages, events,
-// agent runs and tasks, jobs), its Showcase on ecom (the site with its leads, sessions and preview links, its studio
-// session, its analytics events, its billing line ended) and the files only it used (call recordings, the site's
-// uploaded pictures). The ecom owner account stays, and so does the number's suppression entry, so we never call
-// someone who asked us not to. Refused while a call is live, or when the site is paid up or has a custom domain.
+// agent runs and tasks, jobs), its workflow runs, memory and inbox events, the typed execution rows that carry its
+// number, its Showcase on ecom (the site with its leads, sessions and preview links, its studio session, its analytics
+// events, its billing line ended) and the files only it used (call recordings, the site's uploaded pictures). The ecom
+// owner account stays, and so does the number's suppression entry, so we never call someone who asked us not to.
+// Refused while a call is live, or when the site is paid up or has a custom domain.
 
 export class EraseRefusedError extends Error {
   constructor(message: string) {
@@ -17,6 +19,8 @@ export class EraseRefusedError extends Error {
 
 export interface EraseResult {
   siteDeleted: boolean
+  /** Executions its number was taken out of, or deleted when no row was left. */
+  executions: number
   recordings: number
   images: number
 }
@@ -35,9 +39,12 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
   let recordings: string[] = []
   let images: string[] = []
   let siteDeleted = false
+  let executions = 0
   let phone = ''
   try {
     await client.query('BEGIN')
+    // Executions before the contact: one being started holds its row while its runs upsert this contact.
+    const held = await executionsHolding(client, contactId)
     const c = (await client.query(`SELECT id, phone, showcase_site_id FROM outreach_contacts WHERE id = $1 FOR UPDATE`, [contactId])).rows[0]
     if (!c) {
       await client.query('ROLLBACK')
@@ -82,6 +89,9 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
       [contactId, contactId]
     )
     await client.query(`DELETE FROM workflow_memory WHERE subject_type = 'contact' AND subject_id = $1`, [contactId])
+    await client.query(`DELETE FROM workflow_events WHERE subject_type = 'contact' AND subject_id = $1`, [contactId])
+    // Run again and a repeat start from these rows, and the run upserts the contact back.
+    executions = await scrubExecutions(client, held, normalizePhone(phone) ?? phone)
     await client.query(`DELETE FROM outreach_contacts WHERE id = $1`, [contactId])
     // Pictures another site still shows are kept.
     if (images.length) {
@@ -100,8 +110,73 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
     client.release()
   }
   const removed = await removeFiles(recordings, images)
-  console.info(`[outreach] ${actor} deleted contact ${contactId} (${maskPhone(phone)})${siteDeleted ? ' and its Showcase' : ''}; files removed ${removed.recordings + removed.images}`)
-  return { siteDeleted, ...removed }
+  console.info(`[outreach] ${actor} deleted contact ${contactId} (${maskPhone(phone)})${siteDeleted ? ' and its Showcase' : ''}; executions cleared ${executions}; files removed ${removed.recordings + removed.images}`)
+  return { siteDeleted, executions, ...removed }
+}
+
+type InputRow = Record<string, unknown>
+type Skip = { row: number } & Record<string, unknown>
+export interface HeldExecution {
+  id: string
+  inputs: unknown
+  started: unknown
+  total: unknown
+  skipped: unknown
+  skipped_count: unknown
+}
+
+/** Typed-row executions whose rows may carry the contact's number (digits match; scrubRows decides), locked. */
+async function executionsHolding(client: Queryable, contactId: string): Promise<HeldExecution[]> {
+  const r = await client.query(
+    `SELECT e.id, e.inputs, e.started, e.total, e.skipped, e.skipped_count FROM workflow_executions e, outreach_contacts c
+      WHERE c.id = $1 AND COALESCE(e.source->>'kind', 'rows') <> 'list' AND length(regexp_replace(c.phone, '[^0-9]', '', 'g')) >= 10
+        AND regexp_replace(e.inputs::text, '[^0-9]', '', 'g') LIKE '%' || right(regexp_replace(c.phone, '[^0-9]', '', 'g'), 10) || '%'
+      FOR UPDATE OF e`,
+    [contactId]
+  )
+  return r.rows as HeldExecution[]
+}
+
+const carries = (row: unknown, phone: string) =>
+  !!row && typeof row === 'object' && Object.values(row as InputRow).some(v => (typeof v === 'string' || typeof v === 'number') && normalizePhone(v) === phone)
+
+/** The execution without the rows that carry the phone; started, total and the skipped list (by row index) follow. Null when no row does. */
+export function scrubRows(e: Omit<HeldExecution, 'id'>, phone: string): { inputs: InputRow[]; started: number; total: number; skipped: Skip[]; skippedCount: number } | null {
+  const rows = Array.isArray(e.inputs) ? (e.inputs as InputRow[]) : []
+  const gone = new Set(rows.flatMap((r, i) => (carries(r, phone) ? [i] : [])))
+  if (!gone.size) return null
+  const before = (n: number) => [...gone].filter(i => i < n).length
+  const skipped = Array.isArray(e.skipped) ? (e.skipped as Skip[]) : []
+  const kept = skipped.filter(s => !gone.has(s.row)).map(s => ({ ...s, row: s.row - before(s.row) }))
+  const started = Number(e.started) || 0
+  return {
+    inputs: rows.filter((_, i) => !gone.has(i)),
+    started: Math.max(started - before(started), 0),
+    total: Math.max((Number(e.total) || 0) - gone.size, 0),
+    skipped: kept,
+    skippedCount: Math.max((Number(e.skipped_count) || 0) - (skipped.length - kept.length), 0),
+  }
+}
+
+/** Takes the number out of the held executions; one left with no row is deleted. How many changed. */
+async function scrubExecutions(client: Queryable, held: HeldExecution[], phone: string): Promise<number> {
+  let n = 0
+  for (const e of held) {
+    const s = scrubRows(e, phone)
+    if (!s) continue
+    n++
+    if (!s.inputs.length) await client.query(`DELETE FROM workflow_executions WHERE id = $1`, [e.id])
+    else
+      await client.query(`UPDATE workflow_executions SET inputs = $2, started = $3, total = $4, skipped = $5, skipped_count = $6 WHERE id = $1`, [
+        e.id,
+        JSON.stringify(s.inputs),
+        s.started,
+        s.total,
+        JSON.stringify(s.skipped),
+        s.skippedCount,
+      ])
+  }
+  return n
 }
 
 /** Best effort, after the commit: a file left behind is unreachable without its row. */
