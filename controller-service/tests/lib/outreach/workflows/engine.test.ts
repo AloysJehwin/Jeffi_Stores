@@ -712,7 +712,7 @@ describe('starting runs from the cron', () => {
     db.listContacts = [{ id: 'c1', phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai', extra: { rating: 4.5 } }, { id: 'c2', phone: '+919876543211', business_name: 'Iyer Stores', extra: {} }]
     h.startRun.mockResolvedValue({ run: { id: 'rx' } })
     expect(await runDueWorkflows(NOW)).toMatchObject({ listStarted: 2 })
-    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w1', subject: { type: 'phone', phone: '+919876543210' }, source: 'list', sourceRef: 'list:L1:c1', triggerData: { phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai', rating: 4.5 }, advance: false })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w1', startNodeId: 't', subject: { type: 'phone', phone: '+919876543210' }, source: 'list', sourceRef: 'list:L1:c1', triggerData: { phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai', rating: 4.5 }, advance: false })
     expect(db.statements.find(q => q.startsWith('SELECT c.id, c.phone'))).not.toContain('c.kind')
   })
 
@@ -751,7 +751,7 @@ describe('starting runs from the cron', () => {
       NOW
     )
     expect(h.upsert).toHaveBeenCalledWith('9876543210', { kind: 'shopper', display: { name: 'Asha' } })
-    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w2', subject: { type: 'contact', id: 'c9' }, source: 'event', sourceRef: 'order.placed_cod:JS-1', triggerData: { order: 'JS-1', total: 500 }, advance: true })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w2', startNodeId: 't', subject: { type: 'contact', id: 'c9' }, source: 'event', sourceRef: 'order.placed_cod:JS-1', triggerData: { order: 'JS-1', total: 500 }, advance: true })
   })
 
   it('never starts the same occurrence twice, and polls every store-event workflow whatever its audience', async () => {

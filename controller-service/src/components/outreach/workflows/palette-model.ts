@@ -8,6 +8,18 @@ import type { NodeText } from './node-text'
 export const PALETTE_GROUPS = ['triggers', 'ai', 'apps', 'data', 'flow', 'core', 'human'] as const
 export type PaletteGroup = (typeof PALETTE_GROUPS)[number]
 
+/** Older nodes an items (n8n) workflow lists by their n8n node instead: If, Set, Wait, Merge, the data nodes, HTTP... */
+export const REPLACED_IN_ITEMS: ReadonlySet<string> = new Set([
+  'trigger.manual', 'trigger.webhook', 'trigger.schedule', 'trigger.workflow', 'trigger.error',
+  'flow.wait', 'logic.if', 'logic.switch', 'set', 'end', 'flow.noop', 'flow.subworkflow', 'flow.split', 'flow.stop', 'flow.loop', 'flow.parallel', 'flow.merge',
+  'data.filter', 'data.sort', 'data.limit', 'data.remove_duplicates', 'data.split_out', 'data.aggregate', 'data.merge_lists', 'data.compare', 'data.lookup',
+  'data.date', 'data.math', 'data.random', 'data.json', 'data.validate', 'run.meta', 'http.request', 'webhook.respond',
+])
+
+/** Whether the palette lists a node: items-only nodes need the items engine; an items workflow skips what an n8n node replaced. */
+export const listedIn = (itemsMode: boolean | undefined) => (i: { type: string; spec: { items?: boolean } }): boolean =>
+  itemsMode ? !REPLACED_IN_ITEMS.has(i.type) : !i.spec.items
+
 /** The palette group of a manifest category: n8n's AI, App actions, Data transformation, Flow, Core, Human in the loop, Triggers. */
 export const GROUP_OF: Record<NodeCategory, PaletteGroup> = {
   trigger: 'triggers',
@@ -150,3 +162,26 @@ export function decodeDrop(raw: string): PaletteDrop | null {
 export const dropOf = (i: Pick<PaletteItem, 'type' | 'resource' | 'operation'>): PaletteDrop => ({ type: i.type, ...(i.resource ? { resource: i.resource } : {}), ...(i.operation ? { operation: i.operation } : {}) })
 /** The config a palette pick fixes on the new node. */
 export const presetOf = (d: PaletteDrop): Record<string, unknown> => ({ ...(d.resource ? { resource: d.resource } : {}), ...(d.operation ? { operation: d.operation } : {}) })
+
+const ITEMS_GROUP_ORDER = ['Triggers', 'Flow', 'Data transformation', 'Core', 'Files']
+
+// The older flow and data nodes an items workflow still lists join the n8n group of the same name.
+const JOINS: Partial<Record<PaletteGroup, string>> = { triggers: 'Triggers', flow: 'Flow', data: 'Data transformation' }
+const itemsName = (i: Pick<PaletteItem, 'spec' | 'group'>): string | null => (i.spec.items && i.spec.group ? i.spec.group : JOINS[i.group] ?? null)
+
+/** True for what an items workflow lists under the specs' own groups: the items nodes, every trigger, the older flow and data nodes. */
+export const inItemsGroup = (i: Pick<PaletteItem, 'spec' | 'group'>): boolean => itemsName(i) !== null
+
+/** In an items workflow the older integrations (Slack, Telegram...) are app actions, as in n8n; Core holds n8n's own core nodes. */
+export const itemsRegroup = (i: PaletteItem): PaletteItem => (!i.spec.items && i.group === 'core' ? { ...i, group: 'apps' } : i)
+
+/** An items workflow's node creator: the specs' own groups (Flow, Data transformation, Core, Files...), the legacy triggers joining "Triggers". */
+export function itemsGroups(items: readonly PaletteItem[]): { name: string; items: PaletteItem[] }[] {
+  const map = new Map<string, PaletteItem[]>()
+  for (const i of items) {
+    const name = itemsName(i)
+    if (name) map.set(name, [...(map.get(name) ?? []), i])
+  }
+  const rank = (n: string) => (ITEMS_GROUP_ORDER.includes(n) ? ITEMS_GROUP_ORDER.indexOf(n) : ITEMS_GROUP_ORDER.length)
+  return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([name, list]) => ({ name, items: list }))
+}

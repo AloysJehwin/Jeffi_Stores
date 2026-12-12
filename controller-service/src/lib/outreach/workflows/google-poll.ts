@@ -1,5 +1,5 @@
 import { outreachPool } from '../db'
-import { triggerNode } from './graph'
+import { triggersOfType } from './graph'
 import { bodyOf, GMAIL_API, summaryOf } from './nodes/gmail'
 import { CALENDAR_API, calendarId, eventOut } from './nodes/calendar'
 import { googleSession } from './nodes/google-client'
@@ -33,8 +33,8 @@ async function known(workflowId: string, refs: string[]): Promise<Set<string>> {
   return new Set<string>((r.rows ?? []).map((x: { source_ref: string }) => x.source_ref))
 }
 
-async function start(workflowId: string, sourceRef: string, data: Record<string, unknown>): Promise<boolean> {
-  const r = await startRun({ workflowId, subject: { type: 'none' }, source: 'event', sourceRef, triggerData: data, advance: false })
+async function start(workflowId: string, sourceRef: string, data: Record<string, unknown>, startNodeId: string): Promise<boolean> {
+  const r = await startRun({ workflowId, startNodeId, subject: { type: 'none' }, source: 'event', sourceRef, triggerData: data, advance: false })
   return 'run' in r
 }
 
@@ -50,7 +50,7 @@ async function pollGmail(now: Date, workflowId: string, trigger: { id: string; c
   for (const id of ids.filter(id => !seen.has(`gmail:${trigger.id}:${id}`)).reverse().slice(0, PER_WORKFLOW)) {
     const m = await g.call('GET', `${GMAIL_API}/messages/${encodeURIComponent(id)}?format=full`, undefined, { maxAnswer: 512 * 1024 })
     const { text, attachments } = bodyOf(m.payload)
-    if (await start(workflowId, `gmail:${trigger.id}:${id}`, { ...summaryOf(m), text, attachments })) started++
+    if (await start(workflowId, `gmail:${trigger.id}:${id}`, { ...summaryOf(m), text, attachments }, trigger.id)) started++
   }
   return started
 }
@@ -76,7 +76,7 @@ async function pollCalendar(now: Date, workflowId: string, trigger: { id: string
   const seen = await known(workflowId, rows.map(x => x.ref))
   let started = 0
   for (const { e, ref } of rows.filter(x => !seen.has(x.ref)).slice(0, PER_WORKFLOW)) {
-    if (await start(workflowId, ref, { ...eventOut(e), calendarId: cal })) started++
+    if (await start(workflowId, ref, { ...eventOut(e), calendarId: cal }, trigger.id)) started++
   }
   return started
 }
@@ -98,15 +98,17 @@ export async function pollGoogleTriggers(now: Date = new Date(), ctx?: { stop():
   }
   for (const row of rows) {
     if (ctx?.stop()) break
-    const trigger = triggerNode(row.graph)
-    if (!trigger || (trigger.type !== 'trigger.gmail' && trigger.type !== 'trigger.calendar')) continue
+    const triggers = [...triggersOfType(row.graph, 'trigger.gmail'), ...triggersOfType(row.graph, 'trigger.calendar')]
+    if (!triggers.length) continue
     out.workflows++
-    try {
-      const config = (trigger.config ?? {}) as Record<string, unknown>
-      out.started += trigger.type === 'trigger.gmail' ? await pollGmail(now, row.id, { id: trigger.id, config }) : await pollCalendar(now, row.id, { id: trigger.id, config })
-    } catch (e) {
-      out.failed++
-      log(`google poll of ${row.id} failed`, e)
+    for (const trigger of triggers) {
+      try {
+        const config = (trigger.config ?? {}) as Record<string, unknown>
+        out.started += trigger.type === 'trigger.gmail' ? await pollGmail(now, row.id, { id: trigger.id, config }) : await pollCalendar(now, row.id, { id: trigger.id, config })
+      } catch (e) {
+        out.failed++
+        log(`google poll of ${row.id} failed`, e)
+      }
     }
   }
   return out

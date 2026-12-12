@@ -1,6 +1,6 @@
 import {
   Bell, Bot, Braces, BrainCircuit, Calculator, CalendarDays, CircleStop, Clock, Code, Copy, CreditCard, Database, Dices, FileText, GitBranch, GitMerge, Globe, Hash, Headphones, Image as ImageIcon, Languages,
-  LifeBuoy, Link, ListChecks, ListFilter, Mail, MessageCircle, MessageSquare, MessagesSquare, Mic, Package, Pencil, Phone, Plug, Repeat, Reply, Send, Shuffle, Sigma, Sheet, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles,
+  LifeBuoy, Link, ListChecks, ListFilter, Mail, MessageCircle, MessageSquare, MessagesSquare, Mic, Package, Pencil, Phone, Plug, Repeat, Reply, Rss, Send, Shuffle, Sigma, Sheet, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles,
   Split, Star, Store, Tag, Timer, User, UserCheck, Users, Variable, Volume2, Webhook, Workflow, Wrench, Zap, type LucideIcon,
 } from 'lucide-react'
 import type { NodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
@@ -20,7 +20,7 @@ const BY_NAME: Record<string, LucideIcon> = {
   store: Store, 'building-store': Store, 'shopping-bag': ShoppingBag, 'shopping-cart': ShoppingCart, package: Package, 'credit-card': CreditCard, link: Link, photo: ImageIcon, image: ImageIcon,
   'life-buoy': LifeBuoy, headphones: Headphones, 'shield-check': ShieldCheck, 'circle-check': ListChecks, checklist: ListChecks, 'list-check': ListChecks, filter: ListFilter, 'arrows-sort': Shuffle,
   'arrows-split': Split, 'arrows-join': GitMerge, 'git-branch': GitBranch, 'git-merge': GitMerge, repeat: Repeat, 'repeat-once': Repeat, 'player-stop': CircleStop, 'hand-stop': CircleStop,
-  webhook: Webhook, bolt: Zap, bolt2: Zap, plug: Plug, 'plug-connected': Plug, world: Globe, 'world-www': Globe, http: Globe, sigma: Sigma, calculator: Calculator, dice: Dices,
+  webhook: Webhook, bolt: Zap, bolt2: Zap, plug: Plug, 'plug-connected': Plug, world: Globe, 'world-www': Globe, http: Globe, rss: Rss, sigma: Sigma, calculator: Calculator, dice: Dices,
   copy: Copy, edit: Pencil, pencil: Pencil, adjustments: Wrench, tool: Wrench, tools: Wrench, workflow: Workflow, hierarchy: Workflow,
 }
 

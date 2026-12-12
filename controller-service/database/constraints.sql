@@ -39,6 +39,8 @@ ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_r
 ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_counts_check CHECK (((total >= 0) AND (started >= 0) AND (started <= total)));
 ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_test_size_check CHECK (((mode <> 'test'::text) OR (total <= 5)));
 ALTER TABLE ONLY public.workflow_run_logs ADD CONSTRAINT workflow_run_logs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_run_data ADD CONSTRAINT workflow_run_data_pkey PRIMARY KEY (run_id, key, run_index);
+ALTER TABLE ONLY public.workflow_static_data ADD CONSTRAINT workflow_static_data_pkey PRIMARY KEY (workflow_id, scope);
 ALTER TABLE ONLY public.workflow_run_logs ADD CONSTRAINT workflow_run_logs_level_check CHECK ((level = ANY (ARRAY['debug'::text, 'info'::text, 'warn'::text, 'error'::text])));
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_singleton_check CHECK ((id = 'global'::text));

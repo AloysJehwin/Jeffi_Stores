@@ -13,7 +13,9 @@ export const SCHEDULE_MODES = ['interval', 'daily', 'weekly', 'cron'] as const
 export type ScheduleMode = (typeof SCHEDULE_MODES)[number]
 
 export interface ScheduleSpec {
-  mode: ScheduleMode
+  /** 'crons': an n8n Schedule Trigger, fires at the earliest of `crons`. */
+  mode: ScheduleMode | 'crons'
+  crons?: string[]
   /** interval: every `every` `unit`s. */
   every?: number
   unit?: 'minutes' | 'hours'
@@ -23,6 +25,8 @@ export interface ScheduleSpec {
   days?: number[]
   /** cron: minute hour day-of-month month day-of-week. */
   cron?: string
+  /** A polling trigger: the fire reads the source and starts a run only when there is something new. */
+  poll?: 'rss'
 }
 
 const MIN = 60_000
@@ -193,7 +197,38 @@ export function nextFireTime(spec: ScheduleSpec, tz: string, after: Date): Date 
     const slots = c.hours.flatMap(h => c.minutes.map(mi => ({ h, mi })))
     return nextOnDays(after, tz, l => (cronDayMatches(c, l) ? slots : null))
   }
+  if (spec.mode === 'crons') {
+    const times = (spec.crons ?? []).map(cron => nextFireTime({ mode: 'cron', cron }, tz, after)).filter((d): d is Date => !!d)
+    return times.length ? new Date(Math.min(...times.map(d => d.getTime()))) : null
+  }
   return null
+}
+
+/** n8n crons may carry seconds first; the scheduler works in minutes, so a seconds field is dropped (every-N-seconds fires each minute). */
+export const minuteCron = (cron: string): string => {
+  const f = cron.trim().split(/\s+/)
+  return f.length === 6 ? f.slice(1).join(' ') : f.join(' ')
+}
+
+/** The spec of an n8n Schedule Trigger node (core.scheduleTrigger), or why it cannot fire. */
+export async function itemsScheduleSpec(node: { config?: Record<string, unknown> }, tz: string): Promise<{ spec: ScheduleSpec; tz: string } | { error: string }> {
+  const { scheduleRulesToCron } = await import('./items/nodes/triggers')
+  const crons = [...new Set(scheduleRulesToCron(node.config?.rule).map(minuteCron))]
+  const bad = crons.find(c => !parseCron(c))
+  if (bad) return { error: `The cron expression "${bad}" needs 5 fields (6 with seconds)` }
+  if (!crons.length) return { error: 'Add a trigger rule' }
+  return { spec: { mode: 'crons', crons }, tz: validTimeZone(tz) ? tz : DEFAULT_TZ }
+}
+
+/** The poll times of an RSS Feed Trigger node, or why it cannot poll. */
+export async function rssScheduleSpec(node: { config?: Record<string, unknown> }, tz: string): Promise<{ spec: ScheduleSpec; tz: string } | { error: string }> {
+  const { pollTimesToCron, feedUrlOf } = await import('./items/nodes/triggers')
+  if (!/^https?:\/\//i.test(feedUrlOf(node.config?.feedUrl))) return { error: 'Set the feed URL of the RSS Feed Trigger' }
+  const crons = [...new Set(pollTimesToCron(node.config?.pollTimes).map(minuteCron))]
+  const bad = crons.find(c => !parseCron(c))
+  if (bad) return { error: `The cron expression "${bad}" needs 5 fields (6 with seconds)` }
+  if (!crons.length) return { error: 'Add a poll time' }
+  return { spec: { mode: 'crons', crons, poll: 'rss' }, tz: validTimeZone(tz) ? tz : DEFAULT_TZ }
 }
 
 // ---- the trigger's config ----
@@ -240,6 +275,7 @@ export async function syncSchedules(workflowId: string): Promise<{ active: boole
     [workflowId]
   )
   const row = r.rows[0]
+  if (row?.graph?.engine === 'items') return syncItemsSchedules(workflowId, row.status === 'active' ? row.graph : null)
   const trigger = row?.status === 'active' && row.graph ? triggerNode(row.graph) : null
   const parsed = trigger?.type === 'trigger.schedule' ? scheduleFromConfig(trigger.config) : null
   if (!trigger || !parsed || 'error' in parsed) {
@@ -259,6 +295,35 @@ export async function syncSchedules(workflowId: string): Promise<{ active: boole
     [workflowId, trigger.id, JSON.stringify(parsed.spec), parsed.tz, next]
   )
   return { active: true }
+}
+
+/** An items graph may hold several Schedule Triggers (and legacy schedule triggers): one row per enabled node. */
+async function syncItemsSchedules(workflowId: string, graph: { nodes: { id: string; type: string; disabled?: boolean; config?: Record<string, unknown> }[] } | null): Promise<{ active: boolean; error?: string }> {
+  const db = outreachPool()
+  const tzRow = await db.query(`SELECT settings FROM workflows WHERE id = $1`, [workflowId])
+  const wfTz = typeof tzRow.rows[0]?.settings?.timezone === 'string' ? tzRow.rows[0].settings.timezone : DEFAULT_TZ
+  const nodes = (graph?.nodes ?? []).filter(n => !n.disabled && (n.type === 'core.scheduleTrigger' || n.type === 'trigger.schedule' || n.type === 'core.rssFeedReadTrigger'))
+  const keep: string[] = []
+  let error: string | undefined
+  const now = new Date()
+  for (const n of nodes) {
+    const parsed = n.type === 'core.scheduleTrigger' ? await itemsScheduleSpec(n, wfTz) : n.type === 'core.rssFeedReadTrigger' ? await rssScheduleSpec(n, wfTz) : scheduleFromConfig(n.config)
+    if ('error' in parsed) {
+      error ??= parsed.error
+      continue
+    }
+    const next = nextFireTime(parsed.spec, parsed.tz, now)
+    if (!next) continue
+    keep.push(n.id)
+    await db.query(
+      `INSERT INTO workflow_schedules (workflow_id, node_id, spec, tz, next_at, active) VALUES ($1, $2, $3::jsonb, $4, $5, true)
+       ON CONFLICT (workflow_id, node_id) DO UPDATE SET spec = EXCLUDED.spec, tz = EXCLUDED.tz, active = true,
+         next_at = CASE WHEN workflow_schedules.spec = EXCLUDED.spec AND workflow_schedules.tz = EXCLUDED.tz AND workflow_schedules.active THEN workflow_schedules.next_at ELSE EXCLUDED.next_at END`,
+      [workflowId, n.id, JSON.stringify(parsed.spec), parsed.tz, next]
+    )
+  }
+  await db.query(`DELETE FROM workflow_schedules WHERE workflow_id = $1 AND NOT (node_id = ANY($2::text[]))`, [workflowId, keep])
+  return { active: keep.length > 0, ...(error ? { error } : {}) }
 }
 
 export interface FireResult {
@@ -299,20 +364,35 @@ export async function fireDueSchedules(now: Date, ctx?: Pick<PhaseCtx, 'stop'>):
         out.failed++
         continue
       }
-      const res = await startRun({
-        workflowId: row.workflow_id,
-        subject: { type: 'none' },
-        source: 'schedule',
-        sourceRef: `sched:${row.node_id}:${fireAt.toISOString()}`,
-        triggerData: { scheduledFor: fireAt.toISOString(), firedAt: now.toISOString(), timezone: row.tz },
-        advance: false,
-      })
-      await client.query(`UPDATE workflow_schedules SET last_at = $3, next_at = $4 WHERE workflow_id = $1 AND node_id = $2`, [row.workflow_id, row.node_id, fireAt, next])
-      await client.query('COMMIT')
-      if ('run' in res) {
-        out.fired++
-        started = res.run.id
-      } else out.skipped++
+      if (row.spec?.poll === 'rss') {
+        // The schedule moves on first; the feed is read after the commit, and a failed read waits for the next slot.
+        await client.query(`UPDATE workflow_schedules SET last_at = $3, next_at = $4 WHERE workflow_id = $1 AND node_id = $2`, [row.workflow_id, row.node_id, fireAt, next])
+        await client.query('COMMIT')
+        claimed = false
+        const { pollRssTrigger } = await import('./items/rss-trigger')
+        const polled = await pollRssTrigger(row.workflow_id, row.node_id, fireAt, now)
+        if (polled.status === 'started') {
+          out.fired++
+          started = polled.runId
+        } else out.skipped++
+      } else {
+        const res = await startRun({
+          workflowId: row.workflow_id,
+          subject: { type: 'none' },
+          source: 'schedule',
+          sourceRef: `sched:${row.node_id}:${fireAt.toISOString()}`,
+          // The node that fired (an items graph may hold several triggers); n8n's Schedule Trigger reads `timestamp`.
+          startNodeId: row.node_id,
+          triggerData: { scheduledFor: fireAt.toISOString(), firedAt: now.toISOString(), timezone: row.tz, timestamp: fireAt.toISOString() },
+          advance: false,
+        })
+        await client.query(`UPDATE workflow_schedules SET last_at = $3, next_at = $4 WHERE workflow_id = $1 AND node_id = $2`, [row.workflow_id, row.node_id, fireAt, next])
+        await client.query('COMMIT')
+        if ('run' in res) {
+          out.fired++
+          started = res.run.id
+        } else out.skipped++
+      }
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {})
       out.failed++

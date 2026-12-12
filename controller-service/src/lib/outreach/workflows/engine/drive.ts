@@ -155,6 +155,20 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume: ResumeResult | 
     await finish(run, 'failed', { error: 'workflow_missing' })
     return { status: 'failed' }
   }
+  if (l.graph.engine === 'items') {
+    // n8n-style items workflows run on their own engine (items/drive.ts); admission limits apply the same way.
+    if (!resume && !run.wait && !run.admitted_at) {
+      const held = await admit(run, l.wf)
+      if (held) {
+        run.status = 'waiting'
+        run.wait = null
+        run.wake_at = held.until
+        return { status: (await save(run, false)) ? 'waiting' : 'cancelled' }
+      }
+    }
+    const { driveItems } = await import('../items/drive')
+    return driveItems(run, l, lg, isReWait(resume) ? undefined : resume, startedAt)
+  }
   const { graph, nodes } = l
   const env: Env = { run, l, graph, nodes, lg, startedAt, budget: { left: MAX_STEPS_PER_ADVANCE }, live: null, skipWake: new Set() }
 

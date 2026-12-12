@@ -20,9 +20,11 @@ export function nodeText(t: Translate) {
     return key ? t(key) : fallback
   }
   const own = (type: string) => `nodes.${textKey(type)}`
+  // The shared nodeFields words were written for the app nodes; an n8n core node's "mode" is not a Wait's.
+  const shared = (type: string, at: string): string[] => (nodeSpec(type)?.items ? [] : [`nodeFields.${at}`])
   const optionLabel = (type: string, field: Pick<FieldSpec, 'key'>, option: { value: string; label: string }): string => {
     const at = `${textKey(field.key)}.options.${textKey(option.value) || 'none'}`
-    return pick(option.label, `${own(type)}.fields.${at}`, `nodeFields.${at}`)
+    return pick(option.label, `${own(type)}.fields.${at}`, ...shared(type, at))
   }
   const nodeName = (type: string, saved?: string | null): string => {
     const text = saved?.trim()
@@ -35,9 +37,9 @@ export function nodeText(t: Translate) {
     /** A node's own name: the saved one, translated while it is still the manifest's default. */
     name: nodeName,
     fieldLabel: (type: string, field: Pick<FieldSpec, 'key' | 'label'>): string =>
-      pick(field.label, `${own(type)}.fields.${textKey(field.key)}.label`, `nodeFields.${textKey(field.key)}.label`),
+      pick(field.label, `${own(type)}.fields.${textKey(field.key)}.label`, ...shared(type, `${textKey(field.key)}.label`)),
     fieldHelp: (type: string, field: Pick<FieldSpec, 'key' | 'help'>): string | undefined =>
-      field.help ? pick(field.help, `${own(type)}.fields.${textKey(field.key)}.help`, `nodeFields.${textKey(field.key)}.help`) : undefined,
+      field.help ? pick(field.help, `${own(type)}.fields.${textKey(field.key)}.help`, ...shared(type, `${textKey(field.key)}.help`)) : undefined,
     optionLabel,
     /** What the node does, as the app and its operation: "WhatsApp: Send template". A node without operations is its label. */
     operation: (node: Pick<WorkflowNode, 'type' | 'config'>): string | null => {

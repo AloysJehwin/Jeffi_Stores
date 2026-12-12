@@ -28,15 +28,22 @@ const Node = z.object({
       timeoutSeconds: z.number().int().min(1).max(600).optional(),
       maxBlockedMinutes: z.number().int().min(1).max(43200).optional(),
       onError: z.enum(NODE_ON_ERROR).optional(),
+      // Items engine (n8n node settings).
+      alwaysOutputData: z.boolean().optional(),
+      executeOnce: z.boolean().optional(),
+      notes: z.string().max(2000).optional(),
     })
     .optional(),
   disabled: z.boolean().optional(),
   pinned: z.object({ port: z.string().max(40), output: z.record(z.string(), z.unknown()), runId: z.string().max(40).optional(), pinnedAt: z.string().max(40).optional() }).optional(),
 })
 // zod drops keys it doesn't list: a sub-node edge without its kind would turn into a main edge on save.
-const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64), kind: z.enum(EDGE_KINDS).optional() })
+const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64), toPort: z.string().min(1).max(64).optional(), kind: z.enum(EDGE_KINDS).optional() })
 // Sticky notes and builders are checked by the store.
 export const GraphSchema = z.object({
+  // 'items': the n8n-style engine; pinData its pinned test output per node (the store bounds it).
+  engine: z.literal('items').optional(),
+  pinData: z.record(z.string().max(64), z.array(z.record(z.string(), z.unknown())).max(1000)).optional(),
   nodes: z.array(Node).max(200),
   edges: z.array(Edge).max(600),
   notes: z.array(z.record(z.string(), z.unknown())).max(100).optional(),

@@ -17,6 +17,14 @@ const rootUrl = () => `https://${process.env.PLATFORM_ROOT_DOMAIN || 'jeffistore
 export const triggerUrl = (workflowId: string): string => `${rootUrl()}/${workflowId}`
 export const testUrl = (workflowId: string): string => `${rootUrl()}/${workflowId}/test`
 export const resumeUrl = (token: string): string => `${rootUrl()}/resume/${token}`
+/** The form page of a Wait on form submitted ($execution.resumeFormUrl). */
+export const resumeFormUrl = (token: string): string => `${rootUrl()}/form-waiting/${token}`
+/** n8n-style Webhook node addresses: production, and the test one the editor listens on. */
+export const webhookPathUrl = (path: string, test = false): string => `${rootUrl()}/${test ? 'w-test' : 'w'}/${path.replace(/^\/+/, '')}`
+/** n8n-style Form Trigger pages. */
+export const formPageUrl = (path: string, test = false): string => `${rootUrl()}/${test ? 'form-test' : 'form'}/${path.replace(/^\/+/, '')}`
+/** n8n-style Chat Trigger: <base><workflowId>/<nodeId>. */
+export const chatPageUrl = (path: string): string => `${rootUrl()}/chat/${path.replace(/^\/+/, '')}`
 
 /** 32 random bytes, url-safe. */
 export const newResumeToken = (): string => randomBytes(32).toString('base64url')
@@ -109,7 +117,17 @@ export async function findIdempotentRun(workflowId: string, key: string): Promis
 // ---- the test URL ----
 
 /** The draft's graph and whether a test call is being listened for. Drafts count: a test call needs no publish. */
-export async function getListenState(workflowId: string): Promise<{ graph: WorkflowGraph; listening: boolean; until: string | null; sample: { body: unknown; headers: Record<string, string>; at: string } | null } | null> {
+export interface TestSample {
+  body: unknown
+  headers: Record<string, string>
+  at: string
+  /** The trigger node that caught it (items workflows). */
+  nodeId?: string
+  /** The last call each trigger node caught, so a Form sample never feeds a Webhook. */
+  byNode?: Record<string, { body: unknown; headers: Record<string, string>; at: string }>
+}
+
+export async function getListenState(workflowId: string): Promise<{ graph: WorkflowGraph; listening: boolean; until: string | null; sample: TestSample | null } | null> {
   const r = await outreachPool().query(`SELECT draft_graph, test_listen_until, test_sample FROM workflows WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL`, [workflowId])
   const row = r.rows?.[0]
   if (!row) return null
@@ -125,10 +143,15 @@ export async function setListening(workflowId: string, on: boolean, now = new Da
 }
 
 /** Keeps the call as the trigger's sample and closes the window (one call is captured per click). False when nobody was listening. */
-export async function captureSample(workflowId: string, sample: { body: unknown; headers: Record<string, string> }, now = new Date()): Promise<boolean> {
+export async function captureSample(workflowId: string, sample: { body: unknown; headers: Record<string, string>; nodeId?: string }, now = new Date()): Promise<boolean> {
+  const { nodeId, ...call } = sample
+  const kept = { ...call, at: now.toISOString() }
   const r = await outreachPool().query(
-    `UPDATE workflows SET test_sample = $2::jsonb, test_listen_until = NULL WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL AND test_listen_until > $3 RETURNING id`,
-    [workflowId, JSON.stringify({ ...sample, at: now.toISOString() }), now]
+    `UPDATE workflows SET test_sample = CASE WHEN $4::text IS NULL THEN $2::jsonb
+       ELSE $2::jsonb || jsonb_build_object('nodeId', $4::text, 'byNode', COALESCE(test_sample->'byNode', '{}'::jsonb) || jsonb_build_object($4::text, $2::jsonb)) END,
+       test_listen_until = NULL
+     WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL AND test_listen_until > $3 RETURNING id`,
+    [workflowId, JSON.stringify(kept), now, nodeId ?? null]
   )
   return !!r.rows?.[0]
 }
@@ -158,12 +181,14 @@ export interface RunAnswer {
   status: string
   outcome: string | null
   respond: { status: number; headers: Record<string, string>; body: unknown } | null
+  /** Items runs: the last node's items (first 50), set when the run completes. */
+  result?: Record<string, unknown>[]
 }
 
 /** The run's state, and the answer of a webhook.respond node that has run (its output is on the run's context). */
 export async function readRunAnswer(runId: string): Promise<RunAnswer | null> {
   const r = await outreachPool().query(
-    `SELECT r.status, r.outcome, r.context->'nodes' AS nodes, v.graph FROM workflow_runs r JOIN workflow_versions v ON v.id = r.version_id WHERE r.id = $1`,
+    `SELECT r.status, r.outcome, r.context->'nodes' AS nodes, r.context->'result' AS result, v.graph FROM workflow_runs r JOIN workflow_versions v ON v.id = r.version_id WHERE r.id = $1`,
     [runId]
   )
   const row = r.rows?.[0]
@@ -172,13 +197,14 @@ export async function readRunAnswer(runId: string): Promise<RunAnswer | null> {
   const nodes = (row.nodes ?? {}) as Record<string, unknown>
   let respond: RunAnswer['respond'] = null
   for (const n of graph.nodes) {
-    const out = n.type === 'webhook.respond' ? nodes[n.id] : null
+    const out = n.type === 'webhook.respond' || n.type === 'core.respondToWebhook' ? nodes[n.id] : null
     if (isPlainObject(out) && out.responded === true) {
       respond = { status: Number(out.status) || 200, headers: safeResponseHeaders(out.headers), body: out.body ?? null }
       break
     }
   }
-  return { status: row.status, outcome: row.outcome ?? null, respond }
+  const items = isPlainObject(row.result) && Array.isArray(row.result.items) ? (row.result.items as Record<string, unknown>[]) : undefined
+  return { status: row.status, outcome: row.outcome ?? null, respond, ...(items ? { result: items } : {}) }
 }
 
 const sleep = (ms: number) => new Promise(res => setTimeout(res, ms))

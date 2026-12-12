@@ -9,12 +9,12 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, ChevronDown, ChevronRight, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
+import { Activity, ChevronDown, ChevronRight, Copy, Download, FlaskConical, Group, History, KeyRound, LayoutGrid, Loader2, Maximize, MessageCircle, Play, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
 import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
-import { TextInput } from '@/components/admin/kit/form'
+import { FileButton, TextInput } from '@/components/admin/kit/form'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -52,6 +52,13 @@ import { RunsTable, RunView, runHighlights } from './RunsPanel'
 import TestRunForm from './TestRunForm'
 import AssistantPanel from './AssistantPanel'
 import VersionsPanel from './VersionsPanel'
+import ChatPanel from './items/ChatPanel'
+import { chatTriggerOf, onlyChatTrigger } from './items/TriggerPanel'
+import NodeView from './items/NodeView'
+import { connectItems, edgeCounts, isItemsGraph, multiInputs, nodeBadges, slotOf } from './items/run-model'
+import { exportN8nJson, importN8nJson, looksLikeN8n } from './items/api'
+import { IT } from './items/text'
+import { useItemsRun } from './items/useItemsRun'
 import WfNode, { type WfNodeData } from './WfNode'
 import WorkflowSettingsPanel from './WorkflowSettingsPanel'
 import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Options, type WorkflowDetail } from './types'
@@ -112,6 +119,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   const history = useHistory<WorkflowGraph>()
   const flow = useReactFlow()
   const wrapRef = useRef<HTMLDivElement>(null)
+  const n8nFile = useRef<HTMLInputElement>(null)
 
   const [detail, setDetail] = useState<WorkflowDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -143,9 +151,19 @@ function Editor({ workflowId }: { workflowId: string }) {
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
   // Deleting a builder asks whether its nodes go too; `resolve` answers React Flow's onBeforeDelete.
   const [deleteAsk, setDeleteAsk] = useState<{ ids: string[]; resolve: (keep: 'keep' | 'delete' | 'cancel') => void } | null>(null)
+  // Items engine: the node open in the full-screen node view.
+  const [ndvId, setNdvId] = useState<string | null>(null)
 
   const graphRef = useRef(graph)
   graphRef.current = graph
+  const itemsMode = isItemsGraph(graph)
+  const chatNode = itemsMode ? chatTriggerOf(graph.nodes) : undefined
+  const [chatOpen, setChatOpen] = useState(false)
+  useEffect(() => { if (!chatNode) setChatOpen(false) }, [chatNode])
+  // The editor's run lives in state, never in the draft.
+  const itemsRun = useItemsRun(workflowId, useCallback(() => graphRef.current, []))
+  const badges = useMemo(() => (itemsMode ? nodeBadges(itemsRun.runData) : null), [itemsMode, itemsRun.runData])
+  const itemCounts = useMemo(() => (itemsMode && itemsRun.runData ? edgeCounts(graph, itemsRun.runData) : null), [itemsMode, itemsRun.runData, graph])
   const rev = useRef(0)
   // The draft revision this tab last saw; PATCH sends it so a newer one elsewhere is a conflict, not an overwrite.
   const draftRev = useRef(0)
@@ -173,7 +191,10 @@ function Editor({ workflowId }: { workflowId: string }) {
       setStale(new Set())
     }
     // A fresh draft is nudged apart where nodes or boxes overlap; the nudge is saved like an edit.
-    const fresh = rev.current === 0 ? resolveOverlaps(data.workflow.draft_graph ?? EMPTY_GRAPH) : null
+    // A blank draft is a new workflow and runs on the items engine; a draft with content keeps the engine it has.
+    const draft = data.workflow.draft_graph ?? EMPTY_GRAPH
+    const blank = !draft.engine && !draft.nodes.length && !draft.edges.length && !draft.notes?.length && !draft.groups?.length
+    const fresh = rev.current === 0 ? resolveOverlaps(blank ? { ...draft, engine: 'items' } : draft) : null
     if (fresh && fresh !== data.workflow.draft_graph && canWrite) {
       rev.current += 1
       graphRef.current = fresh
@@ -300,7 +321,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         const run = nodeRuns?.[n.id]
         return {
           ...prev, id: n.id, type: 'wf', position: n.position, hidden: hidden.has(n.id), selected: pending?.has(n.id) ? true : pending ? false : prev?.selected,
-          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run), wired: graph.edges.flatMap(e => (e.from === n.id && isMainEdge(e) ? [e.fromPort] : [])), under: under.get(n.id), attached: attached.get(n.id), onAddSub: canWrite ? onAddSub : undefined } satisfies WfNodeData,
+          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run), itemsRun: badges?.[n.id], itemsPinned: !!graph.pinData?.[n.id], wired: graph.edges.flatMap(e => (e.from === n.id && isMainEdge(e) ? [e.fromPort] : [])), under: under.get(n.id), attached: attached.get(n.id), onAddSub: canWrite ? onAddSub : undefined } satisfies WfNodeData,
         }
       })
       // Builders under everything; only their header takes the pointer.
@@ -313,7 +334,7 @@ function Editor({ workflowId }: { workflowId: string }) {
       return [...boxes, ...notes, ...nodes]
     })
     pendingSelect.current = null
-  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, collapsed, boxErrors, onAddSub, noteChange, noteRemove, groupRename, groupUngroup, groupToggle, groupDelete])
+  }, [graph, invalidIds, names, issueMap, nodeRuns, badges, stale, canWrite, collapsed, boxErrors, onAddSub, noteChange, noteRemove, groupRename, groupUngroup, groupToggle, groupDelete])
   useEffect(() => {
     const hidden = collapsedMembers(graph, collapsed)
     setRfEdges(cur =>
@@ -323,9 +344,13 @@ function Editor({ workflowId }: { workflowId: string }) {
         const selected = cur.find(c => c.id === e.id)?.selected
         if (!isMainEdge(e)) return [{ ...subEdgeProps(e), selected }]
         const taken = takenEdges?.has(e.id)
-        const label = [e.fromPort === 'out' ? '' : portName(graphRef.current.nodes.find(n => n.id === e.from), e.fromPort, tw), showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
+        const count = itemCounts?.[e.id]
+        const label = [e.fromPort === 'out' ? '' : portName(graphRef.current.nodes.find(n => n.id === e.from), e.fromPort, tw), count !== undefined ? IT.items(count) : showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
+        // A node with several inputs (Merge) has a handle per slot; the edge lands on the one it names.
+        const target = graphRef.current.nodes.find(n => n.id === e.to)
+        const slots = target && multiInputs(target)
         return [{
-          id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in',
+          id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: slots ? slotOf(slots, e.toPort) : 'in',
           label: label || undefined, markerEnd: { type: MarkerType.ArrowClosed },
           selected: cur.find(c => c.id === e.id)?.selected,
           ...(takenEdges ? { style: taken ? { stroke: '#22c55e', strokeWidth: 2.5 } : { opacity: 0.4 }, animated: !!taken } : {}),
@@ -333,7 +358,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         }]
       })
     )
-  }, [graph, collapsed, overlay.counts, takenEdges, showCounts, tw])
+  }, [graph, collapsed, overlay.counts, takenEdges, showCounts, tw, itemCounts])
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -391,6 +416,10 @@ function Editor({ workflowId }: { workflowId: string }) {
         if (!kind || connectRefusal(graphRef.current, c)) return
         return edit(g => joinParentGroup({ ...g, edges: connectSubEdge(g.edges, c.source!, kind, c.target!) }, c.target!))
       }
+      if (isItemsGraph(graphRef.current)) {
+        const toPort = c.targetHandle && c.targetHandle !== 'in' ? c.targetHandle : undefined
+        return edit(g => ({ ...g, edges: connectItems(g.edges, c.source!, c.sourceHandle || 'out', c.target!, toPort) }))
+      }
       edit(g => ({ ...g, edges: connectEdge(g.edges, c.source!, c.sourceHandle || 'out', c.target!) }))
     },
     [edit]
@@ -417,7 +446,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     if (drop.block) return addBlock(drop.block, at, via)
     const type = drop.type
     if (!type) return
-    if (isTrigger({ type }) && triggerOf(graph)) return toast.error(tw('editor.oneTrigger'))
+    if (isTrigger({ type }) && triggerOf(graph) && !itemsMode) return toast.error(tw('editor.oneTrigger'))
     let pos = at
     const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
     if (!pos && after) pos = { x: after.position.x + NODE_WIDTH + COL_GAP, y: after.position.y }
@@ -468,7 +497,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     const b = instantiateBlock(preset, graph, { x: snap(pos.x), y: snap(pos.y) }, { agents: agentsBySlug() })
     if (!b) return
     const [main, ...rest] = b.nodes
-    if (isTrigger(main) && triggerOf(graph)) return toast.error(tw('editor.oneTrigger'))
+    if (isTrigger(main) && triggerOf(graph) && !itemsMode) return toast.error(tw('editor.oneTrigger'))
     pendingSelect.current = new Set([`${GROUP_PREFIX}${b.group.id}`])
     edit(g => {
       let next: WorkflowGraph = via?.edgeId ? insertOnEdge(g, via.edgeId, main) : { ...g, nodes: [...g.nodes, main] }
@@ -584,6 +613,35 @@ function Editor({ workflowId }: { workflowId: string }) {
     pendingSelect.current = new Set([...r.nodeIds, ...r.noteIds.map(i => `${NOTE_PREFIX}${i}`)])
     edit(() => r.graph)
   }
+  // n8n JSON (a pasted selection or an imported file) lands on the canvas like a paste; the warnings say what did not carry over.
+  async function importN8n(json: unknown) {
+    if (!canWrite) return
+    const r = await importN8nJson(json)
+    if (!r.ok) return toast.error(r.error)
+    const g = r.data.graph
+    pasteFrag({ nodes: g.nodes, edges: g.edges, ...(g.notes?.length ? { notes: g.notes } : {}) })
+    if (r.data.warnings.length) toast.error(`Imported with ${r.data.warnings.length} note${r.data.warnings.length === 1 ? '' : 's'}: ${r.data.warnings.slice(0, 3).join('; ')}${r.data.warnings.length > 3 ? '…' : ''}`)
+    else toast.success(`Imported ${g.nodes.length} node${g.nodes.length === 1 ? '' : 's'} from n8n`)
+  }
+  async function importFile(file: File | undefined) {
+    if (!file) return
+    if (n8nFile.current) n8nFile.current.value = ''
+    const json = looksLikeN8n(await file.text())
+    if (!json) return toast.error('That file is not an n8n workflow')
+    await importN8n(json)
+  }
+  async function exportN8n() {
+    await saveNow()
+    const r = await exportN8nJson(workflowId)
+    if (!r.ok) return toast.error(r.error)
+    const blob = new Blob([JSON.stringify(r.data.json, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `${(wf?.name || 'workflow').replace(/[^\w.-]+/g, '_')}.n8n.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    if (r.data.warnings.length) toast.error(`Exported; not carried over: ${r.data.warnings.slice(0, 3).join('; ')}`)
+  }
   function selectionFragment(): GraphFragment | null {
     const ids = pickedNodeIds()
     const noteIds = selectedNoteIds()
@@ -676,6 +734,26 @@ function Editor({ workflowId }: { workflowId: string }) {
   function selectAll() {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: true })))
   }
+  /** Items engine: pins (or with null unpins) a node's output in graph.pinData. */
+  function pinItems(nodeId: string, items: { json: Record<string, unknown> }[] | null) {
+    edit(g => {
+      const pins = { ...(g.pinData ?? {}) }
+      if (items) pins[nodeId] = items
+      else delete pins[nodeId]
+      const { pinData: _drop, ...rest } = g
+      return Object.keys(pins).length ? { ...rest, pinData: pins } : rest
+    })
+  }
+  /** Items engine: runs the whole workflow or one node, then keeps the response's run data for the canvas and the node view. */
+  const runItems = (mode: 'workflow' | 'step', nodeId?: string | null) => void itemsRun.execute(mode, nodeId)
+  const failure = itemsRun.failure
+  const failedNode = failure?.nodeId ? graph.nodes.find(n => n.id === failure.nodeId) : undefined
+  const failedName = failedNode ? words.title(failedNode) : null
+  const toastError = toast.error
+  useEffect(() => {
+    if (failure) toastError(IT.failedAt(failedName ?? IT.ranFailed, failure.message))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failure])
   // C7: the node data panel's Test step pins its output on the draft through the same save path.
   function pinOutput(nodeId: string, output: Record<string, unknown>, port: string | undefined, runId: string | null) {
     edit(g => ({ ...g, nodes: g.nodes.map(n => (n.id === nodeId ? { ...n, pinned: { port: port ?? nodePorts(n)[0] ?? 'out', output, ...(runId ? { runId } : {}) } } : n)) }))
@@ -695,8 +773,8 @@ function Editor({ workflowId }: { workflowId: string }) {
   }
 
   // The handlers are read through a ref so the listeners below are added once and always see the current graph.
-  const act = useRef({ undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, groupSelection, ungroupSelection, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) })
-  act.current = { undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, groupSelection, ungroupSelection, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) }
+  const act = useRef({ undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, groupSelection, ungroupSelection, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }), itemsMode, importN8n })
+  act.current = { undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, groupSelection, ungroupSelection, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }), itemsMode, importN8n }
   useEffect(() => {
     if (isMobile) return
     const onKey = (e: KeyboardEvent) => {
@@ -730,8 +808,16 @@ function Editor({ workflowId }: { workflowId: string }) {
     }
     const onPaste = (e: ClipboardEvent) => {
       if (isTextTarget(e.target)) return
-      const f = parseFragment(e.clipboardData?.getData('text/plain') ?? '')
-      if (!f) return
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      const f = parseFragment(text)
+      if (!f) {
+        // n8n nodes copied from n8n (or a workflow file's text) paste in as items nodes.
+        const n8n = act.current.itemsMode ? looksLikeN8n(text) : null
+        if (!n8n) return
+        e.preventDefault()
+        void act.current.importN8n(n8n)
+        return
+      }
       e.preventDefault()
       act.current.paste(f)
     }
@@ -1016,7 +1102,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[208px_minmax(0,1fr)_288px]">
         <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-3 lg:order-1">
-          <Palette onAdd={drop => addNode(drop)} onAddBlock={id => addNode({ block: id })} onAddNote={addNote} disabled={dis} />
+          <Palette itemsMode={itemsMode} onAdd={drop => addNode(drop)} onAddBlock={id => addNode({ block: id })} onAddNote={addNote} disabled={dis} />
         </aside>
         <div
           ref={wrapRef}
@@ -1052,6 +1138,7 @@ function Editor({ workflowId }: { workflowId: string }) {
             nodesConnectable={canWrite}
             deleteKeyCode={canWrite ? ['Backspace', 'Delete'] : null}
             onBeforeDelete={beforeDelete}
+            onNodeDoubleClick={(_, node) => itemsMode && node.type === 'wf' && setNdvId(node.id)}
             onNodeContextMenu={(e, node) => openMenu(e, node)}
             onSelectionContextMenu={(e, nodes) => openMenu(e, nodes[0])}
             onPaneContextMenu={e => openMenu(e)}
@@ -1070,6 +1157,16 @@ function Editor({ workflowId }: { workflowId: string }) {
           <div className="pointer-events-none absolute bottom-28 left-3 right-3 top-3 z-10 flex flex-col gap-2">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="nodrag pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
+                {itemsMode && (
+                  <button type="button" className={btnPrimary} disabled={dis || !!itemsRun.running || !graph.nodes.length} onClick={() => (onlyChatTrigger(graph.nodes) ? setChatOpen(true) : runItems('workflow'))}>
+                    {itemsRun.running === 'workflow' ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />} {itemsRun.running === 'workflow' ? IT.running : IT.executeWorkflow}
+                  </button>
+                )}
+                {chatNode && (
+                  <button type="button" data-testid="open-chat" className={btnGhost} aria-pressed={chatOpen} onClick={() => setChatOpen(o => !o)}>
+                    <MessageCircle size={14} aria-hidden /> {IT.openChat}
+                  </button>
+                )}
                 <IconButton icon={Plus} label={tw('editor.addNode')} tooltipPosition="bottom" disabled={dis} onClick={() => setSearch({})} />
                 <IconButton icon={StickyNoteIcon} label={tw('editor.addNote')} tooltipPosition="bottom" disabled={dis} onClick={addNote} />
                 <IconButton icon={Undo2} label={tw('editor.undo')} tooltipPosition="bottom" disabled={dis || !history.canUndo} onClick={undo} />
@@ -1079,6 +1176,13 @@ function Editor({ workflowId }: { workflowId: string }) {
                 {(graph.groups?.length ?? 0) > 0 && <IconButton icon={Ungroup} label={tw('editor.ungroup')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'builder' || (n.type === 'wf' && !!groupOf(graph, n.id))))} onClick={ungroupSelection} />}
                 <IconButton icon={Maximize} label={tw('editor.fit')} tooltipPosition="bottom" onClick={fit} />
                 <IconButton icon={Activity} label={tw('canvas.executions.title')} tooltipPosition="bottom" onClick={() => setExecOpen(o => !o)} />
+                {itemsMode && (
+                  <>
+                    <IconButton icon={Download} label="Download as n8n file" tooltipPosition="bottom" onClick={() => void exportN8n()} />
+                    <IconButton icon={Upload} label="Import from n8n file" tooltipPosition="bottom" disabled={dis} onClick={() => n8nFile.current?.click()} />
+                    <span className="hidden"><FileButton ref={n8nFile} aria-label="n8n file" accept=".json,application/json" disabled={dis} onFile={f => void importFile(f)} /></span>
+                  </>
+                )}
                 {selectedEdgeId && !dis && (
                   <button type="button" className={btnGhost} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
                     {tw('editor.insertHere')}
@@ -1089,15 +1193,33 @@ function Editor({ workflowId }: { workflowId: string }) {
                 <RunOverlay detail={overlay.detail} error={overlay.error} showCounts={showCounts} countsReady={!!overlay.counts} onToggleCounts={setShowCounts} onDebug={pinFromRun} onClose={() => setSelectedRunId(null)} canWrite={canWrite} />
               )}
             </div>
+            {failure && (
+              <div role="alert" data-testid="items-run-error" className="nodrag pointer-events-auto flex max-w-xl items-start gap-2 rounded-lg border border-red-500 bg-surface-elevated px-3 py-2 text-xs shadow-sm">
+                <TriangleAlert size={14} className="mt-0.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="break-words font-medium text-foreground">{IT.failedAt(failedName ?? IT.ranFailed, failure.message)}</p>
+                  {failure.description && <p className="break-words text-foreground-muted">{failure.description}</p>}
+                  {failedNode && <button type="button" className="underline" onClick={() => setNdvId(failedNode.id)}>{IT.openNode}</button>}
+                </div>
+                <button type="button" className="shrink-0 underline" onClick={itemsRun.clearFailure}>{IT.dismiss}</button>
+              </div>
+            )}
             {execOpen && <ExecutionsSidebar workflowId={workflowId} selectedRunId={selectedRunId} onSelect={setSelectedRunId} onClose={() => setExecOpen(false)} refreshKey={runsKey} />}
           </div>
+          {chatNode && chatOpen && (
+            <div className="nodrag pointer-events-auto absolute bottom-3 right-3 z-20 h-[360px] w-[420px] max-w-[calc(100%-1.5rem)]">
+              <ChatPanel onSend={chat => itemsRun.execute('workflow', chatNode.id, chat)} running={!!itemsRun.running} onClose={() => setChatOpen(false)} />
+            </div>
+          )}
           {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} label={tw('canvas.menu.label')} onClose={() => setMenu(null)} />}
           {search && (
             <NodeSearch
               // i18n-keys: controller.workflows.canvas.slot.*
               where={search.kind ? tw('canvas.search.addTo', { kind: tw(`canvas.slot.${search.kind}`) }) : search.edgeId ? tw('editor.insertOnConnection') : tw('canvas.search.addNode')}
               slot={search.kind}
-              skip={search.edgeId || triggerOf(graph) ? item => isTrigger({ type: item.type }) : undefined}
+              itemsMode={itemsMode}
+              // n8n allows several triggers; the older engine has exactly one.
+              skip={search.edgeId || (!itemsMode && triggerOf(graph)) ? item => isTrigger({ type: item.type }) : undefined}
               onClose={() => setSearch(null)}
               onPick={drop => {
                 const via = search.parent && search.kind ? { parent: search.parent, kind: search.kind } : search.edgeId ? { edgeId: search.edgeId } : selectedId && !isTrigger({ type: drop.type ?? '' }) ? { after: selectedId } : undefined
@@ -1115,7 +1237,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'assistant' ? (
             <AssistantPanel workflowId={workflowId} graph={graph} selected={selected} disabled={dis} onApply={g => edit(() => g, 'assistant')} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onSelectBuilder={() => selectBuilder(groupOf(graph, selected.id)!.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onSelectBuilder={() => selectBuilder(groupOf(graph, selected.id)!.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} itemsRun={itemsMode ? { runData: itemsRun.runData, onOpen: () => setNdvId(selected.id) } : undefined} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : selectedBox ? (
             <BuilderPanel key={selectedBox.id} group={selectedBox} graph={graph} options={options} disabled={dis} collapsed={collapsed.has(selectedBox.id)} invalid={invalidIds} onChange={p => groupPatch(selectedBox.id, p)} onNodeChange={(id, config) => patchNode(id, { config })} onSelectNode={focusNode} onToggle={() => groupToggle(selectedBox.id)} onUngroup={() => groupUngroup(selectedBox.id)} onDelete={() => groupDelete(selectedBox.id)} />
           ) : (
@@ -1123,6 +1245,24 @@ function Editor({ workflowId }: { workflowId: string }) {
           )}
         </aside>
       </div>
+
+      {itemsMode && ndvId && graph.nodes.find(n => n.id === ndvId) && (
+        <NodeView
+          key={ndvId}
+          workflowId={workflowId}
+          node={graph.nodes.find(n => n.id === ndvId)!}
+          graph={graph}
+          runData={itemsRun.runData}
+          options={options}
+          running={itemsRun.running}
+          readOnly={!canWrite}
+          onClose={() => setNdvId(null)}
+          onChange={p => patchNode(ndvId, p)}
+          onExecute={runItems}
+          onPin={pinItems}
+          onSave={saveNow}
+        />
+      )}
 
       {deleteAsk && (() => {
         const members = (graph.groups ?? []).filter(g => deleteAsk.ids.includes(g.id)).reduce((t, g) => t + g.nodes.length, 0)

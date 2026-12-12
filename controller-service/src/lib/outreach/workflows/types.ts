@@ -45,6 +45,12 @@ export interface NodeSettings {
   onError?: NodeOnError
   /** Longest a channel node may stay held back by the dialler (busy phone, caps, program off) before it takes its error exit: 1 to 43200 minutes; default 1440. */
   maxBlockedMinutes?: number
+  /** Items engine: an empty output still passes one empty item on. */
+  alwaysOutputData?: boolean
+  /** Items engine: runs with the first input item only. */
+  executeOnce?: boolean
+  /** Items engine: a note shown on the canvas under the node. */
+  notes?: string
 }
 
 export const NODE_ON_ERROR = ['stop', 'continue', 'errorOutput'] as const
@@ -91,6 +97,10 @@ export interface WorkflowSettings {
   variables?: Record<string, string>
   /** Numbers this workflow treats as tests: their runs skip every limit (window, caps, quotas, dedupe, lead status). */
   testNumbers?: string[]
+  /** IANA zone for dates in expressions, schedules and the Date & Time node (n8n's workflow timezone); default Asia/Kolkata. */
+  timezone?: string
+  /** Items engine: keep run data of successful test runs (n8n saveManualExecutions); default true. */
+  saveManualExecutions?: boolean
 }
 
 /** main carries the run from a port to the next node; the others attach a sub-node to its parent (from = sub-node). */
@@ -103,6 +113,8 @@ export interface WorkflowEdge {
   /** One of the source node's ports ('out' for single-exit nodes); on a sub-node edge, its kind. */
   fromPort: string
   to: string
+  /** Items engine: the target's input slot (Merge 'input1', 'input2'); absent = its first. */
+  toPort?: string
   /** Absent means main. */
   kind?: EdgeKind
 }
@@ -111,6 +123,10 @@ export const edgeKind = (e: Pick<WorkflowEdge, 'kind'>): EdgeKind => e.kind ?? '
 export const isMainEdge = (e: Pick<WorkflowEdge, 'kind'>): boolean => edgeKind(e) === 'main'
 
 export interface WorkflowGraph {
+  /** 'items' runs on the n8n-style items engine (items/engine.ts); absent = the run engine (one subject, one cursor). */
+  engine?: 'items'
+  /** Items engine: output kept per node for test runs (n8n pinData): node id -> items. */
+  pinData?: Record<string, { json: Record<string, unknown>; binary?: Record<string, unknown> }[]>
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
   /** Sticky notes on the canvas (WP3.3); never run, never part of `nodes`. */
@@ -184,7 +200,8 @@ export interface WorkflowVersionRow {
 
 /** What a run can see: `{{input.*}}`, `{{json.*}}`, `{{recipient.*}}`, `{{trigger.*}}`, `{{vars.*}}`, `{{nodes.<id>.*}}`. */
 export interface RunContext {
-  trigger: { kind: string; data: Record<string, unknown> }
+  /** `node`: the trigger that fired, when an items graph has several. */
+  trigger: { kind: string; data: Record<string, unknown>; node?: string }
   vars: Record<string, unknown>
   nodes: Record<string, unknown>
   /** The node whose exit led to the current one: `{{json.*}}` is its output. */

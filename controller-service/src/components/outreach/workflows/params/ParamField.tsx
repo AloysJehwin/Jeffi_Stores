@@ -9,13 +9,18 @@ import { workflowInputs, type WorkflowInput } from '@controller/lib/outreach/wor
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 import ConditionsField from '../fields/ConditionsField'
 import { inputPaths } from '../graph-utils'
+import { useItemsCtx } from '../items/context'
 import { enumText } from '../ndv/enum-text'
 import ExpressionInput from '../ndv/ExpressionInput'
 import type { Options } from '../types'
 import AgentsField from './AgentsField'
 import ArgsField from './ArgsField'
+import AssignmentsField from './AssignmentsField'
+import CodeField from './CodeField'
 import CollectionField, { type RenderChild } from './CollectionField'
+import ColorField from './ColorField'
 import DateTimeField from './DateTimeField'
+import FilterField from './FilterField'
 import FixedCollectionField from './FixedCollectionField'
 import InputsSchemaField from './InputsSchemaField'
 import JsonField from './JsonField'
@@ -23,6 +28,7 @@ import LabelsField from './LabelsField'
 import LoadedSelect from './LoadedSelect'
 import { canBeModelFilled, fromAITypeOf, modelKey } from './model-field'
 import MultiSelectField from './MultiSelectField'
+import NoticeField from './NoticeField'
 import OutputFieldsField from './OutputFieldsField'
 import ParamsField from './ParamsField'
 import SearchPicker from './SearchPicker'
@@ -57,6 +63,8 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
   keyPath?: string[]
 }) {
   const t = useTranslations('controller.workflows')
+  // Inside an items workflow (ItemsProvider above) text-like fields take '=' expressions with a live result; the legacy {{path}} mode stays elsewhere.
+  const itemsMode = !!useItemsCtx()
   const str = typeof value === 'string' ? value : value == null ? '' : String(value)
   const label = spec.label
   const statusHint = (status: string) => (status === 'active' ? undefined : enumText(t, 'params.status', status))
@@ -82,7 +90,7 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
       return (
         <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList} model={model}>
           <div className="flex items-center gap-2">
-            <NumberInput aria-label={label} min={0} disabled={disabled} value={str} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+            <NumberInput aria-label={label} min={spec.min ?? (itemsMode ? undefined : 0)} max={spec.max} disabled={disabled} value={str} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
             {spec.kind === 'minutes' && <span className="text-xs text-foreground-muted">{t('params.minutesUnit')}</span>}
           </div>
         </ExpressionInput>
@@ -138,6 +146,16 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
       return <CollectionField spec={spec} value={value} onChange={onChange} disabled={disabled} renderChild={renderChild} />
     case 'fixed_collection':
       return <FixedCollectionField spec={spec} value={value} onChange={onChange} disabled={disabled} renderChild={renderChild} />
+    case 'assignments':
+      return <AssignmentsField label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList} />
+    case 'filter':
+      return <FilterField label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList} />
+    case 'code':
+      return <CodeField spec={spec} label={label} value={value} onChange={onChange} disabled={disabled} />
+    case 'notice':
+      return <NoticeField text={spec.help ?? label} />
+    case 'color':
+      return <ColorField label={label} value={value} onChange={onChange} disabled={disabled} />
     case 'params':
       return <ParamsField spec={spec} value={value} onChange={onChange} disabled={disabled} config={config} renderChild={renderChild} paths={pathList} />
     case 'output_fields':

@@ -16,6 +16,11 @@ import { claim, freshContact, load, log, nodeContext, save } from './state'
 
 export async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'timeout'): Promise<ResumeResult | KeepWaiting | ReWait | null> {
   const l = await load(run)
+  if (l?.graph.engine === 'items') {
+    // Items runs resume inside their own engine: the event (or timeout) is handed over as is.
+    const { itemsResume } = await import('../items/drive')
+    return itemsResume(what)
+  }
   const node = l?.nodes.get(run.wait?.nodeId ?? '')
   if (!l || !node) return null
   const fallback = (): ResumeResult => {

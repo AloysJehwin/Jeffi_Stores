@@ -357,7 +357,21 @@ const callCallback: Rule = (_n, c, { err }) => {
   if (typeof v === 'string' && v.trim() && !hasTemplate(v) && Number.isNaN(Date.parse(v.trim()))) err('at', 'Use an ISO time like 2026-12-08T17:00:00+05:30, or an expression')
 }
 
+// n8n Webhook nodes: two on one method and path would shadow each other (an empty path answers on the node id).
+const hookKey = (n: WorkflowNode) => `${String(n.config?.httpMethod ?? 'GET').toUpperCase()} ${String(n.config?.path ?? '').trim().replace(/^\/+|\/+$/g, '') || n.id}`
+const coreWebhook: CheckFn = (node, graph) => {
+  const key = hookKey(node)
+  const first = graph.nodes.find(n => n.type === node.type && !n.disabled && hookKey(n) === key)
+  return first && first.id !== node.id ? [{ level: 'error', field: 'path', message: `Another Webhook node already listens on ${key}` }] : []
+}
+
+// As n8n: a Form page or ending only works after "On form submission" (the browser it leads on comes from there).
+const coreForm: CheckFn = (_node, graph) =>
+  graph.nodes.some(n => n.type === 'core.formTrigger' && !n.disabled) ? [] : [{ level: 'error', field: 'operation', message: 'A Form node needs an "On form submission" trigger in the workflow' }]
+
 export const CHECKS: Record<string, CheckFn> = {
+  'core.webhook': coreWebhook,
+  'core.form': coreForm,
   'wait.call_event': waitCallEvent,
   'tool.event': toolEvent,
   'call.callback': run(callCallback),

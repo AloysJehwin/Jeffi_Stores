@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "8a1b53781de2ea5ff0f6cf3853d1a8e95ae34a2522ca193581603aa4dba4c1f5",
+ "manifestHash": "e80dcd8614f52b7404ae8cc78b0866d77f8b4d75c92dfcbff571a41efeb90df7",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -60459,6 +60459,21 @@
      "graph": {
       "type": "object",
       "properties": {
+       "engine": {
+        "const": "items",
+        "type": "string"
+       },
+       "pinData": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": {}
+         },
+         "maxItems": 1000
+        }
+       },
        "nodes": {
         "type": "array",
         "items": {
@@ -60544,6 +60559,16 @@
               "continue",
               "errorOutput"
              ]
+            },
+            "alwaysOutputData": {
+             "type": "boolean"
+            },
+            "executeOnce": {
+             "type": "boolean"
+            },
+            "notes": {
+             "type": "string",
+             "maxLength": 2000
             }
            }
           },
@@ -60606,6 +60631,11 @@
            "maxLength": 64
           },
           "to": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "toPort": {
            "type": "string",
            "minLength": 1,
            "maxLength": 64
@@ -60750,6 +60780,21 @@
      "graph": {
       "type": "object",
       "properties": {
+       "engine": {
+        "const": "items",
+        "type": "string"
+       },
+       "pinData": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": {}
+         },
+         "maxItems": 1000
+        }
+       },
        "nodes": {
         "type": "array",
         "items": {
@@ -60835,6 +60880,16 @@
               "continue",
               "errorOutput"
              ]
+            },
+            "alwaysOutputData": {
+             "type": "boolean"
+            },
+            "executeOnce": {
+             "type": "boolean"
+            },
+            "notes": {
+             "type": "string",
+             "maxLength": 2000
             }
            }
           },
@@ -60897,6 +60952,11 @@
            "maxLength": 64
           },
           "to": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "toPort": {
            "type": "string",
            "minLength": 1,
            "maxLength": 64
@@ -61054,6 +61114,238 @@
    "body": null,
    "summary": "GET ?pinned=1 → the workflow as a { format: 'jeffi-workflow', v: 1, workflow, requires } file download: names and slugs, no ids or secret values; pinned outputs only with pinned=1.",
    "command": "platform outreach-workflows export"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/items/execute",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/items/execute",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/items/execute",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/items/execute/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "graph": {
+      "type": "object",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 500
+       },
+       "edges": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 2000
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "workflow",
+       "step"
+      ]
+     },
+     "nodeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "runData": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {}
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dry": {
+      "type": "boolean"
+     },
+     "chat": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+         },
+         "chatInput": {
+          "type": "string",
+          "maxLength": 20000
+         }
+        },
+        "required": [
+         "sessionId",
+         "chatInput"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "graph",
+     "mode"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST ExecuteRequest → ExecuteResponse (items/api-types.ts): runs the editor's graph of an items workflow in this process, dry unless `dry` is false (then channel nodes reach test numbers only). Creates no run.",
+   "command": "platform outreach-workflows-items execute"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/items/export-n8n",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/items/export-n8n",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/items/export-n8n",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/items/export-n8n/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → ExportN8nResponse (items/api-types.ts): the draft graph as n8n workflow JSON, with warnings for what has no n8n equivalent.",
+   "command": "platform outreach-workflows-items export-n8n"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/items/expression",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/items/expression",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/items/expression",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/items/expression/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "graph": {
+      "type": "object",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 500
+       },
+       "edges": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 2000
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "nodeId": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "expression": {
+      "type": "string",
+      "maxLength": 20000
+     },
+     "itemIndex": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "runData": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {}
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "graph",
+     "nodeId",
+     "expression"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST ExpressionRequest → ExpressionResponse (items/api-types.ts): the editor's live preview of one expression.",
+   "command": "platform outreach-workflows-items expression"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/listen",
@@ -61920,6 +62212,21 @@
        "graph": {
         "type": "object",
         "properties": {
+         "engine": {
+          "const": "items",
+          "type": "string"
+         },
+         "pinData": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "additionalProperties": {}
+           },
+           "maxItems": 1000
+          }
+         },
          "nodes": {
           "type": "array",
           "items": {
@@ -62005,6 +62312,16 @@
                 "continue",
                 "errorOutput"
                ]
+              },
+              "alwaysOutputData": {
+               "type": "boolean"
+              },
+              "executeOnce": {
+               "type": "boolean"
+              },
+              "notes": {
+               "type": "string",
+               "maxLength": 2000
               }
              }
             },
@@ -62067,6 +62384,11 @@
              "maxLength": 64
             },
             "to": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "toPort": {
              "type": "string",
              "minLength": 1,
              "maxLength": 64
@@ -62169,6 +62491,35 @@
    "body": null,
    "summary": "GET ?workflowId&days=7|30|90 → { insights }: the daily series, totals, slowest nodes, common errors and the worker's health.",
    "command": "platform outreach-workflows insights"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/items/import-n8n",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/items/import-n8n",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/items/import-n8n",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/items/import-n8n/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "json": {}
+    },
+    "required": [
+     "json"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { json } → ImportN8nResponse (items/api-types.ts): an n8n workflow export or clipboard paste as a graph plus warnings. Nothing is saved.",
+   "command": "platform outreach-workflows-items import-n8n"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",

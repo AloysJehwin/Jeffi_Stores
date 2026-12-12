@@ -72,7 +72,10 @@ async function errorTriggerData(run: WorkflowRunRow, wf: { id: string; name: str
   } catch {
     /* no steps to show */
   }
+  const message = String(run.error ?? run.outcome ?? 'failed')
   return {
+    // n8n's Error Trigger output: execution { id, url, error, lastNodeExecuted, mode } and workflow { id, name }.
+    execution: { id: run.id, url: `${base}/workflows/runs/${run.id}`, retryOf: null, error: { message, stack: null }, lastNodeExecuted: (node?.label as string | null) ?? run.current_node_id ?? null, mode: run.is_test ? 'manual' : 'trigger' },
     failedRun: { id: run.id, url: `${base}/workflows/runs/${run.id}` },
     workflow: { id: wf.id, name: wf.name },
     node,
@@ -112,12 +115,12 @@ export async function onFailure(run: WorkflowRunRow): Promise<void> {
       await runLog(run, { kind: 'run', message: 'Failure alert raised', nodeId: null })
     }
     // An error workflow's own failure (it was started as 'error:<run>', or its trigger is the error trigger) never starts another.
-    const isErrorRun = run.source_ref?.startsWith('error:') || run.context?.trigger?.kind === 'trigger.error'
+    const isErrorRun = run.source_ref?.startsWith('error:') || run.context?.trigger?.kind === 'trigger.error' || run.context?.trigger?.kind === 'core.errorTrigger'
     const errorWorkflowId = s.errorWorkflowId || (await globalFailureSettings()).errorWorkflowId
     if (errorWorkflowId && errorWorkflowId !== wf.id && !isErrorRun) {
       const triggerData = await errorTriggerData(run, wf)
       const start = (subject: { type: 'contact'; id: string } | { type: 'none' }) =>
-        startRun({ workflowId: errorWorkflowId, subject, source: 'event', sourceRef: `error:${run.id}`, triggerData, dry: !!run.is_dry })
+        startRun({ workflowId: errorWorkflowId, subject, source: 'event', sourceRef: `error:${run.id}`, triggerData, dry: !!run.is_dry, startTypes: ['core.errorTrigger', 'trigger.error'] })
       let r = await start(run.subject_type === 'contact' && run.subject_id ? { type: 'contact', id: run.subject_id } : { type: 'none' })
       // The contact may be opted out: the error workflow still runs, for no subject.
       if ('skipped' in r && run.subject_type === 'contact' && ['opted_out', 'not_test_number', 'no_contact'].includes(r.skipped)) r = await start({ type: 'none' })

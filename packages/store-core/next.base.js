@@ -137,15 +137,17 @@ function baseConfig({ app, headers = [] }) {
       maximumDiskCacheSize: 256 * 1024 * 1024,
     },
     async headers() {
+      // Workflow form and chat pages (controller) send a stricter CSP of their own: no script, or one nonce script.
+      const pages = '/((?!api/webhooks/outreach-workflows/form|api/webhooks/outreach-workflows/chat).*)'
       return [
         {
-          source: '/(.*)',
+          source: pages,
           // public.<domain> is public-api-service (proxied through Next only in dev); it sets its own headers.
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: CSP }],
         },
         {
-          source: '/(.*)',
+          source: pages,
           has: [{ type: 'host', value: '(?:.+\\.)?localhost' }],
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: LOCAL_CSP }],

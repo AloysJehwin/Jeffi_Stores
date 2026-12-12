@@ -9,6 +9,8 @@ import IconButton from '@/components/ui/IconButton'
 import { evaluate } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 import { modelExpression, modelValue, type ModelValue } from '../params/model-field'
+import { useItemsCtx } from '../items/context'
+import ItemsExpressionInput from '../items/ItemsExpressionInput'
 import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapExpr } from './data'
 
 const DEBOUNCE_MS = 250
@@ -38,7 +40,7 @@ type Preview = { text: string | null } | { error: string } | null
  * tree; in expression mode the scope names, functions and fields complete as you type. Under an agent (`model` given) a third
  * switch leaves the field to the model: it then holds a $fromAI() call and shows its name and what the model is told.
  */
-export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths, model }: {
+function LegacyExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths, model }: {
   label: string
   value: unknown
   onChange: (v: unknown) => void
@@ -223,4 +225,10 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
       ))}
     </div>
   )
+}
+
+/** The legacy `{{path}}` field; inside an items workflow (ItemsProvider above) the n8n one with `=` expressions and the live result. */
+export default function ExpressionInput(props: Parameters<typeof LegacyExpressionInput>[0]) {
+  const items = useItemsCtx()
+  return items && !props.model ? <ItemsExpressionInput {...props} /> : <LegacyExpressionInput {...props} />
 }
