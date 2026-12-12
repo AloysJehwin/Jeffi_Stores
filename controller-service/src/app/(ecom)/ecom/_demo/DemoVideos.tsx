@@ -1,13 +1,14 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Maximize2, Play, Volume2, VolumeX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanPlayVideo } from '@/components/visitor/media/StoreMedia'
 import type { DemoFilm } from './demo-videos'
 
 // Product films: each plays muted while on screen. Sound is on for at most one film; turning it on starts that film
-// from the top and mutes the rest. Reduced motion and Save-Data get the poster and a play button.
+// from the top and mutes the rest. Reduced motion and Save-Data get the poster and a play button. A film below the
+// fold fetches nothing, poster included, until it comes near the screen.
 
 interface Sound {
   loud: string | null
@@ -24,14 +25,52 @@ export function FilmSound({ children }: { children: ReactNode }) {
 
 const mins = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-function useFilm(film: DemoFilm) {
+// H.264 first: four VP9 films starting together hit decode errors in Chrome, MP4 doesn't. WebM if MP4 can't play.
+const sources = (film: DemoFilm, el: HTMLVideoElement) =>
+  [
+    [film.mp4, 'video/mp4'],
+    [film.webm, 'video/webm'],
+  ]
+    .filter(([, type]) => el.canPlayType(type))
+    .map(([src]) => src)
+
+function useFilm(film: DemoFilm, eager = false) {
   const ref = useRef<HTMLVideoElement>(null)
   const sound = useContext(SoundContext)
   const autoplay = useCanPlayVideo()
   const loud = sound?.loud === film.id
+  const [near, setNear] = useState(eager)
   const [visible, setVisible] = useState(false)
   const [asked, setAsked] = useState(false)
   const [failed, setFailed] = useState(false)
+  const want = useRef(false)
+  const retry = useRef({ at: 0, again: true })
+
+  const start = useCallback(
+    (el: HTMLVideoElement) => {
+      if (el.getAttribute('src')) return
+      const list = sources(film, el)
+      if (list.length) el.src = list[0]
+      else setFailed(true)
+    },
+    [film]
+  )
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined') return setNear(true)
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        setNear(true)
+        io.disconnect()
+      },
+      { rootMargin: '400px 0px' }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   useEffect(() => {
     const el = ref.current
@@ -42,22 +81,62 @@ function useFilm(film: DemoFilm) {
   }, [])
 
   useEffect(() => {
+    if (near && ref.current) start(ref.current)
+  }, [near, start])
+
+  const play = useCallback(
+    (el: HTMLVideoElement) =>
+      el.play().catch((e: unknown) => {
+        if ((e as Error)?.name === 'NotAllowedError') setAsked(false)
+      }),
+    []
+  )
+
+  useEffect(() => {
     const el = ref.current
+    want.current = visible && (autoplay || asked || loud) && !failed
     if (!el || failed) return
     el.muted = !loud
-    if (visible && (autoplay || asked || loud)) el.play().catch(() => setAsked(false))
-    else el.pause()
-  }, [visible, autoplay, asked, loud, failed])
+    if (!want.current) return el.pause()
+    start(el)
+    play(el)
+  }, [visible, autoplay, asked, loud, failed, start, play])
+
+  // A source that fails is loaded once more, then the other format, before the placeholder shows; playback resumes
+  // where it stopped.
+  const onError = () => {
+    const el = ref.current
+    if (!el) return
+    const list = sources(film, el)
+    const r = retry.current
+    if (r.again) r.again = false
+    else {
+      r.at += 1
+      r.again = true
+    }
+    if (r.at >= list.length) return setFailed(true)
+    const time = el.currentTime
+    window.setTimeout(() => {
+      el.src = list[r.at]
+      el.load()
+      if (time) el.addEventListener('loadedmetadata', () => (el.currentTime = time), { once: true })
+      if (want.current) play(el)
+    }, 500)
+  }
 
   const toggle = () => {
     const el = ref.current
     if (!el || !sound) return
     if (loud) return sound.setLoud(null)
+    setNear(true)
+    start(el)
     el.currentTime = 0
     el.muted = false
     setAsked(true)
     sound.setLoud(film.id)
-    el.play().catch(() => sound.setLoud(null))
+    el.play().catch((e: unknown) => {
+      if ((e as Error)?.name !== 'AbortError') sound.setLoud(null)
+    })
   }
 
   const expand = () => {
@@ -77,7 +156,7 @@ function useFilm(film: DemoFilm) {
   }
 
   const playing = visible && (autoplay || asked || loud) && !failed
-  return { ref, loud, playing, failed, setFailed, toggle, expand, onEnded, poster: !autoplay && !asked && !loud }
+  return { ref, near, loud, playing, failed, onError, toggle, expand, onEnded, poster: !autoplay && !asked && !loud }
 }
 
 // i18n-keys: controller.ecom.demo.films.*
@@ -87,18 +166,15 @@ function FilmVideo({ film, f, className }: { film: DemoFilm; f: ReturnType<typeo
     <video
       ref={f.ref}
       className={className}
-      poster={film.poster}
+      poster={f.near ? film.poster : undefined}
       muted
       playsInline
       loop={!f.loud}
       preload="metadata"
       onEnded={f.onEnded}
-      onError={() => f.setFailed(true)}
+      onError={f.onError}
       aria-label={t(`demo.films.${film.id}.title`)}
-    >
-      <source src={film.webm} type="video/webm" />
-      <source src={film.mp4} type="video/mp4" />
-    </video>
+    />
   )
 }
 
@@ -134,7 +210,7 @@ function PlayOverlay({ f, title }: { f: ReturnType<typeof useFilm>; title: strin
 /** The overview film beside the hero copy. */
 export function HeroFilm({ film }: { film: DemoFilm }) {
   const t = useTranslations('controller.ecom')
-  const f = useFilm(film)
+  const f = useFilm(film, true)
   const title = t(`demo.films.${film.id}.title`)
   return (
     <figure className="relative overflow-hidden rounded-[1.25rem] sm:rounded-[2rem] border border-border-secondary org-chrome shadow-2xl shadow-black/[0.12]">
