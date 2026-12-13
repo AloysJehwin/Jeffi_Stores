@@ -1,18 +1,18 @@
 import { Suspense } from 'react'
-import { PageBody, PageHeader } from '@/components/admin/kit/layout'
+import { TeamHubAppSkeleton } from '@/components/team-hub/TeamHubSkeletons'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import TeamHubClient from './TeamHubClient'
 
 export const dynamic = 'force-dynamic'
 
+// Full height like Support: no PageHeader, the shell fills the area under the top bar.
 export default async function TeamHubPage() {
   await controllerPageArea('collab')
   return (
-    <PageBody>
-      <PageHeader title="Team hub" description="Chat with the controller team, see who is online, and set up meetings with Google Meet." />
-      <Suspense fallback={null}>
+    <div className="h-full min-h-0">
+      <Suspense fallback={<TeamHubAppSkeleton />}>
         <TeamHubClient />
       </Suspense>
-    </PageBody>
+    </div>
   )
 }

@@ -26,6 +26,8 @@ export interface MessageThreadProps extends TeamBase {
   onPanel?: (panel: SidePanel) => void
   onToggleInfo?: () => void
   onOpenThread?: (root: ThreadMessage) => void
+  /** After this member posts, so the list can move the conversation up. */
+  onSent?: () => void
 }
 
 const RUN_MS = 5 * 60_000
@@ -41,7 +43,7 @@ function subtitle(channel: ChannelRow | null | undefined, me: string, members: M
   return names.length ? names.sort((a, b) => (a === 'You' ? 1 : b === 'You' ? -1 : 0)).join(', ') : 'Group'
 }
 
-export default function MessageThread({ apiBase, events, channelId, channel, me, members, title, infoOpen = false, onBack, onPanel, onToggleInfo, onOpenThread }: MessageThreadProps) {
+export default function MessageThread({ apiBase, events, channelId, channel, me, members, title, infoOpen = false, onBack, onPanel, onToggleInfo, onOpenThread, onSent }: MessageThreadProps) {
   const toast = useActionToast()
   const [messages, setMessages] = useState<ThreadMessage[]>([])
   const [more, setMore] = useState(false)
@@ -203,7 +205,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
         )}
         <div ref={end} />
       </div>
-      <Composer apiBase={apiBase} channelId={channelId} members={members.filter(x => x.adminId !== me)} onPosted={m => { if (!m) return; setMessages(list => mergeById(list, [m])); last.current = m.id }} />
+      <Composer apiBase={apiBase} channelId={channelId} members={members.filter(x => x.adminId !== me)} onPosted={m => { onSent?.(); if (!m) return; setMessages(list => mergeById(list, [m])); last.current = m.id }} />
     </section>
   )
 }

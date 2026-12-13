@@ -193,42 +193,44 @@ export default function ChannelList(props: ChannelListProps) {
         </div>
       </div>
       {compose !== 'closed' && <ComposePanel {...props} mode={compose} />}
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-border-default">
+      <div className="min-h-0 flex-1 overflow-y-auto border-t border-border-default">
         {!loaded && <ChannelListSkeleton />}
-        {shown.map(c => {
-          const active = c.id === activeId
-          const at = c.lastMessage?.createdAt ?? c.lastMessageAt
-          return (
-            <li key={c.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-              <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(c.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
-                <ChannelAvatar channel={c} me={me} online={id => online.has(id)} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline gap-2">
-                    <span className={`min-w-0 truncate text-[15px] text-foreground ${c.unread ? 'font-semibold' : 'font-medium'}`}>{c.name}</span>
-                    {c.muted && <BellOff className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label="Muted" />}
-                    {at && <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>}
+        <ul>
+          {shown.map(c => {
+            const active = c.id === activeId
+            const at = c.lastMessage?.createdAt ?? c.lastMessageAt
+            return (
+              <li key={c.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
+                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(c.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                  <ChannelAvatar channel={c} me={me} online={id => online.has(id)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-2">
+                      <span className={`min-w-0 truncate text-[15px] text-foreground ${c.unread ? 'font-semibold' : 'font-medium'}`}>{c.name}</span>
+                      {c.muted && <BellOff className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label="Muted" />}
+                      {at && <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5">
+                      <span className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, myName)}</span>
+                      {c.unread > 0 && (
+                        <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
+                          {c.unread > 99 ? '99+' : c.unread}
+                        </span>
+                      )}
+                    </span>
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5">
-                    <span className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, myName)}</span>
-                    {c.unread > 0 && (
-                      <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
-                        {c.unread > 99 ? '99+' : c.unread}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </button>
+                </button>
+              </li>
+            )
+          })}
+          {loaded && !rows.length && (
+            <li className="p-8 text-center text-sm text-foreground-muted">
+              <MessagesSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
+              No conversations yet. Start one with the + button.
             </li>
-          )
-        })}
-        {loaded && !rows.length && (
-          <li className="p-8 text-center text-sm text-foreground-muted">
-            <MessagesSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
-            No conversations yet. Start one with the + button.
-          </li>
-        )}
-        {loaded && rows.length > 0 && !shown.length && <li className="p-6 text-center text-sm text-foreground-muted">No conversations match.</li>}
-      </ul>
+          )}
+          {loaded && rows.length > 0 && !shown.length && <li className="p-6 text-center text-sm text-foreground-muted">No conversations match.</li>}
+        </ul>
+      </div>
     </nav>
   )
 }

@@ -31,7 +31,7 @@ export function mentionAt(text: string, caret: number): { start: number; query: 
 const round = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full'
 
 // Enter sends, Shift+Enter breaks the line. While the @ list is open, arrows and Enter drive it. Pasted files attach.
-export default function Composer({ apiBase, channelId, members, threadRootId, placeholder = 'Type a message. @ mentions a teammate.', onPosted }: ComposerProps) {
+export default function Composer({ apiBase, channelId, members, threadRootId, placeholder = 'Message, or @ to mention', onPosted }: ComposerProps) {
   const toast = useActionToast()
   const [text, setText] = useState('')
   const [files, setFiles] = useState<Attachment[]>([])
@@ -52,6 +52,11 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
+    // Empty: one row (Chrome counts a wrapped placeholder in scrollHeight).
+    if (!text) {
+      el.style.height = ''
+      return
+    }
     el.style.height = 'auto'
     if (el.scrollHeight) el.style.height = `${Math.min(el.scrollHeight, 160)}px`
   }, [text])

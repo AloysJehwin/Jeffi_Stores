@@ -119,7 +119,7 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
           <input type="checkbox" checked={meet} onChange={e => setMeet(e.target.checked)} className="h-4 w-4 accent-primary-500" />
         </label>
       ) : (
-        <p className="rounded-lg bg-surface-secondary px-3 py-2 text-xs text-foreground-muted">Connect Google under Meetings to send calendar invites with a Meet link. Until then the meeting is saved here.</p>
+        <p className="rounded-lg bg-surface-secondary px-3 py-2 text-xs text-foreground-muted">Connect Google (under Meetings) to send calendar invites with a Meet link. Until then the meeting is saved here only.</p>
       )}
       <Field label="Attendees">
         {inviteHint && <p className="text-[11px] text-foreground-muted">{inviteHint}</p>}
