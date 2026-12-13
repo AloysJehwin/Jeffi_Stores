@@ -8,6 +8,42 @@ export const ADDON_MAX_PER_KIND = 20
 export const ADDON_DEFAULT_GST = 18
 // SAC heading 9987: maintenance, repair and installation services. Editable per add-on.
 export const ADDON_DEFAULT_SAC = '9987'
+// GST 2.0 slabs (from 22 Sep 2025; the 12% and 28% slabs are gone).
+export const ADDON_GST_SLABS = [0, 5, 18, 40] as const
+
+/** A SAC an add-on is commonly billed under; its description is `productAddons.sacCodes.<code>`. */
+export interface SacSuggestion {
+  code: string
+  rate: number
+  kinds: readonly AddonKind[]
+  /** Name words that rank it first. */
+  words: readonly string[]
+}
+
+// Rates checked Dec 2026: 9987 / 998346 / 999293 / 997139 at 18%, unchanged by GST 2.0.
+export const ADDON_SAC_SUGGESTIONS: readonly SacSuggestion[] = [
+  { code: '998732', rate: 18, kinds: ['service'], words: ['install', 'fitting', 'fit', 'mount', 'commission', 'setup', 'set up'] },
+  { code: '998736', rate: 18, kinds: ['service'], words: ['electrical', 'wiring', 'motor', 'panel'] },
+  { code: '998739', rate: 18, kinds: ['service'], words: ['install', 'assembly', 'assemble', 'fitting'] },
+  { code: '998717', rate: 18, kinds: ['service', 'warranty'], words: ['repair', 'service', 'maintenance', 'overhaul', 'amc'] },
+  { code: '998719', rate: 18, kinds: ['service', 'warranty'], words: ['amc', 'maintenance', 'contract', 'extended', 'protection', 'warranty'] },
+  { code: '998711', rate: 18, kinds: ['service'], words: ['repair', 'welding', 'fabricat'] },
+  { code: '998346', rate: 18, kinds: ['service'], words: ['test', 'calibrat', 'inspection', 'certif', 'pressure'] },
+  { code: '999293', rate: 18, kinds: ['service'], words: ['training', 'demo', 'demonstration'] },
+  { code: '997139', rate: 18, kinds: ['warranty'], words: ['insurance', 'insured', 'damage', 'theft'] },
+  { code: '9987', rate: 18, kinds: ['service', 'warranty'], words: [] },
+]
+
+/** Suggestions for an add-on of this kind, the ones its name points at first. */
+export function sacSuggestionsFor(kind: AddonKind, name: string, query = ''): SacSuggestion[] {
+  const n = name.toLowerCase()
+  const q = query.trim().toLowerCase()
+  const score = (x: SacSuggestion) => x.words.filter(w => n.includes(w)).length
+  return ADDON_SAC_SUGGESTIONS.filter(x => x.kinds.includes(kind) && (!q || x.code.startsWith(q) || x.words.some(w => w.includes(q) || q.includes(w))))
+    .map((x, i) => ({ x, i, s: score(x) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map(r => r.x)
+}
 
 /** One sellable leaf: a variant without sub-variants, or a sub-variant. Both null = the product itself. */
 export interface AddonTarget {
@@ -27,6 +63,8 @@ export interface ProductAddon {
   price: number
   gst_rate: number
   hsn_code: string | null
+  /** Taxed as part of the product (composite supply): its GST rate and HSN, not the add-on's own. */
+  gst_from_product: boolean
   duration_months: number | null
   cover_type: CoverType | null
   per_unit: boolean
@@ -34,6 +72,9 @@ export interface ProductAddon {
   is_active: boolean
   sort_order?: number
   targets: AddonTarget[]
+  /** The product's GST, carried by loaded rows for gst_from_product. */
+  product_gst_rate?: number | null
+  product_hsn_code?: string | null
 }
 
 /** What the shopper sees for one leaf. */
@@ -48,6 +89,7 @@ export interface AddonOffer {
   /** Incl. GST, before the GST-off conversion. */
   price: number
   gst_rate: number
+  hsn_code: string | null
 }
 
 /** A picked add-on priced for one line (snapshot written to order_item_addons). */
@@ -74,6 +116,15 @@ const num = (v: unknown, d = 0) => {
   return Number.isFinite(n) ? n : d
 }
 const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** The GST rate and HSN / SAC the add-on is billed at: the product's when it follows the product. */
+export function addonTax(
+  a: Pick<ProductAddon, 'gst_rate' | 'hsn_code'> & Partial<Pick<ProductAddon, 'gst_from_product' | 'product_gst_rate' | 'product_hsn_code'>>
+): { gst_rate: number; hsn_code: string | null } {
+  if (a.gst_from_product && a.product_gst_rate != null && Number.isFinite(Number(a.product_gst_rate)))
+    return { gst_rate: num(a.product_gst_rate), hsn_code: a.product_hsn_code?.trim() || a.hsn_code || null }
+  return { gst_rate: num(a.gst_rate, ADDON_DEFAULT_GST), hsn_code: a.hsn_code || null }
+}
 
 const sameLeaf = (t: { variant_id: string | null; sub_variant_id: string | null }, v: string | null, s: string | null) =>
   (t.variant_id ?? null) === (v ?? null) && (t.sub_variant_id ?? null) === (s ?? null)
@@ -109,7 +160,7 @@ export function offersFor(addons: ProductAddon[], variantId: string | null, subV
       cover_type: a.cover_type,
       per_unit: a.per_unit,
       price,
-      gst_rate: num(a.gst_rate, ADDON_DEFAULT_GST),
+      ...addonTax(a),
     })
   }
   return out
@@ -173,6 +224,7 @@ export function normaliseAddons(input: unknown): ProductAddon[] {
       price,
       gst_rate: round2(gst),
       hsn_code: String(r.hsn_code ?? '').trim().slice(0, 20) || null,
+      gst_from_product: r.gst_from_product === true,
       duration_months: months,
       cover_type: kind === 'warranty' ? (r.cover_type === 'guarantee' ? 'guarantee' : 'warranty') : null,
       per_unit: r.per_unit !== false,

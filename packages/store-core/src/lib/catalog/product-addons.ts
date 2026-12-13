@@ -4,6 +4,7 @@ import {
   addonChargedPrice,
   addonPriceFor,
   addonQuantity,
+  addonTax,
   normaliseAddons,
   offersFor,
   type AddonKind,
@@ -20,11 +21,13 @@ const pool: Db = { query: (t, p) => query(t, p) as any }
 
 const ADDON_SQL = `
   SELECT a.id, a.product_id, a.kind, a.name, a.description, a.price::float8 AS price, a.gst_rate::float8 AS gst_rate,
-         a.hsn_code, a.duration_months, a.cover_type, a.per_unit, a.applies_to_all, a.is_active, a.sort_order,
+         a.hsn_code, a.gst_from_product, a.duration_months, a.cover_type, a.per_unit, a.applies_to_all, a.is_active, a.sort_order,
+         p.gst_percentage::float8 AS product_gst_rate, p.hsn_code AS product_hsn_code,
          COALESCE((SELECT json_agg(json_build_object('variant_id', t.variant_id, 'sub_variant_id', t.sub_variant_id,
                                                      'enabled', t.enabled, 'price', t.price::float8))
                      FROM product_addon_targets t WHERE t.addon_id = a.id), '[]'::json) AS targets
-    FROM product_addons a`
+    FROM product_addons a
+    JOIN products p ON p.id = a.product_id`
 
 /** Every add-on of the product (inactive too), in editor order. */
 export async function loadProductAddons(productId: string, opts: { activeOnly?: boolean; db?: Db } = {}): Promise<ProductAddon[]> {
@@ -52,22 +55,23 @@ export async function applyProductAddonsTx(client: Db, productId: string, staged
   )
   const leafKeys = new Set(leaves.rows.map(l => `${l.variant_id}|${l.sub_variant_id}`))
   for (const a of rows) {
-    const vals = [a.kind, a.name, a.description, a.price, a.gst_rate, a.hsn_code, a.duration_months, a.cover_type, a.per_unit, a.applies_to_all, a.is_active, a.sort_order ?? 0]
+    const vals = [a.kind, a.name, a.description, a.price, a.gst_rate, a.hsn_code, a.duration_months, a.cover_type, a.per_unit, a.applies_to_all, a.is_active, a.sort_order ?? 0, a.gst_from_product]
     let id = a.id && ownIds.has(a.id) ? a.id : null
     if (id) {
       await client.query(
         `UPDATE product_addons SET kind = $2, name = $3, description = $4, price = $5, gst_rate = $6, hsn_code = $7,
-           duration_months = $8, cover_type = $9, per_unit = $10, applies_to_all = $11, is_active = $12, sort_order = $13, updated_at = NOW()
+           duration_months = $8, cover_type = $9, per_unit = $10, applies_to_all = $11, is_active = $12, sort_order = $13,
+           gst_from_product = $14, updated_at = NOW()
          WHERE id = $1
-           AND (kind, name, description, price, gst_rate, hsn_code, duration_months, cover_type, per_unit, applies_to_all, is_active, sort_order)
-               IS DISTINCT FROM ($2, $3, $4, $5::numeric, $6::numeric, $7, $8::int, $9, $10::boolean, $11::boolean, $12::boolean, $13::int)`,
+           AND (kind, name, description, price, gst_rate, hsn_code, duration_months, cover_type, per_unit, applies_to_all, is_active, sort_order, gst_from_product)
+               IS DISTINCT FROM ($2, $3, $4, $5::numeric, $6::numeric, $7, $8::int, $9, $10::boolean, $11::boolean, $12::boolean, $13::int, $14::boolean)`,
         [id, ...vals]
       )
     } else {
       const ins = await client.query(
         `INSERT INTO product_addons (product_id, kind, name, description, price, gst_rate, hsn_code, duration_months, cover_type,
-           per_unit, applies_to_all, is_active, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+           per_unit, applies_to_all, is_active, sort_order, gst_from_product)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
         [productId, ...vals]
       )
       id = ins.rows[0].id as string
@@ -120,7 +124,8 @@ export async function resolveLineAddons(lines: AddonLineInput[], gstEnabled: boo
       if (!a || String(a.product_id) !== String(l.productId)) continue
       const price = addonPriceFor(a, l.variantId ?? null, l.subVariantId ?? null)
       if (price == null) continue
-      const gst = Number(a.gst_rate) || 0
+      const tax = addonTax(a)
+      const gst = tax.gst_rate
       const unit = addonChargedPrice(price, gst, gstEnabled)
       const qty = addonQuantity(a.per_unit, Number(l.quantity), mode)
       out.push({
@@ -130,7 +135,7 @@ export async function resolveLineAddons(lines: AddonLineInput[], gstEnabled: boo
         description: a.description,
         duration_months: a.duration_months,
         cover_type: a.cover_type,
-        hsn_code: a.hsn_code,
+        hsn_code: tax.hsn_code,
         gst_rate: gst,
         unit_price: unit,
         quantity: qty,

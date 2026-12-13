@@ -138,7 +138,8 @@ export function AddToCartPart({ label, viewCart = true, sticky = true, className
   const s = page.purchase
   return (
     <div className={`space-y-4${className ? ` ${className}` : ''}`}>
-      <PurchaseAddons s={s} />
+      {/* Opaque: themes often lay AddToCart over a hard-shadow block meant for the button. */}
+      <PurchaseAddons s={s} className="rounded-lg bg-surface p-3" />
       <PurchaseNotices s={s} />
       <PurchaseSubscribe s={s} />
       <PurchaseButtons s={s} buyNow="digital" viewCart={viewCart} addLabel={label} />

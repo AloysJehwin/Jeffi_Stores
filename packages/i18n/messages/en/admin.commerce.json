@@ -6936,7 +6936,29 @@
     "sku": "SKU",
     "offered": "Offered",
     "priceOverride": "Price override (₹)",
-    "loadFailed": "Could not load add-ons: {error}"
+    "loadFailed": "Could not load add-ons: {error}",
+    "taxMode": "GST",
+    "taxProduct": "Same as the product",
+    "taxOwn": "Own SAC and rate",
+    "taxProductHint": "Billed at the product's {rate}% GST under HSN {hsn}, as one supply with it.",
+    "taxProductUnset": "Billed at the product's GST rate and HSN, as one supply with it.",
+    "taxWarrantyNote": "A warranty sold with the goods is part of their supply (CBIC Circular 216/10/2024); choose its own SAC only when it is sold separately or by another provider.",
+    "noHsn": "(none set)",
+    "sacHint": "Pick a common code or type your own; picking one sets its GST rate.",
+    "sacSuggestions": "Common SAC codes",
+    "gstSlab": "{rate}% GST",
+    "sacCodes": {
+      "998732": "Installation of industrial and service machinery and equipment",
+      "998736": "Installation of electrical machinery and apparatus",
+      "998739": "Installation of other goods",
+      "998717": "Maintenance and repair of commercial and industrial machinery",
+      "998719": "Maintenance and repair of other machinery and equipment (AMC, warranty sold on its own)",
+      "998711": "Maintenance and repair of fabricated metal products, machinery and equipment",
+      "998346": "Technical testing and analysis, including calibration",
+      "999293": "Commercial training and coaching",
+      "997139": "Other non-life insurance (insurer-backed protection plans)",
+      "9987": "Maintenance, repair and installation services (heading)"
+    }
   },
   "productExtras": {
     "yes": "Yes",
@@ -7216,5 +7238,11 @@
     "publish": {
       "notFound": "Product not found."
     }
+  },
+  "lineAddons": {
+    "title": "Services & warranty",
+    "add": "Add {name}",
+    "added": "Added",
+    "addedLabel": "{name} added"
   }
 }

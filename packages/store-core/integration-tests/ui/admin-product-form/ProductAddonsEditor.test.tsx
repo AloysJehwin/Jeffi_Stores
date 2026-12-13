@@ -11,7 +11,7 @@ function Harness({ kind }: { kind: 'service' | 'warranty' }) {
   const state = useProductAddons('p1', null, () => {})
   return (
     <form data-testid="form">
-      <ProductAddonsEditor kind={kind} state={state} />
+      <ProductAddonsEditor kind={kind} state={state} productGst={5} productHsn="4010" />
       <ProductAddonsHiddenInput state={state} />
     </form>
   )
@@ -37,7 +37,32 @@ describe('ProductAddonsEditor', () => {
     expect(posted()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Add service/i }))
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Fitting' } })
-    await waitFor(() => expect(posted()?.[0]).toMatchObject({ kind: 'service', name: 'Fitting', applies_to_all: true, gst_rate: 18, hsn_code: '9987' }))
+    await waitFor(() =>
+      expect(posted()?.[0]).toMatchObject({ kind: 'service', name: 'Fitting', applies_to_all: true, gst_rate: 18, hsn_code: '9987', gst_from_product: false })
+    )
+  })
+
+  it('suggests SAC codes by the service name and picking one sets the code and rate', async () => {
+    render(<Harness kind="service" />)
+    fireEvent.click(await screen.findByRole('button', { name: /Add service/i }))
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Pump fitting' } })
+    fireEvent.focus(screen.getByLabelText('SAC code'))
+    const options = screen.getAllByRole('option')
+    expect(options[0].textContent).toContain('998732')
+    fireEvent.click(options[0].querySelector('button')!)
+    await waitFor(() => expect(posted()?.[0]).toMatchObject({ hsn_code: '998732', gst_rate: 18 }))
+  })
+
+  it('bills a warranty at the product GST by default and can switch to its own SAC', async () => {
+    render(<Harness kind="warranty" />)
+    fireEvent.click(await screen.findByRole('button', { name: /Add warranty plan/i }))
+    expect(screen.getByText(/product's 5% GST under HSN 4010/)).toBeTruthy()
+    expect(screen.queryByLabelText('SAC code')).toBeNull()
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Extended warranty' } })
+    await waitFor(() => expect(posted()?.[0]).toMatchObject({ kind: 'warranty', gst_from_product: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Own SAC and rate' }))
+    expect(screen.getByLabelText('SAC code')).toBeTruthy()
+    await waitFor(() => expect(posted()?.[0]).toMatchObject({ gst_from_product: false }))
   })
 
   it('switches one variant off as a target row and gives another its own price', async () => {

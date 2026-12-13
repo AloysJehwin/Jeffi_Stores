@@ -1138,12 +1138,14 @@ export function PurchaseAddons({
   layout,
   show,
   total,
+  className,
 }: {
   s: ProductPurchase
   placed?: boolean
   layout?: AddonLayout
   show?: AddonShow
   total?: boolean
+  className?: string
 }) {
   if (s.purchaseMode === 'subscribe' || (s.addonsPlaced && !placed)) return null
   return (
@@ -1156,6 +1158,7 @@ export function PurchaseAddons({
       layout={layout}
       show={show}
       total={total}
+      className={className}
     />
   )
 }

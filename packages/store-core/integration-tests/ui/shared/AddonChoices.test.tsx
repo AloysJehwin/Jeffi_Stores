@@ -14,6 +14,7 @@ const offer = (over: Partial<PricedOffer>): PricedOffer => ({
   per_unit: true,
   price: 500,
   gst_rate: 18,
+  hsn_code: '9987',
   charged_price: 500,
   ...over,
 })

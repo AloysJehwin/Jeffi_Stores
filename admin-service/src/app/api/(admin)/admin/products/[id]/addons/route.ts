@@ -17,8 +17,8 @@ export async function GET(request: NextRequest, { params }: Params) {
   const admin = await requireAdminScope(request, 'products:read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  const product = await queryOne<{ id: string; base_price: string | null; gst_percentage: string | null }>(
-    `SELECT id, base_price, gst_percentage FROM products WHERE id = $1`,
+  const product = await queryOne<{ id: string; base_price: string | null; gst_percentage: string | null; hsn_code: string | null }>(
+    `SELECT id, base_price, gst_percentage, hsn_code FROM products WHERE id = $1`,
     [id]
   )
   if (!product) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
@@ -42,6 +42,9 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
   }
   if (!addons) addons = await loadProductAddons(id)
+  // Staged rows lack the product's GST that gst_from_product follows.
+  const productGst = product.gst_percentage != null ? Number(product.gst_percentage) : null
+  addons = addons.map(a => ({ ...a, product_gst_rate: productGst, product_hsn_code: product.hsn_code }))
 
   // Live, active leaves: a variant without active sub-variants, or each active sub-variant.
   const leaves = await queryMany(
@@ -58,6 +61,8 @@ export async function GET(request: NextRequest, { params }: Params) {
     staged,
     leaves,
     base_price: product.base_price != null ? Number(product.base_price) : null,
+    gst_rate: productGst,
+    hsn_code: product.hsn_code,
   })
 }
 

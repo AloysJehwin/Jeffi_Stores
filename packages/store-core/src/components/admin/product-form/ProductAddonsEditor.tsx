@@ -1,16 +1,20 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { MoneyInput, NumberInput, TextArea, TextInput, fieldInputCls } from '@/components/admin/kit/form'
+import { FormButton, FormField, MoneyInput, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import Toggle from '@/components/ui/Toggle'
 import {
   ADDON_DEFAULT_GST,
   ADDON_DEFAULT_SAC,
+  ADDON_GST_SLABS,
   ADDON_MAX_PER_KIND,
   coverText,
   normaliseAddons,
+  sacSuggestionsFor,
   type AddonKind,
   type AddonTarget,
   type ProductAddon,
@@ -32,14 +36,14 @@ export interface ProductAddonsState {
   addons: ProductAddon[]
   leaves: AddonLeaf[]
   basePrice: number | null
+  /** The product's saved GST rate and HSN, which gst_from_product add-ons follow. */
+  productGst: number | null
+  productHsn: string | null
   touched: boolean
   update: (fn: (a: ProductAddon[]) => ProductAddon[]) => void
 }
 
-const labelCls = 'mb-1.5 block text-xs font-medium text-foreground-secondary'
 const iconBtn = 'p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30'
-const textBtn =
-  'inline-flex h-control items-center justify-center rounded-lg border border-border-default px-2 text-xs text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40'
 
 /** One editor state for both kinds: loads the add-ons once and tracks whether the user touched them. */
 export function useProductAddons(productId: string | null | undefined, draftId: string | null | undefined, onChange: () => void): ProductAddonsState {
@@ -48,6 +52,7 @@ export function useProductAddons(productId: string | null | undefined, draftId: 
   const [addons, setAddons] = useState<ProductAddon[]>([])
   const [leaves, setLeaves] = useState<AddonLeaf[]>([])
   const [basePrice, setBasePrice] = useState<number | null>(null)
+  const [productTax, setProductTax] = useState<{ gst: number | null; hsn: string | null }>({ gst: null, hsn: null })
   const [touched, setTouched] = useState(false)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
@@ -66,6 +71,7 @@ export function useProductAddons(productId: string | null | undefined, draftId: 
         setAddons(Array.isArray(d.addons) ? d.addons : [])
         setLeaves(Array.isArray(d.leaves) ? d.leaves : [])
         setBasePrice(d.base_price ?? null)
+        setProductTax({ gst: d.gst_rate ?? null, hsn: d.hsn_code ?? null })
       })
       .catch(e => !off && setError(e.message || 'Failed'))
       .finally(() => !off && setLoading(false))
@@ -78,7 +84,7 @@ export function useProductAddons(productId: string | null | undefined, draftId: 
     setTouched(true)
     setTimeout(() => onChangeRef.current(), 0)
   }
-  return { loading, error, addons, leaves, basePrice, touched, update }
+  return { loading, error, addons, leaves, basePrice, productGst: productTax.gst, productHsn: productTax.hsn, touched, update }
 }
 
 /** Render once inside the form: posts both kinds, only after the user has edited. */
@@ -94,6 +100,8 @@ const blank = (kind: AddonKind): ProductAddon => ({
   price: 0,
   gst_rate: ADDON_DEFAULT_GST,
   hsn_code: ADDON_DEFAULT_SAC,
+  // A warranty sold with the goods is part of their supply (CBIC Circular 216/10/2024).
+  gst_from_product: kind === 'warranty',
   duration_months: kind === 'warranty' ? 12 : null,
   cover_type: kind === 'warranty' ? 'warranty' : null,
   per_unit: true,
@@ -122,6 +130,97 @@ function withRows(a: ProductAddon, leaves: AddonLeaf[], applies: boolean, f: (l:
 
 const num = (v: string) => (v === '' ? NaN : Number(v))
 
+/** SAC code input with the common codes attached as a dropdown; picking one also sets its GST rate. */
+function SacField({
+  id,
+  kind,
+  name,
+  value,
+  disabled,
+  onChange,
+  onPick,
+}: {
+  id: string
+  kind: AddonKind
+  name: string
+  value: string
+  disabled?: boolean
+  onChange: (code: string) => void
+  onPick: (code: string, rate: number) => void
+}) {
+  const t = useTranslations('admin.commerce')
+  const [open, setOpen] = useState(false)
+  const [hi, setHi] = useState(0)
+  const exact = sacSuggestionsFor(kind, name).some(x => x.code === value.trim())
+  const list = sacSuggestionsFor(kind, name, exact ? '' : value)
+  const pick = (i: number) => {
+    const x = list[i]
+    if (!x) return
+    onPick(x.code, x.rate)
+    setOpen(false)
+  }
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      setOpen(true)
+      setHi(h => (list.length ? (h + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length : 0))
+    } else if (e.key === 'Enter' && open && list[hi]) {
+      e.preventDefault()
+      pick(hi)
+    } else if (e.key === 'Escape') setOpen(false)
+  }
+  return (
+    <div className="relative">
+      <TextInput
+        id={id}
+        role="combobox"
+        aria-expanded={open && list.length > 0}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        autoComplete="off"
+        value={value}
+        disabled={disabled}
+        maxLength={20}
+        placeholder={ADDON_DEFAULT_SAC}
+        onFocus={() => {
+          setHi(0)
+          setOpen(true)
+        }}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={onKey}
+        onChange={e => {
+          onChange(e.target.value)
+          setHi(0)
+          setOpen(true)
+        }}
+      />
+      {open && list.length > 0 && (
+        <ul id={`${id}-list`} role="listbox" aria-label={t('productAddons.sacSuggestions')} className="absolute z-30 mt-1 max-h-[280px] w-full min-w-[18rem] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
+          {list.map((x, i) => (
+            <li key={x.code} role="option" aria-selected={x.code === value.trim()}>
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => pick(i)}
+                onMouseEnter={() => setHi(i)}
+                className={`w-full px-3 py-2 text-left text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="font-mono font-semibold">{x.code}</span>
+                  <span className="shrink-0 text-xs">{t('productAddons.gstSlab', { rate: x.rate })}</span>
+                </span>
+                {/* i18n-keys: admin.commerce.productAddons.sacCodes.* */}
+                <span className="block text-xs text-foreground-muted">{t(`productAddons.sacCodes.${x.code}`)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function AddonCard({
   addon,
   index,
@@ -138,6 +237,7 @@ function AddonCard({
   const t = useTranslations('admin.commerce')
   const { leaves } = state
   const warranty = addon.kind === 'warranty'
+  const uid = useId()
   const set = (patch: Partial<ProductAddon>) => state.update(all => all.map(x => (x === addon ? { ...x, ...patch } : x)))
   const swap = (d: number) =>
     state.update(all => {
@@ -148,21 +248,26 @@ function AddonCard({
       return all.map(x => (x === a ? b : x === b ? a : x))
     })
   const remove = () => state.update(all => all.filter(x => x !== addon))
-  const exGst = addon.gst_rate >= 0 ? Math.round((addon.price / (1 + addon.gst_rate / 100)) * 100) / 100 : addon.price
+  const productGst = state.productGst
+  const rate = addon.gst_from_product && productGst != null ? productGst : addon.gst_rate
+  const exGst = rate >= 0 ? Math.round((addon.price / (1 + rate / 100)) * 100) / 100 : addon.price
+  const slabs = (ADDON_GST_SLABS as readonly number[]).includes(addon.gst_rate) || !Number.isFinite(addon.gst_rate) ? [...ADDON_GST_SLABS] : [...ADDON_GST_SLABS, addon.gst_rate].sort((a, b) => a - b)
   const label = warranty ? coverText((k, v) => t(`productAddons.${k}`, v), addon.duration_months) : null
   const rows = (f: Parameters<typeof withRows>[3]) => set(withRows(addon, leaves, addon.applies_to_all, f))
   return (
     <div className="rounded-lg border border-border-default p-3 space-y-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <label className={labelCls}>{t(warranty ? 'productAddons.planName' : 'productAddons.serviceName')}</label>
+          <FormField label={t(warranty ? 'productAddons.planName' : 'productAddons.serviceName')} htmlFor={`${uid}-name`}>
           <TextInput
+            id={`${uid}-name`}
             value={addon.name}
             disabled={disabled}
             maxLength={160}
             onChange={e => set({ name: e.target.value })}
             placeholder={t(warranty ? 'productAddons.planNamePlaceholder' : 'productAddons.serviceNamePlaceholder')}
           />
+          </FormField>
         </div>
         <div className="flex h-control shrink-0 items-center gap-0.5 self-end">
           <button type="button" title={t('productAddons.moveUp')} aria-label={t('productAddons.moveUp')} disabled={disabled || index === 0} onClick={() => swap(-1)} className={iconBtn}>
@@ -176,28 +281,17 @@ function AddonCard({
           </button>
         </div>
       </div>
-      <div>
-        <label className={labelCls}>{t('productAddons.description')}</label>
-        <TextArea rows={2} value={addon.description ?? ''} disabled={disabled} maxLength={2000} onChange={e => set({ description: e.target.value })} className="resize-y" />
-      </div>
+      <FormField label={t('productAddons.description')} htmlFor={`${uid}-desc`}>
+        <TextArea id={`${uid}-desc`} rows={2} value={addon.description ?? ''} disabled={disabled} maxLength={2000} onChange={e => set({ description: e.target.value })} className="resize-y" />
+      </FormField>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div>
-          <label className={labelCls}>{t('productAddons.price')}</label>
-          <MoneyInput min={0} value={Number.isFinite(addon.price) ? addon.price : ''} disabled={disabled} onChange={e => set({ price: num(e.target.value) })} />
-          <p className="mt-1 text-xs text-foreground-muted">{t('productAddons.exGst', { amount: Number.isFinite(exGst) ? exGst.toFixed(2) : '0.00' })}</p>
-        </div>
-        <div>
-          <label className={labelCls}>{t('productAddons.gst')}</label>
-          <NumberInput min={0} max={40} step="0.01" value={Number.isFinite(addon.gst_rate) ? addon.gst_rate : ''} disabled={disabled} onChange={e => set({ gst_rate: num(e.target.value) })} />
-        </div>
-        <div>
-          <label className={labelCls}>{t('productAddons.sac')}</label>
-          <TextInput value={addon.hsn_code ?? ''} disabled={disabled} maxLength={20} onChange={e => set({ hsn_code: e.target.value })} />
-        </div>
+        <FormField label={t('productAddons.price')} htmlFor={`${uid}-price`} hint={t('productAddons.exGst', { amount: Number.isFinite(exGst) ? exGst.toFixed(2) : '0.00' })}>
+          <MoneyInput id={`${uid}-price`} min={0} value={Number.isFinite(addon.price) ? addon.price : ''} disabled={disabled} onChange={e => set({ price: num(e.target.value) })} />
+        </FormField>
         {warranty && (
-          <div>
-            <label className={labelCls}>{t('productAddons.months')}</label>
+          <FormField label={t('productAddons.months')} htmlFor={`${uid}-months`} hint={label ? t('productAddons.coverPreview', { label }) : undefined}>
             <NumberInput
+              id={`${uid}-months`}
               min={1}
               max={240}
               step={1}
@@ -205,33 +299,79 @@ function AddonCard({
               disabled={disabled}
               onChange={e => set({ duration_months: Number.isFinite(num(e.target.value)) ? num(e.target.value) : null })}
             />
-            {label && <p className="mt-1 text-xs text-foreground-muted">{t('productAddons.coverPreview', { label })}</p>}
+          </FormField>
+        )}
+      </div>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-foreground-secondary">{t('productAddons.taxMode')}</span>
+          <SegmentedControl
+            ariaLabel={t('productAddons.taxMode')}
+            value={addon.gst_from_product ? 'product' : 'own'}
+            onChange={v => !disabled && set({ gst_from_product: v === 'product' })}
+            options={[
+              { value: 'product', label: t('productAddons.taxProduct') },
+              { value: 'own', label: t('productAddons.taxOwn') },
+            ]}
+          />
+        </div>
+        {addon.gst_from_product ? (
+          <p className="text-xs text-foreground-muted">
+            {productGst != null
+              ? t('productAddons.taxProductHint', { rate: productGst, hsn: state.productHsn?.trim() || t('productAddons.noHsn') })
+              : t('productAddons.taxProductUnset')}
+            {warranty && ` ${t('productAddons.taxWarrantyNote')}`}
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="col-span-2">
+              <FormField label={t('productAddons.sac')} htmlFor={`${uid}-sac`} hint={t('productAddons.sacHint')}>
+                <SacField
+                  id={`${uid}-sac`}
+                  kind={addon.kind}
+                  name={addon.name}
+                  value={addon.hsn_code ?? ''}
+                  disabled={disabled}
+                  onChange={code => set({ hsn_code: code })}
+                  onPick={(code, r) => set({ hsn_code: code, gst_rate: r })}
+                />
+              </FormField>
+            </div>
+            <AdminSelect
+              id={`${uid}-gst`}
+              label={t('productAddons.gst')}
+              value={String(addon.gst_rate)}
+              disabled={disabled}
+              onChange={v => set({ gst_rate: Number(v) })}
+              options={slabs.map(r => ({ value: String(r), label: t('productAddons.gstSlab', { rate: r }) }))}
+            />
           </div>
         )}
       </div>
       {warranty && (
         <div className="max-w-xs">
-          <label className={labelCls}>{t('productAddons.coverType')}</label>
-          <select
+          <AdminSelect
+            id={`${uid}-type`}
+            label={t('productAddons.coverType')}
             value={addon.cover_type ?? 'warranty'}
             disabled={disabled}
-            onChange={e => set({ cover_type: e.target.value === 'guarantee' ? 'guarantee' : 'warranty' })}
-            className={fieldInputCls}
-          >
-            <option value="warranty">{t('productAddons.typeWarranty')}</option>
-            <option value="guarantee">{t('productAddons.typeGuarantee')}</option>
-          </select>
+            onChange={v => set({ cover_type: v === 'guarantee' ? 'guarantee' : 'warranty' })}
+            options={[
+              { value: 'warranty', label: t('productAddons.typeWarranty') },
+              { value: 'guarantee', label: t('productAddons.typeGuarantee') },
+            ]}
+          />
         </div>
       )}
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <span className="flex items-center gap-2 text-sm text-foreground">
-          <Toggle size="sm" checked={addon.per_unit} disabled={disabled} onChange={v => set({ per_unit: v })} label={t('productAddons.perUnit')} />
+          <Toggle size="sm" checked={addon.per_unit} disabled={disabled} onChange={v => set({ per_unit: v })} ariaLabel={t('productAddons.perUnit')} />
           <span>
             {t('productAddons.perUnit')} <span className="text-xs text-foreground-muted">{t('productAddons.perUnitHint')}</span>
           </span>
         </span>
         <span className="flex items-center gap-2 text-sm text-foreground">
-          <Toggle size="sm" checked={addon.is_active} disabled={disabled} onChange={v => set({ is_active: v })} label={t('productAddons.active')} />
+          <Toggle size="sm" checked={addon.is_active} disabled={disabled} onChange={v => set({ is_active: v })} ariaLabel={t('productAddons.active')} />
           {t('productAddons.active')}
         </span>
       </div>
@@ -244,17 +384,17 @@ function AddonCard({
                 checked={addon.applies_to_all}
                 disabled={disabled}
                 onChange={v => set(withRows(addon, leaves, v, (_l, cur) => cur))}
-                label={t('productAddons.appliesAll')}
+                ariaLabel={t('productAddons.appliesAll')}
               />
               {t('productAddons.appliesAll')}
             </span>
-            <div className="flex gap-1">
-              <button type="button" disabled={disabled} onClick={() => rows((_l, c) => ({ ...c, enabled: true }))} className={textBtn}>
+            <div className="flex gap-2">
+              <FormButton type="button" variant="secondary" disabled={disabled} onClick={() => rows((_l, c) => ({ ...c, enabled: true }))}>
                 {t('productAddons.allOn')}
-              </button>
-              <button type="button" disabled={disabled} onClick={() => rows((_l, c) => ({ ...c, enabled: false }))} className={textBtn}>
+              </FormButton>
+              <FormButton type="button" variant="secondary" disabled={disabled} onClick={() => rows((_l, c) => ({ ...c, enabled: false }))}>
                 {t('productAddons.allOff')}
-              </button>
+              </FormButton>
             </div>
           </div>
           <div className="overflow-x-auto rounded-lg border border-border-default">
@@ -276,7 +416,7 @@ function AddonCard({
                       <td className="px-3 py-2 text-foreground">{name}</td>
                       <td className="px-3 py-2 text-xs text-foreground-muted">{l.sku || l.variant_sku || ''}</td>
                       <td className="px-3 py-2">
-                        <Toggle size="sm" checked={r.enabled} disabled={disabled} label={name} onChange={v => rows((x, c) => (x === l ? { ...c, enabled: v } : c))} />
+                        <Toggle size="sm" checked={r.enabled} disabled={disabled} ariaLabel={name} onChange={v => rows((x, c) => (x === l ? { ...c, enabled: v } : c))} />
                       </td>
                       <td className="px-3 py-2">
                         <div className="max-w-[9rem]">
@@ -302,8 +442,26 @@ function AddonCard({
 }
 
 /** The Services / Warranty tab body for one kind. */
-export function ProductAddonsEditor({ kind, state, disabled }: { kind: AddonKind; state: ProductAddonsState; disabled?: boolean }) {
+export function ProductAddonsEditor({
+  kind,
+  state: loaded,
+  disabled,
+  productGst,
+  productHsn,
+}: {
+  kind: AddonKind
+  state: ProductAddonsState
+  disabled?: boolean
+  /** The form's current GST rate and HSN, ahead of the saved ones. */
+  productGst?: number | null
+  productHsn?: string | null
+}) {
   const t = useTranslations('admin.commerce')
+  const state: ProductAddonsState = {
+    ...loaded,
+    productGst: productGst != null && Number.isFinite(productGst) ? productGst : loaded.productGst,
+    productHsn: productHsn ?? loaded.productHsn,
+  }
   const mine = state.addons.filter(a => a.kind === kind)
   const problem = useMemo(() => {
     try {
@@ -330,15 +488,15 @@ export function ProductAddonsEditor({ kind, state, disabled }: { kind: AddonKind
         <AddonCard key={a.id ?? `new-${i}-${state.addons.indexOf(a)}`} addon={a} index={i} count={mine.length} state={state} disabled={disabled} />
       ))}
       {problem && <p className="text-xs text-red-600">{problem}</p>}
-      <button
+      <FormButton
         type="button"
+        variant="secondary"
+        icon={Plus}
         disabled={disabled || mine.length >= ADDON_MAX_PER_KIND}
         onClick={() => state.update(all => [...all, blank(kind)])}
-        className="inline-flex h-control items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:opacity-40"
       >
-        <Plus className="h-4 w-4" aria-hidden />
         {t(kind === 'warranty' ? 'productAddons.addWarranty' : 'productAddons.addService')}
-      </button>
+      </FormButton>
     </div>
   )
 }

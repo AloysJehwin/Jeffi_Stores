@@ -6539,7 +6539,7 @@ export default function ProductForm({
             {productId && (
               <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.tabs.services')}</h3>
-                <ProductAddonsEditor kind="service" state={addonsState} disabled={lock.readOnly} />
+                <ProductAddonsEditor kind="service" state={addonsState} disabled={lock.readOnly} productGst={gstRate} productHsn={hsnValue} />
               </div>
             )}
           </div>
@@ -6547,7 +6547,7 @@ export default function ProductForm({
             {productId && (
               <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.tabs.warranty')}</h3>
-                <ProductAddonsEditor kind="warranty" state={addonsState} disabled={lock.readOnly} />
+                <ProductAddonsEditor kind="warranty" state={addonsState} disabled={lock.readOnly} productGst={gstRate} productHsn={hsnValue} />
               </div>
             )}
           </div>

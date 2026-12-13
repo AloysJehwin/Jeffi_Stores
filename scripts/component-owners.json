@@ -283,6 +283,7 @@
   "packages/store-core/src/components/admin/kit/tones.ts": ["controller","admin"],
   "packages/store-core/src/components/admin/kit/word-id.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/admin/label-preview.tsx": ["admin"],
+  "packages/store-core/src/components/admin/line-items/LineAddonOffers.tsx": ["admin"],
   "packages/store-core/src/components/admin/marketplace/AjioReportImport.tsx": ["admin"],
   "packages/store-core/src/components/admin/marketplace/AjioStockFile.tsx": ["admin"],
   "packages/store-core/src/components/admin/marketplace/ChannelOrders.tsx": ["admin"],
