@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const confirm = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import type { DocumentAddon } from '@/lib/documents/addons-shared'

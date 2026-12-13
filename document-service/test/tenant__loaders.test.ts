@@ -29,6 +29,8 @@ const PDF = Buffer.from('%PDF')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // Unqueued lists (the order's add-on lines among them) come back empty.
+  vi.mocked(queryMany).mockResolvedValue([])
   vi.mocked(generateInvoicePDF).mockResolvedValue(PDF as any)
   vi.mocked(generateReceiptPDF).mockResolvedValue(PDF as any)
   vi.mocked(generateQuotationPDF).mockResolvedValue(PDF as any)

@@ -108,6 +108,8 @@ const mockOrderItem = {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // Unqueued lists (the order's add-on lines among them) come back empty.
+  mockQueryMany.mockResolvedValue([])
 })
 
 // ---------------------------------------------------------------------------

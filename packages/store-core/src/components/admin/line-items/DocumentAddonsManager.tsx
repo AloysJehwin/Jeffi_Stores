@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import SacField from '@/components/admin/tax/SacField'
 import Toggle from '@/components/ui/Toggle'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import {
   DOCUMENT_ADDON_UNIT_MAX,
   blankDocumentAddon,
@@ -188,8 +189,12 @@ function AddonCard({ card, canWrite, onChange, onSaved, onRemoved }: { card: Car
 }
 
 /** The Add-ons tab: the catalogue of standalone charges any quotation, invoice or cash sale can take as a line. */
-export default function DocumentAddonsManager({ canWrite = true }: { canWrite?: boolean }) {
+export default function DocumentAddonsManager({ canWrite: allowed = true }: { canWrite?: boolean }) {
   const t = useTranslations('admin.commerce')
+  // The add-ons routes take either documents' write scope.
+  const invoices = useCanWrite('invoices')
+  const quotations = useCanWrite('quotations')
+  const canWrite = allowed && (invoices || quotations)
   const [cards, setCards] = useState<Card[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [seq, setSeq] = useState(0)

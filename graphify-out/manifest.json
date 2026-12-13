@@ -1285,8 +1285,8 @@
     "semantic_hash": ""
   },
   "document-service/test/admin/lib__invoice.test.ts": {
-    "mtime": 1792943292.3401854,
-    "ast_hash": "b6f7dbe9cee22e0488ce60d98edac3ab",
+    "mtime": 1797152607.3750813,
+    "ast_hash": "686627929bb59524d877f16296030082",
     "semantic_hash": ""
   },
   "document-service/test/admin/orders__id__invoice__route.null-fallbacks.test.ts": {
@@ -30595,8 +30595,8 @@
     "semantic_hash": ""
   },
   "document-service/test/tenant__loaders.test.ts": {
-    "mtime": 1795339511.9032698,
-    "ast_hash": "64892579c6306f4c84b6961886836582",
+    "mtime": 1797152746.398107,
+    "ast_hash": "4d2715f1bd4d57f0fbec017679aae468",
     "semantic_hash": ""
   },
   "messaging-service/test/aws.test.ts": {
@@ -32825,8 +32825,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/site-editor/SiteEditor.test.tsx": {
-    "mtime": 1795499861.878844,
-    "ast_hash": "f14349503152a5bffc34ac88e8b23885",
+    "mtime": 1797152607.4370227,
+    "ast_hash": "ccfa1a3e3a24e58867d139ef69b17e29",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/site-editor/StylePanel.test.tsx": {
@@ -59355,8 +59355,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/DocumentAddonsManager.test.tsx": {
-    "mtime": 1797146177.8727925,
-    "ast_hash": "ffcca177d400e6ef1e0897307c733693",
+    "mtime": 1797152628.0443656,
+    "ast_hash": "e458fa7a5edd91970f7e31ab7e3228ee",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/SacField.test.tsx": {
@@ -59380,8 +59380,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/line-items/DocumentAddonsManager.tsx": {
-    "mtime": 1797146125.278554,
-    "ast_hash": "4cd55696555148ea70477e13ade70cbb",
+    "mtime": 1797152628.019473,
+    "ast_hash": "315fee77d6ef936f3f26c7324a80881f",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/tax/SacField.tsx": {
