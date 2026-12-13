@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { Sk } from '@/components/admin/kit/skeleton'
-import { fieldInput, fieldLabel, secondaryBtn, primaryBtn } from '../onboard/ui'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { fieldLabel, secondaryBtn, primaryBtn } from '../onboard/ui'
 import { Card } from './_components/Card'
 
 type State = 'own' | 'platform' | 'not_connected'
@@ -92,20 +93,12 @@ export default function ShippingSettings({ tenantId, webhookUrl }: { tenantId: s
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="default-carrier" className={fieldLabel}>{t('delivery.settings.defaultCarrier')}</label>
-          <select id="default-carrier" value={provider} onChange={e => setProvider(e.target.value)} disabled={busy || connected.length < 2} className={fieldInput}>
-            {connected.map(p => (
-              <option key={p.id} value={p.id}>{LABEL[p.id] ?? p.id}</option>
-            ))}
-          </select>
+          <AdminSelect id="default-carrier" value={provider} onChange={setProvider} disabled={busy || connected.length < 2} options={connected.map(p => ({ value: p.id, label: LABEL[p.id] ?? p.id }))} />
         </div>
         {shiprocketOn && (
           <div>
             <label htmlFor="courier-rule" className={fieldLabel}>{t('delivery.settings.courierRule')}</label>
-            <select id="courier-rule" value={RULES.includes(rule) ? rule : 'recommended'} onChange={e => setRule(e.target.value)} disabled={busy} className={fieldInput}>
-              {RULES.map(r => (
-                <option key={r} value={r}>{t(`delivery.settings.rule.${r}`)}</option>
-              ))}
-            </select>
+            <AdminSelect id="courier-rule" value={RULES.includes(rule) ? rule : 'recommended'} onChange={setRule} disabled={busy} options={RULES.map(r => ({ value: r, label: t(`delivery.settings.rule.${r}`) }))} />
           </div>
         )}
       </div>

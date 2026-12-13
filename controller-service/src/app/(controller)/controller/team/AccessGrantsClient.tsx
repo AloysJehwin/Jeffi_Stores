@@ -6,7 +6,7 @@ import { Check, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormField, TextArea, fieldInputCls } from '@/components/admin/kit/form'
@@ -302,18 +302,18 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
           </div>
         </FormField>
         <FormField label={t('team.grants.request.connector')} hint={cur && !cur.configured ? t('team.grants.request.notConfiguredHint') : undefined}>
-          <Select
+          <AdminSelect
             value={connector}
             onChange={v => {
               setConnector(v)
               setTarget('')
             }}
             options={connectors.map(c => ({ value: c.id, label: c.configured ? c.label : t('team.grants.request.connectorNotConfigured', { name: c.label }) }))}
-            aria-label={t('team.grants.request.connector')}
+            ariaLabel={t('team.grants.request.connector')}
           />
         </FormField>
         <FormField label={t('team.grants.request.target')}>
-          <Select value={target} onChange={setTarget} options={(cur?.targets ?? []).map(x => ({ value: x.id, label: targetName(t, x.id, x.label) }))} placeholder={t('team.grants.request.chooseTarget')} aria-label={t('team.grants.request.target')} />
+          <AdminSelect value={target} onChange={setTarget} options={(cur?.targets ?? []).map(x => ({ value: x.id, label: targetName(t, x.id, x.label) }))} placeholder={t('team.grants.request.chooseTarget')} ariaLabel={t('team.grants.request.target')} />
         </FormField>
         <FormField label={t('team.grants.request.expires')} hint={t('team.grants.request.expiresHint')}>
           <DatePicker value={end} onChange={setEnd} clearable aria-label={t('team.grants.request.expiryDate')} />

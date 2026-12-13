@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { RefreshCw } from 'lucide-react'
 import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
@@ -171,7 +171,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
             { value: 'devcreds', label: t('team.activity.devCreds') },
           ]}
         />
-        <Select value={member} onChange={setMember} options={[{ value: '', label: t('team.activity.allMembers') }, ...members.map(m => ({ value: m.id, label: m.name || m.email }))]} aria-label={t('team.memberColumn')} className="min-w-0 max-w-full" />
+        <AdminSelect value={member} onChange={setMember} options={[{ value: '', label: t('team.activity.allMembers') }, ...members.map(m => ({ value: m.id, label: m.name || m.email }))]} ariaLabel={t('team.memberColumn')} className="min-w-0 max-w-full" />
         <DatePicker value={from} onChange={setFrom} max={to || undefined} aria-label={t('team.activity.fromDate')} />
         <DatePicker value={to} onChange={setTo} min={from || undefined} aria-label={t('team.activity.toDate')} />
         <IconButton icon={RefreshCw} label={t('team.refresh')} onClick={() => load(null)} />

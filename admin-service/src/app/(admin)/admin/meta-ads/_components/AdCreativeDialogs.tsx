@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Images, Loader2, Upload } from 'lucide-react'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import GalleryPicker from '@/components/admin/GalleryPicker'
@@ -274,9 +274,9 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
         </p>
       )}
       <Field group label={t('metaAds.dialog.adSet')}>
-        <Select
+        <AdminSelect md
           className="w-full"
-          aria-label={t('metaAds.dialog.adSet')}
+          ariaLabel={t('metaAds.dialog.adSet')}
           value={f.adsetId}
           onChange={v => set('adsetId', v)}
           placeholder={setup && !setup.adsets.length ? t('metaAds.dialog.noAdSets') : t('metaAds.dialog.chooseAdSet')}
@@ -340,7 +340,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
         </Field>
       </div>
       <Field group label={t('metaAds.dialog.button')}>
-        <Select<CtaType> className="w-full" aria-label={t('metaAds.dialog.button')} value={f.cta} onChange={v => set('cta', v)} options={CTA_TYPES.map(c => ({ value: c, label: ctaLabel(c) }))} />
+        <AdminSelect md className="w-full" ariaLabel={t('metaAds.dialog.button')} value={f.cta} onChange={v => set('cta', v)} options={CTA_TYPES.map(c => ({ value: c, label: ctaLabel(c) }))} />
       </Field>
       <div className="space-y-1">
         <p className="text-xs text-foreground-muted">{t('metaAds.dialog.imageHint')}</p>

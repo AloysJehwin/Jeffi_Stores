@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Unplug } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
@@ -383,9 +383,9 @@ function TargetPicker({
         </p>
       ) : (
         <div className="flex gap-2 flex-wrap">
-          <Select
+          <AdminSelect md
             className="w-full min-w-0 max-w-sm"
-            aria-label={t('socialPosts.accounts.target')}
+            ariaLabel={t('socialPosts.accounts.target')}
             value={id}
             onChange={setId}
             options={targets.map(x => ({ value: x.id, label: x.name }))}

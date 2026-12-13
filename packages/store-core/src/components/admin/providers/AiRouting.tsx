@@ -6,7 +6,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@d
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, ChevronRight, CloudOff, GripVertical, Plus, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import {
@@ -153,10 +153,10 @@ export default function AiRouting({ data, canWrite, onSaved }: { data: Providers
               {c.id === 'image' && (
                 <div className="mt-3 max-w-[11rem]">
                   <span className="mb-1 block text-[11px] text-foreground-muted">{t('providers.routing.defaultQuality')}</span>
-                  <Select
+                  <AdminSelect
                     className="w-full"
-                    size="sm"
-                    aria-label={t('providers.routing.imageQuality')}
+                    sm
+                    ariaLabel={t('providers.routing.imageQuality')}
                     value={draft.quality}
                     disabled={!editable}
                     onChange={v => edit(d => ({ ...d, quality: v }))}
@@ -346,7 +346,7 @@ function ModelPicker({
   const current = value ?? defaultModel(options) ?? ''
   const opts = options.map(m => ({ value: m.id, label: m.label || m.id, hint: m.default ? t('providers.routing.default') : undefined }))
   if (current && !options.some(m => m.id === current)) opts.push({ value: current, label: t('providers.routing.notOffered', { model: current }), hint: undefined })
-  return <Select className="w-full" size="sm" aria-label={label} value={current} disabled={disabled} onChange={onChange} options={opts} />
+  return <AdminSelect className="w-full" sm ariaLabel={label} value={current} disabled={disabled} onChange={onChange} options={opts} />
 }
 
 function Price({ cap, provider, model, prices }: { cap: Cap; provider: string; model: string | null; prices: ProvidersData['prices'] }) {

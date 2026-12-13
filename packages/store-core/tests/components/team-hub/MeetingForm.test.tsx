@@ -5,6 +5,8 @@ import { toastStub, fakeEvents, stubFetch } from './_setup'
 beforeEach(() => { (globalThis as any).__toast = toastStub; vi.clearAllMocks() })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
+vi.mock('@/components/ui/DateTimePicker', () => ({ default: ({ value, onChange }: any) => <input aria-label="Starts" value={value} onChange={e => onChange(e.target.value)} /> }))
+
 import MeetingForm from '@/components/team-hub/MeetingForm'
 
 const people = { members: [{ adminId: 'me', name: 'Me', email: 'me@x.co' }, { adminId: 'a2', name: 'Asha', email: 'asha@x.co' }], me: 'me' }

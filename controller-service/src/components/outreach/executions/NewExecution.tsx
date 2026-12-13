@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
-import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
+import { FileButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
+import DateTimePicker from '@/components/ui/DateTimePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { humanize } from '@controller/lib/outreach/workflows/inputs'
 import { WF_API, type WorkflowItem } from '../workflows/types'
@@ -286,7 +287,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               {later && (
                 <label className="block space-y-1 text-xs text-foreground-muted">
                   {tc('dateTime')}
-                  <input type="datetime-local" aria-label={tc('startAtAria')} className={fieldInputCls} value={at} onChange={e => setAt(e.target.value)} />
+                  <DateTimePicker placeholder={tc('startAtAria')} value={at} onChange={setAt} />
                 </label>
               )}
               {!test && (

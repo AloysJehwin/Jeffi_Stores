@@ -6,7 +6,7 @@ import { ExternalLink, Wrench } from 'lucide-react'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, Empty, Kpi, KpiGrid, Section, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -285,11 +285,11 @@ export function BestSellersView({ d }: { d: any }) {
     <Section
       title={d?.reportDate ? t('merchant.bestSellers.titleWeek', { date: String(d.reportDate).slice(0, 10) }) : t('merchant.bestSellers.title')}
       action={
-        <Select
-          size="sm"
+        <AdminSelect
+          sm
           value={filter}
           onChange={setFilter}
-          aria-label={t('merchant.bestSellers.filter')}
+          ariaLabel={t('merchant.bestSellers.filter')}
           options={[{ value: 'all', label: t('merchant.bestSellers.all') }, ...Object.keys(BS_KEY).map(k => ({ value: k, label: statusLabel(k) }))]}
         />
       }

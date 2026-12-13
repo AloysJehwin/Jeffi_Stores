@@ -8,6 +8,8 @@ import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
 import Toggle from '@/components/ui/Toggle'
+import DatePicker from '@/components/ui/DatePicker'
+import DateTimePicker from '@/components/ui/DateTimePicker'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { REF_TYPES, type InputSpec } from '@controller/lib/outreach/agent/types'
 import { API, LANGUAGE_LABEL } from './shared'
@@ -117,8 +119,12 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
               <AdminSelect ariaLabel={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder={tx('outreach.addJobs.choose')} options={[{ value: '', label: tx('outreach.addJobs.choose') }, ...Object.entries(LANGUAGE_LABEL).map(([c, l]) => ({ value: c, label: l }))]} />
             )
           else {
-            const type = s.type === 'datetime' ? 'datetime-local' : s.type === 'date' ? 'date' : s.type === 'number' || s.type === 'money' ? 'number' : s.type === 'email' ? 'email' : s.type === 'url' ? 'url' : 'text'
-            field = (
+            const type = s.type === 'number' || s.type === 'money' ? 'number' : s.type === 'email' ? 'email' : s.type === 'url' ? 'url' : 'text'
+            field = s.type === 'datetime' ? (
+              <DateTimePicker value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder={refHint ?? undefined} />
+            ) : s.type === 'date' ? (
+              <DatePicker value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder={refHint ?? undefined} />
+            ) : (
               <input
                 className={fieldInputCls}
                 type={type}
@@ -140,7 +146,7 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
         {withDue && (
           <label className="text-xs text-foreground-muted space-y-1 block">
             {tx('outreach.addJobs.startAt')}
-            <input className={fieldInputCls} type="datetime-local" value={due} onChange={e => setDue(e.target.value)} />
+            <DateTimePicker value={due} onChange={setDue} />
             <span className="block">{tx('outreach.addJobs.startAtHint')}</span>
           </label>
         )}

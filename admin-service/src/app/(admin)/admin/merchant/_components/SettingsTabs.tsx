@@ -7,7 +7,7 @@ import IconButton from '@/components/ui/IconButton'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, Empty, Section, btnGhost, btnPrimary, inputCls, money, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 
@@ -169,9 +169,9 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
       </label>
       <label className="text-xs text-foreground-muted">
         {t('merchant.promotionForm.discount')}
-        <Select
+        <AdminSelect md
           className="w-full"
-          aria-label={t('merchant.promotionForm.discount')}
+          ariaLabel={t('merchant.promotionForm.discount')}
           value={f.kind}
           onChange={v => setF(s => ({ ...s, kind: v }))}
           options={[

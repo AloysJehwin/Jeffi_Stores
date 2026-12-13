@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ChevronRight, CircleStop, ListChecks, RotateCcw } from 'lucide-react'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { ActionButton } from '@/components/admin/kit/actions'
 import RowActions from '@/components/admin/RowActions'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -135,7 +135,7 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-0 text-xs text-foreground-muted">
                 <span className="mb-1 block">{t('infrastructure.jobs.retryEarlier')}</span>
-                <Select size="sm" className="w-64 max-w-full" value={from} onChange={setFrom} options={job.retrySteps.map(s => ({ value: s.id, label: s.label }))} />
+                <AdminSelect sm className="w-64 max-w-full" value={from} onChange={setFrom} options={job.retrySteps.map(s => ({ value: s.id, label: s.label }))} />
               </label>
               <ActionButton
                 action={{

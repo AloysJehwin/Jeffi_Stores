@@ -15,9 +15,9 @@ vi.mock('@/components/admin/GalleryPicker', () => ({
     </div>
   ),
 }))
-vi.mock('@/components/ui/Select', () => ({
+vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, options, onChange, ...rest }: any) => (
-    <select aria-label={rest['aria-label']} value={value} onChange={e => onChange(isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value))}>
+    <select aria-label={rest.ariaLabel} value={value} onChange={e => onChange(isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value))}>
       {options.map((o: any) => (
         <option key={o.value} value={o.value}>
           {o.label}

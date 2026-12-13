@@ -5,7 +5,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -293,9 +293,9 @@ function RuleForm({ initial, templates, onDone }: { initial: Rule | null; templa
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label className={lbl}>{t('socialPosts.library.rules.when')}</label>
-          <Select
+          <AdminSelect md
             className="w-full"
-            aria-label={t('socialPosts.library.rules.when')}
+            ariaLabel={t('socialPosts.library.rules.when')}
             value={r.trigger}
             onChange={v => set({ trigger: v as Rule['trigger'] })}
             // i18n-keys: admin.marketing.socialPosts.library.rules.trigger.*
@@ -304,9 +304,9 @@ function RuleForm({ initial, templates, onDone }: { initial: Rule | null; templa
         </div>
         <div>
           <label className={lbl}>{t('socialPosts.library.rules.template')}</label>
-          <Select
+          <AdminSelect md
             className="w-full"
-            aria-label={t('socialPosts.library.rules.template')}
+            ariaLabel={t('socialPosts.library.rules.template')}
             value={String(r.template_id ?? '')}
             onChange={v => set({ template_id: v || null })}
             options={[{ value: '', label: t('socialPosts.library.rules.generatedCaption') }, ...templates.map(x => ({ value: String(x.id), label: x.name }))]}

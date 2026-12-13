@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CalendarPlus, Video, X } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
+import AdminSelect from '@/components/admin/AdminSelect'
+import DateTimePicker from '@/components/ui/DateTimePicker'
 import { MemberAvatar } from './TeamAvatar'
 import { softField, type MemberLite } from './shared'
 
@@ -104,12 +106,10 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
       </Field>
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <Field label="Starts">
-          <input aria-label="Starts" type="datetime-local" className={softField} value={startsAt} onChange={e => setStartsAt(e.target.value)} />
+          <DateTimePicker size="sm" value={startsAt} onChange={setStartsAt} />
         </Field>
         <Field label="Length">
-          <select aria-label="Length" className={`${softField} pr-8`} value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
-            {DURATIONS.map(d => <option key={d} value={d}>{d} min</option>)}
-          </select>
+          <AdminSelect sm ariaLabel="Length" value={String(minutes)} onChange={v => setMinutes(Number(v))} options={DURATIONS.map(d => ({ value: String(d), label: `${d} min` }))} />
         </Field>
       </div>
       {googleConnected ? (

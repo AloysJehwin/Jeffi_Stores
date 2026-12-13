@@ -10,6 +10,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
+import TimeSelect from '@/components/admin/TimeSelect'
 import type { OutreachProgramState } from '@controller/lib/outreach/types'
 import { API, isE164 } from '@controller/app/(controller)/controller/workflows/shared'
 
@@ -78,11 +79,11 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
             </label>
             <label className={field}>
               {ts('windowStart')}
-              <input type="time" className={fieldInputCls} value={form.window_start} disabled={!canWrite} onChange={e => setForm({ ...form, window_start: e.target.value })} />
+              <TimeSelect className="w-full" value={form.window_start} disabled={!canWrite} onChange={v => setForm({ ...form, window_start: v })} ariaLabel={ts('windowStart')} />
             </label>
             <label className={field}>
               {ts('windowEnd')}
-              <input type="time" className={fieldInputCls} value={form.window_end} disabled={!canWrite} onChange={e => setForm({ ...form, window_end: e.target.value })} />
+              <TimeSelect className="w-full" value={form.window_end} disabled={!canWrite} onChange={v => setForm({ ...form, window_end: v })} ariaLabel={ts('windowEnd')} />
             </label>
           </div>
           {windowError && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{windowError}</p>}

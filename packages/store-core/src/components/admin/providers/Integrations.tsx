@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, btnGhost, inputCls } from '@/components/admin/kit/core'
 import {
   AZURE_SPEECH_REGIONS,
@@ -147,7 +147,7 @@ function Exotel({ v, data, editable, save, onSaved }: CardProps) {
         <TextField label={t('providers.exotel.accountSid')} help={t('providers.exotel.accountSidHelp')} value={ex.accountSid} error={err.accountSid} disabled={!editable} mono onChange={s => set({ accountSid: s })} />
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.exotel.region')}</span>
-          <Select className="w-full" size="sm" aria-label={t('providers.exotel.region')} value={ex.subdomain} disabled={!editable} onChange={s => set({ subdomain: s })} options={opts(EXOTEL_SUBDOMAINS, ex.subdomain, regionLabels, true)} />
+          <AdminSelect className="w-full" sm ariaLabel={t('providers.exotel.region')} value={ex.subdomain} disabled={!editable} onChange={s => set({ subdomain: s })} options={opts(EXOTEL_SUBDOMAINS, ex.subdomain, regionLabels, true)} />
         </div>
         <TextField label={t('providers.exotel.callerNumber')} help={t('providers.exotel.callerHelp')} value={ex.callerId} error={err.callerId} placeholder="+911401234567" disabled={!editable} mono onChange={s => set({ callerId: s })} />
         <TextField label={t('providers.exotel.appId')} help={t('providers.exotel.appIdHelp')} value={ex.appId} error={err.appId} disabled={!editable} mono onChange={s => set({ appId: s })} />
@@ -285,41 +285,41 @@ function CallVoice({ v, data, editable, save, onSaved }: CardProps) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.sttOrder')}</span>
-          <Select
+          <AdminSelect
             className="w-full"
-            size="sm"
-            aria-label={t('providers.voice.sttOrder')}
+            sm
+            ariaLabel={t('providers.voice.sttOrder')}
             value={f.speech.sttProvider}
             disabled={!editable}
-            onChange={e => set({ speech: { ...f.speech, sttProvider: e } })}
+            onChange={e => set({ speech: { ...f.speech, sttProvider: e as SpeechEngine } })}
             options={(['sarvam', 'azure'] as const).map(e => ({ value: e, label: t('providers.voice.thenEngine', { first: ENGINE_LABEL[e], second: ENGINE_LABEL[other(e)] }) }))}
           />
           <span className="mt-1 block text-xs text-foreground-muted">{t('providers.voice.takeover')}</span>
         </div>
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.ttsEngine')}</span>
-          <Select
+          <AdminSelect
             className="w-full"
-            size="sm"
-            aria-label={t('providers.voice.ttsEngine')}
+            sm
+            ariaLabel={t('providers.voice.ttsEngine')}
             value={f.speech.ttsProvider}
             disabled={!editable}
-            onChange={e => set({ speech: { ...f.speech, ttsProvider: e } })}
+            onChange={e => set({ speech: { ...f.speech, ttsProvider: e as SpeechEngine } })}
             options={(['sarvam', 'azure'] as const).map(e => ({ value: e, label: ENGINE_LABEL[e] }))}
           />
         </div>
         <TextField label={t('providers.voice.llm')} help={t('providers.voice.llmHelp', { model: DEFAULT_VOICE_LLM })} value={f.llm} error={llmErr} disabled={!editable} mono onChange={s => set({ llm: s })} />
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.sttModel')}</span>
-          <Select className="w-full" size="sm" aria-label={t('providers.voice.sttModel')} value={f.sttModel} disabled={!editable} onChange={s => set({ sttModel: s })} options={opts(SARVAM_STT_MODELS, f.sttModel, MODEL_LABEL)} />
+          <AdminSelect className="w-full" sm ariaLabel={t('providers.voice.sttModel')} value={f.sttModel} disabled={!editable} onChange={s => set({ sttModel: s })} options={opts(SARVAM_STT_MODELS, f.sttModel, MODEL_LABEL)} />
         </div>
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.ttsModel')}</span>
-          <Select className="w-full" size="sm" aria-label={t('providers.voice.ttsModel')} value={f.ttsModel} disabled={!editable} onChange={s => set({ ttsModel: s })} options={opts(SARVAM_TTS_MODELS, f.ttsModel, MODEL_LABEL)} />
+          <AdminSelect className="w-full" sm ariaLabel={t('providers.voice.ttsModel')} value={f.ttsModel} disabled={!editable} onChange={s => set({ ttsModel: s })} options={opts(SARVAM_TTS_MODELS, f.ttsModel, MODEL_LABEL)} />
         </div>
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.azureRegion')}</span>
-          <Select className="w-full" size="sm" aria-label={t('providers.voice.azureRegion')} value={f.region} disabled={!editable} onChange={s => set({ region: s })} options={opts(AZURE_SPEECH_REGIONS, f.region, azureRegionLabels)} />
+          <AdminSelect className="w-full" sm ariaLabel={t('providers.voice.azureRegion')} value={f.region} disabled={!editable} onChange={s => set({ region: s })} options={opts(AZURE_SPEECH_REGIONS, f.region, azureRegionLabels)} />
         </div>
       </div>
       <details className="group rounded-lg border border-border-default">

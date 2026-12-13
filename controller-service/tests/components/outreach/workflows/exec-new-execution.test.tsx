@@ -13,6 +13,11 @@ vi.mock('@/components/admin/AdminSelect', () => ({
     </select>
   ),
 }))
+vi.mock('@/components/ui/DateTimePicker', () => ({
+  default: ({ value, onChange, placeholder, disabled }: { value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean }) => (
+    <input aria-label={placeholder} disabled={disabled} value={value} onChange={e => onChange(e.target.value)} />
+  ),
+}))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@xyflow/react', () => ({
   ReactFlow: () => null, ReactFlowProvider: ({ children }: { children?: unknown }) => children, Background: () => null, Handle: () => null, Position: { Left: 'left', Right: 'right' },

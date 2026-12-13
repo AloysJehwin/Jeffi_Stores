@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { KeyRound, LogOut, PenLine, Plus, RefreshCw, Trash2, Users } from 'lucide-react'
 import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { ConfirmDialog, Dialog } from '@/components/admin/kit/dialog'
 import { FormField, TextInput, fieldInputCls } from '@/components/admin/kit/form'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
@@ -332,7 +332,7 @@ function ValueDialog({
         {!entry && (
           <>
             <FormField label={t('devCredentials.set')}>
-              <Select value={set} onChange={setSet} aria-label={t('devCredentials.set')} options={sets.map((s) => ({ value: s.set as string, label: setLabel(t, s) }))} />
+              <AdminSelect value={set} onChange={setSet} ariaLabel={t('devCredentials.set')} options={sets.map((s) => ({ value: s.set as string, label: setLabel(t, s) }))} />
             </FormField>
             <FormField label={t('devCredentials.name')} htmlFor="dev-cred-name" hint={t('devCredentials.nameHint')}>
               <TextInput id="dev-cred-name" autoComplete="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))} />

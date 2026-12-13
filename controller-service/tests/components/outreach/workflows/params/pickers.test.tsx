@@ -6,6 +6,12 @@ import SearchPicker from '@controller/components/outreach/workflows/params/Searc
 import WorkflowInputsField from '@controller/components/outreach/workflows/params/WorkflowInputsField'
 import { EMPTY_OPTIONS } from '@controller/components/outreach/workflows/types'
 
+vi.mock('@/components/ui/DateTimePicker', () => ({
+  default: ({ value, onChange, placeholder, disabled }: { value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean }) => (
+    <input aria-label={placeholder} disabled={disabled} value={value} onChange={e => onChange(e.target.value)} />
+  ),
+}))
+
 afterEach(cleanup)
 
 describe('DateTimeField', () => {

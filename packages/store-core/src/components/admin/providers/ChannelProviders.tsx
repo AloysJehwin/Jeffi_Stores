@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MessageSquare, MessagesSquare, PhoneCall, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { asText, clearSettings, isOverridden, keyStatus, providerLabel, putSettings, type ProvidersData } from './model'
@@ -100,10 +100,10 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
                 {store && flagship && (override ? <Badge tone="blue">{t('providers.storeOverride')}</Badge> : <Badge>{t('providers.inherited')}</Badge>)}
               </div>
               {canEdit ? (
-                <Select
+                <AdminSelect
                   className="w-full"
-                  size="sm"
-                  aria-label={t('providers.channels.providerOf', { channel: channelLabel(c) })}
+                  sm
+                  ariaLabel={t('providers.channels.providerOf', { channel: channelLabel(c) })}
                   value={value}
                   placeholder={t('providers.channels.notSet')}
                   onChange={v => {
