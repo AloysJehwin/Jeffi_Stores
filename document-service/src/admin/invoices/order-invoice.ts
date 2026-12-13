@@ -16,6 +16,7 @@ import { generateOrderInvoice } from '../../lib/invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
+import { loadAddonRows, withAddonLines } from '../../lib/invoice-addons'
 
 const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
@@ -132,7 +133,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const namedItems = await inDocumentLanguage(orderItems || [], order, 'product_name', 'both')
-    const invoiceItems: InvoiceOrderItem[] = namedItems.map((item: any) => ({
+    const invoiceItems: InvoiceOrderItem[] = withAddonLines(namedItems.map((item: any) => ({
+      id: String(item.id),
       product_name: item.product_name,
       hsn_code: item.hsn_code || null,
       gst_rate: parseFloat(item.gst_rate || '0'),
@@ -149,7 +151,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       buy_mode: item.buy_mode || 'unit',
       buy_unit: item.buy_unit || null,
       is_digital: !!item.is_digital,
-    }))
+    })), await loadAddonRows(orderId))
 
     const buyerAddress: InvoiceBuyerAddress = {
       full_name: order.full_name || order.customer_name || '',

@@ -5,6 +5,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { checkReturnEligibility } from '@/lib/catalog/return-policy'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 
 // A customer's return/replacement request on a delivered order (storefront route and the support
 // assistant). Same checks either way: delivered, items belong to the order, policy window, one open
@@ -99,10 +100,13 @@ export async function createReturnRequest(
 
   // Build validated item rows, cap quantity at ordered quantity
   const itemMap = new Map(orderItems.map((oi: any) => [oi.id, oi]))
+  // Services / warranty bought with a line go back with it, pro rata.
+  const addonByItem = await addonTotalsByItem(orderItemIds)
   const validatedItems = items.map((i: any) => {
     const oi = itemMap.get(i.order_item_id)
     const qty = Math.min(parseFloat(i.quantity) || parseFloat(oi.quantity), parseFloat(oi.quantity))
-    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price)).toFixed(2))
+    const addonShare = ((addonByItem.get(String(oi.id)) ?? 0) * qty) / (parseFloat(oi.quantity) || 1)
+    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + addonShare).toFixed(2))
     return { ...oi, returnQty: qty, refundAmount }
   })
 

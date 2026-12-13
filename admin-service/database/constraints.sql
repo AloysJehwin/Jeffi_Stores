@@ -2086,3 +2086,13 @@ ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_pkey PRIMARY KEY 
 ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_kind_check CHECK (kind IN ('scan','pack','short','damaged','unpack','wrong_item','box','weight','photo','hold','release','seal','label','book','pickup','handover','note'));
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_kind_check CHECK (kind IN ('proof','sealed','damage','label'));
+
+-- product_addons / product_addon_targets (paid services, warranty & guarantee)
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_kind_check CHECK (kind IN ('service','warranty'));
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_cover_type_check CHECK (cover_type IS NULL OR cover_type IN ('warranty','guarantee'));
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_price_check CHECK (price >= 0);
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_duration_check CHECK (duration_months IS NULL OR (duration_months > 0 AND duration_months <= 240));
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_price_check CHECK (price IS NULL OR price >= 0);

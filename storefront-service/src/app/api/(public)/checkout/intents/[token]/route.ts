@@ -3,7 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
-import { resolveBuyNowItem, loadActiveCart, cartSubtotal } from '@/lib/orders/order-commit'
+import { resolveBuyNowItem, loadActiveCart, cartSubtotal, cartLineAddons, buyNowAddons } from '@/lib/orders/order-commit'
+import { addonsTotal } from '@/lib/catalog/product-addons'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { round2 } from '@/lib/catalog/gst'
@@ -48,6 +49,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       mode: 'cart',
       itemCount: cart.length,
       subtotal: cartSubtotal(cart, gstEnabled),
+      addonsTotal: addonsTotal(await cartLineAddons(cart, gstEnabled)),
       addressId: (intent as any).addressId ?? null,
       shippingCharge: (intent as any).shippingCharge ?? null,
     })
@@ -61,6 +63,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     buyMode: intent.buyMode,
     buyUnit: intent.buyUnit,
     gstEnabled,
+    addonIds: intent.addonIds ?? [],
   })
   if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
 
@@ -97,6 +100,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     }
   }
 
+  // Picked services / warranty, priced as checkout charges them (own lines, not in the item price).
+  const addons = await buyNowAddons(resolved.item, gstEnabled)
+
   return NextResponse.json({
     mode: 'buyNow',
     productId: resolved.item.productId,
@@ -117,5 +123,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     handlingDays: display?.handling_days ?? null,
     isDigital: display?.is_digital ?? false,
     businessDiscount,
+    addonIds: resolved.item.addonIds,
+    addons,
+    addonsTotal: addons.reduce((s, a) => round2(s + a.total), 0),
   })
 }

@@ -17,6 +17,7 @@ import { mrpDiscountPct, applyDiscount } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
 import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
+import CartLineAddons from '@/components/shared/CartLineAddons'
 
 interface AppliedCoupon {
   couponId: string
@@ -39,7 +40,10 @@ export default function CartPage() {
     moveToCart,
     getCartTotal,
     getCartTax,
+    getAddonsTotal,
+    setLineAddons,
   } = useCart()
+  const taddons = useTranslations('checkout.addons')
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const { user } = useAuth()
   const { showToast } = useToast()
@@ -157,7 +161,8 @@ export default function CartPage() {
   }, 0)
   const tax = getCartTax()
   const discount = appliedCoupon?.discountAmount ?? 0
-  const finalTotal = Math.max(0, total - discount)
+  const addonsTotal = getAddonsTotal()
+  const finalTotal = Math.max(0, total - discount) + addonsTotal
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) return
@@ -547,6 +552,10 @@ export default function CartPage() {
                               {tc('actions.remove')}
                             </button>
                           </div>
+                          <CartLineAddons
+                            item={item}
+                            onChange={ids => setLineAddons(item.id, ids).catch((e: any) => showToast(e?.message || '', 'error'))}
+                          />
 
                           {/* Item Total */}
                           <div className="mt-4">
@@ -787,6 +796,12 @@ export default function CartPage() {
                       <span>
                         -₹{discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
+                    </div>
+                  )}
+                  {addonsTotal > 0 && (
+                    <div className="flex justify-between text-foreground-secondary">
+                      <span>{taddons('summary')}</span>
+                      <span>₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                   )}
                   <div className="border-t border-border-default pt-3">

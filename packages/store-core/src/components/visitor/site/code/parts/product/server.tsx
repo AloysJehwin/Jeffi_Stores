@@ -8,6 +8,7 @@ import ProductDescriptionCard from '@/components/visitor/pdp/ProductDescriptionC
 import ProductReviews from '@/components/visitor/ProductReviews'
 import { PDP_REVIEWS_ID } from '@/components/visitor/pdp/pdp'
 import { renderProductItem } from '@/components/visitor/listing/listing-items'
+import { ADDON_CHECK_CLS, ADDON_LEGEND_CLS, ADDON_LIST_CLS, ADDON_NOTE_CLS, ADDON_PRICE_CLS, ADDON_ROW_CLS, addonCardCls, addonChipCls } from '@/components/shared/addon-choice-styles'
 import { ProductItem } from '@/components/visitor/site/code/common/SiteCard'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { siteCard } from '@/lib/site/card'
@@ -237,6 +238,40 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
           {props.stock !== false && <p className={`text-sm font-medium ${p.inStock ? 'text-green-600' : 'text-red-600'}`}>{p.inStock ? t('card.inStock') : t('preview.outOfStock')}</p>}
         </div>
       )
+    case 'ProductAddons': {
+      const ta = await getTranslations('storefront.product.addons')
+      const layout = props.layout === 'chips' || props.layout === 'list' ? props.layout : 'cards'
+      const rows = [
+        { kind: 'service', title: ta('services'), name: t('preview.addonService'), price: '+₹499.00', note: ta('perUnit') },
+        { kind: 'warranty', title: ta('warranty'), name: t('preview.addonWarranty'), price: '+₹999.00', note: ta('warrantyFor', { cover: ta('coverYears', { count: 2 }) }) },
+      ].filter(r => !props.show || props.show === 'all' || props.show === r.kind)
+      return (
+        <div role="presentation" className={cx('space-y-4', className)}>
+          {rows.map((r, i) => (
+            <div key={r.kind}>
+              <p className={ADDON_LEGEND_CLS}>{r.title}</p>
+              {layout === 'chips' ? (
+                <span className={addonChipCls(i === 0)}>
+                  {r.name} <span>{r.price}</span>
+                </span>
+              ) : (
+                <div className={layout === 'list' ? ADDON_LIST_CLS : undefined}>
+                  <span className={layout === 'list' ? ADDON_ROW_CLS : addonCardCls(i === 0)}>
+                    <span className={`${ADDON_CHECK_CLS} block rounded-sm border ${i === 0 ? 'border-accent-500 bg-accent-500' : 'border-border-secondary bg-surface'}`} />
+                    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium text-foreground">{r.name}</span>
+                      <span className={ADDON_PRICE_CLS}>
+                        {r.price} <span className={ADDON_NOTE_CLS}>{r.note}</span>
+                      </span>
+                    </span>
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )
+    }
     case 'WishlistButton':
       return (
         <div role="presentation" className={cx('flex items-center gap-2', className)}>

@@ -11,6 +11,7 @@ import { PaymentSections, UpiManualDialog } from '@/components/payments'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { AddonLineList } from '@/components/shared/CartLineAddons'
 
 // The checkout's markup, cut from the old CheckoutClient into pieces the built-in checkout and the AI parts both place.
 
@@ -107,6 +108,7 @@ export function OrderItemsList({ c }: P) {
                 </span>
               )}
             </div>
+            <AddonLineList addons={buyNowItem.addons} />
             {(() => {
               const isBuyNowFractional =
                 (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
@@ -259,6 +261,7 @@ export function OrderItemsList({ c }: P) {
                     </span>
                   )}
                 </div>
+                <AddonLineList addons={item.addons} />
                 <p className="text-sm text-foreground-secondary mt-1">
                   {formatMoney(Number(price))} ×{' '}
                   {isFractional ? (
@@ -468,7 +471,7 @@ export function TrustStrip() {
 
 /** Subtotal, GST, coupon, delivery, COD fee and the total. */
 export function SummaryLines({ c }: P) {
-  const { isBuyNow, cartCount, subtotal, gstEnabled, tax, couponCode, discountAmount, shippingCharge, paymentMethod, codFee, finalTotal } = c
+  const { isBuyNow, cartCount, subtotal, gstEnabled, tax, couponCode, discountAmount, shippingCharge, paymentMethod, codFee, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
   return (
     <div className="space-y-3 mb-6">
@@ -492,6 +495,12 @@ export function SummaryLines({ c }: P) {
           <span>
             −{formatMoney(discountAmount)}
           </span>
+        </div>
+      )}
+      {addonsTotal > 0 && (
+        <div className="flex justify-between text-foreground-secondary text-sm">
+          <span>{t('addons.summary')}</span>
+          <span>{formatMoney(addonsTotal)}</span>
         </div>
       )}
       {shippingCharge != null && (

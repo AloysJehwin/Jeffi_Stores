@@ -43,7 +43,9 @@ CREATE TABLE public.cart_items (
     saved_at timestamp with time zone,
     snapshot_price numeric(12,2),
     snapshot_in_stock boolean,
-    snapshot_taken_at timestamp with time zone
+    snapshot_taken_at timestamp with time zone,
+    -- product_addons the shopper picked for this line (services, warranty).
+    addon_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL
 );
 
 
@@ -98,6 +100,36 @@ CREATE TABLE public.order_items (
 
 --
 -- Name: order_status_history; Type: TABLE; Schema: public; Owner: -
+--
+-- Name: order_item_addons; Type: TABLE; Schema: public; Owner: -
+--
+-- A service or warranty bought with an order line: a snapshot of product_addons at checkout, charged as
+-- its own line with its own GST (SAC in hsn_code). Follows its line on cancel and return.
+
+CREATE TABLE public.order_item_addons (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    order_item_id uuid NOT NULL,
+    addon_id uuid,
+    kind character varying(10) NOT NULL,
+    name character varying(160) NOT NULL,
+    description text,
+    duration_months integer,
+    cover_type character varying(10),
+    quantity numeric(10,3) NOT NULL,
+    unit_price numeric(12,2) NOT NULL,
+    total_price numeric(12,2) NOT NULL,
+    hsn_code character varying(20),
+    gst_rate numeric(5,2),
+    taxable_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    cgst_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    sgst_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    igst_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    tax_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
 --
 
 CREATE TABLE public.order_status_history (

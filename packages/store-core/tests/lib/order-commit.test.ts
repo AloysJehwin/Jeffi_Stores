@@ -203,6 +203,7 @@ describe('cartItemsForHash', () => {
       buyMode: 'unit',
       buyUnit: null,
       priceAtAddition: 50,
+      addonIds: [],
     })
   })
 
@@ -345,6 +346,7 @@ describe('resolveBuyNowItem', () => {
         buyUnit: null,
         price: 200,
         isDigital: false,
+        addonIds: [],
       },
     })
   })

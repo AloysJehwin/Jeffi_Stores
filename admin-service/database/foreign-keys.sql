@@ -1072,3 +1072,9 @@ ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_order_id_fkey FOR
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.pack_sessions(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_package_id_fkey FOREIGN KEY (package_id) REFERENCES public.order_packages(id) ON DELETE SET NULL;
+
+-- product_addons / product_addon_targets
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_addon_id_fkey FOREIGN KEY (addon_id) REFERENCES public.product_addons(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;

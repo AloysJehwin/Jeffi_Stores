@@ -14,6 +14,7 @@ export default function ProductPageParts({
   reviewSummary = null,
   related = [],
   gstEnabled,
+  addonsPlaced = false,
   children,
 }: {
   product: PdpProduct & Record<string, any>
@@ -22,6 +23,8 @@ export default function ProductPageParts({
   reviewSummary?: ReviewSummary | null
   related?: any[]
   gstEnabled: boolean
+  /** The Site Builder page places the ProductAddons part. */
+  addonsPlaced?: boolean
   children: ReactNode
 }) {
   setProductParts({ product, related, gstEnabled, reviewSummary })
@@ -31,6 +34,7 @@ export default function ProductPageParts({
       initialSkuParam={initialSkuParam}
       freeShippingThreshold={freeShippingThreshold}
       reviewSummary={reviewSummary}
+      addonsPlaced={addonsPlaced}
     >
       {children}
     </ProductPageProvider>

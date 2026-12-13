@@ -170,6 +170,7 @@ describe('cartItemsForHash', () => {
       buyMode: 'unit',
       buyUnit: null,
       priceAtAddition: 500,
+      addonIds: [],
     })
 
     expect(result[1]).toEqual({
@@ -180,6 +181,7 @@ describe('cartItemsForHash', () => {
       buyMode: 'box',
       buyUnit: 'box',
       priceAtAddition: 750,
+      addonIds: [],
     })
   })
 

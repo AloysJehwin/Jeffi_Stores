@@ -64,7 +64,7 @@ describe('ProductActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'qty+' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Item added to cart!', 'success'))
-    expect(addToCart).toHaveBeenCalledWith('p1', 2, undefined, 'unit', 'unit', undefined)
+    expect(addToCart).toHaveBeenCalledWith('p1', 2, undefined, 'unit', 'unit', undefined, [])
     expect(flyToCart).toHaveBeenCalled()
     expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Halo Speaker', quantity: 2, price: 1180 }))
   })

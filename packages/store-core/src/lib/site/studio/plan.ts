@@ -123,8 +123,8 @@ const STORE: PageSpec[] = [
     label: 'Product page',
     sections: [2, 4],
     must: ['ProductGallery', 'ProductTitle', 'ProductPrice', 'VariantPicker', 'AddToCart'],
-    pool: [['Gallery beside the buy box: title, rating, price, options, quantity, add to cart, buy now, delivery check'], ['Description and specifications in tabs or an accordion'], ['Customer reviews'], ['Related products in a carousel']],
-    parts: [['ProductGallery', 'ProductTitle', 'ProductPrice', 'VariantPicker', 'AddToCart'], ['ProductDescription', 'ProductSpecs'], ['ProductReviews'], ['RelatedProducts']],
+    pool: [['Gallery beside the buy box: title, rating, price, options, quantity, paid services and warranty, add to cart, buy now, delivery check'], ['Description and specifications in tabs or an accordion'], ['Customer reviews'], ['Related products in a carousel']],
+    parts: [['ProductGallery', 'ProductTitle', 'ProductPrice', 'VariantPicker', 'ProductAddons', 'AddToCart'], ['ProductDescription', 'ProductSpecs'], ['ProductReviews'], ['RelatedProducts']],
     layouts: ['gallery left, sticky buy box right', 'a large gallery on top, details in two columns below', 'a thumbnail rail, the big picture, then the buy box', 'a full-width band with a centred heading over a card grid'],
     groupLayouts: [
       ['gallery left, sticky buy box right', 'a large gallery on top, details in two columns below', 'a thumbnail rail, the big picture, then the buy box'],

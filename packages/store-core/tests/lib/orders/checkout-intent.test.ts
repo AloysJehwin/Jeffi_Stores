@@ -37,6 +37,7 @@ describe('checkout intent round-trip', () => {
       qty: 3,
       buyMode: 'unit',
       buyUnit: 'pack',
+      addonIds: ['a-1'],
     }
     const r = await verifyIntent(await signIntent(payload))
     expect(r).toEqual(payload)
@@ -53,7 +54,7 @@ describe('checkout intent round-trip', () => {
       buyUnit: null,
     })
     const r = await verifyIntent(token)
-    expect(r).toEqual({ mode: 'buyNow', productId: 'p-2', variantId: null, subVariantId: null, qty: 1, buyMode: 'unit', buyUnit: null })
+    expect(r).toEqual({ mode: 'buyNow', productId: 'p-2', variantId: null, subVariantId: null, qty: 1, buyMode: 'unit', buyUnit: null, addonIds: [] })
   })
 
   it('returns null for a garbage token', async () => {

@@ -1,4 +1,11 @@
 {
+  "addons": {
+    "title": "Services & warranty",
+    "lineTotal": "Services & cover on this item: {amount}",
+    "summary": "Services & warranty",
+    "coverYears": "{count, plural, one {{count} year} other {{count} years}}",
+    "coverMonths": "{count, plural, one {{count} month} other {{count} months}}"
+  },
   "couponTerms": {
     "percent": "{percent}% off",
     "percentCapped": "{percent}% off (up to {max})",

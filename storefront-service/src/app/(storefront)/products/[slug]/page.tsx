@@ -33,6 +33,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
+import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 import { publicProduct } from '@/lib/catalog/public-product'
@@ -68,8 +69,12 @@ async function loadProduct(slug: string, gst?: boolean) {
   const product = await getProductRowBySlug(slug, gst)
   if (!product) return product
   // product_media drives the gallery (every kind, variant / sub-variant inheritance); FAQs show below.
-  const [media, faqs] = await Promise.all([loadProductMedia(product.id), loadProductFaqs(product.id, { publishedOnly: true })])
-  return { ...publicProduct(withBrandDefaults(product)), media, faqs }
+  const [media, faqs, addons] = await Promise.all([
+    loadProductMedia(product.id),
+    loadProductFaqs(product.id, { publishedOnly: true }),
+    loadProductAddons(product.id, { activeOnly: true }),
+  ])
+  return { ...publicProduct(withBrandDefaults(product)), media, faqs, addons }
 }
 
 async function getProductRowBySlug(slug: string, gst?: boolean) {
@@ -638,7 +643,7 @@ export default async function ProductDetailPage({
   )
   const param = (k: string) => (typeof resolvedSearchParams[k] === 'string' ? (resolvedSearchParams[k] as string) : undefined)
   // An AI product page that places AddToCart works from the parts alone; otherwise the details render as its core block.
-  const { site } = await renderPartsPage({ audience: 'store', page: 'product' }, { preview: param('preview'), layout: param('layout') }, 'product_main', main, ['AddToCart'])
+  const { site, parts } = await renderPartsPage({ audience: 'store', page: 'product' }, { preview: param('preview'), layout: param('layout') }, 'product_main', main, ['AddToCart'])
 
   return (
     <div className="bg-surface min-h-screen">
@@ -707,6 +712,7 @@ export default async function ProductDetailPage({
         reviewSummary={reviewSummary}
         related={relatedProducts}
         gstEnabled={gstEnabled}
+        addonsPlaced={!!site && !!parts?.has('ProductAddons')}
       >
         {site ?? main}
       </ProductPageParts>

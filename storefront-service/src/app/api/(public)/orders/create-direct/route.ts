@@ -19,6 +19,7 @@ import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
+import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -27,6 +28,7 @@ const DirectItemSchema = z.object({
   qty: z.number().positive(),
   buyMode: z.string().nullish(),
   buyUnit: z.string().nullish(),
+  addonIds: z.array(zUuid).max(40).nullish(),
 })
 
 const CreateDirectOrderSchema = z.object({
@@ -113,6 +115,7 @@ async function post(request: NextRequest) {
         qty: intentData.qty,
         buyMode: intentData.buyMode ?? undefined,
         buyUnit: intentData.buyUnit ?? undefined,
+        addonIds: intentData.addonIds ?? undefined,
       }
     }
 
@@ -146,6 +149,7 @@ async function post(request: NextRequest) {
       qty: Number(item.qty),
       buyMode: item.buyMode ?? undefined,
       buyUnit: item.buyUnit ?? null,
+      addonIds: item.addonIds ?? null,
       checkStock: true,
       gstEnabled: isGSTEnabled,
     })
@@ -283,6 +287,10 @@ async function post(request: NextRequest) {
 
     const attribution = attributionFromRequest(request)
     const adsConsent = adsConsentFromRequest(request)
+    const lineAddons = await resolveLineAddons(
+      [{ productId: resolved.item.productId, variantId: resolved.item.variantId, subVariantId: resolved.item.subVariantId, addonIds: resolved.item.addonIds ?? [], quantity: resolved.item.qty, buyMode: resolved.item.buyMode }],
+      isGSTEnabled
+    )
     const order = await withTransaction(async client => {
       let shippingAddressId = null
       let billingAddressId = null
@@ -396,9 +404,10 @@ async function post(request: NextRequest) {
 
       const itemMrp = variant?.mrp != null ? Number(variant.mrp) : product.mrp != null ? Number(product.mrp) : null
 
-      await client.query(
+      const inserted = await client.query(
         `INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_sku, variant_name, quantity, unit_price, total_price, discount_amount, tax_amount, hsn_code, gst_rate, taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp, is_digital, is_returnable)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+         RETURNING id`,
         [
           createdOrder.id,
           item.productId,
@@ -424,6 +433,13 @@ async function post(request: NextRequest) {
           product.is_digital !== true,
         ]
       )
+      const added = await insertOrderAddons(client, {
+        orderId: createdOrder.id, orderItemIds: [inserted.rows[0]?.id], lines: lineAddons, gstEnabled: isGSTEnabled, isIgst: isIGST,
+      })
+      if (added.amount > 0) {
+        createdOrder.total_amount = String(round2(Number(createdOrder.total_amount) + added.amount))
+        createdOrder.addons_amount = String(added.amount)
+      }
 
       if (couponId && appliedDiscount > 0) {
         await client.query(

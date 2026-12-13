@@ -26,6 +26,8 @@ import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { AddonLineList } from '@/components/shared/CartLineAddons'
+import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 
 interface CouponResult {
   couponId: string
@@ -37,7 +39,8 @@ interface CouponResult {
 }
 
 function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
-  const { cartItems, cartCount, getCartTotal, getCartTax, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const [buyNowAddons, setBuyNowAddons] = useState<ResolvedAddon[]>([])
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
@@ -52,6 +55,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const ta = useTranslations('ui.address')
   const tc = useTranslations('common')
   const tpay = useTranslations('checkout.checkoutScreen')
+  const taddons = useTranslations('checkout.addons')
   const locale = useLocale()
   const localize = useLocalizedHref()
   const storeName = useStoreConfig().identity.name
@@ -293,6 +297,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             extraDeliveryDays: Number(d.extraDeliveryDays ?? 0),
             handlingDays: d.handlingDays != null ? Number(d.handlingDays) : null,
           })
+          setBuyNowAddons(Array.isArray(d.addons) ? d.addons : [])
           if (d.businessDiscount != null && Number(d.businessDiscount) > 0) {
             setBusinessDiscountAmount(round2(Number(d.businessDiscount)))
           }
@@ -605,7 +610,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     }
   }, [isBusiness, user, isBuyNow, buyNowItem, cartCount])
 
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0))
+  // Services and warranty are charged on top: coupons and free-delivery thresholds count goods only.
+  const addonsTotal = isBuyNow ? round2(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0)) : getAddonsTotal()
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0)) + addonsTotal
 
   // COD shows only when enabled at BOTH the site level AND for every item; never for B2B.
   const codAvailable =
@@ -1209,6 +1216,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           </span>
                         )}
                       </div>
+                      <AddonLineList addons={buyNowAddons} />
                       {(() => {
                         const isFractional =
                           (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
@@ -1385,6 +1393,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                               </span>
                             )}
                           </div>
+                          <AddonLineList addons={item.addons} />
                           <div className="mt-2">
                             <p className="text-sm text-foreground-secondary">
                               ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1623,6 +1632,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         maximumFractionDigits: 2,
                       })}
                     </span>
+                  </div>
+                )}
+                {addonsTotal > 0 && (
+                  <div className="flex justify-between text-foreground-secondary">
+                    <span>{taddons('summary')}</span>
+                    <span>₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-foreground-secondary">

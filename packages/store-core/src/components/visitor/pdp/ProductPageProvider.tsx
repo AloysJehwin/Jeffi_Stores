@@ -12,6 +12,7 @@ import { digitalActive } from '@/lib/catalog/digital'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import type { ReviewSummary } from '@/lib/shared/review-summary-types'
+import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import { useProductPurchase, type ProductPurchase } from '../ProductActions'
 
 export interface ProductImage {
@@ -153,6 +154,8 @@ export interface PdpProduct {
   is_digital?: boolean | null
   is_subscription?: boolean | null
   subscription_intervals?: string[] | null
+  /** Active services and warranty plans. */
+  addons?: ProductAddon[]
   owned_in_vault?: boolean | null
 }
 
@@ -170,6 +173,8 @@ export interface ProductPageInput {
   initialSkuParam?: string
   freeShippingThreshold?: number
   reviewSummary?: ReviewSummary | null
+  /** A Site Builder section places the ProductAddons part. */
+  addonsPlaced?: boolean
 }
 
 const asImage = (m: ProductMediaItem): ProductImage => ({
@@ -181,7 +186,7 @@ const asImage = (m: ProductMediaItem): ProductImage => ({
 })
 
 /** Everything the product page's parts share: the product, its media, the purchase selection and the side actions. */
-function useProductPageState({ product, initialSkuParam, freeShippingThreshold = 500, reviewSummary = null }: ProductPageInput) {
+function useProductPageState({ product, initialSkuParam, freeShippingThreshold = 500, reviewSummary = null, addonsPlaced = false }: ProductPageInput) {
   const [variantImages, setVariantImages] = useState<ProductImage[] | undefined>(undefined)
   const [mediaSel, setMediaSel] = useState<MediaScope>({})
   const media = useMemo(() => product.media ?? [], [product.media])
@@ -368,6 +373,8 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     vaultUrl: vaultOwned.url,
     isSubscription: product.is_subscription ?? false,
     subscriptionIntervals: product.subscription_intervals ?? null,
+    addons: product.addons,
+    addonsPlaced,
   })
 
   return {

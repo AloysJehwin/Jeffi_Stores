@@ -48,7 +48,7 @@ describe('CheckoutReviewPage', () => {
   beforeEach(() => {
     search = new URLSearchParams()
     flags = { codEnabled: true, razorpayEnabled: false, gstEnabled: true, upiEnabled: false }
-    Object.assign(cart, { cartItems: [cartItem], cartCount: 1, getCartTotal: () => 2000, getCartTax: () => 305, clearCart: vi.fn(), isLoading: false })
+    Object.assign(cart, { cartItems: [cartItem], cartCount: 1, getCartTotal: () => 2000, getCartTax: () => 305, getAddonsTotal: () => 0, clearCart: vi.fn(), isLoading: false })
     Object.assign(auth, { user: { id: 'u1' }, isLoading: false })
     fetchMock = vi.fn<(...a: any[]) => any>(async (url: string, init?: any) => {
       if (url === '/api/user/addresses') return ok({ addresses: [address] })

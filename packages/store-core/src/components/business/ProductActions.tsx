@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
@@ -17,6 +17,8 @@ import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/S
 import { round2 } from '@/lib/catalog/gst'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
 import UnitLabel from '@/components/shared/UnitLabel'
+import AddonChoices from '@/components/shared/AddonChoices'
+import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 
 interface VariantImage {
   id: string
@@ -103,6 +105,7 @@ interface ProductActionsProps {
   digital?: boolean
   isSubscription?: boolean
   subscriptionIntervals?: string[] | null
+  addons?: ProductAddon[]
 }
 
 // i18n-keys: business.product.mode.*
@@ -151,6 +154,7 @@ export default function ProductActions({
   digital = false,
   isSubscription = false,
   subscriptionIntervals = null,
+  addons,
 }: ProductActionsProps) {
   const t = useTranslations('business.product')
   const capMessage = useUnitCapMessage()
@@ -444,6 +448,22 @@ export default function ProductActions({
     sellUnit?.dimension === 'area' ||
     sellUnit?.dimension === 'volume'
   const unitFactor = sellUnit?.factor != null ? Number(sellUnit.factor) : 1
+  const leafVariantId = variants.length > 0 ? (selectedVariantId ?? null) : null
+  const leafSubVariantId = variants.length > 0 ? (selectedSubVariantId ?? null) : null
+  const addonOffers: PricedOffer[] = useMemo(
+    () =>
+      digital
+        ? []
+        : offersFor(addons ?? [], leafVariantId, leafSubVariantId).map(o => ({ ...o, charged_price: addonChargedPrice(o.price, o.gst_rate, gstEnabled) })),
+    [addons, leafVariantId, leafSubVariantId, gstEnabled, digital]
+  )
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([])
+  useEffect(() => {
+    setSelectedAddonIds(ids => {
+      const kept = ids.filter(id => addonOffers.some(o => o.id === id))
+      return kept.length === ids.length ? ids : kept
+    })
+  }, [addonOffers])
   // baseUnit = the factor-1 unit distinct from the sell unit (e.g. "pc" when selling by "pair")
   const baseUnit = (() => {
     const variantUnits = selectedVariantId ? units.filter(u => u.variant_id === selectedVariantId) : []
@@ -524,7 +544,8 @@ export default function ProductActions({
         selectedVariantId || undefined,
         effectiveUnitKey,
         effectiveUnitKey,
-        selectedSubVariantId || undefined
+        selectedSubVariantId || undefined,
+        selectedAddonIds
       )
       showToast(t('added'), 'success')
     } catch (error: any) {
@@ -554,6 +575,7 @@ export default function ProductActions({
           qty: quantity,
           buyMode: effectiveUnitKey,
           buyUnit: effectiveUnitKey,
+          ...(selectedAddonIds.length ? { addonIds: selectedAddonIds } : {}),
         }),
       })
       const data = await res.json()
@@ -1234,6 +1256,16 @@ export default function ProductActions({
             )}
           </div>
         </>
+      )}
+
+      {!subscribing && (
+        <AddonChoices
+          offers={addonOffers}
+          selected={selectedAddonIds}
+          onToggle={id => setSelectedAddonIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))}
+          quantity={quantity}
+          measured={isContinuous}
+        />
       )}
 
       <SubscribeOption

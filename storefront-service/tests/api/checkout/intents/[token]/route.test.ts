@@ -14,6 +14,8 @@ vi.mock('@/lib/auth/jwt', () => ({
 }))
 vi.mock('@/lib/orders/checkout-intent', () => ({ verifyIntent: vi.fn() }))
 vi.mock('@/lib/orders/order-commit', () => ({
+  cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])),
+  buyNowAddons: vi.fn(async () => []),
   resolveBuyNowItem: vi.fn(),
   loadActiveCart: vi.fn(),
   cartSubtotal: vi.fn(),

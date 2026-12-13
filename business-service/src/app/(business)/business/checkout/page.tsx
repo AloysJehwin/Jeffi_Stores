@@ -18,6 +18,8 @@ import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { AddonLineList } from '@/components/shared/CartLineAddons'
+import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
 
@@ -32,7 +34,8 @@ export default function CheckoutPageWrapper() {
 function CheckoutPage() {
   const t = useTranslations('business.checkout')
   const tpay = useTranslations('checkout.checkoutScreen')
-  const { cartItems, cartCount, getCartTotal, getCartTax, clearCart, isLoading: cartLoading } = useCart()
+  const taddons = useTranslations('checkout.addons')
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const storeIdentity = useStoreConfig().identity
@@ -119,6 +122,7 @@ function CheckoutPage() {
     gstPercentage: number | null
     brandName: string | null
     imageUrl: string | null
+    addons?: ResolvedAddon[]
   } | null>(null)
 
   const [buyNowBusinessDiscount, setBuyNowBusinessDiscount] = useState(0)
@@ -272,6 +276,7 @@ function CheckoutPage() {
             gstPercentage: d.gstPercentage != null ? Number(d.gstPercentage) : null,
             brandName: d.brandName || null,
             imageUrl: null,
+            addons: Array.isArray(d.addons) ? d.addons : [],
           })
           const imageUrl = `/api/products/${d.productId}/primary-image${d.variantId ? `?variantId=${d.variantId}` : ''}`
           fetch(imageUrl)
@@ -826,7 +831,10 @@ function CheckoutPage() {
   const effectiveBusinessDiscount = isBuyNow ? buyNowBusinessDiscount : businessDiscountAmount
   const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
   const tax = isBuyNow ? 0 : getCartTax()
-  const finalTotal = Math.max(0, subtotal - discountAmount - effectiveBusinessDiscount + (shippingCharge ?? 0))
+  const addonsTotal = isBuyNow
+    ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
+    : getAddonsTotal()
+  const finalTotal = Math.max(0, subtotal - discountAmount - effectiveBusinessDiscount + (shippingCharge ?? 0)) + addonsTotal
   const displayItems = isBuyNow ? (buyNowItem ? [buyNowItem] : []) : cartItems
 
   return (
@@ -919,6 +927,7 @@ function CheckoutPage() {
                             </span>
                           )}
                         </div>
+                        <AddonLineList addons={buyNowItem.addons} />
                         {(() => {
                           const isBuyNowFractional =
                             (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
@@ -1086,6 +1095,7 @@ function CheckoutPage() {
                                 </span>
                               )}
                             </div>
+                            <AddonLineList addons={item.addons} />
                             <p className="text-sm text-foreground-secondary mt-1">
                               ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               {isCustomQty ? (
@@ -1373,6 +1383,12 @@ function CheckoutPage() {
                           maximumFractionDigits: 2,
                         })}
                       </span>
+                    </div>
+                  )}
+                  {addonsTotal > 0 && (
+                    <div className="flex justify-between text-foreground-secondary text-sm">
+                      <span>{taddons('summary')}</span>
+                      <span>₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                   )}
                   {shippingCharge != null && (

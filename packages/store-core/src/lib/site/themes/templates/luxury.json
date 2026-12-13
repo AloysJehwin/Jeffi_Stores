@@ -376,7 +376,7 @@
     "sections": [
      {
       "label": "Pictures and buying",
-      "intent": "Large product pictures beside the buy box: title, rating, price, options, quantity, add to cart, buy now, a pincode delivery check and wishlist.",
+      "intent": "Large product pictures beside the buy box: title, rating, price, options, quantity, any paid services or warranty plans, add to cart, buy now, a pincode delivery check and wishlist.",
       "layout": "gallery left, sticky buy box right",
       "parts": [
        "ProductGallery",
@@ -387,6 +387,7 @@
        "StockBadge",
        "VariantPicker",
        "QuantityPicker",
+       "ProductAddons",
        "AddToCart",
        "BuyNow",
        "DeliveryCheck",

@@ -19,6 +19,7 @@ const load = (dir: string): Promise<Record<string, Handler>> => LOADERS[dir]()
 const READS: Array<[string, string, number[]?]> = [
   ['dashboard:read', 'dashboard/analytics'],
   ['products:read', 'products/overview'],
+  ['products:read', 'products/[id]/addons', [200, 404]],
   ['categories:read', 'categories/overview'],
   ['brands:read', 'brands/overview'],
   ['catalog_enrichment:read', 'catalog-enrichment/overview'],
@@ -233,6 +234,7 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'packing-slips/bulk': () => import('@admin/app/api/(admin)/admin/packing-slips/bulk/route') as any,
   'packing-slips/overview': () => import('@admin/app/api/(admin)/admin/packing-slips/overview/route') as any,
   'products/[id]/files': () => import('@admin/app/api/(admin)/admin/products/[id]/files/route') as any,
+  'products/[id]/addons': () => import('@admin/app/api/(admin)/admin/products/[id]/addons/route') as any,
   'products/draft': () => import('@admin/app/api/(admin)/admin/products/draft/route') as any,
   'products/overview': () => import('@admin/app/api/(admin)/admin/products/overview/route') as any,
   'quotations/[id]/convert-to-invoice': () => import('@admin/app/api/(admin)/admin/quotations/[id]/convert-to-invoice/route') as any,

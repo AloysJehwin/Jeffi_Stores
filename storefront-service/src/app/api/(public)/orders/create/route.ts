@@ -24,6 +24,7 @@ import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
+import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 
 const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
@@ -298,6 +299,7 @@ async function post(request: NextRequest) {
 
     const attribution = attributionFromRequest(request)
     const adsConsent = adsConsentFromRequest(request)
+    const lineAddons = await resolveLineAddons(cartItems.map(cartLineAddonInput), isGSTEnabled)
     const order = await withTransaction(async client => {
       let shippingAddressId = null
       let billingAddressId = null
@@ -463,6 +465,7 @@ async function post(request: NextRequest) {
       )
 
       const createdOrder = orderResult.rows[0]
+      const orderItemIds: string[] = []
 
       for (const { item, unitPrice, gstRate, itemTotal, gst, itemTax } of itemsWithGST) {
         const tax = isGSTEnabled && gst ? gst.totalTax : itemTax || 0
@@ -493,9 +496,10 @@ async function post(request: NextRequest) {
         const snapBreadthCm =
           item.sub_variant?.breadth_cm ?? item.variant?.breadth_cm ?? item.products?.breadth_cm ?? null
         const snapHeightCm = item.sub_variant?.height_cm ?? item.variant?.height_cm ?? item.products?.height_cm ?? null
-        await client.query(
+        const inserted = await client.query(
           `INSERT INTO order_items (order_id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name, quantity, unit_price, total_price, discount_amount, tax_amount, hsn_code, gst_rate, taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp, weight_grams, package_type, length_cm, breadth_cm, height_cm, is_digital, is_returnable)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
+           RETURNING id`,
           [
             createdOrder.id,
             item.product_id,
@@ -533,6 +537,15 @@ async function post(request: NextRequest) {
             item.products?.is_digital !== true,
           ]
         )
+        orderItemIds.push(inserted.rows[0]?.id)
+      }
+
+      const added = await insertOrderAddons(client, {
+        orderId: createdOrder.id, orderItemIds, lines: lineAddons, gstEnabled: isGSTEnabled, isIgst: isIGST,
+      })
+      if (added.amount > 0) {
+        createdOrder.total_amount = String(round2(Number(createdOrder.total_amount) + added.amount))
+        createdOrder.addons_amount = String(added.amount)
       }
 
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [

@@ -12,6 +12,7 @@ import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
 import type { CartLine, CartParts } from './context'
 import UnitLabel from '@/components/shared/UnitLabel'
+import CartLineAddons from '@/components/shared/CartLineAddons'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
@@ -383,6 +384,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
             </div>
             <QtyHint info={info} />
           </div>
+          <CartLineAddons item={item} onChange={ids => c.handleAddonsChange(item.id, ids)} />
 
           {/* Item Total */}
           <div className="mt-4">
@@ -422,6 +424,7 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
         <LineQuantity item={item} info={info} c={c} />
       </div>
       <QtyHint info={info} />
+      <CartLineAddons item={item} onChange={ids => c.handleAddonsChange(item.id, ids)} />
       <div className="mt-auto pt-3 flex items-center justify-between gap-3">
         <span className="text-base font-bold text-foreground">{money(info.itemTotal)}</span>
         <span className="flex gap-3">
@@ -601,7 +604,7 @@ export function CouponInput({ c }: { c: CartParts }) {
 
 /** Subtotal, GST, the coupon and the total. */
 export function SummaryTotals({ c }: { c: CartParts }) {
-  const { cartCount, total, gstEnabled, tax, discount, appliedCoupon, finalTotal } = c
+  const { cartCount, total, gstEnabled, tax, discount, appliedCoupon, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
   return (
     <div className="space-y-3 mb-6">
@@ -619,6 +622,12 @@ export function SummaryTotals({ c }: { c: CartParts }) {
         <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
           <span>{t('parts.couponLine', { code: appliedCoupon!.code })}</span>
           <span>-{money(discount)}</span>
+        </div>
+      )}
+      {addonsTotal > 0 && (
+        <div className="flex justify-between text-foreground-secondary">
+          <span>{t('addons.summary')}</span>
+          <span>{money(addonsTotal)}</span>
         </div>
       )}
       <div className="border-t border-border-default pt-3">

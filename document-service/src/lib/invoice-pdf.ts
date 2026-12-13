@@ -70,6 +70,8 @@ export interface InvoiceOrderItem {
   buy_unit?: string | null
   /** Digital line: a service (SAC in hsn_code), never shipped. */
   is_digital?: boolean
+  /** A service / warranty line: no business discount share. */
+  is_addon?: boolean
 }
 
 export interface InvoiceOrder extends LocaleFields {
@@ -516,6 +518,7 @@ export async function generateInvoicePDF(
 
     const bizDiscount = order.business_discount_amount || 0
     const itemsSubtotal = items.reduce((s, it) => s + it.total_price, 0)
+    const goodsSubtotal = items.reduce((s, it) => s + (it.is_addon ? 0 : it.total_price), 0)
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
@@ -527,7 +530,7 @@ export async function generateInvoicePDF(
       const perLabel = unitLabel
 
       // Prorate order-level business discount to this line by its share of subtotal
-      const itemBizDiscount = itemsSubtotal > 0 ? bizDiscount * (item.total_price / itemsSubtotal) : 0
+      const itemBizDiscount = !item.is_addon && goodsSubtotal > 0 ? bizDiscount * (item.total_price / goodsSubtotal) : 0
       const netSellingTotal = item.total_price - itemBizDiscount
 
       let discPct = 0

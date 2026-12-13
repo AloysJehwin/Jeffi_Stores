@@ -1,93 +1,78 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, Users } from 'lucide-react'
-import { api, btnGhost, btnPrimary, useActionToast } from '@/components/admin/kit'
-import { fieldCls, initials, type TeamBase } from './shared'
+import { useMemo, useState } from 'react'
+import { BellOff, Check, MessagesSquare, Search, X } from 'lucide-react'
+import { api, useActionToast } from '@/components/admin/kit'
+import type { ChannelRow } from './hooks'
+import { ChannelAvatar, MemberAvatar } from './TeamAvatar'
+import { chipCls, firstName, rowTime, seenLabel, softField, type DirectoryMember } from './shared'
 import { ChannelListSkeleton } from './TeamHubSkeletons'
 
-export interface ChannelRow {
-  id: string
-  kind: 'dm' | 'group'
-  name: string
-  unread: number
-  lastMessage: { body: string; authorName: string; createdAt: string } | null
-}
+export type { ChannelRow } from './hooks'
+export type ComposeMode = 'closed' | 'dm' | 'group'
+type Filter = 'all' | 'unread' | 'dm' | 'group'
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'unread', label: 'Unread' },
+  { id: 'dm', label: 'Direct' },
+  { id: 'group', label: 'Groups' },
+]
 
-export interface ChannelListProps extends TeamBase {
+export interface ChannelListProps {
+  apiBase: string
+  rows: ChannelRow[]
+  loaded: boolean
   activeId: string | null
+  me: string
+  people: DirectoryMember[]
+  compose: ComposeMode
+  onCompose: (mode: ComposeMode) => void
   onSelect: (channelId: string) => void
+  /** A DM or group was just made; the host reloads and opens it. */
+  onCreated: (channelId: string) => void
 }
 
-interface Person {
-  adminId: string
-  name: string
+function preview(c: ChannelRow, myName: string) {
+  const m = c.lastMessage
+  if (!m) return 'No messages yet'
+  const body = m.body.trim() || 'Attachment'
+  if (m.authorName && m.authorName === myName) return `You: ${body}`
+  return c.kind === 'group' && m.authorName ? `${firstName(m.authorName)}: ${body}` : body
 }
 
-// Conversations with unread counts, and an inline picker (no modal) to start a DM or a group.
-export default function ChannelList({ apiBase, events, activeId, onSelect }: ChannelListProps) {
+/** Starts a DM, or gathers teammates for a group. Inline under the search, not a modal. */
+function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<ChannelListProps, 'apiBase' | 'me' | 'people' | 'onCompose' | 'onCreated'> & { mode: 'dm' | 'group' }) {
   const toast = useActionToast()
-  const [rows, setRows] = useState<ChannelRow[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [people, setPeople] = useState<Person[]>([])
-  const [me, setMe] = useState('')
-  const [mode, setMode] = useState<'closed' | 'dm' | 'group'>('closed')
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
   const [name, setName] = useState('')
-  const [chosen, setChosen] = useState<Person[]>([])
+  const [chosen, setChosen] = useState<DirectoryMember[]>([])
+  const [busy, setBusy] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const r = await api<{ channels: ChannelRow[] }>(`${apiBase}/channels`)
-      if (r.ok) setRows(r.data.channels)
-    } finally {
-      setLoaded(true)
-    }
-  }, [apiBase])
+  const matches = people
+    .filter(p => p.adminId !== me && !chosen.some(c => c.adminId === p.adminId) && `${p.name} ${p.email}`.toLowerCase().includes(q.toLowerCase()))
+    .slice(0, 8)
 
-  useEffect(() => {
-    void load()
-    return events(f => (f.type === 'message' || f.type === 'channel' || f.type === 'read' || f.type === 'message_deleted') && void load(), s => s === 'open' && void load())
-  }, [events, load])
-
-  useEffect(() => {
-    if (mode === 'closed' || people.length) return
-    void api<{ members: Person[]; me: string }>(`${apiBase}/members`).then(r => {
-      if (!r.ok) return
-      setPeople(r.data.members)
-      setMe(r.data.me)
-    })
-  }, [mode, people.length, apiBase])
-
-  const matches = people.filter(p => p.adminId !== me && !chosen.some(c => c.adminId === p.adminId) && p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 8)
-  const reset = () => {
-    setMode('closed')
-    setQ('')
-    setName('')
-    setChosen([])
-    setHi(0)
-  }
-
-  const choose = async (p: Person) => {
+  const choose = async (p: DirectoryMember) => {
     if (mode === 'group') {
       setChosen(c => [...c, p])
       setQ('')
+      setHi(0)
       return
     }
+    setBusy(true)
     const r = await api<{ channelId: string }>(`${apiBase}/channels`, { method: 'POST', json: { kind: 'dm', memberId: p.adminId } })
+    setBusy(false)
     if (!r.ok) return toast.error(r.data.error ?? 'Could not open the chat')
-    reset()
-    await load()
-    onSelect(r.data.channelId)
+    onCreated(r.data.channelId)
   }
 
   const createGroup = async () => {
+    setBusy(true)
     const r = await api<{ channelId: string }>(`${apiBase}/channels`, { method: 'POST', json: { kind: 'group', name, memberIds: chosen.map(c => c.adminId) } })
+    setBusy(false)
     if (!r.ok) return toast.error(r.data.error ?? 'Could not create the group')
-    reset()
-    await load()
-    onSelect(r.data.channelId)
+    onCreated(r.data.channelId)
   }
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -97,72 +82,152 @@ export default function ChannelList({ apiBase, events, activeId, onSelect }: Cha
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (matches[hi]) void choose(matches[hi])
-    } else if (e.key === 'Escape') reset()
+    } else if (e.key === 'Escape') onCompose('closed')
+    else if (e.key === 'Backspace' && !q && chosen.length) setChosen(c => c.slice(0, -1))
   }
 
   return (
-    <nav aria-label="Conversations" className="space-y-2">
-      <div className="flex gap-2">
-        <button type="button" className={`${btnGhost} flex-1`} onClick={() => (mode === 'dm' ? reset() : setMode('dm'))}>
-          <Plus className="h-4 w-4" aria-hidden /> New message
-        </button>
-        <button type="button" className={btnGhost} aria-label="New group" onClick={() => (mode === 'group' ? reset() : setMode('group'))}>
-          <Users className="h-4 w-4" aria-hidden />
+    <div className="space-y-2 border-t border-border-default bg-surface-secondary/50 px-3 py-3">
+      <div className="flex items-center gap-2">
+        <div role="tablist" aria-label="Start" className="inline-flex flex-1 rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+          {(['dm', 'group'] as const).map(m => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onCompose(m)} className={`h-7 flex-1 rounded-md ${mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
+              {m === 'dm' ? 'Direct message' : 'Group'}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label="Close" onClick={() => onCompose('closed')} className="flex h-7 w-7 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary">
+          <X className="h-4 w-4" />
         </button>
       </div>
-      {mode !== 'closed' && (
-        <div className="space-y-2 rounded-lg border border-border-default p-2">
-          {mode === 'group' && <input aria-label="Group name" className={fieldCls} placeholder="Group name" value={name} onChange={e => setName(e.target.value)} />}
-          {chosen.length > 0 && (
-            <ul className="flex flex-wrap gap-1">
-              {chosen.map(c => (
-                <li key={c.adminId}>
-                  <button type="button" className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y.adminId !== c.adminId))}>
-                    {c.name} x
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <input role="combobox" aria-expanded aria-controls="team-people" aria-label="Find a teammate" className={fieldCls} placeholder="Find a teammate" value={q} autoFocus onChange={e => { setQ(e.target.value); setHi(0) }} onKeyDown={onKey} />
-          <ul id="team-people" role="listbox" aria-label="Teammates" className="max-h-48 overflow-auto">
-            {matches.map((p, i) => (
-              <li key={p.adminId} role="option" aria-selected={i === hi}>
-                <button type="button" className={`block w-full rounded px-2 py-1.5 text-left text-sm ${i === hi ? 'bg-surface-secondary' : ''}`} onClick={() => void choose(p)}>
-                  {p.name}
-                </button>
-              </li>
-            ))}
-            {!matches.length && <li className="px-2 py-1.5 text-xs text-foreground-muted">No one to add</li>}
-          </ul>
-          {mode === 'group' && (
-            <button type="button" className={`${btnPrimary} w-full`} disabled={!name.trim()} onClick={() => void createGroup()}>
-              Create group
-            </button>
-          )}
-        </div>
+      {mode === 'group' && <input aria-label="Group name" className={`${softField} bg-surface`} placeholder="Group name" value={name} onChange={e => setName(e.target.value)} />}
+      {chosen.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="In the group">
+          {chosen.map(c => (
+            <li key={c.adminId}>
+              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y.adminId !== c.adminId))} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-500/10 pl-1 pr-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
+                <MemberAvatar name={c.name} id={c.adminId} size="xs" />
+                {firstName(c.name)}
+                <X className="h-3 w-3" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-      {!loaded && <ChannelListSkeleton />}
-      <ul className="space-y-0.5">
-        {rows.map(c => (
-          <li key={c.id}>
-            <button type="button" aria-current={c.id === activeId ? 'true' : undefined} onClick={() => onSelect(c.id)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left ${c.id === activeId ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-              <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-500/15 text-xs font-medium">
-                {c.kind === 'group' ? '#' : initials(c.name)}
-              </span>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+        <input
+          role="combobox"
+          aria-expanded
+          aria-controls="team-people"
+          aria-label="Find a teammate"
+          className={`${softField} bg-surface pl-9`}
+          placeholder={mode === 'group' ? 'Add teammates' : 'Find a teammate'}
+          value={q}
+          autoFocus
+          onChange={e => {
+            setQ(e.target.value)
+            setHi(0)
+          }}
+          onKeyDown={onKey}
+        />
+      </div>
+      <ul id="team-people" role="listbox" aria-label="Teammates" className="max-h-56 overflow-y-auto rounded-lg bg-surface">
+        {matches.map((p, i) => (
+          <li key={p.adminId} role="option" aria-selected={i === hi}>
+            <button type="button" disabled={busy} onClick={() => void choose(p)} onMouseEnter={() => setHi(i)} className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left ${i === hi ? 'bg-surface-secondary' : ''}`}>
+              <MemberAvatar name={p.name} id={p.adminId} online={p.online} size="sm" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{c.name}</span>
-                <span className="block truncate text-xs text-foreground-muted">{c.lastMessage ? `${c.lastMessage.authorName}: ${c.lastMessage.body}` : 'No messages yet'}</span>
+                <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
+                <span className="block truncate text-[11px] text-foreground-muted">{seenLabel(p)}</span>
               </span>
-              {c.unread > 0 && (
-                <span aria-label={`${c.unread} unread`} className="rounded-full bg-accent-500 px-1.5 py-0.5 text-[11px] font-medium text-white">
-                  {c.unread > 99 ? '99+' : c.unread}
-                </span>
-              )}
             </button>
           </li>
         ))}
-        {loaded && !rows.length && <li className="px-2 py-3 text-sm text-foreground-muted">No conversations yet. Start one above.</li>}
+        {!matches.length && <li className="px-3 py-2.5 text-xs text-foreground-muted">No one to add</li>}
+      </ul>
+      {mode === 'group' && (
+        <button type="button" disabled={busy || !name.trim() || !chosen.length} onClick={() => void createGroup()} className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
+          <Check className="h-4 w-4" aria-hidden /> Create group{chosen.length ? ` (${chosen.length + 1})` : ''}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The Chats list: search, filters, the inline new-chat picker and the conversation rows. */
+export default function ChannelList(props: ChannelListProps) {
+  const { rows, loaded, activeId, me, people, compose, onSelect } = props
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  const online = useMemo(() => new Set(people.filter(p => p.online).map(p => p.adminId)), [people])
+  const myName = people.find(p => p.adminId === me)?.name ?? ''
+  const unread = rows.filter(c => c.unread > 0).length
+
+  const shown = rows.filter(c => {
+    if (filter === 'unread' && !c.unread && c.id !== activeId) return false
+    if ((filter === 'dm' || filter === 'group') && c.kind !== filter) return false
+    const s = q.trim().toLowerCase()
+    return !s || c.name.toLowerCase().includes(s) || (c.lastMessage?.body ?? '').toLowerCase().includes(s)
+  })
+
+  return (
+    <nav aria-label="Conversations" className="flex min-h-0 flex-1 flex-col">
+      <div className="space-y-2 px-3 pb-2 pt-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className={`${softField} pl-9 pr-8`} />
+          {q && (
+            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter conversations">
+          {FILTERS.map(f => (
+            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={chipCls(filter === f.id)}>
+              {f.label}
+              {f.id === 'unread' && unread > 0 && <span className="ml-1.5 rounded-full bg-primary-500 px-1.5 text-[10px] font-bold tabular-nums text-white">{unread}</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+      {compose !== 'closed' && <ComposePanel {...props} mode={compose} />}
+      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-border-default">
+        {!loaded && <ChannelListSkeleton />}
+        {shown.map(c => {
+          const active = c.id === activeId
+          const at = c.lastMessage?.createdAt ?? c.lastMessageAt
+          return (
+            <li key={c.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
+              <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(c.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                <ChannelAvatar channel={c} me={me} online={id => online.has(id)} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2">
+                    <span className={`min-w-0 truncate text-[15px] text-foreground ${c.unread ? 'font-semibold' : 'font-medium'}`}>{c.name}</span>
+                    {c.muted && <BellOff className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label="Muted" />}
+                    {at && <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>}
+                  </span>
+                  <span className="mt-0.5 flex items-center gap-1.5">
+                    <span className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, myName)}</span>
+                    {c.unread > 0 && (
+                      <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
+                        {c.unread > 99 ? '99+' : c.unread}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+        {loaded && !rows.length && (
+          <li className="p-8 text-center text-sm text-foreground-muted">
+            <MessagesSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
+            No conversations yet. Start one with the + button.
+          </li>
+        )}
+        {loaded && rows.length > 0 && !shown.length && <li className="p-6 text-center text-sm text-foreground-muted">No conversations match.</li>}
       </ul>
     </nav>
   )

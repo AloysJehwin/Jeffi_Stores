@@ -54,6 +54,7 @@ import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders, type DraftLockState } from '@/lib/client/draft-lock-client'
 import MergeDialog from '@/components/admin/drafts/MergeDialog'
+import { ProductAddonsEditor, ProductAddonsHiddenInput, useProductAddons } from './product-form/ProductAddonsEditor'
 import { AiInsightsPanel, ExtraFieldsGroup, FaqEditor, type FaqRow } from './product-form/ProductExtraSections'
 import MediaManager, { type MediaVariant } from './product-form/MediaManager'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
@@ -431,9 +432,9 @@ const DETAILS_TABS: DetailsTab[] = [
   'internal',
 ]
 
-type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'seo' | 'variants' | 'subvariants' | 'units'
+type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'seo' | 'variants' | 'subvariants' | 'units' | 'services' | 'warranty'
 
-const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo', 'variants', 'subvariants', 'units']
+const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo', 'variants', 'subvariants', 'units', 'services', 'warranty']
 
 /** Tab holding the field a validation message is about (client and server messages share prefixes). */
 function errorTab(msg: string, hasVariants: boolean): PfTab | null {
@@ -1129,6 +1130,11 @@ export default function ProductForm({
   const autosaveBlockedRef = useRef(false)
   // Latest serverSaveNow: a queued re-run must read the newest state, not the closure that queued it.
   const serverSaveNowRef = useRef<() => Promise<void>>(async () => {})
+  const addonsState = useProductAddons(productId, draftId, () => {
+    userEditedRef.current = true
+    dirtyRef.current = true
+    if (isDraft) void serverSaveNowRef.current()
+  })
   const variantsRef = useRef(variants)
   variantsRef.current = variants // always sync — no useEffect delay
 
@@ -2345,6 +2351,7 @@ export default function ProductForm({
   if (hasVariants) visibleTabs.push('variants')
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
+  if (productId && !isDigital) visibleTabs.push('services', 'warranty')
   const activeTab: PfTab = visibleTabs.includes(tab) ? tab : 'basics'
   const trTab = useTranslationsTab()
   const trActive = !!trTab?.active
@@ -6544,6 +6551,23 @@ export default function ProductForm({
               </div>
             )}
           </div>
+          <div data-pf-tab="services" role="tabpanel" hidden={shownTab !== 'services'}>
+            {productId && (
+              <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.tabs.services')}</h3>
+                <ProductAddonsEditor kind="service" state={addonsState} disabled={lock.readOnly} />
+              </div>
+            )}
+          </div>
+          <div data-pf-tab="warranty" role="tabpanel" hidden={shownTab !== 'warranty'}>
+            {productId && (
+              <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.tabs.warranty')}</h3>
+                <ProductAddonsEditor kind="warranty" state={addonsState} disabled={lock.readOnly} />
+              </div>
+            )}
+          </div>
+          <ProductAddonsHiddenInput state={addonsState} />
 
         </LockedFieldset>
 

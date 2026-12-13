@@ -38,6 +38,8 @@ import ProductAdjustments from '@admin/app/(admin)/admin/orders/[id]/_components
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AddressChangeReview from '@admin/app/(admin)/admin/orders/[id]/_components/AddressChangeReview'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
+import { AddonLineList } from '@/components/shared/CartLineAddons'
+import { loadOrderAddons } from '@/lib/catalog/product-addons'
 import AskItemUnavailableButton from '@admin/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableButton'
 import ItemUnavailableCard from '@admin/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard'
 import FirstItems, { FoldedCard } from '@admin/app/(admin)/admin/orders/[id]/_components/Folding'
@@ -104,6 +106,12 @@ export default async function OrderDetailsPage({
   const host = await getHost()
   const order = await getOrder(id).catch(() => null)
   const t = await getTranslations('admin.commerce')
+  const tAddons = await getTranslations('checkout.addons')
+  const addonsByItem = new Map<string, { name: string; kind: string; duration_months: number | null; quantity: number; total: number }[]>()
+  for (const a of order ? await loadOrderAddons(order.id).catch(() => []) : []) {
+    const row = { name: a.name, kind: a.kind, duration_months: a.duration_months, quantity: Number(a.quantity), total: Number(a.total_price) }
+    addonsByItem.set(String(a.order_item_id), [...(addonsByItem.get(String(a.order_item_id)) ?? []), row])
+  }
   const f = createFormatters(await getLocale())
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
@@ -430,6 +438,7 @@ export default async function OrderDetailsPage({
                             {item.sub_variant.sub_variant_name}
                           </span>
                         )}
+                        <AddonLineList addons={addonsByItem.get(String(item.id))} />
                         <div className="mt-1">
                           <ProductWarningBadges
                             fragile={item.fragile}
@@ -545,6 +554,15 @@ export default async function OrderDetailsPage({
                     })}
                   </span>
                 </div>
+                {Number(order.addons_amount) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-secondary">{tAddons('summary')}</span>
+                    <span className="text-foreground tabular-nums">
+                      Rs.{' '}
+                      {Number(order.addons_amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                )}
                 {Number(order.cod_fee_amount) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-foreground-secondary">{t('orders.view.codFee')}</span>
@@ -657,6 +675,7 @@ export default async function OrderDetailsPage({
                                 {item.sub_variant.sub_variant_name}
                               </span>
                             )}
+                            <AddonLineList addons={addonsByItem.get(String(item.id))} />
                             <div className="mt-1">
                               <ProductWarningBadges
                                 fragile={item.fragile}

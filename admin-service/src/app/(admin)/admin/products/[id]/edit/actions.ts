@@ -136,6 +136,14 @@ export async function updateProduct(productId: string, formData: FormData): Prom
   const lockError = await draftActionError('product', lockId, intent)
   if (lockError) return { error: lockError }
   const actor = (await actionActor()) ?? undefined
+  if (formData.has('_addons')) {
+    const { normaliseAddons } = await import('@/lib/catalog/product-addons-shared')
+    try {
+      normaliseAddons(JSON.parse(String(formData.get('_addons')) || 'null'))
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) }
+    }
+  }
   const noRedirect = formData.get('_no_redirect') === '1'
   const rawName = ((formData.get('name') as string) || '').trim()
   const name = rawName || DRAFT_NAME_PLACEHOLDER
@@ -565,6 +573,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         low_stock_threshold: lowStockThreshold,
         ...extraFields,
         _faqs: formData.get('_faqs') ?? undefined,
+        _addons: formData.get('_addons') ?? undefined,
         _media: formData.get('_media') ?? undefined,
         // Preserve the bootstrap capture across explicit saves. Fall back to the
         // existing draft value when the form didn't send one (so we never wipe it).
@@ -829,6 +838,10 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       if (formData.has('_faqs')) {
         const { applyProductFaqsTx } = await import('@/lib/catalog/product-media')
         await applyProductFaqsTx(client, productId, JSON.parse(String(formData.get('_faqs')) || 'null'))
+      }
+      if (formData.has('_addons')) {
+        const { applyProductAddonsTx } = await import('@/lib/catalog/product-addons')
+        await applyProductAddonsTx(client, productId, JSON.parse(String(formData.get('_addons')) || 'null'))
       }
       // If perishable was toggled OFF, roll up remaining batch qty into inventory_quantity then clean up batches
       if (prevRow?.perishable && !perishable) {

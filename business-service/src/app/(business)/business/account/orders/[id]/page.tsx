@@ -20,6 +20,7 @@ import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useToast } from '@/contexts/ToastContext'
+import { AddonLineList } from '@/components/shared/CartLineAddons'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -55,6 +56,7 @@ interface OrderItem {
   quantity: number
   unitPrice: number
   totalPrice: number
+  addons?: Array<{ name: string; kind: string; durationMonths: number | null; quantity: number; totalPrice: number }>
   buyMode?: string
   buyUnit?: string | null
   isDigital?: boolean
@@ -82,6 +84,7 @@ interface OrderDetails {
   discountAmount: number
   businessDiscountAmount: number
   shippingAmount: number
+  addonsAmount?: number
   status: string
   paymentStatus: string
   paymentMode: string | null
@@ -207,6 +210,7 @@ const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded
 export default function BusinessOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('business')
+  const tAddons = useTranslations('checkout.addons')
   const unitWord = useUnitWord()
   const locale = useLocale()
   // i18n-keys: business.order.status.*
@@ -709,6 +713,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                           {item.subVariantName}
                         </span>
                       )}
+                      <AddonLineList
+                        addons={item.addons?.map(a => ({ name: a.name, kind: a.kind, duration_months: a.durationMonths, quantity: a.quantity, total: a.totalPrice }))}
+                      />
                       <ProductWarningBadges
                         fragile={item.products?.fragile}
                         hazardous={item.products?.hazardous}
@@ -785,6 +792,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   <span>
                     −{order.businessDiscountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                   </span>
+                </div>
+              )}
+              {(order.addonsAmount ?? 0) > 0 && (
+                <div className="flex justify-between text-sm text-foreground-secondary">
+                  <span>{tAddons('summary')}</span>
+                  <span>{(order.addonsAmount ?? 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               {order.shippingAmount > 0 && (

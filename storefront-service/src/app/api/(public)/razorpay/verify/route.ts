@@ -13,7 +13,10 @@ import {
   cartItemsForHash,
   validateCouponForUser,
   commitOrder,
+  cartLineAddons,
+  buyNowAddons,
 } from '@/lib/orders/order-commit'
+import { addonsTotal } from '@/lib/catalog/product-addons'
 import { logActivity } from '@/lib/shared/activity'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
@@ -198,6 +201,8 @@ async function commitDraft(args: {
 
   let subtotal = 0
   let taxAmount = 0
+  // commitOrder writes the add-on lines itself; this only checks the captured amount covers them.
+  let addonsAmount = 0
   let cartItems: Awaited<ReturnType<typeof loadActiveCart>> = []
   let buyNowSnapshot: { product: any; variant: any | null; subVariant: any | null } | null = null
   const { gstEnabled } = await getFeatureFlags()
@@ -230,6 +235,7 @@ async function commitDraft(args: {
     }
     subtotal = cartSubtotal(cartItems, gstEnabled)
     taxAmount = cartTaxAmount(cartItems, gstEnabled)
+    addonsAmount = addonsTotal(await cartLineAddons(cartItems, gstEnabled))
   } else if (draft.mode === 'buyNow' && draft.buyNowItem) {
     const product = await queryOne<any>(
       `SELECT id, name, sku, gst_percentage, hsn_code, mrp, extra_delivery_days FROM products WHERE id = $1`,
@@ -251,6 +257,7 @@ async function commitDraft(args: {
     const gstRate = parseFloat(String(product.gst_percentage || '0'))
     // GST off ⇒ the draft price is already the ex-GST amount ⇒ no tax to strip.
     taxAmount = gstEnabled ? subtotal - subtotal / (1 + gstRate / 100) : 0
+    addonsAmount = addonsTotal([await buyNowAddons(draft.buyNowItem, gstEnabled)])
   } else {
     return NextResponse.json({ error: 'Invalid draft' }, { status: 400 })
   }
@@ -262,7 +269,7 @@ async function commitDraft(args: {
   }
 
   const expectedAmountPaise = Math.round(
-    Math.max(0, subtotal - appliedDiscount - draft.businessDiscountAmount + draft.shippingAmount + draft.codFeeAmount) *
+    Math.max(0, subtotal - appliedDiscount - draft.businessDiscountAmount + draft.shippingAmount + draft.codFeeAmount + addonsAmount) *
       100
   )
 

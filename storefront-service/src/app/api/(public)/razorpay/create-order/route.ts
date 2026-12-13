@@ -4,7 +4,8 @@ import { query, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { verifyDraftToken, hashCartItems } from '@/lib/orders/order-draft'
-import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser } from '@/lib/orders/order-commit'
+import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser, cartLineAddons, buyNowAddons } from '@/lib/orders/order-commit'
+import { addonsTotal } from '@/lib/catalog/product-addons'
 import { checkoutStockError } from '@/lib/orders/placement'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
@@ -58,6 +59,7 @@ async function handleDraftToken(token: string, userId: string) {
   if (draft.userId !== userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
 
   let subtotal = 0
+  let addonsAmount = 0
   const { gstEnabled } = await getFeatureFlags()
   if (draft.mode === 'cart') {
     const cart = await loadActiveCart(userId)
@@ -86,6 +88,7 @@ async function handleDraftToken(token: string, userId: string) {
     )
     if (stockError) return NextResponse.json({ error: stockError }, { status: 409 })
     subtotal = cartSubtotal(cart, gstEnabled)
+    addonsAmount = addonsTotal(await cartLineAddons(cart, gstEnabled))
   } else if (draft.mode === 'buyNow' && draft.buyNowItem) {
     const b = draft.buyNowItem
     const stockError = b.isDigital
@@ -93,6 +96,7 @@ async function handleDraftToken(token: string, userId: string) {
       : await checkoutStockError([{ product_id: b.productId, variant_id: b.variantId, sub_variant_id: b.subVariantId, quantity: b.qty, buy_unit: b.buyUnit }])
     if (stockError) return NextResponse.json({ error: stockError }, { status: 409 })
     subtotal = draft.buyNowItem.price * draft.buyNowItem.qty
+    addonsAmount = addonsTotal([await buyNowAddons(draft.buyNowItem, gstEnabled)])
   } else {
     return NextResponse.json({ error: 'Invalid draft' }, { status: 400 })
   }
@@ -105,7 +109,7 @@ async function handleDraftToken(token: string, userId: string) {
 
   const total = Math.max(
     0,
-    subtotal - appliedDiscount - (draft.businessDiscountAmount || 0) + (draft.shippingAmount || 0)
+    subtotal - appliedDiscount - (draft.businessDiscountAmount || 0) + (draft.shippingAmount || 0) + addonsAmount
   )
   const amountInPaise = Math.round(total * 100)
   if (amountInPaise <= 0) {

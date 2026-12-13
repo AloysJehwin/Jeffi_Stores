@@ -5,7 +5,8 @@ import { queryMany, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { verifyDraftToken, hashCartItems } from '@/lib/orders/order-draft'
-import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser } from '@/lib/orders/order-commit'
+import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser, cartLineAddons, buyNowAddons } from '@/lib/orders/order-commit'
+import { addonsTotal } from '@/lib/catalog/product-addons'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
 import { closeReplyContexts } from '@/lib/replies/context'
@@ -77,6 +78,7 @@ async function planDraft(token: string, userId: string): Promise<Plan> {
   if (draft.userId !== userId) return err('Unauthorized', 403)
 
   let subtotal = 0
+  let addonsAmount = 0
   const { gstEnabled } = await getFeatureFlags()
   if (draft.mode === 'cart') {
     const cart = await loadActiveCart(userId)
@@ -86,8 +88,10 @@ async function planDraft(token: string, userId: string): Promise<Plan> {
     const limitError = await cartLimitError(cart)
     if (limitError) return err(limitError, 409)
     subtotal = cartSubtotal(cart, gstEnabled)
+    addonsAmount = addonsTotal(await cartLineAddons(cart, gstEnabled))
   } else if (draft.mode === 'buyNow' && draft.buyNowItem) {
     subtotal = draft.buyNowItem.price * draft.buyNowItem.qty
+    addonsAmount = addonsTotal([await buyNowAddons(draft.buyNowItem, gstEnabled)])
   } else {
     return err('Invalid draft', 400)
   }
@@ -97,7 +101,7 @@ async function planDraft(token: string, userId: string): Promise<Plan> {
     const r = await validateCouponForUser({ couponId: draft.couponId, userId, subtotal })
     if (r.ok) appliedDiscount = r.appliedDiscount
   }
-  const total = Math.max(0, subtotal - appliedDiscount - (draft.businessDiscountAmount || 0) + (draft.shippingAmount || 0))
+  const total = Math.max(0, subtotal - appliedDiscount - (draft.businessDiscountAmount || 0) + (draft.shippingAmount || 0)) + addonsAmount
   const amountPaise = Math.round(total * 100)
   if (amountPaise <= 0) return err('Order total must be greater than zero', 400)
   return { amountPaise, refs: { draftToken: token, userId }, returnTo: '/account/orders' }

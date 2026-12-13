@@ -279,6 +279,49 @@ CREATE TABLE public.product_faqs (
 --
 -- Name: product_files; Type: TABLE; Schema: public; Owner: -
 --
+-- Name: product_addons; Type: TABLE; Schema: public; Owner: -
+--
+-- Paid services (fitting, installation) and warranty / guarantee plans sold with a product.
+-- Defined once per product; product_addon_targets switches them off or reprices them per variant / sub-variant.
+-- price is per unit and includes GST (what the shopper pays); per_unit = false charges it once per cart line.
+
+CREATE TABLE public.product_addons (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product_id uuid NOT NULL,
+    kind character varying(10) NOT NULL,
+    name character varying(160) NOT NULL,
+    description text,
+    price numeric(12,2) NOT NULL,
+    gst_rate numeric(5,2) DEFAULT 18 NOT NULL,
+    hsn_code character varying(20),
+    duration_months integer,
+    cover_type character varying(10),
+    per_unit boolean DEFAULT true NOT NULL,
+    applies_to_all boolean DEFAULT true NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: product_addon_targets; Type: TABLE; Schema: public; Owner: -
+--
+-- One sellable leaf (variant, or sub-variant of it) of an add-on's product: on/off and an optional price.
+-- A leaf with no row follows product_addons.applies_to_all at the add-on's own price.
+
+CREATE TABLE public.product_addon_targets (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    addon_id uuid NOT NULL,
+    variant_id uuid,
+    sub_variant_id uuid,
+    enabled boolean DEFAULT true NOT NULL,
+    price numeric(12,2)
+);
+
+
+--
 -- Private digital files for a product, delivered through the authenticated vault host.
 -- Never joined by public/storefront product queries (unlike products.download_url, which leaked).
 -- storage_key is composed server-side as t/{tenantId}/products/{productId}/{fileId}; the bucket is

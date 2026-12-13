@@ -11,6 +11,7 @@ const db = vi.hoisted(() => {
   }
 })
 vi.mock('@/lib/shared/db', () => ({ queryOne: db.queryOne, queryMany: db.queryMany, withTransaction: db.withTransaction }))
+vi.mock('@/lib/catalog/product-addons', () => ({ addonTotalsByItem: vi.fn(async () => new Map()) }))
 const email = vi.hoisted(() => ({ sendReturnStatusEmail: vi.fn(async () => {}) }))
 vi.mock('@/lib/email', () => email)
 const act = vi.hoisted(() => ({ logActivity: vi.fn(async () => {}) }))

@@ -2040,3 +2040,6 @@ CREATE UNIQUE INDEX uq_pack_sessions_open ON public.pack_sessions USING btree (o
 CREATE INDEX idx_pack_sessions_status ON public.pack_sessions USING btree (status, updated_at DESC);
 CREATE INDEX idx_pack_events_session ON public.pack_events USING btree (session_id, created_at);
 CREATE INDEX idx_pack_photos_order ON public.pack_photos USING btree (order_id, created_at);
+-- product_addons / product_addon_targets
+CREATE INDEX IF NOT EXISTS idx_product_addons_product ON public.product_addons USING btree (product_id, kind, sort_order);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.product_addon_targets USING btree (addon_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));

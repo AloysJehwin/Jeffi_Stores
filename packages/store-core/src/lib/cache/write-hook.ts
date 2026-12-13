@@ -15,6 +15,8 @@ export const TABLE_DOMAINS: Record<string, CacheDomain> = {
   product_units: 'catalog',
   product_media: 'catalog',
   product_faqs: 'catalog',
+  product_addons: 'catalog',
+  product_addon_targets: 'catalog',
   categories: 'catalog',
   brands: 'catalog',
   product_offers: 'catalog',

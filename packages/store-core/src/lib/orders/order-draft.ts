@@ -17,6 +17,8 @@ export interface DraftCartItem {
   buyMode: string
   buyUnit: string | null
   priceAtAddition: number
+  /** Picked services / warranty, sorted. */
+  addonIds?: string[]
 }
 
 export interface DraftBuyNowItem {
@@ -29,6 +31,8 @@ export interface DraftBuyNowItem {
   price: number
   /** Hint only — commitOrder re-reads products.is_digital inside its transaction. */
   isDigital?: boolean
+  /** Picked services / warranty; re-priced at every step. */
+  addonIds?: string[]
 }
 
 export interface DraftPayload {
@@ -92,7 +96,9 @@ export function hashCartItems(items: DraftCartItem[]): string {
   })
   const fp = sorted
     .map(
-      i => `${i.productId}:${i.variantId || ''}:${i.subVariantId || ''}:${i.buyMode}:${i.quantity}:${i.priceAtAddition}`
+      i =>
+        `${i.productId}:${i.variantId || ''}:${i.subVariantId || ''}:${i.buyMode}:${i.quantity}:${i.priceAtAddition}` +
+        (i.addonIds?.length ? `:${i.addonIds.join(',')}` : '')
     )
     .join('|')
   let h = 5381

@@ -238,6 +238,8 @@ export const PARTS: Record<string, Part> = {
   VariantPicker: (p, cls) =>
     h('div', cls, h('div', 'space-y-2', line('h-3.5 w-20'), p.style === 'dropdown' ? block('h-11 w-full rounded-lg') : h('div', 'flex flex-wrap gap-2', repeat(4, p.style === 'swatches' ? circle('h-9 w-9') : button('h-10 w-16'))))),
   QuantityPicker: (_p, cls) => h('div', cls, button('h-11 w-36')),
+  ProductAddons: (p, cls) =>
+    h('div', cls, h('div', 'space-y-2', line('h-3.5 w-28'), p.layout === 'chips' ? h('div', 'flex flex-wrap gap-2', repeat(2, button('h-11 w-36'))) : repeat(2, block('h-14 w-full rounded-lg')))),
   AddToCart: (_p, cls) => h('div', cls, button('h-12 w-full')),
   BuyNow: (_p, cls) => h('div', cls, button('h-12 w-full')),
   WishlistButton: (_p, cls) => h('div', cls, circle('h-10 w-10')),

@@ -15,6 +15,22 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { mailFor, sendStaffMail } from './recipient'
 import { forRecipient } from '@/lib/messaging/content'
 import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
+import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
+
+async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
+  const by = new Map<string, OrderAddonRow[]>()
+  if (!order?.id || !(Number(order.addons_amount) > 0)) return by
+  for (const a of await loadOrderAddons(String(order.id)).catch(() => [] as OrderAddonRow[])) {
+    by.set(String(a.order_item_id), [...(by.get(String(a.order_item_id)) ?? []), a])
+  }
+  return by
+}
+
+function addonName(a: OrderAddonRow, t: (k: string, v?: any) => string): string {
+  const m = Number(a.duration_months) || 0
+  const cover = a.kind === 'warranty' && m ? ` (${t(a.cover_type === 'guarantee' ? 'core.guaranteeMonths' : 'core.warrantyMonths', { months: m })})` : ''
+  return `+ ${a.name}${cover}`
+}
 
 export async function sendOrderConfirmationEmail(email: string, order: any, orderItems: any[]) {
   const contactLine = await storeContactLine().then(c => (c ? `<p>${c}</p>` : ''))
@@ -25,6 +41,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const m = await mailFor('email', { kind: 'customer', userId: order?.user_id, email })
   const { t, f } = m
   const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
+  const addons = await addonsFor(order)
   const orderLink = orderPage ? await m.url(orderPage) : null
   const money = (n: unknown) => f.money(Number(n || 0))
   const subject = t('orderConfirmation.subject', { number: order.order_number })
@@ -80,6 +97,9 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
               <td>${item.buy_mode === 'weight' || item.buy_mode === 'length' ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}` : Math.round(Number(item.quantity))}</td>
               <td>${money(item.total_price)}</td>
             </tr>
+            ${(addons.get(String(item.id)) ?? [])
+              .map(a => `<tr><td style="padding-left: 16px; color: #555;">${addonName(a, t)}</td><td>${Math.round(Number(a.quantity))}</td><td>${money(a.total_price)}</td></tr>`)
+              .join('')}
           `
             )
             .join('')}
@@ -175,6 +195,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
     const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {
       const { t, f } = m
       const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
+      const addons = await addonsFor(order)
       const inr = (n: unknown) => f.money(Number(n || 0))
       const statusText = t.has(`newOrder.statusBadge.${status}`) ? t(`newOrder.statusBadge.${status}`) : status.replace(/_/g, ' ').toUpperCase()
       const paymentText = t('newOrder.paymentLine', {
@@ -229,12 +250,16 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
               </td>
               <td style="text-align: right; white-space: nowrap;">${inr(item.total_price)}</td>
             </tr>
+            ${(addons.get(String(item.id)) ?? [])
+              .map(a => `<tr><td style="padding-left: 16px; color: #555;">${addonName(a, t)} × ${Math.round(Number(a.quantity))}</td><td style="text-align: right; white-space: nowrap;">${inr(a.total_price)}</td></tr>`)
+              .join('')}
           `
             )
             .join('')}
           ${Number(order.subtotal) > 0 ? sumRow(t('newOrder.subtotal'), inr(order.subtotal)) : ''}
           ${discount > 0 ? sumRow(t('newOrder.discount'), `− ${inr(discount)}`) : ''}
           ${Number(order.shipping_amount) > 0 ? sumRow(t('newOrder.shipping'), inr(order.shipping_amount)) : ''}
+          ${Number(order.addons_amount) > 0 ? sumRow(t('core.addonsTotal'), inr(order.addons_amount)) : ''}
           ${Number(order.cod_fee_amount) > 0 ? sumRow(t('newOrder.codFee'), inr(order.cod_fee_amount)) : ''}
           <tr style="background-color: #fff3cd; font-weight: bold;">
             <td style="text-align: right;">${t('newOrder.total')}</td>

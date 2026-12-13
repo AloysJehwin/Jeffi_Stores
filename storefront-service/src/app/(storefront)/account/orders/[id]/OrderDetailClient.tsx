@@ -22,9 +22,21 @@ import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConf
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { AddonLineList } from '@/components/shared/CartLineAddons'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
+
+interface OrderItemAddon {
+  name: string
+  kind: string
+  durationMonths: number | null
+  quantity: number
+  totalPrice: number
+}
+
+const addonRows = (a?: OrderItemAddon[]) =>
+  a?.map(x => ({ name: x.name, kind: x.kind, duration_months: x.durationMonths, quantity: x.quantity, total: x.totalPrice }))
 
 interface OrderItem {
   id: string
@@ -37,6 +49,7 @@ interface OrderItem {
   quantity: number
   unitPrice: number
   totalPrice: number
+  addons?: OrderItemAddon[]
   buyMode?: string
   buyUnit?: string | null
   returnAllowed: boolean
@@ -72,6 +85,7 @@ interface OrderDetails {
   discountAmount: number
   shippingAmount: number
   codFeeAmount?: number
+  addonsAmount?: number
   status: string
   paymentStatus: string
   paymentMode?: string | null
@@ -232,6 +246,7 @@ function getPaymentStatusColor(status: string) {
 export default function OrderDetailClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('account')
+  const tAddons = useTranslations('checkout.addons')
   const locale = useLocale()
   const statusLabel = useOrderStatusLabel()
   const localize = useLocalizedHref()
@@ -1653,6 +1668,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             {item.subVariantName}
                           </span>
                         )}
+                        <AddonLineList addons={addonRows(item.addons)} />
                         <ProductWarningBadges
                           fragile={item.products?.fragile}
                           hazardous={item.products?.hazardous}
@@ -1768,6 +1784,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{t('orderDetail.totals.codFee')}</span>
                     <span>{formatMoney(order.codFeeAmount ?? 0)}</span>
+                  </div>
+                )}
+                {(order.addonsAmount ?? 0) > 0 && (
+                  <div className="flex justify-between text-sm text-foreground-secondary">
+                    <span>{tAddons('summary')}</span>
+                    <span>{formatMoney(order.addonsAmount ?? 0)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center pt-2">
