@@ -6,6 +6,7 @@ import MessageBubble, { mergeById } from '@/components/team-hub/MessageBubble'
 import PaneHeader from '@/components/team-hub/PaneHeader'
 import { ChannelAvatar, MemberAvatar } from '@/components/team-hub/TeamAvatar'
 import { meetingDay, seenLabel } from '@/components/team-hub/shared'
+import { TeamFeaturesContext, ALL_FEATURES } from '@/components/team-hub/hooks'
 
 const msg = (over: any = {}) => ({ id: 'm1', channelId: 'c1', authorId: 'a2', authorName: 'Asha Rao', body: 'see https://x.co/a and ping @Dev Kumar', threadRootId: null, attachments: [], reactions: {}, editedAt: null, deletedAt: null, createdAt: '2026-12-12T10:00:00Z', replyCount: 0, ...over })
 const bubble = (over: any = {}, props: any = {}) => render(<MessageBubble m={msg(over)} me="me" members={[{ adminId: 'a3', name: 'Dev Kumar' }]} first showName onReact={vi.fn()} {...props} />)
@@ -22,7 +23,9 @@ describe('MessageBubble', () => {
     bubble({ authorId: 'me', editedAt: 't' }, { onEdit: vi.fn(), onDelete: vi.fn() })
     expect(screen.queryByText('Asha Rao')).toBeNull()
     expect(screen.getByText('edited')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('More'))
     expect(screen.getByLabelText('Edit message')).toBeTruthy()
+    expect(screen.getByLabelText('Delete message')).toBeTruthy()
   })
 
   it('shows images and files, and a deleted placeholder', () => {
@@ -47,6 +50,7 @@ describe('MessageBubble', () => {
 
   it('cancels an edit with Escape', () => {
     bubble({ authorId: 'me' }, { onEdit: vi.fn(async () => true) })
+    fireEvent.click(screen.getByLabelText('More'))
     fireEvent.click(screen.getByLabelText('Edit message'))
     fireEvent.keyDown(screen.getByLabelText('Edit message', { selector: 'input' }), { key: 'Escape' })
     expect(screen.queryByLabelText('Edit message', { selector: 'input' })).toBeNull()
@@ -92,5 +96,57 @@ describe('shared labels', () => {
     expect(meetingDay('2026-12-14T09:00:00Z', now)).toBe('Tomorrow')
     expect(meetingDay('2026-12-12T09:00:00Z', now)).toBe('Yesterday')
     expect(meetingDay('2026-12-16T09:00:00Z', now)).toBe('Wednesday')
+  })
+})
+
+describe('MessageBubble: sharing, pins and records', () => {
+  const more = () => fireEvent.click(screen.getByLabelText('More'))
+
+  it('labels a forwarded message and marks a pinned one', () => {
+    bubble({ forwarded: { authorName: 'Dev Kumar' }, pinnedAt: '2026-12-12T11:00:00Z' })
+    expect(screen.getByText(/^Forwarded/)).toBeTruthy()
+    expect(screen.getByText('from Dev Kumar')).toBeTruthy()
+    expect(screen.getByLabelText('Pinned')).toBeTruthy()
+  })
+
+  it('holds pin, forward and make task in the More menu and calls the handlers', () => {
+    const onPin = vi.fn()
+    const onForward = vi.fn()
+    const onTask = vi.fn()
+    bubble({}, { onPin, onForward, onTask })
+    expect(screen.queryByRole('menu')).toBeNull()
+    more()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pin message' }))
+    expect(onPin).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }), true)
+    more()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Forward message' }))
+    expect(onForward).toHaveBeenCalled()
+    more()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Make task' }))
+    expect(onTask).toHaveBeenCalled()
+  })
+
+  it('offers Unpin on a pinned message and closes the menu with Escape', () => {
+    bubble({ pinnedAt: 't' }, { onPin: vi.fn() })
+    more()
+    expect(screen.getByRole('menuitem', { name: 'Unpin message' })).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('leaves out what the host switched off, and the whole menu when nothing is left', () => {
+    render(
+      <TeamFeaturesContext.Provider value={{ ...ALL_FEATURES, pins: false, forward: false, tasks: false, records: false }}>
+        <MessageBubble m={msg({ records: [{ kind: 'order', id: 'o1' }] }) as any} me="me" members={[]} first showName onReact={vi.fn()} onPin={vi.fn()} onForward={vi.fn()} onTask={vi.fn()} />
+      </TeamFeaturesContext.Provider>
+    )
+    expect(screen.queryByLabelText('More')).toBeNull()
+    expect(screen.queryByLabelText('Loading order')).toBeNull()
+  })
+
+  it('shows a card slot for each shared record', () => {
+    bubble({ records: [{ kind: 'order', id: 'o1' }, { kind: 'customer', id: 'c1' }] })
+    expect(screen.getByLabelText('Loading order')).toBeTruthy()
+    expect(screen.getByLabelText('Loading customer')).toBeTruthy()
   })
 })

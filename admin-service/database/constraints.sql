@@ -2060,6 +2060,8 @@ ALTER TABLE ONLY public.team_channels ADD CONSTRAINT team_channels_kind_check CH
 ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_pkey PRIMARY KEY (channel_id, admin_id);
 ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_role_check CHECK (role IN ('owner','member'));
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_status_check CHECK (status IN ('open','done'));
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_status_check CHECK (status IN ('scheduled','cancelled'));
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_range_check CHECK (ends_at > starts_at);

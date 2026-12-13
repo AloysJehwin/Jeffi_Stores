@@ -1,23 +1,26 @@
 import { channelMemberIds, channelMembers, requireMember } from './channels'
 import { publishScoped } from './events'
 import { parseMentions } from './mentions'
+import { kindArticle, kindLabel, requireReadable } from './records'
 import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
-import { TeamHubError, type TeamAttachment, type TeamMessage } from './types'
+import { TeamHubError, type AttachmentInput, type RecordRef, type TeamAttachment, type TeamMessage, type TeamViewer } from './types'
+import { attachmentsFromInput, MAX_ATTACHMENTS, normalizeAttachment, signAttachment, storedAttachment } from './uploads'
 
 export const MAX_BODY = 4000
-export const MAX_ATTACHMENTS = 5
+export { MAX_ATTACHMENTS }
 const PAGE = 40
+const AROUND = 20
 
-const selectSql = (s: TeamScope) => `SELECT x.id, x.channel_id, x.author_id, ${s.users.nameSql} AS author_name, x.body, x.thread_root_id, x.mentions,
-                       x.attachments, x.reactions, x.edited_at, x.deleted_at, x.created_at,
-                       (SELECT COUNT(*) FROM ${s.tables.messages} r WHERE r.thread_root_id = x.id AND r.deleted_at IS NULL) AS reply_count
-                  FROM ${s.tables.messages} x ${s.users.join('x.author_id', 'LEFT')}`
+export const selectSql = (s: TeamScope, extra: { cols?: string; joins?: string } = {}) => `SELECT x.id, x.channel_id, x.author_id, ${s.users.nameSql} AS author_name, x.body, x.thread_root_id, x.mentions,
+                       x.attachments, x.reactions, x.edited_at, x.deleted_at, x.created_at, x.records, x.forwarded_from, x.pinned_at, x.pinned_by,
+                       (SELECT ${s.users.nameSql} FROM ${s.tables.messages} f ${s.users.join('f.author_id', 'LEFT')} WHERE f.id = x.forwarded_from) AS forwarded_author,
+                       (SELECT COUNT(*) FROM ${s.tables.messages} r WHERE r.thread_root_id = x.id AND r.deleted_at IS NULL) AS reply_count${extra.cols ? `, ${extra.cols}` : ''}
+                  FROM ${s.tables.messages} x ${s.users.join('x.author_id', 'LEFT')}${extra.joins ? ` ${extra.joins}` : ''}`
 
 /** Attachments sit in the bucket under their key; readers get short-lived signed links. */
 export async function presignAttachments(list: TeamMessage[]): Promise<TeamMessage[]> {
   if (!list.some(m => m.attachments.length)) return list
-  const { presignStoredUrl } = await import('@/lib/shared/s3')
-  return Promise.all(list.map(async m => (m.attachments.length ? { ...m, attachments: await Promise.all(m.attachments.map(async a => ({ ...a, url: await presignStoredUrl(a.url, 3600) }))) } : m)))
+  return Promise.all(list.map(async m => (m.attachments.length ? { ...m, attachments: await Promise.all(m.attachments.map(signAttachment)) } : m)))
 }
 
 export function toMessage(r: any): TeamMessage {
@@ -29,12 +32,16 @@ export function toMessage(r: any): TeamMessage {
     body: r.deleted_at ? '' : r.body,
     threadRootId: r.thread_root_id ?? null,
     mentions: r.mentions ?? [],
-    attachments: r.deleted_at ? [] : (r.attachments ?? []),
+    attachments: r.deleted_at ? [] : (r.attachments ?? []).map(normalizeAttachment),
     reactions: r.deleted_at ? {} : (r.reactions ?? {}),
     editedAt: r.edited_at ?? null,
     deletedAt: r.deleted_at ?? null,
     createdAt: r.created_at,
     replyCount: Number(r.reply_count) || 0,
+    records: r.deleted_at ? [] : (r.records ?? []),
+    forwarded: r.forwarded_from && !r.deleted_at ? { authorName: r.forwarded_author ?? 'Member' } : null,
+    pinnedAt: r.pinned_at ?? null,
+    pinnedBy: r.pinned_by ?? null,
   }
 }
 
@@ -43,13 +50,13 @@ async function loadMessage(id: string, s: TeamScope): Promise<TeamMessage | null
   return r ? toMessage(r) : null
 }
 
-/** Newest page by default, oldest-first. `before` pages back, `after` catches up (a reconnect). */
+/** Newest page by default, oldest-first. `before` pages back, `after` catches up (a reconnect), `around` centres on one message. */
 export async function listMessages(
   adminId: string,
   channelId: string,
-  opts: { before?: string; after?: string; limit?: number; threadRootId?: string } = {},
+  opts: { before?: string; after?: string; around?: string; limit?: number; threadRootId?: string } = {},
   s: TeamScope = ADMIN_TEAM_SCOPE
-): Promise<{ messages: TeamMessage[]; hasMore: boolean }> {
+): Promise<{ messages: TeamMessage[]; hasMore: boolean; hasNewer: boolean }> {
   await requireMember(channelId, adminId, s)
   const limit = Math.min(Math.max(opts.limit ?? PAGE, 1), 100)
   const params: unknown[] = [channelId]
@@ -58,6 +65,21 @@ export async function listMessages(
     params.push(opts.threadRootId)
     where += ` AND (x.thread_root_id = $${params.length} OR x.id = $${params.length})`
   } else where += ` AND x.thread_root_id IS NULL`
+  if (opts.around) {
+    // A reply centres on its thread's first message, which is what the channel timeline shows.
+    const target = await s.db.queryOne<{ id: string; thread_root_id: string | null }>(`SELECT id, thread_root_id FROM ${s.tables.messages} WHERE id = $1 AND channel_id = $2`, [opts.around, channelId])
+    if (!target) throw new TeamHubError(404, 'Message not found')
+    const centre = opts.threadRootId ? target.id : (target.thread_root_id ?? target.id)
+    params.push(centre)
+    const ref = `(SELECT created_at, id FROM ${s.tables.messages} WHERE id = $${params.length})`
+    const [older, self, newer] = await Promise.all([
+      s.db.queryMany(`${selectSql(s)} WHERE ${where} AND (x.created_at, x.id) < ${ref} ORDER BY x.created_at DESC, x.id DESC LIMIT ${AROUND + 1}`, params),
+      s.db.queryOne(`${selectSql(s)} WHERE x.id = $1`, [centre]),
+      s.db.queryMany(`${selectSql(s)} WHERE ${where} AND (x.created_at, x.id) > ${ref} ORDER BY x.created_at ASC, x.id ASC LIMIT ${AROUND + 1}`, params),
+    ])
+    const list = [...older.slice(0, AROUND).reverse(), ...(self ? [self] : []), ...newer.slice(0, AROUND)].map(toMessage)
+    return { messages: await presignAttachments(list), hasMore: older.length > AROUND, hasNewer: newer.length > AROUND }
+  }
   const cursor = (op: '<' | '>', id: string) => {
     params.push(id)
     where += ` AND (x.created_at, x.id) ${op} (SELECT created_at, id FROM ${s.tables.messages} WHERE id = $${params.length})`
@@ -69,46 +91,41 @@ export async function listMessages(
   const rows = await s.db.queryMany(`${selectSql(s)} WHERE ${where} ORDER BY x.created_at ${forward ? 'ASC' : 'DESC'}, x.id ${forward ? 'ASC' : 'DESC'} LIMIT $${params.length}`, params)
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit).map(toMessage)
-  return { messages: await presignAttachments(forward ? page : page.reverse()), hasMore }
+  return { messages: await presignAttachments(forward ? page : page.reverse()), hasMore, hasNewer: false }
 }
 
-function cleanAttachments(list: TeamAttachment[] | undefined): TeamAttachment[] {
-  return (list ?? []).slice(0, MAX_ATTACHMENTS).map(a => ({
-    url: String(a.url).slice(0, 2000),
-    name: String(a.name).slice(0, 200),
-    type: String(a.type).slice(0, 100),
-    size: Math.max(0, Number(a.size) || 0),
-  }))
+export interface NewMessage {
+  body: string
+  threadRootId?: string | null
+  attachments?: TeamAttachment[]
+  records?: RecordRef[]
+  forwardedFrom?: string | null
 }
 
-export async function postMessage(
+/** The write itself: row, read marker, fan-out and notifications. Callers have already checked membership and content. */
+export async function insertMessage(
   adminId: string,
   channelId: string,
-  input: { body: string; threadRootId?: string | null; attachments?: TeamAttachment[] },
-  s: TeamScope = ADMIN_TEAM_SCOPE
+  m: { kind: 'dm' | 'group' },
+  data: NewMessage,
+  s: TeamScope = ADMIN_TEAM_SCOPE,
+  opts: { notifyShare?: boolean } = {}
 ): Promise<TeamMessage> {
   const t = s.tables
-  const m = await requireMember(channelId, adminId, s)
-  const body = input.body.trim()
-  const attachments = cleanAttachments(input.attachments)
-  if (!body && !attachments.length) throw new TeamHubError(400, 'Write a message first')
-  if (body.length > MAX_BODY) throw new TeamHubError(400, `Messages are limited to ${MAX_BODY} characters`)
-  if (input.threadRootId) {
-    const root = await s.db.queryOne<{ thread_root_id: string | null }>(`SELECT thread_root_id FROM ${t.messages} WHERE id = $1 AND channel_id = $2`, [input.threadRootId, channelId])
-    if (!root) throw new TeamHubError(404, 'That thread is gone')
-    if (root.thread_root_id) throw new TeamHubError(400, 'Reply to the first message of the thread')
-  }
+  const body = data.body
+  const attachments = (data.attachments ?? []).map(storedAttachment)
+  const records = data.records ?? []
   const members = await channelMembers(channelId, s)
   const mentions = parseMentions(body, members).filter(id => id !== adminId)
   const row = await s.db.queryOne<{ id: string }>(
-    `INSERT INTO ${t.messages} (channel_id, author_id, body, thread_root_id, mentions, attachments)
-     VALUES ($1, $2, $3, $4, $5::uuid[], $6::jsonb) RETURNING id`,
-    [channelId, adminId, body, input.threadRootId ?? null, mentions, JSON.stringify(attachments)]
+    `INSERT INTO ${t.messages} (channel_id, author_id, body, thread_root_id, mentions, attachments, records, forwarded_from)
+     VALUES ($1, $2, $3, $4, $5::uuid[], $6::jsonb, $7::jsonb, $8) RETURNING id`,
+    [channelId, adminId, body, data.threadRootId ?? null, mentions, JSON.stringify(attachments), JSON.stringify(records), data.forwardedFrom ?? null]
   )
   await s.db.query(`UPDATE ${t.channels} SET last_message_at = now() WHERE id = $1`, [channelId])
   // Writing in a channel means you've read it up to here.
   await s.db.query(`UPDATE ${t.members} SET last_read_at = now(), last_read_message_id = $3 WHERE channel_id = $1 AND admin_id = $2`, [channelId, adminId, row!.id])
-  const message = (await loadMessage(row!.id, s))!
+  const message = (await presignAttachments([(await loadMessage(row!.id, s))!]))[0]
   await publishScoped(s, members.map(x => x.adminId), { type: 'message', channelId, message })
 
   if (!s.notify) return message
@@ -119,7 +136,13 @@ export async function postMessage(
     notified.add(id)
     await s.notify({ type: 'team_mention', title: `${author} mentioned you`, message: body.slice(0, 140), link, recipientId: id })
   }
-  if (m.kind === 'dm' && !input.threadRootId) {
+  // A shared record in a DM tells the other side; a share from a record page tells everyone else. No record data in the text.
+  const shareTo = records.length && (m.kind === 'dm' || opts.notifyShare) ? members.filter(x => x.adminId !== adminId && !notified.has(x.adminId)) : []
+  for (const other of shareTo) {
+    notified.add(other.adminId)
+    await s.notify({ type: 'team_share', title: `${author} shared ${kindArticle(records[0].kind)} ${kindLabel(records[0].kind)} with you`, message: body.slice(0, 140) || 'Open Team hub to see it', link, recipientId: other.adminId })
+  }
+  if (m.kind === 'dm' && !data.threadRootId && !shareTo.length) {
     const n = await s.db.queryOne<{ n: string }>(`SELECT COUNT(*) AS n FROM ${t.messages} WHERE channel_id = $1`, [channelId])
     const other = members.find(x => x.adminId !== adminId)
     if (Number(n?.n) === 1 && other && !notified.has(other.adminId)) {
@@ -127,6 +150,27 @@ export async function postMessage(
     }
   }
   return message
+}
+
+export async function postMessage(
+  adminId: string,
+  channelId: string,
+  input: { body: string; threadRootId?: string | null; attachments?: AttachmentInput[]; records?: RecordRef[]; viewer?: TeamViewer },
+  s: TeamScope = ADMIN_TEAM_SCOPE
+): Promise<TeamMessage> {
+  const t = s.tables
+  const m = await requireMember(channelId, adminId, s)
+  const body = input.body.trim()
+  const attachments = await attachmentsFromInput(adminId, input.attachments, s)
+  const records = await requireReadable(input.viewer, input.records ?? [], s)
+  if (!body && !attachments.length && !records.length) throw new TeamHubError(400, 'Write a message first')
+  if (body.length > MAX_BODY) throw new TeamHubError(400, `Messages are limited to ${MAX_BODY} characters`)
+  if (input.threadRootId) {
+    const root = await s.db.queryOne<{ thread_root_id: string | null }>(`SELECT thread_root_id FROM ${t.messages} WHERE id = $1 AND channel_id = $2`, [input.threadRootId, channelId])
+    if (!root) throw new TeamHubError(404, 'That thread is gone')
+    if (root.thread_root_id) throw new TeamHubError(400, 'Reply to the first message of the thread')
+  }
+  return insertMessage(adminId, channelId, m, { body, threadRootId: input.threadRootId, attachments, records }, s)
 }
 
 async function ownMessage(adminId: string, messageId: string, s: TeamScope) {
@@ -145,7 +189,7 @@ export async function editMessage(adminId: string, messageId: string, bodyIn: st
   if (body.length > MAX_BODY) throw new TeamHubError(400, `Messages are limited to ${MAX_BODY} characters`)
   const mentions = parseMentions(body, await channelMembers(r.channel_id, s)).filter(id => id !== adminId)
   await s.db.query(`UPDATE ${s.tables.messages} SET body = $2, mentions = $3::uuid[], edited_at = now() WHERE id = $1`, [messageId, body, mentions])
-  const message = (await loadMessage(messageId, s))!
+  const message = (await presignAttachments([(await loadMessage(messageId, s))!]))[0]
   await publishScoped(s, await channelMemberIds(r.channel_id, s), { type: 'message_edited', channelId: r.channel_id, message })
   return message
 }
@@ -153,7 +197,7 @@ export async function editMessage(adminId: string, messageId: string, bodyIn: st
 export async function deleteMessage(adminId: string, messageId: string, s: TeamScope = ADMIN_TEAM_SCOPE): Promise<void> {
   const r = await ownMessage(adminId, messageId, s)
   if (r.author_id !== adminId) throw new TeamHubError(403, 'You can only delete your own messages')
-  await s.db.query(`UPDATE ${s.tables.messages} SET deleted_at = now(), body = '', attachments = '[]'::jsonb, reactions = '{}'::jsonb WHERE id = $1`, [messageId])
+  await s.db.query(`UPDATE ${s.tables.messages} SET deleted_at = now(), body = '', attachments = '[]'::jsonb, records = '[]'::jsonb, reactions = '{}'::jsonb, pinned_at = NULL, pinned_by = NULL WHERE id = $1`, [messageId])
   await publishScoped(s, await channelMemberIds(r.channel_id, s), { type: 'message_deleted', channelId: r.channel_id, messageId })
 }
 

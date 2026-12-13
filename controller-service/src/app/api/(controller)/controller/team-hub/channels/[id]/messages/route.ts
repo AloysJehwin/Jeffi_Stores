@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireController } from '@/lib/controller-auth/gate'
-import { listMessages, postMessage, presignAttachments } from '@controller/lib/team-hub'
+import { listMessages, postMessage } from '@controller/lib/team-hub'
 import { parseBody, teamError } from '@/lib/team-hub/api'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +16,7 @@ const Query = z.object({
 const Post = z.object({
   body: z.string().max(4000).default(''),
   threadRootId: uuid.nullish(),
-  attachments: z.array(z.object({ url: z.string().max(2000), name: z.string().max(200), type: z.string().max(100), size: z.number().min(0) })).max(5).optional(),
+  attachments: z.array(z.object({ key: z.string().max(300), name: z.string().max(200), duration: z.number().min(0).nullish(), width: z.number().min(0).nullish(), height: z.number().min(0).nullish(), voice: z.boolean().optional() })).max(10).optional(),
 })
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -40,8 +40,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const body = await parseBody(request, Post)
   if (!body.ok) return body.res
   try {
-    const message = await postMessage(me.userId, id, body.data)
-    return NextResponse.json({ message: (await presignAttachments([message]))[0] }, { status: 201 })
+    return NextResponse.json({ message: await postMessage(me.userId, id, body.data) }, { status: 201 })
   } catch (err) {
     return teamError(err, 'team-hub messages')
   }

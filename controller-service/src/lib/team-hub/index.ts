@@ -6,6 +6,7 @@ import * as directory from '@/lib/team-hub/directory'
 import * as email from '@/lib/team-hub/email'
 import * as presence from '@/lib/team-hub/presence'
 import * as reminders from '@/lib/team-hub/reminders'
+import * as uploads from '@/lib/team-hub/uploads'
 import { subscribeScoped } from '@/lib/team-hub/events'
 import type { TeamEvent } from '@/lib/team-hub/types'
 import { CONTROLLER_TEAM_SCOPE as S } from './scope'
@@ -43,4 +44,5 @@ export const sendTeamEmail = (id: string, input: Parameters<typeof email.sendTea
 export const touchMember = (id: string) => presence.touchMember(id, {}, S)
 export const sendMeetingReminders = () => reminders.sendMeetingReminders(S)
 export const subscribeTeamEvents = (id: string, fn: (e: TeamEvent) => void) => subscribeScoped(S, id, fn)
+export const storeUpload = (id: string, file: File) => uploads.storeTeamUpload(id, file, S)
 export { presignAttachments } from '@/lib/team-hub/messages'

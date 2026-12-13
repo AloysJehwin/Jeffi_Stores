@@ -5,7 +5,7 @@ import { CalendarDays, CalendarPlus, Contact, MessageCircle, MessageSquarePlus, 
 import { api, useActionToast } from '@/components/admin/kit'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
 import ChannelList, { type ComposeMode } from './ChannelList'
-import { useTeamChannels, useTeamMeetings, useTeamMembers, type ChannelRow } from './hooks'
+import { ALL_FEATURES, TeamFeaturesContext, useTeamChannels, useTeamMeetings, useTeamMembers, type ChannelRow, type TeamHubFeatures } from './hooks'
 import MeetingDetail from './MeetingDetail'
 import MeetingForm from './MeetingForm'
 import MeetingsList from './MeetingsList'
@@ -14,6 +14,7 @@ import type { ThreadMessage } from './MessageBubble'
 import MessageThread from './MessageThread'
 import PaneHeader from './PaneHeader'
 import PeopleList from './PeopleList'
+import { RecordCardsProvider } from './RecordCards'
 import { MemberAvatar } from './TeamAvatar'
 import TeamInfoPane, { type InfoMode } from './TeamInfoPane'
 import type { DirectoryMember, MemberLite, TeamBase, TeamView } from './shared'
@@ -25,6 +26,8 @@ export interface TeamHubAppProps extends TeamBase {
   onNavigate: (view: TeamView, channelId?: string | null) => void
   /** Extra list-header buttons from the host (insights). */
   actions?: ReactNode
+  /** Which parts to show; the admin turns all on (default), the controller turns them off. */
+  features?: Partial<TeamHubFeatures>
 }
 
 const WIDE = '(min-width: 1400px)'
@@ -40,8 +43,9 @@ const VIEWS: { id: TeamView; label: string; icon: typeof MessageCircle }[] = [
 ]
 
 /** Team hub as a chat app: chats, meetings and people in the list pane, the open item in the centre, details on the right. */
-export default function TeamHubApp({ apiBase, events, view, channelId, onNavigate, actions }: TeamHubAppProps) {
+export default function TeamHubApp({ apiBase, events, view, channelId, onNavigate, actions, features }: TeamHubAppProps) {
   const toast = useActionToast()
+  const feat = useMemo<TeamHubFeatures>(() => ({ ...ALL_FEATURES, ...features }), [features])
   const team = useTeamMembers(apiBase, events)
   const chats = useTeamChannels(apiBase, events)
   const [infoOpen, setInfoOpen] = useState(false)
@@ -52,6 +56,9 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
   const [newMeeting, setNewMeeting] = useState<MemberLite[] | null>(null)
   const [memberId, setMemberId] = useState<string | null>(null)
   const [fetched, setFetched] = useState<ChannelRow | null>(null)
+  // The message a forward or task pane is about, and the one a search or pin asked to jump to.
+  const [acting, setActing] = useState<ThreadMessage | null>(null)
+  const [focus, setFocus] = useState<{ channelId: string; messageId: string } | null>(null)
   const meet = useTeamMeetings(apiBase, events, view !== 'chat' || infoOpen)
 
   useEffect(() => {
@@ -61,7 +68,7 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
   // A thread belongs to one conversation; switching drops it.
   useEffect(() => {
     setThreadRoot(null)
-    setInfoMode('details')
+    setInfoMode(m => (m === 'search' ? m : 'details'))
     if (channelId) chats.clearUnread(channelId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId])
@@ -111,6 +118,13 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
   const panel = (mode: InfoMode) => {
     setInfoMode(mode)
     setInfoOpen(true)
+  }
+
+  // Open a chat at a message; on a phone the info pane covers the chat, so it closes.
+  const jump = (id: string, messageId: string) => {
+    setFocus({ channelId: id, messageId })
+    if (typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 1024px)').matches) setInfoOpen(false)
+    if (id !== channelId) onNavigate('chat', id)
   }
 
   const header = (
@@ -227,7 +241,7 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
       />
     )
   } else {
-    list = <ChannelList apiBase={apiBase} rows={chats.rows} loaded={chats.loaded} activeId={channelId} me={team.me} people={team.members} compose={compose} onCompose={setCompose} onSelect={id => onNavigate('chat', id)} onCreated={openChat} />
+    list = <ChannelList apiBase={apiBase} rows={chats.rows} loaded={chats.loaded} activeId={channelId} me={team.me} people={team.members} compose={compose} onCompose={setCompose} onSelect={id => onNavigate('chat', id)} onCreated={openChat} onOpenMessage={jump} />
     empty = <ChatEmptyState icon={<MessagesSquare className="h-7 w-7" />} title="Team hub" body="Pick a conversation, or start a new one." />
     open = !!channelId
     centre = channelId && (
@@ -247,6 +261,16 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
         }}
         onPanel={panel}
         onSent={() => void chats.reload()}
+        focusId={focus?.channelId === channelId ? focus.messageId : null}
+        onFocused={() => setFocus(null)}
+        onForward={m => {
+          setActing(m)
+          panel('forward')
+        }}
+        onTask={m => {
+          setActing(m)
+          panel('task')
+        }}
         onOpenThread={root => {
           setThreadRoot(root)
           panel('thread')
@@ -263,6 +287,10 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
         members={team.members}
         mode={infoMode}
         threadRoot={threadRoot}
+        message={acting}
+        channels={chats.rows}
+        onJump={jump}
+        onForwarded={() => void chats.reload()}
         meetings={meet.meetings}
         googleCalendar={meet.google.calendar}
         onMode={m => {
@@ -284,6 +312,8 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
   }
 
   return (
+    <TeamFeaturesContext.Provider value={feat}>
+    <RecordCardsProvider apiBase={apiBase} enabled={feat.records}>
     <ChatAppShell
       list={
         <>
@@ -298,5 +328,7 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
       open={open}
       infoOpen={infoOpen && view === 'chat'}
     />
+    </RecordCardsProvider>
+    </TeamFeaturesContext.Provider>
   )
 }

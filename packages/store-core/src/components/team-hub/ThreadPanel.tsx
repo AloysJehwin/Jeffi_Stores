@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, useActionToast } from '@/components/admin/kit'
 import Composer from './Composer'
+import DropZone from './DropZone'
 import MessageBubble, { mergeById, type ThreadMessage } from './MessageBubble'
 import PaneHeader from './PaneHeader'
 import type { MemberLite, TeamBase } from './shared'
@@ -22,6 +23,7 @@ export default function ThreadPanel({ apiBase, events, channelId, root: rootIn, 
   const [root, setRoot] = useState(rootIn)
   const [replies, setReplies] = useState<ThreadMessage[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [incoming, setIncoming] = useState<{ files: File[] } | null>(null)
   const base = `${apiBase}/channels/${channelId}`
 
   const load = useCallback(async () => {
@@ -52,7 +54,7 @@ export default function ThreadPanel({ apiBase, events, channelId, root: rootIn, 
           }
           if (f.type === 'message' && f.message?.threadRootId === rootIn.id) setReplies(list => mergeById(list, [f.message]))
           else if (f.type === 'message_edited') patch(x => (x.id === f.message.id ? { ...x, ...f.message } : x))
-          else if (f.type === 'message_deleted') patch(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], deletedAt: new Date().toISOString() } : x))
+          else if (f.type === 'message_deleted') patch(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], records: [], deletedAt: new Date().toISOString() } : x))
           else if (f.type === 'reaction') patch(x => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x))
         },
         s => s === 'open' && void load()
@@ -75,6 +77,7 @@ export default function ThreadPanel({ apiBase, events, channelId, root: rootIn, 
   }
 
   return (
+    <DropZone className="h-full min-h-0" onFiles={files => setIncoming({ files })}>
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <PaneHeader title="Thread" subtitle={`On ${root.authorName}'s message`} onClose={onClose} closeLabel="Close thread" />
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary px-3 pb-3 pt-1">
@@ -88,7 +91,8 @@ export default function ThreadPanel({ apiBase, events, channelId, root: rootIn, 
           <MessageBubble key={m.id} m={m} me={me} members={members} first={replies[i - 1]?.authorId !== m.authorId} showName={replies[i - 1]?.authorId !== m.authorId} onReact={(id, e) => void react(id, e)} onEdit={edit} onDelete={id => void remove(id)} />
         ))}
       </div>
-      <Composer apiBase={apiBase} channelId={channelId} members={members.filter(x => x.adminId !== me)} threadRootId={rootIn.id} placeholder="Reply in thread" onPosted={m => m && setReplies(r => mergeById(r, [m]))} />
+      <Composer apiBase={apiBase} channelId={channelId} members={members.filter(x => x.adminId !== me)} threadRootId={rootIn.id} placeholder="Reply in thread" incoming={incoming} onPosted={m => m && setReplies(r => mergeById(r, [m]))} />
     </div>
+    </DropZone>
   )
 }

@@ -1,9 +1,25 @@
 'use client'
 
-import { Fragment, useState, type ReactNode } from 'react'
-import { Ban, Check, FileText, MessageSquare, Pencil, Trash2, X } from 'lucide-react'
-import { fileSize, fullTimeLabel, timeLabel } from '@/components/chat/format'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Ban, Check, CornerUpRight, ListChecks, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Trash2, X } from 'lucide-react'
+import { fullTimeLabel, timeLabel } from '@/components/chat/format'
+import type { AttachmentKind, RecordRef } from '@/lib/team-hub/types'
+import { useTeamFeatures } from './hooks'
+import MessageAttachments from './MessageAttachments'
+import { RecordCardView } from './RecordCards'
 import type { MemberLite } from './shared'
+
+export interface ThreadAttachment {
+  url: string
+  name: string
+  type: string
+  size: number
+  key?: string
+  kind?: AttachmentKind
+  duration?: number | null
+  width?: number | null
+  height?: number | null
+}
 
 export interface ThreadMessage {
   id: string
@@ -12,12 +28,16 @@ export interface ThreadMessage {
   authorName: string
   body: string
   threadRootId: string | null
-  attachments: { url: string; name: string; type: string; size: number }[]
+  attachments: ThreadAttachment[]
   reactions: Record<string, string[]>
   editedAt: string | null
   deletedAt: string | null
   createdAt: string
   replyCount?: number
+  records?: RecordRef[]
+  forwarded?: { authorName: string } | null
+  pinnedAt?: string | null
+  pinnedBy?: string | null
 }
 
 // Emoji as escapes: the repo keeps literal emoji out of source.
@@ -70,12 +90,77 @@ export interface MessageBubbleProps {
   onThread?: (m: ThreadMessage) => void
   onEdit?: (id: string, body: string) => Promise<boolean>
   onDelete?: (id: string) => void
+  onPin?: (m: ThreadMessage, pinned: boolean) => void
+  onForward?: (m: ThreadMessage) => void
+  onTask?: (m: ThreadMessage) => void
+  /** Briefly ringed after a jump to this message. */
+  highlight?: boolean
 }
 
 const tool = 'flex h-7 w-7 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary'
+const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
 
-export default function MessageBubble({ m, me, members, first, showName, onReact, onThread, onEdit, onDelete }: MessageBubbleProps) {
+/** The "More" menu of a message: pin, forward, make task, edit, delete. */
+function MoreMenu({ items, side, onOpen }: { items: { label: string; aria: string; icon: ReactNode; danger?: boolean; run: () => void }[]; side: string; onOpen: (open: boolean) => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const set = (v: boolean) => {
+    setOpen(v)
+    onOpen(v)
+  }
+  useEffect(() => {
+    if (!open) return
+    box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && set(false)
+    document.addEventListener('mousedown', away)
+    return () => document.removeEventListener('mousedown', away)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      set(false)
+      box.current?.querySelector<HTMLElement>('button')?.focus()
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const all = [...(box.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])]
+      const i = all.indexOf(document.activeElement as HTMLElement)
+      all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus()
+    }
+  }
+  return (
+    <div ref={box} className="relative" onKeyDown={onKey}>
+      <button type="button" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={open} className={tool} onClick={() => set(!open)}>
+        <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Message actions" className={`absolute top-full z-20 mt-1 w-44 rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl ${side}`}>
+          {items.map(i => (
+            <button
+              key={i.label}
+              type="button"
+              role="menuitem"
+              aria-label={i.aria}
+              className={`${item} ${i.danger ? 'text-red-600 dark:text-red-400' : ''}`}
+              onClick={() => {
+                set(false)
+                i.run()
+              }}
+            >
+              {i.icon}
+              {i.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function MessageBubble({ m, me, members, first, showName, onReact, onThread, onEdit, onDelete, onPin, onForward, onTask, highlight = false }: MessageBubbleProps) {
   const mine = m.authorId === me
+  const features = useTeamFeatures()
+  const [menuOpen, setMenuOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(m.body)
   const reactions = Object.entries(m.reactions).filter(([, who]) => who.length)
@@ -90,7 +175,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
 
   if (m.deletedAt) {
     return (
-      <div className={`flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
+      <div data-message-id={m.id} className={`flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
         <div className={`max-w-[82%] rounded-2xl px-2.5 py-1.5 sm:max-w-[70%] ${mine ? 'bg-primary-100/60 dark:bg-primary-900/20' : 'border border-border-default bg-surface-elevated'} ${tail}`}>
           <p className="flex items-center gap-1.5 text-sm italic text-foreground-muted">
             <Ban className="h-3.5 w-3.5" aria-hidden /> This message was deleted
@@ -101,15 +186,22 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
     )
   }
 
-  const images = m.attachments.filter(a => a.type.startsWith('image/'))
-  const files = m.attachments.filter(a => !a.type.startsWith('image/'))
   const replies = m.replyCount ?? 0
+  const records = features.records ? m.records ?? [] : []
+  const pinned = !!m.pinnedAt
+  const menu = [
+    ...(features.pins && onPin ? [{ label: pinned ? 'Unpin' : 'Pin', aria: pinned ? 'Unpin message' : 'Pin message', icon: pinned ? <PinOff className="h-4 w-4" aria-hidden /> : <Pin className="h-4 w-4" aria-hidden />, run: () => onPin(m, !pinned) }] : []),
+    ...(features.forward && onForward ? [{ label: 'Forward', aria: 'Forward message', icon: <CornerUpRight className="h-4 w-4" aria-hidden />, run: () => onForward(m) }] : []),
+    ...(features.tasks && onTask ? [{ label: 'Make task', aria: 'Make task', icon: <ListChecks className="h-4 w-4" aria-hidden />, run: () => onTask(m) }] : []),
+    ...(mine && onEdit ? [{ label: 'Edit', aria: 'Edit message', icon: <Pencil className="h-4 w-4" aria-hidden />, run: () => { setDraft(m.body); setEditing(true) } }] : []),
+    ...(mine && onDelete ? [{ label: 'Delete', aria: 'Delete message', danger: true, icon: <Trash2 className="h-4 w-4" aria-hidden />, run: () => onDelete(m.id) }] : []),
+  ]
 
   return (
-    <div className={`group flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
+    <div data-message-id={m.id} className={`group flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
       <div tabIndex={-1} className={`flex min-w-0 max-w-[82%] flex-col outline-none sm:max-w-[70%] ${mine ? 'items-end' : 'items-start'}`}>
       <div className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3' : ''}`}>
-        <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 opacity-0 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${mine ? 'right-2' : 'left-2'}`}>
+        <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${menuOpen ? 'opacity-100' : 'opacity-0'} ${mine ? 'right-2' : 'left-2'}`}>
           {QUICK.map(e => (
             <button key={e} type="button" aria-label={`React ${e}`} className={`${tool} text-sm`} onClick={() => onReact(m.id, e)}>
               {e}
@@ -120,37 +212,19 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
               <MessageSquare className="h-3.5 w-3.5" aria-hidden />
             </button>
           )}
-          {mine && onEdit && (
-            <button type="button" aria-label="Edit message" title="Edit" className={tool} onClick={() => { setDraft(m.body); setEditing(true) }}>
-              <Pencil className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          )}
-          {mine && onDelete && (
-            <button type="button" aria-label="Delete message" title="Delete" className={`${tool} hover:text-red-600`} onClick={() => onDelete(m.id)}>
-              <Trash2 className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          )}
+          {menu.length > 0 && <MoreMenu items={menu} side={mine ? 'right-0' : 'left-0'} onOpen={setMenuOpen} />}
         </div>
-        <div className={`space-y-1 rounded-2xl px-2.5 py-1.5 ${surface} ${tail}`}>
+        <div className={`space-y-1 rounded-2xl px-2.5 py-1.5 transition-shadow ${surface} ${tail} ${highlight ? 'ring-2 ring-primary-400' : ''}`}>
           {showName && !mine && <p className="text-[11px] font-semibold text-primary-700 dark:text-primary-300">{m.authorName}</p>}
-          {images.length > 0 && (
-            <div className={`grid gap-1 ${images.length > 1 ? 'grid-cols-2' : ''}`}>
-              {images.map(a => (
-                <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl bg-surface-secondary">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={a.url} alt={a.name} className="max-h-64 w-full object-cover" />
-                </a>
-              ))}
-            </div>
+          {m.forwarded && (
+            <p className="flex items-center gap-1 text-[11px] italic text-foreground-muted">
+              <CornerUpRight className="h-3 w-3" aria-hidden />
+              Forwarded{m.forwarded.authorName ? <span>{` from ${m.forwarded.authorName}`}</span> : null}
+            </p>
           )}
-          {files.map(a => (
-            <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary/80 px-2 py-1.5 hover:bg-surface-secondary">
-              <FileText className="h-5 w-5 shrink-0 text-violet-500" aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-foreground">{a.name}</span>
-                <span className="block text-[10px] text-foreground-muted">{fileSize(a.size)}</span>
-              </span>
-            </a>
+          {m.attachments.length > 0 && <MessageAttachments attachments={m.attachments} />}
+          {records.map(r => (
+            <RecordCardView key={`${r.kind}:${r.id}`} record={r} className="w-72" />
           ))}
           {editing ? (
             <div className="flex items-center gap-1">
@@ -176,6 +250,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
             m.body && <RichBody text={m.body} names={members.map(x => x.name)} />
           )}
           <div className="-mb-0.5 flex items-center justify-end gap-1">
+            {pinned && <Pin className="h-2.5 w-2.5 text-foreground-muted" aria-label="Pinned" />}
             {m.editedAt && <span className="text-[10px] text-foreground-muted">edited</span>}
             <span title={fullTimeLabel(m.createdAt)} className="text-[10px] tabular-nums text-foreground-muted">{timeLabel(m.createdAt)}</span>
           </div>

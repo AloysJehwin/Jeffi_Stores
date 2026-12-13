@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+vi.mock('@/components/ui/DatePicker', () => ({ default: () => <input aria-label="Due date" /> }))
 vi.mock('@/components/admin/kit/toast', async orig => ({ ...(await orig<any>()), useActionToast: () => (globalThis as any).__toast }))
 import { toastStub, fakeEvents, stubFetch } from './_setup'
 beforeEach(() => { (globalThis as any).__toast = toastStub; vi.clearAllMocks(); stubFetch([['GET /api/t/members', { members: [], me: 'me' }]]) })
@@ -61,5 +62,26 @@ describe('TeamInfoPane', () => {
     expect(screen.getByRole('heading', { name: 'Schedule a meeting' })).toBeTruthy()
     expect(screen.getByText('With Asha Rao')).toBeTruthy()
     expect(screen.getByText(/Everyone in this conversation is invited/)).toBeTruthy()
+  })
+
+  const message = { id: 'm1', channelId: 'c1', authorId: 'a2', authorName: 'Asha Rao', body: 'Count the bolts', threadRootId: null, attachments: [], reactions: {}, editedAt: null, deletedAt: null, createdAt: '2026-12-12T10:00:00Z', records: [] }
+
+  it('shows the shared-media tabs in details and a Search action', () => {
+    const { props } = mount()
+    expect(screen.getByRole('button', { name: 'Media' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tasks' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(props.onMode).toHaveBeenCalledWith('search')
+  })
+
+  it('opens the forward, task and search panes', () => {
+    const { unmount } = mount({ mode: 'forward', message, channels: [dm] })
+    expect(screen.getByRole('heading', { name: 'Forward message' })).toBeTruthy()
+    unmount()
+    const t = mount({ mode: 'task', message })
+    expect(screen.getByRole('heading', { name: 'Make a task' })).toBeTruthy()
+    t.unmount()
+    mount({ mode: 'search' })
+    expect(screen.getByRole('heading', { name: 'Search' })).toBeTruthy()
   })
 })

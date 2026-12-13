@@ -38,7 +38,11 @@ CREATE TABLE IF NOT EXISTS public.ctl_team_messages (
     reactions jsonb DEFAULT '{}'::jsonb NOT NULL,
     edited_at timestamp with time zone,
     deleted_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    records jsonb DEFAULT '[]'::jsonb NOT NULL,
+    forwarded_from uuid,
+    pinned_at timestamp with time zone,
+    pinned_by uuid
 );
 
 -- A meeting with a Google Calendar event and Meet link when its organiser had Google connected, else local only.

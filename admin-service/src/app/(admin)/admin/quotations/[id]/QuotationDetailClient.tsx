@@ -5,6 +5,7 @@ import { Download, ExternalLink, Pencil } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
+import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
@@ -124,6 +125,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
           secondary={secondary}
           actions={
             <>
+              <ShareToTeamHub record={{ kind: 'quotation', id: q.id }} />
               {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? t('quotations.detail.finalizing') : t('quotations.detail.finalizeQuotation'), busy: finalizing, onClick: finalize }} />}
               {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}
               <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label={t('quotations.downloadPdf')} title={t('quotations.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>

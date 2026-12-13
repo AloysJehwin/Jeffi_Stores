@@ -12,6 +12,7 @@ import { resolveRequestTenant, queryMany } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { computeRefundableAmount } from '@/lib/payments/refund'
 import { ap } from '@/lib/shared/admin-path'
+import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -338,6 +339,7 @@ export default async function OrderDetailsPage({
       identifiers={[{ label: t('orders.view.placed'), value: placedAt }, ...(order.external_order_id ? [{ label: t('orders.view.sourceOrder', { source: sourceLabel(order.source, t) }), value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: t('orders.view.settled'), value: mpSummary.settlement.settledOn ? t('orders.view.amountOnDate', { amount: inr(mpSummary.settlement.net), date: String(mpSummary.settlement.settledOn) }) : inr(mpSummary.settlement.net) }] : []), ...(order.invoice_number ? [{ label: ajioInvoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice'), value: String(order.invoice_number), copy: true }] : [])]}
       actions={
         <>
+          <ShareToTeamHub record={{ kind: 'order', id: order.id }} />
           {canPackingSlips && !isAllDigital && (
             <span className={phonePair}>
               <a href={`/api/admin/packing-slips/${order.id}`} download title={t('orders.view.downloadPackingSlip')} aria-label={t('orders.view.downloadPackingSlip')} className={`${pill} ${phoneIcon}`}>

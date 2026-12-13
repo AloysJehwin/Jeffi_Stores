@@ -22,6 +22,7 @@ export const CONTROLLER_TEAM_SCOPE: TeamScope = {
     memberSql: `a.status = 'active' AND a.suspended_at IS NULL AND a.removed_at IS NULL`,
   },
   realm: async () => 'ctlteam',
+  uploadPrefix: 'controller-team-hub',
   oauthCallbackPath: '/api/controller/team-hub/google/callback',
   pagePath: '/team-hub',
 }

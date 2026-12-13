@@ -1,18 +1,22 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { CalendarPlus, Mail, Video } from 'lucide-react'
+import { CalendarPlus, Mail, Search, Video } from 'lucide-react'
 import { Sk } from '@/components/admin/kit/skeleton'
 import EmailForm from './EmailForm'
-import type { ChannelRow, MeetingRow } from './hooks'
+import ForwardPane from './ForwardPane'
+import { useTeamFeatures, type ChannelRow, type MeetingRow } from './hooks'
+import InfoTabs from './InfoTabs'
 import MeetingForm from './MeetingForm'
 import type { ThreadMessage } from './MessageBubble'
 import PaneHeader from './PaneHeader'
+import SearchPane from './SearchPane'
+import TaskPane from './TaskPane'
 import { ChannelAvatar, MemberAvatar } from './TeamAvatar'
 import ThreadPanel from './ThreadPanel'
 import { meetingWhen, seenLabel, type DirectoryMember, type TeamBase } from './shared'
 
-export type InfoMode = 'details' | 'email' | 'meeting' | 'thread'
+export type InfoMode = 'details' | 'email' | 'meeting' | 'thread' | 'forward' | 'task' | 'search'
 
 export interface TeamInfoPaneProps extends TeamBase {
   channelId: string
@@ -27,6 +31,13 @@ export interface TeamInfoPaneProps extends TeamBase {
   onClose: () => void
   onMeetingCreated: () => void
   onOpenMeeting: (id: string) => void
+  /** The message being forwarded or made into a task. */
+  message?: ThreadMessage | null
+  /** Every chat of the viewer: the forward targets. */
+  channels?: ChannelRow[]
+  /** Open a conversation at a message (search results, pins). */
+  onJump?: (channelId: string, messageId: string) => void
+  onForwarded?: (channelIds: string[]) => void
 }
 
 function Block({ title, count, action, children }: { title: string; count?: number; action?: ReactNode; children: ReactNode }) {
@@ -56,7 +67,21 @@ function Action({ icon, label, onClick }: { icon: ReactNode; label: string; onCl
 /** The right pane of a conversation: who is in it, its meetings, Email this, scheduling, and threads. */
 export default function TeamInfoPane(p: TeamInfoPaneProps) {
   const { channel, channelId, me, members, mode, onMode, onClose } = p
+  const features = useTeamFeatures()
   const byId = new Map(members.map(m => [m.adminId, m]))
+  const jump = p.onJump ?? (() => {})
+
+  if (mode === 'forward' && p.message) {
+    return <ForwardPane apiBase={p.apiBase} message={p.message} channels={p.channels ?? []} people={members} me={me} onBack={() => onMode('details')} onClose={onClose} onDone={ids => { p.onForwarded?.(ids); onMode('details') }} />
+  }
+
+  if (mode === 'task' && p.message) {
+    return <TaskPane apiBase={p.apiBase} channelId={channelId} message={p.message} members={channel?.members ?? []} me={me} onBack={() => onMode('details')} onClose={onClose} onCreated={() => onMode('details')} />
+  }
+
+  if (mode === 'search') {
+    return <SearchPane apiBase={p.apiBase} channelId={channelId} onJump={jump} onBack={() => onMode('details')} onClose={onClose} />
+  }
 
   if (mode === 'thread' && p.threadRoot) {
     return <ThreadPanel apiBase={p.apiBase} events={p.events} channelId={channelId} root={p.threadRoot} me={me} members={members} onClose={onClose} />
@@ -124,10 +149,12 @@ export default function TeamInfoPane(p: TeamInfoPaneProps) {
           </p>
           {channel.topic && <p className="mt-1 max-w-full text-xs text-foreground-secondary [overflow-wrap:anywhere]">{channel.topic}</p>}
           <div className="mt-3 flex gap-2">
+            {features.search && <Action icon={<Search className="h-[18px] w-[18px]" />} label="Search" onClick={() => onMode('search')} />}
             <Action icon={<Mail className="h-[18px] w-[18px]" />} label="Email" onClick={() => onMode('email')} />
             <Action icon={<CalendarPlus className="h-[18px] w-[18px]" />} label="Meeting" onClick={() => onMode('meeting')} />
           </div>
         </div>
+        <InfoTabs key={channelId} apiBase={p.apiBase} events={p.events} channelId={channelId} onJump={jump} />
         <Block title="Upcoming meetings" count={upcoming.length} action={<button type="button" onClick={() => onMode('meeting')} className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">Schedule</button>}>
           {upcoming.length ? (
             <ul className="space-y-1">

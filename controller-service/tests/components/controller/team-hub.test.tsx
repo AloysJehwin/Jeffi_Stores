@@ -29,6 +29,7 @@ describe('TeamHubClient', () => {
     render(<TeamHubClient />)
     expect(screen.getByText('chat /api/controller/team-hub -')).toBeTruthy()
     expect(h.props.events).toBe(controllerTeamEvents)
+    expect(Object.values(h.props.features)).toEqual([false, false, false, false, false, false])
   })
 
   it('reads ?tab= and ?channel=, and falls back to chat for junk', () => {

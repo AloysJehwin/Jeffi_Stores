@@ -1,9 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BellOff, Check, MessagesSquare, Search, X } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
-import type { ChannelRow } from './hooks'
+import { useTeamFeatures, type ChannelRow } from './hooks'
+import { Marked } from './SearchPane'
 import { ChannelAvatar, MemberAvatar } from './TeamAvatar'
 import { chipCls, firstName, rowTime, seenLabel, softField, type DirectoryMember } from './shared'
 import { ChannelListSkeleton } from './TeamHubSkeletons'
@@ -30,6 +31,14 @@ export interface ChannelListProps {
   onSelect: (channelId: string) => void
   /** A DM or group was just made; the host reloads and opens it. */
   onCreated: (channelId: string) => void
+  /** A message hit from the search: open its chat there. */
+  onOpenMessage?: (channelId: string, messageId: string) => void
+}
+
+interface MessageHit {
+  message: { id: string; authorName: string; body: string; createdAt: string; attachments?: { name: string }[] }
+  channelId: string
+  channelName: string
 }
 
 function preview(c: ChannelRow, myName: string) {
@@ -163,6 +172,26 @@ export default function ChannelList(props: ChannelListProps) {
   const online = useMemo(() => new Set(people.filter(p => p.online).map(p => p.adminId)), [people])
   const myName = people.find(p => p.adminId === me)?.name ?? ''
   const unread = rows.filter(c => c.unread > 0).length
+  const features = useTeamFeatures()
+  const [hits, setHits] = useState<MessageHit[]>([])
+  const term = q.trim()
+
+  // Beyond the chat names: messages that match, from two letters.
+  useEffect(() => {
+    if (!features.search || term.length < 2) {
+      setHits([])
+      return
+    }
+    let live = true
+    const t = setTimeout(async () => {
+      const r = await api<{ results: MessageHit[] }>(`${props.apiBase}/search?q=${encodeURIComponent(term)}`)
+      if (live) setHits(r.ok ? r.data.results ?? [] : [])
+    }, 300)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [props.apiBase, term, features.search])
 
   const shown = rows.filter(c => {
     if (filter === 'unread' && !c.unread && c.id !== activeId) return false
@@ -228,8 +257,29 @@ export default function ChannelList(props: ChannelListProps) {
               No conversations yet. Start one with the + button.
             </li>
           )}
-          {loaded && rows.length > 0 && !shown.length && <li className="p-6 text-center text-sm text-foreground-muted">No conversations match.</li>}
+          {loaded && rows.length > 0 && !shown.length && !hits.length && <li className="p-6 text-center text-sm text-foreground-muted">No conversations match.</li>}
         </ul>
+        {hits.length > 0 && (
+          <section aria-label="Messages">
+            <h3 className="border-b border-border-default/40 bg-surface-secondary/50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-secondary">Messages</h3>
+            <ul>
+              {hits.map(h => (
+                <li key={h.message.id} className="border-b border-border-default/40 hover:bg-surface-secondary">
+                  <button type="button" onClick={() => props.onOpenMessage?.(h.channelId, h.message.id)} className="block w-full px-3 py-2 text-left">
+                    <span className="flex items-baseline gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{h.channelName}</span>
+                      <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">{rowTime(h.message.createdAt)}</span>
+                    </span>
+                    <span className="line-clamp-2 break-words text-[13px] text-foreground-muted">
+                      {`${firstName(h.message.authorName)}: `}
+                      <Marked text={h.message.body || h.message.attachments?.[0]?.name || 'Attachment'} q={term} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </nav>
   )

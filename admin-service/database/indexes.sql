@@ -2020,6 +2020,10 @@ CREATE UNIQUE INDEX idx_wa_quick_replies_shortcut ON public.wa_quick_replies USI
 CREATE INDEX idx_team_channel_members_admin ON public.team_channel_members USING btree (admin_id);
 CREATE INDEX idx_team_messages_channel_created ON public.team_messages USING btree (channel_id, created_at DESC, id DESC);
 CREATE INDEX idx_team_messages_thread ON public.team_messages USING btree (thread_root_id) WHERE (thread_root_id IS NOT NULL);
+CREATE INDEX idx_team_messages_body_trgm ON public.team_messages USING gin (body public.gin_trgm_ops);
+CREATE INDEX idx_team_messages_pinned ON public.team_messages USING btree (channel_id, pinned_at DESC) WHERE (pinned_at IS NOT NULL);
+CREATE INDEX idx_team_tasks_assignee ON public.team_tasks USING btree (assignee_id, status);
+CREATE INDEX idx_team_tasks_channel ON public.team_tasks USING btree (channel_id, created_at DESC);
 CREATE INDEX idx_team_channels_last_message ON public.team_channels USING btree (last_message_at DESC NULLS LAST);
 CREATE INDEX idx_team_meetings_starts ON public.team_meetings USING btree (starts_at) WHERE ((status)::text = 'scheduled'::text);
 CREATE INDEX idx_team_meeting_attendees_admin ON public.team_meeting_attendees USING btree (admin_id);

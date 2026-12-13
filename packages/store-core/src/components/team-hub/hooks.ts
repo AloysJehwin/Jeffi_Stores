@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api } from '@/components/admin/kit'
 import type { DirectoryMember, TeamEvents } from './shared'
 
@@ -146,3 +146,18 @@ export function useTeamMeetings(apiBase: string, events: TeamEvents, enabled = t
 
   return { meetings, calendar, google, configured, loaded, error, reload: load }
 }
+
+/** Which parts of the hub a host turns on. The controller only gets uploads; the admin gets everything. */
+export interface TeamHubFeatures {
+  records: boolean
+  tasks: boolean
+  pins: boolean
+  forward: boolean
+  search: boolean
+  media: boolean
+}
+
+export const ALL_FEATURES: TeamHubFeatures = { records: true, tasks: true, pins: true, forward: true, search: true, media: true }
+
+export const TeamFeaturesContext = createContext<TeamHubFeatures>(ALL_FEATURES)
+export const useTeamFeatures = () => useContext(TeamFeaturesContext)

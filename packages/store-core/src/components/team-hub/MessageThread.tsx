@@ -1,18 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarPlus, Loader2, Mail, PanelRight } from 'lucide-react'
+import { ArrowDown, ArrowLeft, CalendarPlus, Loader2, Mail, PanelRight, Search } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
 import { dayLabel, sameDay } from '@/components/chat/format'
 import Composer from './Composer'
-import type { ChannelRow } from './hooks'
+import DropZone from './DropZone'
+import { useTeamFeatures, type ChannelRow } from './hooks'
 import MessageBubble, { mergeById, type ThreadMessage } from './MessageBubble'
 import { ChannelAvatar } from './TeamAvatar'
 import { iconBtn, seenLabel, type MemberLite, type TeamBase } from './shared'
 import { MessageRowsSkeleton } from './TeamHubSkeletons'
 
 export type { ThreadMessage } from './MessageBubble'
-export type SidePanel = 'details' | 'email' | 'meeting'
+export type SidePanel = 'details' | 'email' | 'meeting' | 'search'
 
 export interface MessageThreadProps extends TeamBase {
   channelId: string
@@ -26,6 +27,11 @@ export interface MessageThreadProps extends TeamBase {
   onPanel?: (panel: SidePanel) => void
   onToggleInfo?: () => void
   onOpenThread?: (root: ThreadMessage) => void
+  onForward?: (m: ThreadMessage) => void
+  onTask?: (m: ThreadMessage) => void
+  /** Scroll to and highlight this message (loading the window around it when it isn't held). */
+  focusId?: string | null
+  onFocused?: () => void
   /** After this member posts, so the list can move the conversation up. */
   onSent?: () => void
 }
@@ -43,14 +49,24 @@ function subtitle(channel: ChannelRow | null | undefined, me: string, members: M
   return names.length ? names.sort((a, b) => (a === 'You' ? 1 : b === 'You' ? -1 : 0)).join(', ') : 'Group'
 }
 
-export default function MessageThread({ apiBase, events, channelId, channel, me, members, title, infoOpen = false, onBack, onPanel, onToggleInfo, onOpenThread, onSent }: MessageThreadProps) {
+export default function MessageThread({ apiBase, events, channelId, channel, me, members, title, infoOpen = false, onBack, onPanel, onToggleInfo, onOpenThread, onForward, onTask, focusId, onFocused, onSent }: MessageThreadProps) {
   const toast = useActionToast()
+  const features = useTeamFeatures()
   const [messages, setMessages] = useState<ThreadMessage[]>([])
   const [more, setMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [older, setOlder] = useState(false)
+  // A window around a found message: newer ones exist that we don't hold, so live messages are only counted.
+  const [hasNewer, setHasNewer] = useState(false)
+  const [newerCount, setNewerCount] = useState(0)
+  const [hl, setHl] = useState<string | null>(null)
+  const [incoming, setIncoming] = useState<{ files: File[] } | null>(null)
+  const target = useRef<string | null>(null)
   const last = useRef<string | null>(null)
+  const hasNewerRef = useRef(false)
+  hasNewerRef.current = hasNewer
   const end = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
   const base = `${apiBase}/channels/${channelId}`
   const name = channel?.name ?? title ?? 'Conversation'
   const isGroup = channel?.kind === 'group'
@@ -66,6 +82,8 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
       if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
       setMessages(r.data.messages)
       setMore(r.data.hasMore)
+      setHasNewer(false)
+      setNewerCount(0)
       last.current = r.data.messages.at(-1)?.id ?? null
       markRead()
     } finally {
@@ -73,15 +91,50 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
     }
   }, [base, markRead, toast])
 
+  const loadAround = useCallback(
+    async (id: string) => {
+      const r = await api<{ messages: ThreadMessage[]; hasMore: boolean; hasNewer?: boolean }>(`${base}/messages?around=${id}`)
+      if (!r.ok) {
+        toast.error(r.data.error ?? 'Could not load that message')
+        return load()
+      }
+      target.current = id
+      setMessages(r.data.messages)
+      setMore(r.data.hasMore)
+      setHasNewer(!!r.data.hasNewer)
+      setNewerCount(0)
+      last.current = r.data.messages.at(-1)?.id ?? null
+      if (!r.data.hasNewer) markRead()
+      setLoaded(true)
+    },
+    [base, load, markRead, toast]
+  )
+
+  const reveal = useCallback((id: string) => {
+    log.current?.querySelector(`[data-message-id="${id}"]`)?.scrollIntoView?.({ block: 'center' })
+    setHl(id)
+  }, [])
+
+  // Open on a found message, or (same chat) move to it.
+  useEffect(() => {
+    if (!focusId) return
+    if (messages.some(m => m.id === focusId)) {
+      reveal(focusId)
+      onFocused?.()
+    } else void loadAround(focusId).then(onFocused)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId])
+
   useEffect(() => {
     setLoaded(false)
     setMessages([])
-    void load()
+    if (!focusId) void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId])
 
   // Catch up after a dropped stream: everything after the newest message we hold.
   const catchUp = useCallback(async () => {
+    if (hasNewerRef.current) return
     if (!last.current) return load()
     const r = await api<{ messages: ThreadMessage[] }>(`${base}/messages?after=${last.current}`)
     if (!r.ok || !r.data.messages.length) return
@@ -99,7 +152,8 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
             const m = f.message as ThreadMessage
             if (m.threadRootId) {
               setMessages(list => list.map(x => (x.id === m.threadRootId ? { ...x, replyCount: (x.replyCount ?? 0) + 1 } : x)))
-            } else {
+            } else if (hasNewerRef.current) setNewerCount(c => c + 1)
+            else {
               setMessages(list => mergeById(list, [m]))
               last.current = m.id
               markRead()
@@ -108,9 +162,11 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
             const m = f.message as ThreadMessage
             setMessages(list => list.map(x => (x.id === m.id ? { ...x, ...m } : x)))
           } else if (f.type === 'message_deleted') {
-            setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], deletedAt: new Date().toISOString() } : x)))
+            setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], records: [], deletedAt: new Date().toISOString() } : x)))
           } else if (f.type === 'reaction') {
             setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x)))
+          } else if (f.type === 'pin') {
+            setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, pinnedAt: f.pinnedAt ?? null, pinnedBy: f.pinnedBy ?? null } : x)))
           }
         },
         s => s === 'open' && void catchUp()
@@ -121,8 +177,22 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
   // Follow the newest message; paging back keeps the reader where they were.
   const newest = messages.at(-1)?.id
   useEffect(() => {
+    if (hasNewer || target.current) return
     end.current?.scrollIntoView?.({ block: 'end' })
-  }, [newest])
+  }, [newest, hasNewer])
+
+  // After a jump: bring the message to the middle and ring it for two seconds.
+  useEffect(() => {
+    const id = target.current
+    if (!id || !messages.some(m => m.id === id)) return
+    target.current = null
+    reveal(id)
+  }, [messages, reveal])
+  useEffect(() => {
+    if (!hl) return
+    const t = setTimeout(() => setHl(null), 2000)
+    return () => clearTimeout(t)
+  }, [hl])
 
   const loadOlder = async () => {
     setOlder(true)
@@ -146,8 +216,24 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
     const r = await api(`${apiBase}/messages/${id}`, { method: 'DELETE' })
     if (!r.ok) toast.error(r.data.error ?? 'Could not delete')
   }
+  const pin = async (m: ThreadMessage, pinned: boolean) => {
+    const was = { pinnedAt: m.pinnedAt ?? null, pinnedBy: m.pinnedBy ?? null }
+    const set = (v: { pinnedAt: string | null; pinnedBy: string | null }) => setMessages(list => list.map(x => (x.id === m.id ? { ...x, ...v } : x)))
+    set(pinned ? { pinnedAt: new Date().toISOString(), pinnedBy: me } : { pinnedAt: null, pinnedBy: null })
+    const r = await api(`${apiBase}/messages/${m.id}/pin`, { method: pinned ? 'POST' : 'DELETE' })
+    if (!r.ok) {
+      set(was)
+      toast.error(r.data.error ?? (pinned ? 'Could not pin' : 'Could not unpin'))
+    }
+  }
+  const jumpLatest = () => {
+    target.current = null
+    setLoaded(false)
+    void load().then(() => requestAnimationFrame(() => end.current?.scrollIntoView?.({ block: 'end' })))
+  }
 
   return (
+    <DropZone className="h-full min-h-0" onFiles={files => setIncoming({ files })}>
     <section aria-label={name} className="relative flex h-full min-h-0 flex-col bg-surface-secondary">
       <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border-default bg-surface-elevated px-2 sm:px-3">
         {onBack && (
@@ -163,6 +249,11 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
           </span>
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
+          {features.search && (
+            <button type="button" aria-label="Search this chat" title="Search this chat" onClick={() => onPanel?.('search')} className={iconBtn}>
+              <Search className="h-[18px] w-[18px]" />
+            </button>
+          )}
           <button type="button" aria-label="Email this" title="Email this conversation" onClick={() => onPanel?.('email')} className={iconBtn}>
             <Mail className="h-[18px] w-[18px]" />
           </button>
@@ -174,7 +265,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
           </button>
         </div>
       </header>
-      <div role="log" aria-live="polite" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2 sm:px-4">
+      <div ref={log} role="log" aria-live="polite" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2 sm:px-4">
         {more && (
           <div className="flex justify-center py-1">
             <button type="button" disabled={older} onClick={() => void loadOlder()} className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-[11px] text-foreground-secondary hover:bg-surface disabled:opacity-60">
@@ -194,7 +285,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
                   <span className="rounded-full border border-border-default bg-surface-elevated px-3 py-0.5 text-[11px] text-foreground-secondary shadow-sm">{dayLabel(m.createdAt)}</span>
                 </div>
               )}
-              <MessageBubble m={m} me={me} members={members} first={first} showName={isGroup && first} onReact={(id, e) => void react(id, e)} onThread={onOpenThread} onEdit={edit} onDelete={id => void remove(id)} />
+              <MessageBubble m={m} me={me} members={members} first={first} showName={isGroup && first} onReact={(id, e) => void react(id, e)} onThread={onOpenThread} onEdit={edit} onDelete={id => void remove(id)} onPin={pin} onForward={onForward} onTask={onTask} highlight={hl === m.id} />
             </div>
           )
         })}
@@ -205,7 +296,27 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
         )}
         <div ref={end} />
       </div>
-      <Composer apiBase={apiBase} channelId={channelId} members={members.filter(x => x.adminId !== me)} onPosted={m => { onSent?.(); if (!m) return; setMessages(list => mergeById(list, [m])); last.current = m.id }} />
+      {hasNewer && (
+        <button type="button" onClick={jumpLatest} className="absolute bottom-20 right-4 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-500 px-3.5 text-xs font-semibold text-white shadow-lg hover:bg-primary-600">
+          <ArrowDown className="h-4 w-4" aria-hidden />
+          Jump to latest
+          {newerCount > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[10px] tabular-nums">{newerCount}</span>}
+        </button>
+      )}
+      <Composer
+        apiBase={apiBase}
+        channelId={channelId}
+        members={members.filter(x => x.adminId !== me)}
+        incoming={incoming}
+        onPosted={m => {
+          onSent?.()
+          if (!m) return
+          if (hasNewerRef.current) return jumpLatest()
+          setMessages(list => mergeById(list, [m]))
+          last.current = m.id
+        }}
+      />
     </section>
+    </DropZone>
   )
 }

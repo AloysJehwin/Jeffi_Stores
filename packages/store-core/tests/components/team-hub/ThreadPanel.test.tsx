@@ -35,6 +35,6 @@ describe('ThreadPanel', () => {
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'my reply' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     expect(await screen.findByText('my reply')).toBeTruthy()
-    await waitFor(() => expect(calls.find(c => c.method === 'POST')!.body).toEqual({ body: 'my reply', threadRootId: '1', attachments: [] }))
+    await waitFor(() => expect(calls.find(c => c.method === 'POST')!.body).toEqual({ body: 'my reply', threadRootId: '1', attachments: [], records: [] }))
   })
 })

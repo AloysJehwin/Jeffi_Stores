@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
+import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
 import { Tabs } from '@/components/admin/kit/core'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { Card, Field, Fields, PageBody } from '@/components/admin/kit/layout'
@@ -205,16 +206,19 @@ export default function SupplierDetailClient({
         identifiers={s.gstin ? [{ label: 'GSTIN', value: s.gstin, copy: true }] : undefined}
         secondary={[{ key: 'all', label: t('suppliers.detail.allSuppliers'), href: listHref }]}
         actions={
-          canInventoryWrite && startDraftAction ? (
-            <form action={startDraftAction}>
-              <button
-                type="submit"
-                className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600"
-              >
-                {myDraft ? t('suppliers.detail.editMyDraft') : tc('actions.edit')}
-              </button>
-            </form>
-          ) : null
+          <>
+            <ShareToTeamHub record={{ kind: 'supplier', id: s.id }} />
+            {canInventoryWrite && startDraftAction ? (
+              <form action={startDraftAction}>
+                <button
+                  type="submit"
+                  className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600"
+                >
+                  {myDraft ? t('suppliers.detail.editMyDraft') : tc('actions.edit')}
+                </button>
+              </form>
+            ) : null}
+          </>
         }
       />
 
