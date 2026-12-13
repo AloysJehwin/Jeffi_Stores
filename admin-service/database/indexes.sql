@@ -2016,4 +2016,27 @@ CREATE INDEX idx_support_sessions_remind_at ON public.support_sessions USING btr
 CREATE INDEX idx_support_message_parts_message ON public.support_message_parts USING btree (message_id);
 CREATE INDEX idx_support_messages_text_trgm ON public.support_messages USING gin (message public.gin_trgm_ops);
 CREATE UNIQUE INDEX idx_wa_quick_replies_shortcut ON public.wa_quick_replies USING btree (lower((shortcut)::text));
+-- Team hub (tables/team-hub.sql).
+CREATE INDEX idx_team_channel_members_admin ON public.team_channel_members USING btree (admin_id);
+CREATE INDEX idx_team_messages_channel_created ON public.team_messages USING btree (channel_id, created_at DESC, id DESC);
+CREATE INDEX idx_team_messages_thread ON public.team_messages USING btree (thread_root_id) WHERE (thread_root_id IS NOT NULL);
+CREATE INDEX idx_team_channels_last_message ON public.team_channels USING btree (last_message_at DESC NULLS LAST);
+CREATE INDEX idx_team_meetings_starts ON public.team_meetings USING btree (starts_at) WHERE ((status)::text = 'scheduled'::text);
+CREATE INDEX idx_team_meeting_attendees_admin ON public.team_meeting_attendees USING btree (admin_id);
 CREATE INDEX idx_support_sessions_wa_phone10 ON public.support_sessions USING btree (right(regexp_replace((contact_phone)::text, '\D'::text, ''::text, 'g'::text), 10)) WHERE (((wa_provider)::text = 'meta'::text) AND (contact_phone IS NOT NULL));
+
+-- Warehouses section (tables/warehouses.sql) and order routing columns.
+CREATE UNIQUE INDEX uq_product_warehouses_grain ON public.product_warehouses USING btree (warehouse_id, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE INDEX idx_product_warehouses_product ON public.product_warehouses USING btree (product_id);
+CREATE INDEX idx_orders_warehouse ON public.orders USING btree (warehouse_id) WHERE (warehouse_id IS NOT NULL);
+CREATE INDEX idx_orders_unassigned_open ON public.orders USING btree (created_at) WHERE (warehouse_id IS NULL AND shipped_at IS NULL);
+CREATE INDEX idx_order_items_warehouse ON public.order_items USING btree (warehouse_id) WHERE (warehouse_id IS NOT NULL);
+CREATE INDEX idx_delhivery_pickup_requests_warehouse ON public.delhivery_pickup_requests USING btree (warehouse_id, pickup_date);
+
+-- Packing station (tables/packing.sql).
+CREATE INDEX idx_order_packages_order ON public.order_packages USING btree (order_id);
+CREATE INDEX idx_order_packages_awb ON public.order_packages USING btree (awb_number) WHERE (awb_number IS NOT NULL);
+CREATE UNIQUE INDEX uq_pack_sessions_open ON public.pack_sessions USING btree (order_id, COALESCE(warehouse_id, '00000000-0000-0000-0000-000000000000'::uuid)) WHERE (status <> 'cancelled');
+CREATE INDEX idx_pack_sessions_status ON public.pack_sessions USING btree (status, updated_at DESC);
+CREATE INDEX idx_pack_events_session ON public.pack_events USING btree (session_id, created_at);
+CREATE INDEX idx_pack_photos_order ON public.pack_photos USING btree (order_id, created_at);

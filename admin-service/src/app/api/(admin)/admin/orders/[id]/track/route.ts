@@ -4,13 +4,14 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { sendOrderStatusUpdate } from '@/lib/email'
-import { resolveShipmentStatus, isAdvancement, shipmentStatusToSyncType } from '@/lib/shipping/shipment-status'
+import { isAdvancement, shipmentStatusToSyncType } from '@/lib/shipping/shipment-status'
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { settleDelhiveryCostToWallet, shippingChargeFactor } from '@/lib/payments/wallet'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
+import { providerForOrder } from '@/lib/shipping/providers'
+import { TrackingError } from '@/lib/shipping/tracking-types'
+import { applyCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -80,6 +81,8 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
 
     const order = await queryOne<{
       awb_number: string | null
+      shipping_provider: string | null
+      courier_name: string | null
       status: string
       shipment_status: string | null
       order_number: string
@@ -102,7 +105,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
       wbraid: string | null
       source: string | null
     }>(
-      `SELECT o.awb_number, o.status, o.shipment_status, o.order_number,
+      `SELECT o.awb_number, o.shipping_provider, o.courier_name, o.status, o.shipment_status, o.order_number,
               o.shipping_amount, o.delhivery_quoted_weight_kg,
               o.delhivery_charged_weight_kg, o.delhivery_extra_charge,
               o.delhivery_billed_amount, o.delhivery_billed_at,
@@ -125,9 +128,12 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     // Pass ?refresh=1 to force a live fetch and re-sync.
     const refresh = request.nextUrl.searchParams.get('refresh') === '1'
     if (!refresh) {
+      const provider0 = providerForOrder(order)
       return NextResponse.json({
         tracking: {
           awb: order.awb_number,
+          provider: provider0.id,
+          courierName: order.courier_name ?? null,
           status: null,
           statusType: null,
           shipmentStatus: order.shipment_status,
@@ -155,38 +161,24 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
       })
     }
 
-    const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: await adminApi('trackingServiceNotConfigured') }, { status: 503 })
+    const provider = providerForOrder(order)
+    let live
+    try {
+      live = await provider.track(order.awb_number)
+    } catch (e) {
+      if (e instanceof TrackingError) {
+        const key = e.status === 503 ? 'trackingServiceNotConfigured' : 'trackingUnavailable'
+        return NextResponse.json({ error: await adminApi(key) }, { status: e.status })
+      }
+      throw e
+    }
+    if (!live) return NextResponse.json({ tracking: null })
 
-    const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${order.awb_number}`, {
-      headers: { Authorization: `Token ${TOKEN}` },
-      next: { revalidate: 60 },
-    })
+    const statusDateTime = live.statusDateTime
+    const scans = live.scans
+    const newShipmentStatus = live.shipmentStatus as any
 
-    if (!res.ok) return NextResponse.json({ error: await adminApi('trackingUnavailable') }, { status: 502 })
-
-    const data = await res.json()
-    const shipment = data?.ShipmentData?.[0]?.Shipment
-
-    if (!shipment) return NextResponse.json({ tracking: null })
-
-    const rawStatusType: string = (shipment.Status?.StatusType ?? '').toUpperCase()
-    const statusDateTime: string | null = shipment.Status?.StatusDateTime ?? null
-
-    const rawScans: any[] = shipment.Scans ?? []
-    const scans = rawScans.map((s: any) => ({
-      date: s.ScanDetail?.ScanDateTime ?? null,
-      location: s.ScanDetail?.ScannedLocation ?? null,
-      activity: s.ScanDetail?.Scan ?? null,
-      instructions: s.ScanDetail?.Instructions ?? null,
-      scanType: s.ScanDetail?.ScanType ?? null,
-    }))
-
-    // Resolve stable internal shipment status from raw type + scan history
-    const newShipmentStatus = resolveShipmentStatus(rawStatusType, scans, shipment.Status?.Status ?? null)
-
-    // Derive the Delhivery statusType we use for STATUS_SYNC from the RESOLVED
-    // status via the shared mapper — same logic as the cron sync route.
+    // The STATUS_SYNC key comes from the RESOLVED status via the shared mapper, same as the cron sync.
     const statusType = shipmentStatusToSyncType(newShipmentStatus)
 
     const syncRule = statusType ? STATUS_SYNC[statusType] : undefined
@@ -231,7 +223,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
       statusSynced = true
     }
 
-    const courierEdd = extractCourierEdd(shipment)
+    const courierEdd = live.expectedDelivery
     await applyCourierEdd(id, courierEdd, newShipmentStatus).catch(() => {})
 
     // Always advance shipment_status if the new value is further along
@@ -248,7 +240,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     // Persist charged weight from Delhivery and compute extra charge vs original quote.
     // ChargedWeight is the billing weight Delhivery used — may differ from quoted weight
     // if the actual parcel was heavier/larger (volumetric) than declared at shipment creation.
-    const chargedWeightKg: number | null = shipment.ChargedWeight != null ? Number(shipment.ChargedWeight) : null
+    const chargedWeightKg: number | null = live.chargedWeightKg ?? null
     let extraCharge: number | null = null
     if (chargedWeightKg != null && order.delhivery_quoted_weight_kg != null && order.shipping_amount != null) {
       const quotedKg = Number(order.delhivery_quoted_weight_kg)
@@ -270,7 +262,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     let freightCharge = order.delhivery_freight_charge ?? null
     let codCharge = order.delhivery_cod_charge ?? null
     let odaCharge = order.delhivery_oda_charge ?? null
-    if (newShipmentStatus === 'delivered' && !order.delhivery_billed_at) {
+    if (provider.billedCharges && newShipmentStatus === 'delivered' && !order.delhivery_billed_at) {
       const invoiceCharges = await fetchDelhiveryInvoiceCharges({
         awb: order.awb_number!,
         settledStatus: 'Delivered',
@@ -318,16 +310,18 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({
       tracking: {
-        awb: shipment.AWB,
-        status: shipment.Status?.Status ?? null,
-        statusType: shipment.Status?.StatusType ?? null,
+        awb: live.awb,
+        provider: provider.id,
+        courierName: live.courierName ?? order.courier_name ?? null,
+        status: live.status,
+        statusType: live.statusType,
         shipmentStatus: effectiveShipmentStatus,
         statusDateTime,
-        instructions: shipment.Status?.Instructions ?? null,
-        pickUpDate: shipment.PickUpDate ?? null,
+        instructions: live.instructions,
+        pickUpDate: live.pickUpDate,
         expectedDelivery: courierEdd,
-        origin: shipment.Origin ?? null,
-        destination: shipment.Destination ?? null,
+        origin: live.origin,
+        destination: live.destination,
         scans,
         quotedWeightKg: order.delhivery_quoted_weight_kg ?? null,
         chargedWeightKg: chargedWeightKg ?? order.delhivery_charged_weight_kg ?? null,
@@ -350,4 +344,4 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
 
 // Whatever this writes comes from the courier, not the person viewing tracking.
 export const GET = (request: NextRequest, ctx: { params: Promise<{ id: string }> }) =>
-  runWithAuditActor('delhivery', () => handle(request, ctx))
+  runWithAuditActor('courier', () => handle(request, ctx))

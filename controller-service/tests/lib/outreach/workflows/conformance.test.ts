@@ -143,7 +143,8 @@ import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
 // Sub-nodes are never steps of a run: no executor, no dry run (attach.test.ts covers them).
-const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode)
+// Legacy-engine nodes only: items-engine (n8n core) nodes have their own suites under ./items.
+const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode && !NODE_MANIFEST[t].items)
 const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'phone', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows', 'json', 'collection', 'fixed_collection', 'params', 'output_fields']
 const FIX = 'tests/lib/outreach/workflows/node-fixtures.ts'
 

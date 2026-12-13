@@ -111,6 +111,7 @@ export interface PayoutTarget {
   linkedAccountId: string | null
   dailyPayout: boolean
   ownDelhivery: boolean
+  ownShiprocket: boolean
 }
 
 /**
@@ -128,7 +129,7 @@ export async function resolvePayoutTarget(tenantId: string): Promise<PayoutTarge
                 ORDER BY b.created_at DESC LIMIT 1),
               t.razorpay_linked_account_id
             ) AS razorpay_linked_account_id,
-            t.daily_payout, t.own_delhivery, t.status
+            t.daily_payout, t.own_delhivery, t.own_shiprocket, t.status
        FROM tenants t WHERE t.id = $1`,
       [tenantId]
     )
@@ -141,6 +142,7 @@ export async function resolvePayoutTarget(tenantId: string): Promise<PayoutTarge
     linkedAccountId: row.razorpay_linked_account_id || null,
     dailyPayout: row.daily_payout === true,
     ownDelhivery: row.own_delhivery === true,
+    ownShiprocket: row.own_shiprocket === true,
   }
 }
 
@@ -846,7 +848,9 @@ export async function recordCodSettlement(opts: {
   /** True when the wallet already debited this AWB — do not deduct shipping a second time. */
   walletBilled?: boolean
   collectedOn?: CollectedOn
-  /** The tenant's own Delhivery account collected the cash and billed shipping directly. */
+  /** The tenant's own account with the order's carrier collected the cash and billed shipping directly. */
+  ownAccount?: boolean
+  /** @deprecated use ownAccount */
   ownDelhivery?: boolean
 }): Promise<void> {
   try {
@@ -855,8 +859,9 @@ export async function recordCodSettlement(opts: {
     const rate = opts.collectedOn === 'own' ? 0 : commissionPct(opts.dailyPayout)
     const commissionPaise = Math.round(grossPaise * rate)
     // Shipping the wallet hasn't charged is withheld here at Delhivery's cost × the shipping margin, like the wallet.
-    if (!opts.walletBilled && !opts.ownDelhivery) await loadMargins()
-    const delhiveryPaise = opts.walletBilled || opts.ownDelhivery ? 0 : toPaise(withPlatformMargin('shipping', opts.actualDelhiveryChargeInr))
+    const own = opts.ownAccount ?? opts.ownDelhivery
+    if (!opts.walletBilled && !own) await loadMargins()
+    const delhiveryPaise = opts.walletBilled || own ? 0 : toPaise(withPlatformMargin('shipping', opts.actualDelhiveryChargeInr))
     const sharePaise = Math.max(0, grossPaise - commissionPaise - delhiveryPaise)
 
     const ins = await pool.query(
@@ -870,7 +875,7 @@ export async function recordCodSettlement(opts: {
     const txnId = ins.rows?.[0]?.id ?? null
     const ref = `cod:${opts.orderRef}`
     await insertLedger(pool, [
-      ...(opts.ownDelhivery
+      ...(own
         ? []
         : [{ tenantId: opts.tenantId, type: 'cod_remittance', amountInr: opts.grossAmountInr, txnId, note: `COD collected — order ${opts.orderRef}`, ref }]),
       { tenantId: opts.tenantId, type: 'commission', amountInr: -toInr(commissionPaise), txnId, note: `Platform commission (${(rate * 100).toFixed(1)}%) — order ${opts.orderRef}`, ref },

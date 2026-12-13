@@ -1,5 +1,5 @@
 import { outreachPool } from '../../db'
-import { triggerNode } from '../graph'
+import { triggersOfType } from '../graph'
 import { isKeepWaiting, isReWait } from '../nodes/types'
 import { logRunEvent } from '../run-log'
 import { subjectInput } from '../inputs'
@@ -46,8 +46,7 @@ async function activeWorkflows(type: string): Promise<ActiveWorkflow[]> {
   const out: ActiveWorkflow[] = []
   for (const row of r.rows ?? []) {
     const graph = row.version_graph as WorkflowGraph
-    const trigger = triggerNode(graph)
-    if (trigger?.type === type) out.push({ wf: toWorkflow(row), graph, trigger })
+    for (const trigger of triggersOfType(graph, type)) out.push({ wf: toWorkflow(row), graph, trigger })
   }
   return out
 }
@@ -99,7 +98,7 @@ export async function startListTriggeredRuns(limit: number = TICK_LIMIT, stop: (
         if (stop()) break
         const data = listRowInput(row, trigger.config?.mapping)
         const phone = String((subject ? data[subject] : null) ?? row.phone ?? '')
-        const r = await startRun({ workflowId: wf.id, subject: { type: 'phone', phone }, source: 'list', sourceRef: `list:${listId}:${row.id}`, triggerData: data, advance: false })
+        const r = await startRun({ workflowId: wf.id, startNodeId: trigger.id, subject: { type: 'phone', phone }, source: 'list', sourceRef: `list:${listId}:${row.id}`, triggerData: data, advance: false })
         budget--
         if ('run' in r) sum.started++
       }
@@ -238,7 +237,7 @@ export async function startEventTriggeredRuns(now: Date = new Date()): Promise<E
       for (const c of found.filter(c => !known.has(`${event}:${c.sourceRef}`)).slice(0, PER_WORKFLOW_EVENTS)) {
         const { phone, first_name, ...data } = c.inputs
         const contact = await upsertRecipient(String(phone ?? ''), { kind: 'shopper', display: { name: typeof first_name === 'string' ? first_name : null } })
-        const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `${event}:${c.sourceRef}`, triggerData: data, advance: sum.started < INLINE_START })
+        const r = await startRun({ workflowId: wf.id, startNodeId: trigger.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `${event}:${c.sourceRef}`, triggerData: data, advance: sum.started < INLINE_START })
         if ('run' in r) sum.started++
         else sum.skipped++
       }

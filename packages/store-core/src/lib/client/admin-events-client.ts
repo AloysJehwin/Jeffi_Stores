@@ -16,7 +16,9 @@ export type LockFrame = {
   reason?: string | null
   at: string
 }
-export type AdminEventFrame = SessionFrame | NotificationsFrame | LockFrame
+// Team hub frames: the TeamEvent union of lib/team-hub/types plus the kind.
+export type TeamEventFrame = { kind: 'team'; type: string; channelId?: string; [key: string]: any }
+export type AdminEventFrame = SessionFrame | NotificationsFrame | LockFrame | TeamEventFrame
 export type StreamStatus = 'open' | 'error' | 'closed'
 
 type Handler = (frame: AdminEventFrame) => void
@@ -125,5 +127,12 @@ export function subscribeLockEvents(
 ): () => void {
   return subscribeAdminEvents(frame => {
     if (frame.kind === 'lock' && frame.resourceType === resourceType && frame.resourceId === resourceId) fn(frame)
+  }, onStatus)
+}
+
+/** Team hub frames only. `onStatus` 'open' fires on every (re)connect: refetch with an `after` cursor then. */
+export function subscribeTeamFrames(fn: (frame: TeamEventFrame) => void, onStatus?: StatusHandler): () => void {
+  return subscribeAdminEvents(frame => {
+    if (frame.kind === 'team') fn(frame)
   }, onStatus)
 }

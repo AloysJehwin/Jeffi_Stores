@@ -1,0 +1,297 @@
+{
+  "metaTitle": "Packing station",
+  "title": "Packing station",
+  "description": "Pack outgoing orders, seal the box and hand parcels to the courier.",
+  "tabs": {
+    "overview": "Overview",
+    "bench": "Bench",
+    "dispatch": "Dispatch",
+    "hold": "On hold",
+    "settings": "Settings"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "To pack",
+      "onHold": "On hold",
+      "packed": "Packed",
+      "awaitingPickup": "Awaiting pickup",
+      "handedOver": "Handed over",
+      "cod": "COD to pack"
+    },
+    "sub": {
+      "toPack": "Confirmed orders waiting for a bench",
+      "onHold": "Held for the team to sort out",
+      "packed": "Sealed, not yet picked up",
+      "awaitingPickup": "Ready for the courier",
+      "handedOver": "In the last 3 days",
+      "cod": "Cash on delivery among the waiting orders"
+    },
+    "waiting": "Oldest waiting",
+    "held": "Held longest",
+    "allClear": "Nothing waiting.",
+    "noneHeld": "Nothing on hold.",
+    "open": "Open the bench",
+    "viewHolds": "View all holds"
+  },
+  "warehouse": {
+    "none": "Warehouse",
+    "empty": "No active warehouse yet. Add one under Warehouses."
+  },
+  "scan": {
+    "placeholder": "Scan order, AWB, SKU or bin",
+    "camera": "Scan with the camera",
+    "cameraTitle": "Scan a code",
+    "opened": "Opened {order}",
+    "bin": "Bin {bin}: {count, plural, =0 {nothing from this order} one {{count} item to pick} other {{count} items to pick}}",
+    "unknown": "Code {code} is not recognised",
+    "openFirst": "Open an order on the bench first",
+    "packed": "Packed {name} ({packed}/{qty})",
+    "full": "That item is already fully packed",
+    "wrong": "Wrong item: {code} is not in this order"
+  },
+  "badge": {
+    "cod": "COD",
+    "codAmount": "COD {amount}",
+    "note": "Note",
+    "gift": "Gift"
+  },
+  "status": {
+    "packing": "Packing",
+    "on_hold": "On hold",
+    "packed": "Sealed",
+    "labelled": "Labelled",
+    "awaiting_pickup": "Awaiting pickup",
+    "handed_over": "Handed over",
+    "cancelled": "Cancelled"
+  },
+  "queue": {
+    "title": "Queue",
+    "empty": "No orders waiting for this warehouse.",
+    "filter": "Filter by order, name or city",
+    "noMatch": "Nothing matches this filter.",
+    "items": "{count, plural, one {{count} item} other {{count} items}}"
+  },
+  "pick": {
+    "title": "Pick list",
+    "toggle": "Pick list",
+    "empty": "Nothing to pick.",
+    "noBin": "No bin",
+    "filter": "Filter by bin or item"
+  },
+  "bench": {
+    "inBox": "in the box, opened {time}",
+    "pickOne": "Pick an order from the queue or scan one.",
+    "nothing": "Nothing waiting. New confirmed orders show up here.",
+    "readOnly": "You can view the station. Packing needs the packing write permission."
+  },
+  "item": {
+    "packed": "Packed",
+    "unpack": "Take one out",
+    "short": "Short",
+    "damaged": "Damaged",
+    "done": "Fully packed",
+    "serialized": "Serial",
+    "lot": "Lot",
+    "shortN": "{count} short",
+    "damagedN": "{count} damaged",
+    "serialPlaceholder": "Scan or type the serial",
+    "add": "Add",
+    "packedToast": "Packed {name}",
+    "unpackedToast": "Took one {name} out",
+    "shortToast": "{name} marked short",
+    "damagedToast": "{name} marked damaged"
+  },
+  "box": {
+    "title": "Box",
+    "none": "No boxes yet. Add some under settings.",
+    "suggested": "Suggested"
+  },
+  "weight": {
+    "label": "Weight",
+    "unit": "Switch between grams and kilograms",
+    "expected": "Expected about {weight}"
+  },
+  "packages": {
+    "title": "Boxes in this order",
+    "add": "Add another box",
+    "box": "Box {n}",
+    "remove": "Remove this box",
+    "assignHint": "How many of each item go in the selected box.",
+    "assignQty": "Quantity of {name} in the selected box"
+  },
+  "photos": {
+    "title": "Proof photos",
+    "take": "Take photo",
+    "uploading": "Uploading",
+    "none": "No photos yet.",
+    "alt": "{kind} photo",
+    "saved": "Photo saved"
+  },
+  "print": {
+    "slip": "Packing slip",
+    "invoice": "Invoice",
+    "label": "Label"
+  },
+  "tally": {
+    "packed": "Packed",
+    "packedOf": "{packed} of {total}",
+    "box": "Box",
+    "weight": "Weight",
+    "issues": "Short or damaged",
+    "seal": "Seal",
+    "sealNext": "Seal & next {next}",
+    "next": "Next parcel {next}",
+    "close": "Done"
+  },
+  "seal": {
+    "blocked": "Not ready to seal",
+    "done": "{order} sealed",
+    "booked": "AWB {awb}",
+    "problems": {
+      "incomplete": "Some items are not packed",
+      "noBox": "Pick a box",
+      "noWeight": "Enter the weight",
+      "noPhoto": "Take a sealed-box photo",
+      "unassigned": "Assign every packed item to a box",
+      "noPackage": "Add a box",
+      "weightOff": "Weight differs from the items"
+    }
+  },
+  "hold": {
+    "button": "Hold",
+    "note": "Note for the team (optional)",
+    "confirm": "Put on hold",
+    "release": "Release to bench",
+    "banner": "On hold: {reason}",
+    "done": "{order} put on hold",
+    "reasons": {
+      "short": "Short stock",
+      "damaged": "Damaged",
+      "wrong_item": "Wrong item",
+      "address": "Address problem",
+      "other": "Other"
+    }
+  },
+  "holds": {
+    "empty": "Nothing on hold.",
+    "filter": "Filter by order, name or reason",
+    "age": "held {age}",
+    "by": "by {name}",
+    "task": "Task",
+    "release": "Release to bench",
+    "reassign": "Reassign warehouse",
+    "cancel": "Cancel session",
+    "confirmCancel": "Confirm cancel",
+    "noOtherWarehouse": "There is no other active warehouse.",
+    "done": {
+      "release": "{order} released to the bench",
+      "cancel": "{order} session cancelled",
+      "reassign": "{order} moved to another warehouse"
+    }
+  },
+  "dispatch": {
+    "title": "Dispatch",
+    "summary": "{count, plural, =0 {No parcels waiting} one {{count} parcel waiting} other {{count} parcels waiting}}, oldest since {since}",
+    "scanNext": "Scan to hand over",
+    "scanOn": "Scanning: hand over on scan",
+    "conveyor": "Parcels on the belt",
+    "gate": "SCAN",
+    "beltEmpty": "No parcels waiting to leave.",
+    "columns": {
+      "packed": "Packed",
+      "labelled": "Labelled",
+      "awaiting_pickup": "Awaiting pickup",
+      "handed_over": "Handed over"
+    },
+    "columnEmpty": "Nothing here.",
+    "unbooked": "Not booked",
+    "noAwb": "No AWB yet",
+    "book": "Book",
+    "booked": "Booked {awb}",
+    "printLabel": "Print label",
+    "markAwaiting": "Awaiting pickup",
+    "handOver": "Hand over",
+    "labelled": "{order} labelled",
+    "awaiting": "{order} awaiting pickup",
+    "handedOver": "{order} handed over",
+    "scanUnknown": "No parcel for {code} in dispatch"
+  },
+  "settings": {
+    "open": "Station settings",
+    "title": "Station settings",
+    "loading": "Loading",
+    "saved": "Settings saved",
+    "tolerance": "Weight tolerance",
+    "toggles": {
+      "requireBox": {
+        "label": "Require a box",
+        "hint": "A box must be chosen before sealing."
+      },
+      "requireWeight": {
+        "label": "Require the weight",
+        "hint": "Every box needs a weight before sealing."
+      },
+      "requireSealedPhoto": {
+        "label": "Require a proof photo",
+        "hint": "At least one photo before sealing."
+      },
+      "scanEachUnit": {
+        "label": "Count one unit at a time",
+        "hint": "The Packed button adds one unit per press instead of the whole line."
+      },
+      "autoBookOnSeal": {
+        "label": "Book the shipment on seal",
+        "hint": "Books with the courier as soon as the box is sealed."
+      },
+      "autoPrintLabel": {
+        "label": "Print the label on seal",
+        "hint": "Opens the shipping label after a successful booking."
+      }
+    }
+  },
+  "catalogue": {
+    "title": "Box catalogue",
+    "hint": "Inner size in cm, empty-box weight in grams.",
+    "name": "Name",
+    "length": "Length",
+    "breadth": "Breadth",
+    "height": "Height",
+    "tare": "Tare g",
+    "max": "Max g",
+    "save": "Save",
+    "add": "Add box",
+    "activate": "Switch on",
+    "deactivate": "Switch off",
+    "delete": "Delete box"
+  },
+  "proof": {
+    "title": "Packing",
+    "packedBy": "packed by {name}"
+  },
+  "events": {
+    "scan": "Scanned",
+    "pack": "Packed",
+    "short": "Marked short",
+    "damaged": "Marked damaged",
+    "unpack": "Taken out",
+    "wrong_item": "Wrong item",
+    "box": "Box chosen",
+    "weight": "Weight set",
+    "photo": "Photo taken",
+    "hold": "Put on hold",
+    "release": "Released",
+    "seal": "Sealed",
+    "label": "Label printed",
+    "book": "Shipment booked",
+    "pickup": "Marked awaiting pickup",
+    "handover": "Handed over",
+    "note": "Note"
+  },
+  "toast": {
+    "undo": "Undo",
+    "close": "Dismiss"
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again."
+  }
+}

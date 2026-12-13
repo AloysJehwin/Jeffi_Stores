@@ -5,6 +5,7 @@
       "razorpayCentralKeys": "This store collects on the central account; its Razorpay keys are not set here.",
       "razorpayOwnerOnly": "Only the store owner can change the Razorpay keys.",
       "delhiveryOwnerManaged": "The Delhivery account is managed by the store owner in the ecom portal.",
+      "shiprocketOwnerManaged": "The Shiprocket account is managed by the store owner in the ecom portal.",
       "razorpayOwnerManaged": "The Razorpay account is managed by the store owner under Financial → Razorpay settlements.",
       "merchantIdNumeric": "Merchant ID must be the numeric Merchant Center account id",
       "oauthClientIdSuffix": "OAuth client ID ends with .apps.googleusercontent.com",
@@ -590,6 +591,7 @@
       "dashboard": "Dashboard",
       "traffic": "Traffic",
       "orders": "Orders",
+      "packingStation": "Packing station",
       "subscriptions": "Subscriptions",
       "returns": "Returns",
       "replacements": "Replacements",
@@ -606,6 +608,7 @@
       "suppliers": "Suppliers",
       "purchaseOrders": "Purchase orders",
       "shelving": "Shelving",
+      "warehouses": "Warehouses",
       "customers": "Customers",
       "tasks": "Tasks",
       "reviews": "Reviews",
@@ -802,7 +805,7 @@
       "storefront": "Storefront",
       "signInMethods": "Sign-in methods",
       "dailyEmail": "Daily email",
-      "aiShortcuts": "AI & shortcuts",
+      "languages": "Languages",
       "home": "Home",
       "allProducts": "All products",
       "categoryPages": "Category pages",
@@ -3215,10 +3218,6 @@
   "settings": {
     "title": "Settings",
     "description": "Your account, team, service accounts, CLI tokens and the audit log",
-    "whatsapp": {
-      "hint": "Link your own WhatsApp number, chat with customers and manage the AI assistant on the WhatsApp page.",
-      "open": "Open WhatsApp"
-    },
     "numbers": {
       "flagshipIntro": "The numbers this store sends from. The platform team manages them in the controller.",
       "storeIntro": "The numbers your store sends from. They are assigned to your store by the platform; contact platform support to change one.",
@@ -3270,17 +3269,21 @@
     "tabs": {
       "account": "Account",
       "security": "Account security",
-      "languages": "Languages",
       "team": "Team",
       "numbers": "Numbers",
-      "whatsapp": "WhatsApp",
       "providers": "Providers",
+      "assistant": "Admin assistant",
+      "dailyEmail": "Daily email",
       "serviceAccounts": "Service accounts",
       "cli": "CLI & tokens",
       "audit": "Audit log"
     }
   },
   "team": {
+    "presets": {
+      "label": "Presets",
+      "packer": "Packer"
+    },
     "you": "(you)",
     "roles": {
       "superAdmin": "super admin",
@@ -4390,9 +4393,7 @@
       "notifications": "Notifications",
       "customers": "Customers",
       "storefront": "Storefront",
-      "signIn": "Sign-in methods",
-      "dailyEmail": "Daily email",
-      "ai": "AI & shortcuts"
+      "languages": "Languages"
     },
     "identity": {
       "title": "Store Identity",
@@ -4489,16 +4490,10 @@
     },
     "warehouse": {
       "title": "Default warehouse",
-      "description": "The default ship-from warehouse. Its pincode is the origin the buyer delivery charge and expected-delivery date are computed against. Shared with the Delhivery page.",
-      "location": "Pickup location name",
-      "locationHint": "Registered Delhivery pickup location name.",
-      "seller": "Seller name",
-      "sellerHint": "Seller/return name on shipments.",
-      "address": "Pickup / return address",
-      "addressHint": "Warehouse address used for pickups and returns.",
-      "phone": "Pickup / return phone",
-      "pincode": "Ship-from pincode",
-      "pincodeHint": "Origin pincode used for the Delhivery rate, shipment creation and expected-delivery date."
+      "description": "The default warehouse is the ship-from: its pincode is the origin of the buyer delivery charge and expected-delivery date, and its address is used for pickups and returns.",
+      "shipsFrom": "Ships from {name}.",
+      "none": "No default warehouse yet.",
+      "change": "Change in Warehouses"
     },
     "notifications": {
       "title": "Notifications",
@@ -4761,6 +4756,7 @@
       "restoreFailed": "Could not restore the stock settings"
     },
     "signIn": {
+      "title": "Sign-in methods",
       "intro": "How customers sign in to your storefront and business portal. With your own app for a provider, its consent screen carries your store name and logo. Email and mobile codes always stay available. Admin sign-in is not affected.",
       "providers": {
         "google": {
@@ -4823,6 +4819,11 @@
       "warehouse": "Default warehouse",
       "warehouseHint": "Ship-from origin for the estimate (also the default Delhivery pickup location).",
       "noPincode": "no pincode",
+      "source": "Estimate from",
+      "sourceHint": "Where transit days come from. Store rules are the fallback when the carrier cannot answer.",
+      "sourceRules": "Store rules",
+      "sourceUsed": "Transit days quoted by {carrier}.",
+      "sourceFallback": "The carrier gave no estimate, so store rules were used.",
       "fields": {
         "handlingDays": {
           "label": "Handling / dispatch",

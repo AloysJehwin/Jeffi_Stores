@@ -8,6 +8,13 @@ export const nodeById = (graph: WorkflowGraph): Map<string, WorkflowNode> => new
 
 export const triggerNode = (graph: WorkflowGraph): WorkflowNode | null => graph.nodes.find(n => nodeSpec(n.type)?.trigger) ?? null
 
+/** The triggers of one type that start runs: every enabled one in an items graph (it may hold several), else the first trigger. */
+export const triggersOfType = (graph: WorkflowGraph, type: string): WorkflowNode[] => {
+  if (graph.engine === 'items') return graph.nodes.filter(n => n.type === type && !n.disabled)
+  const t = triggerNode(graph)
+  return t && t.type === type ? [t] : []
+}
+
 /** The edge leaving `nodeId` by `port`, if connected. */
 export const edgeFrom = (graph: WorkflowGraph, nodeId: string, port: string): WorkflowEdge | null => graph.edges.find(e => isMainEdge(e) && e.from === nodeId && e.fromPort === port) ?? null
 

@@ -6,6 +6,7 @@ import { query } from '@/lib/shared/db'
 import { getBusinessValues, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { listDelhiveryPickupLocations, setDefaultPickupLocation } from '@/lib/shipping/delhivery'
+import { enabledProviders } from '@/lib/shipping/providers'
 import { EDD_DEFAULTS, eddSettingsFromValues } from '@/lib/shipping/edd'
 import { eddSettingsSchema } from '@/lib/shipping/edd-settings'
 
@@ -28,8 +29,10 @@ export async function GET(request: NextRequest) {
   const bv = await getBusinessValues()
   const tenantId = (await resolveTenantId()) ?? undefined
   const warehouses = await listDelhiveryPickupLocations(tenantId).catch(() => [])
+  const carriers = (await enabledProviders(tenantId).catch(() => [])).map(p => ({ id: p.id, label: p.label }))
   return NextResponse.json({
     settings: eddSettingsFromValues(bv),
+    carriers,
     defaults: EDD_DEFAULTS,
     defaultWarehouse: bv.pickupLocation,
     originPin: bv.delhiveryOriginPincode,

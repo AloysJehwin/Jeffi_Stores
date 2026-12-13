@@ -19,18 +19,42 @@ export default function CreateShipmentButton({ orderId, awbNumber }: { orderId: 
   const [cancelConfirming, setCancelConfirming] = useState(false)
   const [warehouses, setWarehouses] = useState<{ value: string; label: string }[]>([])
   const [pickupLocation, setPickupLocation] = useState('')
+  const [providers, setProviders] = useState<{ value: string; label: string }[]>([])
+  const [provider, setProvider] = useState('')
 
-  const beginConfirm = async () => {
-    setConfirming(true)
+  const loadWarehouses = async (id: string) => {
     try {
-      const res = await fetch('/api/admin/delhivery/pickup-locations')
+      const res = await fetch(`/api/admin/delhivery/pickup-locations${id ? `?provider=${id}` : ''}`)
       const data = await res.json()
       const opts = (data.locations || []).map((l: { name: string }) => ({ value: l.name, label: l.name }))
       setWarehouses(opts)
-      if (opts.length > 0 && !pickupLocation) setPickupLocation(opts[0].value)
+      setPickupLocation(opts[0]?.value || '')
     } catch {
       setWarehouses([])
     }
+  }
+
+  const beginConfirm = async () => {
+    setConfirming(true)
+    // The carrier select shows only when more than one carrier is connected.
+    let chosen = provider
+    try {
+      const data = await fetch('/api/admin/delhivery/providers').then(r => r.json())
+      const opts = (data.providers || [])
+        .filter((p: { state: string }) => p.state !== 'not_connected')
+        .map((p: { id: string; label: string }) => ({ value: p.id, label: p.label }))
+      setProviders(opts)
+      if (!chosen) chosen = data.defaultProvider || opts[0]?.value || ''
+      setProvider(chosen)
+    } catch {
+      setProviders([])
+    }
+    await loadWarehouses(chosen)
+  }
+
+  const changeProvider = (id: string) => {
+    setProvider(id)
+    loadWarehouses(id)
   }
 
   const handleCreate = async () => {
@@ -40,7 +64,7 @@ export default function CreateShipmentButton({ orderId, awbNumber }: { orderId: 
       const res = await fetch(`/api/admin/orders/${orderId}/create-shipment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pickupLocation ? { pickupLocation } : {}),
+        body: JSON.stringify({ ...(pickupLocation ? { pickupLocation } : {}), ...(provider ? { provider } : {}) }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.details || data.error || t('orders.shipment.createFailed'))
@@ -116,6 +140,12 @@ export default function CreateShipmentButton({ orderId, awbNumber }: { orderId: 
         <RequireWrite scope="orders:write">
           <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3">
             <p className="text-sm text-foreground">{t('orders.shipment.registerPrompt')}</p>
+            {providers.length > 1 && (
+              <label className="block space-y-1 text-xs font-medium text-foreground-secondary">
+                <span>{t('orders.shipment.carrier')}</span>
+                <AdminSelect sm value={provider} options={providers} onChange={changeProvider} />
+              </label>
+            )}
             {warehouses.length > 1 && (
               <label className="block space-y-1 text-xs font-medium text-foreground-secondary">
                 <span>{t('orders.shipment.pickupWarehouse')}</span>

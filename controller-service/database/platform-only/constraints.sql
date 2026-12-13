@@ -85,3 +85,15 @@ ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials
 ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_name_check CHECK ((name ~ '^[A-Z][A-Z0-9_]{1,63}$'));
 ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_roles_check CHECK ((roles IS NULL OR jsonb_typeof(roles) = 'array'));
 ALTER TABLE ONLY public.team_dev_credential_use ADD CONSTRAINT team_dev_credential_use_pkey PRIMARY KEY (set_name, name);
+
+ALTER TABLE ONLY public.ctl_team_channels ADD CONSTRAINT ctl_team_channels_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ctl_team_channels ADD CONSTRAINT ctl_team_channels_dm_key_key UNIQUE (dm_key);
+ALTER TABLE ONLY public.ctl_team_channels ADD CONSTRAINT ctl_team_channels_kind_check CHECK (kind IN ('dm','group'));
+ALTER TABLE ONLY public.ctl_team_channel_members ADD CONSTRAINT ctl_team_channel_members_pkey PRIMARY KEY (channel_id, admin_id);
+ALTER TABLE ONLY public.ctl_team_channel_members ADD CONSTRAINT ctl_team_channel_members_role_check CHECK (role IN ('owner','member'));
+ALTER TABLE ONLY public.ctl_team_messages ADD CONSTRAINT ctl_team_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_status_check CHECK (status IN ('scheduled','cancelled'));
+ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_range_check CHECK (ends_at > starts_at);
+ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_pkey PRIMARY KEY (meeting_id, email);
+ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_accounts_pkey PRIMARY KEY (admin_id);

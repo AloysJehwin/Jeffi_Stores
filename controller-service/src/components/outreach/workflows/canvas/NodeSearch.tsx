@@ -8,7 +8,7 @@ import type { SubNodeKind } from '@controller/lib/outreach/workflows/node-manife
 import { CATEGORY_STYLE, paletteEntries } from '../graph-utils'
 import { iconFor } from '../node-icons'
 import { useNodeText } from '../node-text'
-import { dropOf, forSlot, mainItems, paletteItems, searchItems, type PaletteDrop, type PaletteItem } from '../palette-model'
+import { dropOf, forSlot, listedIn, mainItems, paletteItems, searchItems, type PaletteDrop, type PaletteItem } from '../palette-model'
 
 const MAX_RESULTS = 40
 
@@ -27,13 +27,13 @@ export function searchNodes(entries: ReturnType<typeof paletteEntries>, query: s
  * app's operation), as in the palette. `where` says what picking does ("Add a node", "Insert on this connection"). With `slot`
  * the search is from a parent's connector: only what that connector takes (for Tool, every action that can be a tool).
  */
-export default function NodeSearch({ where: picking, onPick, onClose, skip, slot }: { where?: string; onPick: (drop: PaletteDrop) => void; onClose: () => void; skip?: (item: PaletteItem) => boolean; slot?: SubNodeKind }) {
+export default function NodeSearch({ where: picking, onPick, onClose, skip, slot, itemsMode }: { where?: string; onPick: (drop: PaletteDrop) => void; onClose: () => void; skip?: (item: PaletteItem) => boolean; slot?: SubNodeKind; itemsMode?: boolean }) {
   const tw = useTranslations('controller.workflows')
   const where = picking ?? tw('canvas.search.addNode')
   const words = useNodeText()
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)
-  const items = useMemo(() => (slot ? forSlot(paletteItems(words), slot) : mainItems(paletteItems(words))), [words, slot])
+  const items = useMemo(() => (slot ? forSlot(paletteItems(words), slot) : mainItems(paletteItems(words))).filter(listedIn(itemsMode)), [words, slot, itemsMode])
   const list = useMemo(() => searchItems(items, q, skip, MAX_RESULTS), [items, q, skip])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => setAt(0), [q])

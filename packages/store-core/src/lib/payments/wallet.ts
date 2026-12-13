@@ -86,19 +86,25 @@ export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promi
   }
 }
 
+export type WalletCarrier = 'delhivery' | 'shiprocket'
+
+// A store can be on its own Delhivery and the platform Shiprocket (or the reverse): exemption is per carrier.
+export const ownsCarrier = (row: any, carrier: WalletCarrier = 'delhivery') =>
+  !!(carrier === 'shiprocket' ? row?.own_shiprocket : row?.own_delhivery)
+
 /** 'own' | 'platform', or null when the control plane can't be read (callers must fail closed). */
-async function tenantMode(tenantId: string): Promise<'own' | 'platform' | null> {
+async function tenantMode(tenantId: string, carrier?: WalletCarrier): Promise<'own' | 'platform' | null> {
   const res = await controlPlanePool()
-    .query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [tenantId])
+    .query(`SELECT own_delhivery, own_shiprocket FROM tenants WHERE id = $1`, [tenantId])
     .catch(() => null)
   if (!res) return null
-  return res.rows[0]?.own_delhivery ? 'own' : 'platform'
+  return ownsCarrier(res.rows[0], carrier) ? 'own' : 'platform'
 }
 
 /** True when this tenant's new shipments are paid from the wallet; null when unreadable. */
-export async function tenantShipsOnPlatform(tenantId: string): Promise<boolean | null> {
+export async function tenantShipsOnPlatform(tenantId: string, carrier?: WalletCarrier): Promise<boolean | null> {
   needTenant(tenantId)
-  const mode = await tenantMode(tenantId)
+  const mode = await tenantMode(tenantId, carrier)
   return mode === null ? null : mode === 'platform'
 }
 
@@ -171,11 +177,11 @@ function shortfallMessage(what: string, needed: number, balance: number, floor: 
  * Pickup-time gate: block when the balance is below the tenant's configured minimum. Charges were
  * already taken at AWB creation, so this is only a floor check. Own-account and unlimited wallets are never blocked.
  */
-export async function walletBlocksShipment(tenantId: string): Promise<boolean> {
+export async function walletBlocksShipment(tenantId: string, carrier?: WalletCarrier): Promise<boolean> {
   needTenant(tenantId)
   const res = await controlPlanePool()
     .query(
-      `SELECT t.own_delhivery,
+      `SELECT t.own_delhivery, t.own_shiprocket,
             COALESCE(w.balance, 0) < COALESCE(w.min_balance, 0) AND NOT COALESCE(w.unlimited, false) AS below
        FROM tenants t
        LEFT JOIN tenant_wallets w ON w.tenant_id = t.id
@@ -185,7 +191,7 @@ export async function walletBlocksShipment(tenantId: string): Promise<boolean> {
     .catch(() => null)
   const row = res?.rows[0]
   if (!row) return true // unreadable or unknown tenant: hold the pickup
-  if (row.own_delhivery) return false
+  if (ownsCarrier(row, carrier)) return false
   return !!row.below
 }
 
@@ -202,11 +208,12 @@ export async function checkWalletForShipment(opts: {
   tenantId: string
   estimateInr: number
   what?: string
+  carrier?: WalletCarrier
 }): Promise<WalletCheck> {
   needTenant(opts.tenantId)
   const res = await controlPlanePool()
     .query(
-      `SELECT t.own_delhivery, COALESCE(w.balance, 0) AS balance, COALESCE(w.min_balance, 0) AS min_balance,
+      `SELECT t.own_delhivery, t.own_shiprocket, COALESCE(w.balance, 0) AS balance, COALESCE(w.min_balance, 0) AS min_balance,
               COALESCE(w.unlimited, false) AS unlimited
        FROM tenants t LEFT JOIN tenant_wallets w ON w.tenant_id = t.id
       WHERE t.id = $1`,
@@ -223,7 +230,7 @@ export async function checkWalletForShipment(opts: {
       floorInr: 0,
     }
   }
-  if (row.own_delhivery) return { ok: true, exempt: true, balance: 0, floor: 0 }
+  if (ownsCarrier(row, opts.carrier)) return { ok: true, exempt: true, balance: 0, floor: 0 }
   const balance = Number(row.balance) || 0
   if (row.unlimited) return { ok: true, exempt: false, balance, floor: -Infinity }
   const floor = Math.max(WALLET_PICKUP_MIN_FLOOR_INR, Number(row.min_balance) || 0)
@@ -288,6 +295,7 @@ export async function chargeDeliveryEstimate(opts: {
   tenantId: string
   items: PickupEstimateItem[]
   kind?: 'forward' | 'rvp'
+  carrier?: WalletCarrier
 }): Promise<{ ok: true; skipped?: boolean; chargedInr: number; balance: number } | { ok: false; error: string }> {
   needTenant(opts.tenantId)
   await loadMargins()
@@ -295,7 +303,7 @@ export async function chargeDeliveryEstimate(opts: {
     .filter(i => i.awb && i.estimateInr > 0)
     .map(i => ({ ...i, estimateInr: withPlatformMargin('shipping', i.estimateInr) }))
 
-  const mode = await tenantMode(opts.tenantId)
+  const mode = await tenantMode(opts.tenantId, opts.carrier)
   if (!mode) return { ok: false, error: 'Failed to read tenant delivery mode.' }
   if (mode === 'own') return { ok: true, skipped: true, chargedInr: 0, balance: 0 }
 
@@ -388,11 +396,12 @@ export async function correctWalletDebitForAwb(opts: {
   orderRef?: string | null
   newAmountInr: number
   note?: string
+  carrier?: WalletCarrier
 }): Promise<{ ok: true; outcome: 'adjusted' | 'noop' | 'exempt'; delta: number } | { ok: false; error: string }> {
   if (!opts.tenantId || !opts.awb) return { ok: false, error: 'tenantId and awb are required.' }
   if (!(opts.newAmountInr >= 0)) return { ok: false, error: 'Corrected amount must be zero or positive.' }
 
-  const mode = await tenantMode(opts.tenantId)
+  const mode = await tenantMode(opts.tenantId, opts.carrier)
   if (!mode) return { ok: false, error: 'Failed to read tenant delivery mode.' }
   await loadMargins()
   const charged = withPlatformMargin('shipping', Math.abs(opts.newAmountInr))
@@ -437,6 +446,7 @@ export async function settleDelhiveryCostToWallet(opts: {
   orderRef?: string | null
   amountInr: number
   note?: string
+  carrier?: WalletCarrier
 }): Promise<boolean> {
   if (!opts.tenantId || !opts.awb || !(opts.amountInr > 0)) return false
   const res = await correctWalletDebitForAwb({
@@ -445,6 +455,7 @@ export async function settleDelhiveryCostToWallet(opts: {
     orderRef: opts.orderRef,
     newAmountInr: opts.amountInr,
     note: opts.note ?? `Delhivery invoiced charge — AWB ${opts.awb}`,
+    carrier: opts.carrier,
   }).catch(() => ({ ok: false as const, error: 'settle failed' }))
   return res.ok
 }

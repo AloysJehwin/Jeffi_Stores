@@ -9,8 +9,7 @@ export default function Loading() {
     <PageLoading title={t('settings.title')} description={t('settings.description')}>
       <LoadingTabs
         tabs={[
-          t('settings.tabs.account'), t('settings.tabs.security'), t('settings.tabs.languages'), t('settings.tabs.team'), t('settings.tabs.numbers'), t('settings.tabs.whatsapp'),
-          t('settings.tabs.providers'), t('settings.tabs.serviceAccounts'), t('settings.tabs.cli'), t('settings.tabs.audit'),
+          t('settings.tabs.account'), t('settings.tabs.security'), t('settings.tabs.team'), t('settings.tabs.numbers'), t('settings.tabs.providers'), t('settings.tabs.assistant'), t('settings.tabs.dailyEmail'), t('settings.tabs.serviceAccounts'), t('settings.tabs.cli'), t('settings.tabs.audit'),
         ]}
         active={2}
       />

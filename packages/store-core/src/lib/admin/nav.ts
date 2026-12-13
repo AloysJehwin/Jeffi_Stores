@@ -57,6 +57,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/drafts', label: 'My drafts', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Overview' },
   { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Orders & fulfilment' },
+  { href: '/admin/orders/packing', label: 'Packing station', scope: 'packing:read', group: 'Orders & fulfilment' },
   // Scanners without Orders only: everyone else uses the scan button in the Orders header.
   { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment', unlessScope: 'orders:read' },
   { href: '/admin/subscriptions', label: 'Subscriptions', scope: 'subscriptions:read', group: 'Orders & fulfilment' },
@@ -75,6 +76,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/suppliers', label: 'Suppliers', scope: 'inventory:read', group: 'Inventory' },
   { href: '/admin/purchase-orders', label: 'Purchase orders', scope: 'inventory:read', group: 'Inventory' },
   { href: '/admin/shelving', label: 'Shelving', scope: 'shelving:read', group: 'Inventory' },
+  { href: '/admin/warehouses', label: 'Warehouses', scope: 'warehouses:read', group: 'Inventory' },
   { href: '/admin/customers', label: 'Customers', scope: 'customers:read', group: 'Customers' },
   { href: '/admin/crm', label: 'CRM', scope: 'crm:read', group: 'Customers' },
   { href: '/admin/tasks', label: 'Tasks', scope: 'tasks:read', group: 'Customers' },
@@ -113,6 +115,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
+  { href: '/admin/team-hub', label: 'Team hub', scope: 'team_hub:read', group: 'Team & settings' },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]

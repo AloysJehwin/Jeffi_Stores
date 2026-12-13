@@ -6,6 +6,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getBusinessValues: vi.fn(async () => ({ businessStateCode: '33', delhiveryOriginPincode: '600001' })),
 }))
 vi.mock('@/lib/shipping/edd', () => ({ computeEdd: vi.fn(() => '2026-10-12') }))
+vi.mock('@/lib/shipping/edd-resolve', () => ({ resolveCheckoutEdd: vi.fn().mockResolvedValue('2026-10-12') }))
 vi.mock('@/lib/orders/entitlements', () => ({ grantOrderEntitlements: vi.fn(async () => 1) }))
 vi.mock('@/lib/orders/after-commit', () => ({ afterOrderCommitted: vi.fn(async () => {}) }))
 vi.mock('@/lib/documents/invoice', () => ({

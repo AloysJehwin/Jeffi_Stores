@@ -4,7 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { parseBody } from '@/lib/shared/validate'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
+import { providerForOrder } from '@/lib/shipping/providers'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { adminApi } from '@/lib/i18n/api-text'
 
@@ -21,8 +21,6 @@ const Schema = z
   })
   .refine(d => Object.values(d).some(v => v !== undefined), { message: 'At least one field required' })
 
-const DELHIVERY_EDIT_URL = 'https://track.delhivery.com/api/p/edit'
-
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
@@ -33,10 +31,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const mpRefusal = await marketplaceRefusalFor(id, 'shipment_update')
     if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
-    const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
-
-    const order = await queryOne<{ awb_number: string | null }>('SELECT awb_number FROM orders WHERE id = $1', [id])
+    const order = await queryOne<{ awb_number: string | null; shipping_provider: string | null; provider_order_id: string | null; provider_shipment_id: string | null }>(
+      'SELECT awb_number, shipping_provider, provider_order_id, provider_shipment_id FROM orders WHERE id = $1',
+      [id]
+    )
 
     if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     if (!order.awb_number) return NextResponse.json({ error: await adminApi('noAwbNumberForThisOrder') }, { status: 404 })
@@ -47,32 +45,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!parsed.ok) return parsed.response
     const { name, phone, add, products_desc, gm, shipment_height, shipment_width, shipment_length } = parsed.data
 
-    const payload: Record<string, unknown> = { waybill: order.awb_number }
-    if (name) payload.name = name
-    if (phone) payload.phone = phone
-    if (add) payload.add = add
-    if (products_desc) payload.products_desc = products_desc
-    if (gm != null) payload.gm = gm
-    if (shipment_height != null) payload.shipment_height = shipment_height
-    if (shipment_width != null) payload.shipment_width = shipment_width
-    if (shipment_length != null) payload.shipment_length = shipment_length
-
-    const res = await fetch(DELHIVERY_EDIT_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Token ${TOKEN}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-      next: { revalidate: 0 },
-    })
-
-    const data = await res.json().catch(() => ({}))
-
-    if (!res.ok) {
-      return NextResponse.json({ error: 'Delhivery update failed', details: JSON.stringify(data) }, { status: 502 })
+    const provider = providerForOrder(order)
+    const result = await provider.updateShipment(
+      { awb: order.awb_number, providerOrderId: order.provider_order_id, providerShipmentId: order.provider_shipment_id },
+      { name, phone, address: add, productDesc: products_desc, weightGrams: gm, heightCm: shipment_height, widthCm: shipment_width, lengthCm: shipment_length },
+      undefined
+    )
+    if (!result.ok) {
+      if (result.error.includes('API key not configured')) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
+      return NextResponse.json({ error: result.error, details: result.details }, { status: 502 })
     }
+    const data = result.raw
 
     return NextResponse.json({ success: true, raw: data })
   } catch (err: any) {

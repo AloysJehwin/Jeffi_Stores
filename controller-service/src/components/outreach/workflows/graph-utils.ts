@@ -1,6 +1,6 @@
 import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
-import { attachableAs, fieldVisible, NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
+import { attachableAs, fieldVisible, NODE_MANIFEST, nodePortLabel, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
 import { humanize, isLeadWorkflow, LEAD_KEYS, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
@@ -186,6 +186,8 @@ const TYPED_PORT_KEYS = ['cases', 'labels', 'buttons', 'agents', 'branches']
 /** A port's name for display. An exit typed into the node's own config is data and stays as written. */
 // i18n-keys: controller.workflows.ports.*
 export function portName(node: Pick<WorkflowNode, 'type' | 'config'> | undefined, port: string, t: ReturnType<typeof useTranslations<'controller.workflows'>>): string {
+  const renamed = node ? nodePortLabel(node, port) : port
+  if (renamed !== port) return renamed
   const config: Record<string, unknown> = typeof nodeSpec(node?.type ?? '')?.ports === 'function' ? node?.config ?? {} : {}
   const typed = TYPED_PORT_KEYS.some(k => {
     const list = config[k]
@@ -244,8 +246,11 @@ const noteId = (taken: Set<string>) => {
  * trigger is left out (a workflow has one). Returns the new graph and the new node and note ids.
  */
 export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, offset = { x: GRID * 2, y: GRID * 2 }): { graph: WorkflowGraph; nodeIds: string[]; noteIds: string[] } {
-  const hasTrigger = !!triggerOf(graph)
+  // An items (n8n-style) workflow may hold several triggers; the older engine has one.
+  const items = graph.engine === 'items'
+  const hasTrigger = !items && !!triggerOf(graph)
   const taken = new Set(graph.nodes.map(n => n.id))
+  const labels = new Set(graph.nodes.map(n => n.label?.trim()).filter(Boolean) as string[])
   const map = new Map<string, string>()
   const nodes: WorkflowNode[] = []
   for (const n of fragment.nodes) {
@@ -253,13 +258,22 @@ export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, off
     const id = newNodeId(n.type, taken)
     taken.add(id)
     map.set(n.id, id)
-    nodes.push({ ...n, id, position: { x: snap((n.position?.x ?? 0) + offset.x), y: snap((n.position?.y ?? 0) + offset.y) } })
+    // $('Name') needs unique names: a clash gets a number, as n8n does (Set → Set1).
+    let label = n.label?.trim()
+    if (items && label && labels.has(label)) {
+      const stem = label.replace(/\d+$/, '')
+      let i = 1
+      while (labels.has(`${stem}${i}`)) i++
+      label = `${stem}${i}`
+    }
+    if (label) labels.add(label)
+    nodes.push({ ...n, id, ...(label !== undefined ? { label } : {}), position: { x: snap((n.position?.x ?? 0) + offset.x), y: snap((n.position?.y ?? 0) + offset.y) } })
   }
   const edges: WorkflowEdge[] = []
   for (const e of fragment.edges) {
     const from = map.get(e.from)
     const to = map.get(e.to)
-    if (from && to) edges.push({ id: edgeId(from, e.fromPort, to), from, fromPort: e.fromPort, to, ...(e.kind ? { kind: e.kind } : {}) })
+    if (from && to) edges.push({ id: edgeId(from, e.fromPort, to), from, fromPort: e.fromPort, to, ...(e.toPort ? { toPort: e.toPort } : {}), ...(e.kind ? { kind: e.kind } : {}) })
   }
   const noteTaken = new Set((graph.notes ?? []).map(n => n.id))
   const notes: StickyNote[] = []

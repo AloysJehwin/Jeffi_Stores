@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "8a1b53781de2ea5ff0f6cf3853d1a8e95ae34a2522ca193581603aa4dba4c1f5",
+ "manifestHash": "48cb37c961e7f6d01ac77cb091f669a43479c10fbefcfca4b29ea69ed69c256a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -10948,8 +10948,28 @@
    "gatewayPath": "/v1/admin/delhivery/pickup-locations",
    "file": "admin-service/src/app/api/(admin)/admin/delhivery/pickup-locations/route.ts",
    "pathParams": [],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "provider"
+   ],
+   "queryParams": [
+    {
+     "name": "provider",
+     "schema": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "delhivery",
+         "shiprocket"
+        ]
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    }
+   ],
    "scope": "delhivery:read",
    "scopeSource": "literal",
    "scopes": [
@@ -11004,6 +11024,23 @@
      },
      "state": {
       "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "delhivery",
+         "shiprocket"
+        ]
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    },
@@ -11034,6 +11071,23 @@
     "properties": {
      "name": {
       "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "delhivery",
+         "shiprocket"
+        ]
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    },
@@ -11064,6 +11118,23 @@
     "properties": {
      "name": {
       "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "delhivery",
+         "shiprocket"
+        ]
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    },
@@ -11081,11 +11152,18 @@
    "file": "admin-service/src/app/api/(admin)/admin/delhivery/pickup-request/route.ts",
    "pathParams": [],
    "query": [
-    "poll"
+    "poll",
+    "provider"
    ],
    "queryParams": [
     {
      "name": "poll",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "provider",
      "schema": {
       "type": "string"
      }
@@ -11134,6 +11212,23 @@
      },
      "pickupLocation": {
       "description": "any JSON value (type not inferred)"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "delhivery",
+         "shiprocket"
+        ]
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -11231,6 +11326,27 @@
    "body": null,
    "summary": "Download all shipping labels for a pickup request as one merged 4×6 PDF — one label page per AWB. Uses our own label layout built from order data (no Delhivery round-trip), so it works regardless of the Delhivery label API.",
    "command": "delhivery-pickup-request labels"
+  },
+  {
+   "id": "admin GET /api/admin/delhivery/providers",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/delhivery/providers",
+   "gatewayPath": "/v1/admin/delhivery/providers",
+   "file": "admin-service/src/app/api/(admin)/admin/delhivery/providers/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "delhivery:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The carriers and how each is connected for this store (own account, platform account, or not connected). Settings (default carrier, courier rule, webhook token) are managed in the controller.",
+   "command": "delhivery providers"
   },
   {
    "id": "admin GET /api/admin/draft-locks",
@@ -12954,6 +13070,15 @@
      "settings": {
       "type": "object",
       "properties": {
+       "source": {
+        "type": "string",
+        "enum": [
+         "rules",
+         "delhivery",
+         "shiprocket"
+        ],
+        "default": "rules"
+       },
        "handlingDays": {
         "type": "integer",
         "minimum": 0
@@ -13038,6 +13163,15 @@
      "settings": {
       "type": "object",
       "properties": {
+       "source": {
+        "type": "string",
+        "enum": [
+         "rules",
+         "delhivery",
+         "shiprocket"
+        ],
+        "default": "rules"
+       },
        "handlingDays": {
         "type": "integer",
         "minimum": 0
@@ -13093,7 +13227,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Live preview for the Delivery estimate card. Uses the posted (unsaved) settings and warehouse when given, so the admin sees the effect before saving; the same computeEdd as checkout.",
+   "summary": "Live preview for the Delivery estimate card. Uses the posted (unsaved) settings and warehouse when given, so the admin sees the effect before saving; the same resolver as checkout.",
    "command": "edd-settings preview"
   },
   {
@@ -13197,13 +13331,15 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "One event stream per admin tab. Frames are `{ kind: 'session' | 'notifications' | 'lock', ... }`.",
+   "summary": "One event stream per admin tab. Frames are `{ kind: 'session' | 'notifications' | 'lock', ... }`. Team hub frames (`{ kind: 'team', type, ... }`, lib/team-hub/types) come from the admin's own pub/sub channel and need team_hub:read.",
    "command": "events get"
   },
   {
@@ -21710,6 +21846,7 @@
        "google_merchant",
        "amazon_seller",
        "delhivery",
+       "shiprocket",
        "razorpay"
       ]
      },
@@ -21754,6 +21891,7 @@
        "google_merchant",
        "amazon_seller",
        "delhivery",
+       "shiprocket",
        "razorpay"
       ]
      }
@@ -31666,6 +31804,40 @@
    "body": {
     "type": "object",
     "properties": {
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "delhivery",
+         "shiprocket"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "packages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "weightGrams": {
+         "type": "number"
+        },
+        "lengthCm": {
+         "type": "number"
+        },
+        "breadthCm": {
+         "type": "number"
+        },
+        "heightCm": {
+         "type": "number"
+        }
+       }
+      }
+     },
      "pickupLocation": {
       "type": [
        "string",
@@ -34258,6 +34430,1086 @@
    "body": null,
    "summary": "Get overview (packing slips)",
    "command": "packing-slips overview"
+  },
+  {
+   "id": "admin GET /api/admin/packing/boxes",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/boxes",
+   "gatewayPath": "/v1/admin/packing/boxes",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/boxes/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List boxes (packing)",
+   "command": "packing-boxes list"
+  },
+  {
+   "id": "admin POST /api/admin/packing/boxes",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/boxes",
+   "gatewayPath": "/v1/admin/packing/boxes",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/boxes/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "barcode": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "lengthCm": {
+      "type": "number"
+     },
+     "breadthCm": {
+      "type": "number"
+     },
+     "heightCm": {
+      "type": "number"
+     },
+     "tareGrams": {
+      "type": "number"
+     },
+     "maxWeightGrams": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "cost": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "isActive": {
+      "type": "boolean"
+     },
+     "sortOrder": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a box (packing)",
+   "command": "packing-boxes create"
+  },
+  {
+   "id": "admin PATCH /api/admin/packing/boxes/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/packing/boxes/{id}",
+   "gatewayPath": "/v1/admin/packing/boxes/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/boxes/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "barcode": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "lengthCm": {
+      "type": "number"
+     },
+     "breadthCm": {
+      "type": "number"
+     },
+     "heightCm": {
+      "type": "number"
+     },
+     "tareGrams": {
+      "type": "number"
+     },
+     "maxWeightGrams": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "cost": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "isActive": {
+      "type": "boolean"
+     },
+     "sortOrder": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update a box (packing)",
+   "command": "packing-boxes update"
+  },
+  {
+   "id": "admin DELETE /api/admin/packing/boxes/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/packing/boxes/{id}",
+   "gatewayPath": "/v1/admin/packing/boxes/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/boxes/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "A box that packages already used is switched off instead of removed.",
+   "command": "packing-boxes delete"
+  },
+  {
+   "id": "admin GET /api/admin/packing/dispatch",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/dispatch",
+   "gatewayPath": "/v1/admin/packing/dispatch",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/dispatch/route.ts",
+   "pathParams": [],
+   "query": [
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/dispatch?warehouseId=",
+   "command": "packing dispatch"
+  },
+  {
+   "id": "admin GET /api/admin/packing/holds",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/holds",
+   "gatewayPath": "/v1/admin/packing/holds",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/holds/route.ts",
+   "pathParams": [],
+   "query": [
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/holds?warehouseId=",
+   "command": "packing holds"
+  },
+  {
+   "id": "admin POST /api/admin/packing/lookup",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/lookup",
+   "gatewayPath": "/v1/admin/packing/lookup",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/lookup/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST /api/admin/packing/lookup { code }: an order number, invoice number or AWB. Changes nothing, but it is the scan box of the bench, so it takes the same write scope as scan/resolve.",
+   "command": "packing lookup"
+  },
+  {
+   "id": "admin GET /api/admin/packing/orders/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/orders/{id}",
+   "gatewayPath": "/v1/admin/packing/orders/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/orders/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read",
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/orders/[id]: the order view's packing card. Packers and order readers both see it.",
+   "command": "packing-orders get"
+  },
+  {
+   "id": "admin GET /api/admin/packing/overview",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/overview",
+   "gatewayPath": "/v1/admin/packing/overview",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/overview/route.ts",
+   "pathParams": [],
+   "query": [
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/overview?warehouseId=: the station at a glance (counts plus the oldest waiting and held rows)",
+   "command": "packing overview"
+  },
+  {
+   "id": "admin GET /api/admin/packing/pick-list",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/pick-list",
+   "gatewayPath": "/v1/admin/packing/pick-list",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/pick-list/route.ts",
+   "pathParams": [],
+   "query": [
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/pick-list?warehouseId=: the queue's units grouped by shelf bin",
+   "command": "packing pick-list"
+  },
+  {
+   "id": "admin GET /api/admin/packing/queue",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/queue",
+   "gatewayPath": "/v1/admin/packing/queue",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/queue/route.ts",
+   "pathParams": [],
+   "query": [
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/queue?warehouseId=",
+   "command": "packing queue"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions",
+   "gatewayPath": "/v1/admin/packing/sessions",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "orderId": {
+      "type": "string"
+     },
+     "warehouseId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "orderId"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST /api/admin/packing/sessions { orderId, warehouseId? }: opens the order on the bench, or resumes it",
+   "command": "packing-sessions create"
+  },
+  {
+   "id": "admin GET /api/admin/packing/sessions/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/sessions/{id}",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/sessions/[id]: the whole bench payload",
+   "command": "packing-sessions get"
+  },
+  {
+   "id": "admin DELETE /api/admin/packing/sessions/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/packing/sessions/{id}",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE /api/admin/packing/sessions/[id]: drops the session; the order goes back to the queue",
+   "command": "packing-sessions delete"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/book",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/book",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/book",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/book/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "POST /api/admin/packing/sessions/[id]/book: books the shipment from the sealed packages",
+   "command": "packing-sessions book"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/events",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/events",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/events",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/events/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "scan",
+       "pack",
+       "short",
+       "damaged",
+       "unpack",
+       "wrong_item",
+       "box",
+       "weight",
+       "photo",
+       "hold",
+       "release",
+       "seal",
+       "label",
+       "book",
+       "pickup",
+       "handover",
+       "note"
+      ]
+     },
+     "orderItemId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "quantity": {
+      "type": "number"
+     },
+     "payload": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST /api/admin/packing/sessions/[id]/events { kind, orderItemId?, code?, quantity?, payload? }",
+   "command": "packing-sessions-events create"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/events/{eventId}/undo",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/events/{eventId}/undo",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/events/{eventId}/undo",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/events/[eventId]/undo/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "eventId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "POST /api/admin/packing/sessions/[id]/events/[eventId]/undo",
+   "command": "packing-sessions-events undo"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/hold",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/hold",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/hold",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/hold/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "short",
+       "damaged",
+       "wrong_item",
+       "address",
+       "other"
+      ]
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "reason"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST { reason: short|damaged|wrong_item|address|other, note? }",
+   "command": "packing-sessions hold-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/packing/sessions/{id}/hold",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/packing/sessions/{id}/hold",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/hold",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/hold/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE: release the hold back to the bench",
+   "command": "packing-sessions hold-delete"
+  },
+  {
+   "id": "admin PUT /api/admin/packing/sessions/{id}/packages",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/packing/sessions/{id}/packages",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/packages",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/packages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "packages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "boxId": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "lengthCm": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "breadthCm": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "heightCm": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "weightGrams": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "awbNumber": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "orderItemId": {
+            "type": "string"
+           },
+           "qty": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "orderItemId",
+           "qty"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "packages"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "PUT /api/admin/packing/sessions/[id]/packages { packages: [{ id?, boxId?, lengthCm?, ..., weightGrams?, awbNumber?, items? }] }",
+   "command": "packing-sessions packages"
+  },
+  {
+   "id": "admin GET /api/admin/packing/sessions/{id}/photos",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/sessions/{id}/photos",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/photos",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/photos/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/sessions/[id]/photos: presigned, the objects are private",
+   "command": "packing-sessions photos"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/photos",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/photos",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/photos",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/photos/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "packageId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "POST multipart: file, kind? (proof|sealed|damage|label), packageId?",
+   "command": "packing-sessions photos-create"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/reassign",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/reassign",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/reassign",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/reassign/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "warehouseId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "warehouseId"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST { warehouseId }: moves the order to another warehouse's queue",
+   "command": "packing-sessions reassign"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/seal",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/seal",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/seal",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/seal/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "POST /api/admin/packing/sessions/[id]/seal",
+   "command": "packing-sessions seal"
+  },
+  {
+   "id": "admin POST /api/admin/packing/sessions/{id}/stage",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/stage",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/stage",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/stage/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "stage": {
+      "type": "string",
+      "enum": [
+       "packed",
+       "labelled",
+       "awaiting_pickup",
+       "handed_over"
+      ]
+     }
+    },
+    "required": [
+     "stage"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST { stage: labelled|awaiting_pickup|handed_over }",
+   "command": "packing-sessions stage"
+  },
+  {
+   "id": "admin GET /api/admin/packing/settings",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/settings",
+   "gatewayPath": "/v1/admin/packing/settings",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get settings (packing)",
+   "command": "packing settings"
+  },
+  {
+   "id": "admin PUT /api/admin/packing/settings",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/packing/settings",
+   "gatewayPath": "/v1/admin/packing/settings",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "weightTolerancePct": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update settings (packing)",
+   "command": "packing settings-update"
+  },
+  {
+   "id": "admin GET /api/admin/packing/warehouses",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/warehouses",
+   "gatewayPath": "/v1/admin/packing/warehouses",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/warehouses/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/warehouses: active warehouses for the station picker",
+   "command": "packing warehouses"
   },
   {
    "id": "admin GET /api/admin/payments/bank-transfer",
@@ -42404,6 +43656,7 @@
     "invoices:write",
     "labels:write",
     "orders:write",
+    "packing:write",
     "quick_scan:write",
     "quotations:write"
    ],
@@ -42414,6 +43667,10 @@
     "properties": {
      "code": {
       "type": "string"
+     },
+     "also": {
+      "type": "array",
+      "items": {}
      }
     }
    },
@@ -50774,6 +52031,950 @@
    "command": "tasks overview"
   },
   {
+   "id": "admin POST /api/admin/team-hub/attachments",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/attachments",
+   "gatewayPath": "/v1/admin/team-hub/attachments",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/attachments/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "Uploads one file for a message; the message then carries the returned { url, name, type, size }. Readers get signed links.",
+   "command": "team-hub attachments"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/channels",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/channels",
+   "gatewayPath": "/v1/admin/team-hub/channels",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List channels (team hub)",
+   "command": "team-hub-channels list"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/channels",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/channels",
+   "gatewayPath": "/v1/admin/team-hub/channels",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "dm",
+        "type": "string"
+       },
+       "memberId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "memberId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "group",
+        "type": "string"
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "topic": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 500
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "memberIds": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "maxItems": 200
+       }
+      },
+      "required": [
+       "kind",
+       "name"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a channel (team hub)",
+   "command": "team-hub-channels create"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/channels/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/channels/{id}",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get a channel (team hub)",
+   "command": "team-hub-channels get"
+  },
+  {
+   "id": "admin PATCH /api/admin/team-hub/channels/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/team-hub/channels/{id}",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "archived": {
+      "type": "boolean"
+     },
+     "muted": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a channel (team hub)",
+   "command": "team-hub-channels update"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/channels/{id}/members",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/channels/{id}/members",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/members",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/members/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "adminIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 200
+     }
+    },
+    "required": [
+     "adminIds"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a member for a channel",
+   "command": "team-hub-channels members-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/team-hub/channels/{id}/members",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/team-hub/channels/{id}/members",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/members",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/members/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "adminId"
+   ],
+   "queryParams": [
+    {
+     "name": "adminId",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "?adminId= removes that member (owners), or leaves the group when it is the caller.",
+   "command": "team-hub-channels members-delete"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/channels/{id}/messages",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/channels/{id}/messages",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/messages",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "after",
+    "before",
+    "limit",
+    "thread"
+   ],
+   "queryParams": [
+    {
+     "name": "after",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "before",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    {
+     "name": "thread",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List messages for a channel",
+   "command": "team-hub-channels messages"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/channels/{id}/messages",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/channels/{id}/messages",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/messages",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "maxLength": 4000,
+      "default": ""
+     },
+     "threadRootId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "url": {
+         "type": "string",
+         "maxLength": 2000
+        },
+        "name": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "type": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "size": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "url",
+        "name",
+        "type",
+        "size"
+       ]
+      },
+      "maxItems": 5
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a message for a channel",
+   "command": "team-hub-channels messages-create"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/channels/{id}/read",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/channels/{id}/read",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/read",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/read/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Submit read for a channel",
+   "command": "team-hub-channels read"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/email",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/email",
+   "gatewayPath": "/v1/admin/team-hub/email",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/email/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "email",
+       "maxLength": 254
+      },
+      "minItems": 1,
+      "maxItems": 10
+     },
+     "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 10000
+     },
+     "channelId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "required": [
+     "to",
+     "subject"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Sends from the caller's own Gmail to addresses they typed.",
+   "command": "team-hub email"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/google/connect",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/google/connect",
+   "gatewayPath": "/v1/admin/team-hub/google/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/google/connect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Starts the member's own Google sign-in. A GET that sends them to Google, so it takes the write scope.",
+   "command": "team-hub-google connect"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/google/disconnect",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/google/disconnect",
+   "gatewayPath": "/v1/admin/team-hub/google/disconnect",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/google/disconnect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Disconnect (team hub google)",
+   "command": "team-hub-google disconnect"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/insights",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/insights",
+   "gatewayPath": "/v1/admin/team-hub/insights",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/insights/route.ts",
+   "pathParams": [],
+   "query": [
+    "filter",
+    "weeks"
+   ],
+   "queryParams": [
+    {
+     "name": "filter",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "weeks",
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Messages per day across the store's team chats, behind the Overview's insights sheet.",
+   "command": "team-hub insights"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/meetings",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/meetings",
+   "gatewayPath": "/v1/admin/team-hub/meetings",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/meetings/route.ts",
+   "pathParams": [],
+   "query": [
+    "past"
+   ],
+   "queryParams": [
+    {
+     "name": "past",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List meetings (team hub)",
+   "command": "team-hub-meetings list"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/meetings",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/meetings",
+   "gatewayPath": "/v1/admin/team-hub/meetings",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/meetings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "startsAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "endsAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "timezone": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "channelId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "attendeeAdminIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "maxItems": 100
+     },
+     "extraEmails": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 254
+      },
+      "maxItems": 20
+     },
+     "meet": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "title",
+     "startsAt",
+     "endsAt"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a meeting (team hub)",
+   "command": "team-hub-meetings create"
+  },
+  {
+   "id": "admin PATCH /api/admin/team-hub/meetings/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/team-hub/meetings/{id}",
+   "gatewayPath": "/v1/admin/team-hub/meetings/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/meetings/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "startsAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "endsAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a meeting (team hub)",
+   "command": "team-hub-meetings update"
+  },
+  {
+   "id": "admin DELETE /api/admin/team-hub/meetings/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/team-hub/meetings/{id}",
+   "gatewayPath": "/v1/admin/team-hub/meetings/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/meetings/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a meeting (team hub)",
+   "command": "team-hub-meetings delete"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/members",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/members",
+   "gatewayPath": "/v1/admin/team-hub/members",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/members/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List members (team hub)",
+   "command": "team-hub members"
+  },
+  {
+   "id": "admin PATCH /api/admin/team-hub/messages/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/team-hub/messages/{id}",
+   "gatewayPath": "/v1/admin/team-hub/messages/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/messages/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a message (team hub)",
+   "command": "team-hub-messages update"
+  },
+  {
+   "id": "admin DELETE /api/admin/team-hub/messages/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/team-hub/messages/{id}",
+   "gatewayPath": "/v1/admin/team-hub/messages/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/messages/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a message (team hub)",
+   "command": "team-hub-messages delete"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/messages/{id}/reactions",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/messages/{id}/reactions",
+   "gatewayPath": "/v1/admin/team-hub/messages/{id}/reactions",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/messages/[id]/reactions/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "emoji": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+     }
+    },
+    "required": [
+     "emoji"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Adds the caller's reaction, or takes it back when they already reacted with this emoji.",
+   "command": "team-hub-messages reactions"
+  },
+  {
    "id": "admin GET /api/admin/team/insights",
    "host": "admin",
    "method": "GET",
@@ -51648,6 +53849,1479 @@
    "noBody": true,
    "summary": "Admin force-logout of another account. The [id] is the target user's id. Audience is selected via ?type=customer|business (default 'customer') and scope-gated per audience.",
    "command": "users revoke-sessions"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses",
+   "gatewayPath": "/v1/admin/warehouses",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/route.ts",
+   "pathParams": [],
+   "query": [
+    "active"
+   ],
+   "queryParams": [
+    {
+     "name": "active",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:read",
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The Delhivery page reads this list for its pickup-address select, so delhivery:read opens it too.",
+   "command": "warehouses list"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses",
+   "gatewayPath": "/v1/admin/warehouses",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "address": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "address_line2": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "contact_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{10}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "email": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "email"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pincode": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{6}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gstin": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_default": {
+      "type": "boolean"
+     },
+     "opens_at": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "closes_at": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "cutoff_time": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "working_days": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 6
+        },
+        "maxItems": 7
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a warehouse",
+   "command": "warehouses create"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/{id}",
+   "gatewayPath": "/v1/admin/warehouses/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get a warehouse",
+   "command": "warehouses get"
+  },
+  {
+   "id": "admin PATCH /api/admin/warehouses/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/warehouses/{id}",
+   "gatewayPath": "/v1/admin/warehouses/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "address": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "address_line2": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "contact_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{10}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "email": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "email"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pincode": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{6}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gstin": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_default": {
+      "type": "boolean"
+     },
+     "opens_at": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "closes_at": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "cutoff_time": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "const": "",
+        "type": "string"
+       }
+      ]
+     },
+     "working_days": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 6
+        },
+        "maxItems": 7
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_active": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Field edits, plus is_active to activate or deactivate.",
+   "command": "warehouses update"
+  },
+  {
+   "id": "admin DELETE /api/admin/warehouses/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/warehouses/{id}",
+   "gatewayPath": "/v1/admin/warehouses/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a warehouse",
+   "command": "warehouses delete"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/{id}/default",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/{id}/default",
+   "gatewayPath": "/v1/admin/warehouses/{id}/default",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/[id]/default/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Submit default for a warehouse",
+   "command": "warehouses default"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/{id}/sync",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/{id}/sync",
+   "gatewayPath": "/v1/admin/warehouses/{id}/sync",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/[id]/sync/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "provider": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Re-pushes the warehouse to every connected provider, or to the one named in the body.",
+   "command": "warehouses sync"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/assign",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/assign",
+   "gatewayPath": "/v1/admin/warehouses/assign",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/assign/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "orderIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 500
+     },
+     "warehouseId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "suggested": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "orderIds"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Bulk assign from the orders list: to one warehouse, or each order to its own suggestion.",
+   "command": "warehouses assign"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/insights",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/insights",
+   "gatewayPath": "/v1/admin/warehouses/insights",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/insights/route.ts",
+   "pathParams": [],
+   "query": [
+    "filter",
+    "weeks"
+   ],
+   "queryParams": [
+    {
+     "name": "filter",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "weeks",
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Orders given a warehouse per day, automatically and by hand, behind the Overview's insights pop-over.",
+   "command": "warehouses insights"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/orders/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/orders/{id}",
+   "gatewayPath": "/v1/admin/warehouses/orders/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/orders/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:read",
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The order's routing: assigned, suggested and per line who holds it. canWrite tells the card whether to show actions.",
+   "command": "warehouses-orders get"
+  },
+  {
+   "id": "admin PATCH /api/admin/warehouses/orders/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/warehouses/orders/{id}",
+   "gatewayPath": "/v1/admin/warehouses/orders/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/orders/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "warehouseId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "suggested": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update an order (warehouses)",
+   "command": "warehouses-orders update"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/orders/{id}/split",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/orders/{id}/split",
+   "gatewayPath": "/v1/admin/warehouses/orders/{id}/split",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/orders/[id]/split/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Split an order",
+   "command": "warehouses-orders split-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/warehouses/orders/{id}/split",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/warehouses/orders/{id}/split",
+   "gatewayPath": "/v1/admin/warehouses/orders/{id}/split",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/orders/[id]/split/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete split for an order",
+   "command": "warehouses-orders split-delete"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/overview",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/overview",
+   "gatewayPath": "/v1/admin/warehouses/overview",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/overview/route.ts",
+   "pathParams": [],
+   "query": [
+    "from",
+    "to"
+   ],
+   "queryParams": [
+    {
+     "name": "from",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "to",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get overview (warehouses)",
+   "command": "warehouses overview"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/pickups",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/pickups",
+   "gatewayPath": "/v1/admin/warehouses/pickups",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/pickups/route.ts",
+   "pathParams": [],
+   "query": [
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:read",
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Pickup requests for a warehouse and the orders still waiting for one (?warehouseId=).",
+   "command": "warehouses-pickups list"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/pickups",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/pickups",
+   "gatewayPath": "/v1/admin/warehouses/pickups",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/pickups/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:write",
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "warehouseId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "orderIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 200
+     },
+     "pickupDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{2}:\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "packageCount": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "warehouseId",
+     "orderIds",
+     "pickupDate"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a pickup (warehouses)",
+   "command": "warehouses-pickups create"
+  },
+  {
+   "id": "admin PATCH /api/admin/warehouses/pickups/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/warehouses/pickups/{id}",
+   "gatewayPath": "/v1/admin/warehouses/pickups/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/pickups/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:write",
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{2}:\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "date"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a pickup (warehouses)",
+   "command": "warehouses-pickups update"
+  },
+  {
+   "id": "admin DELETE /api/admin/warehouses/pickups/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/warehouses/pickups/{id}",
+   "gatewayPath": "/v1/admin/warehouses/pickups/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/pickups/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:write",
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Local cancel: the provider has no cancel API.",
+   "command": "warehouses-pickups delete"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/pickups/poll",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/pickups/poll",
+   "gatewayPath": "/v1/admin/warehouses/pickups/poll",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/pickups/poll/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "delhivery:write",
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Submit poll (warehouses pickups)",
+   "command": "warehouses-pickups poll"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/products",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/products",
+   "gatewayPath": "/v1/admin/warehouses/products",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/products/route.ts",
+   "pathParams": [],
+   "query": [
+    "page",
+    "pageSize",
+    "q",
+    "unassigned",
+    "warehouseId"
+   ],
+   "queryParams": [
+    {
+     "name": "page",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "pageSize",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "unassigned",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "warehouseId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List products (warehouses)",
+   "command": "warehouses-products list"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/products",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/products",
+   "gatewayPath": "/v1/admin/warehouses/products",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/products/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "warehouseId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 80
+      },
+      "maxItems": 200
+     },
+     "grains": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "productId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "variantId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "subVariantId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "productId"
+       ]
+      },
+      "maxItems": 200
+     },
+     "primary": {
+      "type": "boolean"
+     },
+     "stock": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "warehouseId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Assign products (picker refs or explicit grains) to a warehouse.",
+   "command": "warehouses-products create"
+  },
+  {
+   "id": "admin DELETE /api/admin/warehouses/products",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/warehouses/products",
+   "gatewayPath": "/v1/admin/warehouses/products",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/products/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 500
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Delete products (warehouses)",
+   "command": "warehouses-products bulk-delete"
+  },
+  {
+   "id": "admin PATCH /api/admin/warehouses/products/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/warehouses/products/{id}",
+   "gatewayPath": "/v1/admin/warehouses/products/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/products/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "stock_quantity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_primary": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Stock held at the warehouse for one assignment, or whether it is the primary one.",
+   "command": "warehouses-products update"
+  },
+  {
+   "id": "admin GET /api/admin/warehouses/routing",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/warehouses/routing",
+   "gatewayPath": "/v1/admin/warehouses/routing",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/routing/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get routing (warehouses)",
+   "command": "warehouses routing"
+  },
+  {
+   "id": "admin PUT /api/admin/warehouses/routing",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/warehouses/routing",
+   "gatewayPath": "/v1/admin/warehouses/routing",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/routing/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "autoAssign": {
+      "type": "boolean"
+     },
+     "strategy": {
+      "type": "string",
+      "enum": [
+       "majority",
+       "default"
+      ]
+     },
+     "tieBreakers": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "stock",
+        "pincode",
+        "default"
+       ]
+      },
+      "maxItems": 3
+     },
+     "fallbackToDefault": {
+      "type": "boolean"
+     },
+     "allowSplit": {
+      "type": "boolean"
+     },
+     "reassignOnHold": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "autoAssign",
+     "strategy",
+     "tieBreakers",
+     "fallbackToDefault",
+     "allowSplit"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update routing (warehouses)",
+   "command": "warehouses routing-update"
+  },
+  {
+   "id": "admin POST /api/admin/warehouses/routing/recompute",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/warehouses/routing/recompute",
+   "gatewayPath": "/v1/admin/warehouses/routing/recompute",
+   "file": "admin-service/src/app/api/(admin)/admin/warehouses/routing/recompute/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "warehouses:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "warehouses:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Submit recompute (warehouses routing)",
+   "command": "warehouses-routing recompute"
   },
   {
    "id": "admin GET /api/admin/whatsapp",
@@ -55534,14 +59208,31 @@
    "guard": "auth",
    "platform": "admin",
    "body": {
-    "type": "object",
-    "properties": {
-     "own_delhivery": {
-      "type": "boolean"
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "own_delhivery": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "own_delhivery"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "own_shiprocket": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "own_shiprocket"
+      ],
+      "additionalProperties": false
      }
-    },
-    "required": [
-     "own_delhivery"
     ]
    },
    "bodySource": "zod",
@@ -60459,6 +64150,21 @@
      "graph": {
       "type": "object",
       "properties": {
+       "engine": {
+        "const": "items",
+        "type": "string"
+       },
+       "pinData": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": {}
+         },
+         "maxItems": 1000
+        }
+       },
        "nodes": {
         "type": "array",
         "items": {
@@ -60544,6 +64250,16 @@
               "continue",
               "errorOutput"
              ]
+            },
+            "alwaysOutputData": {
+             "type": "boolean"
+            },
+            "executeOnce": {
+             "type": "boolean"
+            },
+            "notes": {
+             "type": "string",
+             "maxLength": 2000
             }
            }
           },
@@ -60606,6 +64322,11 @@
            "maxLength": 64
           },
           "to": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "toPort": {
            "type": "string",
            "minLength": 1,
            "maxLength": 64
@@ -60750,6 +64471,21 @@
      "graph": {
       "type": "object",
       "properties": {
+       "engine": {
+        "const": "items",
+        "type": "string"
+       },
+       "pinData": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": {}
+         },
+         "maxItems": 1000
+        }
+       },
        "nodes": {
         "type": "array",
         "items": {
@@ -60835,6 +64571,16 @@
               "continue",
               "errorOutput"
              ]
+            },
+            "alwaysOutputData": {
+             "type": "boolean"
+            },
+            "executeOnce": {
+             "type": "boolean"
+            },
+            "notes": {
+             "type": "string",
+             "maxLength": 2000
             }
            }
           },
@@ -60897,6 +64643,11 @@
            "maxLength": 64
           },
           "to": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "toPort": {
            "type": "string",
            "minLength": 1,
            "maxLength": 64
@@ -61054,6 +64805,238 @@
    "body": null,
    "summary": "GET ?pinned=1 → the workflow as a { format: 'jeffi-workflow', v: 1, workflow, requires } file download: names and slugs, no ids or secret values; pinned outputs only with pinned=1.",
    "command": "platform outreach-workflows export"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/items/execute",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/items/execute",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/items/execute",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/items/execute/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "graph": {
+      "type": "object",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 500
+       },
+       "edges": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 2000
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "workflow",
+       "step"
+      ]
+     },
+     "nodeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "runData": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {}
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dry": {
+      "type": "boolean"
+     },
+     "chat": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+         },
+         "chatInput": {
+          "type": "string",
+          "maxLength": 20000
+         }
+        },
+        "required": [
+         "sessionId",
+         "chatInput"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "graph",
+     "mode"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST ExecuteRequest → ExecuteResponse (items/api-types.ts): runs the editor's graph of an items workflow in this process, dry unless `dry` is false (then channel nodes reach test numbers only). Creates no run.",
+   "command": "platform outreach-workflows-items execute"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/items/export-n8n",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/items/export-n8n",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/items/export-n8n",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/items/export-n8n/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → ExportN8nResponse (items/api-types.ts): the draft graph as n8n workflow JSON, with warnings for what has no n8n equivalent.",
+   "command": "platform outreach-workflows-items export-n8n"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/items/expression",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/items/expression",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/items/expression",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/items/expression/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "graph": {
+      "type": "object",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 500
+       },
+       "edges": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 2000
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "nodeId": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "expression": {
+      "type": "string",
+      "maxLength": 20000
+     },
+     "itemIndex": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "runData": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {}
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "graph",
+     "nodeId",
+     "expression"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST ExpressionRequest → ExpressionResponse (items/api-types.ts): the editor's live preview of one expression.",
+   "command": "platform outreach-workflows-items expression"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/listen",
@@ -61920,6 +65903,21 @@
        "graph": {
         "type": "object",
         "properties": {
+         "engine": {
+          "const": "items",
+          "type": "string"
+         },
+         "pinData": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "additionalProperties": {}
+           },
+           "maxItems": 1000
+          }
+         },
          "nodes": {
           "type": "array",
           "items": {
@@ -62005,6 +66003,16 @@
                 "continue",
                 "errorOutput"
                ]
+              },
+              "alwaysOutputData": {
+               "type": "boolean"
+              },
+              "executeOnce": {
+               "type": "boolean"
+              },
+              "notes": {
+               "type": "string",
+               "maxLength": 2000
               }
              }
             },
@@ -62067,6 +66075,11 @@
              "maxLength": 64
             },
             "to": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "toPort": {
              "type": "string",
              "minLength": 1,
              "maxLength": 64
@@ -62169,6 +66182,35 @@
    "body": null,
    "summary": "GET ?workflowId&days=7|30|90 → { insights }: the daily series, totals, slowest nodes, common errors and the worker's health.",
    "command": "platform outreach-workflows insights"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/items/import-n8n",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/items/import-n8n",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/items/import-n8n",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/items/import-n8n/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "json": {}
+    },
+    "required": [
+     "json"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { json } → ImportN8nResponse (items/api-types.ts): an n8n workflow export or clipboard paste as a graph plus warnings. Nothing is saved.",
+   "command": "platform outreach-workflows-items import-n8n"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",
@@ -64681,10 +68723,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "orders:write",
+   "scope": "packing:write",
    "scopeSource": "literal",
    "scopes": [
-    "orders:write"
+    "orders:write",
+    "packing:write"
    ],
    "guard": "auth",
    "platform": "owner",

@@ -146,6 +146,11 @@ export const ORDER_FIELDS = defineFields({
   city: vh('City', 'Shipping'),
   pincode: vh('Pincode', 'Shipping'),
   shipping_method: vh('Shipping method', 'Shipping'),
+  // Warehouse routing
+  warehouse: vh('Warehouse', 'Shipping'),
+  unassigned: { label: 'No warehouse assigned', type: 'boolean', section: 'Shipping' },
+  warehouse_differs: { label: 'Warehouse differs from suggested', type: 'boolean', section: 'Shipping' },
+  // End warehouse routing
 
   customer: {
     label: 'Customer',

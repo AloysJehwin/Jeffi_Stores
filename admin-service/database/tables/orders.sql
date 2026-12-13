@@ -8,11 +8,17 @@ CREATE TABLE public.delhivery_pickup_requests (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     pickup_id character varying(128),
     pickup_date date NOT NULL,
+    -- Warehouse section pickups (tables/warehouses.sql): which warehouse, slot, boxes, cancel.
+    warehouse_id uuid,
+    pickup_slot text,
+    package_count integer,
+    cancelled_at timestamp with time zone,
     awb_count integer NOT NULL,
     awbs text[] NOT NULL,
     raw_response jsonb,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    pickup_status character varying(32) DEFAULT 'pending'::character varying NOT NULL
+    pickup_status character varying(32) DEFAULT 'pending'::character varying NOT NULL,
+    provider text DEFAULT 'delhivery'::text NOT NULL
 );
 
 
@@ -57,6 +63,14 @@ CREATE TABLE public.orders (
     buyer_gstin character varying(20),
     cancellation_note text,
     tracking_url text,
+    -- Warehouse routing (lib/warehouses/routing.ts) and the packing station (lib/packing).
+    warehouse_id uuid,
+    warehouse_assigned_by text,
+    warehouse_assigned_at timestamp with time zone,
+    suggested_warehouse_id uuid,
+    suggested_warehouse_lines smallint,
+    routable_lines smallint,
+    packed_at timestamp with time zone,
     original_order_id uuid,
     awb_number character varying(64),
     delhivery_shipment_id character varying(128),
@@ -77,6 +91,11 @@ CREATE TABLE public.orders (
     eway_bill_no character varying(20),
     eway_bill_date timestamp with time zone,
     eway_bill_valid_upto timestamp with time zone,
+    shipping_provider text DEFAULT 'delhivery'::text NOT NULL,
+    provider_order_id text,
+    provider_shipment_id text,
+    courier_name text,
+    package_count integer DEFAULT 1 NOT NULL,
     payment_link_id character varying(64),
     payment_link_url text,
     payment_link_status character varying(20),

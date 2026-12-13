@@ -2,7 +2,8 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
-  queryOne: vi.fn(),
+  // No default_shipping_provider row: the store ships on Delhivery.
+  queryOne: vi.fn(async () => null),
   queryMany: vi.fn(),
   withTransaction: vi.fn(),
 }))
@@ -26,9 +27,14 @@ vi.mock('@/lib/shipping/delhivery', () => ({
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   getCurrentTenantId: vi.fn(() => null),
   resolveTenantId: vi.fn(async () => null),
+  billingTenantId: vi.fn(async () => '00000000-0000-0000-0000-000000000000'),
 }))
 vi.mock('@/lib/integrations/resolve', () => ({
   resolveDelhiveryToken: vi.fn(async () => 'test-delhivery-token'),
+  // Shiprocket not connected: rates come from Delhivery only.
+  resolveShiprocketAuth: vi.fn(async () => null),
+  hasOwnDelhiveryToken: vi.fn(async () => false),
+  hasOwnShiprocketAuth: vi.fn(async () => false),
 }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()

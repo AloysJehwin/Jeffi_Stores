@@ -62,6 +62,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'tasks:read',
   },
   {
+    id: 'team_hub_reminders',
+    name: 'Team hub meeting reminders',
+    path: '/api/cron/team-hub-reminders',
+    method: 'GET',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 100 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: 'team_hub:read',
+  },
+  {
     id: 'dispatch_mailer',
     name: 'Dispatch mailer',
     path: '/api/cron/dispatch-mailer',
@@ -125,6 +136,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     intervalLabel: 'every 45 s',
     startDelayMs: 105 * SEC,
     lockTtlMs: 45 * SEC - 5 * SEC,
+    tenantScope: null,
+  },
+  {
+    // Controller Team hub: reminders for the controller staff's meetings (the stores' run in team_hub_reminders).
+    id: 'controller_team_hub_reminders',
+    name: 'Controller Team hub meeting reminders',
+    path: '/api/internal/team-hub/reminders',
+    method: 'POST',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 110 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
     tenantScope: null,
   },
   {

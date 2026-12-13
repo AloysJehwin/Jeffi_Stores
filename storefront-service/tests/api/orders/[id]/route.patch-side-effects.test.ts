@@ -68,7 +68,7 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
 const USER = { userId: 'user-1', isBusiness: false }
 const BIZ_USER = { userId: 'biz-1', isBusiness: true }
-const ADMIN = { adminId: 'admin-1', username: 'root', role: 'super_admin', scopes: [] }
+const ADMIN = { adminId: 'admin-1', username: 'root', role: 'super_admin', scopes: ['orders:write'] }
 
 function makeReq(method: string, body?: any, headers: Record<string, string> = {}) {
   const init: any = {
@@ -195,7 +195,7 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
     await flush()
 
     // Even though everything rejected, the response succeeded and delhivery cancel was attempted
-    expect(vi.mocked(delhivery.cancelDelhiveryShipment)).toHaveBeenCalledWith('AWB123')
+    expect(vi.mocked(delhivery.cancelDelhiveryShipment).mock.calls[0]?.[0]).toBe('AWB123')
     expect(vi.mocked(email.sendOrderStatusUpdate)).toHaveBeenCalled()
   })
 

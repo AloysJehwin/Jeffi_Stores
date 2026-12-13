@@ -3,7 +3,7 @@ import type { FieldSpec } from '@controller/lib/outreach/workflows/node-manifest
 export const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** What a field holds when it was just added: its default, else the empty value of its kind. */
-export function emptyValueFor(f: Pick<FieldSpec, 'kind' | 'default' | 'options'>): unknown {
+export function emptyValueFor(f: Pick<FieldSpec, 'kind' | 'default' | 'options'> & Partial<Pick<FieldSpec, 'wrap' | 'multiple'>>): unknown {
   if (f.default !== undefined) return f.default
   switch (f.kind) {
     case 'boolean':
@@ -14,6 +14,11 @@ export function emptyValueFor(f: Pick<FieldSpec, 'kind' | 'default' | 'options'>
     case 'mapping':
       return {}
     case 'fixed_collection':
+      return f.wrap || f.multiple === false ? {} : []
+    case 'assignments':
+      return { assignments: [] }
+    case 'filter':
+      return { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict' }, conditions: [], combinator: 'and' }
     case 'output_fields':
     case 'labels':
     case 'multiselect':

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { Boxes, ChevronDown, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
+import { Boxes, ChevronDown, ChevronRight, Maximize2, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, btnGhost } from '@/components/admin/kit/core'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
@@ -11,10 +11,13 @@ import Toggle from '@/components/ui/Toggle'
 import { fieldVisible, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, visibleFields as manifestVisibleFields, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import type { RunData } from '@controller/lib/outreach/workflows/items/types'
 import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { groupStyle } from './canvas/group-colors'
 import { attachedTo, fillDefaults, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
 import { groupFields } from './inspector-groups'
+import { ItemsProvider } from './items/context'
+import { IT } from './items/text'
 import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
 import NodeDataPanel from './ndv/NodeDataPanel'
@@ -213,8 +216,10 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   )
 }
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi, builder, onSelectBuilder, onLeaveBuilder }: {
+export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi, builder, onSelectBuilder, onLeaveBuilder, itemsRun }: {
   workflowId?: string
+  /** An items workflow: parameters take '=' expressions with a live result, and the full-screen node view replaces the legacy data panel. */
+  itemsRun?: { runData: RunData | null; onOpen: () => void }
   /** Opens the Ask AI panel scoped to this node. */
   onAskAi?: () => void
   /** The run the data panel and the live previews read; null is the latest test run. Kept in the Inspector when onRunChange is absent. */
@@ -245,7 +250,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   const [ownRun, setOwnRun] = useState<string | null>(null)
   const pickedRun = onRunChange ? (runId ?? null) : ownRun
   const pickRun = onRunChange ?? setOwnRun
-  const { sample, loading, error } = useSample(workflowId, pickedRun)
+  const { sample, loading, error } = useSample(itemsRun ? undefined : workflowId, pickedRun)
   const target = useRef<NdvTarget | null>(null)
   const ndv = useMemo<NdvCtx>(() => {
     const nodeKeys: Record<string, string[]> = {}
@@ -282,8 +287,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
     const t = target.current
     if (t) t.insert(tokenFor(root, segments, t.expression))
   }
-  return (
-    <NdvContext.Provider value={ndv}>
+  const body = (
     <div className="space-y-4 break-words" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -322,7 +326,12 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
           </dl>
         </details>
       )}
-      {!spec.subNode && <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />}
+      {itemsRun && !spec.subNode && (
+        <button type="button" className={btnGhost} onClick={itemsRun.onOpen}>
+          <Maximize2 size={14} aria-hidden /> {IT.openNode}
+        </button>
+      )}
+      {!itemsRun && !spec.subNode && <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />}
       <label className="block space-y-1 text-xs text-foreground-muted">
         {tw('inspector.nameOnCanvas')}
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
@@ -338,7 +347,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
                 {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
               </div>
               <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} fromAI={modelFills} />
-              {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
+              {f.help && f.kind !== 'args' && f.kind !== 'notice' && <p className="text-[11px]">{f.help}</p>}
             </div>
           ))}
         </section>
@@ -348,6 +357,10 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
       <AttachedSummary node={node} graph={graph} onSelect={onSelectNode} />
       {!isTrigger(node) && !spec.subNode && <NodeSettingsSection node={node} disabled={disabled} onChange={onChange} />}
     </div>
+  )
+  return (
+    <NdvContext.Provider value={ndv}>
+      {itemsRun ? <ItemsProvider workflowId={workflowId ?? ''} graph={graph} nodeId={node.id} runData={itemsRun.runData}>{body}</ItemsProvider> : body}
     </NdvContext.Provider>
   )
 }

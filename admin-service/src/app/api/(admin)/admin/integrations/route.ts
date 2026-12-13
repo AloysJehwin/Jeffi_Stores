@@ -20,12 +20,13 @@ export const dynamic = 'force-dynamic'
 // returns them, only non-secret display fields + status. Providers: google_merchant, amazon_seller,
 // razorpay (Meta lives in tenant_social_accounts, managed by the /api/admin/social routes).
 
-const PROVIDERS = ['google_merchant', 'amazon_seller', 'delhivery', 'razorpay'] as const
+const PROVIDERS = ['google_merchant', 'amazon_seller', 'delhivery', 'shiprocket', 'razorpay'] as const
 
 const PROVIDER_LABELS: Record<(typeof PROVIDERS)[number], string> = {
   google_merchant: 'Google Merchant Center',
   amazon_seller: 'Amazon Seller',
   delhivery: 'Delhivery',
+  shiprocket: 'Shiprocket',
   razorpay: 'Razorpay',
 }
 
@@ -43,14 +44,17 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ integrations })
 }
 
-// The Delhivery token decides who pays the courier (own account vs the platform's wallet billing),
+// The Delhivery token and the Shiprocket login decide who pays the courier (own account vs the platform's wallet billing),
 // so only the store owner sets it, from the ecom portal. Removing it here used to leave an
 // own-account tenant shipping on the platform key with no wallet charge.
 // Razorpay keys decide whose bank the store's sales reach: set by the owner, checked live, on the
 // Financial → Razorpay settlements card (/api/admin/integrations/razorpay).
-async function ownerManaged(provider: 'delhivery' | 'razorpay'): Promise<NextResponse> {
+async function ownerManaged(provider: 'delhivery' | 'shiprocket' | 'razorpay'): Promise<NextResponse> {
   const t = await getTranslations('admin.core')
-  const error = provider === 'delhivery' ? t('api.integrations.delhiveryOwnerManaged') : t('api.integrations.razorpayOwnerManaged')
+  const error =
+    provider === 'delhivery' ? t('api.integrations.delhiveryOwnerManaged')
+    : provider === 'shiprocket' ? t('api.integrations.shiprocketOwnerManaged')
+    : t('api.integrations.razorpayOwnerManaged')
   return NextResponse.json({ error }, { status: 403 })
 }
 
@@ -121,6 +125,8 @@ export async function POST(request: NextRequest) {
     if (dataSource) normalized.data_source = dataSource
   } else if (provider === 'delhivery') {
     return ownerManaged('delhivery')
+  } else if (provider === 'shiprocket') {
+    return ownerManaged('shiprocket')
   } else if (provider === 'razorpay') {
     return ownerManaged('razorpay')
   } else {
@@ -187,6 +193,7 @@ export async function DELETE(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
 
   if (parsed.data.provider === 'delhivery') return ownerManaged('delhivery')
+  if (parsed.data.provider === 'shiprocket') return ownerManaged('shiprocket')
   if (parsed.data.provider === 'razorpay') return ownerManaged('razorpay')
 
   await deleteIntegrationCredential(gate.tenantId, parsed.data.provider)

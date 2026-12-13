@@ -215,7 +215,89 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
   }
 }
 
+/**
+ * A field of an items (n8n core) node: required, and the simple kinds when they hold a fixed value. An n8n expression ('=…')
+ * is checked when it runs; structured kinds (assignments, filters, wrapped collections, code) are read by the node itself.
+ */
+function checkItemsField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[]) {
+  const v = node.config?.[f.key]
+  const err = (message: string) => errors.push({ nodeId: node.id, field: f.key, message })
+  if (empty(v)) {
+    if (f.required && f.default === undefined) err(`${f.label} is required`)
+    return
+  }
+  if (typeof v === 'string' && (v.startsWith('=') || hasTemplate(v))) return
+  if (f.kind === 'number' && !Number.isFinite(typeof v === 'number' ? v : Number(v))) err(`${f.label} must be a number`)
+  else if (f.kind === 'boolean' && typeof v !== 'boolean') err(`${f.label} must be true or false`)
+  else if (f.kind === 'select' && f.options && !f.options.some(o => o.value === v)) err(`${f.label} has an unknown value`)
+}
+
+/** The input slots of a node on the items engine: a Merge has input1..N, everything else one. */
+const itemsInputs = (n: WorkflowNode): string[] => {
+  const spec = nodeSpec(n.type)
+  const ins = spec?.inputs
+  return typeof ins === 'function' ? ins(n.config ?? {}) : Array.isArray(ins) ? [...ins] : ['main']
+}
+
+/**
+ * n8n rules for an items graph: one or more triggers, several wires may leave one output, multi-input nodes are wired by
+ * slot, and nodes off every trigger's path only warn (n8n simply never runs them).
+ */
+function validateItemsGraph(graph: WorkflowGraph, opts: { toolNames?: string[] }): GraphValidation {
+  const errors: GraphIssue[] = []
+  const warnings: GraphIssue[] = []
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : []
+  const edges = Array.isArray(graph?.edges) ? graph.edges : []
+  const byId = new Map<string, WorkflowNode>()
+  const names = new Map<string, string>()
+  for (const n of nodes) {
+    if (byId.has(n.id)) errors.push({ nodeId: n.id, message: `Two nodes share the id ${n.id}` })
+    byId.set(n.id, n)
+    const name = (n.label ?? '').trim() || n.id
+    if (names.has(name)) errors.push({ nodeId: n.id, message: `Two nodes are called "${name}"; $('${name}') needs one` })
+    names.set(name, n.id)
+  }
+  const triggers = nodes.filter(n => nodeSpec(n.type)?.trigger && !n.disabled)
+  if (!triggers.length) errors.push({ nodeId: null, message: 'Add a trigger: a workflow starts from one' })
+  for (const n of nodes) {
+    const spec = nodeSpec(n.type)
+    if (!spec) {
+      errors.push({ nodeId: n.id, message: `Unknown node type ${n.type}` })
+      continue
+    }
+    if (n.disabled) continue
+    for (const f of visibleFields(spec, n.config ?? {})) (spec.items ? checkItemsField(n, f, errors) : checkField(n, f, errors, opts))
+    for (const i of CHECKS[n.type]?.(n, { nodes, edges }) ?? []) (i.level === 'error' ? errors : warnings).push({ nodeId: n.id, ...(i.field ? { field: i.field } : {}), message: i.message })
+  }
+  const out = new Map<string, string[]>()
+  for (const e of edges) {
+    const from = byId.get(e.from)
+    const to = byId.get(e.to)
+    if (!from || !to) {
+      errors.push({ nodeId: from ? e.from : to ? e.to : null, message: 'A connection points at a node that is not there' })
+      continue
+    }
+    if (!isMainEdge(e)) continue
+    const fspec = nodeSpec(from.type)
+    if (!fspec || fspec.subNode) continue
+    const ports = nodePorts(from)
+    if (!ports.includes(e.fromPort)) errors.push({ nodeId: from.id, message: `${from.label?.trim() || fspec.label} has no output called "${e.fromPort}"` })
+    if (nodeSpec(to.type)?.trigger) errors.push({ nodeId: to.id, message: 'Nothing can lead into a trigger' })
+    const slots = itemsInputs(to)
+    if (e.toPort && !slots.includes(e.toPort)) errors.push({ nodeId: to.id, message: `${to.label?.trim() || nodeSpec(to.type)?.label || to.type} has no input called "${e.toPort}"` })
+    out.set(e.from, [...(out.get(e.from) ?? []), e.to])
+  }
+  subNodeIssues({ nodes, edges }, byId, errors)
+  const seen = new Set(triggers.map(t => t.id))
+  const stack = [...seen]
+  while (stack.length) for (const to of out.get(stack.pop()!) ?? []) if (!seen.has(to)) (seen.add(to), stack.push(to))
+  for (const kind of SUB_KINDS) for (const e of edges) if (edgeKind(e) === kind && seen.has(e.to)) seen.add(e.from)
+  for (const n of nodes) if (!seen.has(n.id) && nodeSpec(n.type) && !nodeSpec(n.type)!.subNode && !n.disabled) warnings.push({ nodeId: n.id, message: 'No trigger leads here, so this node never runs' })
+  return { ok: errors.length === 0, errors, warnings }
+}
+
 export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[] } = {}): GraphValidation {
+  if (graph?.engine === 'items') return validateItemsGraph(graph, opts)
   const errors: GraphIssue[] = []
   const warnings: GraphIssue[] = []
   const nodes = Array.isArray(graph?.nodes) ? graph.nodes : []
@@ -239,7 +321,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       continue
     }
     // Only the fields that show for this resource and operation are checked (a hidden required field is not missing).
-    for (const f of visibleFields(spec, n.config ?? {})) checkField(n, f, errors, opts)
+    for (const f of visibleFields(spec, n.config ?? {})) (spec.items ? checkItemsField(n, f, errors) : checkField(n, f, errors, opts))
     for (const i of CHECKS[n.type]?.(n, { nodes, edges }) ?? []) (i.level === 'error' ? errors : warnings).push({ nodeId: n.id, ...(i.field ? { field: i.field } : {}), message: i.message })
     checkExtras(n, errors, warnings)
   }

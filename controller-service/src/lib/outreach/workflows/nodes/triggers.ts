@@ -1,3 +1,4 @@
+import { triggersOfType } from '../graph'
 import { outreachPool } from '../../db'
 import type { OutreachContact } from '../../types'
 import type { NodeExecutor } from './types'
@@ -76,10 +77,11 @@ export async function startMessageTriggeredRuns(contact: OutreachContact, m: Inb
     const { startRun } = await import('../runs')
     let started = 0
     for (const row of r.rows ?? []) {
-      const trigger = (row.graph?.nodes ?? []).find((n: { type: string }) => n.type === 'trigger.message')
-      if (!trigger || !messageMatches(trigger.config, m.text, m.buttonId) || !messageFromMatches(trigger.config, contact.kind)) continue
+      const trigger = triggersOfType(row.graph ?? { nodes: [], edges: [] }, 'trigger.message').find(t => messageMatches(t.config, m.text, m.buttonId) && messageFromMatches(t.config, contact.kind))
+      if (!trigger) continue
       const res = await startRun({
         workflowId: row.id,
+        startNodeId: trigger.id,
         subject: { type: 'contact', id: contact.id },
         source: 'message',
         sourceRef: m.messageId ? `msg:${m.messageId}` : null,

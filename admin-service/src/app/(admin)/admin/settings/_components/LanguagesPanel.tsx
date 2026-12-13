@@ -7,13 +7,13 @@ import StoreLanguagesClient from './StoreLanguagesClient'
 import ContentLanguageCard from './ContentLanguageCard'
 import TranslationStatusCard from './TranslationStatusCard'
 
-/** Languages tab of the Settings hub: the store's languages, the language its content is written in, and the translation of that content. */
+/** Languages tab of Site Controls: the store's languages, the language its content is written in, and the translation of that content. */
 export default async function LanguagesPanel({ canWrite, canTranslate }: { canWrite: boolean; canTranslate: boolean }) {
   const t = await getTranslations('admin.core')
   const { defaultLocale, enabled } = await getStoreLocales()
   const contentLocale = await getContentLocaleSetting()
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-4">
       <StoreLanguagesClient defaultLocale={defaultLocale} enabled={enabled} canWrite={canWrite} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ContentLanguageCard key={`${defaultLocale}:${enabled.join()}:${contentLocale ?? ''}`} defaultLocale={defaultLocale} enabled={enabled} contentLocale={contentLocale} canWrite={canWrite} />

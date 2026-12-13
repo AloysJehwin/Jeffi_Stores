@@ -191,10 +191,10 @@ describe('member scopes', () => {
 
   it('stores custom scopes with before/after in the audit', async () => {
     const u = await setMemberScopes(manager, 'd1', ['overview:read', 'billing:write'])
-    expect(u.scopes).toEqual(['overview:read', 'billing:read', 'billing:write'])
+    expect(u.scopes).toEqual(['overview:read', 'billing:read', 'billing:write', 'collab:read', 'collab:write'])
     expect(vi.mocked(controllerAudit).mock.calls[0][0]).toMatchObject({
       action: 'member_scopes_changed',
-      metadata: { before: { custom: false }, after: { custom: true, scopes: ['overview:read', 'billing:read', 'billing:write'] } },
+      metadata: { before: { custom: false }, after: { custom: true, scopes: ['overview:read', 'billing:read', 'billing:write', 'collab:read', 'collab:write'] } },
     })
   })
 
@@ -202,6 +202,8 @@ describe('member scopes', () => {
     await setMemberScopes(manager, 'd1', ['overview:read'])
     expect((await setMemberScopes(manager, 'd1', null)).scopes).toBeNull()
     expect((await setMemberScopes(manager, 'd1', ['overview:read', 'infrastructure:read', 'tenants:read', 'devcreds:read', 'devcreds:write'])).scopes).toBeNull()
+    // The Team hub is locked: a custom set keeps it.
+    expect((await setMemberScopes(manager, 'd1', ['overview:read'])).scopes).toEqual(['overview:read', 'collab:read', 'collab:write'])
   })
 
   it('refuses scopes the editor does not hold, approving cloud access, bad input and administrators', async () => {
@@ -229,7 +231,7 @@ describe('member scopes', () => {
     // A developer whose role was edited: a set equal to that preset stores nothing.
     put({ id: 'd2', email: 'd2@x.test', role: 'developer', scopes: null, preset: ['overview:read', 'billing:read'] })
     expect((await setMemberScopes(manager, 'd2', ['overview:read', 'billing:read'])).scopes).toBeNull()
-    expect((await setMemberScopes(manager, 'd2', ['overview:read'])).scopes).toEqual(['overview:read'])
+    expect((await setMemberScopes(manager, 'd2', ['overview:read'])).scopes).toEqual(['overview:read', 'collab:read', 'collab:write'])
     // Support edited to approve cloud access: a manager (who can't) may no longer invite or move someone into it.
     h.presets = { support: ['overview:read', 'access:approve'] }
     await expect(inviteMember(manager, { email: 'x@x.test', role: 'support' })).rejects.toMatchObject({ status: 403 })

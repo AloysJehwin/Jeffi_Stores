@@ -157,7 +157,7 @@ export function toPortable(graph: WorkflowGraph, maps: RefMaps, opts: { includeP
   const sort = (s: Set<string>) => [...s].sort()
   // Builders are layout, but a copy keeps them.
   const groups = graph.groups?.length ? { groups: graph.groups.map(g => ({ ...g, nodes: [...g.nodes] })) } : {}
-  return { graph: { nodes, edges: graph.edges.map(e => ({ ...e })), ...groups }, requires: { agents: sort(req.agents), lists: sort(req.lists), templates: sort(req.templates), workflows: sort(req.workflows), secrets: sort(req.secrets) } }
+  return { graph: { ...(graph.engine ? { engine: graph.engine } : {}), ...(opts.includePinned && graph.pinData ? { pinData: graph.pinData } : {}), nodes, edges: graph.edges.map(e => ({ ...e })), ...groups }, requires: { agents: sort(req.agents), lists: sort(req.lists), templates: sort(req.templates), workflows: sort(req.workflows), secrets: sort(req.secrets) } }
 }
 
 /** The reverse: names to this install's ids. What has no match is emptied and reported. */
@@ -211,7 +211,7 @@ export function fromPortable(graph: WorkflowGraph, maps: RefMaps): { graph: Work
     }
     return { ...n, config }
   })
-  return { graph: { nodes, edges: graph.edges, ...(graph.groups?.length ? { groups: graph.groups } : {}) }, unresolved }
+  return { graph: { ...(graph.engine ? { engine: graph.engine } : {}), ...(graph.pinData ? { pinData: graph.pinData } : {}), nodes, edges: graph.edges, ...(graph.groups?.length ? { groups: graph.groups } : {}) }, unresolved }
 }
 
 // ---- export ----
@@ -234,7 +234,7 @@ export async function exportWorkflow(id: string, opts: { includePinned?: boolean
   return {
     format: EXPORT_FORMAT,
     v: EXPORT_VERSION,
-    workflow: { name: w.name, description: w.description, settings, graph: { nodes: graph.nodes, edges: graph.edges, ...(graph.groups ? { groups: graph.groups } : {}) } },
+    workflow: { name: w.name, description: w.description, settings, graph: { ...(graph.engine ? { engine: graph.engine } : {}), ...(graph.pinData ? { pinData: graph.pinData } : {}), nodes: graph.nodes, edges: graph.edges, ...(graph.groups ? { groups: graph.groups } : {}) } },
     requires,
   }
 }

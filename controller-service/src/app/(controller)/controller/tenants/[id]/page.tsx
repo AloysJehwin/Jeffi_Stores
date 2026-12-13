@@ -73,7 +73,7 @@ export default async function TenantObjectPage({ params, searchParams }: { param
         {tab === 'provisioning' && <ProvisioningTab tenant={t} />}
         {tab === 'infrastructure' && <InfrastructureTab d={d} infra={await loadInfraDetail(d)} />}
         {tab === 'commerce' && <CommerceTab tenant={t} {...await commerceData(id, sp)} />}
-        {tab === 'shipments' && <ShipmentsTab tenantId={t.id} ownDelhivery={t.own_delhivery === true} shipments={await shipmentData(id)} />}
+        {tab === 'shipments' && <ShipmentsTab tenantId={t.id} ownDelhivery={t.own_delhivery === true} ownShiprocket={t.own_shiprocket === true} shipments={await shipmentData(id)} />}
         {tab === 'access' && <AccessTab {...await accessData(id)} />}
         {tab === 'certificates' && <CertificatesTab tenant={t} {...await certificatesData(id)} />}
         {tab === 'kyc' && <KycTab tenant={t} kyc={d.kyc} approvals={d.approvals} {...await kycData(t, d.kyc)} />}
@@ -149,7 +149,7 @@ async function shipmentData(id: string): Promise<ShipmentRow[]> {
   if (!ctx) return []
   return runWithTenantContext(ctx, async () => {
     const rows = await queryMany<ShipmentRow>(
-      `SELECT id, order_number, awb_number, payment_mode, shipment_status,
+      `SELECT id, order_number, awb_number, shipping_provider, payment_mode, shipment_status,
               shipping_amount, delhivery_billed_amount, delhivery_extra_charge, delhivery_billed_at
          FROM orders
         WHERE awb_number IS NOT NULL

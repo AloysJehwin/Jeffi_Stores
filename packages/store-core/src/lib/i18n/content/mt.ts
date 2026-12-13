@@ -6,7 +6,7 @@ import { acceptTranslation, type BatchResult, type TranslateItem } from './trans
 
 // One call's worth: the model runs on CPU, and the gateway caps a call.
 const SEGMENTS_PER_CALL = 64
-const CHARS_PER_CALL = 6000
+export const CHARS_PER_CALL = 6000
 const KEEP_LIMIT = 50
 
 const ENTITIES: [string, string][] = [['&nbsp;', ' '], ['&quot;', '"'], ['&#39;', "'"], ['&lt;', '<'], ['&gt;', '>'], ['&amp;', '&']]

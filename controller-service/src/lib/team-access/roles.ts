@@ -95,7 +95,10 @@ export async function setRoleScopes(actor: Actor, raw: string, input: unknown, r
     const n = normalizeScopes(input, true)
     if (!n) throw new TeamError(400, 'Pick scopes from the list.')
     const missing = lockedScopes(role).filter(x => !n.includes(x))
-    if (missing.length) throw new TeamError(400, `The ${ROLE_LABELS[role]} role always keeps ${missing.map(scopeLabel).join(' and ')}, so the team and its roles can still be managed.`)
+    if (missing.length) {
+      const why = missing.some(x => x.startsWith('team:')) ? 'so the team and its roles can still be managed' : 'so every member can use the Team hub'
+      throw new TeamError(400, `The ${ROLE_LABELS[role]} role always keeps ${missing.map(scopeLabel).join(' and ')}, ${why}.`)
+    }
     next = n
   }
   const current = (await queryOne<{ scopes: unknown }>(`SELECT scopes FROM controller_role_scopes WHERE role = $1`, [role]))?.scopes

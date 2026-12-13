@@ -9,7 +9,7 @@ import { blockPresets, type BlockPreset } from './block-presets'
 import { CATEGORY_STYLE } from './graph-utils'
 import { iconFor } from './node-icons'
 import { useNodeText } from './node-text'
-import { dropOf, encodeDrop, groupEntries, mainItems, PALETTE_GROUPS, paletteItems, searchItems, type PaletteDrop, type PaletteGroup, type PaletteItem } from './palette-model'
+import { dropOf, encodeDrop, groupEntries, inItemsGroup, itemsGroups, itemsRegroup, listedIn, mainItems, PALETTE_GROUPS, paletteItems, searchItems, type PaletteDrop, type PaletteGroup, type PaletteItem } from './palette-model'
 
 export const DRAG_TYPE = 'application/x-wf-node'
 
@@ -35,18 +35,24 @@ function useBlockText() {
  * Human in the loop, Triggers), each opening to its apps and nodes, an app opening to its actions. Blocks are listed at the foot.
  * Click or drag to add; an action is added with its resource and operation set.
  */
-export default function Palette({ onAdd, onAddBlock, onAddNote, disabled }: {
+export default function Palette({ onAdd, onAddBlock, onAddNote, disabled, itemsMode }: {
+  /** An items workflow: the nodes are grouped as their specs say (Flow, Data transformation, Core, Files, Triggers). */
+  itemsMode?: boolean
   onAdd: (drop: PaletteDrop) => void
   onAddBlock?: (id: string) => void
   onAddNote?: () => void
   disabled?: boolean
 }) {
   const [q, setQ] = useState('')
-  const [open, setOpen] = useState<{ group: PaletteGroup; app?: string } | null>(null)
+  const [open, setOpen] = useState<{ group: PaletteGroup; app?: string; named?: string } | null>(null)
   const tw = useTranslations('controller.workflows')
   const words = useNodeText()
   const blockText = useBlockText()
-  const items = useMemo(() => mainItems(paletteItems(words)), [words])
+  // Items-only nodes (n8n core) cannot run on the older engine, so a legacy workflow never lists them.
+  const items = useMemo(() => mainItems(paletteItems(words)).filter(listedIn(itemsMode)).map(i => (itemsMode ? itemsRegroup(i) : i)), [words, itemsMode])
+  const named = useMemo(() => (itemsMode ? itemsGroups(items) : []), [itemsMode, items])
+  // What the specs' groups do not hold keeps today's groups.
+  const legacy = useMemo(() => (itemsMode ? items.filter(i => !inItemsGroup(i)) : items), [itemsMode, items])
   const blocks = blockPresets().map(b => ({ preset: b, ...blockText(b) }))
   const t = q.trim().toLowerCase()
   const foundItems = useMemo(() => (t ? searchItems(items, q) : []), [items, q, t])
@@ -136,9 +142,17 @@ export default function Palette({ onAdd, onAddBlock, onAddNote, disabled }: {
       ) : (
         <p className="text-xs text-foreground-muted">{tw('palette.noMatch')}</p>
       )
+  } else if (open?.named) {
+    const list = named.find(g => g.name === open.named)?.items ?? []
+    body = (
+      <div className="space-y-1" data-testid={`palette-named-${slug(open.named)}`}>
+        {back(open.named, () => setOpen(null))}
+        <ul className="space-y-1">{list.map(i => itemRow(i))}</ul>
+      </div>
+    )
   } else if (open?.app) {
     const { group, app } = open
-    const list = groupEntries(items, group).flatMap(e => (e.kind === 'app' && e.name === app ? e.items : []))
+    const list = groupEntries(legacy, group).flatMap(e => (e.kind === 'app' && e.name === app ? e.items : []))
     body = (
       <div className="space-y-1" data-testid={`palette-app-${slug(app)}`}>
         {back(app, () => setOpen({ group }))}
@@ -151,7 +165,7 @@ export default function Palette({ onAdd, onAddBlock, onAddNote, disabled }: {
       <div className="space-y-1" data-testid={`palette-group-${open.group}`}>
         {back(tw(`palette.group.${open.group}`), () => setOpen(null))}
         <ul className="space-y-1">
-          {groupEntries(items, open.group).map(e => {
+          {groupEntries(legacy, open.group).map(e => {
             if (e.kind === 'node') return itemRow(e.item)
             const first = e.items[0]
             return opener(`palette-app-open-${slug(e.name)}`, tile(first), e.name, e.items.length, () => setOpen({ group: open.group, app: e.name }))
@@ -163,9 +177,10 @@ export default function Palette({ onAdd, onAddBlock, onAddNote, disabled }: {
     body = (
       <>
         <ul className="space-y-1">
+          {named.map(g => opener(`palette-named-open-${slug(g.name)}`, <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-surface-secondary text-foreground-secondary"><Cog size={12} aria-hidden /></span>, g.name, g.items.length, () => setOpen({ group: 'core', named: g.name })))}
           {PALETTE_GROUPS.map(g => {
             const Icon = GROUP_ICON[g]
-            const count = items.filter(i => i.group === g).length
+            const count = legacy.filter(i => i.group === g).length
             return count ? opener(`palette-open-${g}`, <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-surface-secondary text-foreground-secondary"><Icon size={12} aria-hidden /></span>, tw(`palette.group.${g}`), count, () => setOpen({ group: g })) : null
           })}
         </ul>

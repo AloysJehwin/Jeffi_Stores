@@ -9,11 +9,11 @@ import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { resolveBuyNowItem, quoteShipping, validateCouponForUser, loadAddress } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
-import { computeEdd } from '@/lib/shipping/edd'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
-import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { checkoutServiceability } from '@/lib/shipping/serviceability'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
@@ -205,11 +205,11 @@ async function post(request: NextRequest) {
     }
 
     const destinationPin = String(shippingAddress?.postalCode || shippingAddress?.postal_code || '')
-    // Serviceability gate: the buyer's pincode must be one Delhivery actually delivers to.
+    // Serviceability gate: the buyer's pincode must be one the store's carrier actually delivers to.
     // The rate endpoint quotes a charge even for unserviceable pins, so this is checked
     // explicitly and authoritatively here — never trust the client's shown quote.
     if (destinationPin) {
-      const service = await checkPincodeServiceability(destinationPin)
+      const service = await checkoutServiceability(destinationPin, { cod: !!isCod })
       if (!service.serviceable) {
         return NextResponse.json(
           { error: t('errors.order.pinNotServiceable'), unserviceable: true },
@@ -274,7 +274,7 @@ async function post(request: NextRequest) {
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
 
     const _eddPin = String(destinationPin || '')
-    const _edd = computeEdd({
+    const _edd = await resolveCheckoutEdd({
       pin: _eddPin,
       store: await getBusinessValues(),
       handlingDays: Number(product.handling_days ?? 0),

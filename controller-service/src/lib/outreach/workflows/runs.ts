@@ -100,6 +100,8 @@ export interface StartRunInput {
   parentRunId?: string
   versionId?: string
   startNodeId?: string
+  /** Items graphs: start at the first enabled node of these types when one exists (Execute Workflow Trigger, Error Trigger). */
+  startTypes?: string[]
   context?: { vars?: Record<string, unknown>; nodes?: Record<string, unknown> }
 }
 
@@ -141,7 +143,8 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   }
   const trigger = triggerNode(version.graph)
   if (!trigger) return { skipped: 'no_trigger' }
-  const start = input.startNodeId ?? trigger.id
+  const typed = !input.startNodeId && input.startTypes?.length && version.graph.engine === 'items' ? version.graph.nodes.find(n => !n.disabled && input.startTypes!.includes(n.type)) : undefined
+  const start = input.startNodeId ?? typed?.id ?? trigger.id
   if (!version.graph.nodes.some(n => n.id === start)) return { skipped: 'node_missing' }
   if (phone) {
     try {
@@ -151,7 +154,10 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
       return { skipped: 'bad_phone' }
     }
   }
-  const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: input.context?.vars ?? {}, nodes: input.context?.nodes ?? {} }
+  const startType = version.graph.nodes.find(n => n.id === start)?.type
+  // Items graphs may hold several triggers: the run names the one that fired.
+  const firing = version.graph.engine === 'items' && startType && start !== trigger.id ? { kind: startType, node: start } : { kind: trigger.type }
+  const context = { trigger: { ...firing, data: input.triggerData ?? {} }, vars: input.context?.vars ?? {}, nodes: input.context?.nodes ?? {} }
   const insert = () =>
     outreachPool().query(
       `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id, is_dry)

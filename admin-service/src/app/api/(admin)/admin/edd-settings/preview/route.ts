@@ -5,14 +5,15 @@ import { hasScope } from '@/lib/auth/scopes'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { listDelhiveryPickupLocations } from '@/lib/shipping/delhivery'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { computeEddBreakdown, eddSettingsFromValues, EDD_ZONE_LABELS } from '@/lib/shipping/edd'
+import { eddSettingsFromValues, EDD_ZONE_LABELS } from '@/lib/shipping/edd'
+import { resolveCheckoutEddBreakdown } from '@/lib/shipping/edd-resolve'
 import { eddSettingsSchema } from '@/lib/shipping/edd-settings'
 import { remoteRegionFromPincode, stateFromPincode } from '@/lib/shipping/india-pincode-state'
 
 export const dynamic = 'force-dynamic'
 
 // Live preview for the Delivery estimate card. Uses the posted (unsaved) settings and warehouse
-// when given, so the admin sees the effect before saving; the same computeEdd as checkout.
+// when given, so the admin sees the effect before saving; the same resolver as checkout.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) {
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
     if (w && /^\d{6}$/.test(w.pin)) originPin = w.pin
   }
 
-  const b = computeEddBreakdown({ pin, originPin, settings })
+  const b = await resolveCheckoutEddBreakdown({ pin, originPin, settings, tenantId: (await resolveTenantId()) ?? undefined })
   return NextResponse.json({
     ...b,
     zoneLabel: EDD_ZONE_LABELS[b.zone],

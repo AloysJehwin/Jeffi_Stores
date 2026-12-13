@@ -153,3 +153,22 @@ CREATE TABLE IF NOT EXISTS public.workflow_settings (
     updated_by text,
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
+
+-- Items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): each node run's full items, and the run's stack under key '__state',
+-- kept off the run row so long item lists don't bloat it.
+CREATE TABLE IF NOT EXISTS public.workflow_run_data (
+    run_id uuid NOT NULL,
+    key text NOT NULL,                                 -- node id, or '__state'
+    run_index integer DEFAULT 0 NOT NULL,
+    data jsonb NOT NULL,
+    bytes integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- n8n static data: kept across executions per workflow ('global') or per node ('node:<id>').
+CREATE TABLE IF NOT EXISTS public.workflow_static_data (
+    workflow_id uuid NOT NULL,
+    scope text NOT NULL,
+    data jsonb DEFAULT '{}'::jsonb NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

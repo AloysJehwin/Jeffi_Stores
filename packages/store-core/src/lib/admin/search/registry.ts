@@ -69,6 +69,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/support': ['tickets', 'help'],
   '/admin/whatsapp': ['chat', 'messages', 'whatsapp business', 'inbox'],
   '/admin/tasks': ['todo'],
+  '/admin/team-hub': ['chat', 'messages', 'dm', 'meet', 'calendar', 'colleagues'],
   '/admin/returns': ['refund', 'rma'],
   '/admin/controls': ['inflation', 'price rules'],
   '/admin/delhivery': ['shipping', 'courier', 'pickup'],
@@ -99,7 +100,8 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
 /** Extra search words for a Settings hub tab. */
 const HUB_TAB_KEYWORDS: Partial<Record<SettingsHubTabId, string[]>> = {
   security: ['passkey', 'two-factor', '2FA', 'recovery codes', 'sign-in'],
-  languages: ['translate', 'translation', 'hindi', 'tamil', 'telugu'],
+  assistant: ['ai', 'keyboard', 'hotkeys', 'shortcuts', 'floating button'],
+  'daily-email': ['digest', 'report', 'ops'],
 }
 
 /** Admin routes that are deliberately not searchable (redirect aliases, sign-in flows, create forms behind QUICK_ACTIONS). */

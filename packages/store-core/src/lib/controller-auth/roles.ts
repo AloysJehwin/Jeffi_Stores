@@ -27,7 +27,7 @@ export const ROLE_DESCRIPTIONS: Record<ControllerRole, string> = {
   viewer: 'Read only.',
 }
 
-export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'devcreds', 'platform'] as const
+export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'devcreds', 'platform', 'collab'] as const
 export type ControllerArea = (typeof CONTROLLER_AREAS)[number]
 
 export const AREA_LABELS: Record<ControllerArea, string> = {
@@ -45,6 +45,7 @@ export const AREA_LABELS: Record<ControllerArea, string> = {
   team: 'Team & access',
   devcreds: 'Dev credentials',
   platform: 'Other platform APIs',
+  collab: 'Team hub',
 }
 
 /** `<area>:read`, `<area>:write`, or `access:approve` (approving cloud access grants). */
@@ -53,19 +54,27 @@ export type ControllerScope = `${ControllerArea}:read` | `${ControllerArea}:writ
 const r = (...a: ControllerArea[]) => a.map(x => `${x}:read` as ControllerScope)
 const rw = (...a: ControllerArea[]) => a.flatMap(x => [`${x}:read`, `${x}:write`] as ControllerScope[])
 
+// Team chat is for every member, so every role holds the Team hub.
 export const ROLE_SCOPES: Record<ControllerRole, readonly ControllerScope[]> = {
   administrator: [...rw(...CONTROLLER_AREAS), 'access:approve'],
   manager: rw(...CONTROLLER_AREAS),
-  developer: [...r('overview', 'infrastructure', 'tenants'), ...rw('devcreds')],
-  finance: [...r('overview', 'tenants'), ...rw('billing', 'pricing')],
-  support: [...r('overview', 'tenants'), ...rw('support')],
-  viewer: r('overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure'),
+  developer: [...r('overview', 'infrastructure', 'tenants'), ...rw('devcreds', 'collab')],
+  finance: [...r('overview', 'tenants'), ...rw('billing', 'pricing', 'collab')],
+  support: [...r('overview', 'tenants'), ...rw('support', 'collab')],
+  viewer: [...r('overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure'), ...rw('collab')],
 }
 
 export const isControllerRole = (v: unknown): v is ControllerRole => typeof v === 'string' && (CONTROLLER_ROLES as readonly string[]).includes(v)
 
-/** Scopes a role keeps whatever its edited preset says: administrators always manage the team and roles. */
-export const LOCKED_ROLE_SCOPES: Partial<Record<ControllerRole, readonly ControllerScope[]>> = { administrator: ['team:read', 'team:write'] }
+/** Scopes a role keeps whatever its edited preset says: administrators always manage the team and roles; everyone keeps the Team hub. */
+export const LOCKED_ROLE_SCOPES: Partial<Record<ControllerRole, readonly ControllerScope[]>> = {
+  administrator: ['team:read', 'team:write', 'collab:read', 'collab:write'],
+  manager: ['collab:read', 'collab:write'],
+  developer: ['collab:read', 'collab:write'],
+  finance: ['collab:read', 'collab:write'],
+  support: ['collab:read', 'collab:write'],
+  viewer: ['collab:read', 'collab:write'],
+}
 export const lockedScopes = (role: string): readonly ControllerScope[] => (isControllerRole(role) ? (LOCKED_ROLE_SCOPES[role] ?? []) : [])
 
 /** Edited presets by role (controller_role_scopes); a role without one uses ROLE_SCOPES. */
@@ -83,9 +92,13 @@ export type ScopeHolder = string | { role: string; scopes?: readonly string[] | 
 export function presetScopes(role: string, stored?: unknown): readonly ControllerScope[] {
   if (!isControllerRole(role)) return []
   const edited = normalizeScopes(stored)
-  if (!edited) return ROLE_SCOPES[role]
+  return edited ? withLockedScopes(role, edited) : ROLE_SCOPES[role]
+}
+
+/** The set plus whatever the role always keeps. */
+export function withLockedScopes(role: string, scopes: ControllerScope[]): ControllerScope[] {
   const locked = lockedScopes(role)
-  return locked.every(x => edited.includes(x)) ? edited : normalizeScopes([...edited, ...locked])!
+  return locked.every(x => scopes.includes(x)) ? scopes : normalizeScopes([...scopes, ...locked])!
 }
 
 export function roleScopes(role: string, presets?: RolePresets | null): readonly ControllerScope[] {
@@ -107,7 +120,9 @@ export function normalizeScopes(raw: unknown, strict = false): ControllerScope[]
 
 /** A member's stored custom scopes: null (= role preset) for administrators, an unset column or junk. */
 export function customScopesOf(role: string, raw: unknown): ControllerScope[] | null {
-  return role === 'administrator' ? null : normalizeScopes(raw)
+  if (role === 'administrator') return null
+  const set = normalizeScopes(raw)
+  return set && withLockedScopes(role, set)
 }
 
 /** What the holder may do: their custom scopes when set, else their role's preset. Administrators always use the preset. */
@@ -177,6 +192,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
   ['/outreach', 'outreach'],
   ['/support', 'support'],
   ['/team/dev-credentials', 'devcreds'],
+  ['/team-hub', 'collab'],
   ['/team', 'team'],
   ['/instances', 'infrastructure'],
   ['/infrastructure', 'infrastructure'],
@@ -242,6 +258,7 @@ const ADMIN_AREAS: Array<[string, ControllerArea]> = [
 
 const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
   ['/api/controller/team/dev-credentials', 'devcreds'],
+  ['/api/controller/team-hub', 'collab'],
   ['/api/controller/team', 'team'],
   ['/api/controller/audit', 'audit'],
   ['/api/controller/providers', 'providers'],

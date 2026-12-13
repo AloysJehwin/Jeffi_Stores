@@ -61,12 +61,16 @@ vi.mock('@/lib/catalog/site-controls', () => ({
     sellerPhone: '',
   }),
 }))
+vi.mock('@/lib/shipping/serviceability', () => ({
+  checkoutServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
+}))
 vi.mock('@/lib/shipping/delhivery', () => ({
   checkPincodeServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
 }))
 vi.mock('@/lib/shipping/edd', () => ({
   computeEdd: vi.fn().mockReturnValue('2026-09-30'),
 }))
+vi.mock('@/lib/shipping/edd-resolve', () => ({ resolveCheckoutEdd: vi.fn().mockResolvedValue('2026-09-30') }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }

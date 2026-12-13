@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS public.tenants (
     campaign_email character varying(120) GENERATED ALWAYS AS ('campaigns-' || slug || '@jeffistores.in') STORED,
     daily_payout             boolean NOT NULL DEFAULT false, -- +5% upgrade flag
     own_delhivery            boolean NOT NULL DEFAULT false, -- ships on the tenant's own Delhivery account; skip wallet debit
+    own_shiprocket           boolean NOT NULL DEFAULT false, -- ships on the tenant's own Shiprocket account; skip wallet debit
     own_razorpay             boolean NOT NULL DEFAULT false, -- collects payments on the tenant's own Razorpay; skip Route split
     store_request            text,                           -- store application on a services tenant: pending_approval|awaiting_payment|provisioning
     created_at     timestamp with time zone NOT NULL DEFAULT now(),

@@ -39,6 +39,7 @@ vi.mock('@/lib/orders/checkout-intent', () => ({
 vi.mock('@/lib/shipping/edd', () => ({
   computeEdd: vi.fn().mockReturnValue(null),
 }))
+vi.mock('@/lib/shipping/edd-resolve', () => ({ resolveCheckoutEdd: vi.fn().mockResolvedValue(null) }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({
     razorpayEnabled: true,
@@ -70,6 +71,9 @@ vi.mock('@/lib/catalog/site-controls', () => ({
     sellerAddress: 'Raipur',
     sellerPhone: '07713585374',
   }),
+}))
+vi.mock('@/lib/shipping/serviceability', () => ({
+  checkoutServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
 }))
 vi.mock('@/lib/shipping/delhivery', () => ({
   checkPincodeServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),

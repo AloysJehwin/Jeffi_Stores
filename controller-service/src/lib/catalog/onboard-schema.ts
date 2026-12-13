@@ -126,6 +126,10 @@ export const OnboardSchema = z
     // Own-Delhivery token (only meaningful when ownDelhivery). Sent once to the submit route and
     // encrypted there — never round-trips the cleartext draft, like the Razorpay secret.
     delhiveryToken: z.string().optional(),
+    ownShiprocket: z.boolean().optional(),
+    // Own-Shiprocket API-user login (only meaningful when ownShiprocket); encrypted at submit like the token.
+    shiprocketEmail: z.string().trim().max(200).optional(),
+    shiprocketPassword: z.string().max(200).optional(),
     warehouse: z
       .object({
         // 6 digits when given. A malformed pincode is worse than none: it reaches Razorpay and
@@ -194,6 +198,14 @@ export const OnboardSchema = z
         code: z.ZodIssueCode.custom,
         path: ['delhiveryToken'],
         message: 'A Delhivery API token is required to ship on your own account',
+      })
+    }
+
+    if (d.ownShiprocket && (!d.shiprocketEmail?.trim() || !d.shiprocketPassword)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['shiprocketPassword'],
+        message: 'A Shiprocket API user email and password are required to ship on your own account',
       })
     }
 

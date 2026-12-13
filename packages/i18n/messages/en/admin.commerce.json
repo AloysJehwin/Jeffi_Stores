@@ -3292,6 +3292,7 @@
       "keep": "Keep",
       "cancelShipment": "Cancel Shipment",
       "registerPrompt": "Register with Delhivery and generate an AWB number?",
+      "carrier": "Carrier",
       "pickupWarehouse": "Pickup warehouse",
       "creating": "Creating shipment...",
       "create": "Create Delhivery Shipment"
@@ -3741,7 +3742,9 @@
       "updateStatus": "Update Order Status",
       "readOnlyStatus": "Read-only access — cannot update status.",
       "delhiveryShipment": "Delhivery Shipment",
+      "shipment": "Shipment",
       "shipmentTracking": "Shipment Tracking",
+      "shippedVia": "{carrier} · {courier} · AWB {awb}",
       "orderNotes": "Order Notes",
       "name": "Name",
       "email": "Email",
@@ -5574,7 +5577,7 @@
       "status": "Status",
       "pickupDate": "Pickup Date",
       "pickupDateShort": "Pickup date",
-      "delhiveryId": "Delhivery ID",
+      "delhiveryId": "{carrier} ID",
       "requestedAt": "Requested At",
       "request": "Request",
       "raised": "Raised",
@@ -5583,8 +5586,8 @@
       "promised": "Promised",
       "withinPromise": "Within promise"
     },
-    "accountTitle": "Delhivery Account",
-    "ownNote": "This store ships on its own Delhivery account and is billed by Delhivery directly. The store owner manages the API token from the ecom portal.",
+    "accountTitle": "{carrier} Account",
+    "ownNote": "This store ships on its own {carrier} account and is billed by {carrier} directly. The store owner manages the credentials from the ecom portal.",
     "centralNote": "Central account, managed in the controller.",
     "wh": {
       "title": "Pickup Warehouses",

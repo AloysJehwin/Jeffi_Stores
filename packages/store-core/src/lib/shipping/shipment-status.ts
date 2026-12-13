@@ -239,6 +239,54 @@ function activityMap(activity: string): ShipmentStatus | null {
   return null
 }
 
+// Shiprocket shipment_status ids. null = no move (cancelled, lost, damaged: handled by hand).
+const SHIPROCKET_CODES: Record<number, ShipmentStatus | null> = {
+  1: 'created', 2: 'created', 3: 'created', 4: 'created', 5: 'created', 11: 'created', 13: 'created',
+  15: 'created', 19: 'created', 20: 'created', 27: 'created',
+  6: 'picked_up', 18: 'in_transit', 22: 'in_transit', 17: 'out_for_delivery', 21: 'delivery_attempted',
+  7: 'delivered', 23: 'delivered', 26: 'delivered',
+  9: 'rto_initiated', 14: 'rto_initiated', 10: 'rto_delivered',
+  8: null, 12: null, 16: null, 24: null, 25: null,
+}
+
+function shiprocketLabelMap(label: string): ShipmentStatus | null {
+  const l = label.toLowerCase().trim()
+  if (!l) return null
+  if (l.includes('rto') || l.includes('return to origin')) {
+    if (l.includes('delivered')) return 'rto_delivered'
+    if (l.includes('out for') || l.includes('ofd')) return 'rto_out_for_return'
+    if (l.includes('transit')) return 'rto_in_transit'
+    return 'rto_initiated'
+  }
+  if (l.includes('undelivered') || l.includes('ndr')) return 'delivery_attempted'
+  if (l.includes('awb assigned') || l.includes('label generated') || l.includes('pickup scheduled') || l.includes('pickup generated') || l.includes('manifest') || l.includes('pickup queued') || l.includes('out for pickup') || l.includes('new') || l.includes('pickup rescheduled'))
+    return 'created'
+  if (l === 'shipped' || l.includes('picked up')) return 'picked_up'
+  return activityMap(l)
+}
+
+/**
+ * Our status from a Shiprocket payload: the numeric shipment_status id when known, else the label,
+ * else the furthest scan. Null when Shiprocket reports a state with no forward move (cancelled, lost).
+ */
+export function resolveShiprocketStatus(
+  statusId: number | string | null | undefined,
+  label?: string | null,
+  scans: RawScan[] = []
+): ShipmentStatus | null {
+  const id = Number(statusId)
+  if (Number.isFinite(id) && id in SHIPROCKET_CODES) {
+    const mapped = SHIPROCKET_CODES[id]
+    // Ids 6 (Shipped) and 18 are coarse; the label can say the parcel is already out for delivery.
+    const fromLabel = label ? shiprocketLabelMap(label) : null
+    if (mapped && fromLabel && RANK[fromLabel] > RANK[mapped] && !RTO_STATUSES.has(mapped)) return fromLabel
+    return mapped
+  }
+  const fromLabel = label ? shiprocketLabelMap(label) : null
+  if (fromLabel) return fromLabel
+  return scans.length ? resolveShipmentStatus('', scans, label) : null
+}
+
 /** Map our internal ShipmentStatus to the 0-based timeline step index (forward shipment) */
 export function shipmentStatusToStep(s: ShipmentStatus | null): number {
   switch (s) {

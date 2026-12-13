@@ -45,6 +45,8 @@ describe('NODE_EXECUTORS', () => {
 
   it('every node that can wait can also be resumed', () => {
     for (const [type, spec] of Object.entries(NODE_MANIFEST)) {
+      // Items-engine nodes resume inside items/engine.ts (tests/…/items), not through a legacy executor.
+      if (spec.items) continue
       if (!spec.waits || type === 'delay' || type === 'flow.wait_until' || type === 'flow.business_hours' || type === 'call.callback') continue // those just hold until a time
       expect(typeof NODE_LIBRARY[type].executor.resume, `${type} waits but cannot resume`).toBe('function')
     }

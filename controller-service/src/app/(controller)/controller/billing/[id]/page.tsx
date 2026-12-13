@@ -5,7 +5,7 @@ import { getTenantWallet } from '@/lib/payments/wallet'
 import { billingOverview } from '@controller/lib/billing/overview'
 import { currentSubscription, pendingReplacement, type BillingSubscription } from '@controller/lib/billing/subscription'
 import { getTenantBillingCharges } from '@controller/lib/overviews/ecom-billing'
-import { hasOwnDelhiveryToken, storedPhonePeCreds, storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { hasOwnDelhiveryToken, hasOwnShiprocketAuth, storedPhonePeCreds, storedRazorpayKeys } from '@/lib/integrations/resolve'
 import { DETAIL_PAGE_SIZE, loadTenantDetail, pageParam } from '@controller/lib/ecom/detail'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { Field, FieldGrid, Section } from '@controller/components/admin/ecom/EcomUI'
@@ -85,7 +85,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const wp = Math.min(WALLET_PAGES, pageParam(sp.wp))
   const cp = pageParam(sp.cp)
 
-  const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, phonePeCreds, upiId, sub] = await Promise.all([
+  const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, ownShiprocketCreds, phonePeCreds, upiId, sub] = await Promise.all([
     getTenantBilling(id, {
       transactions: { limit: DETAIL_PAGE_SIZE, offset: (tp - 1) * DETAIL_PAGE_SIZE },
       ledger: { limit: DETAIL_PAGE_SIZE, offset: (lp - 1) * DETAIL_PAGE_SIZE },
@@ -96,6 +96,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
       .then(k => !!k)
       .catch(() => false),
     hasOwnDelhiveryToken(id).catch(() => false),
+    hasOwnShiprocketAuth(id).catch(() => false),
     storedPhonePeCreds(id)
       .then(c => !!c)
       .catch(() => false),
@@ -133,6 +134,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
             <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
             {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
             {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
+            {d.isStore && <DeliveryModeToggle tenantId={id} carrier="shiprocket" initial={t.own_shiprocket === true} hasOwnCreds={ownShiprocketCreds} />}
             <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
               <ReconcileButton tenantId={id} />
             </SettingRow>
@@ -246,7 +248,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
               {wallet.unlimited ? <Tile label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <Tile label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
               <Tile label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
               <Tile label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
-              <Tile label={tr('billing.detail.shipsOn')} value={t.own_delhivery ? tr('billing.detail.ownDelhivery') : tr('billing.detail.platform')} />
+              <Tile label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />
             </div>
             <UnlimitedWalletToggle tenantId={id} initial={wallet.unlimited} locked={t.kind === 'flagship'} />
             <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>

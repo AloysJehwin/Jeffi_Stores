@@ -197,6 +197,10 @@ export default function OnboardWizard({
   // The Delhivery token is a secret like the Razorpay key secret: it lives only in local state and is
   // sent once to submit(), never round-tripped through the cleartext autosave `data` blob.
   const [delhiveryToken, setDelhiveryToken] = useState('')
+  const [ownShiprocket, setOwnShiprocket] = useState(init.ownShiprocket ?? false)
+  // Like the token, the Shiprocket login stays in local state and goes only to submit().
+  const [shiprocketEmail, setShiprocketEmail] = useState('')
+  const [shiprocketPassword, setShiprocketPassword] = useState('')
   // A draft saved before a field existed lacks it: the defaults fill it in.
   const [wh, setWh] = useState({ originPincode: '', pickupLocation: '', sellerName: '', sellerAddress: '', sellerPhone: '', ...init.wh })
   const [pinCheck, setPinCheck] = useState<{ state: 'idle' | 'checking' | 'ok' | 'warn' | 'bad'; msg: string }>({
@@ -327,6 +331,7 @@ export default function OnboardWizard({
         bizAddress: composeAddress(kybNow),
         dailyPayout,
         ownDelhivery,
+        ownShiprocket,
         wh,
         bank,
         ownRazorpay,
@@ -375,6 +380,7 @@ export default function OnboardWizard({
       kyb,
       dailyPayout,
       ownDelhivery,
+      ownShiprocket,
       wh,
       bank,
       ownRazorpay,
@@ -583,9 +589,12 @@ export default function OnboardWizard({
           ...kybPayload(kyb),
           dailyPayout,
           ownDelhivery,
+          ownShiprocket,
           ownRazorpay,
           warehouse: wh,
           delhiveryToken: ownDelhivery ? delhiveryToken || undefined : undefined,
+          shiprocketEmail: ownShiprocket ? shiprocketEmail.trim() || undefined : undefined,
+          shiprocketPassword: ownShiprocket ? shiprocketPassword || undefined : undefined,
           razorpayKeyId: ownRazorpay ? rzpKeyId || undefined : undefined,
           razorpayKeySecret: ownRazorpay ? rzpKeySecret || undefined : undefined,
           razorpayWebhookSecret: ownRazorpay ? rzpWebhookSecret || undefined : undefined,
@@ -1009,6 +1018,45 @@ export default function OnboardWizard({
                     </div>
                   </div>
                 )}
+                <label className="flex items-center gap-3 cursor-pointer p-4 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={ownShiprocket}
+                    onChange={e => setOwnShiprocket(e.target.checked)}
+                    className="w-4 h-4 shrink-0 rounded accent-accent-600"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-foreground">{t('onboard.wizard.warehouse.ownShiprocket')}</div>
+                    <div className="text-xs text-foreground-muted">{t('onboard.wizard.warehouse.ownShiprocketHint')}</div>
+                  </div>
+                </label>
+                {ownShiprocket && (
+                  <div className="space-y-2 rounded-xl border border-border-default bg-surface p-4">
+                    <p className="text-xs text-foreground-muted">{t('onboard.wizard.warehouse.shiprocketIntro')}</p>
+                    <div>
+                      <label htmlFor="wh-shiprocket-email" className={lbl}>{t('onboard.wizard.warehouse.shiprocketEmail')}</label>
+                      <input
+                        id="wh-shiprocket-email"
+                        className={inp}
+                        type="email"
+                        autoComplete="off"
+                        value={shiprocketEmail}
+                        onChange={e => setShiprocketEmail(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="wh-shiprocket-password" className={lbl}>{t('onboard.wizard.warehouse.shiprocketPassword')}</label>
+                      <input
+                        id="wh-shiprocket-password"
+                        className={inp}
+                        type="password"
+                        autoComplete="off"
+                        value={shiprocketPassword}
+                        onChange={e => setShiprocketPassword(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </Card>
           )}
@@ -1368,6 +1416,7 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.upiId'), bankVerified && bank.upiId ? maskUpi(bank.upiId) : '—'],
                   [t('onboard.wizard.review.payouts'), dailyPayout ? t('onboard.wizard.value.dailyPayout') : t('onboard.wizard.value.weekly')],
                   [t('onboard.wizard.review.delhivery'), ownDelhivery ? t('onboard.wizard.value.ownAccount') : t('onboard.wizard.value.managed')],
+                  [t('onboard.wizard.review.shiprocket'), ownShiprocket ? t('onboard.wizard.value.ownAccount') : t('onboard.wizard.value.managed')],
                   [t('onboard.wizard.review.payments'), ownRazorpay ? t('onboard.wizard.value.ownRazorpay') : t('onboard.wizard.value.routed')],
                   [t('onboard.wizard.review.ownerName'), ownerFullName.trim() || '—'],
                   [t('onboard.wizard.review.mobile'), mobile || '—'],

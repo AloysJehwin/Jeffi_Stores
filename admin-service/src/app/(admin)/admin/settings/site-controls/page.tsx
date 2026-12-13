@@ -1,14 +1,16 @@
 import { headers } from 'next/headers'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { queryOne, queryMany, query } from '@/lib/shared/db'
-import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
+import { queryOne, queryMany } from '@/lib/shared/db'
+import { getSiteControls } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
 import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { hasPlanScope } from '@/lib/auth/plan-gate'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
+import { siteControlsMovedTo } from '@/lib/admin/settings-hub'
 import {
   SectionCard,
   TextControl,
@@ -16,10 +18,8 @@ import {
   NumberControl,
   ToggleControl,
   FullSpan,
-  KeyboardShortcutControl,
 } from '@/components/admin/site-controls/controls'
 import LogoUploader from '@/components/admin/site-controls/LogoUploader'
-import CustomShortcutsCard, { CustomShortcut } from '@/components/admin/site-controls/CustomShortcutsCard'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
 import { countRestorableStockSync } from '@/lib/catalog/stock-controls'
@@ -33,16 +33,12 @@ import { listSignInMethodsAdmin } from '@/lib/auth/social/config'
 import { signInHosts, signInRedirectUris } from '@/lib/auth/social/hosts'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import UpiCollectionCard from '@/components/admin/UpiCollectionCard'
-import OpsEmailCard, { type OpsEmailAdmin } from '@/components/admin/site-controls/OpsEmailCard'
-import { loadOpsEmail } from '@/lib/shared/ops-email'
-import { OPS_ATTACHMENTS, OPS_SECTIONS, OPS_SECTION_IDS } from '@/lib/shared/ops-email-config'
-import { planGate } from '@/lib/auth/plan-gate'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense } from 'react'
-import RecordTabs from '@/components/admin/translations/RecordTabs'
+import LanguagesPanel from '../_components/LanguagesPanel'
+import { contentScopes } from '@/lib/i18n/content/settings'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
-import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
+import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { getProviderPolicy } from '@/lib/providers/policy'
 import { getReferralSettings } from '@/lib/referrals/settings'
@@ -53,87 +49,6 @@ const providerLabel = (p: string) => (p === 'aws' ? 'AWS' : 'Twilio')
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-const BUILTIN_SHORTCUT_KEYS: Record<string, string> = {
-  shortcut_new_product: SITE_CONTROLS_DEFAULTS.shortcuts.newProduct,
-  shortcut_cash_sale: SITE_CONTROLS_DEFAULTS.shortcuts.cashSale,
-  shortcut_quotation: SITE_CONTROLS_DEFAULTS.shortcuts.quotation,
-  shortcut_new_po: SITE_CONTROLS_DEFAULTS.shortcuts.newPo,
-  shortcut_orders: SITE_CONTROLS_DEFAULTS.shortcuts.orders,
-  shortcut_packing_slips: SITE_CONTROLS_DEFAULTS.shortcuts.packingSlips,
-  shortcut_returns: SITE_CONTROLS_DEFAULTS.shortcuts.returns,
-  shortcut_gst: SITE_CONTROLS_DEFAULTS.shortcuts.gst,
-  shortcut_labels: SITE_CONTROLS_DEFAULTS.shortcuts.labels,
-  shortcut_inventory: SITE_CONTROLS_DEFAULTS.shortcuts.inventory,
-  shortcut_coupons: SITE_CONTROLS_DEFAULTS.shortcuts.coupons,
-  shortcut_campaign: SITE_CONTROLS_DEFAULTS.shortcuts.campaign,
-  shortcut_financial: SITE_CONTROLS_DEFAULTS.shortcuts.financial,
-  shortcut_customers: SITE_CONTROLS_DEFAULTS.shortcuts.customers,
-  shortcut_crm: SITE_CONTROLS_DEFAULTS.shortcuts.crm,
-  shortcut_reviews: SITE_CONTROLS_DEFAULTS.shortcuts.reviews,
-  shortcut_ai_agent: SITE_CONTROLS_DEFAULTS.shortcuts.aiAgent,
-}
-
-async function seedBuiltinShortcuts() {
-  const rows = await queryMany<{ key: string; value: string }>(
-    `SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`,
-    [Object.keys(BUILTIN_SHORTCUT_KEYS)]
-  )
-  const existing = new Map(rows.map(r => [r.key, r.value]))
-  let changed = false
-
-  for (const [k, def] of Object.entries(BUILTIN_SHORTCUT_KEYS)) {
-    const current = existing.get(k)
-    // Insert if missing.
-    if (current === undefined) {
-      await query(
-        `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, NOW())
-         ON CONFLICT (key) DO NOTHING`,
-        [k, def]
-      )
-      changed = true
-      continue
-    }
-    // Migrate rows still on the superseded plain "mod+<letter>" default to the
-    // new "mod+shift+<letter>" default (Chrome reserves plain Ctrl/⌘ combos).
-    if (def.startsWith('mod+shift+') && current === def.replace('mod+shift+', 'mod+')) {
-      await query(`UPDATE site_settings SET value = $2, updated_at = NOW() WHERE key = $1`, [k, def])
-      changed = true
-    }
-  }
-
-  if (changed) invalidateSiteControlsCache()
-}
-
-// The daily email card: its settings, the admins it can go to, and what the plan leaves locked (with the plan that has it).
-async function loadOpsEmailCard() {
-  const [{ cfg, planHas }, admins, tenantId] = await Promise.all([
-    loadOpsEmail(),
-    queryMany<OpsEmailAdmin>(
-      `SELECT a.id::text, TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) AS name, u.email, a.role
-         FROM admins a JOIN users u ON u.id = a.user_id
-        WHERE a.is_active = TRUE AND u.email IS NOT NULL ORDER BY u.first_name, u.email`
-    ),
-    resolveTenantId().catch(() => null),
-  ])
-  const t = await getTranslations('admin.core')
-  const lockLabel = async (scope: string | null | undefined) => {
-    if (!scope || planHas(scope) || !tenantId) return null
-    const plan = (await planGate(tenantId, scope)).upgradeRequired
-    return plan ? t('siteControls.dailyEmail.planLock', { plan: `${plan[0].toUpperCase()}${plan.slice(1)}` }) : t('siteControls.dailyEmail.notInPlan')
-  }
-  const lockedSections: Record<string, string> = {}
-  for (const id of OPS_SECTION_IDS) {
-    const l = await lockLabel((OPS_SECTIONS[id] as { scope?: string }).scope)
-    if (l) lockedSections[id] = l
-  }
-  const lockedAttachments: Record<string, string> = {}
-  for (const k of Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>) {
-    const l = await lockLabel(OPS_ATTACHMENTS[k].scope)
-    if (l) lockedAttachments[k] = l
-  }
-  return { cfg, admins, lockedSections, lockedAttachments }
-}
-
 async function loadInvoiceKeys(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(
     `SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%' OR key IN ('invoice_prefix', 'min_order_amount')`
@@ -143,7 +58,12 @@ async function loadInvoiceKeys(): Promise<Record<string, string>> {
   return m
 }
 
-export default async function SiteControlsPage() {
+export default async function SiteControlsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const sp = await searchParams
   const headersList = await headers()
   const adminId = headersList.get('x-user-id') || ''
   const host = await getHost()
@@ -155,8 +75,10 @@ export default async function SiteControlsPage() {
   if (!admin || !hasScope(admin.role, adminScopes, 'settings:write')) {
     redirect(ap('/admin/settings', host))
   }
+  // Tabs that moved to the Settings hub or into Customers keep their old links.
+  const moved = siteControlsMovedTo(typeof sp.tab === 'string' ? sp.tab : null)
+  if (moved) redirect(ap(moved, host))
 
-  await seedBuiltinShortcuts()
   const [c, loyalty, referral, providerPolicy] = await Promise.all([
     getSiteControls(),
     getLoyaltySettings(),
@@ -164,12 +86,12 @@ export default async function SiteControlsPage() {
     getProviderPolicy(),
   ])
   const inv = await loadInvoiceKeys()
-  const opsEmail = await loadOpsEmailCard()
   const [signInMethods, signInUris] = await Promise.all([
     listSignInMethodsAdmin(await credentialOwnerId()).catch(() => []),
     signInHosts().then(signInRedirectUris),
   ])
   const delivery = await getDeliverySettings()
+  const defaultWarehouse = await queryOne<{ name: string }>(`SELECT name FROM warehouses WHERE is_default AND is_active LIMIT 1`).catch(() => null)
   const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
   const restorable = await countRestorableStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
@@ -180,20 +102,7 @@ export default async function SiteControlsPage() {
   // full set, so hasScope alone would never lock them. hasPlanScope folds in getTenantPlan (and
   // returns true for the flagship, which has no plan limit).
   const hasCustomerPrograms = await hasPlanScope(admin.role, adminScopes, 'campaigns:read')
-  const hasAgentWrite = await hasPlanScope(admin.role, adminScopes, 'agent:write')
 
-  let customShortcuts: CustomShortcut[] = []
-  try {
-    customShortcuts = JSON.parse(c.shortcuts.customShortcuts || '[]')
-  } catch {
-    /* ignore */
-  }
-  // A shortcut is only offered if the admin can reach its destination — same scope map the
-  // runtime handler binds against, so the editor never lists an action the session can't use.
-  const canShortcut = (field: keyof typeof BUILTIN_SHORTCUT_SCOPES) =>
-    hasScope(admin.role, adminScopes, BUILTIN_SHORTCUT_SCOPES[field].scope)
-  const uaHeader = headersList.get('user-agent') || ''
-  const isMac = /mac/i.test(uaHeader) && !/iphone|ipad/i.test(uaHeader)
   // i18n-keys: admin.core.siteControls.messagingLocks.*
   const t = await getTranslations('admin.core')
 
@@ -617,43 +526,13 @@ export default async function SiteControlsPage() {
                     </SectionCard>
                   </div>
                   <div>
-                    <SectionCard
-                      title={t('siteControls.warehouse.title')}
-                      description={t('siteControls.warehouse.description')}
-                      columns
-                    >
-                      <TextControl
-                        settingKey="delhivery_pickup_location"
-                        label={t('siteControls.warehouse.location')}
-                        hint={t('siteControls.warehouse.locationHint')}
-                        initial={c.values.pickupLocation}
-                      />
-                      <TextControl
-                        settingKey="delhivery_seller_name"
-                        label={t('siteControls.warehouse.seller')}
-                        hint={t('siteControls.warehouse.sellerHint')}
-                        initial={c.values.sellerName}
-                      />
-                      <FullSpan>
-                        <TextAreaControl
-                          settingKey="delhivery_seller_address"
-                          label={t('siteControls.warehouse.address')}
-                          hint={t('siteControls.warehouse.addressHint')}
-                          initial={c.values.sellerAddress}
-                          rows={2}
-                        />
-                      </FullSpan>
-                      <TextControl
-                        settingKey="delhivery_seller_phone"
-                        label={t('siteControls.warehouse.phone')}
-                        initial={c.values.sellerPhone}
-                      />
-                      <TextControl
-                        settingKey="delhivery_origin_pincode"
-                        label={t('siteControls.warehouse.pincode')}
-                        hint={t('siteControls.warehouse.pincodeHint')}
-                        initial={c.values.delhiveryOriginPincode}
-                      />
+                    <SectionCard title={t('siteControls.warehouse.title')} description={t('siteControls.warehouse.description')}>
+                      <p className="text-sm text-foreground">
+                        {defaultWarehouse ? t('siteControls.warehouse.shipsFrom', { name: defaultWarehouse.name }) : t('siteControls.warehouse.none')}{' '}
+                        <Link href={ap('/admin/warehouses?view=warehouses', host)} className="text-accent-600 dark:text-accent-400 hover:underline">
+                          {t('siteControls.warehouse.change')}
+                        </Link>
+                      </p>
                     </SectionCard>
                   </div>
                   <div>
@@ -797,6 +676,10 @@ export default async function SiteControlsPage() {
                   <div>
                     <CustomerTagDefinitionsCard isSuperAdmin={isPlatformOwner(admin.role)} />
                   </div>
+                  <section className="space-y-3">
+                    <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">{t('siteControls.signIn.title')}</h2>
+                    <SignInMethodsCard methods={signInMethods} redirectUris={signInUris} />
+                  </section>
                 </>
               ),
             },
@@ -806,8 +689,7 @@ export default async function SiteControlsPage() {
               content: (
                 <>
                   <div>
-                    <RecordTabs translations={<SiteTranslationsCard scope="store" />}>
-                      <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
+                    <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
                         <NumberControl
                           settingKey="storefront_featured_limit"
                           label={t('siteControls.storefront.featured')}
@@ -844,7 +726,6 @@ export default async function SiteControlsPage() {
                           />
                         </FullSpan>
                       </SectionCard>
-                    </RecordTabs>
                   </div>
                   <div>
                     <SectionCard title={t('siteControls.media.title')} description={t('siteControls.media.description')} columns>
@@ -927,214 +808,15 @@ export default async function SiteControlsPage() {
               ),
             },
             {
-              id: 'sign-in',
-              label: t('siteControls.tabs.signIn'),
-              content: <SignInMethodsCard methods={signInMethods} redirectUris={signInUris} />,
-            },
-            {
-              id: 'daily-email',
-              label: t('siteControls.tabs.dailyEmail'),
-              content: (
-                <OpsEmailCard
-                  initial={opsEmail.cfg}
-                  admins={opsEmail.admins}
-                  lockedSections={opsEmail.lockedSections}
-                  lockedAttachments={opsEmail.lockedAttachments}
-                />
-              ),
-            },
-            {
-              id: 'ai',
-              label: t('siteControls.tabs.ai'),
+              id: 'languages',
+              label: t('siteControls.tabs.languages'),
               content: (
                 <>
-                  <div>
-                    <SectionCard title={t('siteControls.assistant.title')} description={t('siteControls.assistant.description')} columns>
-                      <FullSpan>
-                        <ToggleControl
-                          settingKey="feature_agent_dock_enabled"
-                          label={t('siteControls.assistant.dock')}
-                          hint={t('siteControls.assistant.dockHint')}
-                          initial={c.flags.agentDockEnabled}
-                        />
-                      </FullSpan>
-                      {hasAgentWrite && (
-                        <FullSpan>
-                          <ToggleControl
-                            settingKey="feature_agent_whatsapp_enabled"
-                            label={t('siteControls.assistant.whatsapp')}
-                            hint={t('siteControls.assistant.whatsappHint')}
-                            initial={c.flags.agentWhatsappEnabled}
-                          />
-                        </FullSpan>
-                      )}
-                    </SectionCard>
-                  </div>
-                  <div>
-                    <SectionCard title={t('siteControls.replies.title')} description={t('siteControls.replies.description')} columns>
-                      <FullSpan>
-                        <ToggleControl
-                          settingKey="feature_reply_actions_enabled"
-                          label={t('siteControls.replies.act')}
-                          hint={t('siteControls.replies.actHint')}
-                          initial={c.flags.replyActionsEnabled}
-                        />
-                      </FullSpan>
-                      <FullSpan>
-                        <ToggleControl
-                          settingKey="feature_reply_auto_apply"
-                          label={t('siteControls.replies.autoApply')}
-                          hint={t('siteControls.replies.autoApplyHint')}
-                          initial={c.flags.replyAutoApply}
-                        />
-                      </FullSpan>
-                    </SectionCard>
-                  </div>
-                  <div>
-                    <SectionCard
-                      title={t('siteControls.summaries.title')}
-                      description={t('siteControls.summaries.description')}
-                      columns
-                    >
-                      <FullSpan>
-                        <ToggleControl
-                          settingKey="feature_ondevice_summary_enabled"
-                          label={t('siteControls.summaries.title')}
-                          hint={t('siteControls.summaries.hint')}
-                          initial={c.flags.ondeviceSummaryEnabled}
-                        />
-                      </FullSpan>
-                    </SectionCard>
-                  </div>
-                  <div>
-                    <SectionCard
-                      title={t('siteControls.shortcuts.title')}
-                      description={t('siteControls.shortcuts.description')}
-                      columns
-                    >
-                      {canShortcut('newProduct') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_new_product"
-                          label={t('siteControls.shortcuts.newProduct')}
-                          initial={c.shortcuts.newProduct}
-                        />
-                      )}
-                      {canShortcut('cashSale') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_cash_sale"
-                          label={t('siteControls.shortcuts.cashSale')}
-                          initial={c.shortcuts.cashSale}
-                        />
-                      )}
-                      {canShortcut('quotation') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_quotation"
-                          label={t('siteControls.shortcuts.quotation')}
-                          initial={c.shortcuts.quotation}
-                        />
-                      )}
-                      {canShortcut('newPo') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_new_po"
-                          label={t('siteControls.shortcuts.newPo')}
-                          initial={c.shortcuts.newPo}
-                        />
-                      )}
-                      {canShortcut('orders') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_orders"
-                          label={t('siteControls.shortcuts.orders')}
-                          initial={c.shortcuts.orders}
-                        />
-                      )}
-                      {canShortcut('packingSlips') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_packing_slips"
-                          label={t('siteControls.shortcuts.packingSlips')}
-                          initial={c.shortcuts.packingSlips}
-                        />
-                      )}
-                      {canShortcut('returns') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_returns"
-                          label={t('siteControls.shortcuts.returns')}
-                          initial={c.shortcuts.returns}
-                        />
-                      )}
-                      {canShortcut('gst') && (
-                        <KeyboardShortcutControl settingKey="shortcut_gst" label="GST" initial={c.shortcuts.gst} />
-                      )}
-                      {canShortcut('labels') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_labels"
-                          label={t('siteControls.shortcuts.labels')}
-                          initial={c.shortcuts.labels}
-                        />
-                      )}
-                      {canShortcut('inventory') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_inventory"
-                          label={t('siteControls.shortcuts.inventory')}
-                          initial={c.shortcuts.inventory}
-                        />
-                      )}
-                      {canShortcut('coupons') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_coupons"
-                          label={t('siteControls.shortcuts.coupons')}
-                          initial={c.shortcuts.coupons}
-                        />
-                      )}
-                      {canShortcut('campaign') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_campaign"
-                          label={t('siteControls.shortcuts.campaign')}
-                          initial={c.shortcuts.campaign}
-                        />
-                      )}
-                      {canShortcut('financial') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_financial"
-                          label={t('siteControls.shortcuts.financial')}
-                          initial={c.shortcuts.financial}
-                        />
-                      )}
-                      {canShortcut('customers') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_customers"
-                          label={t('siteControls.shortcuts.customers')}
-                          initial={c.shortcuts.customers}
-                        />
-                      )}
-                      {canShortcut('crm') && (
-                        <KeyboardShortcutControl settingKey="shortcut_crm" label="CRM" initial={c.shortcuts.crm} />
-                      )}
-                      {canShortcut('reviews') && (
-                        <KeyboardShortcutControl
-                          settingKey="shortcut_reviews"
-                          label={t('siteControls.shortcuts.reviews')}
-                          initial={c.shortcuts.reviews}
-                        />
-                      )}
-                      {canShortcut('aiAgent') && (
-                        <FullSpan>
-                          <KeyboardShortcutControl
-                            settingKey="shortcut_ai_agent"
-                            label={t('siteControls.shortcuts.aiAgent')}
-                            initial={c.shortcuts.aiAgent}
-                          />
-                        </FullSpan>
-                      )}
-                      <FullSpan>
-                        <div className="pt-2 border-t border-border-default">
-                          <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">
-                            {t('siteControls.shortcuts.custom')}
-                          </p>
-                          <CustomShortcutsCard initial={customShortcuts} isMac={isMac} />
-                        </div>
-                      </FullSpan>
-                    </SectionCard>
-                  </div>
+                  <LanguagesPanel
+                    canWrite={hasScope(admin.role, adminScopes, 'settings:write')}
+                    canTranslate={contentScopes('read').every(sc => hasScope(admin.role, adminScopes, sc))}
+                  />
+                  <SiteTranslationsCard scope="store" />
                 </>
               ),
             },

@@ -47,3 +47,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_device ON public.team_dev_
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_code ON public.team_dev_logins (user_code) WHERE (status = 'pending');
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_tokens_hash ON public.team_dev_tokens (token_hash);
 CREATE INDEX IF NOT EXISTS idx_team_dev_tokens_user ON public.team_dev_tokens (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_channel_members_admin ON public.ctl_team_channel_members (admin_id);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_messages_channel_created ON public.ctl_team_messages (channel_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_messages_thread ON public.ctl_team_messages (thread_root_id) WHERE (thread_root_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_channels_last_message ON public.ctl_team_channels (last_message_at DESC NULLS LAST);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_meetings_starts ON public.ctl_team_meetings (starts_at) WHERE ((status)::text = 'scheduled'::text);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_meeting_attendees_admin ON public.ctl_team_meeting_attendees (admin_id);

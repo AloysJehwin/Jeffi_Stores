@@ -114,15 +114,15 @@ export const checkoutLines = (items: CheckoutItem[]) => items.slice(0, 8).map(i 
 /** Courier serviceability and the estimated delivery date for a pincode, from the store's own delivery settings. */
 export async function checkDelivery(pincode: string): Promise<Record<string, unknown>> {
   const pin = String(pincode ?? '').replace(/\D/g, '')
-  const [{ checkPincodeServiceability }, { computeEddBreakdown }, { getBusinessValues }] = await Promise.all([
+  const [{ checkPincodeServiceability }, { resolveCheckoutEddBreakdown }, { getBusinessValues }] = await Promise.all([
     import('@/lib/shipping/delhivery'),
-    import('@/lib/shipping/edd'),
+    import('@/lib/shipping/edd-resolve'),
     import('@/lib/catalog/site-controls'),
   ])
   const svc = await checkPincodeServiceability(pin)
   if (!svc.serviceable) return { pincode: pin, serviceable: false, ...(svc.error ? { note: svc.error } : {}) }
   const store = await getBusinessValues().catch(() => null)
-  const edd = computeEddBreakdown({ pin, store })
+  const edd = await resolveCheckoutEddBreakdown({ pin, store })
   return { pincode: pin, serviceable: true, cod: svc.cod, prepaid: svc.prepaid, district: svc.district, state: svc.state, estimatedDelivery: edd.edd, daysToDeliver: edd.totalDays }
 }
 

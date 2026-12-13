@@ -92,6 +92,44 @@
         "dev:app:controller"
       ],
       "port": 3013
+    },
+    {
+      "name": "storefront-only",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "ALLOW_ENV_FALLBACK=true",
+        "AI_GATEWAY_URL=http://localhost:8090",
+        "npx",
+        "concurrently",
+        "-k",
+        "npm:dev:router",
+        "npm:dev:app:storefront"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "business-app",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "ALLOW_ENV_FALLBACK=true",
+        "AI_GATEWAY_URL=http://localhost:8090",
+        "npm",
+        "run",
+        "dev:app:business"
+      ],
+      "port": 3012
+    },
+    {
+      "name": "controller-ui",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "npx",
+        "concurrently",
+        "-k",
+        "npm:dev:router",
+        "npm:dev:app:controller"
+      ],
+      "port": 3000
     }
   ]
 }

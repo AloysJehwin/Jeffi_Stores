@@ -66,6 +66,12 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/tasks': overviewList('Tasks'),
 
+  '/admin/team-hub': [
+    { id: 'chat', label: 'Chat', keywords: ['messages', 'dm', 'channels'] },
+    { id: 'meetings', label: 'Meetings', keywords: ['calendar', 'meet', 'google'] },
+    { id: 'members', label: 'Members', keywords: ['directory', 'online', 'presence'] },
+  ],
+
   '/admin/gst': [
     { id: 'gstr1', label: 'GSTR-1', keywords: ['gstr1', 'returns', 'outward'] },
     { id: 'gstr3b', label: 'GSTR-3B', keywords: ['gstr3b', 'returns', 'summary'] },
@@ -166,6 +172,22 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'overview', label: 'Overview', href: '/admin/shelving?view=overview' },
     { id: 'locations', label: 'Locations', href: '/admin/shelving?tab=locations', keywords: ['warehouse', 'bins', 'racks'] },
     { id: 'labels', label: 'Labels', href: '/admin/shelving?tab=labels', keywords: ['barcode', 'print'] },
+  ],
+
+  // Warehouses section and packing station: their tabs are ?view.
+  '/admin/warehouses': [
+    { id: 'overview', label: 'Overview', href: '/admin/warehouses?view=overview' },
+    { id: 'warehouses', label: 'Warehouses', href: '/admin/warehouses?view=warehouses', keywords: ['pickup address', 'ship from'] },
+    { id: 'products', label: 'Products', href: '/admin/warehouses?view=products', keywords: ['assign'] },
+    { id: 'routing', label: 'Routing', href: '/admin/warehouses?view=routing', keywords: ['auto assign', 'split'] },
+    { id: 'pickups', label: 'Pickups', href: '/admin/warehouses?view=pickups', keywords: ['courier', 'schedule'] },
+  ],
+  '/admin/orders/packing': [
+    { id: 'overview', label: 'Overview', href: '/admin/orders/packing?view=overview' },
+    { id: 'bench', label: 'Bench', href: '/admin/orders/packing?view=bench', keywords: ['pack', 'scan'] },
+    { id: 'dispatch', label: 'Dispatch', href: '/admin/orders/packing?view=dispatch', keywords: ['handover', 'pickup'] },
+    { id: 'hold', label: 'On hold', href: '/admin/orders/packing?view=hold', keywords: ['short', 'damaged'] },
+    { id: 'settings', label: 'Settings', href: '/admin/orders/packing?view=settings', keywords: ['boxes', 'weight', 'tolerance'] },
   ],
 
   '/admin/subscriptions': overviewList('Subscriptions'),
@@ -296,11 +318,9 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'payments', label: 'Payments & tax', keywords: ['gst', 'razorpay', 'cod'] },
     { id: 'orders', label: 'Orders & delivery', keywords: ['shipping', 'delivery', 'returns'] },
     { id: 'notifications', label: 'Notifications', scope: 'crm:read', keywords: ['sms', 'whatsapp', 'push', 'otp'] },
-    { id: 'customers', label: 'Customers', keywords: ['tags', 'accounts'] },
+    { id: 'customers', label: 'Customers', keywords: ['tags', 'accounts', 'sign-in', 'login', 'google', 'otp'] },
     { id: 'storefront', label: 'Storefront', keywords: ['theme', 'catalogue', 'reviews'] },
-    { id: 'sign-in', label: 'Sign-in methods', keywords: ['login', 'google', 'otp'] },
-    { id: 'daily-email', label: 'Daily email', keywords: ['digest', 'report'] },
-    { id: 'ai', label: 'AI & shortcuts', keywords: ['assistant', 'keyboard', 'hotkeys'] },
+    { id: 'languages', label: 'Languages', keywords: ['translate', 'translation', 'hindi', 'tamil', 'telugu'] },
   ],
 
   // Page (?page=) and audience (?audience=) switches of the homepage editor; drafts is ?view=drafts.

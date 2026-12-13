@@ -50,8 +50,9 @@ vi.mock('node:https', async orig => {
 
 const PROGRAM = 'showcase-offer'
 // Sub-nodes (agent, tools) are never steps of a run; the call and agent e2e tests run them under a call. A retired type
-// runs only on a version published before it was retired: publishing upgrades it.
-const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode && !NODE_MANIFEST[t].deprecated)
+// runs only on a version published before it was retired: publishing upgrades it. Items-engine nodes (core.*) never run in
+// these graphs; their executors are tested in tests/lib/outreach/workflows/items.
+const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode && !NODE_MANIFEST[t].deprecated && !NODE_MANIFEST[t].items)
 const TEXT = (text: string) => ({ operation: 'send_message', messageType: 'text', text })
 /** The trigger's declared schema: the phone the run is about, and the plain fields the fixtures read (other row keys are kept as given). */
 const INPUTS = [

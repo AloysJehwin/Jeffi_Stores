@@ -170,7 +170,7 @@ describe('startCallTriggeredRuns', () => {
     })
     expect(await startCallTriggeredRuns(contact, data, '+911400000000')).toBe(1)
     expect(h.startRun).toHaveBeenCalledTimes(1)
-    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w-1', subject: { type: 'contact', id: 'c1' }, source: 'event', sourceRef: `call:${CALL}`, triggerData: data })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w-1', startNodeId: 't', subject: { type: 'contact', id: 'c1' }, source: 'event', sourceRef: `call:${CALL}`, triggerData: data })
   })
 
   it('tries the next workflow when one does not bind, and never throws', async () => {

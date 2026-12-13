@@ -8,8 +8,20 @@ export const TRANSLATION_FEATURE = 'content_translation'
 
 export type TranslateItem = { key: string; text: string; kind: FieldKind }
 
-const MAX_BATCH_CHARS = 6000
+// A batch's whole reply must fit one call. Measured on Claude Haiku, a source character takes about 1.2 reply tokens
+// in Hindi, 1.6 in Malayalam, 2.3 in Tamil and Telugu and up to 2.9 in Kannada: at 6000 characters and an 8000 token
+// cap most replies were cut off and the whole batch failed.
+const MAX_BATCH_CHARS = 2000
 const MAX_BATCH_ITEMS = 40
+const REPLY_TOKENS_PER_CHAR = 3.5
+const MAX_REPLY_TOKENS = 16000
+// A reply that is cut off or unreadable is asked again in halves, this many times deep.
+const MAX_SPLITS = 2
+
+/** The reply token budget for this much source text. */
+export function replyTokens(chars: number): number {
+  return Math.min(MAX_REPLY_TOKENS, Math.ceil(chars * REPLY_TOKENS_PER_CHAR) + 300)
+}
 
 /** Greedy batches by size; one oversized item still goes alone. */
 export function batchItems<T extends { text: string }>(items: readonly T[], maxChars = MAX_BATCH_CHARS, maxItems = MAX_BATCH_ITEMS): T[][] {
@@ -102,12 +114,17 @@ export function parseReply(content: string): Record<string, unknown> {
 export type BatchResult = {
   values: Record<string, string>
   rejected: string[]
+  /** Keys whose reply was cut off or unreadable even in the smallest batch. */
+  unread?: string[]
   model: string
   /** What this call debits the store, in INR. */
   chargedInr: number
 }
 
-export async function translateBatch(input: {
+/** A reply that was cut off at the token limit or holds no JSON object. */
+export class UnreadReply extends Error {}
+
+type BatchInput = {
   locale: Locale
   policy: Exclude<FieldPolicy, 'keep'>
   context: string
@@ -117,7 +134,9 @@ export async function translateBatch(input: {
   cacheNamespace: string
   /** A retry: a cached reply would be the one just rejected. */
   noCache?: boolean
-}): Promise<BatchResult> {
+}
+
+export async function translateBatch(input: BatchInput, splits = MAX_SPLITS): Promise<BatchResult> {
   const ai = await import('@/lib/shared/ai-client')
   const chars = input.items.reduce((n, i) => n + i.text.length, 0)
   const request = {
@@ -125,8 +144,7 @@ export async function translateBatch(input: {
     modelHint: 'copy' as const,
     jsonMode: true,
     temperature: 0.2,
-    // Indian scripts take about a token a character.
-    maxTokens: Math.min(8000, Math.ceil(chars * 1.6) + 200),
+    maxTokens: replyTokens(chars),
     cacheNamespace: input.cacheNamespace,
     ...(input.noCache ? { noCache: true } : {}),
     messages: [
@@ -144,7 +162,15 @@ export async function translateBatch(input: {
   } catch {
     // The debit itself is recorded by the client; only the figure shown is missing.
   }
-  const reply = parseReply(res.content || '')
+  const model = `${res.provider}/${res.model}`.slice(0, 120)
+  let reply: Record<string, unknown>
+  try {
+    reply = parseReply(res.content || '')
+  } catch (err) {
+    const unread = new UnreadReply(res.stopReason === 'max_tokens' ? 'reply cut off at the token limit' : err instanceof Error ? err.message : String(err))
+    if (input.items.length < 2 || splits < 1) throw unread
+    return translateHalves(input, splits - 1, { values: {}, rejected: [], model, chargedInr })
+  }
   const values: Record<string, string> = {}
   const rejected: string[] = []
   for (const item of input.items) {
@@ -152,5 +178,24 @@ export async function translateBatch(input: {
     if (acceptTranslation(item.text, item.kind, value, { locale: input.locale, keep: input.glossary })) values[item.key] = value.trim()
     else rejected.push(item.key)
   }
-  return { values, rejected, model: `${res.provider}/${res.model}`.slice(0, 120), chargedInr }
+  return { values, rejected, model, chargedInr }
+}
+
+/** Each half gets the full budget for its own size. A half that still cannot be read is listed, not thrown. */
+async function translateHalves(input: BatchInput, splits: number, out: BatchResult): Promise<BatchResult> {
+  const half = Math.ceil(input.items.length / 2)
+  for (const items of [input.items.slice(0, half), input.items.slice(half)]) {
+    try {
+      const part = await translateBatch({ ...input, items }, splits)
+      Object.assign(out.values, part.values)
+      out.rejected.push(...part.rejected)
+      if (part.unread?.length) out.unread = [...(out.unread ?? []), ...part.unread]
+      out.model = part.model
+      out.chargedInr += part.chargedInr
+    } catch (err) {
+      if (!(err instanceof UnreadReply)) throw err
+      out.unread = [...(out.unread ?? []), ...items.map(i => i.key)]
+    }
+  }
+  return out
 }

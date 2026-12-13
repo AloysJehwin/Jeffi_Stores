@@ -32,6 +32,11 @@ export type FieldKind =
   | 'fixed_collection' // repeatable rows, each an object of `fields`
   | 'params' // name -> value whose names come from `loadOptions` (a template's {{1}}, {{2}}, header, button)
   | 'output_fields' // a structured output's schema: rows of { name, type, description, values }
+  | 'assignments' // n8n Edit Fields: { assignments: [{ id, name, value, type }] }
+  | 'filter' // n8n conditions: { combinator: 'and' | 'or', options, conditions: [{ id, leftValue, rightValue, operator: { type, operation, singleValue? } }] }
+  | 'code' // source code (the Code node); `language` on the field picks the editor mode
+  | 'notice' // text shown in the form, no value
+  | 'color' // a #rrggbb colour
 
 /**
  * agent: an AI Agent under a Phone Call; tool: a tool under an agent; stt / tts: speech engines under a call; model, memory, output:
@@ -94,6 +99,19 @@ export interface FieldSpec {
   fields?: readonly FieldSpec[]
   /** Shown only while the node hangs under an agent as a tool (tool name, tool description). */
   toolOnly?: boolean
+  /** Shown on the node's Settings tab, still kept in its config (n8n isNodeSetting). */
+  nodeSetting?: boolean
+  /** On a `code` field: the editor's language. */
+  language?: 'javascript' | 'json' | 'html' | 'sql' | 'markdown'
+  /** Rows shown for textarea / code / json. */
+  rows?: number
+  /** On a `fixed_collection`: false stores one row (an object) instead of a list. Default true. */
+  multiple?: boolean
+  /** On a `fixed_collection`: n8n's group name; the value is stored as { [wrap]: rows } (queryParameters.parameters). */
+  wrap?: string
+  /** Bounds of a number field. */
+  min?: number
+  max?: number
 }
 
 export interface NodeSpec {
@@ -102,6 +120,8 @@ export interface NodeSpec {
   description: string
   /** Exits; a function when they come from the node's config (switch cases, classify labels). */
   ports: readonly string[] | ((config: Record<string, unknown>) => string[])
+  /** Display names of exits whose ids stay fixed while the user renames them (Switch outputs). */
+  portLabels?: (config: Record<string, unknown>) => Record<string, string>
   fields: readonly FieldSpec[]
   /** Starts a workflow; exactly one per graph. */
   trigger?: boolean
@@ -135,6 +155,16 @@ export interface NodeSpec {
   icon?: string
   /** Kept so saved graphs and parked runs still work: hidden from the palette and upgraded to `replacedBy` (migrate/). */
   deprecated?: { replacedBy: string }
+  /** Items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): the node takes and returns arrays of items; its executor is in items/nodes. */
+  items?: boolean
+  /** Input slots (n8n Merge has 2 or more); absent: one. A function when the count comes from the config. */
+  inputs?: readonly string[] | ((config: Record<string, unknown>) => string[])
+  /** The n8n node type this one stands for (n8n-nodes-base.set): the importer maps n8n workflows by it. */
+  n8nType?: string
+  /** Palette subgroup inside the category (n8n's "Data transformation", "Flow", "Core", "Files"...). */
+  group?: string
+  /** Runs once whatever the item count (n8n executeOnce semantics built in): triggers, Loop Over Items. */
+  once?: boolean
 }
 
 /** Marks every node of a category as needing the contact. */

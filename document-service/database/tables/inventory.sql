@@ -111,7 +111,24 @@ CREATE TABLE public.warehouses (
     code text NOT NULL,
     address text,
     is_active boolean DEFAULT true NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- The single warehouse entity (admin Warehouses section): ship-from identity, pushed to each delivery
+    -- provider as a pickup location (warehouse_provider_locations). Shelving bins stay under it.
+    contact_name text,
+    phone text,
+    email text,
+    address_line2 text,
+    city text,
+    state text,
+    pincode text,
+    country text DEFAULT 'India' NOT NULL,
+    gstin text,
+    is_default boolean DEFAULT false NOT NULL,
+    opens_at time without time zone,
+    closes_at time without time zone,
+    cutoff_time time without time zone,
+    working_days smallint[] DEFAULT '{1,2,3,4,5,6}'::smallint[] NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 

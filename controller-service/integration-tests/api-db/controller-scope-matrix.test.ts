@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
-import { ALL_SCOPES, CONTROLLER_AREAS, apiArea, isReadMethod, scopeFor, type ControllerArea, type ControllerScope } from '@/lib/controller-auth/roles'
+import { ALL_SCOPES, CONTROLLER_AREAS, CONTROLLER_ROLES, apiArea, isReadMethod, lockedScopes, scopeFor, type ControllerArea, type ControllerScope } from '@/lib/controller-auth/roles'
 
 const API_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/app/api')
 const UUID = '00000000-0000-4000-a000-0000000000f1'
@@ -321,6 +321,14 @@ describe.skipIf(!API_DB_ENABLED)('controller scope matrix (real handlers, real c
           expect(none instanceof Response && none.status, scope).toBe(403)
           exercised.add(scope)
         }
+      }
+      // Scopes every role keeps (the Team hub): no member lacks them, so there is no 403 to prove. A member granted only an
+      // unrelated scope still passes the gate with them.
+      for (const scope of ALL_SCOPES.filter(s => CONTROLLER_ROLES.every(role => lockedScopes(role).includes(s)))) {
+        const area = scope.split(':')[0] as ControllerArea
+        const req = await asRequest(scope.endsWith(':read') ? 'GET' : 'POST', '/api/controller/team-hub', await sidFor([unrelatedTo(area)], true))
+        expect((await requireController(req, scope)) instanceof Response, scope).toBe(false)
+        exercised.add(scope)
       }
       const missing = ALL_SCOPES.filter(s => !exercised.has(s) && !s.startsWith('overview:') && !s.startsWith('platform:'))
       expect(missing).toEqual([])

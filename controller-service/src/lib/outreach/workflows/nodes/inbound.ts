@@ -1,3 +1,4 @@
+import { triggersOfType } from '../graph'
 import { cancelJob, createJob, setJobStatus } from '../../agent/jobs'
 import * as runs from '../../agent/runs'
 import { getAgent, loadJobSkill } from '../../agent/skill/store'
@@ -115,9 +116,9 @@ export async function startCallTriggeredRuns(contact: OutreachContact, data: Rec
     const { startRun } = await import('../runs')
     let started = 0
     for (const row of r.rows ?? []) {
-      const trigger = (row.graph?.nodes ?? []).find((n: { type: string }) => n.type === 'trigger.call')
-      if (!trigger || !callNumberMatches(trigger.config?.number, to)) continue
-      const res = await startRun({ workflowId: row.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `call:${data.callId}`, triggerData: data }).catch(() => null)
+      const trigger = triggersOfType(row.graph ?? { nodes: [], edges: [] }, 'trigger.call').find(t => callNumberMatches(t.config?.number, to))
+      if (!trigger) continue
+      const res = await startRun({ workflowId: row.id, startNodeId: trigger.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `call:${data.callId}`, triggerData: data }).catch(() => null)
       if (res && 'run' in res) started++
       if (await bound(data.callId)) break
     }

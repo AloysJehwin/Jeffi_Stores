@@ -8,11 +8,11 @@ export default function Loading() {
   const hubTabs = [
     t('settings.tabs.account'),
     t('settings.tabs.security'),
-    t('settings.tabs.languages'),
     t('settings.tabs.team'),
     t('settings.tabs.numbers'),
-    t('settings.tabs.whatsapp'),
     t('settings.tabs.providers'),
+    t('settings.tabs.assistant'),
+    t('settings.tabs.dailyEmail'),
     t('settings.tabs.serviceAccounts'),
     t('settings.tabs.cli'),
     t('settings.tabs.audit'),

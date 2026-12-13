@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { assignableScopes } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
+import ScopePresets from '@/components/admin/ScopePresets'
 import { FormFooter } from '@/components/admin/kit/form'
 
 export default function CreateAdminForm({
@@ -290,6 +291,7 @@ export default function CreateAdminForm({
 
       <div>
         <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('team.create.scopes')}</label>
+        <ScopePresets onApply={scopes => setForm(prev => ({ ...prev, scopes }))} allowedKeys={allowedScopeKeys} />
         <ScopeGrid
           selected={form.scopes}
           onToggle={toggleScope}

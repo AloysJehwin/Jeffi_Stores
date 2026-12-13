@@ -71,7 +71,7 @@ async function findOrder(userId: string, orderNumber: unknown): Promise<any | nu
   if (!n) return null
   return queryOne(
     `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.awb_number,
-            o.shipment_status, o.courier_edd, o.created_at, o.delivered_at, o.shipped_at, o.cancelled_at, o.updated_at
+            o.shipment_status, o.shipping_provider, o.courier_edd, o.created_at, o.delivered_at, o.shipped_at, o.cancelled_at, o.updated_at
        FROM orders o
       WHERE o.user_id = $1 AND o.status <> 'draft' AND upper(o.order_number) = upper($2)
       LIMIT 1`,

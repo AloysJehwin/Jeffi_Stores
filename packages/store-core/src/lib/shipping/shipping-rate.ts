@@ -10,19 +10,15 @@ import {
 import { getDeliverySettings, applyDeliveryRules } from '@/lib/shipping/delivery-settings'
 import { getBusinessValues, type BusinessValues } from '@/lib/catalog/site-controls'
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
-import { listDelhiveryPickupLocations, checkPincodeServiceability } from '@/lib/shipping/delhivery'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
+import { defaultProvider, enabledProviders, type DeliveryProvider } from '@/lib/shipping/providers'
 import { piecesPerUnit } from '@/lib/catalog/unit-factor'
-import { resilientFetch } from '@jeffi/resilience'
-
-const DELHIVERY_API = 'https://track.delhivery.com/api/kinko/v1/invoice/charges/.json'
 
 export interface RateBreakdown {
   charge: number
   codFee: number
   totalCharge: number
   zone: string
-  source: 'delhivery' | 'fallback' | 'rate_per_kg' | 'free' | 'admin_disabled' | 'free_threshold' | 'unserviceable'
+  source: 'delhivery' | 'shiprocket' | 'fallback' | 'rate_per_kg' | 'free' | 'admin_disabled' | 'free_threshold' | 'unserviceable'
   chargedWeightGrams: number
   cartonCount: number
   cartons?: { weightGrams: number; charge: number; zone: string }[]
@@ -49,61 +45,10 @@ export interface RateInput {
 
 // Ship-from pincode is the tenant's default pickup warehouse pin; fall back to the
 // configured origin pincode (env-defaulted) when no warehouse matches.
-async function resolveOriginPin(defaultOriginPin: string, pickupLocationName: string): Promise<string> {
-  const locations = await listDelhiveryPickupLocations().catch(() => [])
+async function resolveOriginPin(provider: DeliveryProvider, defaultOriginPin: string, pickupLocationName: string): Promise<string> {
+  const locations = await provider.pickupLocations.list().catch(() => [])
   const match = locations.find(l => l.name === pickupLocationName) ?? locations[0]
   return match?.pin || defaultOriginPin
-}
-
-async function callDelhiveryForCarton(
-  carton: {
-    chargedWeightGrams: number
-    actualWeightGrams?: number
-    length_cm?: number
-    breadth_cm?: number
-    height_cm?: number
-  },
-  destinationPin: string,
-  isCod: boolean,
-  originPin: string,
-  token: string
-) {
-  const cgmGrams = Number(carton.actualWeightGrams) > 0 ? Number(carton.actualWeightGrams) : carton.chargedWeightGrams
-  const params = new URLSearchParams({
-    md: 'S',
-    ss: 'Delivered',
-    d_pin: destinationPin,
-    o_pin: originPin,
-    cgm: String(Math.max(1, Math.round(cgmGrams))),
-    pt: isCod ? 'COD' : 'Pre-paid',
-    cod: '0',
-  })
-  // Dimensions are optional per the invoice-charges spec. Send them when known so Delhivery
-  // applies its own volumetric divisor rather than relying on our pre-collapsed weight.
-  const dims: Array<[string, number | undefined]> = [
-    ['l', carton.length_cm],
-    ['b', carton.breadth_cm],
-    ['h', carton.height_cm],
-  ]
-  for (const [key, val] of dims) {
-    if (Number(val) > 0) params.set(key, String(Math.round(Number(val))))
-  }
-  const res = await resilientFetch('delhivery:rate', `${DELHIVERY_API}?${params}`, {
-    headers: {
-      Authorization: `Token ${token}`,
-      'Content-Type': 'application/json',
-    },
-    next: { revalidate: 0 },
-  }, { retries: 0 })
-  if (!res.ok) throw new Error(`Delhivery ${res.status}`)
-  const data = await res.json()
-  const rate = Array.isArray(data) ? data[0] : data
-  if (!rate || rate.error || rate.total_amount == null) throw new Error(rate?.error || 'no rate')
-  return {
-    charge: Number(rate.total_amount),
-    zone: String(rate.zone || ''),
-    chargedWeight: Number(rate.charged_weight) || carton.chargedWeightGrams,
-  }
 }
 
 // A product/variant's shipping weight. Missing/0/NaN -> defaultProductWeightG; a real but very
@@ -151,9 +96,10 @@ export async function computeShippingRate(input: RateInput): Promise<RateBreakdo
 
 async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakdown> {
   const { destinationPin, cartItems, subtotal, isCod } = input
-  const TOKEN = await resolveDelhiveryToken().catch(() => '')
+  const provider = await defaultProvider()
+  const hasCreds = (await enabledProviders().catch(() => [])).some(p => p.id === provider.id)
   const bv = await getBusinessValues()
-  const originPin = await resolveOriginPin(bv.delhiveryOriginPincode, bv.pickupLocation)
+  const originPin = await resolveOriginPin(provider, bv.delhiveryOriginPincode, bv.pickupLocation)
 
   const subVariantIds: string[] = (cartItems || []).filter(i => i.subVariantId).map(i => i.subVariantId as string)
   const variantIds: string[] = (cartItems || [])
@@ -263,7 +209,11 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   // pincodes the carrier does not deliver to (that is how an order to 789171 slipped
   // through), so serviceability must be checked explicitly here — never quote or let an
   // order proceed to an unserviceable destination.
-  const service = await checkPincodeServiceability(destinationPin, getCurrentTenantId() ?? undefined)
+  const service = await provider.serviceability(
+    destinationPin,
+    { originPin, cod: !!isCod, weightKg: Math.max(0.1, shipmentItems.reduce((n, i) => n + i.weightGrams * i.quantity, 0) / 1000) },
+    getCurrentTenantId() ?? undefined
+  )
   if (!service.serviceable) {
     return {
       charge: 0,
@@ -325,7 +275,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   let totalCharge = 0
   let totalChargedWeight = 0
   let zone = ''
-  let source: 'delhivery' | 'fallback' | 'rate_per_kg' = 'delhivery'
+  let source: 'delhivery' | 'shiprocket' | 'fallback' | 'rate_per_kg' = provider.id
   const cartonBreakdown: RateBreakdown['cartons'] = []
 
   // An admin per-kg rate replaces the carrier quote outright, so skip the per-carton API calls
@@ -345,12 +295,21 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
         zone: '',
       })
     }
-  } else if (TOKEN) {
+  } else if (hasCreds) {
     try {
       for (const c of cartons) {
-        const r = await callDelhiveryForCarton(c, destinationPin, !!isCod, originPin, TOKEN)
+        const r = await provider.quoteRate({
+          destinationPin,
+          originPin,
+          cod: !!isCod,
+          chargedWeightGrams: c.chargedWeightGrams,
+          actualWeightGrams: c.actualWeightGrams,
+          lengthCm: c.length_cm,
+          breadthCm: c.breadth_cm,
+          heightCm: c.height_cm,
+        })
         totalCharge += r.charge
-        totalChargedWeight += r.chargedWeight
+        totalChargedWeight += r.chargedWeightGrams
         zone = r.zone || zone
         cartonBreakdown.push({ weightGrams: c.chargedWeightGrams, charge: r.charge, zone: r.zone })
       }

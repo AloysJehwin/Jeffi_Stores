@@ -38,6 +38,7 @@ import { CALLABLE_EXECUTORS } from './callable'
 import { INBOUND_EXECUTORS } from './inbound'
 import { TRIGGER_NODES } from './triggers'
 import type { NodeExecutor } from './types'
+import { itemsOnlyExecutors } from './items-only'
 import { aiAgent, callPlace } from './voice'
 import { delay, waitEvent, waitReply } from './wait'
 import { waitWebhook, webhookRespond } from './webhook'
@@ -152,6 +153,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...AI_VOICE_EXECUTORS,
   ...APPS_EXECUTORS,
   ...CORE_EXECUTORS,
+  ...itemsOnlyExecutors(),
 }
 
 export type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult } from './types'

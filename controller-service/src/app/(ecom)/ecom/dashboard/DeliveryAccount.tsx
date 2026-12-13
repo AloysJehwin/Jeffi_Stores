@@ -15,10 +15,14 @@ export default function DeliveryAccount({
   tenantId,
   ownDelhivery,
   tokenConnected,
+  ownShiprocket = false,
+  shiprocketConnected = false,
 }: {
   tenantId: string
   ownDelhivery: boolean
   tokenConnected: boolean
+  ownShiprocket?: boolean
+  shiprocketConnected?: boolean
 }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
@@ -27,6 +31,34 @@ export default function DeliveryAccount({
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const reduce = useReducedMotion()
+  const [srOwn, setSrOwn] = useState(ownShiprocket)
+  const [srConnected, setSrConnected] = useState(shiprocketConnected)
+  const [srOpen, setSrOpen] = useState(false)
+  const [srEmail, setSrEmail] = useState('')
+  const [srPassword, setSrPassword] = useState('')
+
+  const saveShiprocket = async (body: Record<string, unknown>, done: string) => {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/ecom/delivery-account', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tenantId, provider: 'shiprocket', ...body }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || t('delivery.saveError'))
+      setSrOwn(data.ownShiprocket === true)
+      setSrConnected(data.shiprocketConnected === true)
+      setSrEmail('')
+      setSrPassword('')
+      setSrOpen(false)
+      showToast(done, 'success')
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const save = async () => {
     setBusy(true)
@@ -145,6 +177,70 @@ export default function DeliveryAccount({
           )}
         </>
       )}
+
+      <div className="mt-6 border-t border-border-default/60 pt-4">
+        <h3 className="text-sm font-semibold text-foreground">{t('delivery.shiprocket.title')}</h3>
+        <p className="mt-1 text-sm text-foreground-secondary">
+          {srOwn ? t('delivery.shiprocket.own') : t('delivery.shiprocket.platform')}
+          {srOwn && !srConnected && ` ${t('delivery.shiprocket.noLogin')}`}
+        </p>
+        {srOpen ? (
+          <div className="mt-3 space-y-3">
+            <input
+              id="shiprocket-email"
+              type="email"
+              autoComplete="off"
+              value={srEmail}
+              onChange={e => setSrEmail(e.target.value)}
+              placeholder={t('delivery.shiprocket.emailPlaceholder')}
+              aria-label={t('delivery.shiprocket.emailPlaceholder')}
+              disabled={busy}
+              className="w-full px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
+            />
+            <input
+              id="shiprocket-password"
+              type="password"
+              autoComplete="off"
+              value={srPassword}
+              onChange={e => setSrPassword(e.target.value)}
+              placeholder={t('delivery.shiprocket.passwordPlaceholder')}
+              aria-label={t('delivery.shiprocket.passwordPlaceholder')}
+              disabled={busy}
+              className="w-full px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
+            />
+            <p className="text-xs text-foreground-secondary">{t('delivery.shiprocket.hint')}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => saveShiprocket({ email: srEmail.trim(), password: srPassword }, t('delivery.shiprocket.saved'))}
+                disabled={busy || !srEmail.trim() || srPassword.length < 4}
+                className={primaryBtn}
+              >
+                {busy ? t('delivery.verifying') : t('delivery.verifySave')}
+              </button>
+              <button type="button" onClick={() => setSrOpen(false)} disabled={busy} className={ghostBtn}>
+                {t('delivery.cancel')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setSrOpen(true)} className={srConnected ? secondaryBtn : primaryBtn}>
+              {srConnected ? t('delivery.shiprocket.replace') : t('delivery.shiprocket.connect')}
+            </button>
+            {srOwn && (
+              <button
+                type="button"
+                onClick={() => saveShiprocket({ mode: 'platform' }, t('delivery.shiprocket.switched'))}
+                disabled={busy}
+                className={ghostBtn}
+              >
+                {t('delivery.shiprocket.usePlatform')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </Card>
   )
 }

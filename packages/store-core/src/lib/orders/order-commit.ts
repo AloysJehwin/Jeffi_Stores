@@ -4,7 +4,7 @@ import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { CATEGORY_HSN_SQL } from '@/lib/catalog/catalog-defaults'
 import { createDraftInvoice } from '@/lib/documents/invoice'
-import { computeEdd } from '@/lib/shipping/edd'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import type { DraftBuyNowItem, DraftCartItem } from '@/lib/orders/order-draft'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
@@ -568,7 +568,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     const bv = await getBusinessValues()
     const estimatedDeliveryDate = allDigital
       ? null
-      : computeEdd({
+      : await resolveCheckoutEdd({
           pin,
           store: bv,
           handlingDays: maxHandlingDays,

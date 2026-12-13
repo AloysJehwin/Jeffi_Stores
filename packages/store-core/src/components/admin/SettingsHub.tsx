@@ -25,7 +25,7 @@ export default async function SettingsHub({
   // i18n-keys: admin.core.settings.tabs.*
   const tabs = visibleSettingsHubTabs(role, scopes).map(({ id }) => ({
     id,
-    label: t(`settings.tabs.${id === 'service-accounts' ? 'serviceAccounts' : id}`),
+    label: t(`settings.tabs.${id === 'service-accounts' ? 'serviceAccounts' : id === 'daily-email' ? 'dailyEmail' : id}`),
     href: ap(settingsHubHref(id, role, scopes), host),
   }))
   return (

@@ -119,6 +119,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // Outreach list set-up checks: parse an uploaded file, or read a Google Sheet's headers; write nothing.
   'ecom/outreach/lists/preview',
   'ecom/outreach/lists/sheet',
+  // Workflow editor: evaluates one expression against posted run data for the live preview; writes nothing.
+  'ecom/outreach/workflows/[id]/items/expression',
   // Pre-auth: proves identity before any session exists.
   'auth/google',
   // Mints a token whose scopes are filtered to a subset of the caller's own — cannot escalate.

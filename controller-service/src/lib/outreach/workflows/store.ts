@@ -96,7 +96,10 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
   const edges = Array.isArray(g.edges) ? g.edges : []
   if (nodes.length > MAX_NODES) throw new WorkflowError(`A workflow can have at most ${MAX_NODES} steps`, 422)
   if (edges.length > MAX_EDGES) throw new WorkflowError(`A workflow can have at most ${MAX_EDGES} connections`, 422)
+  const items = g.engine === 'items'
   return {
+    ...(items ? { engine: 'items' as const } : {}),
+    ...(items ? cleanPinData(g.pinData, nodes) : {}),
     nodes: nodes.map(n => ({
       id: String(n?.id ?? ''),
       type: String(n?.type ?? ''),
@@ -110,11 +113,28 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       from: String(e?.from ?? ''),
       fromPort: String(e?.fromPort ?? ''),
       to: String(e?.to ?? ''),
+      ...(items && typeof e?.toPort === 'string' && e.toPort && e.toPort !== 'main' ? { toPort: e.toPort.slice(0, 64) } : {}),
       ...(e?.kind && e.kind !== 'main' && (EDGE_KINDS as readonly string[]).includes(e.kind) ? { kind: e.kind } : {}),
     })),
     ...cleanNotes(g.notes),
     ...cleanGroups(g.groups, nodes.map(n => ({ id: String(n?.id ?? ''), type: String(n?.type ?? '') }))),
   }
+}
+
+const MAX_PIN_DATA_BYTES = 1_000_000
+
+/** n8n pinData: items per node still in the graph, at most 1 MB in all. */
+function cleanPinData(raw: unknown, nodes: unknown[]): Pick<WorkflowGraph, 'pinData'> {
+  if (!isObj(raw)) return {}
+  const ids = new Set(nodes.map(n => String((n as { id?: unknown })?.id ?? '')))
+  const out: NonNullable<WorkflowGraph['pinData']> = {}
+  for (const [id, list] of Object.entries(raw)) {
+    if (!ids.has(id) || !Array.isArray(list)) continue
+    out[id] = list.filter(isObj).map(it => ({ json: isObj(it.json) ? it.json : {}, ...(isObj(it.binary) ? { binary: it.binary } : {}) }))
+  }
+  if (!Object.keys(out).length) return {}
+  if (JSON.stringify(out).length > MAX_PIN_DATA_BYTES) throw new WorkflowError('Pinned data can be at most 1 MB in all', 422)
+  return { pinData: out }
 }
 
 const MAX_NOTES = 100
@@ -156,6 +176,9 @@ function nodeExtras(n: unknown): Pick<WorkflowNode, 'settings' | 'disabled' | 'p
     if (st.timeoutSeconds != null && st.timeoutSeconds !== '') settings.timeoutSeconds = Math.trunc(Number(st.timeoutSeconds) || 0)
     if (st.maxBlockedMinutes != null && st.maxBlockedMinutes !== '') settings.maxBlockedMinutes = Math.trunc(Number(st.maxBlockedMinutes) || 0)
     if (typeof st.onError === 'string' && (NODE_ON_ERROR as readonly string[]).includes(st.onError)) settings.onError = st.onError as NodeOnError
+    if (st.alwaysOutputData === true) settings.alwaysOutputData = true
+    if (st.executeOnce === true) settings.executeOnce = true
+    if (typeof st.notes === 'string' && st.notes.trim()) settings.notes = st.notes.slice(0, 2000)
     if (Object.keys(settings).length) out.settings = settings
   }
   if (n.disabled === true) out.disabled = true
@@ -382,7 +405,8 @@ export async function createWorkflow(input: CreateWorkflowInput, actor: Workflow
   if (!name) throw new WorkflowError('A workflow needs a name')
   const template = input.templateKey ? getWorkflowTemplate(input.templateKey) : null
   if (input.templateKey && !template) throw new WorkflowError('Unknown template', 404)
-  const graph = template ? template.build({ showcaseAgentId: await showcaseAgentId(), agents: await stockAgents().catch(() => ({})) }) : EMPTY_GRAPH
+  // A blank workflow is an n8n-style items workflow; templates keep the engine they were written for.
+  const graph: WorkflowGraph = template ? template.build({ showcaseAgentId: await showcaseAgentId(), agents: await stockAgents().catch(() => ({})) }) : { ...EMPTY_GRAPH, engine: 'items' }
   const pool = outreachPool()
   const base = slugify(name)
   for (let i = 0; i < 20; i++) {
@@ -589,6 +613,8 @@ export async function setWorkflowStatus(id: string, status: WorkflowStatus, acto
     if (!validation.ok) throw new WorkflowError('The published version has problems; fix and publish again', 422, validation)
     const bad = await inactiveAgents(version.graph)
     if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)
+    const clash = await webhookClash(id, version.graph)
+    if (clash) throw new WorkflowError(clash, 409)
   }
   const r = await outreachPool().query(`UPDATE workflows SET status = $2, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, [id, status])
   await recordEvent(null, 'workflow_status', { actor: actor.label, data: { workflowId: id, from: cur.status, to: status } })
@@ -676,6 +702,29 @@ export async function listFacets(opts: { archived?: boolean } = {}): Promise<{ t
     pool.query(`SELECT DISTINCT folder FROM workflows WHERE scope = 'outreach' AND ${arch} AND folder IS NOT NULL ORDER BY folder`),
   ])
   return { tags: (t.rows ?? []).map((r: any) => String(r.tag)), folders: (f.rows ?? []).map((r: any) => String(r.folder)) }
+}
+
+/** n8n refuses to activate a workflow whose Webhook or Form path another active workflow already listens on. */
+async function webhookClash(id: string, graph: WorkflowGraph): Promise<string | null> {
+  if (graph.engine !== 'items') return null
+  const { cleanPath } = await import('./items/webhook-trigger')
+  const { formPath } = await import('./items/form-trigger')
+  const keys = (g: WorkflowGraph) =>
+    g.nodes.filter(n => !n.disabled).flatMap(n =>
+      n.type === 'core.webhook' ? [`${String(n.config?.httpMethod ?? 'GET').toUpperCase()} ${cleanPath(n.config?.path) || n.id}`] : n.type === 'core.formTrigger' ? [`FORM ${formPath(n)}`] : []
+    )
+  const mine = new Set(keys(graph))
+  if (!mine.size) return null
+  const r = await outreachPool().query(
+    `SELECT w.name, v.graph FROM workflows w JOIN workflow_versions v ON v.id = w.current_version_id
+      WHERE w.id <> $1 AND w.status = 'active' AND w.scope = 'outreach' AND w.archived_at IS NULL AND v.graph->>'engine' = 'items'`,
+    [id]
+  )
+  for (const row of r.rows ?? []) {
+    const hit = keys(row.graph as WorkflowGraph).find(k => mine.has(k))
+    if (hit) return `"${row.name}" already listens on ${hit.replace(/^FORM /, 'form ')}; change the path or deactivate it first`
+  }
+  return null
 }
 
 /** Keeps workflow_schedules in step with the workflow (schedules.ts); a failure never fails the publish or status change. */

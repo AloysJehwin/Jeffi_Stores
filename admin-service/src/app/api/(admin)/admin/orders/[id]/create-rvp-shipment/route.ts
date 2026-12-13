@@ -3,8 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
-import { createRVPShipment, listDelhiveryPickupLocations, cancelDelhiveryShipment } from '@/lib/shipping/delhivery'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
+import { providerForOrder } from '@/lib/shipping/providers'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
@@ -22,24 +21,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const tenantId = await billingTenantId()
-    const account = await resolveShippingAccount(tenantId)
-    if (!account.ok) return NextResponse.json({ error: account.error }, { status: 409 })
-    const TOKEN = await resolveDelhiveryToken(tenantId)
-    if (!TOKEN) {
-      return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
-    }
-
-    // Return destination: honour the posted warehouse only if it belongs to this account's
-    // warehouses (cross-validated against the live list); otherwise fall back to the tenant
-    // default, so a bad or foreign warehouse name can never reach Delhivery.
-    const requested = String((await request.json().catch(() => ({})))?.pickupLocation || '').trim()
-    const warehouses = await listDelhiveryPickupLocations(tenantId)
-    const returnWarehouse = (requested && warehouses.find(w => w.name === requested)) || warehouses[0] || undefined
-
     const order = await queryOne<any>(
       `
       SELECT
-        o.id, o.order_number, o.status, o.total_amount, o.created_at, o.source,
+        o.id, o.order_number, o.status, o.total_amount, o.created_at, o.source, o.shipping_provider,
         sa.full_name, sa.address_line1, sa.address_line2, sa.landmark,
         sa.city, sa.state, sa.postal_code, sa.phone AS consignee_phone,
         u.email AS user_email
@@ -58,6 +43,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (order.status !== 'return_approved') {
       return NextResponse.json({ error: `Cannot create RVP — order status is "${order.status}"` }, { status: 400 })
     }
+
+    const provider = providerForOrder(order)
+    const account = await resolveShippingAccount(tenantId, provider.id)
+    if (!account.ok) return NextResponse.json({ error: account.error }, { status: 409 })
+
+    // Return destination: honour the posted warehouse only if it belongs to this account's
+    // warehouses (cross-validated against the carrier's list); otherwise fall back to the tenant
+    // default, so a bad or foreign warehouse name can never reach the carrier.
+    const requested = String((await request.json().catch(() => ({})))?.pickupLocation || '').trim()
+    const warehouses = await provider.pickupLocations.list(tenantId).catch(() => [])
+    const returnWarehouse = (requested && warehouses.find(w => w.name === requested)) || warehouses[0] || undefined
 
     const pin = order.postal_code
     if (!pin || !/^\d{6}$/.test(pin)) {
@@ -116,7 +112,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         destinationPin: String(returnWarehouse?.pin || pin),
         cartonCount: 1,
       }).charge
-      const check = await checkWalletForShipment({ tenantId, estimateInr, what: 'this return pickup' })
+      const check = await checkWalletForShipment({ tenantId, estimateInr, what: 'this return pickup', carrier: provider.id })
       if (!check.ok) {
         return NextResponse.json(
           { error: check.error, neededInr: check.neededInr, balanceInr: check.balanceInr, floorInr: check.floorInr },
@@ -125,38 +121,43 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
     }
 
-    const awb = await createRVPShipment({
-      consigneeName,
-      address,
-      pin,
-      city: order.city || '',
-      state: order.state || '',
-      phone: consigneePhone,
-      invoiceRef,
-      totalAmount,
-      orderDate,
-      weightKg,
-      productDesc: 'Hardware / Fasteners',
-      quantity,
-      tenantId,
-      returnWarehouse,
-    })
+    let rvp
+    try {
+      rvp = await provider.createReverseShipment({
+        tenantId,
+        invoiceRef,
+        orderRef: order.order_number,
+        orderDate,
+        consignee: { name: consigneeName, phone: consigneePhone, address, city: order.city || '', state: order.state || '', pin },
+        totalAmount: Number(totalAmount),
+        weightKg,
+        quantity,
+        productDesc: 'Hardware / Fasteners',
+        returnWarehouse,
+      })
+    } catch (e: any) {
+      if (/not configured/i.test(e?.message || '')) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
+      throw e
+    }
+    const awb = rvp.awb
 
     if (account.mode === 'platform') {
       const charge = await chargeDeliveryEstimate({
         tenantId,
+        carrier: provider.id,
         kind: 'rvp',
         items: [{ awb, orderRef: order.order_number, estimateInr }],
       })
       if (!charge.ok) {
-        const cancelled = await cancelDelhiveryShipment(awb, tenantId)
-          .then(() => true)
+        const cancelled = await provider
+          .cancelShipment({ awb, providerOrderId: rvp.providerOrderId, providerShipmentId: rvp.providerShipmentId }, tenantId)
+          .then(r => r.ok)
           .catch(() => false)
         return NextResponse.json(
           {
             error: cancelled
               ? charge.error
-              : `${charge.error} RVP AWB ${awb} was created but could not be cancelled automatically — cancel it in Delhivery.`,
+              : `${charge.error} RVP AWB ${awb} was created but could not be cancelled automatically — cancel it in ${provider.label}.`,
           },
           { status: 402 }
         )

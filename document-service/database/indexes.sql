@@ -241,3 +241,6 @@ CREATE INDEX idx_po_drafts_admin ON public.po_drafts (admin_id, updated_at DESC)
 CREATE INDEX idx_po_receive_drafts_admin ON public.po_receive_drafts (admin_id, updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_documents_tenant_created ON public.documents (tenant_id, created_at DESC);
+
+-- Warehouses section: at most one default warehouse.
+CREATE UNIQUE INDEX uq_warehouses_default ON public.warehouses USING btree ((true)) WHERE is_default;

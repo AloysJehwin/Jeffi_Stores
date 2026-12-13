@@ -123,8 +123,9 @@ function baseConfig({ app, headers = [] }) {
     // the ingress and the dev router strip (ASSET_PREFIX in src/lib/service-routing.ts). Images stay on
     // /_next/image: the storefront's optimizer, which holds public/.
     ...(app === 'storefront' ? {} : { assetPrefix: `/_${app}` }),
-    // Bundled, pdfjs can't find its worker ("pdf.worker.mjs" missing); @napi-rs/canvas is native.
-    serverExternalPackages: ['pdfkit', 'ioredis', 'pg', 'pdfjs-dist', '@napi-rs/canvas', 'tailwindcss', 'pptxgenjs'],
+    // Bundled, pdfjs can't find its worker ("pdf.worker.mjs" missing); @napi-rs/canvas is native. QuickJS inlines its
+    // WASM as a string that the minifier turns into a template with octal escapes, which then fails to parse.
+    serverExternalPackages: ['pdfkit', 'ioredis', 'pg', 'pdfjs-dist', '@napi-rs/canvas', 'tailwindcss', 'pptxgenjs', '@jitl/quickjs-singlefile-cjs-release-sync', 'quickjs-emscripten-core'],
     images: {
       remotePatterns: IMAGE_HOSTS.map(hostname => ({ protocol: 'https', hostname })),
       deviceSizes: IMAGE_OPT.deviceSizes,
@@ -137,15 +138,17 @@ function baseConfig({ app, headers = [] }) {
       maximumDiskCacheSize: 256 * 1024 * 1024,
     },
     async headers() {
+      // Workflow form and chat pages (controller) send a stricter CSP of their own: no script, or one nonce script.
+      const pages = '/((?!api/webhooks/outreach-workflows/form|api/webhooks/outreach-workflows/chat).*)'
       return [
         {
-          source: '/(.*)',
+          source: pages,
           // public.<domain> is public-api-service (proxied through Next only in dev); it sets its own headers.
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: CSP }],
         },
         {
-          source: '/(.*)',
+          source: pages,
           has: [{ type: 'host', value: '(?:.+\\.)?localhost' }],
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: LOCAL_CSP }],

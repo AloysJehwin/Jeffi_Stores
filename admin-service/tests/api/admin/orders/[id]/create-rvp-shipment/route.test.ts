@@ -30,7 +30,6 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
 import { createRVPShipment } from '@/lib/shipping/delhivery'
-import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -93,7 +92,9 @@ describe('POST /api/admin/orders/[id]/create-rvp-shipment', () => {
   })
 
   it('returns 503 when no Delhivery token resolves for the tenant', async () => {
-    vi.mocked(resolveDelhiveryToken).mockResolvedValueOnce(null as any)
+    // The carrier resolves its token when it books, after the order and return request are found.
+    vi.mocked(createRVPShipment).mockRejectedValueOnce(new Error('Delhivery API key not configured'))
+    vi.mocked(queryOne).mockResolvedValueOnce(BASE_ORDER as any).mockResolvedValueOnce(RETURN_REQUEST as any)
     vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(hasScope).mockReturnValue(true)
     const res = await POST(makePost(), PARAMS)

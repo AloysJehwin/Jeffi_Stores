@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { LoadingForm, LoadingTabs, PageLoading } from '@/components/admin/kit/skeleton'
 
-const TABS = ['store', 'payments', 'orders', 'notifications', 'customers', 'storefront', 'signIn', 'dailyEmail', 'ai']
+const TABS = ['store', 'payments', 'orders', 'notifications', 'customers', 'storefront', 'languages']
 const IDENTITY = ['identity.favicon', 'identity.name', 'identity.email', 'identity.phone', 'identity.web', 'identity.accent', 'identity.tagline', 'identity.hours']
 const LEGAL = ['legalName', 'tradeName', 'gstin', 'address', 'city', 'pincode', 'state', 'stateCode', 'invoicePrefix', 'accountHolder', 'bankName', 'accountNumber', 'ifsc', 'branch']
 

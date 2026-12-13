@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, Braces, BrainCircuit, Clock, Database, Mic, Pin, Plus, TriangleAlert, Volume2, Wrench } from 'lucide-react'
+import { Bot, Braces, BrainCircuit, Check, Clock, Database, Mic, Pin, Plus, TriangleAlert, Volume2, Wrench, X } from 'lucide-react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { nodePorts, nodeSpec, type SubNodeKind } from '@controller/lib/outreach/workflows/node-manifest'
@@ -11,6 +11,8 @@ import { foldPorts, PORT_ROWS } from './canvas/layout'
 import { iconFor } from './node-icons'
 import { useNodeText, type NodeText } from './node-text'
 import type { NodeRun } from './canvas/RunOverlay'
+import { multiInputs, type NodeBadge } from './items/run-model'
+import { IT } from './items/text'
 
 export interface WfNodeData extends Record<string, unknown> {
   node: WorkflowNode
@@ -35,6 +37,10 @@ export interface WfNodeData extends Record<string, unknown> {
   under?: SubNodeKind
   /** How many sub-nodes hang under this node, by kind: a full slot has no "+". */
   attached?: Partial<Record<SubNodeKind, number>>
+  /** Items engine: how the node's last editor run went (a check or error badge, its item count, how many runs). */
+  itemsRun?: NodeBadge
+  /** Items engine: the node has pinned output (graph.pinData). */
+  itemsPinned?: boolean
   /** The "+" under a connector: opens the node search for what can go there. Absent where the graph cannot be edited. */
   onAddSub?: (parentId: string, kind: SubNodeKind) => void
 }
@@ -73,6 +79,8 @@ function summaryText(n: WorkflowNode, summary: string, tw: Tw, words: NodeText) 
   return words.optionLabel(n.type, { key: 'event' }, { value: n.config.event, label: summary })
 }
 
+const ITEMS_RING: Record<string, string> = { success: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500' }
+
 const STATE_RING: Record<string, string> = {
   visited: 'ring-2 ring-green-500',
   current: 'ring-2 ring-blue-500',
@@ -89,11 +97,12 @@ export default function WfNode({ data, selected }: NodeProps) {
   const category = spec?.category ?? 'logic'
   const Icon = iconFor(spec)
   const ports = nodePorts(n)
+  const inputs = multiInputs(n)
   const slots = slotsOf(n.type)
   // A node under a parent is a small card, whatever it is: a chat model, a tool, or an app action hung under an agent as its tool.
   const sub = d.under ?? (spec?.subNode && ports.length === 0 ? spec.subNode : undefined)
   const attachable = attachKinds(n)
-  const ring = d.run ? RUN_RING[d.run.status] ?? '' : d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
+  const ring = d.run ? RUN_RING[d.run.status] ?? '' : d.itemsRun ? ITEMS_RING[d.itemsRun.status] ?? '' : d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
   const name = sub ? subNodeTitle(n, words) : words.title(n)
   const subtitle = d.summary ? summaryText(n, d.summary, tw, words) : words.label(n.type)
   if (sub) {
@@ -138,7 +147,12 @@ export default function WfNode({ data, selected }: NodeProps) {
           <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
         </span>
       )}
-      {!isTrigger(n) && <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />}
+      {!isTrigger(n) && !inputs && <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />}
+      {d.itemsRun && (d.itemsRun.status === 'success' || d.itemsRun.status === 'error') && (
+        <span data-testid={`wf-items-badge-${n.id}`} title={d.itemsRun.status === 'error' ? d.itemsRun.error ?? IT.ranFailed : IT.ranOk} className={`absolute -right-2 -top-2 z-10 flex h-4 w-4 items-center justify-center rounded-full text-white ${d.itemsRun.status === 'error' ? 'bg-red-500' : 'bg-green-500'}`}>
+          {d.itemsRun.status === 'error' ? <X size={10} aria-hidden /> : <Check size={10} aria-hidden />}
+        </span>
+      )}
       <div className="flex items-start gap-2 px-3 py-2">
         <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[category].tile}`}>
           <Icon size={14} aria-hidden />
@@ -147,11 +161,17 @@ export default function WfNode({ data, selected }: NodeProps) {
           <p className="truncate text-xs font-semibold" title={name}>{name}</p>
           <p className="truncate text-[11px] text-foreground-muted" title={subtitle}>{subtitle}</p>
           {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">{tw('canvas.node.unknownType')}</p>}
+          {d.itemsRun && !d.run && (
+            <p data-testid={`wf-items-run-${n.id}`} className={`truncate text-[10px] font-medium ${d.itemsRun.status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary'}`}>
+              {[d.itemsRun.runs > 1 ? IT.runs(d.itemsRun.runs) : '', d.itemsRun.status === 'error' ? IT.ranFailed : IT.items(d.itemsRun.items)].filter(Boolean).join(' · ')}
+            </p>
+          )}
+          {n.settings?.notes && <p className="truncate text-[10px] italic text-foreground-muted" title={n.settings.notes}>{n.settings.notes}</p>}
           {d.run && <p data-testid={`wf-run-${n.id}`} className="truncate text-[10px] font-medium" title={d.run.error ?? runText(d.run, tw)}>{runText(d.run, tw)}</p>}
-          {(n.disabled || n.pinned || d.stale || d.errors?.length || d.warnings?.length || n.settings?.retry || n.settings?.timeoutSeconds) && (
+          {(n.disabled || n.pinned || d.itemsPinned || d.stale || d.errors?.length || d.warnings?.length || n.settings?.retry || n.settings?.timeoutSeconds) && (
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
               {n.disabled && <span className="rounded bg-surface-secondary px-1 font-medium">{tw('canvas.node.off')}</span>}
-              {n.pinned && <span title={tw('canvas.node.pinned')}><Pin size={11} aria-hidden /></span>}
+              {(n.pinned || d.itemsPinned) && <span title={d.itemsPinned ? IT.hasPin : tw('canvas.node.pinned')}><Pin size={11} aria-hidden /></span>}
               {d.stale && <span data-testid={`wf-stale-${n.id}`} title={tw('canvas.node.staleTitle')} className="rounded bg-amber-500/20 px-1 font-medium text-amber-700 dark:text-amber-400">{tw('canvas.node.stale')}</span>}
               {!!d.errors?.length && <span data-testid={`wf-errors-${n.id}`} title={d.errors.join('\n')} className="flex items-center gap-0.5 text-red-600 dark:text-red-400"><TriangleAlert size={11} aria-hidden />{d.errors.length}</span>}
               {!d.errors?.length && !!d.warnings?.length && <span data-testid={`wf-warnings-${n.id}`} title={d.warnings.join('\n')} className="flex items-center gap-0.5 text-amber-600 dark:text-amber-400"><TriangleAlert size={11} aria-hidden />{d.warnings.length}</span>}
@@ -161,6 +181,16 @@ export default function WfNode({ data, selected }: NodeProps) {
           )}
         </div>
       </div>
+      {inputs && (
+        <ul className="border-t border-border-default py-1" data-testid={`wf-inputs-${n.id}`}>
+          {inputs.map(id => (
+            <li key={id} className="relative flex h-5 items-center pl-3 pr-3 text-[10px] text-foreground-muted">
+              <Handle type="target" position={Position.Left} id={id} className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />
+              <span className="truncate">{IT.inputSlot(id)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {ports.length > PORT_ROWS ? (
         <FoldedPorts node={n} ports={ports} wired={d.wired} tw={tw} />
       ) : ports.length > 0 && (
@@ -174,12 +204,14 @@ export default function WfNode({ data, selected }: NodeProps) {
 }
 
 const PORT_DOT = '!h-2.5 !w-2.5 !border-2 !border-border-default !bg-accent-500'
+// The error exit of a node set to "continue (using error output)".
+const PORT_ERR = '!h-2.5 !w-2.5 !border-2 !border-border-default !bg-red-500'
 
 function PortRow({ node, port, tw }: { node: WorkflowNode; port: string; tw: Tw }) {
   return (
     <li className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px] text-foreground-muted">
-      <span className="truncate" title={portName(node, port, tw)}>{portName(node, port, tw)}</span>
-      <Handle type="source" position={Position.Right} id={port} className={PORT_DOT} />
+      <span className={`truncate ${port === 'error' ? 'text-red-600 dark:text-red-400' : ''}`} title={portName(node, port, tw)}>{portName(node, port, tw)}</span>
+      <Handle type="source" position={Position.Right} id={port} className={port === 'error' ? PORT_ERR : PORT_DOT} />
     </li>
   )
 }

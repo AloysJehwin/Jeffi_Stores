@@ -2,7 +2,7 @@ import 'server-only'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { calculateGST, isInterState, round2 } from '@/lib/catalog/gst'
 import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
-import { computeEdd } from '@/lib/shipping/edd'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { afterOrderCommitted } from '@/lib/orders/after-commit'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
@@ -173,7 +173,7 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
 
     const estimatedDeliveryDate = isDigital
       ? null
-      : computeEdd({
+      : await resolveCheckoutEdd({
           pin: String(address.postal_code ?? ''),
           store: bv,
           handlingDays: Number(p.handling_days ?? 0),

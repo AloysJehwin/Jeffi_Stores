@@ -129,6 +129,23 @@ describe('EDD defaults reproduce the old hard-coded numbers', () => {
   })
 })
 
+describe('EDD source', () => {
+  it('defaults to store rules, also for old JSON without a source', () => {
+    expect(EDD_DEFAULTS.source).toBe('rules')
+    expect(parseEddSettings({ handlingDays: 3 }).source).toBe('rules')
+  })
+  it('keeps a known carrier source and drops an unknown one', () => {
+    expect(parseEddSettings({ source: 'shiprocket' }).source).toBe('shiprocket')
+    expect(parseEddSettings({ source: 'delhivery' }).source).toBe('delhivery')
+    expect(parseEddSettings({ source: 'fedex' }).source).toBe('rules')
+  })
+  it('a carrier transit replaces the zone figure; handling and extra days still add', () => {
+    const b = computeEddBreakdown({ pin: '600001', originPin: '492001', handlingDays: 3, extraDays: 1, transitOverride: 4 })
+    expect(b.transitDays).toBe(4)
+    expect(b.totalDays).toBe(3 + 4 + 1)
+  })
+})
+
 describe('custom EDD settings', () => {
   const s = parseEddSettings({
     handlingDays: 1,

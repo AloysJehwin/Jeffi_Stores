@@ -12,14 +12,10 @@ import { MobileSort, SortTh, useListSort, type SortCol } from '@/components/admi
 import { TONE_CLS } from '@/components/admin/kit/tones'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
-import IconButton from '@/components/ui/IconButton'
-import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { useConfirm } from '@/contexts/ConfirmContext'
-import { TextControl, TextAreaControl } from '@/components/admin/site-controls/controls'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
 
@@ -72,9 +68,9 @@ const ORDER_SORT: Record<string, (o: EligibleOrder) => string | number> = {
   placed: o => new Date(o.created_at).getTime(),
   status: o => o.status || '',
 }
-const pickupColumns = (t: Translate): SortCol[] => [
+const pickupColumns = (t: (key: string, v?: Record<string, string>) => string, carrier: string): SortCol[] => [
   { key: 'pickup_date', label: t('delhivery.col.pickupDate'), type: 'date' },
-  { key: 'pickup_id', label: t('delhivery.col.delhiveryId') },
+  { key: 'pickup_id', label: t('delhivery.col.delhiveryId', { carrier }) },
   { key: 'awbs', label: 'AWBs', type: 'number' },
   { key: 'created_at', label: t('delhivery.col.requestedAt'), type: 'date' },
   { key: 'status', label: t('delhivery.col.status') },
@@ -105,322 +101,36 @@ function todayIST(): string {
   return ist.toISOString().slice(0, 10)
 }
 
-function OwnDelhiveryNote() {
+function OwnCarrierNote({ carrier }: { carrier: string }) {
   const t = useTranslations('admin.commerce')
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle')}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle', { carrier })}</h2>
       <p className="text-sm text-foreground-secondary mt-1">
-        {t('delhivery.ownNote')}
+        {t('delhivery.ownNote', { carrier })}
       </p>
     </div>
   )
 }
 
-function CentralDelhiveryNote() {
+function CentralCarrierNote({ carrier }: { carrier: string }) {
   const t = useTranslations('admin.commerce')
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle')}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.accountTitle', { carrier })}</h2>
       <p className="text-sm text-foreground-secondary mt-1">{t('delhivery.centralNote')}</p>
     </div>
   )
 }
 
 type Warehouse = {
+  warehouseId?: string
   name: string
   pin: string
   phone: string
   address: string
   active: boolean
 }
-
-function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehouse }) {
-  const t = useTranslations('admin.commerce')
-  const tc = useTranslations('common')
-  const canWrite = useCanWrite('delhivery:write')
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([])
-  const [loading, setLoading] = useState(true)
-  const [open, setOpen] = useState(false)
-  const [editingDefault, setEditingDefault] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [rowBusy, setRowBusy] = useState<string | null>(null)
-  const actionToast = useActionToast()
-  const confirm = useConfirm()
-  // Action responses are toasts; null clears nothing now.
-  const setToast = useCallback((b: { ok: boolean; text: string } | null) => b && actionToast.result(b), [actionToast])
-  const [form, setForm] = useState({
-    name: '',
-    phone: '',
-    pincode: '',
-    address: '',
-    registeredName: '',
-    email: '',
-    city: '',
-    state: '',
-  })
-
-  const load = () => {
-    setLoading(true)
-    fetch('/api/admin/delhivery/pickup-locations')
-      .then(r => r.json())
-      .then(d => setWarehouses(d.locations || []))
-      .catch(() => setWarehouses([]))
-      .finally(() => setLoading(false))
-  }
-  useEffect(() => {
-    load()
-  }, [])
-
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm(f => ({ ...f, [k]: e.target.value }))
-
-  const save = async () => {
-    setBusy(true)
-    setToast(null)
-    try {
-      const res = await fetch('/api/admin/delhivery/pickup-locations/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setToast({ ok: false, text: data.error || t('delhivery.wh.addFailed') })
-        return
-      }
-      setToast({ ok: true, text: t('delhivery.wh.added', { name: data.name }) })
-      setOpen(false)
-      setForm({ name: '', phone: '', pincode: '', address: '', registeredName: '', email: '', city: '', state: '' })
-      load()
-    } catch {
-      setToast({ ok: false, text: t('delhivery.networkError') })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const setDefault = async (name: string) => {
-    setRowBusy(name)
-    setToast(null)
-    try {
-      const res = await fetch('/api/admin/delhivery/pickup-locations/set-default', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setToast({ ok: false, text: data.error || t('delhivery.wh.defaultFailed') })
-        return
-      }
-      // The default warehouse identity feeds the server-rendered origin (delivery charge + EDD),
-      // so reload to reflect it everywhere on the page.
-      window.location.reload()
-    } catch {
-      setToast({ ok: false, text: t('delhivery.networkError') })
-    } finally {
-      setRowBusy(null)
-    }
-  }
-
-  const remove = async (name: string) => {
-    if (!(await confirm({ title: t('delhivery.wh.removeTitle'), message: t('delhivery.wh.removeMessage', { name }), confirmLabel: tc('actions.remove'), variant: 'danger' }))) return
-    setRowBusy(name)
-    setToast(null)
-    try {
-      const res = await fetch('/api/admin/delhivery/pickup-locations/deactivate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setToast({ ok: false, text: data.error || t('delhivery.wh.removeFailed') })
-        return
-      }
-      setToast({ ok: true, text: t('delhivery.wh.removed', { name }) })
-      load()
-    } catch {
-      setToast({ ok: false, text: t('delhivery.networkError') })
-    } finally {
-      setRowBusy(null)
-    }
-  }
-
-  const extraWarehouses = warehouses.filter(w => w.name !== defaultWarehouse.pickupLocation)
-
-  return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated">
-      <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.wh.title')}</h2>
-          <span className="text-sm text-foreground-secondary">
-            {loading ? <Sk className="h-3.5 w-20" /> : t('delhivery.wh.registered', { count: warehouses.length })}
-          </span>
-        </div>
-        {canWrite && (
-          <button
-            type="button"
-            onClick={() => setOpen(o => !o)}
-            className="px-4 h-control rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors"
-          >
-            {open ? t('delhivery.wh.hide') : t('delhivery.wh.addToggle')}
-          </button>
-        )}
-      </div>
-      <div className="px-4 py-4 sm:px-5 space-y-3">
-        {open && canWrite && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border-default bg-surface-secondary/40 p-4">
-            {(
-              [
-                ['name', t('delhivery.wh.name')],
-                ['phone', t('delhivery.wh.phone')],
-                ['pincode', t('delhivery.wh.pincode')],
-                ['registeredName', t('delhivery.wh.registeredName')],
-                ['email', t('delhivery.wh.email')],
-                ['city', t('delhivery.wh.city')],
-                ['state', t('delhivery.wh.state')],
-              ] as [keyof typeof form, string][]
-            ).map(([k, label]) => (
-              <div key={k}>
-                <label className="block text-xs font-medium text-foreground-muted mb-1">{label}</label>
-                <input
-                  value={form[k]}
-                  onChange={set(k)}
-                  className="w-full text-sm rounded-lg border border-border-default bg-surface-elevated px-3 h-control text-foreground"
-                />
-              </div>
-            ))}
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-foreground-muted mb-1">{t('delhivery.wh.address')}</label>
-              <input
-                value={form.address}
-                onChange={set('address')}
-                className="w-full text-sm rounded-lg border border-border-default bg-surface-elevated px-3 h-control text-foreground"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                onClick={save}
-                disabled={busy || !form.name || !form.address || !form.phone || !form.pincode}
-                className="px-4 h-control whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
-              >
-                {busy ? t('delhivery.adding') : t('delhivery.wh.add')}
-              </button>
-            </div>
-          </div>
-        )}
-        <ul className="divide-y divide-border-default">
-          <li className="py-2">
-            <button
-              type="button"
-              onClick={() => setEditingDefault(o => !o)}
-              className="w-full flex items-center justify-between gap-3 text-left"
-            >
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span className="min-w-0 truncate" title={defaultWarehouse.pickupLocation || undefined}>
-                    {defaultWarehouse.pickupLocation || t('delhivery.wh.defaultPickup')}
-                  </span>
-                  <span className="shrink-0 rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600">
-                    {t('delhivery.wh.defaultBadge')}
-                  </span>
-                </p>
-                <p
-                  className="text-xs text-foreground-secondary truncate"
-                  title={[defaultWarehouse.sellerAddress, defaultWarehouse.sellerPhone].filter(Boolean).join(' · ') || undefined}
-                >
-                  {[defaultWarehouse.sellerAddress, defaultWarehouse.sellerPhone].filter(Boolean).join(' · ') ||
-                    t('delhivery.wh.identity')}
-                </p>
-              </div>
-              <svg
-                className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform ${editingDefault ? 'rotate-180' : ''}`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-            {editingDefault && (
-              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-border-default bg-surface-secondary/40 p-4">
-                <TextControl
-                  settingKey="delhivery_pickup_location"
-                  label={t('delhivery.identity.locationName')}
-                  hint={t('delhivery.identity.locationHint')}
-                  initial={defaultWarehouse.pickupLocation}
-                />
-                <TextControl
-                  settingKey="delhivery_seller_name"
-                  label={t('delhivery.identity.sellerName')}
-                  hint={t('delhivery.identity.sellerHint')}
-                  initial={defaultWarehouse.sellerName}
-                />
-                <div className="sm:col-span-2">
-                  <TextAreaControl
-                    settingKey="delhivery_seller_address"
-                    label={t('delhivery.identity.address')}
-                    hint={t('delhivery.identity.addressHint')}
-                    initial={defaultWarehouse.sellerAddress}
-                    rows={2}
-                  />
-                </div>
-                <TextControl
-                  settingKey="delhivery_seller_phone"
-                  label={t('delhivery.identity.phone')}
-                  initial={defaultWarehouse.sellerPhone}
-                />
-                <TextControl
-                  settingKey="delhivery_origin_pincode"
-                  label={t('delhivery.identity.pincode')}
-                  hint={t('delhivery.identity.pincodeHint')}
-                  initial={defaultWarehouse.originPincode}
-                />
-              </div>
-            )}
-          </li>
-          {!loading &&
-            extraWarehouses.map(w => (
-              <li key={w.name} className="py-2 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate" title={w.name}>{w.name}</p>
-                  <p className="text-xs text-foreground-secondary truncate" title={[w.address, w.pin].filter(Boolean).join(' · ') || undefined}>
-                    {[w.address, w.pin].filter(Boolean).join(' · ') || '—'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {!w.active && <span className="text-xs text-foreground-muted">{t('delhivery.wh.inactive')}</span>}
-                  {canWrite && w.active && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setDefault(w.name)}
-                        disabled={rowBusy === w.name}
-                        className="px-2.5 h-control-sm rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 transition-colors"
-                      >
-                        {rowBusy === w.name ? '…' : t('delhivery.wh.setDefault')}
-                      </button>
-                      <IconButton
-                        icon={ACTION_ICONS.delete.icon}
-                        label={tc('actions.remove')}
-                        variant="danger"
-                        size="sm"
-                        onClick={() => remove(w.name)}
-                        disabled={rowBusy === w.name}
-                      />
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-        </ul>
-      </div>
-    </div>
-  )
-}
-
 
 const STATUS_STYLES: Record<PickupRequest['pickup_status'], string> = {
   pending: TONE_CLS.amber,
@@ -430,19 +140,25 @@ const STATUS_STYLES: Record<PickupRequest['pickup_status'], string> = {
 
 export type DeliveryMode = 'central' | 'own' | 'platform'
 
+/** One carrier's pickups: its eligible orders, pickup history and requests. */
 export default function DelhiveryPageClient({
+  carrier,
+  carrierLabel,
   deliveryMode,
   defaultWarehouse,
 }: {
+  carrier: 'delhivery' | 'shiprocket'
+  carrierLabel: string
   deliveryMode: DeliveryMode
   defaultWarehouse: DefaultWarehouse
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const tw = useTranslations('admin.warehouses')
   const formatters = createFormatters(useLocale())
   const dayTime = (v: string) => formatters.date(v, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   const ORDER_COLS = orderColumns(t)
-  const PICKUP_COLS = pickupColumns(t)
+  const PICKUP_COLS = pickupColumns(t, carrierLabel)
   const STATUS_OPTIONS: { value: PickupRequest['pickup_status']; label: string }[] = [
     { value: 'pending', label: tc('status.pending') },
     { value: 'picked_up', label: t('delhivery.pickedUpOption') },
@@ -454,7 +170,7 @@ export default function DelhiveryPageClient({
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [pickupDate, setPickupDate] = useState(todayIST())
   const [pickupLocations, setPickupLocations] = useState<Warehouse[]>([])
-  const [pickupLocation, setPickupLocation] = useState<string>(defaultWarehouse.pickupLocation || '')
+  const [pickupLocation, setPickupLocation] = useState<string>((carrier === 'delhivery' && defaultWarehouse.pickupLocation) || '')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
@@ -464,6 +180,9 @@ export default function DelhiveryPageClient({
       r && toast.result({ ok: r.success, text: r.details ? `${r.message} ${r.details}` : r.message }),
     [toast]
   )
+  const [slot, setSlot] = useState('14:00')
+  const [packageCount, setPackageCount] = useState('')
+  const [resched, setResched] = useState<{ id: string; date: string; slot: string } | null>(null)
   const [addAwbFor, setAddAwbFor] = useState<string | null>(null)
   const [addAwbOrderId, setAddAwbOrderId] = useState<string>('')
   const [addAwbLoading, setAddAwbLoading] = useState(false)
@@ -481,7 +200,7 @@ export default function DelhiveryPageClient({
 
   const loadData = () => {
     setLoading(true)
-    fetch('/api/admin/delhivery/pickup-request')
+    fetch(`/api/admin/delhivery/pickup-request?provider=${carrier}`)
       .then(r => r.json())
       .then(d => {
         setOrders(d.orders || [])
@@ -497,7 +216,7 @@ export default function DelhiveryPageClient({
   }, [])
 
   useEffect(() => {
-    const seed: Warehouse[] = defaultWarehouse.pickupLocation
+    const seed: Warehouse[] = defaultWarehouse.pickupLocation && carrier === 'delhivery'
       ? [
           {
             name: defaultWarehouse.pickupLocation,
@@ -508,13 +227,20 @@ export default function DelhiveryPageClient({
           },
         ]
       : []
-    fetch('/api/admin/delhivery/pickup-locations')
+    fetch('/api/admin/warehouses?active=1')
       .then(r => r.json())
       .then(d => {
-        const locs: Warehouse[] = d.locations && d.locations.length ? d.locations : seed
+        type Prov = { provider: string; status: string; remote_name: string | null }
+        type Wh = { id: string; pincode: string | null; phone: string | null; address: string | null; providers?: Prov[] }
+        const synced: Warehouse[] = ((d.warehouses ?? []) as Wh[]).flatMap(w => {
+          const p = w.providers?.find(x => x.provider === carrier && x.status === 'synced' && x.remote_name)
+          // Only Delhivery pickups go through the warehouse flow (slot, package count); other carriers book per shipment.
+          return p ? [{ warehouseId: carrier === 'delhivery' ? w.id : undefined, name: p.remote_name!, pin: w.pincode ?? '', phone: w.phone ?? '', address: w.address ?? '', active: true }] : []
+        })
+        const locs: Warehouse[] = synced.length ? synced : seed
         setPickupLocations(locs)
         if (locs.length && !locs.some(l => l.name === pickupLocation)) {
-          setPickupLocation(defaultWarehouse.pickupLocation || locs[0].name)
+          setPickupLocation((carrier === 'delhivery' && defaultWarehouse.pickupLocation) || locs[0].name)
         }
       })
       .catch(() => {
@@ -539,10 +265,16 @@ export default function DelhiveryPageClient({
     setSubmitting(true)
     setResult(null)
     try {
-      const res = await fetch('/api/admin/delhivery/pickup-request', {
+      // A pickup address that is a warehouse goes through the warehouses route (time slot, package count).
+      const wh = pickupLocations.find(l => l.name === pickupLocation)?.warehouseId
+      const res = await fetch(wh ? '/api/admin/warehouses/pickups' : '/api/admin/delhivery/pickup-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderIds: Array.from(selected), pickupDate, pickupLocation }),
+        body: JSON.stringify(
+          wh
+            ? { warehouseId: wh, orderIds: Array.from(selected), pickupDate, slot, packageCount: packageCount ? Number(packageCount) : null }
+            : { orderIds: Array.from(selected), pickupDate, pickupLocation, provider: carrier }
+        ),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -550,7 +282,7 @@ export default function DelhiveryPageClient({
       } else {
         setResult({
           success: true,
-          message: t('delhivery.msg.sent', { count: data.orderCount, date: data.pickupDate }),
+          message: t('delhivery.msg.sent', { count: data.orderCount, date: data.pickupDate ?? pickupDate }),
         })
         loadData()
       }
@@ -614,6 +346,36 @@ export default function DelhiveryPageClient({
     }
   }
 
+  const handleReschedule = async () => {
+    if (!resched) return
+    const res = await fetch(`/api/admin/warehouses/pickups/${resched.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: resched.date, slot: resched.slot }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return setResult({ success: false, message: data.error || tw('pickups.rescheduleFailed'), details: data.details })
+    setResched(null)
+    setResult({ success: true, message: tw('pickups.rescheduled') })
+    loadData()
+  }
+
+  const handleCancel = async (id: string) => {
+    const res = await fetch(`/api/admin/warehouses/pickups/${id}`, { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return setResult({ success: false, message: data.error || tw('pickups.cancelFailed') })
+    setResult({ success: true, message: tw('pickups.cancelled') })
+    loadData()
+  }
+
+  const handlePollAll = async () => {
+    const res = await fetch('/api/admin/warehouses/pickups/poll', { method: 'POST' })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return setResult({ success: false, message: data.error || tw('pickups.pollFailed') })
+    setResult({ success: true, message: tw('pickups.polled', { checked: data.checked ?? 0, updated: data.updated ?? 0 }) })
+    loadData()
+  }
+
   const handleRefresh = async (req: PickupRequest) => {
     setRefreshingId(req.id)
     try {
@@ -666,10 +428,14 @@ export default function DelhiveryPageClient({
       {/* An own-account tenant is billed by Delhivery and manages its token in the ecom portal.
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}
-      {deliveryMode === 'own' && <OwnDelhiveryNote />}
-      {deliveryMode === 'central' && <CentralDelhiveryNote />}
+      {deliveryMode === 'own' && <OwnCarrierNote carrier={carrierLabel} />}
+      {deliveryMode === 'central' && <CentralCarrierNote carrier={carrierLabel} />}
 
-      <WarehousesCard defaultWarehouse={defaultWarehouse} />
+      <p className="text-sm text-foreground-secondary">
+        <Link href={ap('/admin/warehouses?view=warehouses')} className="text-accent-500 hover:underline">
+          {tw('delhivery.manage')}
+        </Link>
+      </p>
 
       <div className="rounded-xl border border-border-default bg-surface-elevated">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
@@ -694,6 +460,26 @@ export default function DelhiveryPageClient({
               <label className="text-sm text-foreground-secondary">{t('delhivery.col.pickupDateShort')}</label>
               <DatePicker value={pickupDate} min={todayIST()} onChange={setPickupDate} />
             </div>
+            {pickupLocations.find(l => l.name === pickupLocation)?.warehouseId && (
+              <>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm text-foreground-secondary">{tw('pickups.slot')}</label>
+                  <AdminSelect sm value={slot} onChange={setSlot} options={['10:00', '12:00', '14:00', '16:00', '18:00'].map(v => ({ value: v, label: v }))} className="w-24" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm text-foreground-secondary" htmlFor="pickup-packages">{tw('pickups.packages')}</label>
+                  <input
+                    id="pickup-packages"
+                    type="number"
+                    min={1}
+                    value={packageCount}
+                    placeholder={String(selected.size)}
+                    onChange={e => setPackageCount(e.target.value)}
+                    className="h-control w-20 rounded-lg border border-border-default bg-surface px-2 text-sm tabular-nums"
+                  />
+                </div>
+              </>
+            )}
             <ExportButton exportKey="delhivery.eligible-orders" />
           </div>
         </div>
@@ -829,7 +615,14 @@ export default function DelhiveryPageClient({
                 {t('delhivery.history.hint')}
               </p>
             </div>
-            <ExportButton exportKey="delhivery.pickups" />
+            <div className="flex flex-wrap items-center gap-2">
+              {canWrite && (
+                <button type="button" onClick={handlePollAll} className="h-control px-3 rounded-lg border border-border-default text-sm text-foreground-secondary hover:text-foreground whitespace-nowrap">
+                  {tw('pickups.poll')}
+                </button>
+              )}
+              <ExportButton exportKey="delhivery.pickups" />
+            </div>
           </div>
           <div className="md:hidden px-4 py-4 space-y-3">
             <MobileSort cols={PICKUP_COLS} ns="pickups" />
@@ -845,6 +638,16 @@ export default function DelhiveryPageClient({
               onRefresh={handleRefresh}
               onStatusChange={handleStatusChange}
             />
+            {canWrite &&
+              pagedHistory
+                .filter(r => r.pickup_status === 'pending')
+                .map(r => (
+                  <div key={`${r.id}-m`} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-mono text-foreground-secondary">{r.pickup_id ?? r.id.slice(0, 8)}</span>
+                    <button type="button" onClick={() => setResched(resched?.id === r.id ? null : { id: r.id, date: r.pickup_date.slice(0, 10), slot: '14:00' })} className="h-control px-3 rounded-lg border border-border-default text-foreground-secondary">{tw('pickups.reschedule')}</button>
+                    <button type="button" onClick={() => handleCancel(r.id)} className="h-control px-3 rounded-lg border border-red-500/40 text-red-600">{tw('pickups.cancel')}</button>
+                  </div>
+                ))}
           </div>
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
@@ -957,6 +760,23 @@ export default function DelhiveryPageClient({
                                 </svg>
                               </button>
                             )}
+                            {req.pickup_status === 'pending' && canWrite && (
+                              <>
+                                <button
+                                  onClick={() => setResched(resched?.id === req.id ? null : { id: req.id, date: req.pickup_date.slice(0, 10), slot: '14:00' })}
+                                  className="h-control px-3 rounded-lg border border-border-default text-sm text-foreground-secondary hover:text-foreground hover:border-accent-500 transition-colors whitespace-nowrap"
+                                >
+                                  {tw('pickups.reschedule')}
+                                </button>
+                                <button
+                                  onClick={() => handleCancel(req.id)}
+                                  title={tw('pickups.cancelNote')}
+                                  className="h-control px-3 rounded-lg border border-red-500/40 text-sm text-red-600 hover:bg-red-500/10 transition-colors whitespace-nowrap dark:text-red-400"
+                                >
+                                  {tw('pickups.cancel')}
+                                </button>
+                              </>
+                            )}
                             {req.pickup_status === 'pending' && orders.length > 0 && canWrite && (
                               <button
                                 onClick={() => {
@@ -1001,6 +821,22 @@ export default function DelhiveryPageClient({
                           </div>
                         </td>
                       </tr>
+                      {resched?.id === req.id && (
+                        <tr key={`${req.id}-resched`} className="bg-surface-secondary border-b border-border-default">
+                          <td colSpan={6} className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <DatePicker value={resched.date} min={todayIST()} onChange={d => setResched(r => r && { ...r, date: d })} />
+                              <AdminSelect sm value={resched.slot} onChange={v => setResched(r => r && { ...r, slot: v })} options={['10:00', '12:00', '14:00', '16:00', '18:00'].map(v => ({ value: v, label: v }))} className="w-24" />
+                              <button onClick={handleReschedule} className="h-control px-3 text-xs font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white whitespace-nowrap">
+                                {tw('pickups.confirmReschedule')}
+                              </button>
+                              <button onClick={() => setResched(null)} className="h-control px-3 text-xs font-medium rounded-lg border border-border-default text-foreground-secondary hover:text-foreground">
+                                {tc('actions.cancel')}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                       {addAwbFor === req.id && (
                         <tr key={`${req.id}-add`} className="bg-surface-secondary border-b border-border-default">
                           <td colSpan={6} className="px-4 py-3">

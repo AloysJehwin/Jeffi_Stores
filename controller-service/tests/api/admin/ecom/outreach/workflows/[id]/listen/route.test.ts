@@ -9,6 +9,9 @@ vi.mock('@controller/lib/outreach/workflows/webhooks', () => ({
   setListening: (...a: unknown[]) => m.listen(...a),
   triggerUrl: (id: string) => `https://x/api/webhooks/outreach-workflows/${id}`,
   testUrl: (id: string) => `https://x/api/webhooks/outreach-workflows/${id}/test`,
+  webhookPathUrl: (p: string, test?: boolean) => `https://x/api/webhooks/outreach-workflows/${test ? 'w-test' : 'w'}/${p}`,
+  formPageUrl: (p: string, test?: boolean) => `https://x/api/webhooks/outreach-workflows/${test ? 'form-test' : 'form'}/${p}`,
+  chatPageUrl: (p: string) => `https://x/api/webhooks/outreach-workflows/chat/${p}`,
 }))
 
 import { DELETE, GET, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/[id]/listen/route'

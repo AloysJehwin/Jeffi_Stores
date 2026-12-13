@@ -59,6 +59,8 @@ import { isOrderChannel, type OrderChannel } from '@/lib/marketplace/types'
 import { marketplaceOrderSummary } from '@/lib/marketplace/console'
 import { MARKET_STATUS } from '@/components/admin/marketplace/queue-shared'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
+import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderWarehouseCard'
+import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground max-md:h-11 max-md:!w-11'
@@ -840,15 +842,25 @@ export default async function OrderDetailsPage({
             !isAllDigital &&
             !['cancelled', 'cancel_requested', 'cancel_rejected', ...RETURN_STATUSES].includes(order.status) &&
             canWrite && (
-              <Card title={t('orders.view.delhiveryShipment')}>
+              <Card title={t('orders.view.shipment')}>
                   <CreateShipmentButton orderId={order.id} awbNumber={order.awb_number} />
                 </Card>
             )}
 
           {digitalLines.length > 0 && <DigitalAccessCard orderId={order.id} initial={digitalLines} />}
 
+          {!marketplace && !isAllDigital && <OrderWarehouseCard orderId={order.id} />}
+          {!isAllDigital && <PackingProofCard orderId={order.id} />}
+
           {order.awb_number && (
             <Card title={t('orders.view.shipmentTracking')}>
+                <p className="mb-2 text-xs text-foreground-secondary">
+                  {t('orders.view.shippedVia', {
+                    carrier: order.shipping_provider === 'shiprocket' ? 'Shiprocket' : 'Delhivery',
+                    courier: order.courier_name || '—',
+                    awb: String(order.awb_number),
+                  })}
+                </p>
                 <DelhiveryTracking orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
               </Card>
           )}
