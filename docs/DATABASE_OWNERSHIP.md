@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 215 | 0 |
+| admin-service | 216 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 48 |
 | document-service | 27 | 0 |
@@ -132,6 +132,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `customer_tags` | `tables/crm.sql` | writes: admin 2, controller 2 |
 | `customer_tasks` | `tables/crm.sql` | close call (admin 3, controller 2, storefront 2); crm.sql is mostly admin-service |
 | `delhivery_pickup_requests` | `tables/orders.sql` | writes: admin 6 |
+| `document_addons` | `tables/document-addons.sql` | new 2026-12-13: standalone add-on charges for quotations, invoices and cash sales |
 | `draft_locks` | `tables/editor-sessions.sql` | writes: admin 16 |
 | `draft_presence` | `tables/editor-sessions.sql` | writes: admin 4 |
 | `editor_sessions` | `tables/editor-sessions.sql` | writes: admin 11 |

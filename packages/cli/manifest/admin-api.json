@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "816e1a9847241949b4c02d715df6948247bea7789856d94469f0a459167eb597",
+ "manifestHash": "9d130d3452ffa9ddbea7fbd36582b4e726e1dea611045720bd0f4c4e0f84a64e",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -24967,6 +24967,209 @@
    "noBody": true,
    "summary": "Resend email for an invoice",
    "command": "invoices resend-email"
+  },
+  {
+   "id": "admin GET /api/admin/invoices/addons",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/invoices/addons",
+   "gatewayPath": "/v1/admin/invoices/addons",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/route.ts",
+   "pathParams": [],
+   "query": [
+    "active"
+   ],
+   "queryParams": [
+    {
+     "name": "active",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "invoices:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:read",
+    "quotations:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The add-on catalogue quotations, invoices and cash sales pick from; `?active=1` is the picker's list.",
+   "command": "invoices-addons list"
+  },
+  {
+   "id": "admin POST /api/admin/invoices/addons",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/invoices/addons",
+   "gatewayPath": "/v1/admin/invoices/addons",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "invoices:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "sac_code": {
+      "type": "string"
+     },
+     "gst_rate": {
+      "type": "number"
+     },
+     "tax_mode": {
+      "type": "string",
+      "examples": [
+       "own"
+      ]
+     },
+     "price": {
+      "type": "number"
+     },
+     "price_includes_gst": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "is_active": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "sort_order": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create an addon (invoices)",
+   "command": "invoices-addons create"
+  },
+  {
+   "id": "admin PATCH /api/admin/invoices/addons/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/invoices/addons/{id}",
+   "gatewayPath": "/v1/admin/invoices/addons/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "invoices:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "sac_code": {
+      "type": "string"
+     },
+     "gst_rate": {
+      "type": "number"
+     },
+     "tax_mode": {
+      "type": "string",
+      "examples": [
+       "own"
+      ]
+     },
+     "price": {
+      "type": "number"
+     },
+     "price_includes_gst": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "is_active": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "sort_order": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Full replace: the body is the whole add-on.",
+   "command": "invoices-addons update"
+  },
+  {
+   "id": "admin DELETE /api/admin/invoices/addons/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/invoices/addons/{id}",
+   "gatewayPath": "/v1/admin/invoices/addons/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "invoices:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete an addon (invoices)",
+   "command": "invoices-addons delete"
   },
   {
    "id": "admin POST /api/admin/invoices/cash-sale",

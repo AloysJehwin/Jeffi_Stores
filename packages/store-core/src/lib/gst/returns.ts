@@ -158,11 +158,18 @@ export function bySource(rows: GstInvoice[]): SourceRow[] {
   return [...m.values()].map(r => ({ ...r, taxable: round2(r.taxable), tax: round2(r.tax), total: round2(r.total) })).sort((a, b) => b.total - a.total)
 }
 
-const ITEM_JSON = (t: string) => `json_build_object(
+const CATS = (t: string) => `LEFT JOIN products p ON p.id = ${t}.product_id
+        LEFT JOIN categories c ON c.id = p.category_id
+        LEFT JOIN categories pc ON pc.id = c.parent_category_id`
+
+// HSN as the line resolves it, without the 9999 fallback: a 99xx code is a SAC, a service (UQC NA).
+const LINE_HSN = (t: string) => `COALESCE(NULLIF(${t}.hsn_code, ''), c.default_hsn_code, pc.default_hsn_code)`
+
+const ITEM_OBJ = (t: string) => `json_build_object(
           'product_name', ${t}.product_name,
           -- Lines saved without HSN fall back to the product's category default.
-          'hsn_code', COALESCE(NULLIF(${t}.hsn_code, ''), c.default_hsn_code, pc.default_hsn_code, '9999'),
-          'uqc', COALESCE(NULLIF(c.default_uqc, ''), NULLIF(pc.default_uqc, ''), 'NOS'),
+          'hsn_code', COALESCE(${LINE_HSN(t)}, '9999'),
+          'uqc', CASE WHEN ${LINE_HSN(t)} LIKE '99%' THEN 'NA' ELSE COALESCE(NULLIF(c.default_uqc, ''), NULLIF(pc.default_uqc, ''), 'NOS') END,
           'gst_rate', COALESCE(${t}.gst_rate, 18),
           'quantity', ${t}.quantity,
           'taxable_amount', ${t}.taxable_amount,
@@ -170,11 +177,27 @@ const ITEM_JSON = (t: string) => `json_build_object(
           'sgst_amount', ${t}.sgst_amount,
           'igst_amount', ${t}.igst_amount,
           'total_price', ${t}.total_price
-        ) ORDER BY ${t}.created_at`
+        )`
 
-const CATS = (t: string) => `LEFT JOIN products p ON p.id = ${t}.product_id
-        LEFT JOIN categories c ON c.id = p.category_id
-        LEFT JOIN categories pc ON pc.id = c.parent_category_id`
+const ITEM_JSON = (t: string) => `${ITEM_OBJ(t)} ORDER BY ${t}.created_at`
+
+// Product add-ons (warranty, install) are in the order's tax totals, so they join its lines after the items.
+const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FROM (
+               SELECT 0 AS grp, oi.created_at, ${ITEM_OBJ('oi')} AS j FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id
+               UNION ALL
+               SELECT 1, ad.created_at, json_build_object(
+                 'product_name', ad.name,
+                 'hsn_code', COALESCE(NULLIF(ad.hsn_code, ''), '9999'),
+                 'uqc', CASE WHEN ad.hsn_code LIKE '99%' THEN 'NA' ELSE 'NOS' END,
+                 'gst_rate', COALESCE(ad.gst_rate, 18),
+                 'quantity', ad.quantity,
+                 'taxable_amount', ad.taxable_amount,
+                 'cgst_amount', ad.cgst_amount,
+                 'sgst_amount', ad.sgst_amount,
+                 'igst_amount', ad.igst_amount,
+                 'total_price', ad.total_price)
+                 FROM order_item_addons ad WHERE ad.order_id = o.id
+             ) x)`
 
 /** Every paid invoice (with its lines) in the period: orders of all channels plus cash sales. */
 export async function loadGstInvoices(from: string, to: string): Promise<GstInvoice[]> {
@@ -184,7 +207,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
       SELECT 'order' AS kind, o.source, o.invoice_number, o.invoice_date, o.order_number, o.customer_name,
              NULLIF(TRIM(o.buyer_gstin), '') AS buyer_gstin, o.is_igst, o.taxable_amount, o.cgst_amount, o.sgst_amount,
              o.igst_amount, o.total_amount, a.state AS buyer_state, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
-             (SELECT json_agg(${ITEM_JSON('oi')}) FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id) AS items
+             ${ORDER_ITEMS_JSON} AS items
         FROM orders o
         LEFT JOIN addresses a ON a.id = o.shipping_address_id
        WHERE o.invoice_date >= $1
@@ -377,6 +400,9 @@ export async function getGstr3b(from: string, to: string, sources: string[] | nu
        JOIN LATERAL (
          SELECT oi.gst_rate, oi.taxable_amount, oi.cgst_amount, oi.sgst_amount, oi.igst_amount
            FROM order_items oi WHERE inv.kind = 'order' AND oi.order_id = inv.id
+         UNION ALL
+         SELECT ad.gst_rate, ad.taxable_amount, ad.cgst_amount, ad.sgst_amount, ad.igst_amount
+           FROM order_item_addons ad WHERE inv.kind = 'order' AND ad.order_id = inv.id
          UNION ALL
          SELECT ci.gst_rate, ci.taxable_amount, ci.cgst_amount, ci.sgst_amount, ci.igst_amount
            FROM cash_sale_items ci WHERE inv.kind = 'cash_sale' AND ci.sale_id = inv.id

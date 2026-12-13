@@ -7,6 +7,7 @@ import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { ap } from '@/lib/shared/admin-path'
+import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import type { OverviewTab } from '@/lib/overviews/sales-documents'
 import CashSaleClient, { type View } from './CashSaleClient'
 import CashSaleOverview from './_components/CashSaleOverview'
@@ -14,16 +15,16 @@ import HeldBills from './_components/HeldBills'
 
 // The POS opens on the sale screen; Overview is the second tab.
 
-export default function CashSaleTabs() {
+export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
   const param = sp.get('tab')
-  const tab: OverviewTab = param === 'overview' || param === 'drafts' ? param : 'list'
+  const tab: OverviewTab | 'addons' = param === 'overview' || param === 'drafts' || param === 'addons' ? param : 'list'
   const [view, setView] = useState<View>('list')
   const editing = tab === 'list' && view !== 'list'
 
-  const go = (next: OverviewTab) => {
+  const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
     p.set('tab', next)
     router.replace(ap(`/admin/cash-sale?${p}`), { scroll: false })
@@ -40,6 +41,7 @@ export default function CashSaleTabs() {
                 { id: 'list', label: t('cashSale.tabs.newSale') },
                 { id: 'drafts', label: <DraftsTabLabel type="cash_sale" label={t('cashSale.tabs.held')} /> },
                 { id: 'overview', label: t('cashSale.tabs.overview') },
+                { id: 'addons', label: t('documentAddons.tab') },
               ]}
               value={tab}
               onChange={go}
@@ -48,6 +50,8 @@ export default function CashSaleTabs() {
         )}
         {tab === 'overview' ? (
           <CashSaleOverview />
+        ) : tab === 'addons' ? (
+          <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <PageDrafts type="cash_sale">
             <HeldBills />

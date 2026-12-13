@@ -10,6 +10,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { PageHeader, fetchJson } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-documents'
+import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import InvoicesClient from './InvoicesClient'
 import InvoicesOverview from './_components/InvoicesOverview'
 
@@ -29,7 +30,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
-  const tab = resolveOverviewTab(sp, LIST_KEYS)
+  const tab: OverviewTab | 'addons' = sp.get('tab') === 'addons' ? 'addons' : resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'create' || sp.get('view') === 'edit'
   // Draft invoices (every one awaiting finalization, claimed or not) for the Drafts tab count.
   const [draftCount, setDraftCount] = useState<number | undefined>()
@@ -39,7 +40,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
       .catch(() => {})
   }, [tab, editing])
 
-  const go = (next: OverviewTab) => {
+  const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
     p.set('tab', next)
     router.replace(ap(`/admin/invoices?${p}`), { scroll: false })
@@ -61,12 +62,15 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
             { id: 'overview', label: t('invoices.tabs.overview') },
             { id: 'list', label: t('invoices.noun') },
             { id: 'drafts', label: <DraftsTabLabel type="invoice" count={draftCount} /> },
+            { id: 'addons', label: t('documentAddons.tab') },
           ]}
           value={tab}
           onChange={go}
         />
         {tab === 'overview' ? (
           <InvoicesOverview />
+        ) : tab === 'addons' ? (
+          <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <PageDrafts type="invoice">
             <InvoicesClient canWrite={canWrite} section="drafts" />

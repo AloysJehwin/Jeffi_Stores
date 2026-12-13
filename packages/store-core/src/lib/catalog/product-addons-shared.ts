@@ -11,31 +11,38 @@ export const ADDON_DEFAULT_SAC = '9987'
 // GST 2.0 slabs (from 22 Sep 2025; the 12% and 28% slabs are gone).
 export const ADDON_GST_SLABS = [0, 5, 18, 40] as const
 
+/** `charge`: a document add-on (packing, delivery, a visit) that belongs to no product. */
+export type SacKind = AddonKind | 'charge'
+
 /** A SAC an add-on is commonly billed under; its description is `productAddons.sacCodes.<code>`. */
 export interface SacSuggestion {
   code: string
   rate: number
-  kinds: readonly AddonKind[]
+  kinds: readonly SacKind[]
   /** Name words that rank it first. */
   words: readonly string[]
 }
 
-// Rates checked Dec 2026: 9987 / 998346 / 999293 / 997139 at 18%, unchanged by GST 2.0.
+// Rates checked Dec 2026: 9987 / 998346 / 999293 / 997139 / 998540 / 996812 at 18%, unchanged by GST 2.0;
+// goods transport (GTA) is 5% without ITC or 18% with it since 22 Sep 2025.
 export const ADDON_SAC_SUGGESTIONS: readonly SacSuggestion[] = [
-  { code: '998732', rate: 18, kinds: ['service'], words: ['install', 'fitting', 'fit', 'mount', 'commission', 'setup', 'set up'] },
-  { code: '998736', rate: 18, kinds: ['service'], words: ['electrical', 'wiring', 'motor', 'panel'] },
-  { code: '998739', rate: 18, kinds: ['service'], words: ['install', 'assembly', 'assemble', 'fitting'] },
-  { code: '998717', rate: 18, kinds: ['service', 'warranty'], words: ['repair', 'service', 'maintenance', 'overhaul', 'amc'] },
-  { code: '998719', rate: 18, kinds: ['service', 'warranty'], words: ['amc', 'maintenance', 'contract', 'extended', 'protection', 'warranty'] },
-  { code: '998711', rate: 18, kinds: ['service'], words: ['repair', 'welding', 'fabricat'] },
-  { code: '998346', rate: 18, kinds: ['service'], words: ['test', 'calibrat', 'inspection', 'certif', 'pressure'] },
-  { code: '999293', rate: 18, kinds: ['service'], words: ['training', 'demo', 'demonstration'] },
+  { code: '998540', rate: 18, kinds: ['charge'], words: ['pack', 'box', 'wrap', 'crat', 'pallet'] },
+  { code: '996812', rate: 18, kinds: ['charge'], words: ['courier', 'parcel', 'delivery', 'shipping', 'dispatch'] },
+  { code: '996511', rate: 18, kinds: ['charge'], words: ['freight', 'transport', 'truck', 'lorry', 'cartage', 'delivery'] },
+  { code: '998732', rate: 18, kinds: ['service', 'charge'], words: ['install', 'fitting', 'fit', 'mount', 'commission', 'setup', 'set up'] },
+  { code: '998736', rate: 18, kinds: ['service', 'charge'], words: ['electrical', 'wiring', 'motor', 'panel'] },
+  { code: '998739', rate: 18, kinds: ['service', 'charge'], words: ['install', 'assembly', 'assemble', 'fitting'] },
+  { code: '998717', rate: 18, kinds: ['service', 'warranty', 'charge'], words: ['repair', 'service', 'maintenance', 'overhaul', 'amc'] },
+  { code: '998719', rate: 18, kinds: ['service', 'warranty', 'charge'], words: ['amc', 'maintenance', 'contract', 'extended', 'protection', 'warranty'] },
+  { code: '998711', rate: 18, kinds: ['service', 'charge'], words: ['repair', 'welding', 'fabricat'] },
+  { code: '998346', rate: 18, kinds: ['service', 'charge'], words: ['test', 'calibrat', 'inspection', 'certif', 'pressure'] },
+  { code: '999293', rate: 18, kinds: ['service', 'charge'], words: ['training', 'demo', 'demonstration'] },
   { code: '997139', rate: 18, kinds: ['warranty'], words: ['insurance', 'insured', 'damage', 'theft'] },
-  { code: '9987', rate: 18, kinds: ['service', 'warranty'], words: [] },
+  { code: '9987', rate: 18, kinds: ['service', 'warranty', 'charge'], words: [] },
 ]
 
 /** Suggestions for an add-on of this kind, the ones its name points at first. */
-export function sacSuggestionsFor(kind: AddonKind, name: string, query = ''): SacSuggestion[] {
+export function sacSuggestionsFor(kind: SacKind, name: string, query = ''): SacSuggestion[] {
   const n = name.toLowerCase()
   const q = query.trim().toLowerCase()
   const score = (x: SacSuggestion) => x.words.filter(w => n.includes(w)).length

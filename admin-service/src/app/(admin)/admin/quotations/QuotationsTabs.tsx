@@ -9,6 +9,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { PageHeader } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-documents'
+import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import QuotationsClient from './QuotationsClient'
 import QuotationsOverview from './_components/QuotationsOverview'
 
@@ -26,10 +27,10 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
-  const tab = resolveOverviewTab(sp, LIST_KEYS)
+  const tab: OverviewTab | 'addons' = sp.get('tab') === 'addons' ? 'addons' : resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'editor'
 
-  const go = (next: OverviewTab) => {
+  const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
     p.set('tab', next)
     router.replace(ap(`/admin/quotations?${p}`), { scroll: false })
@@ -52,12 +53,15 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
             { id: 'overview', label: t('quotations.tabs.overview') },
             { id: 'list', label: t('quotations.noun') },
             { id: 'drafts', label: <DraftsTabLabel type="quotation" /> },
+            { id: 'addons', label: t('documentAddons.tab') },
           ]}
           value={tab}
           onChange={go}
         />
         {tab === 'overview' ? (
           <QuotationsOverview />
+        ) : tab === 'addons' ? (
+          <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <PageDrafts type="quotation">
             <QuotationsClient canWrite={canWrite} section="drafts" />

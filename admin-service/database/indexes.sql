@@ -2044,3 +2044,6 @@ CREATE INDEX idx_pack_photos_order ON public.pack_photos USING btree (order_id, 
 -- product_addons / product_addon_targets
 CREATE INDEX IF NOT EXISTS idx_product_addons_product ON public.product_addons USING btree (product_id, kind, sort_order);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.product_addon_targets USING btree (addon_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
+
+-- document_addons
+CREATE INDEX IF NOT EXISTS idx_document_addons_active ON public.document_addons USING btree (is_active, sort_order, name);

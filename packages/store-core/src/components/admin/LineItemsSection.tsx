@@ -23,6 +23,7 @@ import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
 import CopySku from '@/components/ui/CopySku'
 import { badgeCls } from '@/components/admin/kit/tones'
 import LineAddonOffers from '@/components/admin/line-items/LineAddonOffers'
+import DocumentAddonPicker from '@/components/admin/line-items/DocumentAddonPicker'
 
 export interface SellUnit {
   unit: string
@@ -1207,6 +1208,7 @@ export default function LineItemsSection({
             </svg>
             {scanEnabled ? t('lineItems.scanOn') : t('lineItems.scanOff')}
           </button>
+          <DocumentAddonPicker items={items} gstEnabled={gstEnabled} onInsert={line => onChange([...items.filter(it => !isBlankLine(it)), line])} />
           <button
             type="button"
             onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}

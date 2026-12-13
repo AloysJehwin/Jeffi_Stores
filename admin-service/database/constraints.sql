@@ -2097,3 +2097,7 @@ ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_gst_rate_ch
 ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_duration_check CHECK (duration_months IS NULL OR (duration_months > 0 AND duration_months <= 240));
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_price_check CHECK (price IS NULL OR price >= 0);
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_tax_mode_check CHECK (tax_mode IN ('items', 'own'));
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_price_check CHECK (price >= 0);

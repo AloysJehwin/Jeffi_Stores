@@ -34,7 +34,7 @@ export default async function CashSalePage() {
 
   return (
     <div className="p-4 sm:p-6">
-      <CashSaleTabs />
+      <CashSaleTabs canWrite={hasScope(session?.role || '', session?.scopes || [], 'invoices:write')} />
     </div>
   )
 }
