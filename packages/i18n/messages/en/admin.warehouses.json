@@ -1,14 +1,13 @@
 {
   "title": "Warehouses",
-  "description": "Where stock ships from: addresses, which products each warehouse holds, order routing and pickups.",
+  "description": "Where stock ships from: addresses, which products each warehouse holds and how orders are routed.",
   "loadFailed": "Could not load the data.",
   "loading": "Loading...",
   "tabs": {
     "overview": "Overview",
     "warehouses": "Warehouses",
     "products": "Products",
-    "routing": "Routing",
-    "pickups": "Pickups"
+    "routing": "Routing"
   },
   "provider": {
     "delhivery": "Delhivery",
@@ -110,6 +109,7 @@
     "notInAny": "Not in any warehouse",
     "assignProducts": "Assign products",
     "unassign": "Unassign {count}",
+    "selected": "{count} selected",
     "unassigned": "{count} unassigned.",
     "assigned": "{count} assigned.",
     "pick": "Products",
@@ -145,9 +145,12 @@
     "title": "Order routing",
     "hint": "How an order gets its warehouse when it is placed.",
     "autoAssign": "Assign the warehouse automatically when an order is placed",
+    "autoAssignHint": "Off: orders wait in the unassigned list until someone picks a warehouse.",
     "strategy": "Strategy",
     "strategyMajority": "Warehouse holding most of the order's items",
+    "strategyMajorityHint": "Fewest parcels: picks the warehouse that can send the most lines.",
     "strategyDefault": "Always the default warehouse",
+    "strategyDefaultHint": "Every order ships from one place, whatever it holds.",
     "tieBreakers": "When warehouses tie, prefer in this order",
     "rule": {
       "stock": "Enough stock",
@@ -159,9 +162,14 @@
     "moveUp": "Move {rule} up",
     "moveDown": "Move {rule} down",
     "removeRule": "Remove",
+    "removeRuleNamed": "Remove {rule}",
     "addRule": "Add {rule}",
     "fallback": "Use the default warehouse when none holds the items",
+    "fallbackHint": "Otherwise such orders stay unassigned.",
     "allowSplit": "Allow shipping one order from several warehouses",
+    "allowSplitHint": "Each warehouse packs and ships its own lines.",
+    "unsaved": "Unsaved changes",
+    "upToDate": "All changes saved",
     "save": "Save settings",
     "saved": "Routing settings saved.",
     "recompute": "Recompute suggestions for open orders",
