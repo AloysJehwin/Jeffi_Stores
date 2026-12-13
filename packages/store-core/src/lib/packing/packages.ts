@@ -42,10 +42,11 @@ export async function savePackages(sessionId: string, input: PackageInput[]): Pr
         if (box) dims = { l: Number(box.length_cm), b: Number(box.breadth_cm), h: Number(box.height_cm) }
       }
       const items = JSON.stringify((p.items ?? []).filter(i => i.orderItemId && pos(i.qty)).map(i => ({ orderItemId: i.orderItemId, qty: Number(i.qty) })))
-      const vals = [sessionId, s.orderId, s.warehouseId, p.boxId ?? null, no, dims.l, dims.b, dims.h, pos(p.weightGrams) ? Math.round(Number(p.weightGrams)) : null, items, p.awbNumber?.trim() || null]
+      const fields = [p.boxId ?? null, no, dims.l, dims.b, dims.h, pos(p.weightGrams) ? Math.round(Number(p.weightGrams)) : null, items, p.awbNumber?.trim() || null]
+      // The update binds only what it uses: Postgres cannot type a parameter the statement never reads.
       const row = p.id
-        ? (await c.query(`UPDATE order_packages SET box_id=$4, package_no=$5, length_cm=$6, breadth_cm=$7, height_cm=$8, weight_grams=$9, items=$10, awb_number=COALESCE($11, awb_number), updated_at=NOW() WHERE id=$12 AND pack_session_id=$1 RETURNING id`, [...vals, p.id])).rows[0]
-        : (await c.query(`INSERT INTO order_packages (pack_session_id, order_id, warehouse_id, box_id, package_no, length_cm, breadth_cm, height_cm, weight_grams, items, awb_number) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`, vals)).rows[0]
+        ? (await c.query(`UPDATE order_packages SET box_id=$2, package_no=$3, length_cm=$4, breadth_cm=$5, height_cm=$6, weight_grams=$7, items=$8, awb_number=COALESCE($9, awb_number), updated_at=NOW() WHERE id=$10 AND pack_session_id=$1 RETURNING id`, [sessionId, ...fields, p.id])).rows[0]
+        : (await c.query(`INSERT INTO order_packages (pack_session_id, order_id, warehouse_id, box_id, package_no, length_cm, breadth_cm, height_cm, weight_grams, items, awb_number) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`, [sessionId, s.orderId, s.warehouseId, ...fields])).rows[0]
       if (row) keep.push(row.id)
     }
     await c.query(`DELETE FROM order_packages WHERE pack_session_id = $1 AND NOT (id = ANY($2::uuid[])) AND awb_number IS NULL`, [sessionId, keep])

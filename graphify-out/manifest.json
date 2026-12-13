@@ -1350,8 +1350,8 @@
     "semantic_hash": ""
   },
   "messaging-service/seed/catalog.ts": {
-    "mtime": 1796760797.4118848,
-    "ast_hash": "a1260de8f2722939a55056b922730c86",
+    "mtime": 1797179994.9962935,
+    "ast_hash": "7c29aea8a379a0a5cf6c1085acf40d74",
     "semantic_hash": ""
   },
   "messaging-service/src/providers/twilio-content.ts": {
@@ -1360,8 +1360,8 @@
     "semantic_hash": ""
   },
   "messaging-service/src/templates-v2.ts": {
-    "mtime": 1796760635.1156766,
-    "ast_hash": "93c88b3e84dce3e9967ee99d72932f0b",
+    "mtime": 1797179590.7626162,
+    "ast_hash": "250527264c65dce5d74d60368d791c97",
     "semantic_hash": ""
   },
   "messaging-service/test/send.test.ts": {
@@ -1390,8 +1390,8 @@
     "semantic_hash": ""
   },
   "messaging-service/scripts/seed-catalog.ts": {
-    "mtime": 1796477030.7158,
-    "ast_hash": "2a664e4484e550a63a15abce528cdf37",
+    "mtime": 1797179979.59028,
+    "ast_hash": "6648c6f8862fdd44c76b7eed382be9fc",
     "semantic_hash": ""
   },
   "messaging-service/src/pools.ts": {
@@ -4770,8 +4770,8 @@
     "semantic_hash": ""
   },
   "messaging-service/test/catalog.test.ts": {
-    "mtime": 1796760635.1201725,
-    "ast_hash": "0fa268d86c2bb7c82a1bfc82d5cd3863",
+    "mtime": 1797180027.0867577,
+    "ast_hash": "38034cdc4af03490809a976002b48cf0",
     "semantic_hash": ""
   },
   "packages/mail-shell/package.json": {
@@ -7880,8 +7880,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/whatsapp-dispatch.ts": {
-    "mtime": 1796571949.5085924,
-    "ast_hash": "b50eb8d200a6019ce08836711b569ed8",
+    "mtime": 1797179574.778618,
+    "ast_hash": "3434292320c3bc77ed40a50544a90f80",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/whatsapp-kinds.ts": {
@@ -9125,8 +9125,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/messaging/library.ts": {
-    "mtime": 1796477030.7342706,
-    "ast_hash": "b83fdaf8cefa90cc21a3d8b4b07e276d",
+    "mtime": 1797179553.3610353,
+    "ast_hash": "906830d5e1a482537499c1479bef62ff",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/messaging/placements.ts": {
@@ -10055,8 +10055,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/email-campaigns.ts": {
-    "mtime": 1796571949.5139472,
-    "ast_hash": "e896f65d6952e3742a0367b30e03cba6",
+    "mtime": 1797179571.926697,
+    "ast_hash": "26f35ea4e068901dd433b8582339c478",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/embed-products.ts": {
@@ -10280,8 +10280,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/sms.ts": {
-    "mtime": 1796628374.6734486,
-    "ast_hash": "f72a93021658ee1bbb66aa93d9489b5a",
+    "mtime": 1797179563.9464707,
+    "ast_hash": "0988a25e0403f89d16d22ef885ce529a",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/storefront-ai.ts": {
@@ -27135,8 +27135,8 @@
     "semantic_hash": ""
   },
   ".claude/launch.json": {
-    "mtime": 1797147921.3105204,
-    "ast_hash": "5faa971dc72b06eb33f360ec8a09b6f2",
+    "mtime": 1797180011.1720636,
+    "ast_hash": "ff2d07aedff6b9c9a1e98b47fbd617da",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/orders/_components/BulkOrderMailButton.tsx": {
@@ -30660,8 +30660,8 @@
     "semantic_hash": ""
   },
   "messaging-service/test/templates-v2.test.ts": {
-    "mtime": 1796063001.4329224,
-    "ast_hash": "e9e58ddf7f710143b104bc1be1fc5467",
+    "mtime": 1797180038.4962113,
+    "ast_hash": "ce74eb58180138e11e6be12180857c9b",
     "semantic_hash": ""
   },
   "messaging-service/test/twilio-content.test.ts": {
@@ -36335,8 +36335,8 @@
     "semantic_hash": ""
   },
   "messaging-service/test/dlt-template-sheet.test.ts": {
-    "mtime": 1795571734.9025767,
-    "ast_hash": "7bc05c9f235a4c77646bab2436ccf58f",
+    "mtime": 1797180131.3388913,
+    "ast_hash": "8c6055ac358deb6875e9f64c187cc939",
     "semantic_hash": ""
   },
   "mobile-service/test/api/app-config.test.ts": {
@@ -43385,8 +43385,8 @@
     "semantic_hash": ""
   },
   "docs/DLT_SMS_TEMPLATES.md": {
-    "mtime": 1796018456.4849756,
-    "ast_hash": "3f80e7b26d47866aa05e1159b793ce03",
+    "mtime": 1797180420.2413042,
+    "ast_hash": "06806d2ac35250a42ab37a7ab5536e7b",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/messaging/short-links.ts": {
@@ -58000,8 +58000,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/orders/packing/BenchView.tsx": {
-    "mtime": 1797139376.2336154,
-    "ast_hash": "50c89d1e4026291e7cfd4d1d5ae56c3b",
+    "mtime": 1797180325.5910602,
+    "ast_hash": "0f5c89146405cce3b02c21a6ea43b370",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/orders/packing/BoxPanel.tsx": {
@@ -58950,8 +58950,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/packing/packages.ts": {
-    "mtime": 1797100716.1784086,
-    "ast_hash": "dee04b3ad680c003080a6465879639dd",
+    "mtime": 1797180003.1907701,
+    "ast_hash": "f11f04de8d202d181381e672590c206b",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/packing/photos.ts": {
