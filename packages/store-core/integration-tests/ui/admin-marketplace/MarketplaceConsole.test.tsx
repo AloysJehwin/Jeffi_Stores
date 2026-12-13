@@ -4,8 +4,8 @@ import MarketplaceConsole from '@/components/admin/marketplace/MarketplaceConsol
 import { renderAs, res, routeFetch, callsTo } from './marketplace-kit'
 
 // MarketplaceConsole: the per-marketplace shell. Connection status loads first; until connected only the
-// connect panel is offered; once connected the tabs switch the body. Every tab body and the connect panel
-// are stubbed so only the shell's own behaviour is under test.
+// connect panel, listings and brand approvals are offered; once connected the tabs switch the body. Every
+// tab body and the connect panel are stubbed so only the shell's own behaviour is under test.
 const push = vi.fn()
 const showToast = vi.fn<(...a: any[]) => any>()
 let params = ''
@@ -16,6 +16,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(params),
 }))
 vi.mock('@/components/admin/marketplace/AjioReportImport', () => ({ default: () => <div>ajio import</div> }))
+vi.mock('@/components/admin/channels/BrandApprovalsPanel', () => ({ default: ({ channel }: any) => <div>brands:{channel}</div> }))
 vi.mock('@/components/admin/marketplace/ConnectPanel', () => ({
   default: ({ status, canWrite, onChanged, token, onToken }: any) => (
     <div data-testid="panel" data-can-write={String(canWrite)}>
@@ -107,6 +108,17 @@ describe('MarketplaceConsole', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['listings', 'listings panel'],
+    ['brands', 'brands:flipkart'],
+  ])('opens the %s tab before the store is connected', async (tab, text) => {
+    params = `tab=${tab}`
+    routeFetch([[CONN, res(status({ channel: 'flipkart', connected: false, mode: null }))]])
+    renderAs(<MarketplaceConsole channel="flipkart" />)
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.queryByText('Connect Flipkart first')).toBeNull()
   })
 
   it('opens the gear straight away for ?connect=1', async () => {
