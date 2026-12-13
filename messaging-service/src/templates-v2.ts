@@ -164,12 +164,12 @@ export const findPlatformBySlug = (p: Pools, channel: string, slug: string, loca
 export const liveVersion = (e: Executor, variantId: string, providerRef: string, provider: WaProvider = 'twilio') =>
   first<VersionRow>(e, `SELECT * FROM template_version WHERE variant_id=$1 AND ${provider === 'aws' ? 'aws_ref' : 'provider_ref'}=$2 ORDER BY version DESC LIMIT 1`, [variantId, providerRef])
 
-/** The variant's India DLT row; the header falls back to the tenant's sms_dlt default. A DB without the tables has none. */
+/** The variant's India DLT row; a non-promotional one's header falls back to the tenant's sms_dlt default (a service header). A DB without the tables has none. */
 export async function loadDlt(e: Executor, variantId: string, tenantId: string): Promise<DltRow | null> {
   const r = await first<DltRow & { default_header: string | null }>(e,
     `SELECT t.dlt_template_id, t.dlt_header, t.dlt_route, d.default_header
        FROM sms_dlt_template t LEFT JOIN sms_dlt d ON d.tenant_id=$2::uuid WHERE t.variant_id=$1`, [variantId, tenantId]).catch(err => { if (noTable(err)) return undefined; throw err })
-  return r ? { dlt_template_id: r.dlt_template_id, dlt_header: r.dlt_header || r.default_header || '', dlt_route: r.dlt_route } : null
+  return r ? { dlt_template_id: r.dlt_template_id, dlt_header: r.dlt_header || (r.dlt_route === 'promotional' ? '' : r.default_header) || '', dlt_route: r.dlt_route } : null
 }
 
 const PROMO_CATEGORIES = ['marketing', 'promotional', 'campaign']

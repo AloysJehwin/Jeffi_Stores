@@ -6,7 +6,7 @@ import type { CampaignKind } from '@/lib/shared/marketing'
 import { days } from '@/lib/campaigns/duration'
 import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { renderCampaignTemplate } from '@/lib/shared/automation-emails'
-import { getLibraryTemplate } from '@/lib/messaging/library'
+import { getLibraryTemplate, type LibraryTemplate } from '@/lib/messaging/library'
 import { approvedOnProvider, activeWhatsAppProvider } from '@/lib/messaging/wa-provider'
 import { fillActionSlots, plainSlug } from '@/lib/messaging/action-slots'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
@@ -205,10 +205,12 @@ export async function sendCampaignWhatsApp(
       attempted = true
       let body = ''
       let written: Locale | null = 'en'
+      let library: LibraryTemplate | null = null
       if (row?.sms_template_slug) {
         const picked = await smsTemplate(row.sms_template_slug, locale)
         body = picked.template?.body ?? ''
         written = picked.locale
+        library = picked.template
       }
       // Text the store typed: its translation in their language when there is one, else as written.
       if (!body && row?.sms_template?.trim()) {
@@ -222,7 +224,7 @@ export async function sendCampaignWhatsApp(
       body = own || campaignSmsBody(kind, translated?.clean ?? clean, t)
       if (body) {
         const { sendCampaignSMS } = await import('@/lib/shared/sms')
-        ok = (await sendCampaignSMS({ phone: user.phone, body, kind, userId, locale: own ? written : locale }).catch(() => false)) || ok
+        ok = (await sendCampaignSMS({ phone: user.phone, body, kind, userId, locale: own ? written : locale, template: own ? library : null }).catch(() => false)) || ok
       }
     }
     const reason = ok ? undefined : !attempted && deduped ? 'cooldown' : 'send_failed'

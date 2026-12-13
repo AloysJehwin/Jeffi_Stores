@@ -8,6 +8,8 @@ import { messagingGateAllows } from '@/lib/shared/messaging/billing'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { smsShortUrl } from '@/lib/messaging/short-links'
 import type { SenderAudience } from '@/lib/messaging/audiences'
+import type { LibraryTemplate } from '@/lib/messaging/library'
+import { smsMessageType } from '@/lib/shared/messaging/aws-provider'
 
 // SMS send path. The provider (Twilio today, AWS later) is chosen per-tenant by the Site Controls
 // selector in src/lib/shared/messaging; this file owns the shared concerns: phone normalization,
@@ -95,6 +97,8 @@ export async function sendCampaignSMS(params: {
   userId?: string | null
   /** The language `body` is written in. */
   locale?: string | null
+  /** The library template `body` was rendered from; its India DLT ids go with the send. */
+  template?: Pick<LibraryTemplate, 'slug' | 'category' | 'dlt_template_id' | 'dlt_header' | 'dlt_route'> | null
 }): Promise<boolean> {
   const normalized = normalizePhone(params.phone)
   const skip = (why: string) => (console.warn(`[campaign-sms] ${params.kind} skipped: ${why}`), false)
@@ -103,8 +107,15 @@ export async function sendCampaignSMS(params: {
   if (!(await messagingGateAllows('sms', true))) return skip('messaging wallet balance too low')
   const provider = await getSmsProvider()
   if (!provider.configured) return skip(`provider ${provider.name} not configured`)
+  const t = params.template
+  const messageType = smsMessageType(t?.dlt_route, t?.category ?? 'marketing')
+  // India on the AWS DLT route: carriers reject text that isn't a registered template, and offers need a promotional header.
+  if (provider.name === 'aws' && normalized.startsWith('+91')) {
+    if (!t?.dlt_template_id) return skip('no DLT template for this text')
+    if (messageType === 'PROMOTIONAL' && !t.dlt_header) return skip('no promotional DLT header')
+  }
   try {
-    const sid = await provider.sendText(normalized, params.body)
+    const sid = await provider.sendText(normalized, params.body, { dltTemplateId: t?.dlt_template_id, dltHeader: t?.dlt_header, messageType, templateSlug: t?.slug })
     const { debitMessageEstimate } = await import('@/lib/shared/messaging/billing')
     const { estimateFor } = await import('@/lib/shared/messaging/pricing')
     await debitMessageEstimate({ channel: 'sms', providerSid: sid, provider: provider.name })

@@ -74,9 +74,9 @@ describe('dlt-template-sheet', () => {
     expect(segmentsOf(71, 'UCS-2')).toBe(2)
   })
 
-  it('every SMS template is a GSM-7 single segment and starts with the brand variable', () => {
+  it('every SMS template is a GSM-7 single segment and starts with the brand variable, or is signed "- Jeffi Stores"', () => {
     expect(rows.filter((r: { encoding: string; segments: number }) => r.encoding !== 'GSM-7' || r.segments !== 1)).toEqual([])
-    expect(rows.filter((r: { dlt_body: string }) => !r.dlt_body.startsWith('{#var#}: ')).map((r: { slug: string }) => r.slug)).toEqual([])
+    expect(rows.filter((r: { dlt_body: string }) => !r.dlt_body.startsWith('{#var#}: ') && !r.dlt_body.endsWith(' - Jeffi Stores')).map((r: { slug: string }) => r.slug)).toEqual([])
   })
 
   it('docs/DLT_SMS_TEMPLATES.csv is the current output', () => {

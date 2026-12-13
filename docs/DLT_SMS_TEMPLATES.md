@@ -1,20 +1,24 @@
 # DLT SMS templates (Airtel DLT, PE 1001412319353682317)
 
-Status (2026-11-30, afternoon):
-- **Approved (active)**, with the Template ID to put on each catalog slug:
-  - #1 `jeffis_otp_verify`: **1077026570013983300** (Transactional). Text: `{#numeric#} is your verification code. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
-  - #9 `jeffis_order_cancelled_v2`: **1077545070016179117** (Service Implicit). Text: `Your order #{#alphanumeric#} has been cancelled. Any refund will reach your original payment method in 5-7 working days. - Jeffi Stores`
-  - #15 `jeffis_winback`: **1077175330015261441**; #14 `jeffis_promo_offer`: **1077130180015242499** (a duplicate submission was also approved as 1077492240015207208; don't use it).
-  - Also active but not to be used: the original `jeffis_order_cancelled` (1077575690014148782, the old text with the store-name variable).
-- **Pending with the registrar** (new registrations; resubmitting the rejected ones kept failing with an Airtel server error):
-  - #2 `jeffis_otp_login_v2` (Transactional): `{#numeric#} is the OTP to sign in to your account. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
-  - #1 `jeffis_otp_verify_v2` (Transactional), a backup in case Airtel wants the purpose stated: `{#numeric#} is the OTP to verify your phone number. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
-  - #6 `jeffis_delivery_eta_v2`: `Your order #{#alphanumeric#} is expected to arrive by {#alphanumeric#}. Please keep your phone reachable for the delivery partner. - Jeffi Stores`
-  - #7 `jeffis_out_for_delivery_v2`: `Your order #{#alphanumeric#} is out for delivery today. Please keep your phone reachable for the delivery partner. - Jeffi Stores`
-- **Rejected, replaced by the v2 templates above:** the original `jeffis_out_for_delivery`, `jeffis_delivery_eta` and `jeffis_otp_login`. Airtel's reasons were too many variables (drop the store-name variable), OTPs belong in Transactional, and an OTP must say what it is for.
-- **Code follow-up once approved:** the catalog SMS bodies (`messaging-service/seed/catalog.ts`) must match the approved text word for word, without the store-name variable, and carry these Template IDs.
-- **Waiting on the CTA** (6): #3, #4, #5, #8, #10 and #11 each have a link. On this portal a URL variable must be picked from a registered CTA (DLT → Manage CTA). The domain **jeffistores.in** was added on 2026-11-29, and the CTA **`https://img.jeffistores.in/JEFFIS/`** (type URL, subtype ShortURL, header JEFFIS, actual URL `https://jeffistores.in/`) was submitted the same day and is "Pending for Approval". Once it's approved, submit these six with it as the URL variable.
-- **Not submitted:** #12 and #13 (Service Explicit isn't allowed on JEFFIS). Submit each row below under **DLT → Manage Templates** on the Airtel portal (signed in as admin@jeffistores.in). When one is approved, note its **Template ID** in the last column. Then put it on the matching catalog slug (the SMS template's DLT ID field in the messaging templates editor, or `dltTemplateId` in `messaging-service/seed/catalog.ts`).
+Status (2026-12-13, read in the portal):
+- **Registered (10), 0 pending.** Seven are on catalog slugs (`dltTemplateId` in `messaging-service/seed/catalog.ts`), and each catalog body is the approved text word for word:
+  - otp/verify: **1077026570013983300** (Transactional). `{#numeric#} is your verification code. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
+  - otp/login: **1077377920014407072** (`jeffis_otp_login_v2`, Transactional). `{#numeric#} is the OTP to sign in to your account. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
+  - delivery/eta: **1077288850014386704** (`_v2`, Service Implicit). `Your order #{#alphanumeric#} is expected to arrive by {#alphanumeric#}. Please keep your phone reachable for the delivery partner. - Jeffi Stores`
+  - order/out-for-delivery: **1077019940016257834** (`_v2`, Service Implicit). `Your order #{#alphanumeric#} is out for delivery today. Please keep your phone reachable for the delivery partner. - Jeffi Stores`
+  - order/cancelled: **1077545070016179117** (`_v2`, Service Implicit). `Your order #{#alphanumeric#} has been cancelled. Any refund will reach your original payment method in 5-7 working days. - Jeffi Stores`
+  - promo/offer: **1077130180015242499** (Promotional). `{#alphanumeric#}: Get {#numeric#}% off your next order with code {#alphanumeric#}. Shop now on our store. - Jeffi Stores`
+  - winback: **1077175330015261441** (Promotional). `{#alphanumeric#}: We miss you! Enjoy {#numeric#}% off your next order with code {#alphanumeric#}. - Jeffi Stores`
+  - Registered but unused: `jeffis_otp_verify_v2` 1077127640014345999 (backup OTP text), the old `jeffis_order_cancelled` 1077575690014148782 and a duplicate promo 1077492240015207208.
+- **Promotional on JEFFIS:** both offers were approved as Promotional on the alphanumeric header, but AWS sends promotional SMS only from a numeric header. Their sends are skipped on the AWS route until a promotional header exists (`sms.ts`, `loadDlt`).
+- **Rejected, superseded by the `_v2` ones:** the original out_for_delivery, delivery_eta and otp_login.
+- **Not submitted yet (6 link templates):** #3, #4, #5, #8, #10 and #11. The CTA `https://img.jeffistores.in/JEFFIS/` (ID 1014402476096683233) has been active since 2026-11-30, so they can go in now, with it as the URL variable. Until then these slugs have no DLT ID, so carriers will reject them on the AWS route.
+- **Can't be registered on JEFFIS:** #12 cart/abandoned and #13 restock (Service Explicit).
+- **No consent templates and no voice headers or templates** are registered.
+- **PE-TM chains** (AWS needs all four for the sender-ID registration, see `docs/MESSAGING_NUMBERS.md`):
+  - Exotel: active, chain ID 1015990191261637184.
+  - Sinch and Karix: waiting on our Approve click.
+  - Infobip and Route Ledger: with the TM since 24 Nov.
 
 Every SMS the platform sends comes from these 15 catalog slugs (`messaging-service/seed/catalog.ts`, sent through `packages/store-core/src/lib/shared/sms.ts`). There are no other inline SMS bodies.
 
@@ -72,6 +76,6 @@ Each of those had 4 to 5 variables. Everything else is reworded only to add "You
 
 ## After approval
 
-- **Template IDs:** put each one on its slug (column above), then re-sync the catalog to stores.
-- **Catalog bodies:** change them to the approved text exactly.
+- **Template IDs and bodies:** set them in `seed/catalog.ts` (`dltTemplateId`, with the body exactly the approved text). After each rollout, `seed-catalog.ts` (`deploy/k8s/db/50-seeds.sh`) brings a stored SMS up to it when its body or DLT ID differs.
+- **India sends on AWS** carry the template's DLT ID. A promotional one with no promotional header is skipped. A campaign SMS (`sms.ts`) with no DLT ID is skipped too; a messaging-service send with no DLT ID still goes out with a warning, and carriers will reject it.
 - **AWS route:** sends go through AWS from ap-south-1 with the PE ID and the template ID (`aws-provider.ts` `indiaDltParams`). That needs the AWS sender-ID registration approved first; see the four TM chains in `docs/MESSAGING_NUMBERS.md` and the AWS notes.

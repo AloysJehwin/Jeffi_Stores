@@ -47,9 +47,11 @@ export interface LibraryTemplate {
   media_type: string | null
   /** Email: 'none' = send the HTML as written, without the store layout. */
   layout: 'store' | 'none'
-  /** The language of the variant returned, and its India DLT template id (SMS). */
+  /** The language of the variant returned, and its India DLT template id, header and route (SMS). */
   locale?: string | null
   dlt_template_id?: string | null
+  dlt_header?: string | null
+  dlt_route?: string | null
 }
 
 const cache = new Map<string, { at: number; t: LibraryTemplate | null }>()
@@ -78,6 +80,7 @@ export async function getLibraryTemplate(channel: Channel, slug: string, locale?
         aws_ref: a.aws_ref ?? null, aws_approval_status: a.aws_approval_status ?? null,
         media_type: a.media_type ?? null, layout: v.layout === 'none' ? 'none' : 'store',
         locale: a.locale ?? null, dlt_template_id: a.dlt_template_id ?? null,
+        dlt_header: a.dlt_header ?? null, dlt_route: a.dlt_route ?? null,
       }
     }
   } catch { /* messaging-service down → caller falls back */ }
