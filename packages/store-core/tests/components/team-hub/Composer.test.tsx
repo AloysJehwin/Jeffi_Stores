@@ -6,6 +6,7 @@ import { stubXhr, attachment } from './_xhr'
 beforeEach(() => { (globalThis as any).__toast = toastStub; vi.clearAllMocks() })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
+import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import Composer, { hashAt, mentionAt } from '@/components/team-hub/Composer'
 
 const members = [{ adminId: 'a2', name: 'Asha Rao' }, { adminId: 'a3', name: 'Dev Kumar' }]
@@ -148,13 +149,19 @@ describe('Composer', () => {
     await waitFor(() => expect(calls.at(-1)!.body).toEqual({ body: '', threadRootId: null, attachments: [], records: [{ kind: 'order', id: '11111111-1111-4111-8111-111111111111' }] }))
   })
 
-  it('removes a record chip before sending', async () => {
-    stubFetch([['GET /api/t/records/search', { hits: [{ kind: 'customer', id: 'c-1', title: 'Asha Rao', subtitle: null }] }]])
-    render(<Composer apiBase="/api/t" channelId="c1" members={members} />)
+  it('opens the share popup from the link button and lands a pick in the pending tray', async () => {
+    stubFetch([['GET /api/t/team-hub/records/search', { hits: [{ kind: 'customer', id: 'c-1', title: 'Asha Rao', subtitle: null }] }]])
+    render(
+      <AdminScopesProvider role="staff" scopes={[]}>
+        <Composer apiBase="/api/t/team-hub" channelId="c1" members={members} />
+      </AdminScopesProvider>
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Share a record' }))
+    expect(screen.getByRole('dialog', { name: 'Share a record' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Search records'), { target: { value: 'asha' } })
-    await screen.findByRole('option', { name: /Asha Rao/ })
-    fireEvent.click(screen.getByRole('button', { name: /Asha Rao/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Asha Rao' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Share 1' }))
+    expect(screen.queryByRole('dialog', { name: 'Share a record' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove Asha Rao' }))
     expect(screen.queryByRole('button', { name: 'Remove Asha Rao' })).toBeNull()
   })

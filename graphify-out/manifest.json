@@ -4930,8 +4930,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/AdminSelect.tsx": {
-    "mtime": 1796655734.5401547,
-    "ast_hash": "20b3e7006d8c11579c603af5dad28c74",
+    "mtime": 1797174069.6504304,
+    "ast_hash": "4bec989b2899be7c21893ac44e41ca7f",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/AdminSessionController.tsx": {
@@ -4985,8 +4985,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/AdvancedFilterPanel.tsx": {
-    "mtime": 1796716621.6491244,
-    "ast_hash": "8b64c0544707492086c6fb121b781128",
+    "mtime": 1797174069.6497104,
+    "ast_hash": "9e6302ce6d12863460869aba7da7e58b",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/AutoRefresh.tsx": {
@@ -5115,8 +5115,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/FilterValueHelp.tsx": {
-    "mtime": 1796655734.548137,
-    "ast_hash": "21f049596e176ba8582527bdd42f4777",
+    "mtime": 1797174200.9104464,
+    "ast_hash": "1dc32a40d297b76e325b65618fbbf661",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/GalleryPicker.tsx": {
@@ -5765,8 +5765,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/dialog.tsx": {
-    "mtime": 1796655734.5644436,
-    "ast_hash": "24521e2588297ade3343da4de75508e9",
+    "mtime": 1797174286.7785275,
+    "ast_hash": "d396c6518517626418c82f2220d96b54",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/draft-action-notice.tsx": {
@@ -6940,8 +6940,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/contexts/AdminScopesContext.tsx": {
-    "mtime": 1796328170.409939,
-    "ast_hash": "2620b225c6ae32b63c7556e18caf7c62",
+    "mtime": 1797173499.1308582,
+    "ast_hash": "6193be5397fa21e8d4e112f144425ac1",
     "semantic_hash": ""
   },
   "packages/store-core/src/contexts/AuthContext.tsx": {
@@ -8640,8 +8640,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/filters/registry.ts": {
-    "mtime": 1796029986.3369331,
-    "ast_hash": "d6cbd8cd63cbb41a5d196cc1670ba49d",
+    "mtime": 1797173472.3773215,
+    "ast_hash": "bfb626e51b683776482ef9f6f2aee603",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/filters/run.ts": {
@@ -23770,8 +23770,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797151086.981127,
-    "ast_hash": "2535556cac6793b805268d2b1ae61f6c",
+    "mtime": 1797173868.3325043,
+    "ast_hash": "30ae44dad8cca4a58d7fef3775f6e56e",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -35105,7 +35105,7 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-config/ServerPricingClient.test.tsx": {
-    "mtime": 1796196513.3172002,
+    "mtime": 1797156278.2533529,
     "ast_hash": "c5be6a6a14dd7a2ca1acafb022b27977",
     "semantic_hash": ""
   },
@@ -38365,8 +38365,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797151023.1588037,
-    "ast_hash": "cc3f7351907c87dc10aa5823a329a742",
+    "mtime": 1797174520.0211494,
+    "ast_hash": "450257cb37abd06591ad9c8dfcf5e261",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -41870,7 +41870,7 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/pricing/ServerPricingClient.tsx": {
-    "mtime": 1796480833.093417,
+    "mtime": 1797156318.7034876,
     "ast_hash": "5de71bb40dac38672e283c9e02147d9d",
     "semantic_hash": ""
   },
@@ -57720,8 +57720,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/Composer.tsx": {
-    "mtime": 1797150729.1880383,
-    "ast_hash": "71c4446c57cf6e21a5dc51730d56d96f",
+    "mtime": 1797173503.8086855,
+    "ast_hash": "bc61055615b06ca6d2271a08491a26c6",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/EmailForm.tsx": {
@@ -57875,8 +57875,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/team-hub/types.ts": {
-    "mtime": 1797149079.102953,
-    "ast_hash": "02b2104366525f629d5c982c5aabe5f5",
+    "mtime": 1797173048.7049565,
+    "ast_hash": "4d0bd9c3e5dc83807b0adde77b966db4",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/team-hub/ChannelList.test.tsx": {
@@ -57885,8 +57885,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/team-hub/Composer.test.tsx": {
-    "mtime": 1797149845.0872953,
-    "ast_hash": "9530745949fe20f861b1fa16546bde45",
+    "mtime": 1797173659.4907691,
+    "ast_hash": "de9dc1d8e09a911e800ba9141faf39a6",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/team-hub/EmailForm.test.tsx": {
@@ -59665,13 +59665,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/RecordCards.tsx": {
-    "mtime": 1797149412.102595,
-    "ast_hash": "7d3f4e76ed2c8ebddb48c91a52cba1dd",
+    "mtime": 1797173586.954713,
+    "ast_hash": "4dba676a3cc4f099c497ce04eb39288a",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/RecordPicker.tsx": {
-    "mtime": 1797149430.164086,
-    "ast_hash": "7d1af2026bf4e615b7a6d1ee556dabe1",
+    "mtime": 1797173503.8080869,
+    "ast_hash": "981c9d357ad53556d699bcca4ddb6c56",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/SearchPane.tsx": {
@@ -59700,8 +59700,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/records.ts": {
-    "mtime": 1797149380.476612,
-    "ast_hash": "7169aad5c0555477f7649e36ccd4e5bc",
+    "mtime": 1797173499.130422,
+    "ast_hash": "c3a26d2cc0776c0da69e1cfe354c7689",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/upload.ts": {
@@ -59725,8 +59725,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/team-hub/records.ts": {
-    "mtime": 1797150589.7790275,
-    "ast_hash": "fdfe8c447bb64af41f8eef343cccabf8",
+    "mtime": 1797173505.7107217,
+    "ast_hash": "46e5b1ebe8a8bc7134a6ebe77f59bde7",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/team-hub/search.ts": {
@@ -59775,13 +59775,63 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/team-hub/records.test.tsx": {
-    "mtime": 1797149905.4476535,
-    "ast_hash": "d1c792962406f0534a91250d0863d628",
+    "mtime": 1797173628.7506251,
+    "ast_hash": "8c42382e4d92bf47bfd6d477aaeb8940",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/team-hub/team-hub-share.test.ts": {
     "mtime": 1797149696.91467,
     "ast_hash": "50494cc25d720140b4dff0f7b6d0ddd2",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/team-hub/records/browse/route.ts": {
+    "mtime": 1797173526.055499,
+    "ast_hash": "ca2767b77acc9409ee67d3c999f6477c",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/team-hub/records/browse/route.test.ts": {
+    "mtime": 1797173539.0080898,
+    "ast_hash": "6c59e078b1eda184da067eda6a040b4f",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/team-hub/RecordBrowser.tsx": {
+    "mtime": 1797174122.0276952,
+    "ast_hash": "dcfde498894411b6dfaf01bdebaa1dfb",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/filters/entities/pickups.ts": {
+    "mtime": 1797173472.356598,
+    "ast_hash": "7126d77ddbdfd82cb68b6427adce64f7",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/filters/fields/pickups.ts": {
+    "mtime": 1797173058.0496554,
+    "ast_hash": "a609ba3266af76cb384ef064000f49f1",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/team-hub/browse.ts": {
+    "mtime": 1797173526.0421946,
+    "ast_hash": "3b8538c6e9d02dca3af4d250e6941a5e",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/team-hub/kinds.ts": {
+    "mtime": 1797173077.3693275,
+    "ast_hash": "186d5a47b804acdb7196cb1f600a6438",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/team-hub/RecordBrowser.test.tsx": {
+    "mtime": 1797173662.5048404,
+    "ast_hash": "44ee89189c71c5a2cf894fa9802ec990",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/filters/pickups-entity.test.ts": {
+    "mtime": 1797173539.0208826,
+    "ast_hash": "50e9465f72731051aebec9708a66db7e",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/team-hub/browse.test.ts": {
+    "mtime": 1797173602.8935652,
+    "ast_hash": "1f6acd5dc64c39dcb9e494a280e81ec6",
     "semantic_hash": ""
   }
 }

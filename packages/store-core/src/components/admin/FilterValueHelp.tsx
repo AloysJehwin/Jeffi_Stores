@@ -155,6 +155,12 @@ export default function FilterValueHelp({
         <div
           className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/50"
           onClick={() => setOpen(false)}
+          onKeyDown={e => {
+            if (e.key !== 'Escape') return
+            // Closes only this popup, not a dialog or sheet it opened from.
+            e.stopPropagation()
+            setOpen(false)
+          }}
         >
           <div
             className="bg-surface-elevated rounded-xl border border-border-default shadow-2xl w-full max-w-xl max-h-[80vh] max-md:max-h-full flex flex-col"

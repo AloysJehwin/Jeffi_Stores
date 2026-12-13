@@ -6,7 +6,8 @@ import { api, useActionToast } from '@/components/admin/kit'
 import type { AttachmentInput, RecordHit, RecordRef } from '@/lib/team-hub/types'
 import { useTeamFeatures } from './hooks'
 import PendingTray, { type Pending, type PendingRecord } from './PendingTray'
-import RecordPicker, { RecordResults, useRecordSearch } from './RecordPicker'
+import RecordBrowser from './RecordBrowser'
+import { RecordResults, useRecordSearch } from './RecordPicker'
 import { MemberAvatar } from './TeamAvatar'
 import VoiceRecorder, { canRecordVoice } from './VoiceRecorder'
 import { ACCEPT, kindOfFile, precheck, readMeta, toInput, uploadAttachment } from './upload'
@@ -274,13 +275,15 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
           <RecordResults hits={found.hits} hi={hi} loading={found.loading} query={tag!.query} onPick={pickHash} onHover={setHi} label="Share a record" />
         </div>
       )}
-      {picker && features.records && (
-        <RecordPicker
+      {features.records && (
+        <RecordBrowser
+          open={picker}
           apiBase={apiBase}
+          limit={Math.max(0, MAX_FILES - records.length)}
+          attached={records.map(r => r.ref)}
           onClose={() => setPicker(false)}
-          onPick={h => {
-            addRecord(h)
-            setPicker(false)
+          onShare={picks => {
+            picks.forEach(addRecord)
             box.current?.focus()
           }}
         />

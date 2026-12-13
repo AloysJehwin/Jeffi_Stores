@@ -32,6 +32,12 @@ export function useHasScope(scope: string): boolean {
   return hasScope(role, scopes, scope)
 }
 
+/** useHasScope for a whole list at once (hooks cannot run in a loop). */
+export function useHasScopes(list: string[]): Record<string, boolean> {
+  const { role, scopes } = useContext(Ctx)
+  return Object.fromEntries(list.map(s => [s, hasScope(role, scopes, s)]))
+}
+
 /** Renders its children only when useHasScope(scope) holds; for read-gated links in server pages. */
 export function RequireScope({ scope, children }: { scope: string; children: ReactNode }) {
   return useHasScope(scope) ? <>{children}</> : null

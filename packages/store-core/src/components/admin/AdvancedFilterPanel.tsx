@@ -171,6 +171,14 @@ function MultiSelectField({
     setIsOpen(o => !o)
   }
 
+  // Escape closes only this list, not a dialog around the panel.
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key !== 'Escape' || !isOpen) return
+    e.stopPropagation()
+    setIsOpen(false)
+    btnRef.current?.focus()
+  }
+
   function toggle(val: string) {
     const next = selected.includes(val) ? selected.filter(s => s !== val) : [...selected, val]
     onChange(joinFilterValues(next))
@@ -185,6 +193,7 @@ function MultiSelectField({
         type="button"
         data-msf-btn={name}
         onClick={open}
+        onKeyDown={onKey}
         className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control max-md:h-11 text-sm gap-2
           ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
           ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
@@ -206,6 +215,7 @@ function MultiSelectField({
         createPortal(
           <div
             data-msf-dropdown
+            onKeyDown={onKey}
             className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
             style={{ top: rect.top, left: rect.left, width: Math.max(rect.width, 160), maxHeight: `max(120px, min(280px, calc(100dvh - ${rect.top + 8}px)))` }}
           >

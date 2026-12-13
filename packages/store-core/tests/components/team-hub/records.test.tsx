@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-import RecordPicker, { useRecordSearch } from '@/components/team-hub/RecordPicker'
+import { useRecordSearch } from '@/components/team-hub/RecordPicker'
 import { RecordCardsProvider, RecordCardView, RecordChip } from '@/components/team-hub/RecordCards'
 import { KIND_META, rupees } from '@/components/team-hub/records'
 
@@ -90,37 +90,7 @@ describe('RecordCardView', () => {
   })
 })
 
-describe('RecordPicker', () => {
-  const hits = [
-    { kind: 'order', id: O1, title: 'Order #1042', subtitle: 'Asha Rao' },
-    { kind: 'customer', id: O2, title: 'Asha Rao', subtitle: 'asha@x.co' },
-  ]
-
-  it('searches as you type, narrows by kind chip, and picks with the keyboard', async () => {
-    const calls = stubFetch([['GET /api/t/records/search', { hits }]])
-    const onPick = vi.fn()
-    render(<RecordPicker apiBase="/api/t" onPick={onPick} onClose={() => {}} />)
-    const box = screen.getByLabelText('Search records')
-    fireEvent.change(box, { target: { value: 'asha' } })
-    expect(await screen.findByRole('option', { name: /Order #1042/ })).toBeTruthy()
-    expect(calls.at(-1)!.url).toBe('/api/t/records/search?q=asha')
-    fireEvent.click(screen.getByRole('button', { name: 'Orders' }))
-    await waitFor(() => expect(calls.at(-1)!.url).toBe('/api/t/records/search?q=asha&kind=order'))
-    fireEvent.keyDown(box, { key: 'ArrowDown' })
-    expect(screen.getAllByRole('option')[1].getAttribute('aria-selected')).toBe('true')
-    fireEvent.keyDown(box, { key: 'Enter' })
-    expect(onPick).toHaveBeenCalledWith(hits[1])
-  })
-
-  it('offers all the kind chips and closes on Escape', () => {
-    stubFetch([])
-    const onClose = vi.fn()
-    render(<RecordPicker apiBase="/api/t" onPick={() => {}} onClose={onClose} />)
-    for (const n of ['All', 'Orders', 'Invoices', 'Quotations', 'Cash sales', 'Products', 'Customers', 'Purchase orders', 'Suppliers', 'Returns', 'Replacements', 'Shipments', 'Tasks']) expect(screen.getByRole('button', { name: n })).toBeTruthy()
-    fireEvent.keyDown(screen.getByLabelText('Search records'), { key: 'Escape' })
-    expect(onClose).toHaveBeenCalled()
-  })
-
+describe('useRecordSearch', () => {
   it('makes no request for an empty query', () => {
     const calls = stubFetch([])
     function Probe() {
@@ -136,6 +106,8 @@ describe('record kinds', () => {
   it('labels every kind and formats rupees', () => {
     expect(KIND_META.cash_sale.label).toBe('Cash sale')
     expect(KIND_META.purchase_order.plural).toBe('Purchase orders')
+    expect(KIND_META.rfq.label).toBe('RFQ')
+    expect(KIND_META.category.plural).toBe('Categories')
     expect(rupees(1234567)).toBe('₹12,34,567')
   })
 })

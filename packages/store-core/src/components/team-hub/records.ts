@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, FileSpreadsheet, FileText, Package, Receipt, RefreshCw, ShoppingBag, Tags, Truck, Undo2, User, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Building2, ClipboardList, FileSpreadsheet, FileText, FolderTree, MessageSquareQuote, Package, PackageCheck, Receipt, RefreshCw, Repeat, ShoppingBag, Star, Tags, TicketPercent, Truck, Undo2, User, type LucideIcon } from 'lucide-react'
 import type { RecordKind } from '@/lib/team-hub/types'
 
 export interface KindMeta {
@@ -21,10 +21,14 @@ export const KIND_META: Record<RecordKind, KindMeta> = {
   replacement: { label: 'Replacement', plural: 'Replacements', icon: RefreshCw },
   shipment: { label: 'Shipment', plural: 'Shipments', icon: Truck },
   task: { label: 'Task', plural: 'Tasks', icon: ClipboardList },
+  pickup: { label: 'Pickup', plural: 'Pickups', icon: PackageCheck },
+  rfq: { label: 'RFQ', plural: 'RFQs', icon: MessageSquareQuote },
+  coupon: { label: 'Coupon', plural: 'Coupons', icon: TicketPercent },
+  review: { label: 'Review', plural: 'Reviews', icon: Star },
+  subscription: { label: 'Subscription', plural: 'Subscriptions', icon: Repeat },
+  brand: { label: 'Brand', plural: 'Brands', icon: BadgeCheck },
+  category: { label: 'Category', plural: 'Categories', icon: FolderTree },
 }
-
-/** Kind chips of the share picker, in the order the spec lists them. */
-export const PICKER_KINDS: RecordKind[] = ['order', 'invoice', 'quotation', 'cash_sale', 'product', 'customer', 'purchase_order', 'supplier', 'return', 'replacement', 'shipment', 'task']
 
 export const recordKey = (r: { kind: string; id: string }) => `${r.kind}:${r.id}`
 export const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`

@@ -171,6 +171,8 @@ export default function AdminSelect({
         if (isOpen) setHighlightedIndex(prev => Math.max(prev - 1, 0))
         break
       case 'Escape':
+        // Closes only the list when one is open, not a dialog around it.
+        if (isOpen) e.stopPropagation()
         setIsOpen(false)
         break
       case 'Tab':
