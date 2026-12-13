@@ -5145,8 +5145,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/LineItemsSection.tsx": {
-    "mtime": 1796717175.384849,
-    "ast_hash": "21020ed1e60209324c0798baa1c995c4",
+    "mtime": 1797144399.6364858,
+    "ast_hash": "565b2a9847e37345635a975cdf38e1df",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/MailerRowActions.tsx": {
@@ -5200,8 +5200,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/ProductForm.tsx": {
-    "mtime": 1797139104.5437212,
-    "ast_hash": "7a7d3ecca4aa4bcfd2fb2b988272084e",
+    "mtime": 1797144270.7248974,
+    "ast_hash": "bc83d36694ccdd451472cb393847e40f",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/ProductStockMovements.tsx": {
@@ -6495,8 +6495,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/ProductActions.tsx": {
-    "mtime": 1797137226.344502,
-    "ast_hash": "eed863f4689be109c21edd24e71e2394",
+    "mtime": 1797140925.1168172,
+    "ast_hash": "c7c791cbafd8a08d09047b7e3f08ea51",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/ProductCard.tsx": {
@@ -26625,8 +26625,8 @@
     "semantic_hash": ""
   },
   "admin-service/database/tables/catalog.sql": {
-    "mtime": 1797135828.5469263,
-    "ast_hash": "7d614802abaca281169acdbb8d32ceb1",
+    "mtime": 1797141376.18664,
+    "ast_hash": "d693cf9e00701ecdbb52e2a9f580207f",
     "semantic_hash": ""
   },
   "admin-service/database/tables/channels.sql": {
@@ -28485,8 +28485,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/site/code/parts/product/pieces.tsx": {
-    "mtime": 1797137240.250915,
-    "ast_hash": "a737b8896245957633251de0302a18d4",
+    "mtime": 1797140925.1173887,
+    "ast_hash": "0d5b7784cc45b45c81003b7da4149e7d",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/site/code/parts/product/server.tsx": {
@@ -51730,8 +51730,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.commerce.json": {
-    "mtime": 1797138174.9760296,
-    "ast_hash": "2770fee2eb8d5509f0b51d7bdbfcbaf8",
+    "mtime": 1797144345.740287,
+    "ast_hash": "40a752a869699e81a94f6a61b8528c33",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.core.json": {
@@ -59120,8 +59120,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/products/[id]/addons/route.ts": {
-    "mtime": 1797136003.2440252,
-    "ast_hash": "933dde83cacd34b97b56cda797f2348b",
+    "mtime": 1797141376.333002,
+    "ast_hash": "7ead4d2a22dff5e3d38c131c083bf1f1",
     "semantic_hash": ""
   },
   "document-service/src/lib/invoice-addons.ts": {
@@ -59130,8 +59130,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-product-form/ProductAddonsEditor.test.tsx": {
-    "mtime": 1797137690.5361145,
-    "ast_hash": "e925f03835579d1869b4c80e1c3b2c68",
+    "mtime": 1797144371.031473,
+    "ast_hash": "6a04b6aee47fb4d96e004a94f91d43be",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/shared/AddonChoices.test.tsx": {
@@ -59140,13 +59140,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/product-form/ProductAddonsEditor.tsx": {
-    "mtime": 1797137388.9634037,
-    "ast_hash": "1c4c4045c853f6582cf55706d8f1a372",
+    "mtime": 1797144252.7391355,
+    "ast_hash": "ccef5ea8b7b72c8803d7ec801e4b3854",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/shared/AddonChoices.tsx": {
-    "mtime": 1797137206.4622624,
-    "ast_hash": "6b4e3b6a66fa127f6e607d173cc01e90",
+    "mtime": 1797140925.1160474,
+    "ast_hash": "e0fe42af0317a7fd9921fb0d97c8b5b5",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/shared/CartLineAddons.tsx": {
@@ -59155,8 +59155,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/shared/addon-choice-styles.ts": {
-    "mtime": 1797137260.172504,
-    "ast_hash": "fa2012a2ddb66c9d9775607a041ebbcd",
+    "mtime": 1797140925.1154456,
+    "ast_hash": "ec9e5fb2a932dbfacc0d64df59cb4c72",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/MessageBubble.tsx": {
@@ -59190,13 +59190,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/product-addons-shared.ts": {
-    "mtime": 1797137566.5665224,
-    "ast_hash": "f3835a6c2820ecb256bf6f764488f1fb",
+    "mtime": 1797141352.9290936,
+    "ast_hash": "7b72aaa426d5414607578b2e9d569bb6",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/product-addons.ts": {
-    "mtime": 1797136479.5891516,
-    "ast_hash": "0eb50680178a29c0c9cde94b2a9a5ff2",
+    "mtime": 1797141352.9641688,
+    "ast_hash": "8d0e646743763314cca7c1008a584eaa",
     "semantic_hash": ""
   },
   "admin-service/database/migrations/2026-12-13_packaging_standard_types.sql": {
@@ -59307,6 +59307,21 @@
   "packages/store-core/tests/components/team-hub/people.test.tsx": {
     "mtime": 1797139076.3813279,
     "ast_hash": "788c481793811a324ed200887763de36",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/packing/sessions/[id]/labels/route.test.ts": {
+    "mtime": 1797139842.1139376,
+    "ast_hash": "4e58adadeaafef8a6bdd843491424977",
+    "semantic_hash": ""
+  },
+  "packages/store-core/integration-tests/ui/admin/LineAddonOffers.test.tsx": {
+    "mtime": 1797144365.920088,
+    "ast_hash": "2aeafcb70dddb00f9548869a205550b3",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/line-items/LineAddonOffers.tsx": {
+    "mtime": 1797144355.948813,
+    "ast_hash": "5c74486f8982eba4ecb0d16518ef892b",
     "semantic_hash": ""
   }
 }
