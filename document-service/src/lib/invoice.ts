@@ -18,6 +18,7 @@ import { uploadInvoicePDF } from '@jeffi/tenancy'
 import { getFeatureFlags } from './site-controls'
 import { localeColumns } from './doc-text'
 import { inDocumentLanguage } from './item-names'
+import { loadAddonRows, withAddonLines } from './invoice-addons'
 
 /**
  * Creates a placeholder invoice row (status='draft', no invoice number) when an
@@ -165,6 +166,19 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
         )
       }
 
+      // Services / warranty lines carry their own GST split, written at order time.
+      const addonTax = await client.query(
+        `SELECT COALESCE(SUM(taxable_amount), 0)::float8 AS taxable, COALESCE(SUM(cgst_amount), 0)::float8 AS cgst,
+                COALESCE(SUM(sgst_amount), 0)::float8 AS sgst, COALESCE(SUM(igst_amount), 0)::float8 AS igst
+           FROM order_item_addons WHERE order_id = $1`,
+        [orderId]
+      )
+      const at = addonTax.rows[0]
+      totalTaxable += Number(at?.taxable || 0)
+      totalCgst += Number(at?.cgst || 0)
+      totalSgst += Number(at?.sgst || 0)
+      totalIgst += Number(at?.igst || 0)
+
       taxableAmount = round2(totalTaxable)
       cgstAmount = round2(totalCgst)
       sgstAmount = round2(totalSgst)
@@ -281,7 +295,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
   }
 
   const namedItems = await inDocumentLanguage(updatedItems || [], invoiceOrder, 'product_name', 'both')
-  const invoiceItems: InvoiceOrderItem[] = namedItems.map((item: any) => ({
+  const goodsItems: Array<InvoiceOrderItem & { id: string }> = namedItems.map((item: any) => ({
+    id: String(item.id),
     product_name: item.product_name,
     hsn_code: item.hsn_code || null,
     gst_rate: parseFloat(item.gst_rate || '0'),
@@ -299,6 +314,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     buy_unit: item.buy_unit || null,
     is_digital: !!item.is_digital,
   }))
+  const invoiceItems: InvoiceOrderItem[] = withAddonLines(goodsItems, await loadAddonRows(orderId))
 
   const buyerAddress: InvoiceBuyerAddress = {
     full_name: order.full_name || order.customer_name || '',
@@ -356,3 +372,4 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   return pdfBuffer
 }
+

@@ -3,6 +3,8 @@ import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-libra
 const scopes = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
 
+vi.mock('@admin/app/(admin)/admin/orders/packing/LabelsPanel', () => ({ default: () => null }))
+import { ToastProvider } from '@/contexts/ToastContext'
 import BenchView from '@admin/app/(admin)/admin/orders/packing/BenchView'
 
 const queueRow = { id: 'o1', orderNumber: 'ORD-1', firstName: 'Asha', city: 'Pune', lines: 1, units: 2, ageMinutes: 5, isCod: true, hasNote: false, hasGift: false, status: 'confirmed' }
@@ -52,7 +54,7 @@ function install() {
 }
 
 let scan: ((code: string) => Promise<void> | void) | null = null
-const mount = () => render(<BenchView warehouseId="w1" registerScan={fn => (scan = fn)} />)
+const mount = () => render(<ToastProvider><BenchView warehouseId="w1" registerScan={fn => (scan = fn)} /></ToastProvider>)
 const sent = (re: RegExp, method = 'POST') => calls.find(c => re.test(c.url) && c.method === method)
 
 describe('BenchView', () => {

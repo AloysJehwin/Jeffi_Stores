@@ -23,7 +23,7 @@ describe('packaging boxes', () => {
   it('lists boxes as numbers', async () => {
     vi.mocked(queryMany).mockResolvedValue([row])
     expect((await listBoxes({ activeOnly: true }))[0]).toMatchObject({ lengthCm: 30, tareGrams: 120, cost: 12.5, maxWeightGrams: null })
-    expect(vi.mocked(queryMany).mock.calls[0][0]).toContain('WHERE is_active')
+    expect(vi.mocked(queryMany).mock.calls[0][0]).toContain('WHERE b.is_active')
   })
 
   it('creates a box and refuses an invalid one', async () => {

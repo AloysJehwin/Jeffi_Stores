@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { api, btnPrimary, useActionToast } from '@/components/admin/kit'
-import { fieldCls } from './shared'
+import { Send } from 'lucide-react'
+import { api, useActionToast } from '@/components/admin/kit'
+import { softField } from './shared'
 
 export interface EmailFormProps {
   apiBase: string
@@ -33,12 +34,14 @@ export default function EmailForm({ apiBase, channelId, onDone }: EmailFormProps
   }
 
   return (
-    <form className="space-y-2 rounded-lg border border-border-default p-3" onSubmit={e => { e.preventDefault(); void send() }}>
-      <input aria-label="To" className={fieldCls} placeholder="To (comma separated emails)" value={to} onChange={e => setTo(e.target.value)} />
+    <form className="space-y-3" onSubmit={e => { e.preventDefault(); void send() }}>
+      <input aria-label="To" className={softField} placeholder="To (comma separated emails)" value={to} onChange={e => setTo(e.target.value)} autoFocus />
       {bad && <p role="alert" className="text-xs text-red-600">{bad} is not a valid email address</p>}
-      <input aria-label="Subject" className={fieldCls} placeholder="Subject" value={subject} onChange={e => setSubject(e.target.value)} />
-      <textarea aria-label="Note" className={`${fieldCls} h-auto`} rows={3} placeholder={channelId ? 'Note (the latest messages are included)' : 'Message'} value={body} onChange={e => setBody(e.target.value)} />
-      <button type="submit" className={btnPrimary} disabled={busy || !list.length || !!bad || !subject.trim()}>Send email</button>
+      <input aria-label="Subject" className={softField} placeholder="Subject" value={subject} onChange={e => setSubject(e.target.value)} />
+      <textarea aria-label="Note" className={`${softField} h-auto py-2`} rows={5} placeholder={channelId ? 'Note (the latest messages are included)' : 'Message'} value={body} onChange={e => setBody(e.target.value)} />
+      <button type="submit" disabled={busy || !list.length || !!bad || !subject.trim()} className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
+        <Send className="h-4 w-4" aria-hidden /> Send email
+      </button>
     </form>
   )
 }

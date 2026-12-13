@@ -1,16 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Card, api, badgeCls, btnGhost, useActionToast } from '@/components/admin/kit'
+import { AlertTriangle, Check, Link2 } from 'lucide-react'
+import { api, useActionToast } from '@/components/admin/kit'
+import type { GoogleStatus } from './hooks'
 
-export interface GoogleStatus {
-  connected: boolean
-  email: string | null
-  calendar: boolean
-  gmail: boolean
-  connectedAt: string | null
-  lastError: string | null
-}
+export type { GoogleStatus } from './hooks'
 
 export interface GoogleConnectCardProps {
   apiBase: string
@@ -20,8 +15,17 @@ export interface GoogleConnectCardProps {
   onChanged: () => void
 }
 
+const Tag = ({ ok, label }: { ok: boolean; label: string }) => (
+  <span className={`inline-flex h-5 items-center gap-1 rounded-full px-2 text-[11px] font-medium ${ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>
+    {ok ? <Check className="h-3 w-3" aria-hidden /> : <AlertTriangle className="h-3 w-3" aria-hidden />}
+    {label}
+  </span>
+)
+
+const link = 'text-xs font-medium text-primary-600 hover:underline dark:text-primary-400'
+
 // Each member connects their own Google: Calendar events with Meet links, and Gmail send. Google returns the sign-in
-// in the URL fragment (google_code + google_state), and this card finishes it under the member's own session.
+// in the URL fragment (google_code + google_state), and this block finishes it under the member's own session.
 export default function GoogleConnectCard({ apiBase, status, configured, onChanged }: GoogleConnectCardProps) {
   const toast = useActionToast()
 
@@ -49,22 +53,32 @@ export default function GoogleConnectCard({ apiBase, status, configured, onChang
   }
 
   return (
-    <Card title="Google" hint="Meetings get a Calendar event with a Meet link, and Email this sends from your Gmail.">
-      {status.connected ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm">{status.email}</span>
-          <span className={badgeCls(status.calendar ? 'green' : 'amber')}>{status.calendar ? 'Calendar' : 'No calendar access'}</span>
-          <span className={badgeCls(status.gmail ? 'green' : 'amber')}>{status.gmail ? 'Gmail send' : 'No email access'}</span>
-          {status.lastError && <span role="alert" className="text-xs text-red-600">{status.lastError}</span>}
-          <span className="flex-1" />
-          <a className={btnGhost} href={`${apiBase}/google/connect`}>Reconnect</a>
-          <button type="button" className={btnGhost} onClick={() => void disconnect()}>Disconnect</button>
+    <section aria-label="Google" className="mx-3 my-2.5 rounded-xl border border-border-default bg-surface px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-500/10 text-primary-700 dark:text-primary-300">
+          <Link2 className="h-3.5 w-3.5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-foreground">Google</p>
+          <p className="truncate text-[11px] text-foreground-muted">{status.connected ? <span>{status.email}</span> : 'Calendar invites with Meet links, and Email this'}</p>
         </div>
-      ) : configured ? (
-        <a className={btnGhost} href={`${apiBase}/google/connect`}>Connect Google</a>
-      ) : (
-        <p className="text-sm text-foreground-muted">Google sign-in is not set up on this platform yet. Meetings are saved here without a calendar event.</p>
+        {status.connected ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <a className={link} href={`${apiBase}/google/connect`}>Reconnect</a>
+            <button type="button" className={`${link} text-foreground-secondary`} onClick={() => void disconnect()}>Disconnect</button>
+          </div>
+        ) : (
+          configured && <a className="inline-flex h-7 shrink-0 items-center rounded-lg bg-primary-500 px-2.5 text-xs font-semibold text-white hover:bg-primary-600" href={`${apiBase}/google/connect`}>Connect Google</a>
+        )}
+      </div>
+      {status.connected && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Tag ok={status.calendar} label={status.calendar ? 'Calendar' : 'No calendar access'} />
+          <Tag ok={status.gmail} label={status.gmail ? 'Gmail send' : 'No email access'} />
+        </div>
       )}
-    </Card>
+      {status.lastError && <p role="alert" className="mt-1.5 text-[11px] text-red-600">{status.lastError}</p>}
+      {!status.connected && !configured && <p className="mt-1.5 text-[11px] text-foreground-muted">Google sign-in is not set up on this platform yet. Meetings are saved here without a calendar event.</p>}
+    </section>
   )
 }

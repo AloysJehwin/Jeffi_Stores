@@ -45,8 +45,18 @@ export interface PackedDims {
   height_cm: number
 }
 
+/** The catalogue row for the item's package code (packaging_boxes); sizes are inner cm. */
+export interface PackSpec {
+  kind: string
+  length_cm: number
+  breadth_cm: number
+  height_cm: number
+}
+
 export interface ShipmentItem {
-  packageType: PackageType | null
+  // Standard codes, or any code from the package catalogue.
+  packageType: PackageType | (string & {}) | null
+  pack?: PackSpec | null
   weightGrams: number
   quantity: number
   storedDims: StoredDims
@@ -101,7 +111,7 @@ export function parseBoltLengthMm(variantName: string): number | null {
 }
 
 function inferEffectivePackageType(item: ShipmentItem): PackageType {
-  const declared = item.packageType ?? 'flat_poly_auto'
+  const declared = (item.packageType ?? 'flat_poly_auto') as PackageType
   if (declared === 'flat_poly_auto' && item.variantName) {
     const lengthMm = parseBoltLengthMm(item.variantName)
     if (lengthMm && lengthMm >= LONG_ITEM_THRESHOLD_MM) return 'long_tube'
@@ -113,6 +123,21 @@ export function resolvePackedDims(item: ShipmentItem): PackedDims {
   const pt = inferEffectivePackageType(item)
   const w = item.weightGrams
   const s = item.storedDims
+  const pack = item.pack
+
+  if (pack && pt !== 'flat_poly_auto') {
+    if (pack.kind === 'tube') {
+      const boltMm = pt !== 'drill_bit_tube' && item.variantName ? parseBoltLengthMm(item.variantName) : null
+      const l = boltMm ? Math.ceil(boltMm / 10) + 5 : (s.length_cm ?? pack.length_cm)
+      return { length_cm: l, breadth_cm: pack.breadth_cm, height_cm: pack.height_cm }
+    }
+    if (pack.kind === 'poly') return { length_cm: pack.length_cm, breadth_cm: pack.breadth_cm, height_cm: pack.height_cm }
+    return {
+      length_cm: s.length_cm ?? pack.length_cm,
+      breadth_cm: s.breadth_cm ?? pack.breadth_cm,
+      height_cm: s.height_cm ?? pack.height_cm,
+    }
+  }
 
   switch (pt) {
     case 'flat_poly_s':
@@ -200,7 +225,7 @@ export function packIntoCartons(items: ShipmentItem[], maxCartonWeightGrams = CA
 
   for (const item of items) {
     const pt = inferEffectivePackageType(item)
-    if (pt === 'long_tube' || pt === 'drill_bit_tube') {
+    if (pt === 'long_tube' || pt === 'drill_bit_tube' || (item.pack?.kind === 'tube' && pt !== 'flat_poly_auto')) {
       longItems.push(item)
     } else {
       flatItems.push(item)

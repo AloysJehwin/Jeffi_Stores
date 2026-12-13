@@ -11,7 +11,7 @@ import type { AudiencesData, AudienceView } from '@/lib/google-ads/audiences/ref
 import { useAdsManage } from './ManageContext'
 import { Section } from './ReportViews'
 import { Modal, btnGhost, btnPrimary, inputCls } from './wizard/fields'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { DATE_TIME, statusText } from './skeletons'
@@ -294,12 +294,12 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
         <>
           <label className="text-sm block space-y-1">
             <span className="text-foreground-muted text-xs">{t('googleAds.columns.campaign')}</span>
-            <Select
+            <AdminSelect md
               className="w-full"
               value={campaignId}
               onChange={setCampaignId}
               options={campaigns.map(c => ({ value: c.campaignId, label: `${c.name} (${humanize(c.channelType)})` }))}
-              aria-label={t('googleAds.columns.campaign')}
+              ariaLabel={t('googleAds.columns.campaign')}
             />
           </label>
           {pmax && (
@@ -308,12 +308,12 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
               {groups == null ? (
                 <Sk className="h-control rounded-lg" />
               ) : (
-                <Select
+                <AdminSelect md
                   className="w-full"
                   value={assetGroupId}
                   onChange={setAssetGroupId}
                   options={groups.map(g => ({ value: g.assetGroupId, label: g.name }))}
-                  aria-label={t('googleAds.audiences.assetGroup')}
+                  ariaLabel={t('googleAds.audiences.assetGroup')}
                 />
               )}
             </label>

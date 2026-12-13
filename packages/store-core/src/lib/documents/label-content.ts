@@ -108,6 +108,38 @@ export function serialContent(s: SerialLabelData): LabelContent {
   }
 }
 
+/** One order line (or one unit of it) for the top of a parcel or inner pack. */
+export interface ItemLabelData {
+  productName: string
+  variantName?: string | null
+  sku?: string | null
+  /** "10 PCS", "2 SET" */
+  quantity: string
+  /** "1 SET = 10 PCS" when the selling unit holds several pieces. */
+  conversion?: string | null
+  orderNumber: string
+  /** "3/10" when printed one per unit. */
+  unitOf?: string | null
+  codes?: LabelCodes
+}
+
+export function itemContent(i: ItemLabelData): LabelContent {
+  const rows: LabelRow[] = [{ text: `QTY: ${i.quantity}`, keep: 9, bold: true }]
+  if (i.conversion) rows.push({ text: i.conversion, keep: 5 })
+  if (i.unitOf) rows.push({ text: `UNIT ${i.unitOf}`, keep: 6 })
+  if (i.sku) rows.push({ text: `SKU: ${i.sku}`, keep: 4, lines: 2, repeats: i.sku })
+  rows.push({ text: `ORDER: ${i.orderNumber}`, keep: 7 })
+  return {
+    title: i.productName,
+    subtitle: i.variantName,
+    rows,
+    barcode: i.sku || i.orderNumber,
+    // Scanning it at the bench opens the order.
+    qr: i.orderNumber,
+    codes: i.codes,
+  }
+}
+
 export interface ShelfLabelData {
   displayCode: string
   warehouseName: string

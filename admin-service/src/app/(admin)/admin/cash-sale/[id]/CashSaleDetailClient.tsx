@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
+import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
 import { fmtQty } from '@/lib/shared/number-display'
 import { FileDown } from 'lucide-react'
 import { Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, badgeCls } from '@/components/admin/kit'
@@ -67,10 +68,13 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
             </>
           }
           actions={
-            <a href={`/api/admin/cash-sale/${s.id}/receipt`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
-              <FileDown className="h-4 w-4" />
-              {t('cashSale.modal.receiptPdf')}
-            </a>
+            <>
+              <ShareToTeamHub record={{ kind: 'cash_sale', id: s.id }} />
+              <a href={`/api/admin/cash-sale/${s.id}/receipt`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
+                <FileDown className="h-4 w-4" />
+                {t('cashSale.modal.receiptPdf')}
+              </a>
+            </>
           }
         />
       }

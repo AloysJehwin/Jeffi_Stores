@@ -14,10 +14,12 @@ import {
   PurchaseQuantity,
   PurchaseStickyBar,
   PurchaseSubscribe,
+  PurchaseAddons,
   type VariantPickerStyle,
 } from '@/components/visitor/ProductActions'
 import ReviewSummaryLink from '@/components/visitor/pdp/ReviewSummaryLink'
 import { useProductPage } from '@/components/visitor/pdp/ProductPageProvider'
+import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
 
 // The product page's interactive parts for code sections. Each reads the page's ProductPageProvider, so they share
 // the selection, quantity and wishlist in any order; outside a product page they render nothing.
@@ -113,6 +115,22 @@ export function QuantityPickerPart({ stock = true, className }: Cls & { stock?: 
   )
 }
 
+/** Paid services and warranty plans for the chosen variant; once placed, AddToCart no longer shows them. */
+export function ProductAddonsPart({
+  layout = 'cards',
+  show = 'all',
+  total = true,
+  className,
+}: Cls & { layout?: AddonLayout; show?: AddonShow; total?: boolean }) {
+  const page = useProductPage()
+  if (!page) return null
+  return (
+    <div className={className}>
+      <PurchaseAddons s={page.purchase} placed layout={layout} show={show} total={total} />
+    </div>
+  )
+}
+
 /** Add to cart with what goes with it: launch notices, buy-once/subscribe, View cart and the sticky bar. */
 export function AddToCartPart({ label, viewCart = true, sticky = true, className }: Cls & { label?: string; viewCart?: boolean; sticky?: boolean }) {
   const page = useProductPage()
@@ -120,6 +138,8 @@ export function AddToCartPart({ label, viewCart = true, sticky = true, className
   const s = page.purchase
   return (
     <div className={`space-y-4${className ? ` ${className}` : ''}`}>
+      {/* Opaque: themes often lay AddToCart over a hard-shadow block meant for the button. */}
+      <PurchaseAddons s={s} className="rounded-lg bg-surface p-3" />
       <PurchaseNotices s={s} />
       <PurchaseSubscribe s={s} />
       <PurchaseButtons s={s} buyNow="digital" viewCart={viewCart} addLabel={label} />

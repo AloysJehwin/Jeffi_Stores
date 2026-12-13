@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileText, Receipt, Tag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { expectedWeightGrams, suggestBox } from '@/lib/packing/logic'
+import { expectedWeightGrams, recommendBox } from '@/lib/packing/logic'
 import type { PackBox } from '@/lib/packing/types'
 import BoxPicker from './BoxPicker'
 import PackagesList from './PackagesList'
@@ -28,7 +28,8 @@ export default function BoxPanel({ bench, locked, onSave, onPhoto }: Props) {
   const box = bench.boxes.find(b => b.id === row?.boxId) ?? null
 
   const sized = bench.items.map(i => ({ ...i, qty: bench.tally.lines.find(l => l.itemId === i.id)?.packed || i.qty }))
-  const suggested = suggestBox(sized, bench.boxes)
+  const rec = recommendBox(sized, bench.boxes)
+  const suggested = rec?.box ?? null
   const expected = expectedWeightGrams(bench.items, bench.tally, box)
   const awb = bench.order.awbNumber || bench.packages.find(p => p.awbNumber)?.awbNumber || null
 
@@ -37,9 +38,18 @@ export default function BoxPanel({ bench, locked, onSave, onPhoto }: Props) {
     onSave(patch(cur, { boxId: b.id, lengthCm: b.lengthCm, breadthCm: b.breadthCm, heightCm: b.heightCm }))
   }
 
+  // An empty package gets the recommended box once; a later choice by the packer is never overwritten.
+  const preselected = useRef(new Set<string>())
+  useEffect(() => {
+    const key = `${bench.session.id}:${cur}`
+    if (locked || row?.boxId || !suggested || preselected.current.has(key)) return
+    preselected.current.add(key)
+    pickBox(suggested)
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <aside className="space-y-4 rounded-xl border border-border-default bg-surface p-3">
-      <BoxPicker boxes={bench.boxes} suggestedId={suggested?.id ?? null} selectedId={row?.boxId ?? null} weightGrams={row?.weightGrams ?? null} expectedGrams={expected} locked={locked} onBox={pickBox} onWeight={g => onSave(patch(cur, { weightGrams: g }))} />
+      <BoxPicker boxes={bench.boxes} suggestedId={suggested?.id ?? null} suggestedReason={rec?.reason ?? null} selectedId={row?.boxId ?? null} weightGrams={row?.weightGrams ?? null} expectedGrams={expected} locked={locked} onBox={pickBox} onWeight={g => onSave(patch(cur, { weightGrams: g }))} />
       <PackagesList
         packages={bench.packages}
         current={cur}

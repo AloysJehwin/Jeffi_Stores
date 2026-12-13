@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Card, fieldInputCls } from '@/components/admin/kit'
+import { Card, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { HoldRow } from '@/lib/packing/holds'
 import type { PackWarehouse } from '@/lib/packing/queue'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import UndoToast, { type ToastState } from './UndoToast'
 import { ageLabel, call, packingUrl } from './packing-api'
 
 // i18n-keys: admin.packing.holds.done.*
@@ -26,7 +25,7 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
   const [query, setQuery] = useState('')
   const [reassign, setReassign] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [toast, setToast] = useState<ToastState | null>(null)
+  const toast = useActionToast()
 
   const load = useCallback(async () => {
     const r = await call(packingUrl.holds(warehouseId))
@@ -56,7 +55,7 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
       what === 'release' ? await call(packingUrl.hold(row.sessionId), { method: 'DELETE' })
       : what === 'cancel' ? await call(packingUrl.session(row.sessionId), { method: 'DELETE' })
       : await call(packingUrl.reassign(row.sessionId), { method: 'POST', json: { warehouseId: to } })
-    setToast({ id: Date.now(), title: r.ok ? t(`holds.done.${what}`, { order: row.orderNumber }) : r.error ?? t('errors.generic'), tone: r.ok ? undefined : 'error' })
+    toast.result({ ok: r.ok }, { success: t(`holds.done.${what}`, { order: row.orderNumber }), error: r.error ?? t('errors.generic') })
     setReassign(false)
     setConfirmCancel(false)
     await load()
@@ -152,7 +151,6 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
           </div>
         )}
       </section>
-      <UndoToast toast={toast} onClose={() => setToast(null)} />
     </div>
   )
 }

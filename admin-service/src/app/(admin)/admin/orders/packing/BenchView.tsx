@@ -1,17 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PackageOpen } from 'lucide-react'
+import { Bookmark, Link2, PackageOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { matchScan } from '@/lib/packing/logic'
 import type { PickBin, QueueRow } from '@/lib/packing/queue'
 import type { HoldReason, PackEventKind } from '@/lib/packing/types'
+import { useActionToast } from '@/components/admin/kit'
 import BoxPanel from './BoxPanel'
 import ItemCard from './ItemCard'
+import LabelsPanel from './LabelsPanel'
 import OpenBox from './OpenBox'
 import QueueList from './QueueList'
 import TallyBar from './TallyBar'
-import UndoToast, { type ToastState } from './UndoToast'
 import { classifyScan } from './bench-scan'
 import { call, moveOrder, packingUrl, printUrl, type BenchPayload, type PackageInput } from './packing-api'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -19,6 +20,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
+
+const headBtn = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
 
 export type ScanHandler = (code: string) => Promise<void> | void
 
@@ -28,11 +31,15 @@ interface Props {
   /** Open this order on the bench (set once by the parent when the scan box finds one on another tab). */
   openOrderId?: string | null
   onOpened?: () => void
+  /** The order on the bench changed (null when it closes), so the page URL can follow it. */
+  onOrderChange?: (orderId: string | null) => void
+  /** Link that reopens an order on the bench. */
+  linkFor?: (orderId: string) => string
 }
 
-let toastSeq = 0
+type Tone = 'ok' | 'warn' | 'error'
 
-export default function BenchView({ warehouseId, registerScan, openOrderId, onOpened }: Props) {
+export default function BenchView({ warehouseId, registerScan, openOrderId, onOpened, onOrderChange, linkFor }: Props) {
   const t = useTranslations('admin.packing')
   const canWrite = useCanWrite('packing:write')
   const [queue, setQueue] = useState<QueueRow[]>([])
@@ -41,12 +48,18 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   const [pick, setPick] = useState(false)
   const [bench, setBench] = useState<BenchPayload | null>(null)
   const [busy, setBusy] = useState(false)
-  const [toast, setToast] = useState<ToastState | null>(null)
+  const toast = useActionToast()
   const [bin, setBin] = useState<string | null>(null)
   const benchRef = useRef<BenchPayload | null>(null)
   benchRef.current = bench
 
-  const say = useCallback((title: string, extra: Partial<ToastState> = {}) => setToast({ id: ++toastSeq, title, ...extra }), [])
+  const say = useCallback(
+    (title: string, extra: { tone?: Tone; sub?: string; undo?: () => void } = {}) => {
+      const show = extra.tone === 'error' ? toast.error : extra.tone === 'warn' ? toast.warning : toast.success
+      show(title, extra.sub || extra.undo ? { sub: extra.sub, action: extra.undo ? { label: t('toast.undo'), onClick: extra.undo } : undefined } : undefined)
+    },
+    [toast, t]
+  )
 
   const loadQueue = useCallback(async () => {
     try {
@@ -90,6 +103,34 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     },
     [warehouseId, canWrite, loadBench, loadQueue, say, t]
   )
+
+  const shownOrder = useRef<string | null>(null)
+  useEffect(() => {
+    const id = bench?.order.id ?? null
+    if (id === shownOrder.current) return
+    shownOrder.current = id
+    onOrderChange?.(id)
+  }, [bench?.order.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Every scan and box is saved as it happens, so a draft is just the order left on its session.
+  function saveDraft() {
+    const b = benchRef.current
+    if (!b) return
+    setBench(null)
+    loadQueue()
+    say(t('bench.draftSaved', { order: b.order.orderNumber }), { sub: t('bench.draftSub') })
+  }
+
+  async function copyLink() {
+    const b = benchRef.current
+    if (!b || !linkFor) return
+    try {
+      await navigator.clipboard.writeText(new URL(linkFor(b.order.id), window.location.origin).toString())
+      say(t('bench.linkCopied'))
+    } catch {
+      say(t('errors.generic'), { tone: 'error' })
+    }
+  }
 
   useEffect(() => {
     if (!openOrderId) return
@@ -266,6 +307,17 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {linkFor && (
+                    <button type="button" onClick={copyLink} className={headBtn} aria-label={t('bench.copyLink')} title={t('bench.copyLink')}>
+                      <Link2 className="h-4 w-4" />
+                    </button>
+                  )}
+                  {bench.session.status === 'packing' && canWrite && (
+                    <button type="button" onClick={saveDraft} className={`${headBtn} gap-1.5 px-2.5`}>
+                      <Bookmark className="h-4 w-4" />
+                      {t('bench.saveDraft')}
+                    </button>
+                  )}
                   {bench.order.isCod && <span className={badgeCls('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
                   {bench.order.hasGift && <span className={badgeCls('green')}>{t('badge.gift')}</span>}
                   <span className={badgeCls(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
@@ -294,7 +346,10 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                     )
                   })}
                 </div>
-                <BoxPanel bench={bench} locked={locked} onSave={savePackages} onPhoto={uploadPhoto} />
+                <div className="space-y-4">
+                  <BoxPanel bench={bench} locked={locked} onSave={savePackages} onPhoto={uploadPhoto} />
+                  <LabelsPanel bench={bench} />
+                </div>
               </div>
             </div>
             <div className="shrink-0">
@@ -303,7 +358,6 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
           </>
         )}
       </section>
-      <UndoToast toast={toast} onClose={() => setToast(null)} />
     </div>
   )
 }

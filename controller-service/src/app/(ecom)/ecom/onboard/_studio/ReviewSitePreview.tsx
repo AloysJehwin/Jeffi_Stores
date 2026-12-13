@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2 } from 'lucide-react'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { studioGet, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import PageAssembling from './PageAssembling'
@@ -82,13 +83,9 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {planned.length > 1 && (
-              <select value={page} onChange={e => setPage(e.target.value)} aria-label={t('studio.review.pageSelect')} className="min-w-0 max-w-full rounded-full border border-border-default bg-surface-elevated px-3 py-1.5 text-sm text-foreground">
-                {planned.map(p => (
-                  <option key={p.key} value={p.key}>
-                    {pageName(t, p.label)}
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-0 max-w-full">
+                <AdminSelect sm value={page} onChange={setPage} ariaLabel={t('studio.review.pageSelect')} options={planned.map(p => ({ value: p.key, label: pageName(t, p.label) }))} />
+              </div>
             )}
             {building && (
               <span className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">

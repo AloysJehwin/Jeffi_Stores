@@ -38,6 +38,7 @@ CREATE TABLE public.team_channel_members (
 --
 -- Name: team_messages; Type: TABLE; Schema: public; Owner: -
 -- reactions: {"<emoji>": ["<admin id>", ...]}. thread_root_id points at the message a reply hangs under.
+-- records: [{kind, id}] references to shared records, never their data. forwarded_from: the message this one copies.
 --
 
 CREATE TABLE public.team_messages (
@@ -51,7 +52,35 @@ CREATE TABLE public.team_messages (
     reactions jsonb DEFAULT '{}'::jsonb NOT NULL,
     edited_at timestamp with time zone,
     deleted_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    records jsonb DEFAULT '[]'::jsonb NOT NULL,
+    forwarded_from uuid,
+    pinned_at timestamp with time zone,
+    pinned_by uuid
+);
+
+
+--
+-- Name: team_tasks; Type: TABLE; Schema: public; Owner: -
+-- A task one member hands another from a channel, optionally tied to a message and a shared record (kind + id, no data).
+--
+
+CREATE TABLE public.team_tasks (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    channel_id uuid NOT NULL,
+    message_id uuid,
+    title character varying(200) NOT NULL,
+    notes text,
+    assignee_id uuid NOT NULL,
+    created_by uuid,
+    due_at timestamp with time zone,
+    status character varying(8) DEFAULT 'open'::character varying NOT NULL,
+    record_kind character varying(24),
+    record_id uuid,
+    completed_at timestamp with time zone,
+    completed_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 

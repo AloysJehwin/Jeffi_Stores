@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect, useRef, ReactNode } fro
 import { useAuth } from './AuthContext'
 import { useStoreConfig } from './StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
+import type { PricedOffer, ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 
 interface CartItem {
   id: string
@@ -11,6 +12,11 @@ interface CartItem {
   variant_id: string | null
   sub_variant_id: string | null
   quantity: number
+  addon_ids?: string[]
+  /** Picked services / warranty, priced by the server for this line. */
+  addons?: ResolvedAddon[]
+  /** What the line's variant offers. */
+  available_addons?: PricedOffer[]
   price_at_addition: number
   buy_mode: string
   buy_unit: string | null
@@ -83,9 +89,13 @@ interface CartContextType {
     variantId?: string,
     buyMode?: string,
     buyUnit?: string,
-    subVariantId?: string
+    subVariantId?: string,
+    addonIds?: string[]
   ) => Promise<void>
   removeFromCart: (cartItemId: string) => Promise<void>
+  setLineAddons: (cartItemId: string, addonIds: string[]) => Promise<void>
+  /** Services and warranty on the active cart (not in the goods subtotal). */
+  getAddonsTotal: () => number
   updateQuantity: (cartItemId: string, quantity: number) => Promise<void>
   saveForLater: (cartItemId: string) => Promise<void>
   moveToCart: (cartItemId: string) => Promise<void>
@@ -150,7 +160,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     variantId?: string,
     buyMode = 'unit',
     buyUnit?: string,
-    subVariantId?: string
+    subVariantId?: string,
+    addonIds?: string[]
   ) => {
     try {
       const response = await fetch('/api/cart', {
@@ -163,6 +174,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           buyMode,
           buyUnit: buyUnit || null,
           subVariantId: subVariantId || null,
+          ...(addonIds?.length ? { addonIds } : {}),
         }),
         credentials: 'include',
       })
@@ -217,6 +229,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
       throw error
     }
   }
+
+  const setLineAddons = async (cartItemId: string, addonIds: string[]) => {
+    setCartItems(prev => prev.map(item => (item.id === cartItemId ? { ...item, addon_ids: addonIds } : item)))
+    const response = await fetch('/api/cart', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...portalHeaders() },
+      body: JSON.stringify({ cartItemId, addonIds }),
+      credentials: 'include',
+    })
+    await fetchCart()
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}))
+      throw new Error(data.error || 'Failed to update services')
+    }
+  }
+
+  const getAddonsTotal = () =>
+    Math.round(cartItems.reduce((s, item) => s + (item.addons ?? []).reduce((a, x) => a + Number(x.total || 0), 0), 0) * 100) / 100
 
   const saveForLater = async (cartItemId: string) => {
     try {
@@ -312,6 +342,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         isLoading,
         addToCart,
         removeFromCart,
+        setLineAddons,
+        getAddonsTotal,
         updateQuantity,
         saveForLater,
         moveToCart,

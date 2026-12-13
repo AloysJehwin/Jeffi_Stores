@@ -4,10 +4,11 @@
 -- Packing station for outgoing orders (lib/packing, /admin/orders/packing).
 --
 
--- The box catalogue the bench picks from. Inner dimensions; tare is the empty box.
+-- The package catalogue (boxes, poly covers, tubes, ...): products pick one by code and the bench picks from it. Inner dimensions; tare is the empty package.
 CREATE TABLE public.packaging_boxes (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name text NOT NULL,
+    kind text DEFAULT 'box'::text NOT NULL,
     code text,
     barcode text,
     length_cm numeric(8,2) NOT NULL,

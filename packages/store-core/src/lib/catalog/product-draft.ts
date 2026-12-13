@@ -19,6 +19,7 @@ import { currentRevision, recordRevision } from '@/lib/admin/entity-revisions'
 import { notifyDraftSiblings } from '@/lib/admin/draft-branches'
 import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
+import { applyProductAddonsTx } from './product-addons'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
 
@@ -305,7 +306,7 @@ function overLive<T extends Record<string, any>>(live: Record<string, any> | nul
 
 const UUID_SQL = `'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'`
 
-/** A staged `_media` / `_faqs` value: the form posts it as a JSON string. */
+/** A staged `_media` / `_faqs` / `_addons` value: the form posts it as a JSON string. */
 function parseStaged(v: unknown): any {
   if (typeof v !== 'string') return v ?? null
   try {
@@ -1771,6 +1772,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     }
     const stagedFaqs = parseStaged((draft.fields as any)?._faqs)
     if (Array.isArray(stagedFaqs)) await applyProductFaqsTx(client, productId, stagedFaqs)
+    const stagedAddons = parseStaged((draft.fields as any)?._addons)
+    if (Array.isArray(stagedAddons)) await applyProductAddonsTx(client, productId, stagedAddons)
 
     // Keep "Has sub-variants" honest: ON iff the variant still has active sub-variants.
     await client.query(

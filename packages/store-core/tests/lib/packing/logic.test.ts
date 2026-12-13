@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { expectedWeightGrams, istStamp, kgToGrams, looksLikeOrderCode, matchScan, photoStampLines, sealProblems, suggestBox, tallyLines } from '@/lib/packing/logic'
+import { expectedWeightGrams, istStamp, kgToGrams, looksLikeOrderCode, matchScan, photoStampLines, recommendBox, sealProblems, suggestBox, tallyLines } from '@/lib/packing/logic'
 import { DEFAULT_SETTINGS } from '@/lib/packing/settings'
 import type { PackItem } from '@/lib/packing/types'
 
@@ -149,3 +149,21 @@ describe('photo stamp', () => {
 })
 
 it('converts kilograms to grams', () => expect(kgToGrams(1.234)).toBe(1234))
+
+describe('recommendBox', () => {
+  const b = (id: string, code: string | null, l: number, isActive = true) => ({ id, code, lengthCm: l, breadthCm: l, heightCm: l, tareGrams: 0, maxWeightGrams: null, isActive, sortOrder: 0 })
+  const one = (packageType: string | null, qty = 1) => ({ lengthCm: 5, breadthCm: 5, heightCm: 5, weightGrams: 100, qty, packageType })
+
+  it('picks the product\'s own package for a single unit, ignoring a smaller box that also fits', () => {
+    const r = recommendBox([one('Drill_Box')], [b('tiny', null, 10), b('own', 'drill_box', 40)])
+    expect(r).toMatchObject({ reason: 'own', box: { id: 'own' } })
+  })
+
+  it('falls back to the size fit for several units, mixed types, an inactive or missing package', () => {
+    const boxes = [b('tiny', null, 10), b('own', 'drill_box', 40)]
+    expect(recommendBox([one('drill_box', 2)], boxes)).toMatchObject({ reason: 'fit', box: { id: 'tiny' } })
+    expect(recommendBox([one('drill_box'), one('other')], boxes)?.reason).toBe('fit')
+    expect(recommendBox([one('drill_box')], [b('tiny', null, 10), b('own', 'drill_box', 40, false)])).toMatchObject({ reason: 'fit', box: { id: 'tiny' } })
+    expect(recommendBox([one(null)], boxes)?.reason).toBe('fit')
+  })
+})

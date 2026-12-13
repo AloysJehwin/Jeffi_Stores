@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { FieldSpec } from '@/lib/catalog/entity-fields'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from './AdminSelect'
-import { FormField, FormGrid, NumberInput, TextArea, TextInput, fieldInputCls } from '@/components/admin/kit'
+import { FormField, FormGrid, NumberInput, TextArea, TextInput } from '@/components/admin/kit'
 
 interface Props {
   specs: FieldSpec[]
@@ -58,11 +58,16 @@ function Field({ spec, values }: { spec: FieldSpec; values: Record<string, any> 
     case 'tristate':
       return (
         <FormField label={spec.label} htmlFor={id} hint={spec.hint}>
-          <select id={id} name={spec.key} defaultValue={raw === true || raw === 'true' ? 'true' : raw === false || raw === 'false' ? 'false' : ''} className={fieldInputCls}>
-            <option value="">{t('settings.entityFields.default')}</option>
-            <option value="true">{t('settings.entityFields.yes')}</option>
-            <option value="false">{t('settings.entityFields.no')}</option>
-          </select>
+          <AdminSelect
+            id={id}
+            name={spec.key}
+            defaultValue={raw === true || raw === 'true' ? 'true' : raw === false || raw === 'false' ? 'false' : ''}
+            options={[
+              { value: '', label: t('settings.entityFields.default') },
+              { value: 'true', label: t('settings.entityFields.yes') },
+              { value: 'false', label: t('settings.entityFields.no') },
+            ]}
+          />
         </FormField>
       )
     case 'select':

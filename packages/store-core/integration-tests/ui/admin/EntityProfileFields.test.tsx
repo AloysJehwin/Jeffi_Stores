@@ -77,7 +77,7 @@ describe('EntityProfileFields', () => {
 
   it('tristate defaults to the empty Default option', () => {
     renderIn()
-    expect(screen.getByLabelText('Returns')).toHaveValue('')
+    expect(new FormData(screen.getByTestId('f') as HTMLFormElement).get('returns')).toBe('')
   })
 
   it('colour text input drives the swatch and accepts typing', () => {

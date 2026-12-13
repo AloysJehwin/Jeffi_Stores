@@ -109,7 +109,7 @@ describe('business ProductActions', () => {
     fireEvent.change(screen.getByLabelText('qty'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: /Add to Cart/ }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Item added to cart!', 'success'))
-    expect(addToCart).toHaveBeenCalledWith('p1', 2, undefined, 'unit', 'unit', undefined)
+    expect(addToCart).toHaveBeenCalledWith('p1', 2, undefined, 'unit', 'unit', undefined, [])
   })
 
   it('shows the error when adding to the cart fails', async () => {

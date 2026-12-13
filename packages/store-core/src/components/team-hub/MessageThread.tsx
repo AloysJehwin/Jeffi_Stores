@@ -1,57 +1,75 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Mail, MessageSquare, Pencil, Trash2 } from 'lucide-react'
-import { api, btnGhost, useActionToast } from '@/components/admin/kit'
+import { ArrowDown, ArrowLeft, CalendarPlus, Loader2, Mail, PanelRight, Search } from 'lucide-react'
+import { api, useActionToast } from '@/components/admin/kit'
+import { dayLabel, sameDay } from '@/components/chat/format'
 import Composer from './Composer'
-import EmailForm from './EmailForm'
-import { clock, day, fieldCls, type MemberLite, type TeamBase } from './shared'
+import DropZone from './DropZone'
+import { useTeamFeatures, type ChannelRow } from './hooks'
+import MessageBubble, { mergeById, type ThreadMessage } from './MessageBubble'
+import { ChannelAvatar } from './TeamAvatar'
+import { iconBtn, seenLabel, type MemberLite, type TeamBase } from './shared'
 import { MessageRowsSkeleton } from './TeamHubSkeletons'
 
-export interface ThreadMessage {
-  id: string
-  channelId: string
-  authorId: string | null
-  authorName: string
-  body: string
-  threadRootId: string | null
-  attachments: { url: string; name: string; type: string; size: number }[]
-  reactions: Record<string, string[]>
-  editedAt: string | null
-  deletedAt: string | null
-  createdAt: string
-  replyCount?: number
-}
+export type { ThreadMessage } from './MessageBubble'
+export type SidePanel = 'details' | 'email' | 'meeting' | 'search'
 
 export interface MessageThreadProps extends TeamBase {
   channelId: string
+  /** The conversation's list row (name, kind, members); the title alone works too. */
+  channel?: ChannelRow | null
   me: string
   members: MemberLite[]
   title?: string
+  infoOpen?: boolean
+  onBack?: () => void
+  onPanel?: (panel: SidePanel) => void
+  onToggleInfo?: () => void
+  onOpenThread?: (root: ThreadMessage) => void
+  onForward?: (m: ThreadMessage) => void
+  onTask?: (m: ThreadMessage) => void
+  /** Scroll to and highlight this message (loading the window around it when it isn't held). */
+  focusId?: string | null
+  onFocused?: () => void
+  /** After this member posts, so the list can move the conversation up. */
+  onSent?: () => void
 }
 
-// Emoji as escapes: the repo keeps literal emoji out of source.
-const QUICK = ['\u{1F44D}', '\u2705', '\u2764\uFE0F', '\u{1F389}']
+const RUN_MS = 5 * 60_000
 
-function mergeById(list: ThreadMessage[], add: ThreadMessage[]): ThreadMessage[] {
-  const map = new Map(list.map(m => [m.id, m]))
-  for (const m of add) map.set(m.id, m)
-  return [...map.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+/** Who's in it: presence for a DM, the member names for a group. */
+function subtitle(channel: ChannelRow | null | undefined, me: string, members: MemberLite[]) {
+  if (!channel) return ''
+  if (channel.kind === 'dm') {
+    const other = channel.members?.find(m => m.adminId !== me)
+    return seenLabel(members.find(m => m.adminId === other?.adminId)) || 'Direct message'
+  }
+  const names = (channel.members ?? []).map(m => (m.adminId === me ? 'You' : m.name.split(/\s+/)[0]))
+  return names.length ? names.sort((a, b) => (a === 'You' ? 1 : b === 'You' ? -1 : 0)).join(', ') : 'Group'
 }
 
-export default function MessageThread({ apiBase, events, channelId, me, members, title }: MessageThreadProps) {
+export default function MessageThread({ apiBase, events, channelId, channel, me, members, title, infoOpen = false, onBack, onPanel, onToggleInfo, onOpenThread, onForward, onTask, focusId, onFocused, onSent }: MessageThreadProps) {
   const toast = useActionToast()
+  const features = useTeamFeatures()
   const [messages, setMessages] = useState<ThreadMessage[]>([])
   const [more, setMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const [openThread, setOpenThread] = useState<ThreadMessage | null>(null)
-  const [replies, setReplies] = useState<ThreadMessage[]>([])
-  const [editing, setEditing] = useState<string | null>(null)
-  const [draft, setDraft] = useState('')
-  const [emailing, setEmailing] = useState(false)
+  const [older, setOlder] = useState(false)
+  // A window around a found message: newer ones exist that we don't hold, so live messages are only counted.
+  const [hasNewer, setHasNewer] = useState(false)
+  const [newerCount, setNewerCount] = useState(0)
+  const [hl, setHl] = useState<string | null>(null)
+  const [incoming, setIncoming] = useState<{ files: File[] } | null>(null)
+  const target = useRef<string | null>(null)
   const last = useRef<string | null>(null)
+  const hasNewerRef = useRef(false)
+  hasNewerRef.current = hasNewer
   const end = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
   const base = `${apiBase}/channels/${channelId}`
+  const name = channel?.name ?? title ?? 'Conversation'
+  const isGroup = channel?.kind === 'group'
 
   const markRead = useCallback(() => {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
@@ -64,6 +82,8 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
       if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
       setMessages(r.data.messages)
       setMore(r.data.hasMore)
+      setHasNewer(false)
+      setNewerCount(0)
       last.current = r.data.messages.at(-1)?.id ?? null
       markRead()
     } finally {
@@ -71,17 +91,50 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
     }
   }, [base, markRead, toast])
 
+  const loadAround = useCallback(
+    async (id: string) => {
+      const r = await api<{ messages: ThreadMessage[]; hasMore: boolean; hasNewer?: boolean }>(`${base}/messages?around=${id}`)
+      if (!r.ok) {
+        toast.error(r.data.error ?? 'Could not load that message')
+        return load()
+      }
+      target.current = id
+      setMessages(r.data.messages)
+      setMore(r.data.hasMore)
+      setHasNewer(!!r.data.hasNewer)
+      setNewerCount(0)
+      last.current = r.data.messages.at(-1)?.id ?? null
+      if (!r.data.hasNewer) markRead()
+      setLoaded(true)
+    },
+    [base, load, markRead, toast]
+  )
+
+  const reveal = useCallback((id: string) => {
+    log.current?.querySelector(`[data-message-id="${id}"]`)?.scrollIntoView?.({ block: 'center' })
+    setHl(id)
+  }, [])
+
+  // Open on a found message, or (same chat) move to it.
   useEffect(() => {
-    setOpenThread(null)
-    setEmailing(false)
+    if (!focusId) return
+    if (messages.some(m => m.id === focusId)) {
+      reveal(focusId)
+      onFocused?.()
+    } else void loadAround(focusId).then(onFocused)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId])
+
+  useEffect(() => {
     setLoaded(false)
     setMessages([])
-    void load()
+    if (!focusId) void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId])
 
   // Catch up after a dropped stream: everything after the newest message we hold.
   const catchUp = useCallback(async () => {
+    if (hasNewerRef.current) return
     if (!last.current) return load()
     const r = await api<{ messages: ThreadMessage[] }>(`${base}/messages?after=${last.current}`)
     if (!r.ok || !r.data.messages.length) return
@@ -99,8 +152,8 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
             const m = f.message as ThreadMessage
             if (m.threadRootId) {
               setMessages(list => list.map(x => (x.id === m.threadRootId ? { ...x, replyCount: (x.replyCount ?? 0) + 1 } : x)))
-              if (openThread?.id === m.threadRootId) setReplies(r => mergeById(r, [m]))
-            } else {
+            } else if (hasNewerRef.current) setNewerCount(c => c + 1)
+            else {
               setMessages(list => mergeById(list, [m]))
               last.current = m.id
               markRead()
@@ -108,28 +161,43 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
           } else if (f.type === 'message_edited') {
             const m = f.message as ThreadMessage
             setMessages(list => list.map(x => (x.id === m.id ? { ...x, ...m } : x)))
-            setReplies(list => list.map(x => (x.id === m.id ? { ...x, ...m } : x)))
           } else if (f.type === 'message_deleted') {
-            const patch = (x: ThreadMessage) => (x.id === f.messageId ? { ...x, body: '', attachments: [], deletedAt: new Date().toISOString() } : x)
-            setMessages(list => list.map(patch))
-            setReplies(list => list.map(patch))
+            setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, body: '', attachments: [], records: [], deletedAt: new Date().toISOString() } : x)))
           } else if (f.type === 'reaction') {
-            const patch = (x: ThreadMessage) => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x)
-            setMessages(list => list.map(patch))
-            setReplies(list => list.map(patch))
+            setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, reactions: f.reactions } : x)))
+          } else if (f.type === 'pin') {
+            setMessages(list => list.map(x => (x.id === f.messageId ? { ...x, pinnedAt: f.pinnedAt ?? null, pinnedBy: f.pinnedBy ?? null } : x)))
           }
         },
         s => s === 'open' && void catchUp()
       ),
-    [events, channelId, openThread, catchUp, markRead]
+    [events, channelId, catchUp, markRead]
   )
 
+  // Follow the newest message; paging back keeps the reader where they were.
+  const newest = messages.at(-1)?.id
   useEffect(() => {
+    if (hasNewer || target.current) return
     end.current?.scrollIntoView?.({ block: 'end' })
-  }, [messages.length])
+  }, [newest, hasNewer])
 
-  const older = async () => {
+  // After a jump: bring the message to the middle and ring it for two seconds.
+  useEffect(() => {
+    const id = target.current
+    if (!id || !messages.some(m => m.id === id)) return
+    target.current = null
+    reveal(id)
+  }, [messages, reveal])
+  useEffect(() => {
+    if (!hl) return
+    const t = setTimeout(() => setHl(null), 2000)
+    return () => clearTimeout(t)
+  }, [hl])
+
+  const loadOlder = async () => {
+    setOlder(true)
     const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages?before=${messages[0].id}`)
+    setOlder(false)
     if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
     setMessages(m => mergeById(r.data.messages, m))
     setMore(r.data.hasMore)
@@ -139,117 +207,116 @@ export default function MessageThread({ apiBase, events, channelId, me, members,
     const r = await api(`${apiBase}/messages/${id}/reactions`, { method: 'POST', json: { emoji } })
     if (!r.ok) toast.error(r.data.error ?? 'Could not react')
   }
-  const saveEdit = async (id: string) => {
-    const r = await api(`${apiBase}/messages/${id}`, { method: 'PATCH', json: { body: draft } })
-    if (!r.ok) return toast.error(r.data.error ?? 'Could not save')
-    setEditing(null)
+  const edit = async (id: string, body: string) => {
+    const r = await api(`${apiBase}/messages/${id}`, { method: 'PATCH', json: { body } })
+    if (!r.ok) toast.error(r.data.error ?? 'Could not save')
+    return r.ok
   }
   const remove = async (id: string) => {
     const r = await api(`${apiBase}/messages/${id}`, { method: 'DELETE' })
     if (!r.ok) toast.error(r.data.error ?? 'Could not delete')
   }
-  const showThread = async (m: ThreadMessage) => {
-    setOpenThread(m)
-    const r = await api<{ messages: ThreadMessage[] }>(`${base}/messages?thread=${m.id}`)
-    if (r.ok) setReplies(r.data.messages.filter(x => x.id !== m.id))
+  const pin = async (m: ThreadMessage, pinned: boolean) => {
+    const was = { pinnedAt: m.pinnedAt ?? null, pinnedBy: m.pinnedBy ?? null }
+    const set = (v: { pinnedAt: string | null; pinnedBy: string | null }) => setMessages(list => list.map(x => (x.id === m.id ? { ...x, ...v } : x)))
+    set(pinned ? { pinnedAt: new Date().toISOString(), pinnedBy: me } : { pinnedAt: null, pinnedBy: null })
+    const r = await api(`${apiBase}/messages/${m.id}/pin`, { method: pinned ? 'POST' : 'DELETE' })
+    if (!r.ok) {
+      set(was)
+      toast.error(r.data.error ?? (pinned ? 'Could not pin' : 'Could not unpin'))
+    }
   }
-
-  const row = (m: ThreadMessage, inThread = false) => {
-    const mine = m.authorId === me
-    return (
-      <li key={m.id} className="group rounded-lg px-2 py-1.5 hover:bg-surface-secondary/60">
-        <div className="flex items-baseline gap-2 text-xs text-foreground-muted">
-          <span className="text-sm font-medium text-foreground">{m.authorName}</span>
-          <time dateTime={m.createdAt}>{day(m.createdAt)} {clock(m.createdAt)}</time>
-          {m.editedAt && !m.deletedAt && <span>edited</span>}
-        </div>
-        {m.deletedAt ? (
-          <p className="text-sm italic text-foreground-muted">This message was deleted</p>
-        ) : editing === m.id ? (
-          <div className="mt-1 flex gap-2">
-            <input aria-label="Edit message" className={fieldCls} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void saveEdit(m.id); if (e.key === 'Escape') setEditing(null) }} />
-            <button type="button" className={btnGhost} onClick={() => void saveEdit(m.id)}>Save</button>
-            <button type="button" className={btnGhost} onClick={() => setEditing(null)}>Cancel</button>
-          </div>
-        ) : (
-          <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
-        )}
-        {m.attachments.length > 0 && (
-          <ul className="mt-1 flex flex-wrap gap-2">
-            {m.attachments.map(a => (
-              <li key={a.url}>
-                <a href={a.url} target="_blank" rel="noopener noreferrer" className="rounded border border-border-default px-2 py-0.5 text-xs underline">{a.name}</a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!m.deletedAt && (
-          <div className="mt-1 flex flex-wrap items-center gap-1">
-            {Object.entries(m.reactions).map(([emoji, who]) => (
-              <button key={emoji} type="button" aria-pressed={who.includes(me)} aria-label={`${emoji} ${who.length}`} onClick={() => void react(m.id, emoji)} className={`rounded-full border px-2 text-xs ${who.includes(me) ? 'border-accent-500 bg-accent-500/10' : 'border-border-default'}`}>
-                {emoji} {who.length}
-              </button>
-            ))}
-            <span className="flex gap-1 opacity-0 focus-within:opacity-100 group-hover:opacity-100">
-              {QUICK.map(e => (
-                <button key={e} type="button" aria-label={`React ${e}`} className="rounded px-1 text-xs hover:bg-surface-secondary" onClick={() => void react(m.id, e)}>{e}</button>
-              ))}
-              {!inThread && (
-                <button type="button" aria-label="Reply in thread" className="rounded px-1 hover:bg-surface-secondary" onClick={() => void showThread(m)}>
-                  <MessageSquare className="h-3.5 w-3.5" aria-hidden />
-                </button>
-              )}
-              {mine && (
-                <>
-                  <button type="button" aria-label="Edit message" className="rounded px-1 hover:bg-surface-secondary" onClick={() => { setEditing(m.id); setDraft(m.body) }}>
-                    <Pencil className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                  <button type="button" aria-label="Delete message" className="rounded px-1 hover:bg-surface-secondary" onClick={() => void remove(m.id)}>
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                </>
-              )}
-            </span>
-            {!inThread && (m.replyCount ?? 0) > 0 && (
-              <button type="button" className="text-xs text-accent-600 underline" onClick={() => void showThread(m)}>
-                {m.replyCount} {m.replyCount === 1 ? 'reply' : 'replies'}
-              </button>
-            )}
-          </div>
-        )}
-      </li>
-    )
+  const jumpLatest = () => {
+    target.current = null
+    setLoaded(false)
+    void load().then(() => requestAnimationFrame(() => end.current?.scrollIntoView?.({ block: 'end' })))
   }
 
   return (
-    <section aria-label={title ?? 'Conversation'} className="flex h-full min-h-[24rem] flex-col gap-2">
-      <header className="flex items-center justify-between gap-2">
-        <h3 className="truncate text-sm font-semibold">{title ?? 'Conversation'}</h3>
-        <button type="button" className={btnGhost} aria-expanded={emailing} onClick={() => setEmailing(v => !v)}>
-          <Mail className="h-4 w-4" aria-hidden /> Email this
+    <DropZone className="h-full min-h-0" onFiles={files => setIncoming({ files })}>
+    <section aria-label={name} className="relative flex h-full min-h-0 flex-col bg-surface-secondary">
+      <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border-default bg-surface-elevated px-2 sm:px-3">
+        {onBack && (
+          <button type="button" onClick={onBack} aria-label="Back to conversations" className={`${iconBtn} lg:hidden`}>
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
+        <button type="button" onClick={onToggleInfo} aria-label="Conversation info" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary">
+          {channel ? <ChannelAvatar channel={channel} me={me} online={id => !!members.find(m => m.adminId === id)?.online} size="sm" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-surface-secondary" aria-hidden />}
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-foreground">{name}</span>
+            <span className="block truncate text-[11px] text-foreground-muted">{subtitle(channel, me, members)}</span>
+          </span>
         </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {features.search && (
+            <button type="button" aria-label="Search this chat" title="Search this chat" onClick={() => onPanel?.('search')} className={iconBtn}>
+              <Search className="h-[18px] w-[18px]" />
+            </button>
+          )}
+          <button type="button" aria-label="Email this" title="Email this conversation" onClick={() => onPanel?.('email')} className={iconBtn}>
+            <Mail className="h-[18px] w-[18px]" />
+          </button>
+          <button type="button" aria-label="Schedule a meeting" title="Schedule a meeting" onClick={() => onPanel?.('meeting')} className={iconBtn}>
+            <CalendarPlus className="h-[18px] w-[18px]" />
+          </button>
+          <button type="button" aria-pressed={infoOpen} aria-label={infoOpen ? 'Hide info' : 'Show info'} title={infoOpen ? 'Hide info' : 'Show info'} onClick={onToggleInfo} className={`${iconBtn} hidden sm:flex ${infoOpen ? 'bg-surface-secondary text-foreground' : ''}`}>
+            <PanelRight className="h-[18px] w-[18px]" />
+          </button>
+        </div>
       </header>
-      {emailing && <EmailForm apiBase={apiBase} channelId={channelId} onDone={() => setEmailing(false)} />}
-      <div role="log" aria-live="polite" className="min-h-0 flex-1 overflow-auto rounded-lg border border-border-default p-2">
+      <div ref={log} role="log" aria-live="polite" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2 sm:px-4">
         {more && (
-          <button type="button" className={`${btnGhost} mb-2 w-full`} onClick={() => void older()}>Load earlier messages</button>
+          <div className="flex justify-center py-1">
+            <button type="button" disabled={older} onClick={() => void loadOlder()} className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-[11px] text-foreground-secondary hover:bg-surface disabled:opacity-60">
+              {older && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />} Load earlier messages
+            </button>
+          </div>
         )}
         {!loaded && <MessageRowsSkeleton />}
-        <ul className="space-y-0.5">{messages.map(m => row(m))}</ul>
-        {loaded && !messages.length && <p className="p-4 text-center text-sm text-foreground-muted">No messages yet. Say hello.</p>}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1]
+          const newDay = !prev || !sameDay(prev.createdAt, m.createdAt)
+          const first = newDay || prev.authorId !== m.authorId || !!prev.deletedAt !== !!m.deletedAt || +new Date(m.createdAt) - +new Date(prev.createdAt) > RUN_MS
+          return (
+            <div key={m.id}>
+              {newDay && (
+                <div className="flex justify-center py-2">
+                  <span className="rounded-full border border-border-default bg-surface-elevated px-3 py-0.5 text-[11px] text-foreground-secondary shadow-sm">{dayLabel(m.createdAt)}</span>
+                </div>
+              )}
+              <MessageBubble m={m} me={me} members={members} first={first} showName={isGroup && first} onReact={(id, e) => void react(id, e)} onThread={onOpenThread} onEdit={edit} onDelete={id => void remove(id)} onPin={pin} onForward={onForward} onTask={onTask} highlight={hl === m.id} />
+            </div>
+          )
+        })}
+        {loaded && !messages.length && (
+          <div className="flex justify-center py-8">
+            <p className="rounded-xl bg-surface-elevated px-4 py-2 text-center text-xs text-foreground-muted shadow-sm">No messages yet. Say hello.</p>
+          </div>
+        )}
         <div ref={end} />
       </div>
-      {openThread && (
-        <div className="space-y-2 rounded-lg border border-border-default p-2">
-          <div className="flex items-center justify-between text-xs text-foreground-muted">
-            <span>Thread on {openThread.authorName}</span>
-            <button type="button" className="underline" onClick={() => setOpenThread(null)}>Close thread</button>
-          </div>
-          <ul className="space-y-0.5">{replies.map(m => row(m, true))}</ul>
-          <Composer apiBase={apiBase} channelId={channelId} members={members} threadRootId={openThread.id} placeholder="Reply in thread" onPosted={m => setReplies(r => mergeById(r, [m]))} />
-        </div>
+      {hasNewer && (
+        <button type="button" onClick={jumpLatest} className="absolute bottom-20 right-4 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-500 px-3.5 text-xs font-semibold text-white shadow-lg hover:bg-primary-600">
+          <ArrowDown className="h-4 w-4" aria-hidden />
+          Jump to latest
+          {newerCount > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[10px] tabular-nums">{newerCount}</span>}
+        </button>
       )}
-      <Composer apiBase={apiBase} channelId={channelId} members={members} onPosted={m => { setMessages(list => mergeById(list, [m])); last.current = m.id }} />
+      <Composer
+        apiBase={apiBase}
+        channelId={channelId}
+        members={members.filter(x => x.adminId !== me)}
+        incoming={incoming}
+        onPosted={m => {
+          onSent?.()
+          if (!m) return
+          if (hasNewerRef.current) return jumpLatest()
+          setMessages(list => mergeById(list, [m]))
+          last.current = m.id
+        }}
+      />
     </section>
+    </DropZone>
   )
 }

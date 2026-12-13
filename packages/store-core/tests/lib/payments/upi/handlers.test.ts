@@ -13,7 +13,7 @@ vi.mock('@/lib/shared/db', () => ({
 // parseBody / zNonEmpty are pure validation — use the real implementation.
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ gstEnabled: false })) }))
 vi.mock('@/lib/orders/order-draft', () => ({ verifyDraftToken: vi.fn(), hashCartItems: vi.fn(() => 'HASH') }))
-vi.mock('@/lib/orders/order-commit', () => ({ loadActiveCart: vi.fn(async () => []), cartSubtotal: vi.fn(() => 100), cartItemsForHash: vi.fn(() => []), validateCouponForUser: vi.fn(async () => ({ ok: false })) }))
+vi.mock('@/lib/orders/order-commit', () => ({ loadActiveCart: vi.fn(async () => []), cartSubtotal: vi.fn(() => 100), cartItemsForHash: vi.fn(() => []), validateCouponForUser: vi.fn(async () => ({ ok: false })), cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])), buyNowAddons: vi.fn(async () => []) }))
 vi.mock('@/lib/orders/cart-limit', () => ({ cartFullFor: vi.fn(async () => null), cartLimitError: vi.fn(async () => null) }))
 vi.mock('@/lib/orders/adjustment-decision', () => ({ loadOpenAdjustment: vi.fn(async () => null) }))
 vi.mock('@/lib/replies/context', () => ({ closeReplyContexts: vi.fn(async () => {}) }))

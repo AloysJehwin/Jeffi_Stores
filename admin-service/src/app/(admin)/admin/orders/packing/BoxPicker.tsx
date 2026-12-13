@@ -10,6 +10,7 @@ import { gramsLabel } from './packing-api'
 interface Props {
   boxes: PackBox[]
   suggestedId: string | null
+  suggestedReason?: 'own' | 'fit' | null
   selectedId: string | null
   weightGrams: number | null
   expectedGrams: number | null
@@ -21,7 +22,7 @@ interface Props {
 const dims = (b: PackBox) => `${b.lengthCm} x ${b.breadthCm} x ${b.heightCm} cm`
 
 /** Box cards (suggested one first) and the weight field: a USB scale that types a number and Enter works. */
-export default function BoxPicker({ boxes, suggestedId, selectedId, weightGrams, expectedGrams, locked, onBox, onWeight }: Props) {
+export default function BoxPicker({ boxes, suggestedId, suggestedReason, selectedId, weightGrams, expectedGrams, locked, onBox, onWeight }: Props) {
   const t = useTranslations('admin.packing')
   const [unit, setUnit] = useState<'g' | 'kg'>('kg')
   const show = (g: number | null) => (g ? String(unit === 'kg' ? g / 1000 : g) : '')
@@ -50,7 +51,7 @@ export default function BoxPicker({ boxes, suggestedId, selectedId, weightGrams,
                 {b.id === suggestedId && (
                   <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-accent-600">
                     <Sparkles className="h-3 w-3" />
-                    {t('box.suggested')}
+                    {suggestedReason === 'own' ? t('box.own') : suggestedReason === 'fit' ? t('box.fit') : t('box.suggested')}
                   </span>
                 )}
               </button>

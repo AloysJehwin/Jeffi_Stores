@@ -543,3 +543,26 @@ describe('fallbackShippingRate', () => {
     })
   })
 })
+
+describe('catalogue pack', () => {
+  const tube = { kind: 'tube', length_cm: 30, breadth_cm: 8, height_cm: 8 }
+
+  it('a custom code uses its catalogue size, stored dims still win for box kinds', () => {
+    const crate = { kind: 'box', length_cm: 40, breadth_cm: 30, height_cm: 15 }
+    expect(resolvePackedDims(item({ packageType: 'drill_machine', pack: crate }))).toEqual({ length_cm: 40, breadth_cm: 30, height_cm: 15 })
+    expect(resolvePackedDims(item({ packageType: 'drill_machine', pack: crate, storedDims: storedDims(45, 35, 20) }))).toEqual({ length_cm: 45, breadth_cm: 35, height_cm: 20 })
+  })
+
+  it('a seeded standard row gives the same size as the built-in one', () => {
+    const poly = { kind: 'poly', length_cm: 15, breadth_cm: 10, height_cm: 3 }
+    expect(resolvePackedDims(item({ packageType: 'flat_poly_s', pack: poly }))).toEqual(resolvePackedDims(item({ packageType: 'flat_poly_s' })))
+    expect(resolvePackedDims(item({ packageType: 'drill_bit_tube', pack: tube }))).toEqual(resolvePackedDims(item({ packageType: 'drill_bit_tube' })))
+  })
+
+  it('a tube kind keeps the bolt-length rule and packs as a long shape', () => {
+    const it1 = item({ packageType: 'rod_tube', pack: tube, variantName: 'Rod 1 m', weightGrams: 200, quantity: 2 })
+    expect(resolvePackedDims(it1).length_cm).toBe(105)
+    const cartons = packIntoCartons([it1, item({ packageType: 'flat_poly_s', weightGrams: 50 })])
+    expect(cartons).toHaveLength(2)
+  })
+})

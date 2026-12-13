@@ -22,6 +22,8 @@ import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
 import CopySku from '@/components/ui/CopySku'
 import { badgeCls } from '@/components/admin/kit/tones'
+import LineAddonOffers from '@/components/admin/line-items/LineAddonOffers'
+import DocumentAddonPicker from '@/components/admin/line-items/DocumentAddonPicker'
 
 export interface SellUnit {
   unit: string
@@ -62,6 +64,10 @@ export interface LineItem {
   perishable?: boolean
   /** Ad-hoc line not in the store: free-text name/unit, never touches inventory. */
   is_custom?: boolean
+  /** Client-only: this line is a paid add-on of the product line with this id. Never sent. */
+  addon_of?: string
+  addon_id?: string
+  addon_per_unit?: boolean
 }
 
 /** Max custom unit length — order_items.buy_unit is varchar(10). */
@@ -1133,7 +1139,17 @@ export default function LineItemsSection({
         for (const [sn] of forLine.slice(Math.max(0, nextQty))) scannedSerialsRef.current.delete(sn)
       }
     }
-    onChange(items.map(it => (it.id === id ? { ...it, [field]: value } : it)))
+    // Per-unit add-ons follow their product line's quantity.
+    const addonQty = field === 'quantity' ? Math.max(1, Math.round(Number(value) || 1)) : 0
+    onChange(
+      items.map(it =>
+        it.id === id
+          ? { ...it, [field]: value }
+          : addonQty && it.addon_of === id && it.addon_per_unit
+            ? { ...it, quantity: addonQty }
+            : it
+      )
+    )
   }
 
   const rawTotal = items.reduce((s, it) => s + calcLine(it, gstEnabled), 0)
@@ -1192,6 +1208,7 @@ export default function LineItemsSection({
             </svg>
             {scanEnabled ? t('lineItems.scanOn') : t('lineItems.scanOff')}
           </button>
+          <DocumentAddonPicker items={items} gstEnabled={gstEnabled} onInsert={line => onChange([...items.filter(it => !isBlankLine(it)), line])} />
           <button
             type="button"
             onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}
@@ -1232,7 +1249,7 @@ export default function LineItemsSection({
                     type="button"
                     onClick={() => {
                       freeScannedSerialsForLine(item.id)
-                      onChange(items.filter(i => i.id !== item.id))
+                      onChange(items.filter(i => i.id !== item.id && i.addon_of !== item.id))
                     }}
                     className="hit-44 relative text-xs text-red-500 hover:text-red-600 font-medium"
                   >
@@ -1808,6 +1825,19 @@ export default function LineItemsSection({
                     <span className="font-semibold text-foreground">₹{fmt(calcLine(item, gstEnabled))}</span>
                   </span>
                 </div>
+              )}
+
+              {hasProduct && (
+                <LineAddonOffers
+                  line={item}
+                  items={items}
+                  onInsert={added => {
+                    // After the product line's last add-on, so they keep the order they were added in.
+                    let at = items.findIndex(i => i.id === item.id)
+                    while (at + 1 < items.length && items[at + 1].addon_of === item.id) at++
+                    onChange([...items.slice(0, at + 1), added, ...items.slice(at + 1)])
+                  }}
+                />
               )}
 
               {hasProduct &&

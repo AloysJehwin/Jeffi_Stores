@@ -14,13 +14,88 @@ export interface TeamMessage {
   deletedAt: string | null
   createdAt: string
   replyCount?: number
+  /** Shared records: references only, never their data. Cards are resolved per viewer. */
+  records: RecordRef[]
+  forwarded: { authorName: string } | null
+  pinnedAt: string | null
+  pinnedBy: string | null
 }
 
+export type AttachmentKind = 'image' | 'video' | 'audio' | 'voice' | 'file'
+
+/** Stored with its private bucket key; `url` is a short-lived signed link added when read. */
 export interface TeamAttachment {
+  key: string
   url: string
   name: string
   type: string
   size: number
+  kind: AttachmentKind
+  /** Seconds, for audio, voice notes and video. */
+  duration?: number | null
+  width?: number | null
+  height?: number | null
+}
+
+/** What a client sends when posting: the key from the upload plus what only the browser knows. */
+export interface AttachmentInput {
+  key: string
+  name: string
+  duration?: number | null
+  width?: number | null
+  height?: number | null
+  voice?: boolean
+}
+
+export type RecordKind = 'order' | 'invoice' | 'quotation' | 'cash_sale' | 'product' | 'variant' | 'customer' | 'purchase_order' | 'supplier' | 'return' | 'replacement' | 'shipment' | 'task'
+
+export interface RecordRef {
+  kind: RecordKind
+  id: string
+}
+
+/** A shared record as one viewer may see it. `denied` and `missing` carry no data. */
+export interface RecordCard extends RecordRef {
+  access: 'ok' | 'denied' | 'missing'
+  title?: string
+  subtitle?: string | null
+  amount?: number | null
+  status?: string | null
+  date?: string | null
+  image?: string | null
+  price?: number | null
+  stock?: number | null
+  /** Admin path such as /admin/orders/<id>/view; the client maps it with ap(). */
+  href?: string | null
+}
+
+export interface RecordHit extends RecordRef {
+  title: string
+  subtitle: string | null
+}
+
+export interface TeamTask {
+  id: string
+  channelId: string
+  messageId: string | null
+  title: string
+  notes: string | null
+  assigneeId: string
+  assigneeName: string
+  createdBy: string | null
+  createdByName: string | null
+  dueAt: string | null
+  status: 'open' | 'done'
+  record: RecordRef | null
+  completedAt: string | null
+  createdAt: string
+}
+
+/** Who is asking, for record scope checks. */
+export interface TeamViewer {
+  id: string
+  role: string
+  scopes: string[]
 }
 
 export interface TeamChannel {
@@ -73,6 +148,8 @@ export type TeamEvent =
   | { type: 'channel'; channelId: string }
   | { type: 'presence'; adminId: string; online: boolean; at: string }
   | { type: 'meeting'; meetingId: string; action: 'created' | 'updated' | 'cancelled' }
+  | { type: 'pin'; channelId: string; messageId: string; pinnedAt: string | null; pinnedBy: string | null }
+  | { type: 'task'; channelId: string; taskId: string; action: 'created' | 'updated' }
 
 export type TeamFrame = TeamEvent & { kind: 'team' }
 

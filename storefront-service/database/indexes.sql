@@ -484,3 +484,5 @@ CREATE INDEX idx_wishlist_items_product_id ON public.wishlist_items USING btree 
 CREATE INDEX idx_webhook_inbox_status_received ON public.webhook_inbox USING btree (status, received_at);
 CREATE INDEX idx_event_outbox_due ON public.event_outbox USING btree (next_attempt_at) WHERE status IN ('pending','processing');
 CREATE INDEX idx_event_outbox_status ON public.event_outbox USING btree (status, updated_at);
+CREATE INDEX idx_order_item_addons_order ON public.order_item_addons USING btree (order_id);
+CREATE INDEX idx_order_item_addons_item ON public.order_item_addons USING btree (order_item_id);

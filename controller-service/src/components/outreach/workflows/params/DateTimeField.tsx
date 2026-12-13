@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { fieldInputCls, TextInput } from '@/components/admin/kit/form'
+import { TextInput } from '@/components/admin/kit/form'
+import DateTimePicker from '@/components/ui/DateTimePicker'
 
 /** A date and time: type it (or a {{template}}), or pick it. A picked time is India time. */
 export default function DateTimeField({ value, onChange, disabled, label }: { value: string; onChange: (v: string) => void; disabled?: boolean; label: string }) {
@@ -10,7 +11,7 @@ export default function DateTimeField({ value, onChange, disabled, label }: { va
   return (
     <div className="grid grid-cols-1 gap-2">
       <TextInput aria-label={label} disabled={disabled} placeholder={t('params.dateOrTemplate', { date: '2026-12-25T10:00', template: '{{vars.when}}' })} value={value} onChange={e => onChange(e.target.value)} />
-      <input aria-label={t('params.picker', { label })} type="datetime-local" className={fieldInputCls} disabled={disabled} value={naive ? value : ''} onChange={e => onChange(e.target.value)} />
+      <DateTimePicker placeholder={t('params.picker', { label })} disabled={disabled} value={naive ? value : ''} onChange={onChange} />
     </div>
   )
 }

@@ -1,20 +1,29 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { FilterField } from '@jeffi/list-filters/client'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { api, Badge, btnPrimary, TextInput, useActionToast } from '@/components/admin/kit'
+import { api, Badge, TabAction, useActionToast } from '@/components/admin/kit'
+import { ListFilters } from '@/components/admin/kit/list-filters'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
+import Toggle from '@/components/ui/Toggle'
+import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { AssignmentRow } from '@/lib/warehouses/assignments'
 import type { WarehouseRow } from '@/lib/warehouses/types'
 import AssignPanel from './AssignPanel'
-import { btnDangerSm, btnSm, Switch } from './ui'
+import { btnDangerSm, btnSm } from './ui'
 
 const PAGE = 25
 
-/** Which warehouse holds which products: search, filter, bulk assign, unassign and inline stock. */
-export default function ProductsClient() {
+// The page's own params; everything else in the URL is a product filter.
+const OWN = new Set(['view', 'from', 'to'])
+
+/** Which warehouse holds which products: the products list's filters, bulk assign, unassign and inline stock. */
+export default function ProductsClient({ fields = [] }: { fields?: FilterField[] }) {
   const t = useTranslations('admin.warehouses')
   const toast = useActionToast()
   const canWrite = useCanWrite('warehouses:write')
@@ -22,8 +31,12 @@ export default function ProductsClient() {
   const [rows, setRows] = useState<AssignmentRow[] | null>(null)
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [q, setQ] = useState('')
-  const [search, setSearch] = useState('')
+  const sp = useSearchParams()
+  const filterQs = useMemo(() => {
+    const out = new URLSearchParams()
+    sp?.forEach((v, k) => !OWN.has(k) && out.append(k, v))
+    return out.toString()
+  }, [sp])
   const [warehouseId, setWarehouseId] = useState('')
   const [unassigned, setUnassigned] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -32,20 +45,18 @@ export default function ProductsClient() {
   useEffect(() => {
     api<{ warehouses: WarehouseRow[] }>('/api/admin/warehouses').then(r => r.ok && setWarehouses(r.data.warehouses))
   }, [])
-  useEffect(() => {
-    const id = setTimeout(() => { setSearch(q); setPage(1) }, 300)
-    return () => clearTimeout(id)
-  }, [q])
+  useEffect(() => setPage(1), [filterQs])
 
   const load = useCallback(async () => {
-    const sp = new URLSearchParams({ page: String(page), pageSize: String(PAGE) })
-    if (search) sp.set('q', search)
-    if (warehouseId) sp.set('warehouseId', warehouseId)
-    if (unassigned) sp.set('unassigned', '1')
-    const r = await api<{ rows: AssignmentRow[]; total: number }>(`/api/admin/warehouses/products?${sp}`)
+    const qs = new URLSearchParams(filterQs)
+    qs.set('page', String(page))
+    qs.set('pageSize', String(PAGE))
+    if (warehouseId) qs.set('warehouseId', warehouseId)
+    if (unassigned) qs.set('unassigned', '1')
+    const r = await api<{ rows: AssignmentRow[]; total: number }>(`/api/admin/warehouses/products?${qs}`)
     if (r.ok) { setRows(r.data.rows); setTotal(r.data.total); setSelected(new Set()) }
     else toast.error(r.data.error ?? t('loadFailed'))
-  }, [page, search, warehouseId, unassigned, toast, t])
+  }, [page, filterQs, warehouseId, unassigned, toast, t])
   useEffect(() => {
     load()
   }, [load])
@@ -79,10 +90,8 @@ export default function ProductsClient() {
   const pages = Math.max(1, Math.ceil(total / PAGE))
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-full sm:w-72">
-          <TextInput value={q} onChange={e => setQ(e.target.value)} placeholder={t('products.search')} aria-label={t('products.search')} />
-        </div>
+      {canWrite && <TabAction onClick={() => setPanel(p => !p)} icon={<Plus className="h-4 w-4" />} label={t('products.assignProducts')} />}
+      <div className="flex flex-wrap items-center gap-2">
         <AdminSelect
           ariaLabel={t('products.filterWarehouse')}
           value={warehouseId}
@@ -91,14 +100,17 @@ export default function ProductsClient() {
           className="w-full sm:w-56"
           disabled={unassigned}
         />
-        <Switch checked={unassigned} onChange={v => { setUnassigned(v); setPage(1) }} label={t('products.notInAny')} />
-        {canWrite && (
-          <div className="ml-auto flex flex-wrap gap-2">
-            {selRows.some(r => r.id) && <button type="button" className={btnDangerSm} onClick={unassign}>{t('products.unassign', { count: selRows.filter(r => r.id).length })}</button>}
-            <button type="button" className={btnPrimary} onClick={() => setPanel(p => !p)}>{t('products.assignProducts')}</button>
-          </div>
-        )}
+        <span className="inline-flex h-control items-center rounded-lg border border-border-default bg-surface px-3">
+          <Toggle size="sm" checked={unassigned} onChange={v => { setUnassigned(v); setPage(1) }} label={t('products.notInAny')} />
+        </span>
       </div>
+      <ListFilters entity="products" fields={fields} search={PRODUCT_SEARCH} noun={t('tabs.products')} views={false} share={false} />
+      {canWrite && selRows.some(r => r.id) && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-accent-500/30 bg-accent-500/5 px-4 py-2.5 text-sm">
+          <span className="text-foreground">{t('products.selected', { count: selRows.filter(r => r.id).length })}</span>
+          <button type="button" className={btnDangerSm} onClick={unassign}>{t('products.unassign', { count: selRows.filter(r => r.id).length })}</button>
+        </div>
+      )}
       {panel && canWrite && (
         <AssignPanel
           warehouses={warehouses}
@@ -127,7 +139,7 @@ export default function ProductsClient() {
                 <tr key={key(r)} className="border-b border-border-default last:border-0">
                   {canWrite && (
                     <td className="px-3 py-2.5">
-                      <input type="checkbox" aria-label={t('products.select', { name: r.product_name })} checked={selected.has(key(r))} onChange={() => toggle(key(r))} className="h-4 w-4 accent-accent-500" />
+                      <input type="checkbox" aria-label={t('products.select', { name: r.product_name })} checked={selected.has(key(r))} onChange={() => toggle(key(r))} className="h-4 w-4 cursor-pointer rounded border-border-default accent-accent-500" />
                     </td>
                   )}
                   <td className="px-3 py-2.5">

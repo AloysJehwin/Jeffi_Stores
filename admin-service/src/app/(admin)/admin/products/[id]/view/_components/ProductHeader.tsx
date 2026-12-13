@@ -6,6 +6,7 @@ import { Sparkles, Star } from 'lucide-react'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
+import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ACTIVE_STATUS, DetailHeader, StatusBadge, ViewDraftLink, badgeCls } from '@/components/admin/kit'
 import type { HeldDraft } from './product-view'
@@ -52,6 +53,7 @@ export function ProductHeader({
       }
       actions={
         <>
+          <ShareToTeamHub record={{ kind: 'product', id: p.id }} />
           {canEnrich && (
             <button type="button" onClick={onAi} className={ghost}>
               <Sparkles className="h-4 w-4 text-accent-500" />

@@ -1,4 +1,6 @@
 import 'server-only'
+import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
+import { PRODUCTS_ENTITY } from '@/lib/filters/entities/products'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { recomputeOpenOrders } from './routing'
 
@@ -44,7 +46,16 @@ export async function resolveRefs(refs: string[]): Promise<Grain[]> {
   return out
 }
 
-export async function listAssignments(opts: { search?: string; warehouseId?: string | null; unassigned?: boolean; page?: number; pageSize?: number }) {
+/** The products list's filters (search, category, brand, attributes) as extra conditions on p. */
+function productFilter(filters: FilterQuery | undefined, params: unknown[]): string | null {
+  if (!filters) return null
+  const w = buildWhere(PRODUCTS_ENTITY, filters, params.length + 1, { base: false })
+  if (!w.where) return null
+  params.push(...w.params)
+  return w.where.replace(/^\s*WHERE\s+/i, '')
+}
+
+export async function listAssignments(opts: { search?: string; filters?: FilterQuery; warehouseId?: string | null; unassigned?: boolean; page?: number; pageSize?: number }) {
   const pageSize = Math.min(100, Math.max(1, opts.pageSize ?? 25))
   const page = Math.max(1, opts.page ?? 1)
   const offset = (page - 1) * pageSize
@@ -57,6 +68,8 @@ export async function listAssignments(opts: { search?: string; warehouseId?: str
   if (opts.unassigned) {
     const where = [`p.is_active`, `NOT EXISTS (SELECT 1 FROM product_warehouses pw WHERE pw.product_id = p.id)`]
     if (search) where.push(like(['p.name', 'p.sku']))
+    const f = productFilter(opts.filters, params)
+    if (f) where.push(f)
     const w = where.join(' AND ')
     const [rows, total] = await Promise.all([
       queryMany<AssignmentRow>(
@@ -75,6 +88,8 @@ export async function listAssignments(opts: { search?: string; warehouseId?: str
     where.push(`pw.warehouse_id = $${params.length}`)
   }
   if (search) where.push(like(['p.name', 'p.sku', 'pv.sku', 'pv.variant_name']))
+  const f = productFilter(opts.filters, params)
+  if (f) where.push(f)
   const w = where.length ? `WHERE ${where.join(' AND ')}` : ''
   const from = `FROM product_warehouses pw JOIN warehouses wh ON wh.id = pw.warehouse_id JOIN products p ON p.id = pw.product_id
                 LEFT JOIN product_variants pv ON pv.id = pw.variant_id ${w}`

@@ -10,6 +10,7 @@ import type { PackWarehouse } from '@/lib/packing/queue'
 import BenchView, { type ScanHandler } from './BenchView'
 import DispatchView from './DispatchView'
 import HoldsView from './HoldsView'
+import PackagingView from './PackagingView'
 import PackingOverview from './PackingOverview'
 import { PackingSplitSkeleton } from './PackingOverviewSkeleton'
 import ScanBar from './ScanBar'
@@ -19,11 +20,13 @@ import { call } from './packing-api'
 
 // i18n-keys: admin.packing.tabs.*
 // Overview leads the tabs, but the bench stays the default so a scanner lands on it.
-type View = 'overview' | 'bench' | 'dispatch' | 'hold' | 'settings'
-const VIEWS: View[] = ['overview', 'bench', 'dispatch', 'hold', 'settings']
+type View = 'overview' | 'bench' | 'dispatch' | 'hold' | 'packaging' | 'settings'
+const VIEWS: View[] = ['overview', 'bench', 'dispatch', 'hold', 'packaging', 'settings']
 const KEY = 'packing.warehouse'
+// /orders/packing/<order id>/edit reopens that order on the bench.
+const EDIT = /\/[^/]+\/edit\/?$/
 
-export default function PackingClient() {
+export default function PackingClient({ orderId = null }: { orderId?: string | null } = {}) {
   const t = useTranslations('admin.packing')
   const router = useRouter()
   const pathname = usePathname()
@@ -34,7 +37,8 @@ export default function PackingClient() {
   const [whId, setWhId] = useState<string | null>(null)
   const [whLoaded, setWhLoaded] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [openOrderId, setOpenOrderId] = useState<string | null>(null)
+  const [openOrderId, setOpenOrderId] = useState<string | null>(orderId)
+  const base = pathname.replace(EDIT, '')
   const scanFn = useRef<ScanHandler | null>(null)
   const registerScan = useCallback((fn: ScanHandler | null) => {
     scanFn.current = fn
@@ -49,14 +53,24 @@ export default function PackingClient() {
     }).finally(() => setWhLoaded(true))
   }, [])
 
-  const go = useCallback((v: View) => router.replace(v === 'bench' ? pathname : `${pathname}?view=${v}`, { scroll: false }), [router, pathname])
+  const go = useCallback((v: View) => router.replace(v === 'bench' ? base : `${base}?view=${v}`, { scroll: false }), [router, base])
+  const linkFor = useCallback((id: string) => `${base}/${id}/edit`, [base])
+  // The address follows the open order without remounting the page, so a reload or a shared link resumes it.
+  const onOrderChange = useCallback(
+    (id: string | null) => {
+      if (view !== 'bench') return
+      const want = id ? linkFor(id) : base
+      if (window.location.pathname !== want) window.history.replaceState(null, '', want)
+    },
+    [view, base, linkFor]
+  )
   function chooseWarehouse(id: string) {
     setWhId(id)
     setPickerOpen(false)
     window.localStorage.setItem(KEY, id)
   }
 
-  // The active view handles a scan; elsewhere (holds, settings) an order code still jumps to the bench.
+  // The active view handles a scan; elsewhere (holds, packaging, settings) an order code still jumps to the bench.
   const onScan = useCallback(
     async (code: string) => {
       if (scanFn.current) return scanFn.current(code)
@@ -106,6 +120,8 @@ export default function PackingClient() {
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {view === 'settings' ? (
             <SettingsView />
+          ) : view === 'packaging' ? (
+            <PackagingView />
           ) : !whId && !whLoaded ? (
             <PackingSplitSkeleton />
           ) : !whId ? (
@@ -113,7 +129,7 @@ export default function PackingClient() {
           ) : view === 'overview' ? (
             <PackingOverview warehouseId={whId} onOpen={go} />
           ) : view === 'bench' ? (
-            <BenchView warehouseId={whId} registerScan={registerScan} openOrderId={openOrderId} onOpened={() => setOpenOrderId(null)} />
+            <BenchView warehouseId={whId} registerScan={registerScan} openOrderId={openOrderId} onOpened={() => setOpenOrderId(null)} onOrderChange={onOrderChange} linkFor={linkFor} />
           ) : view === 'dispatch' ? (
             <DispatchView warehouseId={whId} registerScan={registerScan} />
           ) : (

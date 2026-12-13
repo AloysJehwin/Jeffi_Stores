@@ -8,6 +8,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
+import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
@@ -256,6 +257,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
             secondary={secondary}
             actions={
               <>
+                <ShareToTeamHub record={{ kind: 'invoice', id: o.id }} />
                 {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? t('invoices.form.finalizing') : t('invoices.detail.finalizeInvoice'), busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
                 {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
                 {!o.ajio_invoice && (

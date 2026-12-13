@@ -8,7 +8,7 @@ import { Dialog } from '@/components/admin/kit'
 import PresetChipRow from './PresetChipRow'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { ap } from '@/lib/shared/admin-path'
@@ -239,15 +239,15 @@ function AiMediaDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.size')}</label>
-              <Select className="w-full" aria-label={t('ai.image.size')} value={sizeKey} onChange={setSizeKey} options={sizes.map(s => ({ value: s.key, label: s.label }))} />
+              <AdminSelect md className="w-full" ariaLabel={t('ai.image.size')} value={sizeKey} onChange={setSizeKey} options={sizes.map(s => ({ value: s.key, label: s.label }))} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.quality')}</label>
-              <Select<AiQuality> className="w-full" aria-label={t('ai.image.quality')} value={quality} onChange={setQuality} options={AI_QUALITIES.map(q => ({ value: q.value, label: t(`ai.quality.${q.value}`) }))} />
+              <AdminSelect md className="w-full" ariaLabel={t('ai.image.quality')} value={quality} onChange={v => setQuality(v as AiQuality)} options={AI_QUALITIES.map(q => ({ value: q.value, label: t(`ai.quality.${q.value}`) }))} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.variants')}</label>
-              <Select className="w-full" aria-label={t('ai.image.variants')} value={n} onChange={setN} options={[1, 2, 3, 4].map(v => ({ value: v, label: String(v) }))} />
+              <AdminSelect md className="w-full" ariaLabel={t('ai.image.variants')} value={String(n)} onChange={v => setN(Number(v))} options={[1, 2, 3, 4].map(v => ({ value: String(v), label: String(v) }))} />
             </div>
           </div>
           {canCutout && (

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { AnalyticsRange } from '@/lib/queries'
 import type { CrmInsights as CrmInsightsData, CrmSegment } from '@/lib/shared/crm-insights-shared'
 import { CRM_SEGMENT_KEYS } from '@/lib/shared/crm-insights-shared'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import GrowthRetentionCard from './GrowthRetentionCard'
 import EconomicsCard from './EconomicsCard'
@@ -81,13 +81,13 @@ export default function CrmInsights({
           onChange={changeRange}
           className={`self-start ${loading ? 'pointer-events-none opacity-50' : ''}`}
         />
-        <Select<CrmSegment>
+        <AdminSelect
           value={segment}
-          onChange={changeSegment}
+          onChange={v => changeSegment(v as CrmSegment)}
           disabled={loading}
-          size="sm"
+          sm
           className="self-start"
-          aria-label={t('crm.insights.segment')}
+          ariaLabel={t('crm.insights.segment')}
           // i18n-keys: admin.customers.crm.segment.*
           options={[
             { value: 'all', label: t('crm.insights.allCustomers') },

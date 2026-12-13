@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
@@ -35,6 +36,8 @@ export interface BuyNowItem {
   gstPercentage: number | null
   brandName: string | null
   imageUrl: string | null
+  /** Picked services / warranty, priced by the server. */
+  addons?: ResolvedAddon[]
 }
 
 type CartApi = ReturnType<typeof useCart>
@@ -76,6 +79,8 @@ export interface CheckoutParts {
   subtotal: number
   tax: number
   effectiveCodFee: number
+  /** Services and warranty, on top of the goods. */
+  addonsTotal: number
   finalTotal: number
   codAvailable: boolean
   bankAvailable: boolean
@@ -103,7 +108,7 @@ export function CheckoutProvider({ children, builtInPayment = true }: { children
 function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; builtInPayment: boolean }) {
   const t = useTranslations('checkout')
   const localizedHref = useLocalizedHref()
-  const { cartItems, cartCount, getCartTotal, getCartTax, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
@@ -300,6 +305,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
             gstPercentage: d.gstPercentage != null ? Number(d.gstPercentage) : null,
             brandName: d.brandName || null,
             imageUrl: null,
+            addons: Array.isArray(d.addons) ? d.addons : [],
           })
           const imageUrl = `/api/products/${d.productId}/primary-image${d.variantId ? `?variantId=${d.variantId}` : ''}`
           fetch(imageUrl)
@@ -873,7 +879,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
   const tax = isBuyNow ? 0 : getCartTax()
   const effectiveCodFee = paymentMethod === 'cod' ? codFee : 0
-  const finalTotal = Math.max(0, subtotal - discountAmount + (shippingCharge ?? 0) + effectiveCodFee)
+  const addonsTotal = isBuyNow
+    ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
+    : getAddonsTotal()
+  const finalTotal = Math.max(0, subtotal - discountAmount + (shippingCharge ?? 0) + effectiveCodFee) + addonsTotal
 
   // COD is available only when enabled at BOTH the site level AND for every item in the order.
   const codAvailable =
@@ -948,6 +957,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     subtotal,
     tax,
     effectiveCodFee,
+    addonsTotal,
     finalTotal,
     codAvailable,
     bankAvailable,

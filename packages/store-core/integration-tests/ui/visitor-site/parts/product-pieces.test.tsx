@@ -30,6 +30,7 @@ vi.mock('@/components/visitor/ProductActions', () => ({
   PurchaseQuantity: ({ stock }: any) => <div data-testid="quantity" data-stock={String(stock)} />,
   PurchaseStickyBar: () => <div data-testid="sticky" />,
   PurchaseSubscribe: () => <div data-testid="subscribe" />,
+  PurchaseAddons: ({ placed, layout }: any) => <div data-testid="addons" data-placed={String(!!placed)} data-layout={layout ?? ''} />,
 }))
 vi.mock('@/components/visitor/pdp/ReviewSummaryLink', () => ({ default: ({ summary }: any) => <a href="#reviews">{summary.count} reviews</a> }))
 vi.mock('@/components/visitor/pdp/ProductPageProvider', () => ({ useProductPage: () => m.page }))
@@ -40,6 +41,7 @@ import {
   ProductRatingPart,
   VariantPickerPart,
   QuantityPickerPart,
+  ProductAddonsPart,
   AddToCartPart,
   BuyNowPart,
   WishlistButtonPart,
@@ -66,7 +68,7 @@ describe('every product part', () => {
     m.page = null
     const parts = [
       <ProductGalleryPart key="g" />, <ProductPricePart key="p" />, <ProductRatingPart key="r" />, <VariantPickerPart key="v" />, <QuantityPickerPart key="q" />,
-      <AddToCartPart key="a" />, <BuyNowPart key="b" />, <WishlistButtonPart key="w" />, <DeliveryCheckPart key="d" />,
+      <ProductAddonsPart key="s" />, <AddToCartPart key="a" />, <BuyNowPart key="b" />, <WishlistButtonPart key="w" />, <DeliveryCheckPart key="d" />,
     ]
     for (const part of parts) {
       const { container, unmount } = render(part)

@@ -13,7 +13,7 @@ vi.mock('@/lib/export/branding', () => ({
 }))
 
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
+import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
 import { GSTR1_EXPORT, GSTR3B_EXPORT } from '@/lib/export/definitions/gst'
 import { runExport } from '@/lib/export/pipeline'
 import { DEFAULT_BRANDING } from '@/lib/export/types'
@@ -175,5 +175,29 @@ describe('GSTR-3B', () => {
     const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
     expect(csv).toContain('Total tax payable,306.00')
     expect(csv).toContain('1700.00,0.00,153.00,153.00,0.00')
+  })
+})
+
+describe('services and product add-ons in the returns', () => {
+  it('groups a 99xx line under UQC NA, apart from goods at the same rate', () => {
+    const svc = { ...item(100, 18, '9987'), uqc: 'NA', product_name: 'Installation' }
+    const rows = buildHsnSummary([{ ...inv('JS/9', 'online', 1000), items: [item(1000), svc] }])
+    expect(rows.map(r => [r.hsnCode, r.uqc]).sort()).toEqual([['6109', 'NOS'], ['9987', 'NA']])
+  })
+
+  it('reads order_item_addons into the order lines, with SAC lines as NA', async () => {
+    mockMany.mockResolvedValue([] as any)
+    await loadGstInvoices('2026-11-01', '2026-11-30')
+    const sql = mockMany.mock.calls[0][0] as string
+    expect(sql).toContain('FROM order_item_addons ad WHERE ad.order_id = o.id')
+    expect(sql).toContain('UNION ALL')
+    expect(sql).toContain("LIKE '99%' THEN 'NA'")
+  })
+
+  it('counts add-ons in the GSTR-3B rate lines', async () => {
+    mockOne.mockResolvedValue({} as any)
+    mockMany.mockResolvedValue([] as any)
+    await getGstr3b('2026-11-01', '2026-11-30')
+    expect(mockMany.mock.calls[0][0]).toContain('FROM order_item_addons ad WHERE inv.kind')
   })
 })

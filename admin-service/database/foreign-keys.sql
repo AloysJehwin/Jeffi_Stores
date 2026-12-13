@@ -1043,6 +1043,13 @@ ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.team_channels(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_thread_root_id_fkey FOREIGN KEY (thread_root_id) REFERENCES public.team_messages(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_forwarded_from_fkey FOREIGN KEY (forwarded_from) REFERENCES public.team_messages(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_pinned_by_fkey FOREIGN KEY (pinned_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.team_channels(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.team_messages(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.team_channels(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_meeting_attendees ADD CONSTRAINT team_meeting_attendees_meeting_id_fkey FOREIGN KEY (meeting_id) REFERENCES public.team_meetings(id) ON DELETE CASCADE;
@@ -1072,3 +1079,9 @@ ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_order_id_fkey FOR
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.pack_sessions(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_package_id_fkey FOREIGN KEY (package_id) REFERENCES public.order_packages(id) ON DELETE SET NULL;
+
+-- product_addons / product_addon_targets
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_addon_id_fkey FOREIGN KEY (addon_id) REFERENCES public.product_addons(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;

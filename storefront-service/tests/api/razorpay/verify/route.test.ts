@@ -27,6 +27,8 @@ vi.mock('@/lib/orders/order-draft', () => ({
   hashCartItems: vi.fn(),
 }))
 vi.mock('@/lib/orders/order-commit', () => ({
+  cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])),
+  buyNowAddons: vi.fn(async () => []),
   loadActiveCart: vi.fn(),
   cartSubtotal: vi.fn(),
   cartTaxAmount: vi.fn(),

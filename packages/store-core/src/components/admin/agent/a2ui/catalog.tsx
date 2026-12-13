@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import DateTimePicker from '@/components/ui/DateTimePicker'
+import TimeSelect from '@/components/admin/TimeSelect'
 import { useTrustedMedia } from '@/contexts/TrustedMediaContext'
 import { A2UI_CATALOG_ID, safeLinkUrl, type Hints } from '@/lib/admin-agent/a2ui/protocol'
 import { ap } from '@/lib/shared/admin-path'
@@ -512,7 +513,7 @@ function DateTimeInputView({ props }: ViewProps) {
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
       {label && <span className={LABEL}>{label}</span>}
       {props.enableTime && !props.enableDate ? (
-        <input type="time" value={value} onChange={e => set(e.target.value)} aria-label={label || t('agent.a2ui.time')} className={FIELD} />
+        <TimeSelect step={15} value={value} onChange={set} ariaLabel={label || t('agent.a2ui.time')} sm />
       ) : props.enableTime ? (
         <DateTimePicker value={value} onChange={set} />
       ) : (

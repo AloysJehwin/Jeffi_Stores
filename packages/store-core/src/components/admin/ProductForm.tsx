@@ -54,8 +54,10 @@ import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders, type DraftLockState } from '@/lib/client/draft-lock-client'
 import MergeDialog from '@/components/admin/drafts/MergeDialog'
+import { ProductAddonsEditor, ProductAddonsHiddenInput, useProductAddons } from './product-form/ProductAddonsEditor'
 import { AiInsightsPanel, ExtraFieldsGroup, FaqEditor, type FaqRow } from './product-form/ProductExtraSections'
 import MediaManager, { type MediaVariant } from './product-form/MediaManager'
+import { usePackageTypeOptions } from './product-form/usePackageTypeOptions'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
 import { hsnMatchesPrefixes, resolveCategoryDefaults } from '@/lib/catalog/category-fields'
@@ -230,17 +232,6 @@ const UNIT_UNITS = ['pcs', 'pair', 'set', 'box', 'pack', 'roll', 'sheet']
 
 // Razorpay-backable billing intervals (no 'daily' — Razorpay needs period>=weekly).
 const SUBSCRIPTION_INTERVALS = ['weekly', 'monthly', 'quarterly', 'yearly']
-const PACKAGE_TYPES = [
-  'flat_poly_auto',
-  'flat_poly_s',
-  'flat_poly_m',
-  'flat_poly_l',
-  'flat_poly_xl',
-  'drill_bit_tube',
-  'drill_bit_set_case',
-  'corrugated_box',
-  'long_tube',
-]
 // Message key (productForm.packageTypes) of each package type.
 const PACKAGE_TYPE_KEYS: Record<string, string> = {
   flat_poly_auto: 'flatPolyAuto',
@@ -431,9 +422,9 @@ const DETAILS_TABS: DetailsTab[] = [
   'internal',
 ]
 
-type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'seo' | 'variants' | 'subvariants' | 'units'
+type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'seo' | 'variants' | 'subvariants' | 'units' | 'services' | 'warranty'
 
-const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo', 'variants', 'subvariants', 'units']
+const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo', 'variants', 'subvariants', 'units', 'services', 'warranty']
 
 /** Tab holding the field a validation message is about (client and server messages share prefixes). */
 function errorTab(msg: string, hasVariants: boolean): PfTab | null {
@@ -501,10 +492,12 @@ export default function ProductForm({
   const tc = useTranslations('common')
   const locale = useLocale()
   const fmt = createFormatters(locale)
-  const packageTypeLabel = (v: string) =>
-    // i18n-keys: admin.commerce.productForm.packageTypes.*
-    PACKAGE_TYPE_KEYS[v] ? t(`productForm.packageTypes.${PACKAGE_TYPE_KEYS[v]}`) : v
-  const packageTypeOptions = PACKAGE_TYPES.map(v => ({ value: v, label: packageTypeLabel(v) }))
+  const packageTypeLabel = useCallback(
+    (v: string) =>
+      // i18n-keys: admin.commerce.productForm.packageTypes.*
+      PACKAGE_TYPE_KEYS[v] ? t(`productForm.packageTypes.${PACKAGE_TYPE_KEYS[v]}`) : v,
+    [t]
+  )
   // Stock values are stored in English; only what is shown is translated.
   const stockText = (v: string) =>
     v === 'In Stock'
@@ -637,6 +630,8 @@ export default function ProductForm({
   const [subVariantEditDraft, setSubVariantEditDraft] = useState<SubVariantDraft | null>(null)
   const [expandedSvUnits, setExpandedSvUnits] = useState<Set<string>>(new Set())
   const [productPackageType, setProductPackageType] = useState<string>(product?.package_type || 'flat_poly_auto')
+  // The packing station's package catalogue.
+  const packageTypeOptions = usePackageTypeOptions(packageTypeLabel, [productPackageType])
   const [weightGrams, setWeightGrams] = useState<string>(
     product?.weight_grams != null ? String(product.weight_grams) : ''
   )
@@ -1129,6 +1124,11 @@ export default function ProductForm({
   const autosaveBlockedRef = useRef(false)
   // Latest serverSaveNow: a queued re-run must read the newest state, not the closure that queued it.
   const serverSaveNowRef = useRef<() => Promise<void>>(async () => {})
+  const addonsState = useProductAddons(productId, draftId, () => {
+    userEditedRef.current = true
+    dirtyRef.current = true
+    if (isDraft) void serverSaveNowRef.current()
+  })
   const variantsRef = useRef(variants)
   variantsRef.current = variants // always sync — no useEffect delay
 
@@ -2345,6 +2345,7 @@ export default function ProductForm({
   if (hasVariants) visibleTabs.push('variants')
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
+  if (productId && !isDigital) visibleTabs.push('services', 'warranty')
   const activeTab: PfTab = visibleTabs.includes(tab) ? tab : 'basics'
   const trTab = useTranslationsTab()
   const trActive = !!trTab?.active
@@ -4368,17 +4369,7 @@ export default function ProductForm({
                     <AdminSelect
                       value={productPackageType}
                       onChange={setProductPackageType}
-                      options={[
-                        { value: 'flat_poly_auto', label: t('productForm.packageTypesByWeight.flatPolyAuto') },
-                        { value: 'flat_poly_s', label: t('productForm.packageTypesByWeight.flatPolyS') },
-                        { value: 'flat_poly_m', label: t('productForm.packageTypesByWeight.flatPolyM') },
-                        { value: 'flat_poly_l', label: t('productForm.packageTypesByWeight.flatPolyL') },
-                        { value: 'flat_poly_xl', label: t('productForm.packageTypesByWeight.flatPolyXl') },
-                        { value: 'drill_bit_tube', label: t('productForm.packageTypes.drillBitTube') },
-                        { value: 'drill_bit_set_case', label: t('productForm.packageTypes.drillBitSetCase') },
-                        { value: 'corrugated_box', label: t('productForm.packageTypes.corrugatedBox') },
-                        { value: 'long_tube', label: t('productForm.packageTypesByWeight.longTube') },
-                      ]}
+                      options={packageTypeOptions}
                     />
                     {['drill_bit_tube', 'drill_bit_set_case', 'corrugated_box', 'long_tube'].includes(
                       productPackageType
@@ -6544,6 +6535,23 @@ export default function ProductForm({
               </div>
             )}
           </div>
+          <div data-pf-tab="services" role="tabpanel" hidden={shownTab !== 'services'}>
+            {productId && (
+              <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.tabs.services')}</h3>
+                <ProductAddonsEditor kind="service" state={addonsState} disabled={lock.readOnly} productGst={gstRate} productHsn={hsnValue} />
+              </div>
+            )}
+          </div>
+          <div data-pf-tab="warranty" role="tabpanel" hidden={shownTab !== 'warranty'}>
+            {productId && (
+              <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.tabs.warranty')}</h3>
+                <ProductAddonsEditor kind="warranty" state={addonsState} disabled={lock.readOnly} productGst={gstRate} productHsn={hsnValue} />
+              </div>
+            )}
+          </div>
+          <ProductAddonsHiddenInput state={addonsState} />
 
         </LockedFieldset>
 

@@ -304,6 +304,17 @@
     "quantity": {
       "label": "Quantity"
     },
+    "addons": {
+      "services": "Add a service",
+      "warranty": "Protect it",
+      "warrantyFor": "· {cover} warranty",
+      "guaranteeFor": "· {cover} guarantee",
+      "perUnit": "each",
+      "perOrderLine": "once",
+      "addedTotal": "Services and cover added: {amount}",
+      "coverYears": "{count, plural, one {{count} year} other {{count} years}}",
+      "coverMonths": "{count, plural, one {{count} month} other {{count} months}}"
+    },
     "notices": {
       "comingSoon": "Coming Soon — Available from {date}",
       "discontinued": "This product has been discontinued"
@@ -568,6 +579,8 @@
       "check": "Check",
       "size": "Size",
       "colour": "Colour",
+      "addonService": "Installation",
+      "addonWarranty": "Extended warranty",
       "policy": {
         "delivery": "Delivery",
         "returns": "Returns",

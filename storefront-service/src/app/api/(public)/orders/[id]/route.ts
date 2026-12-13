@@ -4,6 +4,7 @@ import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { productLabel } from '@/lib/catalog/product-label'
+import { loadOrderAddons } from '@/lib/catalog/product-addons'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import { z } from 'zod'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
@@ -222,6 +223,13 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       }
     }
 
+    const addonsByItem = new Map<string, any[]>()
+    for (const a of await loadOrderAddons(orderId).catch(() => [])) {
+      addonsByItem.set(String(a.order_item_id), [...(addonsByItem.get(String(a.order_item_id)) ?? []), {
+        id: a.id, kind: a.kind, name: a.name, description: a.description, durationMonths: a.duration_months,
+        coverType: a.cover_type, quantity: Number(a.quantity), unitPrice: Number(a.unit_price), totalPrice: Number(a.total_price),
+      }])
+    }
     const orderDetails = {
       id: order.id,
       orderNumber: order.order_number,
@@ -234,6 +242,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       businessDiscountAmount: parseFloat(order.business_discount_amount || '0'),
       shippingAmount: parseFloat(order.shipping_amount || '0'),
       codFeeAmount: parseFloat(order.cod_fee_amount || '0'),
+      addonsAmount: parseFloat(order.addons_amount || '0'),
       status: order.status,
       paymentStatus: order.payment_status,
       paymentMode: order.payment_mode || null,
@@ -290,6 +299,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
         totalPrice: parseFloat(item.total_price),
         buyMode: item.buy_mode || 'unit',
         buyUnit: item.buy_unit || null,
+        addons: addonsByItem.get(String(item.id)) ?? [],
         products: item.products,
         isDigital: !!item.is_digital,
         accessGranted: !!item.is_digital && item.entitlement_status === 'active' && !item.access_revoked_at,

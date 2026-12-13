@@ -344,7 +344,7 @@
     "sections": [
      {
       "label": "Pictures and buy box",
-      "intent": "Big product pictures beside a sticky buy box with title, rating, price with a tilted discount label, options, quantity, add to cart, buy now and a pincode delivery check, so shoppers across India know when it arrives.",
+      "intent": "Big product pictures beside a sticky buy box with title, rating, price with a tilted discount label, options, quantity, any paid services or warranty plans, add to cart, buy now and a pincode delivery check, so shoppers across India know when it arrives.",
       "layout": "Gallery left with a thumbnail rail, sticky buy box right",
       "parts": [
        "ProductGallery",
@@ -355,6 +355,7 @@
        "StockBadge",
        "VariantPicker",
        "QuantityPicker",
+       "ProductAddons",
        "AddToCart",
        "BuyNow",
        "WishlistButton",

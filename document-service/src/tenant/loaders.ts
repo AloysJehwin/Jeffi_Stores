@@ -6,6 +6,7 @@ import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-p
 import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '../lib/po-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 import { inDocumentLanguage } from '../lib/item-names'
+import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 
 export async function businessSettings(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%'`)
@@ -69,12 +70,12 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     signed_qr_code: order.signed_qr || null, payment_link_url: order.payment_link_url || null, eway_bill_no: order.eway_bill_no || null,
     recipient_locale: order.recipient_locale, store_locale: order.store_locale,
   }
-  const ii: InvoiceOrderItem[] = items.map((i: any) => ({
-    product_name: i.product_name, hsn_code: i.hsn_code || null, gst_rate: num(i.gst_rate), quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price),
+  const ii: InvoiceOrderItem[] = withAddonLines(items.map((i: any) => ({
+    id: String(i.id), product_name: i.product_name, hsn_code: i.hsn_code || null, gst_rate: num(i.gst_rate), quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price),
     discount_amount: num(i.discount_amount), mrp: i.mrp != null ? parseFloat(i.mrp) : null, sold_unit_factor: i.sold_unit_factor != null ? parseFloat(i.sold_unit_factor) : null,
     taxable_amount: num(i.taxable_amount), cgst_amount: num(i.cgst_amount), sgst_amount: num(i.sgst_amount), igst_amount: num(i.igst_amount),
     buy_mode: i.buy_mode || 'unit', buy_unit: i.buy_unit || null, is_digital: !!i.is_digital,
-  }))
+  })), await loadAddonRows(order.id))
   const addr = (a: any): InvoiceBuyerAddress => ({
     full_name: a.full_name || '', address_line1: a.address_line1 || '', address_line2: a.address_line2 || null, city: a.city || '', state: a.state || '', postal_code: a.postal_code || '', phone: a.phone || '',
   })

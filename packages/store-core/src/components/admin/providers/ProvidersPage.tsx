@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Store } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, Banner, api, btnGhost } from '@/components/admin/kit/core'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -72,10 +72,10 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
         {!readOnly && flagship && tenants ? (
           <div className="w-full sm:w-72">
             <span className="mb-1 block text-xs text-foreground-muted">{overrides ? t('providers.page.store') : t('providers.page.showing')}</span>
-            <Select
+            <AdminSelect
               className="w-full"
-              size="sm"
-              aria-label={overrides ? t('providers.page.store') : t('providers.page.scope')}
+              sm
+              ariaLabel={overrides ? t('providers.page.store') : t('providers.page.scope')}
               value={tenant ?? ''}
               placeholder={t('providers.page.pickStore')}
               onChange={v => setTenant(v || null)}

@@ -821,19 +821,19 @@ export async function deletePlatformObject(fullKey: string): Promise<void> {
   await s3Client.send(new DeleteObjectCommand({ Bucket: DEFAULT_BUCKET, Key: fullKey }))
 }
 
-async function presignGet(bucket: string, fullKey: string, ttlSeconds: number): Promise<string> {
+async function presignGet(bucket: string, fullKey: string, ttlSeconds: number, opts?: { disposition?: string }): Promise<string> {
   const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner')
   presignClient ??= new S3Client({
     region: AWS_REGION,
     credentials: staticAwsCredentials(),
     requestChecksumCalculation: 'WHEN_REQUIRED',
   })
-  return getSignedUrl(presignClient, new GetObjectCommand({ Bucket: bucket, Key: fullKey }), { expiresIn: ttlSeconds })
+  return getSignedUrl(presignClient, new GetObjectCommand({ Bucket: bucket, Key: fullKey, ...(opts?.disposition ? { ResponseContentDisposition: opts.disposition } : {}) }), { expiresIn: ttlSeconds })
 }
 
 /** A short-lived GET URL for a canonical key (prefix added) in this request's bucket: for objects the bucket policy keeps private. */
-export async function presignObjectGet(canonicalKey: string, ttlSeconds = 3600): Promise<string> {
-  return presignGet(await resolveBucket(), `${KEY_PREFIX}${canonicalKey}`, ttlSeconds)
+export async function presignObjectGet(canonicalKey: string, ttlSeconds = 3600, opts?: { disposition?: string }): Promise<string> {
+  return presignGet(await resolveBucket(), `${KEY_PREFIX}${canonicalKey}`, ttlSeconds, opts)
 }
 
 /** Presigns a stored public URL (CloudFront or bucket host); any other URL comes back unchanged. */

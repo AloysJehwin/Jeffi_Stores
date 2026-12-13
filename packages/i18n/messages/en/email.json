@@ -93,7 +93,10 @@
     "updated": "Updated:",
     "viewOrderDetails": "View Order Details",
     "support": "Support",
-    "openChat": "Open the chat"
+    "openChat": "Open the chat",
+    "addonsTotal": "Services & warranty",
+    "warrantyMonths": "{months, plural, one {{months} month} other {{months} months}} warranty",
+    "guaranteeMonths": "{months, plural, one {{months} month} other {{months} months}} guarantee"
   },
   "orderConfirmation": {
     "subject": "Order Received - {number}",

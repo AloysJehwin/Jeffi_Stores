@@ -16,7 +16,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import ChannelOrders from '@/components/admin/marketplace/ChannelOrders'
 import { Badge, Empty, Kpi, KpiGrid, Section, api, btnPrimary, count, inputCls, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { AmazonOrdersLoading } from './skeletons'
 
 const PRICE = '/api/admin/amazon/console/price'
@@ -282,12 +282,12 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
             </label>
             <label className="text-xs text-foreground-muted">
               {t('amazon.cols.strategy')}
-              <Select
+              <AdminSelect md
                 className="w-full"
                 value={form.strategy}
                 onChange={v => setForm(f => ({ ...f, strategy: v }))}
                 options={Object.keys(STRATEGY).map(k => ({ value: k, label: strategyLabel(k) }))}
-                aria-label={t('amazon.cols.strategy')}
+                ariaLabel={t('amazon.cols.strategy')}
               />
             </label>
             <label className="text-xs text-foreground-muted">

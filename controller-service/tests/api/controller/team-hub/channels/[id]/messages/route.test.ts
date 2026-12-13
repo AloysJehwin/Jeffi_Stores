@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/controller-auth/gate', () => ({ requireController: vi.fn() }))
-vi.mock('@controller/lib/team-hub', () => ({ listMessages: vi.fn(), postMessage: vi.fn(), presignAttachments: vi.fn() }))
+vi.mock('@controller/lib/team-hub', () => ({ listMessages: vi.fn(), postMessage: vi.fn() }))
 
 import { GET, POST } from '@controller/app/api/(controller)/controller/team-hub/channels/[id]/messages/route'
 import { requireController } from '@/lib/controller-auth/gate'
-import { listMessages, postMessage, presignAttachments } from '@controller/lib/team-hub'
+import { listMessages, postMessage } from '@controller/lib/team-hub'
 
 const req = (url: string, init?: { method?: string; body?: unknown }) =>
   new NextRequest(`http://localhost/api/controller/team-hub/${url}`, { method: init?.method ?? 'GET', ...(init?.body !== undefined ? { body: JSON.stringify(init.body), headers: { 'content-type': 'application/json' } } : {}) })
@@ -36,7 +36,7 @@ describe('team-hub/channels/[id]/messages', () => {
   })
 
   it('pages messages with the cursors', async () => {
-    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false })
+    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: false })
     await GET(req(`channels/c1/messages?before=${U}&limit=10`), ctx)
     expect(listMessages).toHaveBeenCalledWith('a1', 'c1', { before: U, after: undefined, threadRootId: undefined, limit: 10 })
   })
@@ -45,13 +45,19 @@ describe('team-hub/channels/[id]/messages', () => {
     expect((await GET(req('channels/c1/messages?after=x'), ctx)).status).toBe(400)
   })
 
-  it('posts a message (201) with signed attachment links', async () => {
+  it('posts a message (201) with keyed attachments', async () => {
     vi.mocked(postMessage).mockResolvedValue({ id: 'm1' } as any)
-    vi.mocked(presignAttachments).mockResolvedValue([{ id: 'm1', signed: true }] as any)
-    const res = await POST(req('channels/c1/messages', { method: 'POST', body: { body: 'hi', threadRootId: U } }), ctx)
+    const attachments = [{ key: `controller-team-hub/a1/${U}.png`, name: 'a.png', voice: false }]
+    const res = await POST(req('channels/c1/messages', { method: 'POST', body: { body: 'hi', threadRootId: U, attachments } }), ctx)
     expect(res.status).toBe(201)
-    expect(await res.json()).toEqual({ message: { id: 'm1', signed: true } })
-    expect(postMessage).toHaveBeenCalledWith('a1', 'c1', { body: 'hi', threadRootId: U })
+    expect(await res.json()).toEqual({ message: { id: 'm1' } })
+    expect(postMessage).toHaveBeenCalledWith('a1', 'c1', { body: 'hi', threadRootId: U, attachments })
+  })
+
+  it('400s on more than 10 attachments', async () => {
+    const attachments = Array.from({ length: 11 }, () => ({ key: 'k', name: 'a.png' }))
+    expect((await POST(req('channels/c1/messages', { method: 'POST', body: { body: 'hi', attachments } }), ctx)).status).toBe(400)
+    expect(postMessage).not.toHaveBeenCalled()
   })
 
   it('400s on a message over the limit', async () => {

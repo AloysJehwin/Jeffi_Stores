@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
+import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import Link from 'next/link'
 import ProductImageGallery from '@/components/visitor/ProductImageGallery'
 import ProductActions from '@/components/business/ProductActions'
@@ -506,6 +507,7 @@ export default function ProductDetailClient({
           handlingDays={Math.max(Number(product.handling_days ?? 2), Number((product as { lead_time_days?: number | null }).lead_time_days ?? 0))}
           moq={(product as { moq?: number | null }).moq ?? null}
           isCodAllowed={product.is_cod_allowed ?? false}
+          addons={(product as { addons?: ProductAddon[] }).addons}
           onVariantChange={handleVariantChange}
           onSelectionChange={(vId, svId) => {
             setSelectedVariantId(vId)

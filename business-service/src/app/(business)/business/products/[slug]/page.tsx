@@ -27,6 +27,7 @@ import PdpCompareSection from '@/components/visitor/PdpCompareSection'
 import ProductPitchLine from '@/components/storefront-ai/ProductPitchLine'
 import { round2 } from '@/lib/catalog/gst'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
+import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 import { publicProduct } from '@/lib/catalog/public-product'
@@ -39,8 +40,12 @@ const getProductBySlug = cache(async (slug: string) => {
   const product = await getProductRowBySlug(await storeSlug('product', slug))
   if (!product) return product
   // product_media drives the gallery (every kind, variant / sub-variant inheritance); FAQs show below.
-  const [media, faqs] = await Promise.all([loadProductMedia(product.id), loadProductFaqs(product.id, { publishedOnly: true })])
-  return { ...publicProduct(withBrandDefaults(product)), media, faqs }
+  const [media, faqs, addons] = await Promise.all([
+    loadProductMedia(product.id),
+    loadProductFaqs(product.id, { publishedOnly: true }),
+    loadProductAddons(product.id, { activeOnly: true }),
+  ])
+  return { ...publicProduct(withBrandDefaults(product)), media, faqs, addons }
 })
 
 async function getProductRowBySlug(slug: string) {

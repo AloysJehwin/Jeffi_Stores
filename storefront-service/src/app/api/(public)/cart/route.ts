@@ -15,6 +15,8 @@ import { cartFullFor } from '@/lib/orders/cart-limit'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
 
 const AddCartSchema = z
   .object({
@@ -24,6 +26,7 @@ const AddCartSchema = z
     quantity: z.number().positive().optional(),
     buyMode: z.string().max(40).nullish(),
     buyUnit: z.string().nullish(),
+    addonIds: z.array(zUuid).max(40).nullish(),
   })
   .refine(d => d.productId !== undefined || d.variantId !== undefined, {
     message: 'productId or variantId is required',
@@ -33,6 +36,7 @@ const UpdateCartSchema = z.object({
   cartItemId: zUuid,
   quantity: z.number().min(0).optional(),
   savedForLater: z.boolean().optional(),
+  addonIds: z.array(zUuid).max(40).optional(),
 })
 
 async function resolveUser(request: NextRequest) {
@@ -189,7 +193,9 @@ async function handleGet(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: await localizeLineItems(cartItems || [], new URL(request.url).searchParams.get('locale')) })
+    const { gstEnabled } = await getFeatureFlags()
+    const lines = await withCartAddons(cartItems || [], gstEnabled)
+    return NextResponse.json({ items: await localizeLineItems(lines, new URL(request.url).searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')
@@ -322,10 +328,12 @@ async function post(request: NextRequest) {
 
     const full = await cartFullFor(userId, productId)
     if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
+    const addonIds = await offeredAddonIds(productId, variantId || null, subVariantId || null, parsedCart.data.addonIds ?? [])
 
+    // Adding again merges the picked services / warranty into the line.
     const upsertResult = await query(
-      `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::uuid[])
        ON CONFLICT (
          user_id,
          product_id,
@@ -337,11 +345,13 @@ async function post(request: NextRequest) {
          quantity = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.quantity ELSE cart_items.quantity + EXCLUDED.quantity END,
          price_at_addition = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END,
          buy_unit = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.buy_unit ELSE cart_items.buy_unit END,
+         addon_ids = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.addon_ids
+                          ELSE ARRAY(SELECT DISTINCT unnest(cart_items.addon_ids || EXCLUDED.addon_ids)) END,
          saved_for_later = FALSE,
          saved_at = NULL,
          updated_at = NOW()
        RETURNING quantity, (xmax = 0) AS inserted`,
-      [userId, productId, variantId || null, subVariantId || null, quantity, priceAtAddition, buyMode, buyUnit || null]
+      [userId, productId, variantId || null, subVariantId || null, quantity, priceAtAddition, buyMode, buyUnit || null, addonIds]
     )
     const newQuantity = upsertResult.rows[0]?.quantity
     const wasInserted = upsertResult.rows[0]?.inserted
@@ -376,7 +386,7 @@ async function patch(request: NextRequest) {
     const body = await request.json()
     const parsedUpdate = parseBody(UpdateCartSchema, body)
     if (!parsedUpdate.ok) return parsedUpdate.response
-    const { cartItemId, quantity, savedForLater } = parsedUpdate.data
+    const { cartItemId, quantity, savedForLater, addonIds } = parsedUpdate.data
 
     const { authUserId, isBusiness } = await resolveUser(request)
     const userId = await existingCartOwner(authUserId)
@@ -400,6 +410,12 @@ async function patch(request: NextRequest) {
         { error: t('errors.cart.digitalBuyNow'), code: 'DIGITAL_BUY_NOW_ONLY' },
         { status: 409 }
       )
+    }
+
+    if (addonIds) {
+      const kept = await offeredAddonIds(cartItem.product_id, cartItem.variant_id, cartItem.sub_variant_id, addonIds)
+      await query('UPDATE cart_items SET addon_ids = $1::uuid[], updated_at = NOW() WHERE id = $2 AND user_id = $3', [kept, cartItemId, userId])
+      if (typeof savedForLater !== 'boolean' && typeof quantity !== 'number') return NextResponse.json({ addonIds: kept })
     }
 
     if (typeof savedForLater === 'boolean') {

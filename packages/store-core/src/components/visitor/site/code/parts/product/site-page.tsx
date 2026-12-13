@@ -14,13 +14,14 @@ export async function renderPartsPage(
   coreType: string,
   core: ReactNode,
   required: string[]
-): Promise<{ site: ReactNode | null; code: boolean }> {
+): Promise<{ site: ReactNode | null; code: boolean; parts: Set<string> | null }> {
   const page = await loadSitePage(ref, params)
-  if (!page) return { site: null, code: false }
+  if (!page) return { site: null, code: false, parts: null }
   const parts = codeComponents(page.doc)
   const builtIn = !parts || hasBlock(page.doc, coreType) || required.some(n => !parts.has(n))
   return {
     site: <SitePage doc={page.doc} surface={page.surface} audience={ref.audience} selectable={page.selectable} core={builtIn ? { [coreType]: core } : {}} page={ref.page} />,
     code: !!parts,
+    parts: parts ?? null,
   }
 }

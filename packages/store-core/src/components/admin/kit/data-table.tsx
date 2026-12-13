@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Search, X } from 'lucide-react'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -191,7 +191,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
         ))}
       {filters.map(f => (
         <div key={f.name} className={`w-[160px] shrink-0 ${hideFiltersBelow ? HIDE_BELOW[hideFiltersBelow] : ''}`}>
-          <Select<string>
+          <AdminSelect md
             className="w-full"
             value={sp.get(f.name) || ''}
             placeholder={f.label}

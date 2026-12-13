@@ -57,6 +57,27 @@ export function suggestBox<B extends BoxFit>(items: SizedItem[], boxes: B[]): B 
   return fits[0] ?? null
 }
 
+export type BoxRecommendation<B> = { box: B; reason: 'own' | 'fit' }
+
+/**
+ * The product's own package when the order is one unit of one package type and an active box has that code;
+ * otherwise the smallest box that fits by size.
+ */
+export function recommendBox<B extends BoxFit & { code: string | null }>(
+  items: (SizedItem & { packageType?: string | null })[],
+  boxes: B[]
+): BoxRecommendation<B> | null {
+  const codes = new Set(items.map(i => (i.packageType ?? '').trim().toLowerCase()))
+  const units = items.reduce((a, i) => a + i.qty, 0)
+  if (items.length > 0 && units === 1 && codes.size === 1) {
+    const code = [...codes][0]
+    const own = code ? boxes.find(b => b.isActive && b.code && b.code.toLowerCase() === code) : undefined
+    if (own) return { box: own, reason: 'own' }
+  }
+  const fit = suggestBox(items, boxes)
+  return fit ? { box: fit, reason: 'fit' } : null
+}
+
 /** What the packed units and an empty box should weigh, when the catalogue has the item weights. */
 export function expectedWeightGrams(items: PackItem[], tally: Tally, box?: { tareGrams: number } | null): number | null {
   const known = items.filter(i => i.weightGrams)

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { normalizeQuery } from '@jeffi/list-filters'
+import { PRODUCTS_ENTITY } from '@/lib/filters/entities/products'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { bulkAssign, listAssignments, resolveRefs, unassign } from '@/lib/warehouses/assignments'
 import { parseBody, zUuid } from '@/lib/shared/validate'
@@ -23,6 +25,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       await listAssignments({
         search: sp.get('q') ?? undefined,
+        filters: normalizeQuery(PRODUCTS_ENTITY, sp),
         warehouseId: sp.get('warehouseId'),
         unassigned: sp.get('unassigned') === '1',
         page: Number(sp.get('page')) || 1,

@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { CalendarClock, GitBranch, KeyRound, Mail, Pause, Play, Plus, RefreshCw, RotateCw, ShieldCheck, ShieldOff, UserMinus } from 'lucide-react'
 import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { TextInput, FormField } from '@/components/admin/kit/form'
@@ -356,7 +356,7 @@ function InviteDialog({ roles, busy, onClose, onSubmit }: { roles: ControllerRol
           <TextInput id="invite-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={t('team.members.emailPlaceholder')} />
         </FormField>
         <FormField label={t('team.members.role')}>
-          <Select value={role} onChange={setRole} options={roleOptions(t, roles)} aria-label={t('team.members.role')} />
+          <AdminSelect value={role} onChange={v => setRole(v as ControllerRole)} options={roleOptions(t, roles)} ariaLabel={t('team.members.role')} />
         </FormField>
         <FormField label={t('team.members.name')} hint={t('team.members.optional')}>
           <TextInput id="invite-name" value={name} onChange={e => setName(e.target.value)} />
@@ -390,7 +390,7 @@ function RoleDialog({ m, roles, busy, onClose, onSubmit }: { m: Member; roles: C
         </>
       }
     >
-      <Select value={role} onChange={setRole} options={roleOptions(t, roles)} aria-label={t('team.members.role')} />
+      <AdminSelect value={role} onChange={v => setRole(v as ControllerRole)} options={roleOptions(t, roles)} ariaLabel={t('team.members.role')} />
     </Dialog>
   )
 }

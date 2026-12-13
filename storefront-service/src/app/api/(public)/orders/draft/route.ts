@@ -16,7 +16,10 @@ import {
   findExistingUnpaidRazorpayOrder,
   resolveBuyNowItem,
   quoteShipping,
+  cartLineAddons,
+  buyNowAddons,
 } from '@/lib/orders/order-commit'
+import { addonsTotal } from '@/lib/catalog/product-addons'
 import { signDraftToken, hashCartItems } from '@/lib/orders/order-draft'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
@@ -86,6 +89,8 @@ async function post(req: NextRequest) {
   let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number }[] =
     []
   let physicalSubtotal = 0
+  // Services / warranty: own charged lines, outside the goods subtotal (coupons, minimum order, free shipping).
+  let addonsAmount = 0
   const { gstEnabled } = await getFeatureFlags()
 
   if (mode === 'cart') {
@@ -95,6 +100,7 @@ async function post(req: NextRequest) {
     if (limitError) return NextResponse.json({ error: shopperMessage(limitError, t) }, { status: 409 })
     subtotal = cartSubtotal(cart, gstEnabled)
     cartHash = hashCartItems(cartItemsForHash(cart))
+    addonsAmount = addonsTotal(await cartLineAddons(cart, gstEnabled))
     cartItemIds = cart.map(c => `${c.product_id}:${c.variant_id || ''}:${c.sub_variant_id || ''}:${c.buy_mode}`)
     const physical = cart.filter(c => !c.products?.is_digital)
     physicalSubtotal = cartSubtotal(physical, gstEnabled)
@@ -125,6 +131,7 @@ async function post(req: NextRequest) {
       qty: number
       buyMode?: string
       buyUnit?: string | null
+      addonIds?: string[]
     } | null = null
     if (resolvedIntent && resolvedIntent.mode === 'buyNow') {
       resolveInput = {
@@ -134,6 +141,7 @@ async function post(req: NextRequest) {
         qty: resolvedIntent.qty,
         buyMode: resolvedIntent.buyMode,
         buyUnit: resolvedIntent.buyUnit,
+        addonIds: resolvedIntent.addonIds ?? [],
       }
     } else {
       const item = body.item
@@ -147,12 +155,14 @@ async function post(req: NextRequest) {
         qty: Number(item.qty),
         buyMode: item.buyMode,
         buyUnit: item.buyUnit,
+        addonIds: Array.isArray(item.addonIds) ? item.addonIds.map(String) : [],
       }
     }
     const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
     if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
     subtotal = round2(resolved.item.price * resolved.item.qty)
     buyNowItem = resolved.item
+    addonsAmount = addonsTotal([await buyNowAddons(resolved.item, gstEnabled)])
     if (!resolved.item.isDigital) {
       physicalSubtotal = subtotal
       shippingItems = [
@@ -202,7 +212,7 @@ async function post(req: NextRequest) {
     if (result.ok) appliedDiscount = result.appliedDiscount
   }
 
-  const total = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + shippingAmount + codFeeAmount)
+  const total = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + shippingAmount + codFeeAmount + addonsAmount)
 
   const draftToken = await signDraftToken({
     userId: authUser.userId,
@@ -227,6 +237,7 @@ async function post(req: NextRequest) {
     businessDiscountAmount,
     shippingAmount,
     codFeeAmount,
+    addonsAmount,
   })
 }
 

@@ -176,6 +176,8 @@ const ALLOWED_HANDLERS_WITHOUT_WRITE_SCOPE = new Set([
   'ecom/customers/[id]/messaging/[...path]:DELETE',
   // Renders a template preview from the posted draft (templates:read via proxyAdminMessaging); writes nothing.
   'messaging-templates/preview:POST',
+  // Builds the cards for shared records as the caller may see them (team_hub:read, each kind's own read scope); writes nothing.
+  'team-hub/records/resolve:POST',
 ])
 
 // requireInfrastructure(req, 'write') and supportGate(req, <write action>) -> requireController(... '<area>:write').

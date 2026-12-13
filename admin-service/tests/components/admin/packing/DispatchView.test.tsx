@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-libra
 const scopes = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
 
+import { ToastProvider } from '@/contexts/ToastContext'
 import DispatchView from '@admin/app/(admin)/admin/orders/packing/DispatchView'
 
 const row = (o: Record<string, unknown>) => ({ sessionId: 's1', orderId: 'o1', orderNumber: 'ORD-1', orderStatus: 'processing', customerName: 'Asha', city: 'Pune', warehouseId: 'w1', warehouseName: 'Main', provider: 'delhivery', awbs: [], packageCount: 1, weightGrams: 900, packedAt: '2026-12-12T05:00:00Z', packerName: 'Pat', stage: 'packed', ...o })
@@ -11,7 +12,7 @@ let calls: { url: string; method: string; body?: any }[] = []
 const open = vi.fn()
 
 let scan: ((c: string) => Promise<void> | void) | null = null
-const mount = () => render(<DispatchView warehouseId="w1" registerScan={f => (scan = f)} />)
+const mount = () => render(<ToastProvider><DispatchView warehouseId="w1" registerScan={f => (scan = f)} /></ToastProvider>)
 
 describe('DispatchView', () => {
   beforeEach(() => {

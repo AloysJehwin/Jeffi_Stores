@@ -1,5 +1,6 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { presignObjectGet } from '@/lib/shared/s3'
+import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { listBoxes } from './boxes'
 import { LINE_WH, WAITING_STATUSES, defaultWarehouseId } from './queue'
 import { SESSION_COLS, sessionFromRow } from './session-core'
@@ -119,12 +120,16 @@ async function benchItems(session: SessionRow): Promise<PackItem[]> {
   const rows = await queryMany(
     `SELECT oi.id, oi.product_id, oi.variant_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity,
             oi.length_cm, oi.breadth_cm, oi.height_cm, oi.weight_grams,
+            COALESCE(oi.package_type, sv.package_type, pv.package_type, p.package_type) AS package_type,
+            ${orderItemUnitSql('oi')} AS unit, ${orderItemFactorSql('oi')} AS unit_factor,
             COALESCE(p.serialized, false) AS serialized,
             (COALESCE(p.perishable, false) OR EXISTS (SELECT 1 FROM product_batches pb WHERE pb.product_id = oi.product_id AND pb.quantity_remaining > 0)) AS batch_tracked,
             (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = oi.product_id ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 1) AS image_url
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
        LEFT JOIN products p ON p.id = oi.product_id
+       LEFT JOIN product_variants pv ON pv.id = oi.variant_id
+       LEFT JOIN product_sub_variants sv ON sv.id = oi.sub_variant_id
       WHERE oi.order_id = $1 AND oi.is_digital IS NOT TRUE AND ${LINE_WH} IS NOT DISTINCT FROM $2
       ORDER BY oi.created_at, oi.id`,
     [session.orderId, session.warehouseId]
@@ -155,6 +160,9 @@ async function benchItems(session: SessionRow): Promise<PackItem[]> {
     breadthCm: num(r.breadth_cm),
     heightCm: num(r.height_cm),
     weightGrams: num(r.weight_grams),
+    packageType: r.package_type ?? null,
+    unit: r.unit ?? null,
+    unitFactor: num(r.unit_factor),
   }))
 }
 

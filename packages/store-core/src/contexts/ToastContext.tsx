@@ -5,7 +5,14 @@ import { createPortal } from 'react-dom'
 
 type ToastType = 'success' | 'error' | 'info' | 'warning'
 
-interface Toast {
+export interface ToastOptions {
+  /** A second, quieter line. */
+  sub?: string
+  /** One button, e.g. Undo; the toast stays a little longer. */
+  action?: { label: string; onClick: () => void }
+}
+
+interface Toast extends ToastOptions {
   id: string
   message: string
   type: ToastType
@@ -22,7 +29,7 @@ interface ConfirmDialog {
 }
 
 interface ToastContextType {
-  showToast: (message: string, type?: ToastType) => void
+  showToast: (message: string, type?: ToastType, opts?: ToastOptions) => void
   showConfirm: (options: Omit<ConfirmDialog, 'onCancel' | 'onConfirm'> & { onConfirm?: () => void }) => Promise<boolean>
 }
 
@@ -115,7 +122,22 @@ function ToastItem({
           />
         </svg>
       )}
-      <p className="text-sm font-medium">{toast.message}</p>
+      <div className="min-w-0">
+        <p className="text-sm font-medium break-words">{toast.message}</p>
+        {toast.sub && <p className="mt-0.5 text-xs opacity-80 break-words">{toast.sub}</p>}
+      </div>
+      {toast.action && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.onClick()
+            onRemove()
+          }}
+          className="shrink-0 rounded-md px-2 py-1 text-sm font-semibold hover:underline"
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={onRemove}
@@ -136,10 +158,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog | null>(null)
 
   // Stable identities: pages list these in effect dependencies, so a new function per render loops.
-  const showToast = useCallback((message: string, type: ToastType = 'info') => {
+  const showToast = useCallback((message: string, type: ToastType = 'info', opts?: ToastOptions) => {
     const id = Math.random().toString(36).substring(7)
-    setToasts(prev => [...prev, { id, message, type }])
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000)
+    setToasts(prev => [...prev, { id, message, type, ...opts }])
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), opts?.action ? 7000 : 4000)
   }, [])
 
   function removeToast(id: string) {

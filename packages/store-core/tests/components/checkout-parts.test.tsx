@@ -36,6 +36,7 @@ vi.mock('@/contexts/CartContext', () => ({
     isLoading: false,
     getCartTotal: () => 500,
     getCartTax: () => 76.27,
+    getAddonsTotal: () => 0,
     clearCart,
     removeFromCart: vi.fn(),
     updateQuantity: vi.fn(),

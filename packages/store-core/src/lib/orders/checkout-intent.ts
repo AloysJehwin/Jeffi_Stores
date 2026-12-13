@@ -17,6 +17,8 @@ export interface BuyNowIntentPayload {
   qty: number
   buyMode: string
   buyUnit: string | null
+  /** Picked services / warranty. */
+  addonIds?: string[]
 }
 
 export interface CartIntentPayload {
@@ -50,6 +52,7 @@ export async function verifyIntent(token: string): Promise<CheckoutIntentPayload
       qty: Number(payload.qty),
       buyMode: (payload.buyMode as string) || 'unit',
       buyUnit: (payload.buyUnit as string) || null,
+      addonIds: Array.isArray(payload.addonIds) ? (payload.addonIds as unknown[]).map(String) : [],
     }
   } catch (err) {
     console.error('[route]', err)

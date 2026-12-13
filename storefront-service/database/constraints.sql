@@ -378,3 +378,7 @@ ALTER TABLE ONLY public.event_outbox
     ADD CONSTRAINT event_outbox_dedupe_key UNIQUE (dedupe_key);
 ALTER TABLE public.event_outbox
     ADD CONSTRAINT event_outbox_status_check CHECK (status IN ('pending','processing','done','dead'));
+ALTER TABLE ONLY public.order_item_addons
+    ADD CONSTRAINT order_item_addons_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.order_item_addons
+    ADD CONSTRAINT order_item_addons_kind_check CHECK (kind IN ('service','warranty'));

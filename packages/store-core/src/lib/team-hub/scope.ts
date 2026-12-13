@@ -18,6 +18,8 @@ export interface TeamTables {
   meetings: string
   attendees: string
   google: string
+  /** Tasks table; absent when the app has no tasks. */
+  tasks?: string
 }
 
 /** Member rows are aliased `a` (the id), with `u` for the user row where the identity is split across two tables. */
@@ -52,6 +54,10 @@ export interface TeamScope {
   oauthCallbackPath: string
   /** The in-app Team hub page, for notification links. */
   pagePath: string
+  /** Bucket folder for uploads: `<uploadPrefix>/<member id>/<uuid>.<ext>`. */
+  uploadPrefix: string
+  /** Messages may carry shared business records (the store admin only). */
+  records?: boolean
   /** Bell notification for a mention or a first DM; absent when the app has no bell. */
   notify?: (n: TeamNotice) => Promise<void>
 }
@@ -61,7 +67,7 @@ const ADMIN_NAME = `COALESCE(NULLIF(TRIM(COALESCE(u.first_name, '') || ' ' || CO
 // Lazy wrappers keep vi.mock('@/lib/shared/db') working.
 export const ADMIN_TEAM_SCOPE: TeamScope = {
   db: { query: (t, p) => query(t, p), queryOne: (t, p) => queryOne(t, p) as any, queryMany: (t, p) => queryMany(t, p) as any },
-  tables: { channels: 'team_channels', members: 'team_channel_members', messages: 'team_messages', meetings: 'team_meetings', attendees: 'team_meeting_attendees', google: 'team_google_accounts' },
+  tables: { channels: 'team_channels', members: 'team_channel_members', messages: 'team_messages', meetings: 'team_meetings', attendees: 'team_meeting_attendees', google: 'team_google_accounts', tasks: 'team_tasks' },
   users: {
     from: 'admins a JOIN users u ON u.id = a.user_id',
     join: (col, kind = 'INNER') => (kind === 'LEFT' ? `LEFT JOIN admins a ON a.id = ${col} LEFT JOIN users u ON u.id = a.user_id` : `JOIN admins a ON a.id = ${col} JOIN users u ON u.id = a.user_id`),
@@ -72,6 +78,8 @@ export const ADMIN_TEAM_SCOPE: TeamScope = {
     memberSql: 'a.is_active IS NOT FALSE',
   },
   realm: async () => `team:${(await resolveTenantId().catch(() => null)) || 'platform'}`,
+  uploadPrefix: 'team-hub',
+  records: true,
   oauthCallbackPath: '/api/admin/team-hub/google/callback',
   pagePath: '/admin/team-hub',
   notify: n =>

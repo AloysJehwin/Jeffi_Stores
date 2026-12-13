@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/things',
 }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
-vi.mock('@/components/ui/Select', () => ({
+vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, options, onChange, placeholder }: any) => (
     <select aria-label={placeholder} value={value} onChange={e => onChange(e.target.value)}>
       {options.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}

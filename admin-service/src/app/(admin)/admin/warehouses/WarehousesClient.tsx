@@ -1,8 +1,9 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { api, Badge, btnPrimary, Card, useActionToast } from '@/components/admin/kit'
+import { api, Badge, Card, TabAction, useActionToast } from '@/components/admin/kit'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { WarehouseRow } from '@/lib/warehouses/types'
@@ -41,13 +42,7 @@ export default function WarehousesClient() {
 
   return (
     <div className="space-y-4">
-      {canWrite && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button type="button" className={btnPrimary} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
-            {t('list.add')}
-          </button>
-        </div>
-      )}
+      {canWrite && <TabAction onClick={() => setEditing(editing === 'new' ? null : 'new')} icon={<Plus className="h-4 w-4" />} label={t('list.add')} />}
       {editing === 'new' && <WarehouseForm onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} />}
       {rows.length === 0 && <Card>{<p className="text-sm text-foreground-muted">{t('list.empty')}</p>}</Card>}
       <ul className="space-y-3">

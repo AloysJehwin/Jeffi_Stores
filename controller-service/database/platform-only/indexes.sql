@@ -50,6 +50,7 @@ CREATE INDEX IF NOT EXISTS idx_team_dev_tokens_user ON public.team_dev_tokens (u
 CREATE INDEX IF NOT EXISTS idx_ctl_team_channel_members_admin ON public.ctl_team_channel_members (admin_id);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_messages_channel_created ON public.ctl_team_messages (channel_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_messages_thread ON public.ctl_team_messages (thread_root_id) WHERE (thread_root_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_ctl_team_messages_pinned ON public.ctl_team_messages (channel_id, pinned_at DESC) WHERE (pinned_at IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_channels_last_message ON public.ctl_team_channels (last_message_at DESC NULLS LAST);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_meetings_starts ON public.ctl_team_meetings (starts_at) WHERE ((status)::text = 'scheduled'::text);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_meeting_attendees_admin ON public.ctl_team_meeting_attendees (admin_id);

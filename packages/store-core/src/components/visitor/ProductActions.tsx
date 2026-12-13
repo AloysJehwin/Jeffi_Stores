@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { useLocalizedHref, useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -20,6 +20,9 @@ import StickyAddToCartBar from './pdp/StickyAddToCartBar'
 import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, stickyBarAction } from './pdp/pdp'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
+import AddonChoices from '@/components/shared/AddonChoices'
+import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
 
 interface VariantImage {
   id: string
@@ -109,6 +112,10 @@ interface ProductActionsProps {
   vaultUrl?: string | null
   isSubscription?: boolean
   subscriptionIntervals?: string[] | null
+  /** Paid services and warranty plans (active), offered per variant. */
+  addons?: ProductAddon[]
+  /** The page places a ProductAddons part, so the buy box leaves the picker to it. */
+  addonsPlaced?: boolean
 }
 
 const VARIANT_COLLAPSE_LIMIT = 12
@@ -162,6 +169,8 @@ export function useProductPurchase({
   vaultUrl = null,
   isSubscription = false,
   subscriptionIntervals = null,
+  addons,
+  addonsPlaced = false,
 }: ProductActionsProps) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -482,6 +491,25 @@ export function useProductPurchase({
     sellUnit?.dimension === 'area' ||
     sellUnit?.dimension === 'volume'
   const unitFactor = sellUnit?.factor != null ? Number(sellUnit.factor) : 1
+
+  const leafVariantId = hasVariants ? (selectedVariantId ?? null) : null
+  const leafSubVariantId = hasVariants ? (selectedSubVariantId ?? null) : null
+  const addonOffers: PricedOffer[] = useMemo(
+    () =>
+      digital
+        ? []
+        : offersFor(addons ?? [], leafVariantId, leafSubVariantId).map(o => ({ ...o, charged_price: addonChargedPrice(o.price, o.gst_rate, gstEnabled) })),
+    [addons, leafVariantId, leafSubVariantId, gstEnabled, digital]
+  )
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([])
+  useEffect(() => {
+    setSelectedAddonIds(ids => {
+      const kept = ids.filter(id => addonOffers.some(o => o.id === id))
+      return kept.length === ids.length ? ids : kept
+    })
+  }, [addonOffers])
+  const toggleAddon = (id: string) => setSelectedAddonIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
+  const addonMeasured = isContinuous
   // baseUnit = the factor-1 unit that is distinct from the sell unit (e.g. "pc" when selling by "pair")
   const baseUnit = (() => {
     const variantUnits = selectedVariantId ? productUnits.filter(u => u.variant_id === selectedVariantId) : []
@@ -567,7 +595,8 @@ export function useProductPurchase({
         selectedVariantId || undefined,
         effectiveUnitKey,
         effectiveUnitKey,
-        selectedSubVariantId || undefined
+        selectedSubVariantId || undefined,
+        selectedAddonIds
       )
       fly?.flyToCart(origin ?? null)
       trackAddToCart({
@@ -604,6 +633,7 @@ export function useProductPurchase({
           qty: quantity,
           buyMode: effectiveUnitKey,
           buyUnit: effectiveUnitKey,
+          ...(selectedAddonIds.length ? { addonIds: selectedAddonIds } : {}),
         }),
       })
       const data = await res.json()
@@ -690,6 +720,11 @@ export function useProductPurchase({
     handleAddToCart,
     handleBuyNow,
     stickyImage,
+    addonOffers,
+    selectedAddonIds,
+    toggleAddon,
+    addonMeasured,
+    addonsPlaced,
   }
 }
 
@@ -1095,6 +1130,39 @@ export function PurchaseNotices({ s }: { s: ProductPurchase }) {
   )
 }
 
+/** Paid services and warranty plans for the chosen variant. */
+/** The services / warranty picker; `placed` is the ProductAddons part itself, else it yields to one on the page. */
+export function PurchaseAddons({
+  s,
+  placed = false,
+  layout,
+  show,
+  total,
+  className,
+}: {
+  s: ProductPurchase
+  placed?: boolean
+  layout?: AddonLayout
+  show?: AddonShow
+  total?: boolean
+  className?: string
+}) {
+  if (s.purchaseMode === 'subscribe' || (s.addonsPlaced && !placed)) return null
+  return (
+    <AddonChoices
+      offers={s.addonOffers}
+      selected={s.selectedAddonIds}
+      onToggle={s.toggleAddon}
+      quantity={s.quantity}
+      measured={s.addonMeasured}
+      layout={layout}
+      show={show}
+      total={total}
+      className={className}
+    />
+  )
+}
+
 /** Buy once / subscribe, for subscription products. */
 export function PurchaseSubscribe({ s }: { s: ProductPurchase }) {
   const t = useTranslations('storefront.product.options')
@@ -1268,6 +1336,7 @@ export default function ProductActions({ s }: { s: ProductPurchase }) {
       <PurchaseOptions s={s} />
       <PurchasePrice s={s} />
       <PurchaseQuantity s={s} />
+      <PurchaseAddons s={s} />
       <PurchaseNotices s={s} />
       <PurchaseSubscribe s={s} />
       <PurchaseButtons s={s} />

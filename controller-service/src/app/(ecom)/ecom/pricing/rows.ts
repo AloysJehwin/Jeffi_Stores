@@ -30,6 +30,18 @@ const ROWS: Record<string, string> = {
   'AI admin assistant': 'assistant',
   'B2B partner portal & RFQs': 'b2b',
   'Activity log & API access for your tools': 'activity',
+  'Site builder & store controls': 'siteBuilder',
+  'Selling on Amazon, Flipkart, Myntra & AJIO': 'marketplaces',
+  'Media drive': 'drive',
+  Subscriptions: 'subscriptions',
+  'Packing station & package catalogue': 'packing',
+  'Multiple warehouses & order routing': 'warehouses',
+  'WhatsApp & support inbox': 'whatsapp',
+  'Message templates': 'templates',
+  'Review forms': 'reviewForms',
+  'Meta Ads': 'metaAds',
+  'Marketplace ads': 'marketplaceAds',
+  'Team hub: chat, shared records & meetings': 'teamHub',
 }
 
 // i18n-keys: controller.ecom.pricing.groups.*

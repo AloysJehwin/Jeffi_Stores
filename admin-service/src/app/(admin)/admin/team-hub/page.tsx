@@ -1,17 +1,17 @@
 import { Suspense } from 'react'
+import { TeamHubAppSkeleton } from '@/components/team-hub/TeamHubSkeletons'
 import TeamHubTabs from './TeamHubTabs'
-import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+// Full height like Support and WhatsApp: no PageHeader, the shell fills the area under the top bar.
 export default function TeamHubPage() {
   return (
-    <PageBody>
-      <PageHeader title="Team hub" description="Chat with your team, see who is online, and set up meetings with Google Meet." />
-      <Suspense fallback={null}>
+    <div className="h-full min-h-0">
+      <Suspense fallback={<TeamHubAppSkeleton />}>
         <TeamHubTabs />
       </Suspense>
-    </PageBody>
+    </div>
   )
 }

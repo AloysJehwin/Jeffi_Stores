@@ -2020,6 +2020,10 @@ CREATE UNIQUE INDEX idx_wa_quick_replies_shortcut ON public.wa_quick_replies USI
 CREATE INDEX idx_team_channel_members_admin ON public.team_channel_members USING btree (admin_id);
 CREATE INDEX idx_team_messages_channel_created ON public.team_messages USING btree (channel_id, created_at DESC, id DESC);
 CREATE INDEX idx_team_messages_thread ON public.team_messages USING btree (thread_root_id) WHERE (thread_root_id IS NOT NULL);
+CREATE INDEX idx_team_messages_body_trgm ON public.team_messages USING gin (body public.gin_trgm_ops);
+CREATE INDEX idx_team_messages_pinned ON public.team_messages USING btree (channel_id, pinned_at DESC) WHERE (pinned_at IS NOT NULL);
+CREATE INDEX idx_team_tasks_assignee ON public.team_tasks USING btree (assignee_id, status);
+CREATE INDEX idx_team_tasks_channel ON public.team_tasks USING btree (channel_id, created_at DESC);
 CREATE INDEX idx_team_channels_last_message ON public.team_channels USING btree (last_message_at DESC NULLS LAST);
 CREATE INDEX idx_team_meetings_starts ON public.team_meetings USING btree (starts_at) WHERE ((status)::text = 'scheduled'::text);
 CREATE INDEX idx_team_meeting_attendees_admin ON public.team_meeting_attendees USING btree (admin_id);
@@ -2034,9 +2038,16 @@ CREATE INDEX idx_order_items_warehouse ON public.order_items USING btree (wareho
 CREATE INDEX idx_delhivery_pickup_requests_warehouse ON public.delhivery_pickup_requests USING btree (warehouse_id, pickup_date);
 
 -- Packing station (tables/packing.sql).
+CREATE UNIQUE INDEX packaging_boxes_code_key ON public.packaging_boxes USING btree (lower(code)) WHERE (code IS NOT NULL);
 CREATE INDEX idx_order_packages_order ON public.order_packages USING btree (order_id);
 CREATE INDEX idx_order_packages_awb ON public.order_packages USING btree (awb_number) WHERE (awb_number IS NOT NULL);
 CREATE UNIQUE INDEX uq_pack_sessions_open ON public.pack_sessions USING btree (order_id, COALESCE(warehouse_id, '00000000-0000-0000-0000-000000000000'::uuid)) WHERE (status <> 'cancelled');
 CREATE INDEX idx_pack_sessions_status ON public.pack_sessions USING btree (status, updated_at DESC);
 CREATE INDEX idx_pack_events_session ON public.pack_events USING btree (session_id, created_at);
 CREATE INDEX idx_pack_photos_order ON public.pack_photos USING btree (order_id, created_at);
+-- product_addons / product_addon_targets
+CREATE INDEX IF NOT EXISTS idx_product_addons_product ON public.product_addons USING btree (product_id, kind, sort_order);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.product_addon_targets USING btree (addon_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
+
+-- document_addons
+CREATE INDEX IF NOT EXISTS idx_document_addons_active ON public.document_addons USING btree (is_active, sort_order, name);

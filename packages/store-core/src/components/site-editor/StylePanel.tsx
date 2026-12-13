@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { AlignCenter, AlignLeft, AlignRight, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { paletteFrom, SHADES, type ThemeTokens } from '@jeffi/site-blocks'
@@ -74,7 +75,7 @@ export default function StylePanel({ className, bp, theme, canWrite, onChange }:
   const at = (prop: PanelProp) => effectiveValue(className, bp, prop)
   const row = 'flex items-center justify-between gap-2'
   const label = 'text-xs text-foreground-secondary'
-  const select = 'h-8 min-w-0 flex-1 max-w-[9.5rem] rounded-md border border-border-default bg-surface px-1.5 text-xs text-foreground disabled:opacity-60'
+  const select = 'min-w-0 flex-1 max-w-[9.5rem]'
 
   /** Where a value comes from: set here (with a reset), from a narrower breakpoint, or not set. */
   const origin = (prop: PanelProp) => {
@@ -97,14 +98,15 @@ export default function StylePanel({ className, bp, theme, canWrite, onChange }:
         <span className={label}>{name}</span>
         <span className="flex flex-1 items-center justify-end gap-1.5">
           {origin(prop)}
-          <select aria-label={name} className={select} disabled={!canWrite} value={v ?? '__'} onChange={e => onChange(prop, e.target.value === '__' ? null : e.target.value)}>
-            <option value="__">—</option>
-            {list.map(o => (
-              <option key={o} value={o}>
-                {show(o)}
-              </option>
-            ))}
-          </select>
+          <AdminSelect
+            sm
+            ariaLabel={name}
+            className={select}
+            disabled={!canWrite}
+            value={v ?? '__'}
+            onChange={val => onChange(prop, val === '__' ? null : val)}
+            options={[{ value: '__', label: '—' }, ...list.map(o => ({ value: o, label: show(o) }))]}
+          />
         </span>
       </div>
     )
@@ -124,17 +126,19 @@ export default function StylePanel({ className, bp, theme, canWrite, onChange }:
           <span className={label}>{t('style.font')}</span>
           <span className="flex flex-1 items-center justify-end gap-1.5">
             {origin('fontFamily')}
-            <select
-              aria-label={t('style.font')}
+            <AdminSelect
+              sm
+              ariaLabel={t('style.font')}
               className={select}
               disabled={!canWrite}
               value={font === 'display' ? 'display' : font ? font : 'body'}
-              onChange={e => onChange('fontFamily', e.target.value === 'body' ? null : e.target.value)}
-            >
-              <option value="display">{t('style.fontHeadings', { font: theme?.fontDisplay ?? t('style.headingFont') })}</option>
-              <option value="body">{t('style.fontText', { font: theme?.fontBody ?? t('style.bodyFont') })}</option>
-              {font && font !== 'display' && <option value={font}>{font}</option>}
-            </select>
+              onChange={val => onChange('fontFamily', val === 'body' ? null : val)}
+              options={[
+                { value: 'display', label: t('style.fontHeadings', { font: theme?.fontDisplay ?? t('style.headingFont') }) },
+                { value: 'body', label: t('style.fontText', { font: theme?.fontBody ?? t('style.bodyFont') }) },
+                ...(font && font !== 'display' ? [{ value: font, label: font }] : []),
+              ]}
+            />
           </span>
         </div>
         {pick('fontSize', t('style.size'), SIZES)}

@@ -47,7 +47,10 @@ export interface CartParts extends CartApi {
   handleRemove: (cartItemId: string) => Promise<void>
   handleSaveForLater: (cartItemId: string) => Promise<void>
   handleMoveToCart: (cartItemId: string) => Promise<void>
+  handleAddonsChange: (cartItemId: string, addonIds: string[]) => Promise<void>
   total: number
+  /** Services and warranty, added after the coupon (not part of the goods subtotal). */
+  addonsTotal: number
   physicalTotal: number
   tax: number
   discount: number
@@ -69,7 +72,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   const cart = useCart()
-  const { cartItems, isLoading, removeFromCart, updateQuantity, saveForLater, moveToCart, getCartTotal, getCartTax } = cart
+  const { cartItems, isLoading, removeFromCart, updateQuantity, saveForLater, moveToCart, getCartTotal, getCartTax, getAddonsTotal, setLineAddons } = cart
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const hasInactiveItems = cartItems.some((item: any) => item.products?.is_active === false)
   const { user, isLoading: authLoading } = useAuth()
@@ -260,7 +263,15 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const physicalTotal = Math.max(0, total - digitalLinesSubtotal(cartItems as any[], gstEnabled))
   const tax = getCartTax()
   const discount = appliedCoupon?.discountAmount ?? 0
-  const finalTotal = Math.max(0, total - discount)
+  const addonsTotal = getAddonsTotal()
+  const finalTotal = Math.max(0, total - discount) + addonsTotal
+  const handleAddonsChange = async (cartItemId: string, addonIds: string[]) => {
+    try {
+      await setLineAddons(cartItemId, addonIds)
+    } catch (e: any) {
+      showToast(e?.message || t('errors.cart.updateFailed'), 'error')
+    }
+  }
 
   const value: CartParts = {
     ...cart,
@@ -283,7 +294,9 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     handleRemove,
     handleSaveForLater,
     handleMoveToCart,
+    handleAddonsChange,
     total,
+    addonsTotal,
     physicalTotal,
     tax,
     discount,

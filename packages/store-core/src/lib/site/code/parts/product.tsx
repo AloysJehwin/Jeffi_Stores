@@ -6,6 +6,7 @@ import {
   AddToCartPart,
   BuyNowPart,
   DeliveryCheckPart,
+  ProductAddonsPart,
   ProductGalleryPart,
   ProductPricePart,
   ProductRatingPart,
@@ -132,12 +133,35 @@ defineCodeComponent({
 })
 
 defineCodeComponent({
+  name: 'ProductAddons',
+  pages: PRODUCT,
+  props: z.object({
+    layout: z.enum(['cards', 'chips', 'list']).default('cards').describe('bordered cards, pill toggles, or rows between rules'),
+    show: z.enum(['all', 'service', 'warranty']).default('all'),
+    total: z.boolean().default(true),
+  }),
+  describe:
+    'Paid services (fitting, installation…) and warranty / guarantee plans for the chosen variant, ticked to go with the item: as cards, chips or a plain list; show picks services, warranty or both; total adds the line under them. Place it between QuantityPicker and AddToCart. Nothing when the product offers none. Without it, AddToCart shows them above its button.',
+  render: (props, ctx) =>
+    productParts() ? (
+      <ProductAddonsPart
+        layout={props.layout as 'cards' | 'chips' | 'list' | undefined}
+        show={props.show as 'all' | 'service' | 'warranty' | undefined}
+        total={props.total !== false}
+        className={str(props.className)}
+      />
+    ) : (
+      renderPreview('ProductAddons', ctx, props)
+    ),
+})
+
+defineCodeComponent({
   name: 'AddToCart',
   pages: PRODUCT,
   required: PRODUCT,
   props: z.object({ label, viewCart: z.boolean().default(true), sticky: z.boolean().default(true) }),
   describe:
-    'The Add to cart button (Buy Now for digital products) with coming-soon notices, buy once or subscribe, a View cart link (viewCart) and a bottom bar that appears once it scrolls away (sticky).',
+    'The Add to cart button (Buy Now for digital products) with coming-soon notices, buy once or subscribe, a View cart link (viewCart) and a bottom bar that appears once it scrolls away (sticky); also the services / warranty picker when the page has no ProductAddons.',
   render: (props, ctx) =>
     productParts() ? (
       <AddToCartPart label={str(props.label)} viewCart={props.viewCart !== false} sticky={props.sticky !== false} className={str(props.className)} />

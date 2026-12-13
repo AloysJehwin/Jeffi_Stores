@@ -7,6 +7,8 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
 }))
 vi.mock('@/lib/orders/order-commit', () => ({
+  cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])),
+  buyNowAddons: vi.fn(async () => []),
   loadActiveCart: vi.fn(),
   cartSubtotal: vi.fn().mockReturnValue(500),
   cartTaxAmount: vi.fn().mockReturnValue(45),

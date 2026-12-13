@@ -5,6 +5,17 @@ vi.mock('next-intl', () => ({
   useTranslations: () => Object.assign((k: string) => k, { rich: (k: string) => k }),
 }))
 const showToast = vi.fn()
+vi.mock('@/components/admin/AdminSelect', () => ({
+  default: ({ id, value, onChange, options, disabled }: { id?: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; disabled?: boolean }) => (
+    <select id={id} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
+      {options.map(o => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 vi.mock('@controller/app/(ecom)/ecom/dashboard/_components/Card', () => ({ Card: ({ children }: any) => <div>{children}</div> }))
 

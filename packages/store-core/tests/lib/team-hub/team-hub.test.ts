@@ -109,7 +109,25 @@ describe('messages', () => {
     const r = await listMessages('a1', 'c1', { before: 'x', limit: 2 })
     expect(r.hasMore).toBe(true)
     expect(r.messages.map(m => m.id)).toEqual(['1', '2'])
+    expect(r.hasNewer).toBe(false)
     expect(qm.mock.calls[0][0]).toContain('(x.created_at, x.id) <')
+  })
+
+  it('maps records, pins and a forwarded author onto the message', async () => {
+    q1.mockResolvedValueOnce(MEMBER as any)
+    qm.mockResolvedValueOnce([{ id: '1', created_at: 't', records: [{ kind: 'order', id: 'o1' }], forwarded_from: 'f', forwarded_author: 'Asha', pinned_at: 'p', pinned_by: 'a2' }] as any)
+    const [m] = (await listMessages('a1', 'c1')).messages
+    expect(m).toMatchObject({ records: [{ kind: 'order', id: 'o1' }], forwarded: { authorName: 'Asha' }, pinnedAt: 'p', pinnedBy: 'a2' })
+  })
+
+  it('centres on a message with around and reports both directions', async () => {
+    q1.mockResolvedValueOnce(MEMBER as any).mockResolvedValueOnce({ id: 'm', thread_root_id: null } as any).mockResolvedValueOnce({ id: 'm', created_at: 't' } as any)
+    const older = Array.from({ length: 21 }, (_, i) => ({ id: `o${i}`, created_at: 't' }))
+    qm.mockResolvedValueOnce(older as any).mockResolvedValueOnce([{ id: 'n0', created_at: 't' }] as any)
+    const r = await listMessages('a1', 'c1', { around: 'm' })
+    expect(r.messages).toHaveLength(22)
+    expect(r.messages[20].id).toBe('m')
+    expect(r).toMatchObject({ hasMore: true, hasNewer: false })
   })
 
   it('catches up ascending with an after cursor', async () => {

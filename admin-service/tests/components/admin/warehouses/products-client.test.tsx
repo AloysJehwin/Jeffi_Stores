@@ -11,6 +11,8 @@ vi.mock('@/components/admin/AdminSelect', () => ({
     </select>
   ),
 }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: ({ children }: { children?: React.ReactNode }) => <div>{children}</div> }))
 vi.mock('@/components/admin/AdminTypeahead', () => ({
   default: ({ onSelect }: { onSelect?: (i: { id: string; label: string }) => void }) => (
     <button type="button" onClick={() => onSelect?.({ id: 'product:p9', label: 'Widget' })}>pick-widget</button>

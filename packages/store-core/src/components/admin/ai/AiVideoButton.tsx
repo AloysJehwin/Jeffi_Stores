@@ -8,7 +8,7 @@ import GalleryPicker from '@/components/admin/GalleryPicker'
 import PresetChipRow from './PresetChipRow'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { aiFieldScope } from '@/lib/auth/ai-scope'
 import { aiFeatureLabel } from '@/lib/ai/feature-labels'
@@ -327,22 +327,22 @@ function VideoDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.aspect')}</label>
-              <Select<AiVideoAspect>
+              <AdminSelect md
                 className="w-full"
-                aria-label={t('ai.video.aspect')}
+                ariaLabel={t('ai.video.aspect')}
                 value={aspect}
-                onChange={setAspect}
+                onChange={val => setAspect(val as AiVideoAspect)}
                 options={ASPECT_OPTIONS}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.duration')}</label>
-              <Select
+              <AdminSelect md
                 className="w-full"
-                aria-label={t('ai.video.duration')}
-                value={durationSec}
-                onChange={setDurationSec}
-                options={AI_VIDEO_DURATIONS.map(d => ({ value: d, label: String(d) }))}
+                ariaLabel={t('ai.video.duration')}
+                value={String(durationSec)}
+                onChange={val => setDurationSec(Number(val))}
+                options={AI_VIDEO_DURATIONS.map(d => ({ value: String(d), label: String(d) }))}
               />
             </div>
           </div>

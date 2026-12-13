@@ -2060,6 +2060,8 @@ ALTER TABLE ONLY public.team_channels ADD CONSTRAINT team_channels_kind_check CH
 ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_pkey PRIMARY KEY (channel_id, admin_id);
 ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_role_check CHECK (role IN ('owner','member'));
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_status_check CHECK (status IN ('open','done'));
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_status_check CHECK (status IN ('scheduled','cancelled'));
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_range_check CHECK (ends_at > starts_at);
@@ -2077,6 +2079,7 @@ ALTER TABLE public.orders ADD CONSTRAINT orders_warehouse_assigned_by_check CHEC
 -- Packing station (tables/packing.sql).
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_dims_check CHECK (length_cm > 0 AND breadth_cm > 0 AND height_cm > 0 AND tare_grams >= 0);
+ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_kind_check CHECK (kind IN ('box','poly','tube','case','envelope','other'));
 ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_weight_check CHECK (weight_grams IS NULL OR weight_grams > 0);
 ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_pkey PRIMARY KEY (id);
@@ -2086,3 +2089,17 @@ ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_pkey PRIMARY KEY 
 ALTER TABLE ONLY public.pack_events ADD CONSTRAINT pack_events_kind_check CHECK (kind IN ('scan','pack','short','damaged','unpack','wrong_item','box','weight','photo','hold','release','seal','label','book','pickup','handover','note'));
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.pack_photos ADD CONSTRAINT pack_photos_kind_check CHECK (kind IN ('proof','sealed','damage','label'));
+
+-- product_addons / product_addon_targets (paid services, warranty & guarantee)
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_kind_check CHECK (kind IN ('service','warranty'));
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_cover_type_check CHECK (cover_type IS NULL OR cover_type IN ('warranty','guarantee'));
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_price_check CHECK (price >= 0);
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
+ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_duration_check CHECK (duration_months IS NULL OR (duration_months > 0 AND duration_months <= 240));
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_price_check CHECK (price IS NULL OR price >= 0);
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_tax_mode_check CHECK (tax_mode IN ('items', 'own'));
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
+ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_price_check CHECK (price >= 0);

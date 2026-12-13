@@ -7,10 +7,12 @@ import { LABEL_SIZES, MM, SHEET_STOCK, findLabelSpec, type LabelSize, type Label
 import { DOT_PT, layoutLabel, type LabelCodes, type LabelContent, type LabelLayout } from '@/lib/documents/label-layout'
 import {
   batchContent,
+  itemContent,
   productContent,
   serialContent,
   shelfContent,
   type BatchLabelData,
+  type ItemLabelData,
   type ProductLabelData,
   type SerialLabelData,
   type ShelfLabelData,
@@ -195,4 +197,10 @@ export async function generateSerialLabelPDF(
 ): Promise<Buffer> {
   const { items, fonts } = await inStoreLanguage(serials, 'productName')
   return (sheet ? sheetPdf : thermalPdf)(items.map(serialContent), copies, batchSpecFor(size), fonts)
+}
+
+/** Order-line labels from the packing bench, any size but the shelf card. */
+export async function generateItemLabelPDF(lines: ItemLabelData[], sheet: boolean, size?: string | null): Promise<Buffer> {
+  const { items, fonts } = await inStoreLanguage(lines, 'productName')
+  return (sheet ? sheetPdf : thermalPdf)(items.map(itemContent), 1, batchSpecFor(size), fonts)
 }

@@ -22,6 +22,7 @@ const IntentSchema = z.object({
   qty: z.number().positive().optional(),
   buyMode: z.string().nullish(),
   buyUnit: z.string().nullish(),
+  addonIds: z.array(zUuid).max(40).nullish(),
   addressId: zUuid.optional(),
   shippingCharge: z.number().min(0).optional(),
 })
@@ -67,6 +68,7 @@ async function post(req: NextRequest) {
     buyUnit: parsed.data.buyUnit ?? null,
     checkStock: true,
     gstEnabled,
+    addonIds: parsed.data.addonIds ?? [],
   })
   if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
   if (isBusinessBuyer(req, await authenticateUser(req))) {
@@ -88,6 +90,7 @@ async function post(req: NextRequest) {
     qty: resolved.item.qty,
     buyMode: resolved.item.buyMode as 'unit' | 'weight' | 'length',
     buyUnit: resolved.item.buyUnit,
+    addonIds: resolved.item.addonIds,
   })
 
   return NextResponse.json({ intent: token })

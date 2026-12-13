@@ -2,23 +2,23 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import type { FilterField } from '@jeffi/list-filters/client'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit'
 import WarehousesOverview from './WarehousesOverview'
 import WarehousesClient from './WarehousesClient'
 import ProductsClient from './ProductsClient'
 import RoutingClient from './RoutingClient'
-import PickupsClient from './PickupsClient'
 
-export type View = 'overview' | 'warehouses' | 'products' | 'routing' | 'pickups'
-const VIEWS: View[] = ['overview', 'warehouses', 'products', 'routing', 'pickups']
+export type View = 'overview' | 'warehouses' | 'products' | 'routing'
+const VIEWS: View[] = ['overview', 'warehouses', 'products', 'routing']
 
 export function viewFor(sp: URLSearchParams): View {
   const v = sp.get('view') as View | null
   return v && VIEWS.includes(v) ? v : 'overview'
 }
 
-export default function WarehousesTabs() {
+export default function WarehousesTabs({ productFields = [] }: { productFields?: FilterField[] }) {
   const t = useTranslations('admin.warehouses')
   const sp = useSearchParams()
   const router = useRouter()
@@ -39,9 +39,8 @@ export default function WarehousesTabs() {
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {view === 'overview' && <WarehousesOverview />}
           {view === 'warehouses' && <WarehousesClient />}
-          {view === 'products' && <ProductsClient />}
+          {view === 'products' && <ProductsClient fields={productFields} />}
           {view === 'routing' && <RoutingClient />}
-          {view === 'pickups' && <PickupsClient />}
         </div>
       </div>
     </TabActionsHost>

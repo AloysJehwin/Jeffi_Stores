@@ -135,6 +135,8 @@ CREATE TABLE public.orders (
     dispute_status text,
     external_order_id text,
     is_test boolean DEFAULT false NOT NULL,
+    -- Services and warranties bought with the lines (order_item_addons), incl. GST; in total_amount, not in subtotal.
+    addons_amount numeric(12,2) DEFAULT 0 NOT NULL,
     CONSTRAINT orders_shipment_status_check CHECK (((shipment_status IS NULL) OR (shipment_status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))))
 );
 

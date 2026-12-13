@@ -15,6 +15,7 @@ import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribution'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
+import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
 
 export interface CartLine {
   product_id: string
@@ -24,6 +25,8 @@ export interface CartLine {
   price_at_addition: number
   buy_mode: string
   buy_unit: string | null
+  /** Picked services / warranty (product_addons ids). */
+  addon_ids?: string[] | null
   products: {
     id: string
     name: string
@@ -61,7 +64,7 @@ export async function loadActiveCart(userId: string): Promise<CartLine[]> {
     `
     SELECT
       ci.product_id, ci.variant_id, ci.sub_variant_id, ci.quantity, ci.price_at_addition,
-      ci.buy_mode, ci.buy_unit,
+      ci.buy_mode, ci.buy_unit, ci.addon_ids::text[] AS addon_ids,
       json_build_object(
         'id', p.id, 'name', p.name, 'sku', p.sku,
         'base_price', p.base_price, 'price_ex_gst', p.price_ex_gst,
@@ -126,7 +129,22 @@ export function cartItemsForHash(items: CartLine[]): DraftCartItem[] {
     buyMode: i.buy_mode,
     buyUnit: i.buy_unit,
     priceAtAddition: Number(i.price_at_addition),
+    addonIds: [...(i.addon_ids ?? [])].sort(),
   }))
+}
+
+/** Picked services / warranty of each cart line, priced. */
+export function cartLineAddons(items: CartLine[], gstEnabled: boolean): Promise<ResolvedAddon[][]> {
+  return resolveLineAddons(items.map(cartLineAddonInput), gstEnabled)
+}
+
+/** Picked services / warranty of a buy-now item, priced (one line). */
+export async function buyNowAddons(item: DraftBuyNowItem, gstEnabled: boolean): Promise<ResolvedAddon[]> {
+  const [lines] = await resolveLineAddons(
+    [{ productId: item.productId, variantId: item.variantId, subVariantId: item.subVariantId, addonIds: item.addonIds ?? [], quantity: item.qty, buyMode: item.buyMode }],
+    gstEnabled
+  )
+  return lines ?? []
 }
 
 export function cartSubtotal(items: CartLine[], gstEnabled: boolean): number {
@@ -152,6 +170,8 @@ export async function resolveBuyNowItem(input: {
   gstEnabled?: boolean
   /** Customer checkout: refuse more than is on hand when orders go straight to processing with stock checks. */
   checkStock?: boolean
+  /** Picked services / warranty; ids not offered on this leaf are dropped. */
+  addonIds?: string[] | null
 }): Promise<
   | {
       ok: true
@@ -164,6 +184,7 @@ export async function resolveBuyNowItem(input: {
         buyUnit: string | null
         price: number
         isDigital: boolean
+        addonIds?: string[]
       }
     }
   | { ok: false; error: string }
@@ -285,6 +306,16 @@ export async function resolveBuyNowItem(input: {
     if (stockError) return { ok: false, error: stockError }
   }
 
+  const addonIds =
+    input.addonIds && input.addonIds.length && !isDigital
+      ? (
+          await resolveLineAddons(
+            [{ productId: input.productId, variantId: input.variantId || null, subVariantId: input.subVariantId || null, addonIds: input.addonIds, quantity: qty, buyMode }],
+            gstEnabled
+          )
+        )[0].map(a => a.addon_id)
+      : []
+
   return {
     ok: true,
     item: {
@@ -297,6 +328,7 @@ export async function resolveBuyNowItem(input: {
       buyUnit: isDigital ? null : input.buyUnit || null,
       price,
       isDigital,
+      addonIds,
     },
   }
 }
@@ -785,19 +817,21 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
         unit: r.buyUnit,
       }))
     )
+    const orderItemIds: string[] = []
     for (const [k, r] of itemRows.entries()) {
       const su = soldUnits[k]
       // When GST is off we charge the ex-GST price, so there is NO embedded tax
       // to strip — the per-item tax is 0, not a back-calculated amount.
       const taxAmt = r.gst ? r.gst.totalTax : 0
       const isDigital = digitalIds.has(r.productId)
-      await client.query(
+      const inserted = await client.query(
         `INSERT INTO order_items (
           order_id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name,
           quantity, unit_price, total_price, tax_amount, hsn_code, gst_rate,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp,
           is_digital, is_returnable, sold_unit, sold_unit_factor, base_quantity
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+        RETURNING id`,
         [
           created.id,
           r.productId,
@@ -826,7 +860,14 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
           Number(r.qty) * su.factor,
         ]
       )
+      orderItemIds.push(inserted.rows[0]?.id)
     }
+
+    // Services / warranty: own lines with their own GST, added to the order's totals.
+    const addonLines =
+      input.mode === 'cart' ? await cartLineAddons(input.cartItems, isGSTEnabled) : [await buyNowAddons(input.item, isGSTEnabled)]
+    const added = await insertOrderAddons(client, { orderId: created.id, orderItemIds, lines: addonLines, gstEnabled: isGSTEnabled, isIgst: isIGST })
+    if (added.amount > 0) created.total_amount = String(round2(Number(created.total_amount) + added.amount))
 
     if (input.mode === 'cart') {
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [

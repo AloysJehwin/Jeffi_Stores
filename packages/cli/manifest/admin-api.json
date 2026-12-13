@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "48cb37c961e7f6d01ac77cb091f669a43479c10fbefcfca4b29ea69ed69c256a",
+ "manifestHash": "dc50cc8186612e097a3d74bd94c34eac846738e05122936e975699316452ff89",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -24969,6 +24969,209 @@
    "command": "invoices resend-email"
   },
   {
+   "id": "admin GET /api/admin/invoices/addons",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/invoices/addons",
+   "gatewayPath": "/v1/admin/invoices/addons",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/route.ts",
+   "pathParams": [],
+   "query": [
+    "active"
+   ],
+   "queryParams": [
+    {
+     "name": "active",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "invoices:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:read",
+    "quotations:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The add-on catalogue quotations, invoices and cash sales pick from; `?active=1` is the picker's list.",
+   "command": "invoices-addons list"
+  },
+  {
+   "id": "admin POST /api/admin/invoices/addons",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/invoices/addons",
+   "gatewayPath": "/v1/admin/invoices/addons",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "invoices:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "sac_code": {
+      "type": "string"
+     },
+     "gst_rate": {
+      "type": "number"
+     },
+     "tax_mode": {
+      "type": "string",
+      "examples": [
+       "own"
+      ]
+     },
+     "price": {
+      "type": "number"
+     },
+     "price_includes_gst": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "is_active": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "sort_order": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create an addon (invoices)",
+   "command": "invoices-addons create"
+  },
+  {
+   "id": "admin PATCH /api/admin/invoices/addons/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/invoices/addons/{id}",
+   "gatewayPath": "/v1/admin/invoices/addons/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "invoices:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "sac_code": {
+      "type": "string"
+     },
+     "gst_rate": {
+      "type": "number"
+     },
+     "tax_mode": {
+      "type": "string",
+      "examples": [
+       "own"
+      ]
+     },
+     "price": {
+      "type": "number"
+     },
+     "price_includes_gst": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "is_active": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "sort_order": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Full replace: the body is the whole add-on.",
+   "command": "invoices-addons update"
+  },
+  {
+   "id": "admin DELETE /api/admin/invoices/addons/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/invoices/addons/{id}",
+   "gatewayPath": "/v1/admin/invoices/addons/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/invoices/addons/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "invoices:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "invoices:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete an addon (invoices)",
+   "command": "invoices-addons delete"
+  },
+  {
    "id": "admin POST /api/admin/invoices/cash-sale",
    "host": "admin",
    "method": "POST",
@@ -34475,6 +34678,17 @@
      "name": {
       "type": "string"
      },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "box",
+       "poly",
+       "tube",
+       "case",
+       "envelope",
+       "other"
+      ]
+     },
      "code": {
       "type": [
        "string",
@@ -34552,6 +34766,17 @@
     "properties": {
      "name": {
       "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "box",
+       "poly",
+       "tube",
+       "case",
+       "envelope",
+       "other"
+      ]
      },
      "code": {
       "type": [
@@ -35152,6 +35377,80 @@
    "noBody": true,
    "summary": "DELETE: release the hold back to the bench",
    "command": "packing-sessions hold-delete"
+  },
+  {
+   "id": "admin GET /api/admin/packing/sessions/{id}/labels",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/sessions/{id}/labels",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/labels",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/labels/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "download",
+    "items",
+    "mode",
+    "sheet",
+    "size"
+   ],
+   "queryParams": [
+    {
+     "name": "download",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "items",
+     "schema": {
+      "type": "string",
+      "description": "comma-separated list"
+     }
+    },
+    {
+     "name": "mode",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "unit"
+      ]
+     }
+    },
+    {
+     "name": "sheet",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "size",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/sessions/[id]/labels?size=&mode=line|unit&sheet=1&items=a,b&download=1",
+   "command": "packing-sessions labels"
   },
   {
    "id": "admin PUT /api/admin/packing/sessions/{id}/packages",
@@ -36663,6 +36962,42 @@
    "noBody": true,
    "summary": "Delete a product",
    "command": "products delete"
+  },
+  {
+   "id": "admin GET /api/admin/products/{id}/addons",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/{id}/addons",
+   "gatewayPath": "/v1/admin/products/{id}/addons",
+   "file": "admin-service/src/app/api/(admin)/admin/products/[id]/addons/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "draft"
+   ],
+   "queryParams": [
+    {
+     "name": "draft",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/products/:id/addons[?draft=<id>] — the product's services and warranty plans (the draft's staged copy when it has one) and its sellable leaves for the per-variant matrix.",
+   "command": "products addons"
   },
   {
    "id": "admin GET /api/admin/products/{id}/analytics",
@@ -40960,6 +41295,27 @@
    "body": null,
    "summary": "Get overview (products)",
    "command": "products overview"
+  },
+  {
+   "id": "admin GET /api/admin/products/package-types",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/package-types",
+   "gatewayPath": "/v1/admin/products/package-types",
+   "file": "admin-service/src/app/api/(admin)/admin/products/package-types/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The package types a product can pick: the active catalogue rows that have a code.",
+   "command": "products package-types"
   },
   {
    "id": "admin GET /api/admin/purchase-orders/insights",
@@ -52051,14 +52407,14 @@
     "type": "object",
     "properties": {
      "file": {
-      "format": "binary",
-      "type": "string"
+      "type": "string",
+      "format": "binary"
      }
     }
    },
    "bodySource": "inferred",
    "bodyContentType": "multipart/form-data",
-   "summary": "Uploads one file for a message; the message then carries the returned { url, name, type, size }. Readers get signed links.",
+   "summary": "Uploads one file for a message (type, size and magic bytes are checked); the message then carries the returned key. Readers get signed links.",
    "command": "team-hub attachments"
   },
   {
@@ -52245,6 +52601,48 @@
    "command": "team-hub-channels update"
   },
   {
+   "id": "admin GET /api/admin/team-hub/channels/{id}/media",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/channels/{id}/media",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/media",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/media/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "type"
+   ],
+   "queryParams": [
+    {
+     "name": "type",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "media",
+       "files",
+       "records"
+      ],
+      "default": "media"
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The channel's shared photos and videos, files and voice notes, or records (newest 100).",
+   "command": "team-hub-channels media"
+  },
+  {
    "id": "admin POST /api/admin/team-hub/channels/{id}/members",
    "host": "admin",
    "method": "POST",
@@ -52347,6 +52745,7 @@
    ],
    "query": [
     "after",
+    "around",
     "before",
     "limit",
     "thread"
@@ -52354,6 +52753,13 @@
    "queryParams": [
     {
      "name": "after",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "around",
      "schema": {
       "type": "string",
       "format": "uuid"
@@ -52440,31 +52846,77 @@
       "items": {
        "type": "object",
        "properties": {
-        "url": {
+        "key": {
          "type": "string",
-         "maxLength": 2000
+         "maxLength": 300
         },
         "name": {
          "type": "string",
          "maxLength": 200
         },
-        "type": {
-         "type": "string",
-         "maxLength": 100
+        "duration": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
         },
-        "size": {
-         "type": "number",
-         "minimum": 0
+        "width": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "height": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "voice": {
+         "type": "boolean"
         }
        },
        "required": [
-        "url",
-        "name",
-        "type",
-        "size"
+        "key",
+        "name"
        ]
       },
-      "maxItems": 5
+      "maxItems": 10
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string"
+        },
+        "id": {
+         "type": "string",
+         "format": "uuid"
+        }
+       },
+       "required": [
+        "kind",
+        "id"
+       ]
+      },
+      "maxItems": 10
      }
     }
    },
@@ -52472,6 +52924,33 @@
    "bodyContentType": "application/json",
    "summary": "Create a message for a channel",
    "command": "team-hub-channels messages-create"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/channels/{id}/pins",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/channels/{id}/pins",
+   "gatewayPath": "/v1/admin/team-hub/channels/{id}/pins",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/channels/[id]/pins/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List pins for a channel",
+   "command": "team-hub-channels pins"
   },
   {
    "id": "admin POST /api/admin/team-hub/channels/{id}/read",
@@ -52934,6 +53413,115 @@
    "command": "team-hub-messages delete"
   },
   {
+   "id": "admin POST /api/admin/team-hub/messages/{id}/forward",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/messages/{id}/forward",
+   "gatewayPath": "/v1/admin/team-hub/messages/{id}/forward",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/messages/[id]/forward/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "channelIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "maxItems": 10
+     },
+     "adminIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "maxItems": 10
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Copies a message (attachments and records included) to up to 10 channels or DMs.",
+   "command": "team-hub-messages forward"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/messages/{id}/pin",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/messages/{id}/pin",
+   "gatewayPath": "/v1/admin/team-hub/messages/{id}/pin",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/messages/[id]/pin/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Any member of the channel can pin or unpin a message.",
+   "command": "team-hub-messages pin-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/team-hub/messages/{id}/pin",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/team-hub/messages/{id}/pin",
+   "gatewayPath": "/v1/admin/team-hub/messages/{id}/pin",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/messages/[id]/pin/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete pin for a message",
+   "command": "team-hub-messages pin-delete"
+  },
+  {
    "id": "admin POST /api/admin/team-hub/messages/{id}/reactions",
    "host": "admin",
    "method": "POST",
@@ -52973,6 +53561,403 @@
    "bodyContentType": "application/json",
    "summary": "Adds the caller's reaction, or takes it back when they already reacted with this emoji.",
    "command": "team-hub-messages reactions"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/records/resolve",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/records/resolve",
+   "gatewayPath": "/v1/admin/team-hub/records/resolve",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/records/resolve/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string"
+        },
+        "id": {
+         "type": "string",
+         "format": "uuid"
+        }
+       },
+       "required": [
+        "kind",
+        "id"
+       ]
+      },
+      "maxItems": 50
+     }
+    },
+    "required": [
+     "refs"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Cards for shared records, as this member may see them: a kind outside their scopes comes back denied, with no data.",
+   "command": "team-hub-records resolve"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/records/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/records/search",
+   "gatewayPath": "/v1/admin/team-hub/records/search",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/records/search/route.ts",
+   "pathParams": [],
+   "query": [
+    "kind",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "kind",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Finds records to share, only among the kinds this member can read.",
+   "command": "team-hub-records search"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/search",
+   "gatewayPath": "/v1/admin/team-hub/search",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/search/route.ts",
+   "pathParams": [],
+   "query": [
+    "channel",
+    "q",
+    "type"
+   ],
+   "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+     }
+    },
+    {
+     "name": "type",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "messages",
+       "files"
+      ],
+      "default": "messages"
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Searches message text or file names across the channels this member belongs to.",
+   "command": "team-hub search"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/share",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/share",
+   "gatewayPath": "/v1/admin/team-hub/share",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/share/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "record": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "id"
+      ]
+     },
+     "channelId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "adminId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "record"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Posts a record to a channel or a DM; the sharer must be able to read it.",
+   "command": "team-hub share"
+  },
+  {
+   "id": "admin GET /api/admin/team-hub/tasks",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/team-hub/tasks",
+   "gatewayPath": "/v1/admin/team-hub/tasks",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/tasks/route.ts",
+   "pathParams": [],
+   "query": [
+    "channel",
+    "mine",
+    "status"
+   ],
+   "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "mine",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "open",
+       "done",
+       "all"
+      ],
+      "default": "open"
+     }
+    }
+   ],
+   "scope": "team_hub:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List tasks (team hub)",
+   "command": "team-hub-tasks list"
+  },
+  {
+   "id": "admin POST /api/admin/team-hub/tasks",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/team-hub/tasks",
+   "gatewayPath": "/v1/admin/team-hub/tasks",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/tasks/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "channelId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "messageId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "notes": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "assigneeId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "dueAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "record": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "id"
+      ]
+     }
+    },
+    "required": [
+     "channelId",
+     "title",
+     "assigneeId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Hands a task to a channel member; they are notified.",
+   "command": "team-hub-tasks create"
+  },
+  {
+   "id": "admin PATCH /api/admin/team-hub/tasks/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/team-hub/tasks/{id}",
+   "gatewayPath": "/v1/admin/team-hub/tasks/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/team-hub/tasks/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "team_hub:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team_hub:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "done"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dueAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "assigneeId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Completes, reopens or edits a task; any member of its channel can.",
+   "command": "team-hub-tasks update"
   },
   {
    "id": "admin GET /api/admin/team/insights",

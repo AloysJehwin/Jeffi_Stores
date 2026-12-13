@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { useToastOptional } from '@/contexts/ToastContext'
+import { useToastOptional, type ToastOptions } from '@/contexts/ToastContext'
 
 // Action responses (save, sync, refresh, connect, delete, send, import) are toasts, never inline
 // banners. Inline messages are only for persistent state (field errors, "needs reconnect", empty).
@@ -34,10 +34,10 @@ export function resultToast(
 }
 
 export interface ActionToast {
-  success: (text: string) => void
-  error: (text: string) => void
-  info: (text: string) => void
-  warning: (text: string) => void
+  success: (text: string, opts?: ToastOptions) => void
+  error: (text: string, opts?: ToastOptions) => void
+  info: (text: string, opts?: ToastOptions) => void
+  warning: (text: string, opts?: ToastOptions) => void
   /** Show a result: green when ok, red otherwise. `success`/`error` override the message. */
   result: (res: ActionResult, opts?: { success?: string; error?: string; warning?: boolean }) => void
 }
@@ -50,7 +50,7 @@ export function useActionToast(): ActionToast {
   const done = tk('actions.done')
   const failed = tk('actions.failed')
   return useMemo(() => {
-    const say = (kind: ToastKind) => (text: string) => show?.(text, kind)
+    const say = (kind: ToastKind) => (text: string, opts?: ToastOptions) => (opts ? show?.(text, kind, opts) : show?.(text, kind))
     return {
       success: say('success'),
       error: say('error'),

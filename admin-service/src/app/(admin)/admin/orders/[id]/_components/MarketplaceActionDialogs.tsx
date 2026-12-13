@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import DatePicker from '@/components/ui/DatePicker'
 import { Dialog } from '@/components/admin/kit/dialog'
 import type { ActionRequest, ActionResponse, ActionSpec, PickupSlot } from '@/lib/marketplace/fulfilment-contract'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -185,10 +186,10 @@ export default function MarketplaceActionDialog({
               <input id="mp-act-url" type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} className={inputCls} placeholder="https://" />
             </div>
             <div>
-              <label htmlFor="mp-act-date" className={labelCls}>
+              <label className={labelCls}>
                 {t('orders.marketDialog.shipDate')}
               </label>
-              <input id="mp-act-date" type="date" max={today()} value={shipDate} onChange={e => setShipDate(e.target.value)} className={inputCls} />
+              <DatePicker max={today()} value={shipDate} onChange={setShipDate} />
             </div>
           </div>
         )}
