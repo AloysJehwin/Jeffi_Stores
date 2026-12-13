@@ -58,7 +58,7 @@ export async function getWarehousesOverview(period: Period) {
     queryMany<{ code: string; n: number }>(
       `SELECT w.code, COUNT(*)::int AS n FROM orders o JOIN warehouses w ON w.id = o.warehouse_id
         WHERE ${ps.cur('o.warehouse_assigned_at')} GROUP BY w.code ORDER BY n DESC LIMIT 4`,
-      ps.params
+      ps.params.slice(0, 2)
     ),
   ])
   const s: WarehouseSnapshot = {
