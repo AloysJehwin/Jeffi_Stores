@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Card } from '@/components/admin/kit'
+import { Card, useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { PackingSettings } from '@/lib/packing/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import BoxCatalogue from './BoxCatalogue'
-import UndoToast, { type ToastState } from './UndoToast'
 import { call } from './packing-api'
 
 // i18n-keys: admin.packing.settings.toggles.*
@@ -17,7 +15,7 @@ const TOGGLES = ['requireBox', 'requireWeight', 'requireSealedPhoto', 'scanEachU
 export default function SettingsView() {
   const t = useTranslations('admin.packing')
   const [s, setS] = useState<PackingSettings | null>(null)
-  const [toast, setToast] = useState<ToastState | null>(null)
+  const toast = useActionToast()
   const canWrite = useCanWrite('packing:write')
 
   useEffect(() => {
@@ -27,7 +25,7 @@ export default function SettingsView() {
   async function save(next: PackingSettings) {
     setS(next)
     const r = await call('/api/admin/packing/settings', { method: 'PUT', json: next })
-    setToast({ id: Date.now(), title: r.ok ? t('settings.saved') : r.error ?? t('errors.generic'), tone: r.ok ? undefined : 'error' })
+    toast.result({ ok: r.ok, error: r.error ?? undefined }, { success: t('settings.saved'), error: r.error ?? t('errors.generic') })
     if (r.ok) setS(r.data.settings)
   }
 
@@ -66,8 +64,6 @@ export default function SettingsView() {
           </div>
         )}
       </Card>
-      {canWrite && <BoxCatalogue />}
-      <UndoToast toast={toast} onClose={() => setToast(null)} />
     </div>
   )
 }

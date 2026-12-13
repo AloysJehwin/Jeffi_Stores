@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "87773bb239466aadcbaf644d32ddbc636a9a79c1d032a5bf376263bd59b4eb49",
+ "manifestHash": "816e1a9847241949b4c02d715df6948247bea7789856d94469f0a459167eb597",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -34475,6 +34475,17 @@
      "name": {
       "type": "string"
      },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "box",
+       "poly",
+       "tube",
+       "case",
+       "envelope",
+       "other"
+      ]
+     },
      "code": {
       "type": [
        "string",
@@ -34552,6 +34563,17 @@
     "properties": {
      "name": {
       "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "box",
+       "poly",
+       "tube",
+       "case",
+       "envelope",
+       "other"
+      ]
      },
      "code": {
       "type": [
@@ -35152,6 +35174,80 @@
    "noBody": true,
    "summary": "DELETE: release the hold back to the bench",
    "command": "packing-sessions hold-delete"
+  },
+  {
+   "id": "admin GET /api/admin/packing/sessions/{id}/labels",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/packing/sessions/{id}/labels",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/labels",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/labels/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "download",
+    "items",
+    "mode",
+    "sheet",
+    "size"
+   ],
+   "queryParams": [
+    {
+     "name": "download",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "items",
+     "schema": {
+      "type": "string",
+      "description": "comma-separated list"
+     }
+    },
+    {
+     "name": "mode",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "unit"
+      ]
+     }
+    },
+    {
+     "name": "sheet",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "size",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "packing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET /api/admin/packing/sessions/[id]/labels?size=&mode=line|unit&sheet=1&items=a,b&download=1",
+   "command": "packing-sessions labels"
   },
   {
    "id": "admin PUT /api/admin/packing/sessions/{id}/packages",
@@ -40996,6 +41092,27 @@
    "body": null,
    "summary": "Get overview (products)",
    "command": "products overview"
+  },
+  {
+   "id": "admin GET /api/admin/products/package-types",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/package-types",
+   "gatewayPath": "/v1/admin/products/package-types",
+   "file": "admin-service/src/app/api/(admin)/admin/products/package-types/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The package types a product can pick: the active catalogue rows that have a code.",
+   "command": "products package-types"
   },
   {
    "id": "admin GET /api/admin/purchase-orders/insights",

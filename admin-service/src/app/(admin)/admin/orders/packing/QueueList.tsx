@@ -104,6 +104,7 @@ export default function QueueList({ queue, activeOrderId, onOpen, pick, onToggle
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-foreground-muted">
                       {t('queue.items', { count: q.units })}
+                      {q.draft && <span className={badgeCls('blue')}>{t('badge.draft')}</span>}
                       {q.isCod && <span className={badgeCls('amber')}>{t('badge.cod')}</span>}
                       {q.hasNote && <span className={badgeCls('blue')}>{t('badge.note')}</span>}
                       {q.hasGift && <span className={badgeCls('green')}>{t('badge.gift')}</span>}

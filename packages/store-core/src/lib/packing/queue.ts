@@ -34,26 +34,29 @@ export interface QueueRow {
   hasNote: boolean
   hasGift: boolean
   status: string
+  /** Opened on the bench and left mid-pack: resumes where it stopped. */
+  draft: boolean
 }
 
 export const WAITING_STATUSES = ['confirmed', 'processing']
 
-/** Orders waiting for a bench in a warehouse, oldest first. Paid-and-unconfirmed orders are not here: they are not ready. */
+/** Orders waiting for a bench in a warehouse: drafts (left mid-pack) first, then oldest first. Paid-and-unconfirmed orders are not here: they are not ready. */
 export async function packQueue(warehouseId: string): Promise<QueueRow[]> {
   const rows = await queryMany(
     `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.notes, o.created_at,
             COALESCE(NULLIF(split_part(COALESCE(o.customer_name, sa.full_name, ''), ' ', 1), ''), '') AS first_name,
             COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city,
             COUNT(*)::int AS lines, COALESCE(SUM(oi.quantity), 0)::float AS units,
-            EXTRACT(EPOCH FROM (NOW() - o.created_at)) / 60 AS age_min
+            EXTRACT(EPOCH FROM (NOW() - o.created_at)) / 60 AS age_min,
+            EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status = 'packing') AS draft
        FROM orders o
        JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
        LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
       WHERE o.status = ANY($2::text[])
         AND ${LINE_WH} = $1
-        AND NOT EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status <> 'cancelled')
+        AND NOT EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status NOT IN ('cancelled', 'packing'))
       GROUP BY o.id, sa.full_name, sa.city
-      ORDER BY o.created_at ASC
+      ORDER BY draft DESC, o.created_at ASC
       LIMIT 200`,
     [warehouseId, WAITING_STATUSES]
   )
@@ -71,6 +74,7 @@ export async function packQueue(warehouseId: string): Promise<QueueRow[]> {
     hasNote: !!(r.notes && String(r.notes).trim()),
     hasGift: /gift/i.test(r.notes ?? ''),
     status: r.status,
+    draft: !!r.draft,
   }))
 }
 

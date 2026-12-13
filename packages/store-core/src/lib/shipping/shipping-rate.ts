@@ -4,7 +4,6 @@ import {
   packIntoCartons,
   fallbackShippingRate,
   ShipmentItem,
-  PackageType,
   CARTON_MAX_WEIGHT_GRAMS,
 } from '@/lib/shipping/shipping'
 import { getDeliverySettings, applyDeliveryRules } from '@/lib/shipping/delivery-settings'
@@ -12,6 +11,7 @@ import { getBusinessValues, type BusinessValues } from '@/lib/catalog/site-contr
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import { defaultProvider, enabledProviders, type DeliveryProvider } from '@/lib/shipping/providers'
 import { piecesPerUnit } from '@/lib/catalog/unit-factor'
+import { attachPackSpecs } from '@/lib/packing/boxes'
 
 export interface RateBreakdown {
   charge: number
@@ -132,7 +132,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
       const sv = (subVariants || []).find((r: any) => r.id === item.subVariantId)
       if (sv) {
         shipmentItems.push({
-          packageType: (sv.package_type as PackageType) || null,
+          packageType: sv.package_type || null,
           weightGrams: resolveShipWeight(sv.weight_grams, bv),
           quantity: pieces.get(item) ?? (item.quantity || 1),
           storedDims: {
@@ -163,7 +163,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
       const v = (variants || []).find((r: any) => r.id === item.variantId)
       if (v) {
         shipmentItems.push({
-          packageType: (v.package_type as PackageType) || null,
+          packageType: v.package_type || null,
           weightGrams: resolveShipWeight(v.weight_grams, bv),
           quantity: pieces.get(item) ?? (item.quantity || 1),
           storedDims: {
@@ -187,7 +187,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
       const p = (products || []).find((r: any) => r.id === item.productId)
       if (p) {
         shipmentItems.push({
-          packageType: (p.package_type as PackageType) || null,
+          packageType: p.package_type || null,
           weightGrams: resolveShipWeight(p.weight_grams, bv),
           quantity: pieces.get(item) ?? (item.quantity || 1),
           storedDims: {
@@ -204,6 +204,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   if (shipmentItems.length === 0) {
     throw new Error('No valid cart items')
   }
+  await attachPackSpecs(shipmentItems)
 
   // Delhivery serviceability gate. The invoice/charges endpoint returns a rate even for
   // pincodes the carrier does not deliver to (that is how an order to 789171 slipped

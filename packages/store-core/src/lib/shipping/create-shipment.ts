@@ -1,7 +1,7 @@
 import 'server-only'
 import { queryOne, query, queryMany } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
-import { computeShipmentDims, fallbackShippingRate, ShipmentItem, PackageType } from '@/lib/shipping/shipping'
+import { computeShipmentDims, fallbackShippingRate, ShipmentItem } from '@/lib/shipping/shipping'
 import { notifyOrderShipped } from '@/lib/shared/notify'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
@@ -14,6 +14,7 @@ import { applyCourierEdd } from '@/lib/shipping/courier-edd'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { completeAutoTask } from '@/lib/shared/auto-tasks'
+import { attachPackSpecs } from '@/lib/packing/boxes'
 
 export type CreateShipmentResult =
   | { ok: true; status?: number; body: Record<string, unknown> }
@@ -123,7 +124,7 @@ export async function createOrderShipment(
   )
 
   const shipmentItems: ShipmentItem[] = (orderItemRows || []).map((row: any) => ({
-    packageType: (row.package_type as PackageType) || null,
+    packageType: row.package_type || null,
     weightGrams: parseFloat(row.weight_grams) || 500,
     // Weight/dimensions are per piece; ship every piece of a set.
     quantity: Number(row.pieces) || 1,
@@ -134,6 +135,7 @@ export async function createOrderShipment(
     },
     variantName: row.variant_name || undefined,
   }))
+  await attachPackSpecs(shipmentItems)
 
   const dims = computeShipmentDims(
     shipmentItems.length > 0

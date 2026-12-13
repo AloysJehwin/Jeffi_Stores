@@ -78,11 +78,10 @@ describe('HoldsView', () => {
 
 describe('SettingsView', () => {
   const settings = { requireBox: true, requireWeight: true, requireSealedPhoto: false, scanEachUnit: false, autoBookOnSeal: false, autoPrintLabel: false, weightTolerancePct: 15 }
-  const box = { id: 'b1', name: 'Medium', code: null, barcode: null, lengthCm: 30, breadthCm: 20, heightCm: 10, tareGrams: 120, maxWeightGrams: null, cost: null, isActive: true, sortOrder: 0 }
 
   beforeEach(() => {
     calls = []
-    responses = { '/settings': { settings }, '/boxes': { boxes: [box] } }
+    responses = { '/settings': { settings } }
     install()
   })
   afterEach(() => {
@@ -94,27 +93,5 @@ describe('SettingsView', () => {
     render(<SettingsView />)
     fireEvent.click(await screen.findByRole('checkbox', { name: /Require a proof photo/ }))
     await waitFor(() => expect(calls.find(c => c.method === 'PUT')?.body).toEqual({ ...settings, requireSealedPhoto: true }))
-  })
-
-  it('lists the boxes and saves an edit inline', async () => {
-    render(<SettingsView />)
-    const name = (await screen.findByDisplayValue('Medium')) as HTMLInputElement
-    fireEvent.change(name, { target: { value: 'Large' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(calls.find(c => c.url.endsWith('/boxes/b1') && c.method === 'PATCH')?.body).toMatchObject({ name: 'Large', lengthCm: 30, tareGrams: 120 }))
-  })
-
-  it('adds a box from the blank row and switches one off', async () => {
-    render(<SettingsView />)
-    await screen.findByDisplayValue('Medium')
-    const blank = screen.getAllByPlaceholderText('Name').at(-1)!
-    fireEvent.change(blank, { target: { value: 'Small' } })
-    fireEvent.change(screen.getAllByPlaceholderText('Length').at(-1)!, { target: { value: '10' } })
-    fireEvent.change(screen.getAllByPlaceholderText('Breadth').at(-1)!, { target: { value: '10' } })
-    fireEvent.change(screen.getAllByPlaceholderText('Height').at(-1)!, { target: { value: '5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add box' }))
-    await waitFor(() => expect(calls.find(c => c.url.endsWith('/boxes') && c.method === 'POST')?.body).toMatchObject({ name: 'Small', lengthCm: 10, breadthCm: 10, heightCm: 5 }))
-    fireEvent.click(screen.getByRole('button', { name: 'Switch off' }))
-    await waitFor(() => expect(calls.find(c => c.method === 'PATCH')?.body).toEqual({ isActive: false }))
   })
 })

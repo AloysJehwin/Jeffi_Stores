@@ -2077,6 +2077,7 @@ ALTER TABLE public.orders ADD CONSTRAINT orders_warehouse_assigned_by_check CHEC
 -- Packing station (tables/packing.sql).
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_dims_check CHECK (length_cm > 0 AND breadth_cm > 0 AND height_cm > 0 AND tare_grams >= 0);
+ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_kind_check CHECK (kind IN ('box','poly','tube','case','envelope','other'));
 ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.order_packages ADD CONSTRAINT order_packages_weight_check CHECK (weight_grams IS NULL OR weight_grams > 0);
 ALTER TABLE ONLY public.pack_sessions ADD CONSTRAINT pack_sessions_pkey PRIMARY KEY (id);

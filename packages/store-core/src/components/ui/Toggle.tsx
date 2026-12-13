@@ -5,11 +5,13 @@ interface ToggleProps {
   onChange: (checked: boolean) => void
   disabled?: boolean
   label?: string
+  /** Accessible name when no visible label is shown. */
+  ariaLabel?: string
   id?: string
   size?: 'sm' | 'md'
 }
 
-export default function Toggle({ checked, onChange, disabled, label, id, size = 'md' }: ToggleProps) {
+export default function Toggle({ checked, onChange, disabled, label, ariaLabel, id, size = 'md' }: ToggleProps) {
   const isSm = size === 'sm'
 
   const trackStyle = isSm ? { width: 28, height: 16 } : { width: 40, height: 22 }
@@ -25,7 +27,7 @@ export default function Toggle({ checked, onChange, disabled, label, id, size = 
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
+        aria-label={ariaLabel ?? label}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         style={trackStyle}

@@ -7,6 +7,7 @@
     "bench": "Bench",
     "dispatch": "Dispatch",
     "hold": "On hold",
+    "packaging": "Packaging",
     "settings": "Settings"
   },
   "overview": {
@@ -53,7 +54,8 @@
     "cod": "COD",
     "codAmount": "COD {amount}",
     "note": "Note",
-    "gift": "Gift"
+    "gift": "Gift",
+    "draft": "Draft"
   },
   "status": {
     "packing": "Packing",
@@ -82,7 +84,12 @@
     "inBox": "in the box, opened {time}",
     "pickOne": "Pick an order from the queue or scan one.",
     "nothing": "Nothing waiting. New confirmed orders show up here.",
-    "readOnly": "You can view the station. Packing needs the packing write permission."
+    "readOnly": "You can view the station. Packing needs the packing write permission.",
+    "saveDraft": "Save draft",
+    "draftSaved": "{order} saved as a draft",
+    "draftSub": "It waits at the top of the queue. Open it or its link to carry on.",
+    "copyLink": "Copy the link to this order",
+    "linkCopied": "Link copied"
   },
   "item": {
     "packed": "Packed",
@@ -103,8 +110,10 @@
   },
   "box": {
     "title": "Box",
-    "none": "No boxes yet. Add some under settings.",
-    "suggested": "Suggested"
+    "none": "No boxes yet. Add some under Packaging.",
+    "suggested": "Suggested",
+    "own": "Its own package",
+    "fit": "Fits by size"
   },
   "weight": {
     "label": "Weight",
@@ -131,6 +140,22 @@
     "slip": "Packing slip",
     "invoice": "Invoice",
     "label": "Label"
+  },
+  "labels": {
+    "title": "Labels",
+    "hint": "For the top of each pack: the item and how many are inside.",
+    "count": "{count, plural, one {{count} label} other {{count} labels}}",
+    "mode": "Labels per line",
+    "perLine": "One per line",
+    "perUnit": "One per unit",
+    "size": "Label size",
+    "sheet": "A4 sheet",
+    "pick": "Label {name}",
+    "times": "x{count}",
+    "capped": "At most {max} labels per line.",
+    "preview": "Preview, {size}",
+    "print": "Print",
+    "download": "Download"
   },
   "tally": {
     "packed": "Packed",
@@ -256,20 +281,58 @@
       }
     }
   },
-  "catalogue": {
-    "title": "Box catalogue",
-    "hint": "Inner size in cm, empty-box weight in grams.",
+  "packaging": {
+    "add": "Add package",
+    "addTitle": "Add a package",
+    "editTitle": "Edit package",
+    "formHint": "Inner size in cm. Products pick a package by its code.",
+    "search": "Search name, code or barcode",
+    "filter": "Filter by kind",
+    "all": "All",
+    "kinds": {
+      "box": "Box",
+      "poly": "Poly cover",
+      "tube": "Tube",
+      "case": "Case",
+      "envelope": "Envelope",
+      "other": "Other"
+    },
+    "loading": "Loading packages",
+    "emptyTitle": "No packages yet",
+    "emptyBody": "Add the boxes, poly covers, tubes and envelopes you ship in.",
+    "noMatch": "No package matches.",
+    "inner": "Inner size",
+    "maxWeight": "Max weight",
+    "tare": "Tare",
+    "cost": "Cost",
+    "usedBy": "Used by {count, plural, one {{count} product} other {{count} products}}",
+    "active": "{name} is in use",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "deleteTitle": "Delete this package?",
+    "deleteBody": "{count, plural, =0 {{name} will be removed.} other {{name} is used by {count} products, so it is switched off instead of removed.}}",
     "name": "Name",
-    "length": "Length",
-    "breadth": "Breadth",
-    "height": "Height",
-    "tare": "Tare g",
-    "max": "Max g",
+    "code": "Code",
+    "codeHint": "What products store, for example drill_box.",
+    "kind": "Kind",
+    "length": "Length (cm)",
+    "breadth": "Breadth (cm)",
+    "height": "Height (cm)",
+    "tareG": "Tare (g)",
+    "tareHint": "Weight of the empty package.",
+    "maxG": "Max weight (g)",
+    "costRs": "Cost (Rs)",
+    "barcode": "Barcode",
+    "cancel": "Cancel",
     "save": "Save",
-    "add": "Add box",
-    "activate": "Switch on",
-    "deactivate": "Switch off",
-    "delete": "Delete box"
+    "toast": {
+      "added": "Package added",
+      "updated": "Package saved",
+      "on": "Package switched on",
+      "off": "Package switched off",
+      "deleted": "{name} deleted",
+      "kept": "{name} is in use, so it was switched off instead"
+    }
   },
   "proof": {
     "title": "Packing",

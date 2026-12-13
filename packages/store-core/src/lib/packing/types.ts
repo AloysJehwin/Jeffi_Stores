@@ -31,6 +31,11 @@ export interface PackItem {
   breadthCm: number | null
   heightCm: number | null
   weightGrams: number | null
+  /** Package type code, same precedence as shipping (line, sub-variant, variant, product). */
+  packageType?: string | null
+  /** Selling unit of the line ("pc", "set", "m") and how many pieces one holds. */
+  unit?: string | null
+  unitFactor?: number | null
 }
 
 export interface PackEventRow {
@@ -78,9 +83,13 @@ export interface PackageRow {
   labelPrintedAt: string | null
 }
 
+export const PACK_KINDS = ['box', 'poly', 'tube', 'case', 'envelope', 'other'] as const
+export type PackKind = (typeof PACK_KINDS)[number]
+
 export interface PackBox {
   id: string
   name: string
+  kind: PackKind
   code: string | null
   barcode: string | null
   lengthCm: number
@@ -91,6 +100,8 @@ export interface PackBox {
   cost: number | null
   isActive: boolean
   sortOrder: number
+  /** Products, variants and sub-variants whose package type is this code (list only). */
+  productCount?: number
 }
 
 export interface PackingSettings {

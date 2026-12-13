@@ -2034,6 +2034,7 @@ CREATE INDEX idx_order_items_warehouse ON public.order_items USING btree (wareho
 CREATE INDEX idx_delhivery_pickup_requests_warehouse ON public.delhivery_pickup_requests USING btree (warehouse_id, pickup_date);
 
 -- Packing station (tables/packing.sql).
+CREATE UNIQUE INDEX packaging_boxes_code_key ON public.packaging_boxes USING btree (lower(code)) WHERE (code IS NOT NULL);
 CREATE INDEX idx_order_packages_order ON public.order_packages USING btree (order_id);
 CREATE INDEX idx_order_packages_awb ON public.order_packages USING btree (awb_number) WHERE (awb_number IS NOT NULL);
 CREATE UNIQUE INDEX uq_pack_sessions_open ON public.pack_sessions USING btree (order_id, COALESCE(warehouse_id, '00000000-0000-0000-0000-000000000000'::uuid)) WHERE (status <> 'cancelled');

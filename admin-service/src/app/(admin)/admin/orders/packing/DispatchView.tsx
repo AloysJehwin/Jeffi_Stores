@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronRight, PackageCheck, ScanLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { DispatchRow } from '@/lib/packing/dispatch'
 import type { DispatchStage } from '@/lib/packing/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import Conveyor from './Conveyor'
-import UndoToast, { type ToastState } from './UndoToast'
 import { ageLabel, call, gramsLabel, moveOrder, packingUrl, printUrl } from './packing-api'
 import type { ScanHandler } from './BenchView'
 
@@ -29,10 +29,10 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
   const [lane, setLane] = useState<DispatchStage>('packed')
   const [focusId, setFocusId] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [toast, setToast] = useState<ToastState | null>(null)
+  const toast = useActionToast()
   const rowsRef = useRef(rows)
   rowsRef.current = rows
-  const say = useCallback((title: string, tone?: ToastState['tone']) => setToast({ id: Date.now(), title, tone }), [])
+  const say = useCallback((title: string, tone?: 'error' | 'warn') => (tone === 'error' ? toast.error : tone === 'warn' ? toast.warning : toast.success)(title), [toast])
 
   const load = useCallback(async () => {
     try {
@@ -220,7 +220,6 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
           </section>
         ))}
       </div>
-      <UndoToast toast={toast} onClose={() => setToast(null)} />
     </div>
   )
 }
