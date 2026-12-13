@@ -47,7 +47,27 @@ export interface AttachmentInput {
   voice?: boolean
 }
 
-export type RecordKind = 'order' | 'invoice' | 'quotation' | 'cash_sale' | 'product' | 'variant' | 'customer' | 'purchase_order' | 'supplier' | 'return' | 'replacement' | 'shipment' | 'task'
+export type RecordKind =
+  | 'order'
+  | 'invoice'
+  | 'quotation'
+  | 'cash_sale'
+  | 'product'
+  | 'variant'
+  | 'customer'
+  | 'purchase_order'
+  | 'supplier'
+  | 'return'
+  | 'replacement'
+  | 'shipment'
+  | 'task'
+  | 'pickup'
+  | 'rfq'
+  | 'coupon'
+  | 'review'
+  | 'subscription'
+  | 'brand'
+  | 'category'
 
 export interface RecordRef {
   kind: RecordKind
@@ -72,6 +92,15 @@ export interface RecordCard extends RecordRef {
 export interface RecordHit extends RecordRef {
   title: string
   subtitle: string | null
+}
+
+/** One page of the share popup's list for a kind, under that list page's own filters. */
+export interface RecordBrowsePage {
+  rows: RecordCard[]
+  hasMore: boolean
+  /** Matching rows, counted up to a cap (page 1 only; later pages repeat page 1's). */
+  count: number
+  capped: boolean
 }
 
 export interface TeamTask {

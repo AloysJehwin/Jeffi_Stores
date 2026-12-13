@@ -252,7 +252,9 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
       aria-modal="true"
       aria-labelledby={titleId}
       onKeyDown={e => {
-        if (e.key === 'Escape') onClose()
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        onClose()
       }}
     >
       <div className="absolute inset-0 bg-black/50 animate-fade-in" onClick={onClose} />

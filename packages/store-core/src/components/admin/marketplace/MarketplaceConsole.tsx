@@ -32,6 +32,9 @@ type Tab = 'overview' | 'import' | 'orders' | 'returns' | 'listings' | 'brands' 
 
 const TABS: Tab[] = ['overview', 'orders', 'returns', 'listings', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
 
+// Template fill, photo packs and brand approvals need no seller credentials, so they work before connecting.
+const OPEN_TABS: Tab[] = ['listings', 'brands']
+
 // AJIO has no seller API, so its reports are imported here.
 const tabsFor = (channel: Channel): Tab[] => (channel === 'ajio' ? ['overview', 'import', ...TABS.slice(1)] : TABS)
 
@@ -151,7 +154,7 @@ function Body({
 }) {
   const t = useTranslations('admin.marketing')
   const name = TITLE[channel]
-  if (!status.connected) {
+  if (!status.connected && !OPEN_TABS.includes(tab)) {
     if (tab === 'overview') return <Section title={t('marketplace.console.connect', { channel: name })}>{panel}</Section>
     return (
       <EmptyState

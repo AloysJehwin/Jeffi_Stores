@@ -93,7 +93,7 @@ export function useRecordCard(ref: RecordRef | null): RecordCard | undefined {
   return card
 }
 
-const pill = 'inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[10px] font-medium capitalize text-foreground-secondary'
+export const pill = 'inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[10px] font-medium capitalize text-foreground-secondary'
 const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-surface px-2.5 py-2 text-left'
 
 /** One shared record. Denied and missing cards carry no data, only a plain sentence. */

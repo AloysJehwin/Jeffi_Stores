@@ -1266,10 +1266,15 @@ jobs:
           # The runtime version is a fingerprint of the native code. When it matches the last Play build's, the
           # JavaScript change ships as an EAS Update on the production channel (live in minutes, no Play review).
           rv=$(npx expo-updates runtimeversion:resolve --platform android | jq -r .runtimeVersion)
-          last=$(npx eas-cli build:list --platform android --build-profile production --status finished --limit 1 --json --non-interactive 2>/dev/null | jq -r '.[0].runtimeVersion // empty' || true)
-          echo "runtime ${rv}; last Play build ${last:-none}"
+          # build:list --json nests it as runtime.version. A failed lookup fails the step rather than forcing a Play build.
+          builds=$(npx eas-cli build:list --platform android --build-profile production --status finished --limit 1 --json --non-interactive)
+          last=$(jq -r '.[0].runtime.version // empty' <<<"$builds")
+          [ -n "$last" ] || [ "$(jq length <<<"$builds")" = 0 ] || { echo "::error::build:list returned a build without runtime.version; the eas-cli JSON shape changed"; exit 1; }
+          echo "runtime ${rv}; last Play build $(jq -r '.[0].appBuildVersion // "none"' <<<"$builds") on ${last:-none}"
           if [ -n "$last" ] && [ "$rv" = "$last" ]; then
-            npx eas-cli update --channel production --platform android --message "${GITHUB_SHA::8} $(git log -1 --format=%s)" --non-interactive | tee update.log
+            # eas update ignores eas.json build env (EXPO_PUBLIC_* would bundle empty) and needs --environment on SDK 55+
+            eval "$(jq -r '.build.production.env | to_entries[] | "export \(.key)=\(.value | @sh)"' eas.json)"
+            npx eas-cli update --channel production --environment production --platform android --message "${GITHUB_SHA::8} $(git log -1 --format=%s)" --non-interactive | tee update.log
             { echo "## Mobile · Android"; echo; echo "- Native code unchanged (runtime \`${rv::12}\`): shipped as an **over-the-air update** on the production channel."; } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
