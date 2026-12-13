@@ -17,31 +17,23 @@ export const APP_GROUPS: AppGroup[] = [
   {
     group: 'catalogue',
     apps: [
-      {
-        slug: 'products',
-        icon: 'Package',
-        scope: 'products:read',
-      },
-      {
-        slug: 'categories',
-        icon: 'FolderTree',
-        scope: 'categories:read',
-      },
-      {
-        slug: 'inventory',
-        icon: 'Boxes',
-        scope: 'inventory:read',
-      },
-      {
-        slug: 'suppliers',
-        icon: 'Warehouse',
-        scope: 'inventory:read',
-      },
-      {
-        slug: 'enrichment',
-        icon: 'Sparkles',
-        scope: 'catalog_enrichment:read',
-      },
+      { slug: 'products', icon: 'Package', scope: 'products:read' },
+      { slug: 'categories', icon: 'FolderTree', scope: 'categories:read' },
+      { slug: 'brands', icon: 'Award', scope: 'brands:read' },
+      { slug: 'enrichment', icon: 'Sparkles', scope: 'catalog_enrichment:read' },
+      { slug: 'data-source', icon: 'FileSpreadsheet', scope: 'products:read' },
+      { slug: 'drive', icon: 'HardDrive', scope: 'drive:read' },
+      { slug: 'controls', icon: 'SlidersHorizontal', scope: 'controls:read' },
+    ],
+  },
+  {
+    group: 'stock',
+    apps: [
+      { slug: 'inventory', icon: 'Boxes', scope: 'inventory:read' },
+      { slug: 'suppliers', icon: 'Warehouse', scope: 'inventory:read' },
+      { slug: 'purchase-orders', icon: 'ClipboardList', scope: 'inventory:read' },
+      { slug: 'warehouses', icon: 'Container', scope: 'warehouses:read' },
+      { slug: 'shelving', icon: 'Library', scope: 'shelving:read' },
     ],
   },
   {
@@ -49,12 +41,10 @@ export const APP_GROUPS: AppGroup[] = [
     apps: [
       { slug: 'orders', icon: 'ShoppingCart', scope: 'orders:read' },
       { slug: 'cash-sale', icon: 'Store', scope: 'invoices:read' },
+      { slug: 'invoices', icon: 'Receipt', scope: 'invoices:read' },
       { slug: 'quotations', icon: 'FileSignature', scope: 'quotations:read' },
-      {
-        slug: 'coupons',
-        icon: 'TicketPercent',
-        scope: 'coupons:read',
-      },
+      { slug: 'subscriptions', icon: 'Repeat', scope: 'subscriptions:read' },
+      { slug: 'coupons', icon: 'TicketPercent', scope: 'coupons:read' },
       { slug: 'reviews', icon: 'Star', scope: 'reviews:read' },
     ],
   },
@@ -62,8 +52,10 @@ export const APP_GROUPS: AppGroup[] = [
     group: 'fulfilment',
     apps: [
       { slug: 'delivery', icon: 'Truck', scope: 'delhivery:read' },
+      { slug: 'packing-station', icon: 'PackageCheck', scope: 'packing:read' },
       { slug: 'packing-slips', icon: 'ScrollText', scope: 'packing_slips:read' },
       { slug: 'labels', icon: 'Barcode', scope: 'labels:read' },
+      { slug: 'quickscan', icon: 'ScanLine', scope: 'quick_scan:read' },
       { slug: 'returns', icon: 'Undo2', scope: 'returns:read' },
     ],
   },
@@ -71,10 +63,7 @@ export const APP_GROUPS: AppGroup[] = [
     group: 'finance',
     apps: [
       { slug: 'gst', icon: 'FileText', scope: 'gst:read' },
-      {
-        slug: 'payments',
-        icon: 'CreditCard',
-      },
+      { slug: 'payments', icon: 'CreditCard' },
       { slug: 'financial', icon: 'LineChart', scope: 'financial:read' },
       { slug: 'payouts', icon: 'Banknote', scope: 'financial:read' },
     ],
@@ -86,6 +75,27 @@ export const APP_GROUPS: AppGroup[] = [
       { slug: 'mailer', icon: 'Mail', scope: 'mailer:read' },
       { slug: 'social', icon: 'Share2', scope: 'social:read' },
       { slug: 'offers', icon: 'BadgePercent', scope: 'coupons:read' },
+      { slug: 'programs', icon: 'Gift', scope: 'campaigns:read' },
+      { slug: 'templates', icon: 'LayoutTemplate', scope: 'templates:read' },
+      { slug: 'review-forms', icon: 'ClipboardCheck', scope: 'review_forms:read' },
+    ],
+  },
+  {
+    group: 'conversations',
+    apps: [
+      { slug: 'support', icon: 'LifeBuoy', scope: 'customers:read' },
+      { slug: 'whatsapp', icon: 'MessageCircle', scope: 'whatsapp:read' },
+      { slug: 'team-hub', icon: 'MessagesSquare', scope: 'team_hub:read' },
+    ],
+  },
+  {
+    group: 'channels',
+    apps: [
+      { slug: 'marketplaces', icon: 'Globe', scope: 'amazon:read' },
+      { slug: 'google-merchant', icon: 'ShoppingBag', scope: 'merchant_sync:read' },
+      { slug: 'google-ads', icon: 'Target', scope: 'google_ads:read' },
+      { slug: 'meta-ads', icon: 'Radio', scope: 'meta_ads:read' },
+      { slug: 'marketplace-ads', icon: 'TrendingUp', scope: 'amazon_ads:read' },
     ],
   },
   {
@@ -100,13 +110,11 @@ export const APP_GROUPS: AppGroup[] = [
     group: 'growth',
     apps: [
       { slug: 'crm', icon: 'Users', scope: 'crm:read' },
-      {
-        slug: 'dashboard',
-        icon: 'LayoutDashboard',
-        scope: 'dashboard:read',
-      },
+      { slug: 'tasks', icon: 'ListChecks', scope: 'tasks:read' },
+      { slug: 'dashboard', icon: 'LayoutDashboard', scope: 'dashboard:read' },
       { slug: 'agent', icon: 'Bot', scope: 'agent:read' },
       { slug: 'team', icon: 'UserCog', scope: 'settings:read' },
+      { slug: 'site-builder', icon: 'PanelsTopLeft', scope: 'settings:write' },
       { slug: 'traffic', icon: 'Activity', scope: 'traffic:read' },
     ],
   },

@@ -1730,13 +1730,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps.ts": {
-    "mtime": 1796655142.0383377,
-    "ast_hash": "ea4fd1daef7df339797a12b431e455fa",
+    "mtime": 1797147673.6197886,
+    "ast_hash": "40da39f99ac5b2821196dd9cd762e205",
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps/AppIcon.tsx": {
-    "mtime": 1796655142.0390205,
-    "ast_hash": "b8a8673ec3c0946fa3a01183c70d69b7",
+    "mtime": 1797147312.1778314,
+    "ast_hash": "c6316f5ac9b221eb1df9b9a010f3a83a",
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps/[slug]/page.tsx": {
@@ -1895,8 +1895,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps/_demos/index.tsx": {
-    "mtime": 1796655142.0426536,
-    "ast_hash": "e011ea6773a71e85c274595af2298ae2",
+    "mtime": 1797147331.5307012,
+    "ast_hash": "83910a5654b92a50381ac01511cb9dea",
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx": {
@@ -10740,8 +10740,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/owners.ts": {
-    "mtime": 1797102007.2272978,
-    "ast_hash": "72a3194976dd409c783110705af4e7a5",
+    "mtime": 1797147363.4800067,
+    "ast_hash": "d290caebf537f5d107b8ab1ddb3da557",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/provisioning.ts": {
@@ -27135,8 +27135,8 @@
     "semantic_hash": ""
   },
   ".claude/launch.json": {
-    "mtime": 1797145657.306348,
-    "ast_hash": "84c742713aea95a674c5a66a0c30f2b4",
+    "mtime": 1797147921.3105204,
+    "ast_hash": "5faa971dc72b06eb33f360ec8a09b6f2",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/orders/_components/BulkOrderMailButton.tsx": {
@@ -51405,8 +51405,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/pricing/rows.ts": {
-    "mtime": 1796482069.3055344,
-    "ast_hash": "723bb8e761c23c6f0b408e38575b21f2",
+    "mtime": 1797147363.4807115,
+    "ast_hash": "23075f1a2e33660a2fecf598ed04f842",
     "semantic_hash": ""
   },
   "controller-service/src/app/(portal)/certportal/portal-text.ts": {
@@ -51780,8 +51780,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.ecom.json": {
-    "mtime": 1797102331.1838267,
-    "ast_hash": "6761b40d305a5e409015d9dcff00d221",
+    "mtime": 1797148171.9456239,
+    "ast_hash": "dfa53b2493055116c9de6f700fc9a579",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.workflows.json": {
@@ -59402,6 +59402,126 @@
   "packages/store-core/tests/lib/documents/addons-shared.test.ts": {
     "mtime": 1797146165.579717,
     "ast_hash": "c3dd651dbdaf049d498a13095b39cf45",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/BrandsDemo.tsx": {
+    "mtime": 1797147397.9985876,
+    "ast_hash": "0c3bc4fb1c14cd08fdab57a1393c320f",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/ControlsDemo.tsx": {
+    "mtime": 1797147573.5510705,
+    "ast_hash": "08260730a3178d7ecdcfac835e9f9813",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/DataSourceDemo.tsx": {
+    "mtime": 1797147413.964058,
+    "ast_hash": "d98667d784d91cf3d34917420fe9bae8",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/DriveDemo.tsx": {
+    "mtime": 1797147444.575374,
+    "ast_hash": "c2a3360139b4c3e02e5de90860d47b91",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx": {
+    "mtime": 1797147585.538253,
+    "ast_hash": "db62548c67bfdfc87b2671d560d7be72",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleMerchantDemo.tsx": {
+    "mtime": 1797147569.340746,
+    "ast_hash": "6a1937e4b6ee375601cc95e014278cc6",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/InvoicesDemo.tsx": {
+    "mtime": 1797147503.6743412,
+    "ast_hash": "8fdb9bb5d41442e65673a35abf7a1d57",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/MarketplaceAdsDemo.tsx": {
+    "mtime": 1797147617.880258,
+    "ast_hash": "5c76b7d4f2c60bee2afe11ce19eb73d6",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/MarketplacesDemo.tsx": {
+    "mtime": 1797147554.375925,
+    "ast_hash": "380eaf7085d293c6880ff0d93322c055",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/MetaAdsDemo.tsx": {
+    "mtime": 1797147600.6029525,
+    "ast_hash": "a605cd5e71d545875cd68a3c25f61f59",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/PackingStationDemo.tsx": {
+    "mtime": 1797147677.533695,
+    "ast_hash": "260a3e2a58dacf6736bae9cbf60a6809",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/ProgramsDemo.tsx": {
+    "mtime": 1797147425.5846798,
+    "ast_hash": "8a3307823ef13af9587433f0c6a3dc1e",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/PurchaseOrdersDemo.tsx": {
+    "mtime": 1797147440.8532665,
+    "ast_hash": "89d91065aa79798470710a4246c6f66f",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/QuickscanDemo.tsx": {
+    "mtime": 1797147560.6384716,
+    "ast_hash": "135151c8678afa8604f44bcc2b25f639",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/ReviewFormsDemo.tsx": {
+    "mtime": 1797147707.7423499,
+    "ast_hash": "67498af5eab9cda96b66b28bee460300",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/ShelvingDemo.tsx": {
+    "mtime": 1797147473.292624,
+    "ast_hash": "69d8847ed5963f7e389663d7728b2009",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/SiteBuilderDemo.tsx": {
+    "mtime": 1797147635.628424,
+    "ast_hash": "e316ed1b3d2cf0f4d68192e128617d08",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/SubscriptionsDemo.tsx": {
+    "mtime": 1797147521.9389048,
+    "ast_hash": "61cbec6e36ec2c2ea8b3d7d91477c13b",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/SupportDemo.tsx": {
+    "mtime": 1797147481.3441224,
+    "ast_hash": "039b520bb80c9b8113b40453cfbabe72",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/TasksDemo.tsx": {
+    "mtime": 1797147560.6387925,
+    "ast_hash": "7c4e25d56030595a9cc45ba0402e68f7",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/TeamHubDemo.tsx": {
+    "mtime": 1797147535.503641,
+    "ast_hash": "80e9c1d750f30c5e130860bd8c703340",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/TemplatesDemo.tsx": {
+    "mtime": 1797147444.073053,
+    "ast_hash": "69279d019f11ca4852d180b84f529779",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/WarehousesDemo.tsx": {
+    "mtime": 1797147473.2792993,
+    "ast_hash": "c7b14db6867b8216c9244ba43b8b1c0f",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(ecom)/ecom/apps/_demos/WhatsappDemo.tsx": {
+    "mtime": 1797147500.3131871,
+    "ast_hash": "2e834718e7b874ec472fecfbd03ddf4a",
     "semantic_hash": ""
   }
 }
