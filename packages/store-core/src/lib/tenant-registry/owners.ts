@@ -399,7 +399,7 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'AI & B2B', label: 'AI admin assistant', scopeKey: 'agent:read' },
   { group: 'AI & B2B', label: 'B2B partner portal & RFQs', scopeKey: 'business_customers:read' },
   { group: 'Platform', label: 'Activity log & API access for your tools', scopeKey: 'audit:read' },
-  { group: 'Platform', label: 'Team hub: chat & meetings', scopeKey: 'team_hub:read' },
+  { group: 'Platform', label: 'Team hub: chat, shared records & meetings', scopeKey: 'team_hub:read' },
 ]
 
 /** Which scope keys each plan has (for the comparison table). */

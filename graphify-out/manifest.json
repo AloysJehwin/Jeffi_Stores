@@ -10740,8 +10740,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/owners.ts": {
-    "mtime": 1797147363.4800067,
-    "ast_hash": "d290caebf537f5d107b8ab1ddb3da557",
+    "mtime": 1797151537.050741,
+    "ast_hash": "0abdfdf5ae4464f003bcf9d3f727b198",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/provisioning.ts": {
@@ -51405,8 +51405,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/pricing/rows.ts": {
-    "mtime": 1797147363.4807115,
-    "ast_hash": "23075f1a2e33660a2fecf598ed04f842",
+    "mtime": 1797151537.0517178,
+    "ast_hash": "a1620c7bb90de612390c7220e6ace55a",
     "semantic_hash": ""
   },
   "controller-service/src/app/(portal)/certportal/portal-text.ts": {
@@ -51660,8 +51660,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/controller.ecom.json": {
-    "mtime": 1797149096.6968374,
-    "ast_hash": "efe33205f9327eb3b952933264179234",
+    "mtime": 1797151703.4653964,
+    "ast_hash": "cde29a5f8b49b48e1587a61632b3c631",
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/controller.workflows.json": {
@@ -51780,8 +51780,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.ecom.json": {
-    "mtime": 1797148171.9456239,
-    "ast_hash": "dfa53b2493055116c9de6f700fc9a579",
+    "mtime": 1797151548.3639524,
+    "ast_hash": "f0a4eab125c0cebedb1d1a75bde21c66",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.workflows.json": {
@@ -51900,8 +51900,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/controller.ecom.json": {
-    "mtime": 1797149096.7368376,
-    "ast_hash": "2382e5471eab21fab3e1f19aa2d35421",
+    "mtime": 1797151703.4955964,
+    "ast_hash": "dc997fd0369605cdbab0563b20eaf3af",
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/controller.workflows.json": {
@@ -52020,8 +52020,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/controller.ecom.json": {
-    "mtime": 1797149096.441489,
-    "ast_hash": "b25a18c0bba2df75a82881d9673328ff",
+    "mtime": 1797151703.2812834,
+    "ast_hash": "77b19866921bec6ff1d69309660081ae",
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/controller.workflows.json": {
@@ -52140,8 +52140,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/controller.ecom.json": {
-    "mtime": 1797149096.5714478,
-    "ast_hash": "b5ec47fa7b1addaee96071885c00fefa",
+    "mtime": 1797151703.3736658,
+    "ast_hash": "8ea214dfa9d1b6bd6818bcae06c25ea8",
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/controller.workflows.json": {
@@ -52260,8 +52260,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/controller.ecom.json": {
-    "mtime": 1797149096.613486,
-    "ast_hash": "fcf84f970088ad7c5f07ed65c3d63302",
+    "mtime": 1797151703.4045715,
+    "ast_hash": "4c1d27f4a50f56e70232779b54cd1856",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/controller.workflows.json": {
@@ -52380,8 +52380,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/controller.ecom.json": {
-    "mtime": 1797149096.6542227,
-    "ast_hash": "760e40ee67d464d7caa7775bb501f86f",
+    "mtime": 1797151703.4351778,
+    "ast_hash": "d4424dceb76107b595cb0f166c0e3921",
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/controller.workflows.json": {
@@ -52500,8 +52500,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/controller.ecom.json": {
-    "mtime": 1797149096.486942,
-    "ast_hash": "25c8a14f8a01216922e218bcbdede2ba",
+    "mtime": 1797151703.3117967,
+    "ast_hash": "0f99b2037406f9ca8804a213ce2ee531",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/controller.workflows.json": {
@@ -52620,8 +52620,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/controller.ecom.json": {
-    "mtime": 1797149096.5283551,
-    "ast_hash": "7e49c4b5b1e9aa0b50649d3686b6760d",
+    "mtime": 1797151703.3425424,
+    "ast_hash": "5c191b48c6d1271af83639ac9ac553ad",
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/controller.workflows.json": {
@@ -52690,43 +52690,43 @@
     "semantic_hash": ""
   },
   "packages/i18n/review/bn.json": {
-    "mtime": 1797149096.7288911,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.4900696,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/gu.json": {
-    "mtime": 1797149096.768838,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.5205443,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/hi.json": {
-    "mtime": 1797149096.4787693,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.3064003,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/kn.json": {
-    "mtime": 1797149096.604369,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.3986952,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/ml.json": {
-    "mtime": 1797149096.6457927,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.4294019,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/mr.json": {
-    "mtime": 1797149096.6865041,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.4598405,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/ta.json": {
-    "mtime": 1797149096.5194237,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.3369803,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/review/te.json": {
-    "mtime": 1797149096.5613701,
-    "ast_hash": "1a1288817592567290d84a0086aa2311",
+    "mtime": 1797151703.367904,
+    "ast_hash": "e2441626ccb26dc8e14098b80384fd0d",
     "semantic_hash": ""
   },
   "packages/i18n/src/config.ts": {
@@ -59505,8 +59505,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps/_demos/TeamHubDemo.tsx": {
-    "mtime": 1797147535.503641,
-    "ast_hash": "80e9c1d750f30c5e130860bd8c703340",
+    "mtime": 1797151831.7435575,
+    "ast_hash": "1900f1da593efa10226e36f9864fd848",
     "semantic_hash": ""
   },
   "controller-service/src/app/(ecom)/ecom/apps/_demos/TemplatesDemo.tsx": {

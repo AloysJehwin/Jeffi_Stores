@@ -41,7 +41,7 @@ const ROWS: Record<string, string> = {
   'Review forms': 'reviewForms',
   'Meta Ads': 'metaAds',
   'Marketplace ads': 'marketplaceAds',
-  'Team hub: chat & meetings': 'teamHub',
+  'Team hub: chat, shared records & meetings': 'teamHub',
 }
 
 // i18n-keys: controller.ecom.pricing.groups.*
