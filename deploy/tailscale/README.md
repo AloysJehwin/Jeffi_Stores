@@ -13,6 +13,7 @@ paste it over the existing one.
 | Block | Effect |
 | --- | --- |
 | `acls` rule | `tag:ci` may reach `tag:server-prod:6443` (the core's API) and `10.60.2.0/24:5432` (Azure Postgres). |
+| `acls` rule | `tag:server-prod` may reach the Razer box (`100.82.208.8`) on Ollama, the image server, PaddleOCR, translation, the old gateway and SSH. Replace the existing Razer rule, which lacks 7860 and 8870. |
 | `autoApprovers.routes` | `tag:server-prod` nodes get `10.60.2.0/24` and `168.63.129.16/32` approved on advertise. |
 | `ssh` rule | `autogroup:admin` may `tailscale ssh` as `jeffi` to `tag:server-prod` (used by `deploy/azure/fetch-kubeconfig.sh`). |
 

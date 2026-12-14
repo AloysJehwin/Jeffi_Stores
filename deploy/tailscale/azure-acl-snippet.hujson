@@ -11,6 +11,13 @@
 			"src":    ["tag:ci"],
 			"dst":    ["tag:server-prod:6443", "10.60.2.0/24:5432"],
 		},
+		// The live gateway's `razer` provider on the Razer box. The rule live had on 14 Dec 2026 allowed only 22, 8080,
+		// 11434 and 8866, so the image server (7860) and translation (8870) timed out from Azure. Widen that rule.
+		{
+			"action": "accept",
+			"src":    ["tag:server-prod"],
+			"dst":    ["100.82.208.8:22,8080,7860,8866,8870,11434"],
+		},
 	],
 
 	// "autoApprovers": the core's advertised routes are accepted without a trip to the admin console.
