@@ -54,6 +54,10 @@ import {
   Radio,
   TrendingUp,
   PanelsTopLeft,
+  ScanBarcode,
+  BadgeCheck,
+  Columns3,
+  Smartphone,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -112,6 +116,10 @@ const ICONS: Record<string, LucideIcon> = {
   Radio,
   TrendingUp,
   PanelsTopLeft,
+  ScanBarcode,
+  BadgeCheck,
+  Columns3,
+  Smartphone,
 }
 
 export default function AppIcon({ name, className = '' }: { name: string; className?: string }) {
