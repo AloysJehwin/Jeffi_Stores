@@ -9170,8 +9170,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/sync.ts": {
-    "mtime": 1797243406.6636271,
-    "ast_hash": "31e0d29870a9b514be2c7f3867500118",
+    "mtime": 1797248127.9154437,
+    "ast_hash": "1ad3ba965ee0923609c206910a143d0e",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/orders/address-change-request.ts": {
@@ -59965,8 +59965,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/campaigns.ts": {
-    "mtime": 1797243456.3260036,
-    "ast_hash": "03019cfd2e282bca29fcfc53077ec63a",
+    "mtime": 1797248128.5669522,
+    "ast_hash": "7a25a4b2da53aea98dbd9e4efc544c8e",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/manage.ts": {
