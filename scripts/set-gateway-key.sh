@@ -69,17 +69,18 @@ probe() {
   esac
 }
 if $CHECK; then
-  if [ "$KEY" = GOOGLE_AI_API_KEY ] && [[ $(head -c 3 "$TMP/val") == AQ. ]]; then
-    echo "This is a Google Cloud / Vertex AI key (AQ.…). The gateway calls the Gemini API, which takes an AI Studio key" >&2
-    echo "(AIza…): https://aistudio.google.com/apikey, on the billed project. Nothing written." >&2; exit 1
-  fi
   code=$(probe "$TMP/val" || true); code=${code:-000}
   if [ "$code" = skip ]; then echo "  (no provider check for $KEY)"
   elif [ "$code" != 200 ]; then
     msg=$(python3 -I -c 'import json,sys
 try: d = json.load(open(sys.argv[1])); e = d.get("error") or d; print(e.get("message") or e.get("detail") or e)
 except Exception: print("no JSON answer")' "$TMP/resp.json" 2>/dev/null | head -c 300)
-    echo "The provider refused this key (HTTP $code): $msg. Nothing written." >&2; exit 1
+    echo "The provider refused this key (HTTP $code): $msg. Nothing written." >&2
+    if grep -q ACCESS_TOKEN_TYPE_UNSUPPORTED "$TMP/resp.json" 2>/dev/null; then
+      echo "Google rejects this key type for the Gemini API. Copy the full key with \"Copy key\" in the key's detail view in" >&2
+      echo "AI Studio (the list shows a masked value), and check the key's API restrictions allow the Generative Language API." >&2
+    fi
+    exit 1
   else
     ok "provider accepts the key"
     if [ "$KEY" = GOOGLE_AI_API_KEY ]; then
