@@ -57,8 +57,10 @@ the `ollama` user over `/usr/share/ollama/.ollama`, so models are reused and `<h
 keep working. There is no registry: images are built on the box straight into k3s containerd and
 run with `imagePullPolicy: Never`.
 
-Build and roll out (from `ai-platform/` in an up-to-date checkout on the box). The tag never
-changes (`:latest`, `imagePullPolicy: Never`), so a `rollout restart` is what picks up a new build:
+Build and roll out (from `ai-platform/` in an up-to-date checkout on the box; `host/ai-gateway-release.sh` does
+the same, `gateway <sha>` for the gateway alone). The tag never changes (`:latest`, `imagePullPolicy: Never`), so a
+`rollout restart` is what picks up a new build. A build drops the pin, and an unpinned image whose pod is down is
+deleted by image GC once the disk passes 85%, leaving `ErrImageNeverPull` until the next build:
 
 ```
 pgrep buildkitd || sudo /opt/buildkit/bin/buildkitd --oci-worker=false --containerd-worker=true \
@@ -69,6 +71,8 @@ sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=.
   --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true
 sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=translate \
   --secret id=hf_token,src=/etc/jeffi/hf_token --output type=image,name=docker.io/jeffi/translate:latest,unpack=true
+for i in $(sudo ctr -n k8s.io images ls -q | grep '^docker\.io/jeffi/'); do  # kubelet image GC skips pinned images
+  sudo ctr -n k8s.io images label "$i" io.cri-containerd.pinned=pinned; done
 kubectl apply -k deploy/overlays/razer                     # ConfigMap + manifests
 kubectl -n ai-platform rollout restart deploy/ai-gateway deploy/paddleocr   # new images + new ConfigMap values
 kubectl -n ai-platform rollout status deploy/ai-gateway

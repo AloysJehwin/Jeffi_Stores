@@ -2,14 +2,14 @@
 # Release the Razer box's LLM service at a commit: fetch that commit's ai-platform/ from GitHub, build the PaddleOCR
 # and translation images into k3s containerd, apply the razer overlay, roll them out and check they answer. The
 # translation checkpoints are gated on Hugging Face: its build needs a read token in /etc/jeffi/hf_token (root only);
-# without one, translation is left out and the rest is released. The AI gateway no
-# longer runs here (it is a platform service in the main cluster); the file keeps its name because the installed copy
-# and the forced-command key point at /usr/local/sbin/ai-gateway-release. The pipeline reaches it over SSM -> the EC2
-# core -> Tailscale SSH with a key whose authorized_keys entry forces this script (--ssh), so that key can do nothing
-# else.
+# without one, translation is left out and the rest is released. The old gateway copy local dev still calls (:8080)
+# is rebuilt only by `gateway`. The file keeps its name because the installed copy and the forced-command key point at
+# /usr/local/sbin/ai-gateway-release. The pipeline reaches it over SSM -> the EC2 core -> Tailscale SSH with a key
+# whose authorized_keys entry forces this script (--ssh), so that key can do nothing else.
 #   ai-gateway-release release <sha> [--dry-run]   (dry run: kubectl diff only)
-#   ai-gateway-release status
-#   ai-gateway-release retire-gateway              (once the platform gateway serves: removes the old gateway + Redis)
+#   ai-gateway-release gateway <sha>
+#   ai-gateway-release status | pin
+#   ai-gateway-release retire-gateway              (once nothing calls it: removes the old gateway + Redis)
 set -euo pipefail
 REPO_TARBALL=https://codeload.github.com/AloysJehwin/Jeffi_Stores/tar.gz
 LIVE=$HOME/jeffi-ai-platform
@@ -19,7 +19,7 @@ HF_TOKEN_FILE=/etc/jeffi/hf_token
 KUBECTL="sudo -n kubectl"
 
 if [ "${1:-}" = --ssh ]; then
-  # Forced command: the client's words arrive in SSH_ORIGINAL_COMMAND; only these three shapes are accepted.
+  # Forced command: the client's words arrive in SSH_ORIGINAL_COMMAND; only the shapes above are accepted.
   read -r -a args <<<"${SSH_ORIGINAL_COMMAND:-}"
   set -- "${args[@]}"
 fi
@@ -32,10 +32,54 @@ status() {
   echo "ollama: $(curl -fsS --max-time 10 http://localhost:11434/api/version || echo unreachable)"
   echo "image server: $(curl -fsS --max-time 10 -o /dev/null http://localhost:7860/sdapi/v1/options && echo up || echo unreachable)"
   echo "old gateway: $($KUBECTL -n ai-platform get deploy ai-gateway --no-headers 2>/dev/null | cut -c1-40 || true)"
+  echo "pinned: $(sudo -n ctr -n k8s.io images ls 2>/dev/null | awk '/^docker\.io\/jeffi\// && /pinned=pinned/ {print $1}' | paste -sd' ' -)"
 }
 
-# The gateway and its Redis now run in the main cluster. Run this only after /v1/providers answers there and the apps
-# use it (deploy/k8s/README.md, "AI gateway cutover"). The Redis volume is kept: delete ai-redis-data by hand later.
+# The jeffi/* images exist only here (imagePullPolicy Never), so one that kubelet image GC deletes (disk over 85% while
+# its pod is not running) stays gone: ErrImageNeverPull until the next build (ai-gateway 3-14 Dec, paddleocr 4-13 Dec
+# 2026). GC skips pinned images. A build replaces the image record and drops the label, so pin after every build.
+pin_images() {
+  local img
+  for img in $(sudo -n ctr -n k8s.io images ls -q 2>/dev/null | grep '^docker\.io/jeffi/'); do
+    sudo -n ctr -n k8s.io images label "$img" io.cri-containerd.pinned=pinned >/dev/null
+  done
+}
+
+fetch() {
+  [[ "${1:-}" =~ ^[0-9a-f]{7,40}$ ]] || { echo "bad sha: ${1:-}" >&2; exit 2; }
+  work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+  echo "== Fetching ai-platform at ${1:0:8}"
+  # Download, then unpack: a DNS or network blip on the box is retried instead of handing tar a broken stream.
+  curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors --max-time 300 -o "$work/src.tar.gz" "$REPO_TARBALL/$1"
+  tar -xzf "$work/src.tar.gz" -C "$work" --strip-components=1 --wildcards '*/ai-platform/*'
+  src=$work/ai-platform
+  [ -f "$src/paddleocr/Dockerfile" ] || { echo "ai-platform not found at $1" >&2; exit 1; }
+}
+
+buildkit() {
+  pgrep buildkitd >/dev/null || {
+    sudo -n nohup /opt/buildkit/bin/buildkitd --oci-worker=false --containerd-worker=true \
+      --containerd-worker-addr=/run/k3s/containerd/containerd.sock --containerd-worker-namespace=k8s.io >/tmp/buildkitd.log 2>&1 &
+    sleep 3
+  }
+}
+
+# Keeps its own ConfigMap and Secret on the box; only the image changes.
+gateway() {
+  fetch "$1"
+  buildkit
+  echo "== Building jeffi/ai-gateway:latest"
+  (cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=gateway \
+    --output type=image,name=docker.io/jeffi/ai-gateway:latest,unpack=true)
+  pin_images
+  $KUBECTL -n ai-platform rollout restart deploy/ai-gateway
+  $KUBECTL -n ai-platform rollout status deploy/ai-gateway --timeout=300s
+  curl -fsS --max-time 10 http://localhost:8080/healthz; echo
+  echo "Rebuilt the old gateway at ${1:0:8}"
+}
+
+# The gateway and its Redis now run in the main cluster. Run this only once local dev no longer defaults to this box
+# (deploy/k8s/README.md, "AI gateway cutover"). The Redis volume is kept: delete ai-redis-data by hand later.
 retire_gateway() {
   $KUBECTL -n ai-platform delete deploy/ai-gateway hpa/ai-gateway svc/ai-gateway svc/ai-gateway-lb \
     statefulset/ai-redis svc/ai-redis sa/ai-gateway cm/ai-gateway-config --ignore-not-found
@@ -44,21 +88,15 @@ retire_gateway() {
 
 case "${1:-}" in
   status) status; exit 0 ;;
+  pin) pin_images; status; exit 0 ;;
+  gateway) gateway "${2:-}"; exit 0 ;;
   retire-gateway) retire_gateway; exit 0 ;;
   release) ;;
-  *) echo "usage: release <sha> [--dry-run] | status | retire-gateway" >&2; exit 2 ;;
+  *) echo "usage: release <sha> [--dry-run] | gateway <sha> | status | pin | retire-gateway" >&2; exit 2 ;;
 esac
 SHA=${2:-}
-[[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "bad sha: $SHA" >&2; exit 2; }
 DRY=false; [ "${3:-}" = --dry-run ] && DRY=true
-
-work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-echo "== Fetching ai-platform at ${SHA:0:8}"
-# Download, then unpack: a DNS or network blip on the box is retried instead of handing tar a broken stream.
-curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors --max-time 300 -o "$work/src.tar.gz" "$REPO_TARBALL/$SHA"
-tar -xzf "$work/src.tar.gz" -C "$work" --strip-components=1 --wildcards '*/ai-platform/*'
-src=$work/ai-platform
-[ -f "$src/paddleocr/Dockerfile" ] || { echo "ai-platform not found at $SHA" >&2; exit 1; }
+fetch "$SHA"
 
 if $DRY; then
   echo "== Dry run: kubectl diff (nothing is built or applied)"
@@ -67,11 +105,7 @@ if $DRY; then
 fi
 
 echo "== Building jeffi/paddleocr:latest"
-pgrep buildkitd >/dev/null || {
-  sudo -n nohup /opt/buildkit/bin/buildkitd --oci-worker=false --containerd-worker=true \
-    --containerd-worker-addr=/run/k3s/containerd/containerd.sock --containerd-worker-namespace=k8s.io >/tmp/buildkitd.log 2>&1 &
-  sleep 3
-}
+buildkit
 # The first build fetches Paddle and the PP-OCRv5 models (a few minutes); later ones are cache hits.
 (cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=paddleocr \
   --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true)
@@ -84,6 +118,7 @@ else
   echo "(no $HF_TOKEN_FILE: translation is not rebuilt)"
 fi
 translate=false; sudo -n ctr -n k8s.io images ls -q 2>/dev/null | grep -q 'jeffi/translate:latest' && translate=true
+pin_images
 
 echo "== Applying the razer overlay and rolling out"
 $KUBECTL apply -k "$src/deploy/overlays/razer"
