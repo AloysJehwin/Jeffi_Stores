@@ -141,6 +141,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
       if (moveToDraft && order.invoice_number) {
         await client.query(`DELETE FROM invoices WHERE order_id = $1`, [id])
+      } else {
+        // The stored PDF shows the old invoice; the next download renders the edited one.
+        await client.query(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [id])
       }
 
       if (addressLine1) {

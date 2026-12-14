@@ -46,6 +46,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           sgst_amount           = $7,
           igst_amount           = $8,
           notes                 = $9,
+          customer_name         = $11,
+          customer_phone        = $12,
+          customer_email        = $13,
+          buyer_gstin           = $14,
+          is_igst               = $15,
           updated_at            = NOW()
         WHERE id = $10`,
         [
@@ -59,6 +64,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           draft.igst_amount,
           draft.notes,
           originalId,
+          draft.customer_name,
+          draft.customer_phone,
+          draft.customer_email,
+          draft.buyer_gstin,
+          draft.is_igst,
         ]
       )
 
@@ -90,6 +100,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       )
 
       await client.query(`DELETE FROM orders WHERE id = $1`, [id])
+      // The stored PDF shows the old invoice; the next download renders the amended one.
+      await client.query(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [originalId])
     }, { epoch: epochFrom(request), close: 'published' })
 
     return NextResponse.json({ success: true, orderId: originalId })

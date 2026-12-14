@@ -244,6 +244,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   const [buyerStateVal, setBuyerStateVal] = useState('')
   const [buyerPostalCode, setBuyerPostalCode] = useState('')
   const [buyerGstinBill, setBuyerGstinBill] = useState('')
+  // An invoice carries one GSTIN: the bill-to party's when billed separately.
+  const invoiceGstin = buyerSame ? buyerGstin : buyerGstinBill || buyerGstin
 
   const [custSearch, setCustSearch] = useState('')
   const [custResults, setCustResults] = useState<any[]>([])
@@ -384,7 +386,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     city,
     state,
     postalCode,
-    buyerGstin,
+    invoiceGstin,
     paymentMode,
     notes,
     items,
@@ -706,7 +708,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       city,
       state,
       postalCode,
-      buyerGstin,
+      buyerGstin: invoiceGstin,
       paymentMode,
       invoiceDate,
       notes,
@@ -905,7 +907,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         city,
         state,
         postalCode,
-        buyerGstin,
+        buyerGstin: invoiceGstin,
         paymentMode,
         notes,
         items: items.filter(it => !isBlankLine(it)).map(lineItemPayload),
@@ -1005,7 +1007,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           city,
           state,
           postalCode,
-          buyerGstin,
+          buyerGstin: invoiceGstin,
           paymentMode,
           invoiceDate,
           notes,
@@ -1168,7 +1170,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           city,
           state,
           postalCode,
-          buyerGstin,
+          buyerGstin: invoiceGstin,
           paymentMode,
           invoiceDate,
           notes,
