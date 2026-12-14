@@ -10,7 +10,7 @@ import { MetaApiError, actOf, metaAdsGraph, toMinor, type MetaGraph } from './cl
 import { createAd, createAdCreative, fetchImageBytes, metaPageForAds, objectStorySpec, uploadAdImage, type MetaPage } from './creative'
 import { utmLink, utmTags } from './creative-spec'
 import { AGE, GEO_TYPES, goalOf, specProblems, type GeoTarget, type MadsCampaignSpec, type MadsWizardBootstrap } from './campaign-spec'
-import { refreshCampaign } from './sync'
+import { mirrorCampaign, refreshCampaign } from './sync'
 
 // New campaigns from the console: campaign -> ad set -> creative -> ad through the Marketing API,
 // every object PAUSED (Launch in manage.ts sets them running). The preview asks Meta to validate the
@@ -212,7 +212,15 @@ export async function createMetaCampaign(s: MadsCampaignSpec, actor: ChangeActor
           if (!creativeId) throw new Error('Meta did not return a creative id.')
           const adId = await createAd(graph, account, { name: adName(s), adsetId, creative: { creative_id: String(creativeId) }, status: 'PAUSED' })
           if (!adId) throw new Error('Meta did not return an ad id.')
-          await refreshCampaign(graph, campaignId).catch(e => console.error('[meta-ads] read-back after create failed', e))
+          await refreshCampaign(graph, campaignId).catch(async e => {
+            // Meta often throttles reads right after writes: mirror what was just made so it can be managed before the next sync.
+            console.error('[meta-ads] read-back after create failed', e)
+            await mirrorCampaign(
+              { id: campaignId, ...campaignParams(s, { catalogId: catalog?.id }) },
+              [{ id: adsetId, ...adSetParams(s, campaignId, { pixelId }) }],
+              [{ id: adId, adset_id: adsetId, campaign_id: campaignId, name: adName(s), status: 'PAUSED' }]
+            ).catch(err => console.error('[meta-ads] mirror after create failed', err))
+          })
           return { campaignId, adsetId, creativeId: String(creativeId), adId }
         } catch (e) {
           // Nothing half-built stays in the account: the campaign takes its ad set and ads with it.
