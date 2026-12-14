@@ -6,7 +6,7 @@
 #   tenants   (store services) the same in every store that runs it; the storefront also through each store's
 #             own host, reporting <sha>. Suspended stores (scaled to 0) are skipped.
 # No service: every one. A host that does not answer (000) or answers 5xx fails it. --dry-run reports what is
-# live and never fails.
+# live and never fails. SMOKE_SLUGS (a,b) limits tenants to those stores (a hotfix rolled to them alone).
 # Usage: smoke.sh <sha> [controller|storefront|admin|business|messaging|documents|public-api|mobile|showcase|ai-gateway] [flagship|tenants] [--dry-run]
 source "$(dirname "$0")/../db/lib.sh"
 SHA=${1:?image sha}
@@ -73,6 +73,7 @@ stores() { # stores <service>
   local n=0 ns slug d host
   for ns in $(kubectl get ns -l jeffi.io/tier=tenant -o jsonpath='{.items[*].metadata.name}'); do
     slug=${ns#tenant-}; [ "$1" = documents ] && d=$slug-document-service || d=$slug-$1-service
+    [ -z "${SMOKE_SLUGS:-}" ] || [[ ",$SMOKE_SLUGS," == *",$slug,"* ]] || continue
     kubectl -n "$ns" get deploy "$d" >/dev/null 2>&1 || continue
     [ "$(kubectl -n "$ns" get deploy "$d" -o jsonpath='{.spec.replicas}')" = 0 ] && { echo "   skip $slug (suspended)"; continue; }
     n=$((n + 1))

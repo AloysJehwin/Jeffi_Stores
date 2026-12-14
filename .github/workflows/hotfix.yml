@@ -1,0 +1,273 @@
+name: Hotfix
+
+# A fix that cannot wait for the next release (docs/HOTFIX.md). `production` is what is live; a hotfix is a PR into it
+# from hotfix/<app>/<slug>, whose HOTFIX.yml names the one app and where it runs.
+#   PR       Gate (branch, title, HOTFIX.yml, what the diff reaches, the attested local checks) and Sanity (the
+#            app's lint and type check). Every test runs locally first: checks.sh, attested in the PR body.
+#   merge    (squash) Plan, Image (that app's only), Deploy: the `production` approval, the database scripts only
+#            if HOTFIX.yml asks, then that app's Deployments alone (flagship and/or the named stores), each smoke-tested
+#            and undone if it fails. Then Back-merge: a PR into main for every live hotfix main lacks.
+#   dispatch deploy (this ref's image) or rollback (each target's previous ReplicaSet) by hand, on production only.
+on:
+  pull_request:
+    branches: [production]
+    types: [opened, synchronize, reopened, edited] # edited: the Local checks section is in the PR body
+  push:
+    branches: [production]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy (production's image of the app) or rollback (each target back to its previous ReplicaSet)
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      app:
+        description: The one app
+        type: choice
+        options: [controller, storefront, admin, business, messaging, documents, public-api, mobile, showcase, voice, ai-gateway]
+      flagship:
+        description: The platform's Deployment (jeffi-stores-<app>-service)
+        type: boolean
+        default: true
+      stores:
+        description: Stores (store apps only) — none, all, or slugs a,b
+        type: string
+        default: none
+      cluster:
+        description: Cluster
+        type: choice
+        options: [azure, aws]
+        default: azure
+      db:
+        description: Database scripts before the rollout (deploy only)
+        type: choice
+        options: [none, flagship, tenants, both]
+        default: none
+      dry_run:
+        description: Dry run — build, then show what would change; roll nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# A PR's runs replace each other. Deploys queue per app (the Deploy job): a newer pending one for the same app
+# replaces an older one, which is safe because production is cumulative.
+concurrency:
+  group: hotfix-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AWS_REGION: us-east-1
+  FLAGSHIP_CLOUD: ${{ vars.FLAGSHIP_CLOUD || 'aws' }}
+
+jobs:
+  gate:
+    name: Gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.gate.outputs.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # origin/production and origin/main: what the branch is cut from, and what is not live
+          persist-credentials: false
+      - id: gate
+        name: Branch, title, HOTFIX.yml, scope and the attested local checks
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/body.md"
+          PR_BODY_FILE=$RUNNER_TEMP/body.md bash deploy/k8s/hotfix/gate.sh
+
+  sanity:
+    name: Sanity · ${{ needs.gate.outputs.app }}
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # whether the change reaches store-core (its type check too)
+          persist-credentials: false
+      - if: needs.gate.outputs.app != 'voice'
+        uses: ./.github/actions/node-setup
+        with:
+          install: ${{ needs.gate.outputs.app == 'ai-gateway' && 'npm --prefix ai-platform ci' || '' }}
+      - name: Lint and type check
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: bash deploy/k8s/hotfix/checks.sh "${{ needs.gate.outputs.app }}" --sanity
+
+  plan:
+    name: Plan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      app: ${{ steps.plan.outputs.app }}
+      cluster: ${{ steps.plan.outputs.cluster }}
+      flagship: ${{ steps.plan.outputs.flagship }}
+      stores: ${{ steps.plan.outputs.stores }}
+      db: ${{ steps.plan.outputs.db }}
+      tag: ${{ steps.plan.outputs.tag }}
+      images: ${{ steps.plan.outputs.images }}
+      dry_run: ${{ steps.plan.outputs.dry_run }}
+      pr: ${{ steps.plan.outputs.pr }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the image tag, the hotfix's diff, and whether the commit is main's
+          persist-credentials: false
+      - id: plan
+        name: What this run rolls
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ inputs.action }}
+          APP: ${{ inputs.app }}
+          FLAGSHIP: ${{ inputs.flagship }}
+          STORES: ${{ inputs.stores }}
+          CLUSTER: ${{ inputs.cluster }}
+          DB: ${{ inputs.db }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: bash deploy/k8s/hotfix/plan.sh
+
+  image:
+    name: Image · ${{ matrix.app }}
+    needs: plan
+    if: needs.plan.outputs.mode == 'deploy'
+    runs-on: ubuntu-24.04-arm
+    permissions: { id-token: write, contents: read }
+    strategy:
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.images) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_BUILD_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3.1.0 (exposes the cache endpoint buildx's gha cache needs)
+      - name: Build and push ${{ needs.plan.outputs.tag }} (skipped when the tag already exists)
+        env:
+          BUILDX_CACHE_ARGS: --cache-from type=gha,scope=${{ matrix.app }} --cache-to type=gha,mode=max,scope=${{ matrix.app }}
+          NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY: ${{ vars.NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY }}
+        run: bash deploy/k8s/bootstrap/build-push-ecr.sh "${{ matrix.app }}" "${{ needs.plan.outputs.tag }}"
+
+  deploy:
+    name: Deploy · ${{ needs.plan.outputs.app }}
+    needs: [plan, image]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.mode == 'rollback' || (needs.plan.outputs.mode == 'deploy' && needs.image.result == 'success')) }}
+    runs-on: ubuntu-latest
+    environment: production # the approval; the deploy identities (AWS role, Azure federated credential) trust it
+    concurrency: { group: "hotfix-deploy-${{ needs.plan.outputs.app }}", cancel-in-progress: false }
+    permissions: { id-token: write, contents: read, actions: read }
+    outputs:
+      live: ${{ steps.roll.outputs.live }}
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      APP: ${{ needs.plan.outputs.app }}
+      CLUSTER: ${{ needs.plan.outputs.cluster }}
+      STORES: ${{ needs.plan.outputs.stores }}
+      DRY_FLAG: ${{ needs.plan.outputs.dry_run == 'true' && '--dry-run' || '' }}
+      FLAGSHIP_FLAG: ${{ needs.plan.outputs.flagship == 'true' && '--flagship' || '' }}
+      HOTFIX_REF: ${{ needs.plan.outputs.pr && format('PR {0}', needs.plan.outputs.pr) || format('run {0}', github.run_id) }}
+      SMOKE_CONNECT_TO: ${{ vars.AZURE_INGRESS_IP && format('::{0}:', vars.AZURE_INGRESS_IP) || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # rollout.sh checks the live images are in this commit's history
+          persist-credentials: false
+      # A release rolling the same Deployments would race this one: wait for its deploy stages (up to 45 minutes).
+      - name: No release is rolling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 45); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=in_progress&per_page=20" --jq '.workflow_runs[].id' |
+              while read -r id; do
+                gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --paginate \
+                  --jq '.jobs[] | select(.status == "in_progress") | select(.name | test("^(DB|Deploy|Release) · |^CloudFront$")) | .name'
+              done)
+            [ -n "$busy" ] || exit 0
+            [ "$i" -lt 45 ] || { echo "::error::A release is still rolling (${busy//$'\n'/, }): run this job again once it is done"; exit 1; }
+            echo "Waiting for the release: ${busy//$'\n'/, }"; sleep 60
+          done
+      - if: needs.plan.outputs.cluster == 'azure'
+        uses: ./.github/actions/azure-release-setup
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          kubeconfig-b64: ${{ secrets.KUBECONFIG_AZURE_B64 }}
+      - if: needs.plan.outputs.cluster == 'aws'
+        uses: ./.github/actions/release-setup
+        with: { role-arn: "${{ secrets.AWS_ROLE_ARN }}", kubeconfig-b64: "${{ secrets.KUBECONFIG_B64 }}" }
+      # Only when HOTFIX.yml asks (db): the release's own scripts, nothing else touches a database.
+      - if: needs.plan.outputs.mode == 'deploy' && (needs.plan.outputs.db == 'flagship' || needs.plan.outputs.db == 'both')
+        name: Database · flagship (schema, then migrations)
+        run: |
+          bash deploy/k8s/db/release-db.sh --flagship --schema --yes --cloud="$CLUSTER" ${DRY_FLAG:+"$DRY_FLAG"}
+          bash deploy/k8s/db/release-db.sh --flagship --migrations --yes --cloud="$CLUSTER" ${DRY_FLAG:+"$DRY_FLAG"}
+      - if: needs.plan.outputs.mode == 'deploy' && (needs.plan.outputs.db == 'tenants' || needs.plan.outputs.db == 'both')
+        name: Database · every store (schema, then migrations; the fan-out Job in the controller image at the tag)
+        run: |
+          bash deploy/k8s/db/release-db.sh --tenants --schema --yes --cloud="$CLUSTER" ${DRY_FLAG:+"$DRY_FLAG"}
+          bash deploy/k8s/db/release-db.sh --tenants --migrations --yes --cloud="$CLUSTER" ${DRY_FLAG:+"$DRY_FLAG"}
+      - id: roll
+        name: ${{ needs.plan.outputs.mode == 'rollback' && 'Roll back' || 'Roll out' }} ${{ needs.plan.outputs.app }} (flagship ${{ needs.plan.outputs.flagship }}, stores ${{ needs.plan.outputs.stores }})
+        env:
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: |
+          if [ "$MODE" = rollback ]; then
+            bash deploy/k8s/hotfix/rollout.sh - "$APP" ${FLAGSHIP_FLAG:+"$FLAGSHIP_FLAG"} --stores="$STORES" --undo --cloud="$CLUSTER" ${DRY_FLAG:+"$DRY_FLAG"}
+          else
+            bash deploy/k8s/hotfix/rollout.sh "$TAG" "$APP" ${FLAGSHIP_FLAG:+"$FLAGSHIP_FLAG"} --stores="$STORES" --cloud="$CLUSTER" ${DRY_FLAG:+"$DRY_FLAG"}
+          fi
+      # The site distribution (jeffistores.in) caches the flagship storefront's pages; CloudFront stays on AWS.
+      - if: needs.plan.outputs.app == 'storefront' && needs.plan.outputs.flagship == 'true' && needs.plan.outputs.dry_run != 'true'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - if: needs.plan.outputs.app == 'storefront' && needs.plan.outputs.flagship == 'true' && needs.plan.outputs.dry_run != 'true'
+        name: Invalidate CloudFront
+        env:
+          DIST_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+          id=$(aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/*' --query 'Invalidation.Id' --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DIST_ID" --id "$id"
+          echo "Invalidation $id complete"
+
+  backmerge:
+    name: Back-merge to main
+    needs: [plan, deploy]
+    if: ${{ !cancelled() && needs.plan.outputs.mode == 'deploy' && needs.deploy.outputs.live == 'true' }}
+    runs-on: ubuntu-latest
+    concurrency: { group: hotfix-backmerge, cancel-in-progress: false }
+    permissions: { contents: write, pull-requests: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          # A PR opened with the workflow's own token runs no checks, and this repo lets that token open none.
+          token: ${{ secrets.HOTFIX_BOT_TOKEN || github.token }}
+      - name: A PR into main for each live hotfix main lacks
+        env:
+          GH_TOKEN: ${{ secrets.HOTFIX_BOT_TOKEN || github.token }}
+        run: bash deploy/k8s/hotfix/backmerge.sh

@@ -223,8 +223,10 @@ function graph() {
     if (entry?.ast_hash !== createHash('md5').update(read(f.path)).digest('hex')) stale.push(f.path)
   }
   if (!stale.length) return
-  // Work branches refresh the graph once they are merged; a release into main has to carry it.
-  const release = ci && process.env.BASE_REF === 'main' && !process.env.HEAD_REF?.startsWith('oss/')
+  // Work branches refresh the graph once they are merged; a release into main has to carry it. A hotfix back-merge
+  // (docs/HOTFIX.md) carries live code as is: the next work branch refreshes the graph.
+  const head = process.env.HEAD_REF ?? ''
+  const release = ci && process.env.BASE_REF === 'main' && !head.startsWith('oss/') && !head.startsWith('backmerge/')
   const units = [...new Set(stale.map(unitOf))]
   ;(release ? error : warn)('graphify', '', `graph is behind ${stale.length} file(s), e.g. ${stale[0]}: npm run graphify:update -- ${units.join(' ')} (commit graphify-out/)`)
 }
