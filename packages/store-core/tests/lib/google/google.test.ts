@@ -35,7 +35,7 @@ describe('google oauth', () => {
     const u = new URL(authorizeUrl({ redirectUri: 'https://x/cb', state: 's1' }))
     expect(u.searchParams.get('access_type')).toBe('offline')
     expect(u.searchParams.get('prompt')).toBe('consent')
-    expect(u.searchParams.get('include_granted_scopes')).toBe('true')
+    expect(u.searchParams.get('include_granted_scopes')).toBeNull()
     expect(u.searchParams.get('scope')).toContain('calendar.events')
     expect(u.searchParams.get('scope')).toContain('gmail.send')
     expect(u.searchParams.get('state')).toBe('s1')

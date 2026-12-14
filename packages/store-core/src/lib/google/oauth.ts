@@ -66,7 +66,8 @@ export function authorizeUrl(opts: { redirectUri: string; state: string; loginHi
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('scope', TEAM_GOOGLE_SCOPES.join(' '))
   u.searchParams.set('access_type', 'offline')
-  u.searchParams.set('include_granted_scopes', 'true')
+  // No include_granted_scopes: it merges the account's earlier grants to this client (YouTube, drive.file)
+  // into the request, and Google refuses those together (invalid_request).
   u.searchParams.set('prompt', 'consent')
   u.searchParams.set('state', opts.state)
   if (opts.loginHint) u.searchParams.set('login_hint', opts.loginHint)
