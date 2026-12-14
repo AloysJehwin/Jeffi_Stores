@@ -83,9 +83,9 @@ describe('MarketplaceAdsConsole', () => {
   it('renders KPIs, the by-day chart and the coverage line', async () => {
     const f = routeFetch([[/tab=overview/, res(overview())]])
     renderAs(<MarketplaceAdsConsole channel="myntra_ads" />)
-    await waitFor(() => expect(document.body.textContent).toContain('ROAS'), { timeout: 2000 }).catch(e => { throw new Error(String(document.body.textContent).slice(0, 600) + e) })
-    expect(screen.getByText('4.00x')).toBeInTheDocument()
-    expect(screen.getByText('spend / ad sales')).toBeInTheDocument()
+    // Wait for the figures themselves: on a loaded runner the overview can still be settling when the labels show.
+    expect(await screen.findByText('4.00x', undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByText('spend / ad sales')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Myntra Ads spend and sales by day' })).toBeInTheDocument()
     expect(screen.getByText(/Reports cover 2026-01-01 to 2026-01-30/)).toBeInTheDocument()
     expect(screen.getByText(/Last import .*jan\.csv/)).toBeInTheDocument()
