@@ -80,13 +80,13 @@ describe('CustomSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
-  it('hovering an option highlights it, and an outside mousedown closes the list', () => {
+  it('hovering an option highlights it, and an outside press closes the list', () => {
     const { box } = setup()
     fireEvent.click(box)
     const beta = screen.getByRole('option', { name: 'Beta' })
     fireEvent.mouseEnter(beta)
     expect(beta.className).toContain('bg-accent-50')
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
@@ -100,11 +100,13 @@ describe('CustomSelect', () => {
   })
 
   it('opens upward when there is no room below', () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200)
     const { box } = setup()
     const wrap = box.parentElement!
     wrap.getBoundingClientRect = () => ({ top: 700, bottom: 740, left: 0, right: 100, width: 100, height: 40 }) as DOMRect
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 })
     fireEvent.click(box)
-    expect(screen.getByRole('listbox').parentElement!.className).toContain('bottom-full')
+    expect(screen.getByRole('listbox').closest('[data-popover]')!.getAttribute('data-side')).toBe('top')
+    tall.mockRestore()
   })
 })

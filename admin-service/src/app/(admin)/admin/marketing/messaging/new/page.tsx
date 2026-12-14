@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Bell, Mail, MessageSquare, MessageCircle, Sparkles, Loader2, Pencil, Paperclip, Send, X, Save } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import Popover from '@/components/ui/Popover'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -152,6 +153,7 @@ export default function NewMessagePage() {
   const [tagDefs, setTagDefs] = useState<string[]>([])
   const [specificUser, setSpecificUser] = useState<{ id: string; label: string } | null>(null)
   const [customerQuery, setCustomerQuery] = useState('')
+  const customerBox = useRef<HTMLDivElement>(null)
   const [customerResults, setCustomerResults] = useState<{ id: string; full_name: string; email: string }[]>([])
   const [scheduledAt, setScheduledAt] = useState('')
   const [previewHtml, setPreviewHtml] = useState('')
@@ -1402,15 +1404,14 @@ export default function NewMessagePage() {
                       </button>
                     </div>
                   ) : (
-                    <div className="relative">
+                    <div ref={customerBox} className="relative">
                       <input
                         value={customerQuery}
                         onChange={e => setCustomerQuery(e.target.value)}
                         placeholder={t('messaging.new.audience.findPlaceholder')}
                         className={inputClass}
                       />
-                      {customerResults.length > 0 && (
-                        <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+                      <Popover open={customerResults.length > 0} anchor={customerBox} placement="bottom-start" sameWidth className="max-h-56 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
                           {customerResults.map(c => (
                             <button
                               key={c.id}
@@ -1425,8 +1426,7 @@ export default function NewMessagePage() {
                               <span className="max-w-full truncate text-xs text-foreground-muted">{c.email}</span>
                             </button>
                           ))}
-                        </div>
-                      )}
+                      </Popover>
                     </div>
                   )}
                 </div>

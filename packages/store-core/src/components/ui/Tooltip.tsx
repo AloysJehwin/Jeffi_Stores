@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import Popover from '@/components/ui/Popover'
 
 interface TooltipProps {
   content: React.ReactNode
@@ -9,6 +10,14 @@ interface TooltipProps {
   position?: 'top' | 'bottom' | 'left' | 'right'
   maxWidth?: string
 }
+
+// The arrow sits on the popup's edge facing the trigger.
+const ARROW_EDGE = {
+  bottom: 'bottom-full border-l-transparent border-r-transparent border-t-transparent border-b-zinc-800 dark:border-b-zinc-700',
+  top: 'top-full border-l-transparent border-r-transparent border-b-transparent border-t-zinc-800 dark:border-t-zinc-700',
+  right: 'right-full border-t-transparent border-b-transparent border-l-transparent border-r-zinc-800 dark:border-r-zinc-700',
+  left: 'left-full border-t-transparent border-b-transparent border-r-transparent border-l-zinc-800 dark:border-l-zinc-700',
+} as const
 
 export default function Tooltip({
   content,
@@ -19,6 +28,7 @@ export default function Tooltip({
 }: TooltipProps) {
   const [visible, setVisible] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const wrapRef = useRef<HTMLSpanElement>(null)
 
   function show() {
     timer.current = setTimeout(() => setVisible(true), delay)
@@ -35,33 +45,22 @@ export default function Tooltip({
     []
   )
 
-  const posClass = {
-    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
-    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
-    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
-    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
-  }[position]
-
-  const arrowClass = {
-    top: 'top-full left-1/2 -translate-x-1/2 border-l-transparent border-r-transparent border-b-transparent border-t-zinc-800 dark:border-t-zinc-700',
-    bottom:
-      'bottom-full left-1/2 -translate-x-1/2 border-l-transparent border-r-transparent border-t-transparent border-b-zinc-800 dark:border-b-zinc-700',
-    left: 'left-full top-1/2 -translate-y-1/2 border-t-transparent border-b-transparent border-r-transparent border-l-zinc-800 dark:border-l-zinc-700',
-    right:
-      'right-full top-1/2 -translate-y-1/2 border-t-transparent border-b-transparent border-l-transparent border-r-zinc-800 dark:border-r-zinc-700',
-  }[position]
-
   return (
-    <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+    <span ref={wrapRef} className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
       {children}
-      {visible && (
-        <span role="tooltip" className={`absolute z-50 w-max pointer-events-none ${posClass}`} style={{ maxWidth }}>
-          <span className="block bg-zinc-800 dark:bg-zinc-700 text-white text-xs rounded-lg px-2.5 py-1.5 shadow-lg whitespace-normal leading-snug">
-            {content}
-          </span>
-          <span className={`absolute border-4 ${arrowClass}`} />
-        </span>
-      )}
+      <Popover open={visible} anchor={wrapRef} placement={position} offset={8} as="span" role="tooltip" className="w-max pointer-events-none" style={{ maxWidth }}>
+        {(side, arrow) => (
+          <>
+            <span className="block bg-zinc-800 dark:bg-zinc-700 text-white text-xs rounded-lg px-2.5 py-1.5 shadow-lg whitespace-normal leading-snug">
+              {content}
+            </span>
+            <span
+              className={`absolute border-4 ${ARROW_EDGE[side]}`}
+              style={side === 'top' || side === 'bottom' ? { left: arrow, transform: 'translateX(-50%)' } : { top: arrow, transform: 'translateY(-50%)' }}
+            />
+          </>
+        )}
+      </Popover>
     </span>
   )
 }

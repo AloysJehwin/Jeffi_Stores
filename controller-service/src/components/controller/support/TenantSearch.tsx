@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import type { TenantOption } from '@controller/lib/owner-support/types'
+import Popover from '@/components/ui/Popover'
 
 // i18n-keys: controller.console.support.search.status.*
 const statusKey = (s: string) => `support.search.status.${s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`
@@ -36,15 +37,6 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
       clearTimeout(timer)
     }
   }, [q, open])
-
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', away)
-    return () => document.removeEventListener('mousedown', away)
-  }, [open])
 
   const choose = (store: TenantOption) => {
     setOpen(false)
@@ -86,8 +78,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
         placeholder={placeholder ?? t('support.search.placeholder')}
         className="w-full h-9 pl-8 pr-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
       />
-      {open && (
-        <ul id={listId} role="listbox" className="absolute z-20 left-0 right-0 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+      <Popover as="ul" open={open} anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} id={listId} role="listbox" className="max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
           {loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.search.searching')}</li>}
           {!loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.search.none')}</li>}
           {items.map((store, i) => (
@@ -107,8 +98,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
               </button>
             </li>
           ))}
-        </ul>
-      )}
+      </Popover>
     </div>
   )
 }

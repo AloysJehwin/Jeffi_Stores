@@ -51,9 +51,9 @@ describe('NoteDropdown', () => {
   it('closes on an outside click but not on a click inside the panel', () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
-    fireEvent.mouseDown(panel())
+    fireEvent.pointerDown(panel())
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

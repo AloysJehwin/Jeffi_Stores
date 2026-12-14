@@ -6,6 +6,7 @@ import { Braces, Sparkles } from 'lucide-react'
 import { TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
+import Popover from '@/components/ui/Popover'
 import { evaluate } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 import { modelExpression, modelValue, type ModelValue } from '../params/model-field'
@@ -68,6 +69,8 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
   const [focused, setFocused] = useState(false)
   const [preview, setPreview] = useState<Preview>(null)
   const [pathsOpen, setPathsOpen] = useState(false)
+  const toolRow = useRef<HTMLDivElement>(null)
+  const fieldBox = useRef<HTMLDivElement>(null)
   const latest = useRef({ text, isExpr, onChange })
   latest.current = { text, isExpr, onChange }
 
@@ -167,7 +170,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
 
   return (
     <div className="space-y-1" onDragOver={e => e.dataTransfer.types.includes(NDV_MIME) && !disabled && e.preventDefault()} onDrop={onDrop} data-testid="expression-input">
-      <div className="relative flex items-center justify-end gap-1.5">
+      <div ref={toolRow} className="relative flex items-center justify-end gap-1.5">
         {paths && paths.length > 0 && !disabled && !byModel && (
           <IconButton icon={Braces} label={t('ndv.insertValue')} onClick={() => setPathsOpen(o => !o)} />
         )}
@@ -175,8 +178,8 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
           <IconButton icon={Sparkles} label={byModel ? t('ndv.modelOff') : t('ndv.modelOn')} onClick={leaveToModel} className={byModel ? 'bg-surface-secondary text-accent-500' : ''} />
         )}
         {!byModel && <SegmentedControl ariaLabel={t('ndv.modeLabel', { label })} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: t('ndv.fixed') }, { value: 'Expression', label: t('ndv.expression') }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />}
-        {pathsOpen && paths && (
-          <ul role="listbox" aria-label={t('ndv.insertValue')} className="absolute right-0 top-full z-20 mt-1 max-h-52 w-full min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+        {paths && (
+          <Popover as="ul" open={pathsOpen} anchor={toolRow} placement="bottom-end" sameWidth onDismiss={() => setPathsOpen(false)} role="listbox" aria-label={t('ndv.insertValue')} className="max-h-52 min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {paths.map(p => (
               <li key={p.path} role="option" aria-selected={false}>
                 <button type="button" className="block w-full break-words px-3 py-2 text-left text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
@@ -185,7 +188,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
                 </button>
               </li>
             ))}
-          </ul>
+          </Popover>
         )}
       </div>
       {byModel ? (
@@ -200,10 +203,9 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
       ) : !isExpr && children ? (
         <div onFocusCapture={claim}>{children}</div>
       ) : (
-        <div className="relative">
+        <div ref={fieldBox} className="relative">
           {multiline && !isExpr ? <TextArea rows={4} {...common} placeholder={placeholder} /> : <TextInput {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
-          {suggestions.length > 0 && (
-            <ul role="listbox" aria-label={t('ndv.suggestions')} className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+          <Popover as="ul" open={suggestions.length > 0} anchor={fieldBox} placement="bottom-start" sameWidth role="listbox" aria-label={t('ndv.suggestions')} className="max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (
                 <li key={s} role="option" aria-selected={false}>
                   <button type="button" className="block w-full break-all px-3 py-1 text-left font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
@@ -211,8 +213,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
                   </button>
                 </li>
               ))}
-            </ul>
-          )}
+          </Popover>
         </div>
       )}
       {!byModel && !isExpr && !children && hint}

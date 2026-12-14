@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { DEFAULT_LOCALE, intlTag } from '@jeffi/i18n'
 import { Check, File, FileSpreadsheet, FileText, Film, Folder, Images, Lock, MoreVertical, Music, Play, Users, type LucideIcon } from 'lucide-react'
+import Popover from '@/components/ui/Popover'
 import { GALLERY_FOLDER_ID, driveExt, formatBytes, type DriveFile, type DriveFolder, type DriveKind } from '@/lib/drive/types'
 
 export const KIND_ICON: Record<DriveKind, LucideIcon> = { image: Images, video: Film, audio: Music, pdf: FileText, doc: FileSpreadsheet, other: File }
@@ -65,23 +66,13 @@ export interface MenuItem {
 export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | false | null | undefined>; className?: string }) {
   const t = useTranslations('admin.kit')
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', off)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', off)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [open])
+  const btn = useRef<HTMLButtonElement>(null)
   const list = items.filter(Boolean) as MenuItem[]
   if (!list.length) return null
   return (
-    <div ref={box} className={`relative ${className}`} onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
+    <div className={`relative ${className}`} onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
       <button
+        ref={btn}
         type="button"
         aria-label={t('drive.items.moreActions')}
         aria-haspopup="menu"
@@ -92,7 +83,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
         <MoreVertical className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-[11rem] rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
+        <Popover open anchor={btn} placement="bottom-end" onDismiss={() => setOpen(false)} role="menu" className="min-w-[11rem] rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
           {list.map(it => (
             <button
               key={it.label}
@@ -108,7 +99,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
               {it.label}
             </button>
           ))}
-        </div>
+        </Popover>
       )}
     </div>
   )

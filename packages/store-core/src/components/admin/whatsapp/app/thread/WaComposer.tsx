@@ -14,6 +14,7 @@ import type { CatalogMatch } from '@/lib/support/inbox-types'
 import { languageLabel, type SupportMessage, type SupportSession } from '@/lib/support/types'
 import { chatPath, uploadChatFile, wa } from './api'
 import DocumentsMenu from './DocumentsMenu'
+import Popover from '@/components/ui/Popover'
 import EmojiPicker from './EmojiPicker'
 import OpsApiScope from './OpsApiScope'
 import ProductPicker from './ProductPicker'
@@ -88,6 +89,9 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
   const media = useRef<HTMLInputElement>(null)
   const docs = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
+  const emojiBtn = useRef<HTMLButtonElement>(null)
+  const attachBtn = useRef<HTMLButtonElement>(null)
+  const quickBtn = useRef<HTMLButtonElement>(null)
   useEffect(() => setCanVoice(voiceSupported()), [])
   // Blocked again after an unblock here: show the bar again.
   useEffect(() => { if (!chat.blocked) setUnblocked(false) }, [chat.blocked])
@@ -99,12 +103,6 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
     },
     focus: () => input.current?.focus(),
   }))
-  useEffect(() => {
-    if (panel !== 'emoji' && panel !== 'attach' && panel !== 'quick') return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setPanel(null)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [panel])
   useEffect(() => {
     if (replyTo) input.current?.focus()
   }, [replyTo])
@@ -327,19 +325,23 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
           ) : (
             <div className="flex items-end gap-1">
               <div className="relative shrink-0">
-                <button type="button" onClick={() => toggle('emoji')} aria-label={t('waThread.composer.emoji')} aria-expanded={panel === 'emoji'} className={tool}>
+                <button ref={emojiBtn} type="button" onClick={() => toggle('emoji')} aria-label={t('waThread.composer.emoji')} aria-expanded={panel === 'emoji'} className={tool}>
                   <Smile className="w-5 h-5" />
                 </button>
-                {panel === 'emoji' && <EmojiPicker className="absolute bottom-full mb-2 left-0 z-20" onPick={e => { setText(v => v + e); input.current?.focus() }} />}
+                {panel === 'emoji' && (
+                  <Popover open anchor={emojiBtn} placement="top-start" onDismiss={() => setPanel(null)}>
+                    <EmojiPicker onPick={e => { setText(v => v + e); input.current?.focus() }} />
+                  </Popover>
+                )}
               </div>
               {!note && (
                 <>
                   <div className="relative shrink-0">
-                    <button type="button" onClick={() => toggle('attach')} aria-label={t('waThread.composer.attach')} aria-expanded={panel === 'attach'} className={tool}>
+                    <button ref={attachBtn} type="button" onClick={() => toggle('attach')} aria-label={t('waThread.composer.attach')} aria-expanded={panel === 'attach'} className={tool}>
                       <Paperclip className="w-5 h-5" />
                     </button>
                     {panel === 'attach' && (
-                      <div role="menu" aria-label={t('waThread.composer.attach')} className="absolute bottom-full mb-2 left-0 z-20 w-44 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+                      <Popover open anchor={attachBtn} placement="top-start" onDismiss={() => setPanel(null)} role="menu" aria-label={t('waThread.composer.attach')} className="w-44 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
                         <button type="button" role="menuitem" onClick={() => media.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <ImageIcon className="w-4 h-4 text-sky-500" /> {t('waThread.composer.photoVideo')}
                         </button>
@@ -364,16 +366,16 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                             <Sparkles className="w-4 h-4 text-amber-500" /> {t('waThread.composer.askAi')}
                           </button>
                         )}
-                      </div>
+                      </Popover>
                     )}
                     <input ref={media} type="file" multiple accept="image/*,video/*" aria-label={t('waThread.composer.choosePhotos')} hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
                     <input ref={docs} type="file" multiple aria-label={t('waThread.composer.chooseDocuments')} hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
                   </div>
                   <div className="relative shrink-0">
-                    <button type="button" onClick={() => { quick.ensure(); toggle('quick') }} aria-label={t('waThread.composer.quickReplies')} aria-expanded={panel === 'quick'} className={tool}>
+                    <button ref={quickBtn} type="button" onClick={() => { quick.ensure(); toggle('quick') }} aria-label={t('waThread.composer.quickReplies')} aria-expanded={panel === 'quick'} className={tool}>
                       <MessageSquareText className="w-5 h-5" />
                     </button>
-                    {panel === 'quick' && <QuickRepliesPanel name={chat.customer.name} replies={quick.replies} loaded={quick.loaded} onImport={quick.importLocal} onPick={v => { setText(v); setPanel(null); input.current?.focus() }} />}
+                    {panel === 'quick' && <QuickRepliesPanel anchor={quickBtn} onDismiss={() => setPanel(null)} name={chat.customer.name} replies={quick.replies} loaded={quick.loaded} onImport={quick.importLocal} onPick={v => { setText(v); setPanel(null); input.current?.focus() }} />}
                   </div>
                   <button type="button" onClick={() => toggle('products')} aria-label={t('waThread.composer.products')} aria-pressed={panel === 'products'} className={`${tool} ${panel === 'products' ? 'bg-surface-secondary' : ''}`}>
                     <Package className="w-5 h-5" />
@@ -383,7 +385,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   </button>
                 </>
               )}
-              {slashOpen && <SlashMenu items={slashItems} active={Math.min(slashIdx, slashItems.length - 1)} onHover={setSlashIdx} onPick={r => pickSlash(r.body)} />}
+              {slashOpen && <SlashMenu anchor={box} items={slashItems} active={Math.min(slashIdx, slashItems.length - 1)} onHover={setSlashIdx} onPick={r => pickSlash(r.body)} />}
               <AutoGrowTextarea
                 ref={input}
                 value={text}

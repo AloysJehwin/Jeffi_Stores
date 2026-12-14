@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, FileText, Loader2, Search, SendHorizontal, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import Popover from '@/components/ui/Popover'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { inr } from '@/components/admin/support/ops-api'
@@ -83,12 +84,6 @@ export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (
   const [open, setOpen] = useState(false)
   const { results, busy } = useProductSearch(q)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [open])
   return (
     <div ref={box} className="relative">
       <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -109,7 +104,7 @@ export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (
       />
       {busy && <Loader2 className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       {open && q.trim().length >= 2 && (
-        <ul id="wa-product-results" role="listbox" className="absolute top-full mt-1 left-0 right-0 z-20 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-1">
+        <Popover as="ul" open anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} id="wa-product-results" role="listbox" className="max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-1">
           {!busy && results.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('waThread.picker.noMatch')}</li>}
           {results.map(m => (
             <ProductRow
@@ -122,7 +117,7 @@ export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (
               }}
             />
           ))}
-        </ul>
+        </Popover>
       )}
     </div>
   )

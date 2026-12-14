@@ -80,10 +80,10 @@ describe('CompareAddButton', () => {
     expect(screen.getByText('No products found.')).toBeInTheDocument()
   })
 
-  it('closes on an outside mousedown', () => {
+  it('closes on an outside press', () => {
     render(<CompareAddButton currentIds={[]} categoryId={null} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add product' }))
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByPlaceholderText('Search product to add…')).not.toBeInTheDocument()
   })
 })

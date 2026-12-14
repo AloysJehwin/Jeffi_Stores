@@ -102,7 +102,7 @@ describe('AdminTypeahead', () => {
   it('closes on an outside click', async () => {
     render(<Harness />)
     await typeAndOpen()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByText('SKU-1')).toBeNull()
   })
 

@@ -40,6 +40,7 @@ import SerialEntryModal, {
 } from '@/components/admin/SerialEntryModal'
 import DatePicker from '@/components/ui/DatePicker'
 import HoverCard from '@/components/ui/HoverCard'
+import Popover from '@/components/ui/Popover'
 import Toggle from '@/components/ui/Toggle'
 import { lineItemExGst } from '@/lib/catalog/pricing'
 import QuotationsMobileList from './_components/QuotationsMobileList'
@@ -273,6 +274,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
   const [custSearch, setCustSearch] = useState('')
   const [custResults, setCustResults] = useState<any[]>([])
   const [showCustDrop, setShowCustDrop] = useState(false)
+  const custBox = useRef<HTMLDivElement>(null)
+  const buyerBox = useRef<HTMLDivElement>(null)
   const custTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [buyerSearch, setBuyerSearch] = useState('')
@@ -1688,7 +1691,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('quotations.form.consigneeTitle')}</h2>
           </div>
-          <div className="relative mb-2">
+          <div ref={custBox} className="relative mb-2">
             <input
               type="text"
               value={custSearch}
@@ -1697,8 +1700,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               disabled={isFinal}
               className={inputCls}
             />
-            {showCustDrop && custResults.length > 0 && (
-              <div className="absolute z-20 left-0 right-0 top-full mt-1 bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
+            <Popover open={showCustDrop && custResults.length > 0} anchor={custBox} placement="bottom-start" sameWidth className="bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
                 {custResults.map(c => (
                   <button
                     key={c.id}
@@ -1711,8 +1713,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                     </p>
                   </button>
                 ))}
-              </div>
-            )}
+            </Popover>
           </div>
           <div className="space-y-2">
             <input
@@ -1811,7 +1812,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             <p className="text-foreground-secondary text-xs py-4 text-center">{t('quotations.form.usingSame')}</p>
           ) : (
             <div className="space-y-2">
-              <div className="relative">
+              <div ref={buyerBox} className="relative">
                 <input
                   type="text"
                   value={buyerSearch}
@@ -1820,8 +1821,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   disabled={isFinal}
                   className={inputCls}
                 />
-                {showBuyerDrop && buyerResults.length > 0 && (
-                  <div className="absolute z-20 left-0 right-0 top-full mt-1 bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                <Popover open={showBuyerDrop && buyerResults.length > 0} anchor={buyerBox} placement="bottom-start" sameWidth className="bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
                     {buyerResults.map(c => (
                       <button
                         key={c.id}
@@ -1834,8 +1834,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                         </p>
                       </button>
                     ))}
-                  </div>
-                )}
+                </Popover>
               </div>
               <input
                 value={bName}

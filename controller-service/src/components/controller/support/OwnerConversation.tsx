@@ -20,6 +20,7 @@ import {
   type TenantOption,
 } from '@controller/lib/owner-support/types'
 import TenantSearch from './TenantSearch'
+import Popover from '@/components/ui/Popover'
 import { channelText, statusText, type Translate } from './text'
 
 const BASE = '/api/admin/ecom/support'
@@ -69,6 +70,8 @@ export default function OwnerConversation({
   const [retryError, setRetryError] = useState<Record<string, string>>({})
   const [assignOpen, setAssignOpen] = useState(false)
   const [cannedOpen, setCannedOpen] = useState(false)
+  const assignBtn = useRef<HTMLButtonElement>(null)
+  const composeBox = useRef<HTMLDivElement>(null)
   const [canned, setCanned] = useState<CannedReply[] | null>(null)
   const [cannedQ, setCannedQ] = useState('')
   const threadRef = useRef<HTMLDivElement>(null)
@@ -288,6 +291,7 @@ export default function OwnerConversation({
           />
           <div className="relative min-w-0 max-w-full">
             <button
+              ref={assignBtn}
               type="button"
               aria-haspopup="menu"
               aria-expanded={assignOpen}
@@ -296,8 +300,7 @@ export default function OwnerConversation({
             >
               <span className="truncate" title={assignee}>{t.rich('support.conversation.assignee', { name: assignee, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</span> <ChevronDown className="w-3 h-3 shrink-0" />
             </button>
-            {assignOpen && (
-              <ul role="menu" className="absolute z-20 left-0 mt-1 w-max min-w-40 max-w-[16rem] break-words rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
+            <Popover as="ul" open={assignOpen} anchor={assignBtn} placement="bottom-start" onDismiss={() => setAssignOpen(false)} role="menu" className="w-max min-w-40 max-w-[16rem] break-words rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
                 {me && (
                   <li role="none">
                     <button type="button" role="menuitem" onClick={() => { setAssignOpen(false); void patch({ assigneeId: me }) }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-surface-secondary">
@@ -317,8 +320,7 @@ export default function OwnerConversation({
                     {t('support.unassigned')}
                   </button>
                 </li>
-              </ul>
-            )}
+            </Popover>
           </div>
         </div>
         {metaError && (
@@ -395,9 +397,8 @@ export default function OwnerConversation({
           />
           <p className="min-w-0 break-words text-[11px] text-foreground-muted">{mode === 'note' ? t('support.conversation.notesOnly') : channelLine}</p>
         </div>
-        <div className="relative">
-          {cannedOpen && (
-            <div className="absolute bottom-full mb-1 left-0 z-20 w-full max-w-sm rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+        <div ref={composeBox} className="relative">
+          <Popover open={cannedOpen} anchor={composeBox} placement="top-start" sameWidth className="max-w-sm rounded-lg border border-border-default bg-surface-elevated shadow-lg">
               <input
                 autoFocus
                 value={cannedQ}
@@ -418,8 +419,7 @@ export default function OwnerConversation({
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
+          </Popover>
           <TextArea
             aria-label={mode === 'note' ? t('support.conversation.internalNote') : t('support.conversation.reply')}
             value={text}

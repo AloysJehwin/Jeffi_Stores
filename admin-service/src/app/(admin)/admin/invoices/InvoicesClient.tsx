@@ -14,6 +14,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import HoverCard from '@/components/ui/HoverCard'
+import Popover from '@/components/ui/Popover'
 import LineItemsSection, {
   newLineItem,
   fetchSeedLineItem,
@@ -248,6 +249,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   const [custSearch, setCustSearch] = useState('')
   const [custResults, setCustResults] = useState<any[]>([])
   const [showCustDrop, setShowCustDrop] = useState(false)
+  const custBox = useRef<HTMLDivElement>(null)
+  const buyerBox = useRef<HTMLDivElement>(null)
   const custTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [invoiceDate, setInvoiceDate] = useState('')
   const [notes, setNotes] = useState('')
@@ -1403,7 +1406,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
                   {t.rich('invoices.form.consigneeHeading', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                 </h2>
-                <div className="relative">
+                <div ref={custBox} className="relative">
                   <input
                     type="text"
                     value={custSearch}
@@ -1411,8 +1414,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     placeholder={t('invoices.form.searchCustomer')}
                     className={inputCls}
                   />
-                  {showCustDrop && custResults.length > 0 && (
-                    <div className="absolute z-20 left-0 right-0 top-full mt-1 bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  <Popover open={showCustDrop && custResults.length > 0} anchor={custBox} placement="bottom-start" sameWidth className="bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
                       {custResults.map(c => (
                         <button
                           key={c.id}
@@ -1426,8 +1428,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           </p>
                         </button>
                       ))}
-                    </div>
-                  )}
+                  </Popover>
                 </div>
                 <div>
                   <label className={labelCls}>
@@ -1564,7 +1565,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 </div>
                 {!buyerSame && (
                   <>
-                    <div className="relative">
+                    <div ref={buyerBox} className="relative">
                       <input
                         type="text"
                         value={buyerSearch}
@@ -1572,8 +1573,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         placeholder={t('invoices.form.searchBuyer')}
                         className={inputCls}
                       />
-                      {showBuyerDrop && buyerResults.length > 0 && (
-                        <div className="absolute z-20 left-0 right-0 top-full mt-1 bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      <Popover open={showBuyerDrop && buyerResults.length > 0} anchor={buyerBox} placement="bottom-start" sameWidth className="bg-surface-elevated border border-border-default rounded-lg shadow-lg max-h-48 overflow-y-auto">
                           {buyerResults.map(c => (
                             <button
                               key={c.id}
@@ -1587,8 +1587,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                               </p>
                             </button>
                           ))}
-                        </div>
-                      )}
+                      </Popover>
                     </div>
                     <div>
                       <label className={labelCls}>{t('invoices.form.name')}</label>

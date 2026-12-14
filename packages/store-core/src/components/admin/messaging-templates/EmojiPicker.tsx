@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
+import Popover from '@/components/ui/Popover'
 
 type Emoji = { emoji: string; name: string }
 type Group = { name: string; slug: string; emojis: Emoji[] }
@@ -21,13 +22,12 @@ function readRecent(): string[] {
 }
 
 // i18n-keys: admin.customers.templates.emoji.group.*
-export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) => void; onClose: () => void }) {
+export default function EmojiPicker({ anchor, onPick, onClose }: { anchor: RefObject<HTMLElement | null>; onPick: (e: string) => void; onClose: () => void }) {
   const t = useTranslations('admin.customers')
   const [groups, setGroups] = useState<Group[] | null>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState('recent')
   const [recent, setRecent] = useState<string[]>([])
-  const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     loadGroups().then(setGroups)
@@ -35,18 +35,6 @@ export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) =
     setRecent(r)
     if (!r.length) setTab('smileys_emotion')
   }, [])
-
-  useEffect(() => {
-    // The toggle button handles its own click; ignore it here or it would close-then-reopen.
-    const out = (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      if (ref.current && !ref.current.contains(target) && !target.closest('[data-emoji-toggle]')) onClose()
-    }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('mousedown', out)
-    document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', esc) }
-  }, [onClose])
 
   const shown = useMemo<Emoji[]>(() => {
     if (!groups) return []
@@ -64,7 +52,7 @@ export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) =
   }
 
   return (
-    <div ref={ref} className="absolute z-30 mt-2 w-full sm:w-80 bg-surface-elevated border border-border-default rounded-xl shadow-xl animate-fade-in">
+    <Popover open anchor={anchor} placement="bottom-start" onDismiss={onClose} className="w-80 max-w-[calc(100vw-1rem)] bg-surface-elevated border border-border-default rounded-xl shadow-xl animate-fade-in">
       <div className="p-2 border-b border-border-default">
         <div className="relative">
           <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -111,6 +99,6 @@ export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) =
           </div>
         )}
       </div>
-    </div>
+    </Popover>
   )
 }

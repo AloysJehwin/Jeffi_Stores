@@ -6,6 +6,7 @@ import { ChevronDown, Warehouse } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit'
+import Popover from '@/components/ui/Popover'
 import type { PackWarehouse } from '@/lib/packing/queue'
 import BenchView, { type ScanHandler } from './BenchView'
 import DispatchView from './DispatchView'
@@ -37,6 +38,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
   const [whId, setWhId] = useState<string | null>(null)
   const [whLoaded, setWhLoaded] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const pickerBtn = useRef<HTMLButtonElement>(null)
   const [openOrderId, setOpenOrderId] = useState<string | null>(orderId)
   const base = pathname.replace(EDIT, '')
   const scanFn = useRef<ScanHandler | null>(null)
@@ -87,13 +89,12 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
   const actions = (
     <>
       <div className="relative">
-        <button type="button" onClick={() => setPickerOpen(o => !o)} aria-expanded={pickerOpen} aria-haspopup="listbox" className="inline-flex h-control items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-sm text-foreground hover:bg-surface-secondary">
+        <button ref={pickerBtn} type="button" onClick={() => setPickerOpen(o => !o)} aria-expanded={pickerOpen} aria-haspopup="listbox" className="inline-flex h-control items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-sm text-foreground hover:bg-surface-secondary">
           <Warehouse className="h-4 w-4 text-foreground-muted" />
           {wh?.name ?? t('warehouse.none')}
           <ChevronDown className="h-4 w-4 text-foreground-muted" />
         </button>
-        {pickerOpen && (
-          <ul role="listbox" className="absolute right-0 z-20 mt-1 min-w-48 rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+        <Popover as="ul" open={pickerOpen} anchor={pickerBtn} placement="bottom-end" sameWidth="min" onDismiss={() => setPickerOpen(false)} role="listbox" className="min-w-48 rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {warehouses.map(w => (
               <li key={w.id} role="option" aria-selected={w.id === whId}>
                 <button type="button" onClick={() => chooseWarehouse(w.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary">
@@ -102,8 +103,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
                 </button>
               </li>
             ))}
-          </ul>
-        )}
+        </Popover>
       </div>
       <div className="flex w-full min-w-0 items-center sm:w-80">
         <ScanBar onScan={onScan} />

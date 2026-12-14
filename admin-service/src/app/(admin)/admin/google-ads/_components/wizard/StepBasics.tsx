@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, MapPin } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
+import Popover from '@/components/ui/Popover'
 import type { WizardBootstrap } from '@/lib/google-ads/manage-data'
 import { DAYS, INDIA, LANGUAGES, STRATEGIES_FOR, type BidStrategy, type CampaignType, usesLanguageCriteria } from '@/lib/google-ads/campaign-spec'
 import { money } from '@/lib/google-ads/format'
@@ -137,6 +138,7 @@ interface GeoOption {
 export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBootstrap }) {
   const t = useTranslations('admin.marketing')
   const [q, setQ] = useState('')
+  const geoBox = useRef<HTMLDivElement>(null)
   const [options, setOptions] = useState<GeoOption[]>([])
   const [searching, setSearching] = useState(false)
   const [shipTo, setShipTo] = useState<{ ids: GeoOption[]; unresolved: string[] } | null>(null)
@@ -207,11 +209,10 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
           {shipBusy && <span className="text-xs text-foreground-muted">{t('googleAds.wizard.targeting.lookingUp')}</span>}
         </div>
         {shipTo?.unresolved.length ? <p className="text-xs text-amber-600">{t('googleAds.wizard.targeting.notFound', { names: shipTo.unresolved.join(', ') })}</p> : null}
-        <div className="relative">
+        <div ref={geoBox} className="relative">
           <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-foreground-muted" />
           <input className={`${inputCls} pl-9`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('googleAds.wizard.targeting.searchPlaceholder')} aria-label={t('googleAds.wizard.targeting.searchAria')} />
-          {(searching || options.length > 0) && (
-            <ul className="absolute z-10 mt-1 w-full rounded-lg border border-border-default bg-surface-elevated shadow-lg max-h-56 overflow-y-auto">
+          <Popover as="ul" open={searching || options.length > 0} anchor={geoBox} placement="bottom-start" sameWidth className="rounded-lg border border-border-default bg-surface-elevated shadow-lg max-h-56 overflow-y-auto">
               {searching && <li className="px-3 py-2 text-xs text-foreground-muted">{t('googleAds.wizard.targeting.searching')}</li>}
               {options.map(o => (
                 <li key={o.id}>
@@ -220,8 +221,7 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
                   </button>
                 </li>
               ))}
-            </ul>
-          )}
+          </Popover>
         </div>
         {geoError && <p className="[overflow-wrap:anywhere] text-xs text-red-500">{geoError}</p>}
       </div>

@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import Popover from '@/components/ui/Popover'
 
 export interface MenuItem {
   id: string
@@ -12,42 +12,32 @@ export interface MenuItem {
   onSelect: () => void
 }
 
-const MENU_W = 208
-
 /** A right-click menu at the pointer: arrow keys move, Enter picks, Escape or a click outside closes it. */
 export default function ContextMenu({ x, y, items, label, onClose }: { x: number; y: number; items: MenuItem[]; label: string; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLElement>(null)
+  const anchor = useMemo(() => ({ getBoundingClientRect: () => new DOMRect(x, y, 0, 0) }), [x, y])
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus()
-    const away = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener('mousedown', away)
     document.addEventListener('scroll', onClose, true)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      document.removeEventListener('scroll', onClose, true)
-    }
+    return () => document.removeEventListener('scroll', onClose, true)
   }, [onClose])
-  if (!items.length || typeof document === 'undefined') return null
+  if (!items.length) return null
   const buttons = () => Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])
-  const left = Math.max(8, Math.min(x, window.innerWidth - MENU_W - 8))
-  const top = Math.max(8, Math.min(y, window.innerHeight - items.length * 36 - 16))
-  return createPortal(
-    <div
+  return (
+    <Popover
+      open
       ref={ref}
+      anchor={anchor}
+      placement="bottom-start"
+      onDismiss={onClose}
       role="menu"
       aria-label={label}
       data-testid="wf-context-menu"
-      style={{ left, top, width: MENU_W }}
-      className="fixed z-[1000] rounded-lg border border-border-default bg-surface-elevated p-1 shadow-lg"
+      className="w-52 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-lg"
       onKeyDown={e => {
         const list = buttons()
         const at = list.indexOf(document.activeElement as HTMLElement)
-        if (e.key === 'Escape') {
-          e.stopPropagation()
-          onClose()
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault()
           list[(at + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus()
         }
@@ -69,7 +59,6 @@ export default function ContextMenu({ x, y, items, label, onClose }: { x: number
           <span className="min-w-0 flex-1 truncate" title={i.label}>{i.label}</span>
         </button>
       ))}
-    </div>,
-    document.body
+    </Popover>
   )
 }

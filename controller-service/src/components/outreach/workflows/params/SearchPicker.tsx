@@ -1,9 +1,10 @@
 'use client'
 
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { TextInput } from '@/components/admin/kit/form'
+import Popover from '@/components/ui/Popover'
 
 export interface PickOption {
   value: string
@@ -25,6 +26,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const listId = useId()
+  const box = useRef<HTMLDivElement>(null)
   const chosen = options.find(o => o.value === value)
   const shown = open ? q : chosen?.label ?? (value ? t('params.notAvailable', { value }) : '')
   const list = useMemo(() => {
@@ -32,7 +34,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
     return needle ? options.filter(o => o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle)) : options
   }, [options, q])
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <TextInput
         aria-label={label}
         role="combobox"
@@ -54,8 +56,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
           <X size={14} />
         </button>
       )}
-      {open && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 z-20 mt-1 max-h-52 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+      <Popover as="ul" open={open} anchor={box} placement="bottom-start" sameWidth id={listId} role="listbox" className="max-h-52 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
           {list.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('params.nothingMatches')}</li>}
           {list.map(o => (
             <li key={o.value} role="option" aria-selected={o.value === value}>
@@ -73,8 +74,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
               </button>
             </li>
           ))}
-        </ul>
-      )}
+      </Popover>
     </div>
   )
 }

@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
+import Popover from '@/components/ui/Popover'
 import { ADDON_DEFAULT_SAC, sacSuggestionsFor, type SacKind } from '@/lib/catalog/product-addons-shared'
 
 /** SAC code input with the common codes attached as a dropdown; picking one also sets its GST rate. */
@@ -25,6 +26,7 @@ export default function SacField({
 }) {
   const t = useTranslations('admin.commerce')
   const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   const [hi, setHi] = useState(0)
   const exact = sacSuggestionsFor(kind, name).some(x => x.code === value.trim())
   const list = sacSuggestionsFor(kind, name, exact ? '' : value)
@@ -45,7 +47,7 @@ export default function SacField({
     } else if (e.key === 'Escape') setOpen(false)
   }
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <TextInput
         id={id}
         role="combobox"
@@ -69,8 +71,7 @@ export default function SacField({
           setOpen(true)
         }}
       />
-      {open && list.length > 0 && (
-        <ul id={`${id}-list`} role="listbox" aria-label={t('productAddons.sacSuggestions')} className="absolute z-30 mt-1 max-h-[280px] w-full min-w-[18rem] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
+      <Popover as="ul" open={open && list.length > 0} anchor={box} placement="bottom-start" sameWidth id={`${id}-list`} role="listbox" aria-label={t('productAddons.sacSuggestions')} className="max-h-[280px] min-w-[18rem] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
           {list.map((x, i) => (
             <li key={x.code} role="option" aria-selected={x.code === value.trim()}>
               <button
@@ -90,8 +91,7 @@ export default function SacField({
               </button>
             </li>
           ))}
-        </ul>
-      )}
+      </Popover>
     </div>
   )
 }

@@ -72,7 +72,7 @@ describe('BusinessHeader', () => {
   it('closes the user menu on an outside click', () => {
     render(<BusinessHeader />)
     fireEvent.click(screen.getByText('Asha').closest('button')!)
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('link', { name: 'My Profile' })).toBeNull()
   })
 

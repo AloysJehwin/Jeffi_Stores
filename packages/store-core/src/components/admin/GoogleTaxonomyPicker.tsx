@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Sparkles, Search, X, AlertTriangle } from 'lucide-react'
 import { fieldInputCls } from '@/components/admin/kit'
+import Popover from '@/components/ui/Popover'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 interface Entry {
@@ -35,6 +36,7 @@ export default function GoogleTaxonomyPicker({
   const [matching, setMatching] = useState(false)
   const [error, setError] = useState('')
   const root = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!value) return setValid(null)
@@ -54,12 +56,6 @@ export default function GoogleTaxonomyPicker({
     }, 200)
     return () => clearTimeout(timer)
   }, [query])
-
-  useEffect(() => {
-    const close = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [])
 
   async function autoMatch() {
     setError('')
@@ -91,7 +87,7 @@ export default function GoogleTaxonomyPicker({
   return (
     <div ref={root} className="relative">
       <input type="hidden" name={name} value={value} />
-      <div className="flex gap-2">
+      <div ref={row} className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
           <input
@@ -131,8 +127,7 @@ export default function GoogleTaxonomyPicker({
         )}
       </div>
 
-      {open && results.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-border bg-surface-elevated py-1 shadow-lg">
+      <Popover as="ul" open={open && results.length > 0} anchor={row} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-72 overflow-auto rounded-lg border border-border bg-surface-elevated py-1 shadow-lg">
           {results.map(r => (
             <li key={r.id}>
               <button
@@ -147,8 +142,7 @@ export default function GoogleTaxonomyPicker({
               </button>
             </li>
           ))}
-        </ul>
-      )}
+      </Popover>
 
       {valid === false && !open && (
         <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">

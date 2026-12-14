@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, useRef, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
-import { portalRoot } from '@/lib/shared/portal-root'
+import Popover from '@/components/ui/Popover'
 
 interface DateTimePickerProps {
   value: string
@@ -99,55 +98,6 @@ export default function DateTimePicker({
   const [selMinute, setSelMinute] = useState(parsed?.minute ?? 0)
   const [mode, setMode] = useState<'day' | 'month' | 'year' | 'time'>('day')
   const containerRef = useRef<HTMLDivElement>(null)
-  const popupRef = useRef<HTMLDivElement>(null)
-  const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function onDown(e: MouseEvent) {
-      const t = e.target as Node
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(t) &&
-        popupRef.current &&
-        !popupRef.current.contains(t)
-      ) {
-        setOpen(false)
-        setMode('day')
-      }
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    function reposition() {
-      if (!containerRef.current) return
-      const rect = containerRef.current.getBoundingClientRect()
-      const margin = 8
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      // Phones get a wider, taller popup (44px cells); keep these in step with its max-md classes.
-      const phone = vw < 768
-      const popupW = phone ? Math.min(332, vw - 2 * margin) : 288
-      const popupH = phone ? 425 : 360
-      let left = phone ? Math.max(margin, rect.left) : rect.left
-      if (left + popupW + margin > vw) left = Math.max(margin, vw - popupW - margin)
-      let top = rect.bottom + 4
-      if (top + popupH + margin > vh) {
-        top = rect.top - popupH - 4 > margin ? rect.top - popupH - 4 : Math.max(margin, vh - popupH - margin)
-      }
-      setPopupPos({ top, left })
-    }
-    reposition()
-    window.addEventListener('resize', reposition)
-    window.addEventListener('scroll', reposition, true)
-    return () => {
-      window.removeEventListener('resize', reposition)
-      window.removeEventListener('scroll', reposition, true)
-    }
-  }, [open])
 
   const openPicker = useCallback(() => {
     if (disabled) return
@@ -246,16 +196,17 @@ export default function DateTimePicker({
         </svg>
       </button>
 
-      {open &&
-        typeof document !== 'undefined' &&
-        popupPos &&
-        createPortal(
-          <div
-            ref={popupRef}
-            style={{ position: 'fixed', top: popupPos.top, left: popupPos.left }}
-            data-datepicker-popup
-            className="z-[9999] w-72 max-md:w-[min(332px,calc(100vw-1rem))] max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
-          >
+      <Popover
+        open={open}
+        anchor={containerRef}
+        placement="bottom-start"
+        onDismiss={() => {
+          setOpen(false)
+          setMode('day')
+        }}
+        data-datepicker-popup=""
+        className="w-72 max-md:w-[min(332px,calc(100vw-1rem))] max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
+      >
             {mode === 'day' && (
               <>
                 <div className="flex items-center justify-between mb-3">
@@ -489,9 +440,7 @@ export default function DateTimePicker({
                 </div>
               </>
             )}
-          </div>,
-          portalRoot()
-        )}
+      </Popover>
     </div>
   )
 }

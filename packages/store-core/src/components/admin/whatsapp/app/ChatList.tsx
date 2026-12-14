@@ -23,6 +23,7 @@ import { focusMessage } from './focus-store'
 import { useWaEvents, useWaReconnect } from './events'
 import LabelEditor from './LabelEditor'
 import Highlight from './Highlight'
+import Popover from '@/components/ui/Popover'
 
 // i18n-keys: admin.customers.waApp.list.filter.*
 const FILTERS: WaChatFilter[] = ['all', 'unread', 'mine', 'unassigned', 'archived']
@@ -85,13 +86,7 @@ interface RowProps {
 function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
   const t = useTranslations('admin.customers')
   const [menu, setMenu] = useState<null | 'main' | 'labels'>(null)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!menu) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setMenu(null)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [menu])
+  const trigger = useRef<HTMLButtonElement>(null)
 
   const title = chatTitle(c, t('waApp.unknownContact'))
   const unread = c.unread > 0 || !!c.markedUnread
@@ -145,8 +140,9 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
         </span>
       </button>
       {canWrite && (
-        <div ref={box} className="absolute bottom-2.5 right-2">
+        <div className="absolute bottom-2.5 right-2">
           <button
+            ref={trigger}
             type="button"
             aria-label={t('waApp.list.actionsFor', { name: title })}
             aria-haspopup="menu"
@@ -157,8 +153,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
             <MoreHorizontal className="h-4 w-4" />
           </button>
           {menu && (
-            // Phones open it downward: the list can scroll to what hangs below it, not to what is above its first row.
-            <div role="menu" aria-label={t('waApp.list.chatActions')} className="absolute bottom-7 max-md:bottom-auto max-md:top-7 right-0 z-30 w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
+            <Popover open anchor={trigger} placement="bottom-end" onDismiss={() => setMenu(null)} role="menu" aria-label={t('waApp.list.chatActions')} className="w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
               {menu === 'main' ? (
                 <>
                   <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { pinned: !c.pinnedAt }))}>
@@ -193,7 +188,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
                   <button type="button" className="mt-3 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400" onClick={() => setMenu(null)}>{t('waApp.done')}</button>
                 </div>
               )}
-            </div>
+            </Popover>
           )}
         </div>
       )}

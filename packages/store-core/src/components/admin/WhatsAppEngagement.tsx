@@ -8,6 +8,7 @@ import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { driveToAttachment } from '@/components/admin/drive/api'
 import { useDrivePicker } from '@/components/admin/drive/DrivePicker'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
+import Popover from '@/components/ui/Popover'
 import ChatShell from '@/components/chat/ChatShell'
 import Composer from '@/components/chat/Composer'
 import MessageList from '@/components/chat/MessageList'
@@ -86,17 +87,6 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
       if (pollRef.current) clearInterval(pollRef.current)
     }
   }, [isOpen, phone, customerId])
-
-  useEffect(() => {
-    if (!templatesOpen) return
-    const off = (e: MouseEvent) => {
-      const el = e.target as HTMLElement
-      // AdminSelect's list is portalled; clicks inside it are still "in" the panel.
-      if (!tplBox.current?.contains(el) && !el.closest?.('[role=listbox]')) setTemplatesOpen(false)
-    }
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [templatesOpen])
 
   async function loadThread(showLoading: boolean) {
     if (showLoading) setIsLoading(true)
@@ -223,7 +213,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
   })
 
   const templatePanel = (
-    <div className="absolute bottom-12 left-0 z-20 w-[min(24rem,85vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2">
+    <Popover open anchor={tplBox} placement="top-start" onDismiss={() => setTemplatesOpen(false)} className="w-[min(24rem,85vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2">
       <AdminSelect
         value={selectedTemplate}
         onChange={handleTemplateSelect}
@@ -265,7 +255,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
           {isSending ? t('engagement.whatsapp.sending') : isSelectedUnavailable ? t(`engagement.whatsapp.unavailable.${unavailableReason(selectedTemplate)}`) : t('engagement.whatsapp.sendTemplate')}
         </button>
       )}
-    </div>
+    </Popover>
   )
 
   const conversation = (
@@ -283,7 +273,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
             disabled={isSending}
             placeholder={t('engagement.whatsapp.messagePlaceholder')}
             accessory={
-              <div ref={tplBox} className="relative shrink-0">
+              <div ref={tplBox} className="shrink-0">
                 <button
                   type="button"
                   onClick={() => setTemplatesOpen(v => !v)}

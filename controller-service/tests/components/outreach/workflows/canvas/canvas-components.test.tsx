@@ -231,7 +231,7 @@ describe('ContextMenu', () => {
     const { unmount } = render(<ContextMenu x={0} y={0} label="m" onClose={onClose} items={[{ id: 'a', label: 'A', onSelect: vi.fn() }]} />)
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(onClose).toHaveBeenCalledTimes(2)
     unmount()
     render(<ContextMenu x={0} y={0} label="m" onClose={onClose} items={[]} />)

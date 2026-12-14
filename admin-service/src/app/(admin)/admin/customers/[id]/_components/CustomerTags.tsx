@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import Popover from '@/components/ui/Popover'
 
 interface Tag {
   id: string
@@ -58,16 +59,6 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
       .then(d => setDefinitions(d.definitions || []))
       .catch(() => {})
   }, [])
-
-  useEffect(() => {
-    function onDown(e: MouseEvent) {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    if (open) document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
 
   async function add(tag: string) {
     setBusy(true)
@@ -159,8 +150,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
             {available.length === 0 ? t('customers.tags.allAssigned') : t('customers.tags.add')}
           </button>
 
-          {open && available.length > 0 && (
-            <div className="absolute z-50 top-full mt-1 left-0 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-2 min-w-[180px] max-w-[min(20rem,calc(100vw-3rem))]">
+          <Popover open={open && available.length > 0} anchor={panelRef} placement="bottom-start" onDismiss={() => setOpen(false)} className="bg-surface-elevated border border-border-default rounded-xl shadow-lg p-2 min-w-[180px] max-w-[min(20rem,calc(100vw-3rem))]">
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wider px-2 pb-1.5">
                 {t('customers.tags.select')}
               </p>
@@ -184,8 +174,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
                   )
                 })}
               </div>
-            </div>
-          )}
+          </Popover>
         </div>
       )}
     </div>

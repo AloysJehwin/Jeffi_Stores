@@ -8,6 +8,7 @@ import { useTeamFeatures } from './hooks'
 import PendingTray, { type Pending, type PendingRecord } from './PendingTray'
 import RecordBrowser from './RecordBrowser'
 import { RecordResults, useRecordSearch } from './RecordPicker'
+import Popover from '@/components/ui/Popover'
 import { MemberAvatar } from './TeamAvatar'
 import VoiceRecorder, { canRecordVoice } from './VoiceRecorder'
 import { ACCEPT, kindOfFile, precheck, readMeta, toInput, uploadAttachment } from './upload'
@@ -259,7 +260,7 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
   return (
     <div className="relative shrink-0 border-t border-border-default bg-surface px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-3">
       {mentionOpen && (
-        <ul role="listbox" aria-label="Mention a teammate" className="absolute bottom-full left-3 z-20 mb-1 max-h-56 w-64 overflow-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
+        <Popover as="ul" open anchor={box} placement="top-start" role="listbox" aria-label="Mention a teammate" className="max-h-56 w-64 overflow-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
           {options.map((m, i) => (
             <li key={m.adminId} role="option" aria-selected={i === hi}>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => insert(m)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${i === hi ? 'bg-surface-secondary' : ''}`}>
@@ -268,12 +269,12 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
               </button>
             </li>
           ))}
-        </ul>
+        </Popover>
       )}
       {hashOpen && (
-        <div className="absolute bottom-full left-3 z-20 mb-1 w-80 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-xl">
+        <Popover open anchor={box} placement="top-start" className="w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-xl">
           <RecordResults hits={found.hits} hi={hi} loading={found.loading} query={tag!.query} onPick={pickHash} onHover={setHi} label="Share a record" />
-        </div>
+        </Popover>
       )}
       {features.records && (
         <RecordBrowser

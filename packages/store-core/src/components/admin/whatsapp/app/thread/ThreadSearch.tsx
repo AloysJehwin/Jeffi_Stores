@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import Popover from '@/components/ui/Popover'
 import { dayLabel } from '@/components/chat/format'
 import type { MessageHit } from '@/lib/support/types'
 import Highlight from '../Highlight'
@@ -16,6 +17,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
   const seq = useRef(0)
+  const field = useRef<HTMLDivElement>(null)
   const term = q.trim()
 
   useEffect(() => {
@@ -36,8 +38,8 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
   }, [term, chatId])
 
   return (
-    <div className="relative shrink-0 border-b border-border-default bg-surface-elevated px-2 sm:px-3 py-1.5">
-      <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 h-9">
+    <div className="shrink-0 border-b border-border-default bg-surface-elevated px-2 sm:px-3 py-1.5">
+      <div ref={field} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 h-9">
         <Search className="w-4 h-4 shrink-0 text-foreground-muted" aria-hidden />
         <input
           autoFocus
@@ -55,7 +57,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
         </button>
       </div>
       {open && term.length >= 2 && !busy && (
-        <ul role="listbox" aria-label={t('waThread.search.results')} className="absolute z-30 left-2 right-2 sm:left-3 sm:right-3 top-full max-h-72 overflow-y-auto rounded-b-xl border border-t-0 border-border-default bg-surface-elevated shadow-xl">
+        <Popover as="ul" open anchor={field} placement="bottom-start" sameWidth role="listbox" aria-label={t('waThread.search.results')} className="max-h-72 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl">
           {hits.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('waThread.search.empty')}</li>}
           {hits.map(h => (
             <li key={h.messageId} role="option" aria-selected={false}>
@@ -65,7 +67,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
               </button>
             </li>
           ))}
-        </ul>
+        </Popover>
       )}
     </div>
   )
