@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
-import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { Tabs } from '@/components/admin/kit/core'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { Card, Field, Fields, PageBody } from '@/components/admin/kit/layout'
@@ -207,7 +207,7 @@ export default function SupplierDetailClient({
         secondary={[{ key: 'all', label: t('suppliers.detail.allSuppliers'), href: listHref }]}
         actions={
           <>
-            <ShareToTeamHub record={{ kind: 'supplier', id: s.id }} />
+            <ShareMenu record={{ kind: 'supplier', id: s.id }} title={s.name} />
             {canInventoryWrite && startDraftAction ? (
               <form action={startDraftAction}>
                 <button

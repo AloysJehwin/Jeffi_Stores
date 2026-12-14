@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -79,7 +80,10 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
               {sub.cancel_at_cycle_end && status !== 'cancelled' ? <Badge tone="red">{t('subscriptions.detail.cancelsAtEnd')}</Badge> : null}
             </>
           }
-          actions={<SubscriptionActions id={id} status={status} cancelAtCycleEnd={!!sub.cancel_at_cycle_end} autopay={sub.billing_provider === 'phonepe'} />}
+          actions={<>
+            <ShareMenu record={{ kind: 'subscription', id }} title={product?.name ?? t('subscriptions.detail.fallbackTitle')} />
+            <SubscriptionActions id={id} status={status} cancelAtCycleEnd={!!sub.cancel_at_cycle_end} autopay={sub.billing_provider === 'phonepe'} />
+          </>}
         />
       }
       main={

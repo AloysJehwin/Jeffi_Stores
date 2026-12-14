@@ -12,7 +12,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
-import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -1221,7 +1221,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           secondary={[{ key: 'back', label: tc('actions.back'), icon: ChevronLeft, onClick: () => setViewPO(null) }]}
           actions={
           <>
-            <ShareToTeamHub record={{ kind: 'purchase_order', id: viewPO.po.id }} />
+            <ShareMenu record={{ kind: 'purchase_order', id: viewPO.po.id }} title={viewPO.po.po_number} />
             {viewPO.po.view_token && (
               <a
                 href={documentUrlForLocation('purchaseorder', window.location, viewPO.po.view_token)}

@@ -1,5 +1,6 @@
 'use client'
 
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -212,6 +213,7 @@ export default function GoogleAdsClient({
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <ShareMenu title="Google Ads" />
           <ConnectionsGear
             title={t('googleAds.page.connectionTitle')}
             scope="google_ads"

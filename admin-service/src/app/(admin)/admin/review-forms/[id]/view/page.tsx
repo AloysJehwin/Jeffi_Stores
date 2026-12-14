@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { formatDate } from '@jeffi/i18n'
@@ -102,6 +103,8 @@ export default async function ReviewFormViewPage({
             { label: t('reviewForms.view.created'), value: day(form.created_at) },
           ]}
           actions={
+            <>
+            <ShareMenu title={form.title} />
             <RequireWrite scope="review_forms">
             {form.is_draft ? (
               <Link
@@ -119,6 +122,7 @@ export default async function ReviewFormViewPage({
               </form>
             )}
             </RequireWrite>
+            </>
           }
         />
       }

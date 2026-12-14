@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { z } from 'zod'
 import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
@@ -92,6 +93,8 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
       brandOptions={options.brands}
       draftCount={drafts.length}
       actions={
+        <>
+        <ShareMenu title={offer.title} />
         <RequireWrite scope="coupons">
           <form action={start}>
             <input type="hidden" name="_back" value={back} />
@@ -100,6 +103,7 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
             </button>
           </form>
         </RequireWrite>
+        </>
       }
       notices={drafts.length > 0 && (
         <RequireWrite scope="coupons">

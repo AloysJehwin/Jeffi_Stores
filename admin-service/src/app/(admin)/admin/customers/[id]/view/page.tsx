@@ -24,7 +24,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import { headers } from 'next/headers'
 import { getCustomerById } from '@/lib/queries'
 import { ap } from '@/lib/shared/admin-path'
-import ShareToTeamHub from '@/components/team-hub/ShareToTeamHub'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { isFulfilledStatus } from '@/lib/orders/fulfilled-status'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope } from '@/lib/auth/scopes'
@@ -416,7 +416,7 @@ export default async function CustomerDetailPage({
               ))}
             </>
           }
-          actions={<ShareToTeamHub record={{ kind: 'customer', id: customer.id }} />}
+          actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={fullName} />}
           subtitle={customer.email}
           identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: `+91 ${customer.phone}`, copy: true }] : undefined}
         />
