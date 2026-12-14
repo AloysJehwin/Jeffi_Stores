@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { saveNetworkAccount, type StoredTokens } from '@/lib/social/accounts'
 import { NETWORKS, providerFor, type Network } from '@/lib/social/providers'
 import { gbpQuotaHint } from '@/lib/social/providers/gbp'
+import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -90,6 +90,6 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   }
   // The id stands in for a missing name so an earlier target's name is not kept.
   const target = { id: targetId, name: name ?? targetId }
-  await saveNetworkAccount(await resolveTenantId(), network, tokens, target)
+  await saveNetworkAccount(await socialOwner(admin), network, tokens, target)
   return NextResponse.json({ ok: true, target, ...(warnings.length ? { warning: warnings.join(' ') } : {}) })
 }

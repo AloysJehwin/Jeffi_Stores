@@ -20,7 +20,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 vi.mock('@/components/admin/kit/skeleton', () => ({ Sk: () => <div>loading</div> }))
 
-import ProductTagPicker, { PublishedTags } from '@admin/app/(admin)/admin/social-posts/ProductTagPicker'
+import ProductTagPicker, { PublishedTags } from '@/components/admin/social/ProductTagPicker'
 
 const eligible = { ok: true, data: { connected: true, eligible: true, reason: null, catalogs: [{ id: 'c1', name: 'Main', shopName: 'Shop', productCount: 2 }] } }
 const found = { ok: true, data: { products: [{ productId: 'p1', name: 'Drill', imageUrl: null, retailerId: 'S1', reviewStatus: 'approved' }] } }

@@ -8,6 +8,7 @@ import { useActionToast } from '@/components/admin/kit'
 import { Kpi, KpiGrid, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
 import { label } from './shared'
 import { InsightsLoading } from './loading-parts'
+import { useSocialSurface } from './surface-context'
 
 interface Totals {
   posts: number
@@ -43,6 +44,8 @@ interface TopRow {
 
 export default function Insights({ onSynced }: { onSynced: () => void }) {
   const t = useTranslations('admin.marketing')
+  // ecom sells no store orders, so no revenue columns.
+  const sales = useSocialSurface().kind === 'store'
   const canWrite = useCanWrite('social')
   const [days, setDays] = useState(30)
   const [d, setD] = useState<{ totals: Totals; byNetwork: NetRow[]; top: TopRow[] } | null>(null)
@@ -118,11 +121,13 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
             <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach)} />
             <Kpi label={t('socialPosts.insights.engagement')} value={count(d.totals.engagement)} sub={t('socialPosts.insights.engagementSub')} />
             <Kpi label={t('socialPosts.insights.clicks')} value={count(d.totals.clicks)} />
-            <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders) })} highlight />
+            {sales && <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders) })} highlight />}
           </KpiGrid>
-          <p className="text-xs text-foreground-muted">
-            {t('socialPosts.insights.attribution')}
-          </p>
+          {sales && (
+            <p className="text-xs text-foreground-muted">
+              {t('socialPosts.insights.attribution')}
+            </p>
+          )}
           <Section title={t('socialPosts.insights.byNetwork')}>
             <Table
               rows={d.byNetwork}
@@ -194,8 +199,12 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                   sort: r => r.engagement,
                 },
                 { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks), sort: r => r.clicks ?? 0 },
-                { key: 'orders', label: t('socialPosts.insights.orders'), num: true, render: r => count(r.orders), sort: r => r.orders },
-                { key: 'rev', label: t('socialPosts.insights.revenue'), num: true, render: r => money(r.revenue), sort: r => r.revenue },
+                ...(sales
+                  ? [
+                      { key: 'orders', label: t('socialPosts.insights.orders'), num: true, render: (r: TopRow) => count(r.orders), sort: (r: TopRow) => r.orders },
+                      { key: 'rev', label: t('socialPosts.insights.revenue'), num: true, render: (r: TopRow) => money(r.revenue), sort: (r: TopRow) => r.revenue },
+                    ]
+                  : []),
               ]}
             />
           </Section>

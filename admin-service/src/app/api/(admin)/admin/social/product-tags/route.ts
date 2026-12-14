@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { authFor } from '@/lib/social/accounts'
 import { getScopedPost } from '@/lib/social/posts'
 import { deleteMediaTags, getMediaTags, searchCatalogProducts, setMediaTags, tagStatus } from '@/lib/social/product-tags'
+import { notForEcom, socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,7 +45,8 @@ const fail = async (e: any) => {
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:read')
   if (admin instanceof NextResponse) return admin
-  const tenantId = await resolveTenantId()
+  if (admin.controller) return notForEcom()
+  const tenantId = await socialOwner(admin)
   const sp = request.nextUrl.searchParams
   try {
     const catalogId = sp.get('catalogId')
@@ -73,12 +74,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
+  if (admin.controller) return notForEcom()
   const parsed = Tags.safeParse(await readJson(request))
   if (!parsed.success) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? t('api.social.invalidTags') }, { status: 400 })
   }
-  const r = await resolve(await resolveTenantId(), parsed.data)
+  const r = await resolve(await socialOwner(admin), parsed.data)
   if ('error' in r) return r.error
   try {
     return NextResponse.json({ ok: await setMediaTags(r.auth, r.mediaId, parsed.data.tags) })
@@ -90,12 +92,13 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
+  if (admin.controller) return notForEcom()
   const parsed = Remove.safeParse(await readJson(request))
   if (!parsed.success) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? t('api.common.invalidRequest') }, { status: 400 })
   }
-  const r = await resolve(await resolveTenantId(), parsed.data)
+  const r = await resolve(await socialOwner(admin), parsed.data)
   if ('error' in r) return r.error
   try {
     return NextResponse.json({ ok: await deleteMediaTags(r.auth, r.mediaId, parsed.data.productIds) })

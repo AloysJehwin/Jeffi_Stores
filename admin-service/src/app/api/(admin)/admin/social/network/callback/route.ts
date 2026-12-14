@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { verifyAdminState, returnToAdmin, stateProvider } from '@/lib/shared/oauth-state'
-import { tenantAdminBase, errorParam } from '@/lib/integrations/oauth'
+import { errorParam } from '@/lib/integrations/oauth'
+import { socialCallbackPage } from '@/lib/social/owner'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { NETWORK_APP_FAMILY, appFieldsForTokens, appForSource } from '@/lib/integrations/own-apps'
 import { saveNetworkAccount } from '@/lib/social/accounts'
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
   const rawState = params.get('state')
   const state = rawState ? verifyAdminState(rawState) : null
-  const backTo = `${await tenantAdminBase(state)}/social-posts?tab=accounts`
+  const backTo = `${await socialCallbackPage(state)}?tab=accounts`
   // Name the network on every failure; an expired state still says which one it was.
   const named = (state ? state.provider : stateProvider(rawState))?.match(/^social:(.+)$/)?.[1]
   const network = named && (NETWORKS as readonly string[]).includes(named) ? (named as Network) : null

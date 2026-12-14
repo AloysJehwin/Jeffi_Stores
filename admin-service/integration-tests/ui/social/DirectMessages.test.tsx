@@ -16,9 +16,9 @@ vi.mock('@/components/admin/channels/ui', () => ({
   Empty: ({ msg }: any) => <div>{msg}</div>,
   Section: ({ title, children }: any) => <section><h3>{title}</h3>{children}</section>,
 }))
-vi.mock('@admin/app/(admin)/admin/social-posts/loading-parts', () => ({ CardsLoading: () => <div>loading</div> }))
+vi.mock('@/components/admin/social/loading-parts', () => ({ CardsLoading: () => <div>loading</div> }))
 
-import DirectMessages from '@admin/app/(admin)/admin/social-posts/DirectMessages'
+import DirectMessages from '@/components/admin/social/DirectMessages'
 
 const summary = (windowOpen: boolean) => ({ id: 't_1', withName: 'buyer', updatedAt: '2026-12-01', lastText: 'Is it in stock?', windowOpen, windowClosesAt: null })
 const full = (windowOpen: boolean) => ({

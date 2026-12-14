@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { credentialOwnerId } from '@/lib/integrations/owner'
 import { saveTenantSocialAccount, deleteTenantSocialAccount } from '@/lib/tenant-registry'
 import { getPageInfo } from '@/lib/catalog/meta'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { unsubscribeMetaPage } from '@/lib/social/meta-connect'
+import { socialCredentialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +32,7 @@ const Body = z.object({
 async function gate(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return { error: admin }
-  return { tenantId: await credentialOwnerId() }
+  return { tenantId: await socialCredentialOwner(admin) }
 }
 
 export async function POST(request: NextRequest) {

@@ -258,6 +258,9 @@ const UNCASCADED_TABLES = [
   'tenant_integration_credentials',
   'razorpay_subscription_index',
   'ai_provider_identities',
+  // Social posts and recurring posts (insights and runs cascade).
+  'scheduled_social_posts',
+  'social_recurring_posts',
   // Its Showcase sites (their enquiries cascade).
   'showcase_sites',
 ]

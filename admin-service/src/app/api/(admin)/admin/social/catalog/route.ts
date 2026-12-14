@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import {
   CatalogError,
   catalogAccess,
@@ -15,6 +14,7 @@ import {
   savedCatalog,
   syncProducts,
 } from '@/lib/social/catalog'
+import { notForEcom, socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,8 +28,9 @@ const fail = async (e: unknown) => {
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:read')
   if (admin instanceof NextResponse) return admin
+  if (admin.controller) return notForEcom()
   if (request.nextUrl.searchParams.get('products')) return NextResponse.json({ products: await listSyncableProducts() })
-  const tenantId = await resolveTenantId()
+  const tenantId = await socialOwner(admin)
   const access = await catalogAccess(tenantId)
   if (!access) return NextResponse.json({ state: 'not_connected', catalogs: [], selected: null, summary: null, items: [] })
   if (lacksCatalogScope(access)) return NextResponse.json({ state: 'reconnect', catalogs: [], selected: null, summary: null, items: [] })
@@ -52,8 +53,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
+  if (admin.controller) return notForEcom()
   const body = await request.json().catch(() => ({}))
-  const tenantId = await resolveTenantId()
+  const tenantId = await socialOwner(admin)
   const access = await catalogAccess(tenantId)
   if (!access) {
     const t = await getTranslations('admin.core')

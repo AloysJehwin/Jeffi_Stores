@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { CreatorsError, loadCreators, runCreatorAction, type CreatorAction } from '@/lib/social/creators'
+import { notForEcom, socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,14 +12,16 @@ const ACTIONS = ['approve', 'remove', 'request_ad_permission', 'revoke_ad_permis
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:read')
   if (admin instanceof NextResponse) return admin
-  const tenantId = await resolveTenantId()
+  if (admin.controller) return notForEcom()
+  const tenantId = await socialOwner(admin)
   return NextResponse.json(await loadCreators(tenantId))
 }
 
 export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
-  const tenantId = await resolveTenantId()
+  if (admin.controller) return notForEcom()
+  const tenantId = await socialOwner(admin)
   const body = await readJson(request)
   if ((body?.network !== 'instagram' && body?.network !== 'facebook') || !ACTIONS.includes(body?.action)) {
     const t = await getTranslations('admin.core')

@@ -314,6 +314,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `social_autopost_seen` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_inbox` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_post_insights` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `social_recurring_posts` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `social_recurring_runs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_templates` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `tenant_admin_certs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `tenant_bank_accounts` | `control-plane/tables/control-plane.sql` | control-plane set |

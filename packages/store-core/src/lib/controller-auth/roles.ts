@@ -256,6 +256,19 @@ const ADMIN_AREAS: Array<[string, ControllerArea]> = [
   // Outreach contacts' filter value help and export (shared admin routes; the entity checks outreach:read itself).
   ['/api/admin/filters/outreach.contacts', 'outreach'],
   ['/api/admin/export/outreach.contacts', 'outreach'],
+  // Social posts: the store admin's routes, acting for ecom's own accounts when a controller member calls (lib/social/owner.ts).
+  ['/api/admin/social-posts', 'marketing'],
+  ['/api/admin/social', 'marketing'],
+]
+
+// AI and media endpoints shared by pages in several areas (Messaging on 'platform', Social posts on 'marketing'):
+// either area's scope opens them.
+const SHARED_ADMIN_APIS: Array<[string, ControllerArea[]]> = [
+  ['/api/admin/ai', ['platform', 'marketing']],
+  ['/api/admin/ai-enrich-field', ['platform', 'marketing']],
+  ['/api/admin/uploads', ['platform', 'marketing']],
+  ['/api/admin/media/videos/upload-url', ['platform', 'marketing']],
+  ['/api/gallery/upload', ['platform', 'marketing']],
 ]
 
 const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
@@ -305,6 +318,11 @@ export function pageRefusal(who: ScopeHolder, path: string): ControllerScope | n
 
 /** null = allowed. */
 export function apiRefusal(who: ScopeHolder, path: string, method: string): ControllerScope | null {
+  const shared = SHARED_ADMIN_APIS.find(([prefix]) => under(path, prefix))?.[1]
+  if (shared) {
+    const needs = shared.map(a => scopeFor(a, method))
+    return needs.some(n => hasControllerScope(who, n)) ? null : needs[0]
+  }
   const area = apiArea(path)
   if (!area) return null
   const need = scopeFor(area, method)

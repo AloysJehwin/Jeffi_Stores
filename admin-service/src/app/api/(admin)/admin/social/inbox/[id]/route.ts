@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { replyToInboxItem } from '@/lib/social/jobs'
+import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: t('api.social.writeReply') }, { status: 400 })
   }
   try {
-    await replyToInboxItem(await resolveTenantId(), (await params).id, text, admin.email ?? null)
+    await replyToInboxItem(await socialOwner(admin), (await params).id, text, admin.email ?? null)
     return NextResponse.json({ ok: true })
   } catch (e: any) {
     const status = Number(e?.status ?? e?.httpStatus) || 502
