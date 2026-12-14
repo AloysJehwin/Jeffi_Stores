@@ -555,7 +555,9 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
         await getToken(true)
       } catch (e) {
         if (![400, 401, 403].includes(status(e))) return { ok: false, message: `Could not reach Flipkart: ${(e as Error).message}` }
-        return { ok: false, message: signedIn ? 'Flipkart no longer accepts this sign-in; sign in with Flipkart again.' : 'Flipkart rejected the Application ID or Secret.' }
+        // Flipkart's own reason (e.g. invalid_client) tells a wrong key from an app it hasn't approved yet.
+        const why = e instanceof MarketplaceApiError && e.body ? ` Flipkart said (HTTP ${e.status}): ${e.body.slice(0, 200)}` : ''
+        return { ok: false, message: (signedIn ? 'Flipkart no longer accepts this sign-in; sign in with Flipkart again.' : 'Flipkart rejected the Application ID or Secret.') + why }
       }
       // A token alone doesn't prove Seller API access to this location.
       try {
