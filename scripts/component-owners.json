@@ -353,6 +353,7 @@
   "packages/store-core/src/components/admin/share/PageShare.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/share/ShareMenu.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/share/ShareProvider.tsx": ["controller","admin"],
+  "packages/store-core/src/components/admin/share/page-link.ts": ["controller","admin"],
   "packages/store-core/src/components/admin/site-builder/AdminThemeToggle.tsx": ["admin"],
   "packages/store-core/src/components/admin/site-builder/AiPanel.tsx": ["admin"],
   "packages/store-core/src/components/admin/site-builder/AiSiteBuilder.tsx": ["admin"],

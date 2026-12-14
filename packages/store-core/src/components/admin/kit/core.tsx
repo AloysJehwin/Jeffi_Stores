@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
@@ -474,23 +475,36 @@ export function lastDays(n: number, endOffset = 0): { from: string; to: string }
 
 export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOffset = 0 }: { value: { from: string; to: string }; onChange: (r: { from: string; to: string }) => void; presets?: number[]; endOffset?: number }) {
   const t = useTranslations('admin.kit')
+  const ranges = presets.map(n => ({ n, r: lastDays(n, endOffset) }))
+  const on = ranges.find(({ r }) => r.from === value.from && r.to === value.to)
   return (
-    <div className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
-      {presets.map(n => {
-        const r = lastDays(n, endOffset)
-        const active = r.from === value.from && r.to === value.to
-        return (
+    <>
+      <div className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit max-md:hidden">
+        {ranges.map(({ n, r }) => (
           <button
             key={n}
             type="button"
             onClick={() => onChange(r)}
-            className={`flex items-center px-3 text-xs font-medium rounded-md max-md:px-2 ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`flex items-center px-3 text-xs font-medium rounded-md ${on?.n === n ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {t('stats.daysShort', { days: n })}
           </button>
-        )
-      })}
-    </div>
+        ))}
+      </div>
+      {/* Phones: one select, so the presets stay on the tab line beside its icons. */}
+      <AdminSelect
+        sm
+        className="w-20 md:hidden"
+        ariaLabel={t('period.choose')}
+        placeholder={t('period.choose')}
+        value={on ? String(on.n) : ''}
+        options={ranges.map(({ n }) => ({ value: String(n), label: t('stats.daysShort', { days: n }) }))}
+        onChange={v => {
+          const hit = ranges.find(({ n }) => String(n) === v)
+          if (hit) onChange(hit.r)
+        }}
+      />
+    </>
   )
 }
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, FileSpreadsheet, Upload, X } from 'lucide-react'
+import { ExternalLink, FileSpreadsheet, Plus, Upload, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
@@ -92,8 +92,9 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
               {portalLink}
-              <a href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-                <ExternalLink className="w-4 h-4" /> {t('marketplace.adsConsole.flipkartCreate')}
+              <a href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${phoneIcon}`}>
+                <ExternalLink className="w-4 h-4 max-md:hidden" />
+                <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
               </a>
             </div>
           ) : (
