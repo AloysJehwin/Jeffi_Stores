@@ -57970,13 +57970,13 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/warehouses/AssignPanel.tsx": {
-    "mtime": 1797274803.9028594,
-    "ast_hash": "63725ef11a1df7bd83d96711b3378ebe",
+    "mtime": 1797275757.0407667,
+    "ast_hash": "140a31faeffdaec56e7730dee9995f75",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/warehouses/ProductsClient.tsx": {
-    "mtime": 1797274789.620143,
-    "ast_hash": "044a68d5c65e4383ba35a5806ea11a27",
+    "mtime": 1797275845.4221694,
+    "ast_hash": "193fcd9a1854771f1c8e131e2315bb30",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/warehouses/RoutingClient.tsx": {
