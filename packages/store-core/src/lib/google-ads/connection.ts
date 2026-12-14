@@ -2,7 +2,8 @@ import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { storeOAuthInfo, type OAuthProviderInfo } from '@/lib/integrations/oauth'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
-import { GOOGLE_ADS_PROVIDER, googleAdsEnvStatus, type AdsConnectedVia } from './credentials'
+import { isReviewRequest } from '@/lib/auth/review-request'
+import { adsProvider, googleAdsEnvStatus, type AdsConnectedVia } from './credentials'
 
 /** The platform side as an admin panel sees it: no env var names or per-secret flags. */
 export interface AdsPlatformView {
@@ -41,7 +42,8 @@ function serviceAccountEmail(): string | null {
 
 /** Non-secret connection state for the Google Ads page (never decrypts the token). */
 export async function getAdsConnectionStatus(tenantKey: string): Promise<AdsConnectionStatus> {
-  const row = await getIntegrationCredential(tenantKey, GOOGLE_ADS_PROVIDER).catch(() => null)
+  const review = await isReviewRequest()
+  const row = await getIntegrationCredential(tenantKey, await adsProvider(review)).catch(() => null)
   const live = !!row && row.status === 'connected'
   const meta = (live ? row!.meta : null) ?? {}
   const customerId = meta.customer_id ? String(meta.customer_id) : null
@@ -65,7 +67,7 @@ export async function getAdsConnectionStatus(tenantKey: string): Promise<AdsConn
   }
   // Flagship with no account stored: its own account through the platform service account, when this
   // environment has the key. Without it the flagship signs in with Google like a store.
-  if (!customerId && flagship && env.platformCustomerId && base.serviceAccountEmail) {
+  if (!customerId && flagship && !review && env.platformCustomerId && base.serviceAccountEmail) {
     return {
       ...base,
       connected: true,

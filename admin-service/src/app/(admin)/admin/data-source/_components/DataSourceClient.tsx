@@ -91,7 +91,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
       const r = await runSheetSync(undefined, t('dataSource.sync.dropped'))
       if (r.ok) {
         const skipped = r.data.invalid ? ` ${t('dataSource.sync.skipped', { count: r.data.invalid })}` : ''
-        showToast(`${t('dataSource.sync.queued', { total: r.data.totalRows })}${skipped}`, 'success')
+        showToast(`${t(r.data.status === 'checked' ? 'dataSource.sync.checked' : 'dataSource.sync.queued', { total: r.data.totalRows })}${skipped}`, 'success')
         bump()
       } else {
         showToast(r.data.error || t('dataSource.sync.failed', { status: r.status }), 'error')

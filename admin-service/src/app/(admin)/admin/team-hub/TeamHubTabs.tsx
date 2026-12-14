@@ -10,20 +10,24 @@ import { ap } from '@/lib/shared/admin-path'
 import { teamHubInsights } from './team-hub-insights'
 
 const VIEWS: TeamView[] = ['chat', 'meetings', 'members']
+// A review session (lib/auth/admin-review.ts) sees its own meetings and email, never staff chats or the directory.
+const REVIEW_VIEWS: TeamView[] = ['meetings']
+const REVIEW_FEATURES = { records: false, tasks: false, pins: false, forward: false, search: false, media: false }
 
-export function viewFor(sp: URLSearchParams): TeamView {
+export function viewFor(sp: URLSearchParams, review = false): TeamView {
   const v = sp.get('tab') as TeamView | null
-  return v && VIEWS.includes(v) ? v : 'chat'
+  const allowed = review ? REVIEW_VIEWS : VIEWS
+  return v && allowed.includes(v) ? v : allowed[0]
 }
 
 const events = (fn: Parameters<typeof subscribeTeamFrames>[0], onStatus?: Parameters<typeof subscribeTeamFrames>[1]) => subscribeTeamFrames(fn, onStatus)
 
 // Chats (default), Meetings and People in one chat-app shell; ?tab= and ?channel= keep deep links working.
-export default function TeamHubTabs() {
+export default function TeamHubTabs({ review = false }: { review?: boolean }) {
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-  const view = viewFor(new URLSearchParams(sp.toString()))
+  const view = viewFor(new URLSearchParams(sp.toString()), review)
 
   const go = useCallback(
     (v: TeamView, channel?: string | null) => {
@@ -42,7 +46,9 @@ export default function TeamHubTabs() {
       view={view}
       channelId={view === 'chat' ? sp.get('channel') : null}
       onNavigate={go}
-      actions={<PageInsights config={teamHubInsights()} button={{ iconOnly: true, className: 'rounded-full' }} />}
+      views={review ? REVIEW_VIEWS : undefined}
+      features={review ? REVIEW_FEATURES : undefined}
+      actions={review ? undefined : <PageInsights config={teamHubInsights()} button={{ iconOnly: true, className: 'rounded-full' }} />}
     />
   )
 }

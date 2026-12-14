@@ -80,6 +80,8 @@ export async function POST(request: NextRequest) {
   let client: GoogleAdsClient
   try {
     if (body.action === 'manager') {
+      // The platform manager account can reach stores' accounts: not for a review session.
+      if (admin.review) return NextResponse.json({ error: 'Not available in a review session' }, { status: 403 })
       const mgr = managerClient({ retryDelays: [] })
       if (!mgr) {
         return NextResponse.json(

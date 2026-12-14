@@ -4,6 +4,7 @@ import { saveIntegrationCredential, getIntegrationCredential } from '@/lib/tenan
 import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
 import { tenantAdminBase } from '@/lib/integrations/oauth'
+import { reviewProvider } from '@/lib/auth/review-request'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,8 @@ export async function GET(request: NextRequest) {
     return workspaceCallback(params, verified)
   }
   const state = verified?.provider === 'google_sheets' ? verified : null
+  // Review-ness comes only from the verified state: this return carries no admin cookie.
+  const slot = reviewProvider('google_sheets', state?.review === true)
   // Google returns to the fixed platform OAuth host with no tenant in context; the verified state
   // says whose admin to go back to (a cancel included), the platform admin without one.
   const backTo = `${await tenantAdminBase(state)}/data-source`
@@ -68,7 +71,7 @@ export async function GET(request: NextRequest) {
     // Keep a previously-stored spreadsheet id if this connect didn't carry one.
     let spreadsheetId = state.spreadsheetId || ''
     if (!spreadsheetId) {
-      const existing = await getIntegrationCredential(state.tenantId, 'google_sheets')
+      const existing = await getIntegrationCredential(state.tenantId, slot)
       if (existing) {
         try {
           spreadsheetId = JSON.parse(decryptToken(existing.config_enc))?.spreadsheet_id || ''
@@ -90,8 +93,8 @@ export async function GET(request: NextRequest) {
 
     await saveIntegrationCredential({
       tenantId: state.tenantId,
-      provider: 'google_sheets',
-      label: 'Google Sheet (product sync)',
+      provider: slot,
+      label: state.review ? 'Google Sheet (app review)' : 'Google Sheet (product sync)',
       configEnc: encryptToken(JSON.stringify(normalized)),
       meta: {
         connected_via: 'oauth',

@@ -21,7 +21,9 @@ export async function POST(request: NextRequest) {
   const body = await parseBody(request, Body)
   if (!body.ok) return body.res
   try {
-    return NextResponse.json({ ok: true, ...(await sendTeamEmail(admin.adminId, body.data)) })
+    // A review session never mails a conversation digest.
+    const input = admin.review ? { ...body.data, channelId: undefined } : body.data
+    return NextResponse.json({ ok: true, ...(await sendTeamEmail(admin.adminId, input)) })
   } catch (err) {
     return teamError(err, 'team-hub email')
   }

@@ -10,6 +10,7 @@ import { googleOAuthAccessToken, googleServiceAccountAccessToken, GOOGLE_SHEETS_
 import { resolveImportTenantId, withImportLock, ImportBusyError } from '@/lib/import/jobs'
 import { extractSpreadsheetId, describeGoogleFailure } from '@/lib/import/google-sync'
 import { listSheetTitles } from '@/lib/shared/google-sheets'
+import { reviewProvider } from '@/lib/auth/review-request'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.dataSource.credentialsRefused', { reason }) }, { status: 400 })
   }
 
-  const spreadsheetId = sheet || (await storedSpreadsheetId(tenantId))
+  const spreadsheetId = sheet || (await storedSpreadsheetId(tenantId, !!admin.review))
   if (spreadsheetId) {
     try {
       await listSheetTitles(spreadsheetId, accessToken)
@@ -112,7 +113,7 @@ export async function POST(request: NextRequest) {
     await withImportLock(tenantId, 'sheet', () =>
       saveIntegrationCredential({
         tenantId,
-        provider: 'google_sheets',
+        provider: reviewProvider('google_sheets', !!admin.review),
         label: 'Google Sheet (product sync)',
         configEnc: encryptToken(JSON.stringify(config)),
         meta,
@@ -137,8 +138,8 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true })
 }
 
-async function storedSpreadsheetId(tenantId: string): Promise<string | null> {
-  const row = await getIntegrationCredential(tenantId, 'google_sheets').catch(() => null)
+async function storedSpreadsheetId(tenantId: string, review: boolean): Promise<string | null> {
+  const row = await getIntegrationCredential(tenantId, reviewProvider('google_sheets', review)).catch(() => null)
   if (!row) return null
   try {
     return JSON.parse(decryptToken(row.config_enc))?.spreadsheet_id || null

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarCheck, CalendarX, ExternalLink, MessageSquare, Video } from 'lucide-react'
+import { CalendarCheck, CalendarX, ExternalLink, Mail, MessageSquare, Video } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
 import type { ChannelRow, MeetingRow } from './hooks'
+import EmailForm from './EmailForm'
 import { isLive } from './MeetingsList'
 import PaneHeader from './PaneHeader'
 import { MemberAvatar } from './TeamAvatar'
@@ -14,6 +15,8 @@ export interface MeetingDetailProps {
   meeting: MeetingRow
   me: string
   members: DirectoryMember[]
+  /** The member's Gmail is linked (gmail.send): offer to email the details. */
+  gmail?: boolean
   channel?: ChannelRow | null
   onBack: () => void
   onCancelled: () => void
@@ -26,10 +29,17 @@ const RESPONSE: Record<string, { label: string; cls: string }> = {
   tentative: { label: 'Maybe', cls: 'text-amber-600 dark:text-amber-400' },
 }
 
+/** The guests and a plain-text summary: title, time, Meet and Calendar links, notes. */
+export function detailsEmail(m: MeetingRow): { to: string; subject: string; body: string } {
+  const lines = [m.title, meetingWhen(m.startsAt, m.endsAt), m.meetUrl ? `Join: ${m.meetUrl}` : '', m.htmlLink ? `Calendar: ${m.htmlLink}` : '', m.description ?? '']
+  return { to: m.attendees.map(a => a.email).join(', '), subject: m.title, body: lines.filter(Boolean).join('\n') }
+}
+
 /** The centre pane for one meeting: when, who, the Meet link and the way back to its conversation. */
-export default function MeetingDetail({ apiBase, meeting: m, me, members, channel, onBack, onCancelled, onOpenChat }: MeetingDetailProps) {
+export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail = false, channel, onBack, onCancelled, onOpenChat }: MeetingDetailProps) {
   const toast = useActionToast()
   const [busy, setBusy] = useState(false)
+  const [emailing, setEmailing] = useState(false)
   const live = isLive(m)
   const done = +new Date(m.endsAt) <= Date.now()
   const byEmail = new Map(members.map(x => [x.email.toLowerCase(), x]))
@@ -72,12 +82,23 @@ export default function MeetingDetail({ apiBase, meeting: m, me, members, channe
                 <CalendarCheck className="h-4 w-4" aria-hidden /> Open in Calendar <ExternalLink className="h-3 w-3 text-foreground-muted" aria-hidden />
               </a>
             )}
+            {gmail && (
+              <button type="button" aria-pressed={emailing} onClick={() => setEmailing(e => !e)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
+                <Mail className="h-4 w-4" aria-hidden /> Email details
+              </button>
+            )}
             {m.channelId && (
               <button type="button" onClick={() => onOpenChat(m.channelId!)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
                 <MessageSquare className="h-4 w-4" aria-hidden /> {channel ? channel.name : 'Open conversation'}
               </button>
             )}
           </div>
+          {emailing && (
+            <div className="border-t border-border-default pt-4">
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-secondary">Email from your Gmail</h2>
+              <EmailForm apiBase={apiBase} initial={detailsEmail(m)} onDone={() => setEmailing(false)} />
+            </div>
+          )}
           {m.description && <p className="whitespace-pre-wrap border-t border-border-default pt-4 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{m.description}</p>}
           <div className="border-t border-border-default pt-4">
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-secondary">Invited · {m.attendees.length}</h2>

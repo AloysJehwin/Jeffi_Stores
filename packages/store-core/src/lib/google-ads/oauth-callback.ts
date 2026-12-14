@@ -13,6 +13,8 @@ import { resilientFetch } from '@jeffi/resilience'
 // account on the Google Ads page. A reconnect (state.keepAccount) keeps the account it had when
 // the new sign-in can still read it, so adding the Data Manager scope needs no re-pick.
 export async function completeGoogleAdsOAuth(params: URLSearchParams, state: AdminOAuthState): Promise<NextResponse> {
+  // Review-ness comes only from the verified state (no admin cookie on this return).
+  const review = state.review === true
   const backTo = `${await tenantAdminBase(state)}/google-ads`
   const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&provider=google_ads&error=${reason}`)
 
@@ -49,7 +51,7 @@ export async function completeGoogleAdsOAuth(params: URLSearchParams, state: Adm
     // (that is what enabled sign-in).
     const ownToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN
       ? undefined
-      : (await readAdsConfig(state.tenantId).catch(() => null))?.developer_token
+      : (await readAdsConfig(state.tenantId, review).catch(() => null))?.developer_token
     const base: GoogleAdsConfig = {
       oauth_refresh_token: data.refresh_token,
       connected_via: 'oauth',
@@ -58,18 +60,18 @@ export async function completeGoogleAdsOAuth(params: URLSearchParams, state: Adm
       ...appFieldsForTokens(app, state.app),
     }
 
-    if (state.keepAccount && (await keepAccount(state.tenantId, base))) {
+    if (state.keepAccount && (await keepAccount(state.tenantId, base, review))) {
       return returnToAdmin(`${backTo}?connected=google_ads&tab=conversions`)
     }
-    await saveAdsConfig(state.tenantId, base)
+    await saveAdsConfig(state.tenantId, base, {}, review)
     return returnToAdmin(`${backTo}?connected=google_ads&pick=1`)
   } catch (e) {
     return fail(errorParam(e))
   }
 }
 
-async function keepAccount(tenantKey: string, base: GoogleAdsConfig): Promise<boolean> {
-  const prev = await readAdsConfig(tenantKey).catch(() => null)
+async function keepAccount(tenantKey: string, base: GoogleAdsConfig, review: boolean): Promise<boolean> {
+  const prev = await readAdsConfig(tenantKey, review).catch(() => null)
   if (!prev?.customer_id || (prev.connected_via !== 'oauth' && prev.connected_via !== 'manual')) return false
   try {
     const info = await verifyAccount(
@@ -84,7 +86,8 @@ async function keepAccount(tenantKey: string, base: GoogleAdsConfig): Promise<bo
     await saveAdsConfig(
       tenantKey,
       { ...base, customer_id: prev.customer_id, login_customer_id: prev.login_customer_id },
-      { account_name: info.descriptive_name }
+      { account_name: info.descriptive_name },
+      review
     )
     return true
   } catch {

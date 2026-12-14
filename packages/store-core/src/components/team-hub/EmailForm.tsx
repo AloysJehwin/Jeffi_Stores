@@ -9,17 +9,19 @@ export interface EmailFormProps {
   apiBase: string
   /** Attach a digest of this channel's latest messages. */
   channelId?: string
+  /** Prefilled fields, e.g. a meeting's guests and details. */
+  initial?: { to?: string; subject?: string; body?: string }
   onDone?: () => void
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Sends through the member's own Gmail, to addresses they type here.
-export default function EmailForm({ apiBase, channelId, onDone }: EmailFormProps) {
+export default function EmailForm({ apiBase, channelId, initial, onDone }: EmailFormProps) {
   const toast = useActionToast()
-  const [to, setTo] = useState('')
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
+  const [to, setTo] = useState(initial?.to ?? '')
+  const [subject, setSubject] = useState(initial?.subject ?? '')
+  const [body, setBody] = useState(initial?.body ?? '')
   const [busy, setBusy] = useState(false)
   const list = to.split(/[,\s;]+/).filter(Boolean)
   const bad = list.find(e => !EMAIL.test(e))

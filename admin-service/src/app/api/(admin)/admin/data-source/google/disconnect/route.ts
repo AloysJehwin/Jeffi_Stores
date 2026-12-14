@@ -12,6 +12,7 @@ import {
   ImportBusyError,
   PLATFORM_TENANT_ID,
 } from '@/lib/import/jobs'
+import { reviewProvider } from '@/lib/auth/review-request'
 import { forgetSheetOwnership, releaseSheetProducts } from '@/lib/import/sheet-links'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +25,11 @@ export async function POST(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const tenantId = await resolveImportTenantId()
+  // A review session only unlinks its own account: the store's sheet ownership and synced products stay as they are.
+  if (admin.review) {
+    await deleteIntegrationCredential(tenantId, reviewProvider('google_sheets', true))
+    return NextResponse.json({ ok: true, released: 0 })
+  }
   try {
     return await withImportLock(tenantId, 'sheet', async () => {
       if (await isSheetSyncRunning(tenantId)) {

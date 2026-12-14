@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
     nonce: crypto.randomBytes(8).toString('hex'),
     returnBase: base,
     app: r.source,
+    ...(admin.review ? { review: true } : {}),
     ...(request.nextUrl.searchParams.get('reconnect') === '1' ? { keepAccount: true } : {}),
   })
 

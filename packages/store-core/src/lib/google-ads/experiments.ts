@@ -9,6 +9,7 @@ import {
 } from './experiment-spec'
 import { refreshExperiments } from './experiments-read'
 import { AdsMutationError, explainAdsError, idFrom, logAdsChange, rn, runMutation, toMicros, type ChangeActor, type ChangeMeta } from './mutate'
+import { isReviewRequest } from '@/lib/auth/review-request'
 
 // System-managed campaign experiments (ExperimentService / ExperimentArmService):
 // create the experiment in SETUP, its control and trial arms (the trial gets an in-design copy of
@@ -158,7 +159,7 @@ export async function createExperiment(
       { client: ads }
     )
     await logged(meta('experiment.schedule', `Scheduled experiment "${spec.name}"`, experimentId), actor, () => validated(ads, `/${experimentName}:scheduleExperiment`, {}))
-    await queryOne(
+    if (!(await isReviewRequest())) await queryOne(
       `INSERT INTO ads_experiments (experiment_id, resource_name, name, type, status, base_campaign_id, trial_campaign_id, traffic_split, change, updated_at)
        VALUES ($1, $2, $3, $4, 'INITIATED', $5, $6, $7, $8::jsonb, now())
        ON CONFLICT (experiment_id) DO UPDATE SET change = EXCLUDED.change, updated_at = now()`,

@@ -1,5 +1,6 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { isReviewRequest, slotProvider } from '@/lib/auth/review-request'
 
 // On the platform (flagship) admin there is no ALS tenant — middleware sets one only on tenant
 // hosts. import_jobs.tenant_id is NOT NULL, so flagship jobs are keyed to this sentinel; the worker
@@ -351,11 +352,13 @@ export const toSyncSummary = (last: ImportJob): GsheetSyncSummary => ({
  * and the SSR page. Never returns the refresh token, only non-secret meta. */
 export async function getGsheetStatus(tenantId: string): Promise<GsheetStatus> {
   const { getIntegrationCredential } = await import('@/lib/tenant-registry')
-  const row = await getIntegrationCredential(tenantId, 'google_sheets')
+  const review = await isReviewRequest()
+  const row = await getIntegrationCredential(tenantId, await slotProvider('google_sheets', review))
   const meta = (row?.meta ?? {}) as Record<string, unknown>
   const connected = !!row && row.status === 'connected'
   const needsReconnect = connected && !!meta.needs_reconnect
-  const last = await latestJobBySource(tenantId, 'google_sheet')
+  // A review session imports nothing, so the store's syncs are not its to see.
+  const last = review ? null : await latestJobBySource(tenantId, 'google_sheet')
   return {
     enabled: true,
     connected: connected && !needsReconnect,
@@ -377,7 +380,7 @@ export async function setSheetsNeedsReconnect(tenantId: string, needs: boolean):
      SET meta = CASE WHEN $3 THEN meta || jsonb_build_object('needs_reconnect', true, 'needs_reconnect_at', now())
                      ELSE meta - 'needs_reconnect' - 'needs_reconnect_at' END
      WHERE tenant_id=$1 AND provider=$2`,
-    [tenantId, 'google_sheets', needs]
+    [tenantId, await slotProvider('google_sheets'), needs]
   )
 }
 
@@ -385,7 +388,8 @@ export async function setSheetsNeedsReconnect(tenantId: string, needs: boolean):
 export async function setSheetsSpreadsheet(tenantId: string, spreadsheetId: string): Promise<void> {
   const { getIntegrationCredential, saveIntegrationCredential } = await import('@/lib/tenant-registry')
   const { encryptToken, decryptToken } = await import('@/lib/crypto/token-cipher')
-  const row = await getIntegrationCredential(tenantId, 'google_sheets')
+  const provider = await slotProvider('google_sheets')
+  const row = await getIntegrationCredential(tenantId, provider)
   if (!row) return
   let config: Record<string, unknown> = {}
   try {
@@ -396,7 +400,7 @@ export async function setSheetsSpreadsheet(tenantId: string, spreadsheetId: stri
   delete (meta as Record<string, unknown>).needs_spreadsheet_id
   await saveIntegrationCredential({
     tenantId,
-    provider: 'google_sheets',
+    provider,
     label: row.label ?? 'Google Sheet (product sync)',
     configEnc: encryptToken(JSON.stringify(config)),
     meta,

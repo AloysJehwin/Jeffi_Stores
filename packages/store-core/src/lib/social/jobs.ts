@@ -4,6 +4,7 @@ import { enqueueSocialPost, type SocialPlatform } from '@/lib/tenant-registry'
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import { queryMany } from '@/lib/shared/db'
 import { authFor, listAccounts } from './accounts'
+import { isReviewRequest } from '@/lib/auth/review-request'
 import { networkOf, providerFor } from './providers'
 import type { Network } from './providers/types'
 
@@ -38,6 +39,8 @@ async function postedByNetwork(tenantId: string | null): Promise<Map<Network, Po
   return out
 }
 
+const isMetaNetwork = (n: string) => n === 'facebook' || n === 'instagram'
+
 export async function hasSocialAccounts(tenantId = getCurrentTenantId()): Promise<boolean> {
   if (!tenantId) return !!process.env.META_JEFFI_PAGE_TOKEN || (await listAccounts(null)).length > 0
   return (await listAccounts(tenantId)).length > 0
@@ -49,9 +52,12 @@ export interface JobSummary {
 
 export async function refreshSocialInsights(tenantId = getCurrentTenantId()): Promise<JobSummary> {
   const summary: JobSummary = { networks: {} }
+  // These write the store's own tables from its posts: a review session's accounts take no part in them.
+  const review = await isReviewRequest()
   for (const [network, posts] of await postedByNetwork(tenantId)) {
     const p = providerFor(network)
     if (!p.metrics) continue
+    if (review && !isMetaNetwork(network)) continue
     try {
       const auth = await authFor(tenantId, network)
       if (!auth) continue
@@ -85,9 +91,11 @@ export async function syncSocialInbox(tenantId = getCurrentTenantId()): Promise<
   // Reviews (Business Profile) are not tied to a post, so that network is checked even with no posts.
   const networks = new Set<Network>([...posted.keys()])
   if ((await listAccounts(tenantId)).some(a => a.provider === 'gbp' && a.status === 'connected')) networks.add('gbp')
+  const review = await isReviewRequest()
   for (const network of networks) {
     const p = providerFor(network)
     if (!p.inbox) continue
+    if (review && !isMetaNetwork(network)) continue
     try {
       const auth = await authFor(tenantId, network)
       if (!auth) continue

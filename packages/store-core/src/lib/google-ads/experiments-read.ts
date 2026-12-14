@@ -2,6 +2,7 @@ import { queryMany } from '@/lib/shared/db'
 import { GoogleAdsApiError, type AdsRow, type GoogleAdsClient } from './client'
 import type { ExperimentSpec, MetricResult } from './experiment-spec'
 import { tailId } from './queries'
+import { isReviewRequest } from '@/lib/auth/review-request'
 
 // Read side of campaign experiments (no mutate imports, so the sync and the report loaders stay
 // light): experiments, their arms and per-arm results from Google into ads_experiments, and the
@@ -124,6 +125,7 @@ export async function asyncErrors(ads: GoogleAdsClient, resourceName: string): P
 
 /** Read every experiment from Google into ads_experiments (rows Google no longer returns go). */
 export async function refreshExperiments(ads: GoogleAdsClient, db: { query: (sql: string, params?: any[]) => Promise<any> } | null = null): Promise<number> {
+  if (await isReviewRequest()) return 0
   const [experiments, arms] = await Promise.all([ads.searchStream(Q_EXPERIMENTS), ads.searchStream(Q_ARMS)])
   let results: AdsRow[] = []
   if (experiments.length) {

@@ -1023,6 +1023,7 @@
   "packages/store-core/src/lib/auth/plan-gate.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/auth/portal-session.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/auth/review-login.ts": ["storefront"],
+  "packages/store-core/src/lib/auth/review-request.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/auth/scope-presets.ts": ["admin"],
   "packages/store-core/src/lib/auth/scopes-server.ts": ["admin"],
   "packages/store-core/src/lib/auth/scopes.ts": ["controller","storefront","admin","business","showcase"],

@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
     merchantId,
     returnBase: base,
     app: r.source,
+    ...(admin.review ? { review: true } : {}),
   })
 
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')

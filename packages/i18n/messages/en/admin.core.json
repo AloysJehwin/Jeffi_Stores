@@ -2201,6 +2201,7 @@
     },
     "sync": {
       "queued": "Sync queued: {total} row(s) from the sheet.",
+      "checked": "Read {total} row(s) from the sheet. A review session checks the sheet but doesn't import it.",
       "skipped": "{count} row(s) already have problems and will be skipped.",
       "failed": "Sync failed ({status}).",
       "dropped": "The connection dropped. Check your network and try again."

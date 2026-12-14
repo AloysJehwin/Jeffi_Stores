@@ -4,6 +4,7 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), getClient: vi.fn(), queryOne
 vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/google-ads/credentials', () => ({
   GOOGLE_ADS_PROVIDER: 'google_ads',
+  adsProvider: vi.fn(async (review?: boolean) => (review ? 'google_ads_review' : 'google_ads')),
   adsTenantKey: vi.fn(async () => 't1'),
   googleAdsEnvStatus: vi.fn(() => ({ platformCustomerId: null })),
   resolveGoogleAdsCreds: vi.fn(async () => ({ refreshToken: 'rt', customerId: '1234567890', loginCustomerId: '5556667778', connectedVia: 'oauth' })),

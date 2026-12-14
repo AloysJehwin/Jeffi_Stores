@@ -74,21 +74,21 @@ describe('GET /api/admin/social/network/callback', () => {
     const res = await GET(req('?state=s&code=c'))
     expect(location(res)).toBe(`${BACK}&connected=1&network=x`)
     expect(oauth.exchange).toHaveBeenCalledWith('c', 'https://cb', 'ver', expect.anything())
-    expect(saveNetworkAccount).toHaveBeenCalledWith('t1', 'x', tokens, { id: 'u1', name: 'User' })
+    expect(saveNetworkAccount).toHaveBeenCalledWith('t1', 'x', tokens, { id: 'u1', name: 'User' }, false)
   })
 
   it('keeps a portal-saved app with the tokens and maps the platform tenant to null', async () => {
     vi.mocked(verifyAdminState).mockReturnValue({ ...state, tenantId: 'platform' } as any)
     vi.mocked(appFieldsForTokens).mockReturnValue({ client_id: 'cid' } as any)
     await GET(req('?state=s&code=c'))
-    expect(saveNetworkAccount).toHaveBeenCalledWith(null, 'x', { ...tokens, extra: { via: 'signin', clientId: 'cid', clientSecret: 'sec' } }, expect.anything())
+    expect(saveNetworkAccount).toHaveBeenCalledWith(null, 'x', { ...tokens, extra: { via: 'signin', clientId: 'cid', clientSecret: 'sec' } }, expect.anything(), false)
   })
 
   it('asks the store to pick when several targets are reachable', async () => {
     oauth.listTargets.mockResolvedValue([{ id: 'a' }, { id: 'b' }])
     const res = await GET(req('?state=s&code=c'))
     expect(location(res)).toBe(`${BACK}&connected=1&network=x&pick=1`)
-    expect(saveNetworkAccount).toHaveBeenCalledWith('t1', 'x', tokens, null)
+    expect(saveNetworkAccount).toHaveBeenCalledWith('t1', 'x', tokens, null, false)
   })
 
   it('redirects with the error when the code exchange fails', async () => {

@@ -5,6 +5,7 @@ import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
 import { oauthRedirectUri, tenantAdminBase, errorParam } from '@/lib/integrations/oauth'
 import { appForSource, appFieldsForTokens } from '@/lib/integrations/own-apps'
 import { completeGoogleAdsOAuth } from '@/lib/google-ads/oauth-callback'
+import { reviewProvider } from '@/lib/auth/review-request'
 import { emailFromIdToken, registerMerchantApi } from '@/lib/merchant/registration'
 
 export const dynamic = 'force-dynamic'
@@ -51,8 +52,9 @@ export async function GET(request: NextRequest) {
 
     await saveIntegrationCredential({
       tenantId: state.tenantId,
-      provider: 'google_merchant',
-      label: 'Google Merchant Center',
+      // Review-ness comes only from the verified state (no admin cookie on this return).
+      provider: reviewProvider('google_merchant', state.review === true),
+      label: state.review ? 'Google Merchant Center (app review)' : 'Google Merchant Center',
       configEnc: encryptToken(
         JSON.stringify({ oauth_refresh_token: data.refresh_token, merchant_id: state.merchantId, ...appFieldsForTokens(app, state.app) })
       ),

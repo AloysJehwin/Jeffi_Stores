@@ -1,6 +1,7 @@
 import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
-import { GOOGLE_ADS_PROVIDER, adsTenantKey, googleAdsEnvStatus, type AdsConnectedVia } from '../credentials'
+import { isReviewRequest } from '@/lib/auth/review-request'
+import { adsProvider, adsTenantKey, googleAdsEnvStatus, type AdsConnectedVia } from '../credentials'
 import { SCOPE_MISSING } from './data-manager'
 import type { ConversionAuth, DataManagerAccess, UploadRunSummary } from './types'
 
@@ -30,10 +31,11 @@ export function dataManagerAccess(
 export async function conversionAuth(lastRun: UploadRunSummary | null): Promise<ConversionAuth> {
   try {
     const key = await adsTenantKey()
-    const row = await getIntegrationCredential(key, GOOGLE_ADS_PROVIDER).catch(() => null)
+    const review = await isReviewRequest()
+    const row = await getIntegrationCredential(key, await adsProvider(review)).catch(() => null)
     const meta: Record<string, any> = row?.status === 'connected' ? (row.meta ?? {}) : {}
     let via: AdsConnectedVia | null = meta.customer_id ? ((meta.connected_via as AdsConnectedVia) ?? null) : null
-    if (!via && key === PLATFORM_TENANT_ID && googleAdsEnvStatus().platformCustomerId) via = 'platform'
+    if (!via && !review && key === PLATFORM_TENANT_ID && googleAdsEnvStatus().platformCustomerId) via = 'platform'
     return { connectedVia: via, dataManager: dataManagerAccess(meta, via, lastRun) }
   } catch {
     return { connectedVia: null, dataManager: 'unknown' }

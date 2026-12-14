@@ -32,7 +32,7 @@ youtube.upload: publishes the owner's product videos.
 youtube.readonly: channel and video stats.
 youtube.force-ssl: lists comments on those videos, posts the owner's replies.
 calendar.events: Team hub meeting with a Meet link on the staff member's own calendar.
-gmail.send: emails that meeting's invite from their Gmail; never reads mail.
+gmail.send: emails that meeting's details from their Gmail; never reads mail.
 ```
 
 ## Box 2: restricted scope `drive` (paste as is)
@@ -61,8 +61,8 @@ Everything starts with a click; there is no background mirroring. File contents 
 - **youtube.upload**: Social posts > Compose publishes the owner's product videos to their channel.
 - **youtube.readonly**: Social posts > Insights reads channel and video statistics; Accounts shows which channel is linked.
 - **youtube.force-ssl**: Social posts > Inbox lists comment threads on the store's videos and posts the owner's replies. `youtube.readonly` cannot post a reply.
-- **calendar.events**: Team hub > Meetings > **Connect Google**, then **New meeting**. Each staff member links their own Google account; the meeting is created on their calendar with a Google Meet link, and edits or cancellations update that event. `calendar.events` is the narrowest scope that can create events; we never read other events.
-- **gmail.send**: the same meeting's invite is emailed to the attendees from the staff member's own Gmail. Send only; the app never reads, lists or deletes mail.
+- **calendar.events**: Team hub > Meetings > **Connect Google**, then **New meeting**. Each staff member links their own Google account; the meeting is created on their calendar with a Google Meet link, and edits or cancellations update that event, and their upcoming events are listed beside the hub's meetings. `calendar.events` is the narrowest scope that can create events; we don't touch their calendars or settings.
+- **gmail.send**: on that meeting, **Email details** sends its time, Meet link and notes to the guests from the staff member's own Gmail (Team hub's Email form uses the same send). Send only; the app never reads, lists or deletes mail.
 - **business.manage** (non-sensitive): Social posts publishes updates and offers to the store's Business Profile, lists its locations, and reads and replies to reviews. It is the only scope for the Business Profile APIs.
 
 ## Reply to Google (draft, send after the video is on YouTube)

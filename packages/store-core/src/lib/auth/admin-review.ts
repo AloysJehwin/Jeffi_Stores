@@ -31,6 +31,9 @@ export const REVIEW_SCOPES: readonly string[] = [
   'products:write',
   'drive:read',
   'drive:write',
+  // Team hub: only Meetings and Email, through the reviewer's own Google link (the APIs hide staff chats and people).
+  'team_hub:read',
+  'team_hub:write',
 ]
 
 export function adminReviewConfig(): { email: string; code: string } | null {
@@ -78,6 +81,7 @@ const REVIEW_PAGES = [
   '/admin/data-source',
   '/admin/drive',
   '/admin/products',
+  '/admin/team-hub',
   '/admin/whatsapp',
   '/admin/plan-locked',
   '/admin/login',
@@ -113,7 +117,8 @@ const USE: readonly RegExp[] = [
   /^\/api\/admin\/social\/(?!accounts$|networks\/[^/]+\/manual$)/,
   /^\/api\/admin\/merchant\/(?!amazon(\/|$))/,
   /^\/api\/admin\/integrations\/((meta-ads|google|google-ads)\/connect|test|sync)$/,
-  /^\/api\/admin\/data-source\/google\/(connect|create|sync|reconcile)$/,
+  // A review session's sheet link is its own row (lib/auth/review-request.ts); its sync only checks the sheet.
+  /^\/api\/admin\/data-source\/google\/(connect|create|sync|reconcile|disconnect)$/,
   // The inbox, without the panels that show a customer's orders, quotations, payments or staff notes.
   /^\/api\/admin\/whatsapp(?!\/send-document$)(?!\/chats\/[^/]+\/(context|statement|sell|customer|rewards|quotations|links|documents|stock-alerts|coupon|ai|ai-timer|reminder|notes)(\/|$))(\/|$)/,
   /^\/api\/admin\/(uploads\/image|media\/videos(\/upload-url)?)$/,
@@ -121,6 +126,8 @@ const USE: readonly RegExp[] = [
   // Drive and Google Docs: the session sees only what it made and links its own Google account, never the store's.
   /^\/api\/admin\/drive\/(files|folders)$/,
   /^\/api\/admin\/drive\/google(\/(connect|finish|disconnect|files|files\/[^/]+\/preview|docs|import|save|sync\/[^/]+))?$/,
+  // Team hub meetings and email; the Google link is per member, so the reviewer links their own account.
+  /^\/api\/admin\/team-hub\/(members|meetings(\/[^/]+)?|email|google\/(connect|callback|disconnect))$/,
 ]
 
 // DELETE only removes content the review features create or manage (a post, a template, a tag).
@@ -128,13 +135,20 @@ const REMOVE: readonly RegExp[] = [
   /^\/api\/admin\/social-posts\/[^/]+(\/instagram)?$/,
   /^\/api\/admin\/social\/(product-tags|templates\/[^/]+)$/,
   /^\/api\/admin\/google-ads\/campaign-drafts\/[^/]+$/,
+  // Unlinking the session's own account: these never reach the store's (Facebook and Instagram are not OAuth networks here).
+  /^\/api\/admin\/social\/networks\/[^/]+$/,
+  /^\/api\/admin\/google-ads\/connection$/,
   /^\/api\/admin\/drive\/google\/sync\/[^/]+$/,
+  // Only the organiser may cancel (lib/team-hub/meetings.ts), so this is the reviewer's own meeting.
+  /^\/api\/admin\/team-hub\/meetings\/[^/]+$/,
 ]
 
-// Reads only: customer lists sent to Google, alert mail, conversion setup and auto-posting stay as the store set them.
+// Reads only: customer lists and conversions sent to Google, alert mail and auto-posting stay as the store set them, and
+// the Merchant console's refreshes and fixes (they rewrite the store's reports, prices and GTINs).
 const NO_WRITE: readonly RegExp[] = [
-  /^\/api\/admin\/google-ads\/(audiences|alerts|digest|conversions\/(settings|action))$/,
+  /^\/api\/admin\/google-ads\/(audiences|alerts|digest|conversions)(\/|$)/,
   /^\/api\/admin\/social\/autopost(\/|$)/,
+  /^\/api\/admin\/merchant\/(gmc-status\/refresh|console\/(refresh|actions))$/,
 ]
 
 export function reviewApiAllowed(path: string, method: string): boolean {

@@ -4,6 +4,7 @@ import type { GoogleAdsClient } from './client'
 import { googleAdsClientFor } from './credentials'
 import { billingStatus } from './account-create'
 import { refreshExperiments } from './experiments-read'
+import { isReviewRequest } from '@/lib/auth/review-request'
 import {
   Q,
   mapAccountBudget,
@@ -323,6 +324,12 @@ export async function syncGoogleAds(
   mode: AdsSyncMode = 'full',
   opts: { client?: GoogleAdsClient; now?: Date } = {}
 ): Promise<AdsSyncResult> {
+  // The mirror tables are the store's: a review session's own Ads account never fills them.
+  if (await isReviewRequest()) {
+    const at = (opts.now ?? new Date()).toISOString()
+    const message = 'Sync is off in a review session; the store keeps these reports current itself.'
+    return { mode, status: 'error', range: syncRange(mode, null, opts.now), rows: {}, errors: [{ step: 'account', message }], startedAt: at, finishedAt: at }
+  }
   const db = await getClient()
   let locked = false
   let unlockFailed = false

@@ -30,6 +30,8 @@ export interface AdminOAuthState {
   // Google Workspace: the feature asked for, and the admin who started it (only they may finish).
   feature?: 'base' | 'drive' | 'docs'
   adminId?: string
+  // Started by a review sign-in: the callback saves into the reviewer's own slot, never the store's.
+  review?: boolean
   // Issued-at (unix seconds); stamped by signAdminState and checked by verifyAdminState.
   iat?: number
 }

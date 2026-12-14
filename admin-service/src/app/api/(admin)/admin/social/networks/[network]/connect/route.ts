@@ -25,6 +25,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const resolved = await resolveOAuthApp(tenantId, NETWORK_APP_FAMILY[network as keyof typeof NETWORK_APP_FAMILY])
   if (!resolved || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}&connected=0&network=${network}&error=not_configured`)
   const nonce = crypto.randomBytes(16).toString('hex')
-  const state = signAdminState({ tenantId, provider: `social:${network}`, nonce, returnBase: base, app: resolved.source })
+  const state = signAdminState({ tenantId, provider: `social:${network}`, nonce, returnBase: base, app: resolved.source, ...(admin.review ? { review: true } : {}) })
   return NextResponse.redirect(oauth.authorizeUrl(socialRedirectUri(), state, pkceChallenge(pkceVerifier(nonce)), resolved.app))
 }
