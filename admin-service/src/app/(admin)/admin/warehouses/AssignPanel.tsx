@@ -52,7 +52,7 @@ export default function AssignPanel({ warehouses, initial = [], onDone }: { ware
         />
       </FormField>
       {picked.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
           {picked.map(p => (
             <span key={p.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-1 text-xs text-accent-600 dark:text-accent-400">
               <span className="truncate">{p.label}</span>
@@ -78,8 +78,8 @@ export default function AssignPanel({ warehouses, initial = [], onDone }: { ware
           <NumberInput id="assign-stock" min={0} value={stock} onChange={e => setStock(e.target.value)} />
         </FormField>
         <FormField label={t('products.col.primary')} htmlFor="assign-primary">
-          <div className="flex min-h-control items-center rounded-lg border border-border-default bg-surface px-3 py-1.5">
-            <Toggle id="assign-primary" size="sm" checked={primary} onChange={setPrimary} label={t('products.makePrimary')} />
+          <div className="flex h-control items-center rounded-lg border border-border-default bg-surface px-3" title={t('products.makePrimary')}>
+            <Toggle id="assign-primary" size="sm" checked={primary} onChange={setPrimary} label={t('products.makePrimaryShort')} ariaLabel={t('products.makePrimary')} />
           </div>
         </FormField>
       </div>
