@@ -600,8 +600,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/cronjobs.yaml": {
-    "mtime": 1797100848.7981932,
-    "ast_hash": "73b11ceff6a8ef4318daae5a7c9ac21d",
+    "mtime": 1797277786.422192,
+    "ast_hash": "8145eb9224188ad9eb239c60c2d39f1b",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/kustomization.yaml": {
@@ -23430,8 +23430,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/49-routes.yaml": {
-    "mtime": 1797100873.3385134,
-    "ast_hash": "47dbde17d716601df0a8a35743f3fb4f",
+    "mtime": 1797277785.6713328,
+    "ast_hash": "d19af895512a423636b3958e354525e5",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/internal-http.ts": {
@@ -33155,8 +33155,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/products/ProductViewClient.test.tsx": {
-    "mtime": 1796576523.954765,
-    "ast_hash": "bfdf312fc593a39cc38f334166acebbf",
+    "mtime": 1797278974.9837365,
+    "ast_hash": "6b256c25d45dc434e6441d5fe6c5db2f",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/products/ProductsTableClient.test.tsx": {
