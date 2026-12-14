@@ -55,7 +55,7 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
   return (
     <span className="inline-flex items-center gap-2">
       <button type="button" onClick={confirm.trigger} disabled={busy} aria-label={label} title={t('waApp.sendButton.title')} className={`${className} whitespace-nowrap disabled:opacity-50 ${phoneIcon}`}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <MessageCircle className="h-4 w-4 max-md:h-5 max-md:w-5 max-md:text-green-600" />}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4 max-md:text-green-600" />}
         {label}
       </button>
       {sessionId && href && (

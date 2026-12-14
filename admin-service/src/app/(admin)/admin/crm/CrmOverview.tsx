@@ -266,13 +266,22 @@ export default function CrmOverview({
     { key: 'health', label: t('crm.overview.col.health'), render: c => riskBadge(c, t), sort: c => c.healthScore ?? -1 },
   ]
 
+  const picker = <PeriodPicker value={period} today={today} disabled={loading} onChange={changePeriod} />
+
   return (
     <div className="space-y-5">
       <PageHeader
         title={t('crm.title')}
         description={t('crm.period.comparedWith', { period: periodText(data.period, locale, t), previous: periodText(data.previous, locale, t) })}
-        actions={<><ExportButton exportKey="crm.watchlist" /><PeriodPicker value={period} today={today} disabled={loading} onChange={changePeriod} /></>}
+        actions={
+          <>
+            <ExportButton exportKey="crm.watchlist" />
+            <div className="contents max-md:hidden">{picker}</div>
+          </>
+        }
       />
+      {/* Phones: the picker is too wide for the header's corner, so it gets its own row. */}
+      <div className="md:hidden">{picker}</div>
 
       {error && <Banner ok={false}>{error}</Banner>}
 

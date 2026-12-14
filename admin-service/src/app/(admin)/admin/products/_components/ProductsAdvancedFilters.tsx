@@ -32,7 +32,7 @@ export default function ProductsAdvancedFilters({
       onClick={() => setOpen(o => !o)}
       aria-expanded={open}
       aria-label={t.has('shared.advancedFilters.toggle') ? t('shared.advancedFilters.toggle') : 'Toggle attribute filters'}
-      className={`control-md border ${open ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+      className={`control-md border max-sm:w-8 max-sm:gap-0 max-sm:px-0 ${open ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
     >
       <SlidersHorizontal className="h-4 w-4" />
       <span className="hidden sm:inline">{t.has('shared.advancedFilters.attributes') ? t('shared.advancedFilters.attributes') : 'Attributes'}</span>

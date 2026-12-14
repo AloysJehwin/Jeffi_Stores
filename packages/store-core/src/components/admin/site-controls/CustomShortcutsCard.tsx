@@ -217,7 +217,7 @@ function ShortcutRow({
         <button
           type="button"
           onClick={onDelete}
-          className="order-3 sm:order-none shrink-0 w-8 h-control-sm max-md:w-11 max-md:h-11 flex items-center justify-center rounded-lg text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
+          className="order-3 sm:order-none shrink-0 w-8 h-control-sm flex items-center justify-center rounded-lg text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
           title={tc('actions.remove')}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

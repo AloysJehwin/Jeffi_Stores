@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, FileSpreadsheet, Upload, X } from 'lucide-react'
+import { ExternalLink, FileSpreadsheet, Plus, Upload, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
@@ -21,6 +21,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { AD_FIELDS, type AdsChannel } from '@/lib/marketplace-ads/columns'
 import type { MadsTab } from '@/lib/marketplace-ads/console'
 import type { PreviewResult } from '@/lib/marketplace-ads/import'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 type Tab = 'overview' | 'campaigns' | 'products' | 'import' | 'alerts'
 
@@ -76,7 +77,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
   }, [key, tab, range, info.api, t])
 
   const portalLink = (
-    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className={`${btnGhost} ${phoneIcon}`}>
       <ExternalLink className="w-4 h-4" /> {t.rich('marketplace.adsConsole.openPortal', { open: chunks => <span className="hidden sm:inline">{chunks}</span>, portal: portalName(t, channel) })}
     </a>
   )
@@ -91,8 +92,9 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
               {portalLink}
-              <a href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-                <ExternalLink className="w-4 h-4" /> {t('marketplace.adsConsole.flipkartCreate')}
+              <a href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${phoneIcon}`}>
+                <ExternalLink className="w-4 h-4 max-md:hidden" />
+                <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
               </a>
             </div>
           ) : (

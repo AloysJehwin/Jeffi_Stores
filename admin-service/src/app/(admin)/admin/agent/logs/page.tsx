@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Bot, RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { EmptyState } from '@/components/admin/kit/states'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
@@ -70,9 +71,9 @@ export default function AgentLogsPage() {
             type="button"
             onClick={list.reload}
             disabled={loading}
-            className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+            className={`control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 ${phoneIcon}`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 max-md:h-4 max-md:w-4 ${loading ? 'animate-spin' : ''}`} />
             {t('agent.logs.refresh')}
           </button>
         }

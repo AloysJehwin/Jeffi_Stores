@@ -119,9 +119,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               href={ap('/admin/scan', host)}
               aria-label={t('orders.page.scanPackingSlip')}
               title={t('orders.page.scanPackingSlip')}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground md:hidden"
+              className="control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden"
             >
-              <ScanLine className="h-5 w-5" aria-hidden />
+              <ScanLine className="h-4 w-4" aria-hidden />
             </Link>
           </RequireScope>
         }

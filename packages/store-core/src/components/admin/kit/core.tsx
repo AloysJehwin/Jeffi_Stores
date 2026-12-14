@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
@@ -193,7 +194,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     if (t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected])
   return (
-    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default">
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:gap-x-2">
       <div className="relative min-w-[min(100%,7rem)] flex-1">
         <div
           ref={ref}
@@ -301,7 +302,8 @@ const onCorner = (f: () => void) => {
 const corner = () => corners[corners.length - 1] ?? null
 const cornersChanged = () => cornerSubs.forEach(f => f())
 
-/** The page header's action corner: every TabAction on the page renders here. */
+/** The page header's action corner: every TabAction on the page renders here. Phones: at most 60% of the row, wrapping
+ * within it, so it stays beside the title. */
 export function PageActionsTarget({ children }: { children?: React.ReactNode }) {
   const mine = useRef<HTMLElement | null>(null)
   const ref = useCallback((node: HTMLDivElement | null) => {
@@ -312,7 +314,7 @@ export function PageActionsTarget({ children }: { children?: React.ReactNode }) 
     cornersChanged()
   }, [])
   return (
-    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden">
+    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5">
       {children}
     </div>
   )
@@ -473,23 +475,36 @@ export function lastDays(n: number, endOffset = 0): { from: string; to: string }
 
 export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOffset = 0 }: { value: { from: string; to: string }; onChange: (r: { from: string; to: string }) => void; presets?: number[]; endOffset?: number }) {
   const t = useTranslations('admin.kit')
+  const ranges = presets.map(n => ({ n, r: lastDays(n, endOffset) }))
+  const on = ranges.find(({ r }) => r.from === value.from && r.to === value.to)
   return (
-    <div className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
-      {presets.map(n => {
-        const r = lastDays(n, endOffset)
-        const active = r.from === value.from && r.to === value.to
-        return (
+    <>
+      <div className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit max-md:hidden">
+        {ranges.map(({ n, r }) => (
           <button
             key={n}
             type="button"
             onClick={() => onChange(r)}
-            className={`flex items-center px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`flex items-center px-3 text-xs font-medium rounded-md ${on?.n === n ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {t('stats.daysShort', { days: n })}
           </button>
-        )
-      })}
-    </div>
+        ))}
+      </div>
+      {/* Phones: one select, so the presets stay on the tab line beside its icons. */}
+      <AdminSelect
+        sm
+        className="w-20 md:hidden"
+        ariaLabel={t('period.choose')}
+        placeholder={t('period.choose')}
+        value={on ? String(on.n) : ''}
+        options={ranges.map(({ n }) => ({ value: String(n), label: t('stats.daysShort', { days: n }) }))}
+        onChange={v => {
+          const hit = ranges.find(({ n }) => String(n) === v)
+          if (hit) onChange(hit.r)
+        }}
+      />
+    </>
   )
 }
 

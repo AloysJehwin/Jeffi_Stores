@@ -51,7 +51,7 @@ export default function RetryPaymentEmailButton({ orderId }: { orderId: string }
         title={label}
         className={`control-md border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 ${phoneIcon}`}
       >
-        {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <Mail className="h-4 w-4 max-md:h-5 max-md:w-5" />}
+        {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
         {label}
       </button>
       {confirm.dialog}

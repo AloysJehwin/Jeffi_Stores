@@ -10,6 +10,7 @@ import ShareMenu from '@/components/admin/share/ShareMenu'
 import { fmtQty } from '@/lib/shared/number-display'
 import { FileDown } from 'lucide-react'
 import { Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, badgeCls } from '@/components/admin/kit'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ChangeLog } from '@/components/admin/change-log'
 import CashSaleDetailLoading from './view/loading'
 
@@ -70,7 +71,7 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
           actions={
             <>
               <ShareMenu record={{ kind: 'cash_sale', id: s.id }} title={s.invoice_number || s.sale_number} />
-              <a href={`/api/admin/cash-sale/${s.id}/receipt`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
+              <a href={`/api/admin/cash-sale/${s.id}/receipt`} target="_blank" rel="noopener noreferrer" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
                 <FileDown className="h-4 w-4" />
                 {t('cashSale.modal.receiptPdf')}
               </a>
