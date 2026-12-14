@@ -1,6 +1,8 @@
 import { query, queryMany, queryOne, getClient } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
+import { codeLockedSql } from '@/lib/warehouses/open-shelf'
 
+// Warehouses are written only through lib/warehouses/warehouses, which keeps each one's open shelf in step.
 export interface Warehouse {
   id: string
   name: string
@@ -8,6 +10,7 @@ export interface Warehouse {
   address: string | null
   is_active: boolean
   created_at: string
+  code_locked?: boolean
 }
 
 export interface ShelfLocation {
@@ -71,8 +74,8 @@ function buildDisplayCode(
 
 export async function listWarehouses(): Promise<Warehouse[]> {
   return queryMany<Warehouse>(
-    `SELECT id, name, code, address, is_active, created_at
-     FROM warehouses ORDER BY name ASC`
+    `SELECT w.id, w.name, w.code, w.address, w.is_active, w.created_at, ${codeLockedSql('w')} AS code_locked
+     FROM warehouses w ORDER BY w.name ASC`
   )
 }
 
@@ -80,59 +83,6 @@ export async function getWarehouse(id: string): Promise<Warehouse | null> {
   return queryOne<Warehouse>(`SELECT id, name, code, address, is_active, created_at FROM warehouses WHERE id = $1`, [
     id,
   ])
-}
-
-export async function createWarehouse(name: string, code: string, address?: string | null): Promise<Warehouse> {
-  const row = await queryOne<Warehouse>(
-    `INSERT INTO warehouses (name, code, address) VALUES ($1, $2, $3) RETURNING *`,
-    [name, code.toUpperCase(), address ?? null]
-  )
-  if (!row) throw new Error('Insert failed')
-  return row
-}
-
-export async function updateWarehouse(
-  id: string,
-  fields: Partial<Pick<Warehouse, 'name' | 'code' | 'address' | 'is_active'>>
-): Promise<Warehouse> {
-  const sets: string[] = []
-  const params: unknown[] = []
-  let idx = 1
-  if (fields.name !== undefined) {
-    sets.push(`name = $${idx++}`)
-    params.push(fields.name)
-  }
-  if (fields.code !== undefined) {
-    sets.push(`code = $${idx++}`)
-    params.push(fields.code.toUpperCase())
-  }
-  if (fields.address !== undefined) {
-    sets.push(`address = $${idx++}`)
-    params.push(fields.address)
-  }
-  if (fields.is_active !== undefined) {
-    sets.push(`is_active = $${idx++}`)
-    params.push(fields.is_active)
-  }
-  if (sets.length === 0) throw new Error('No fields to update')
-  params.push(id)
-  const row = await queryOne<Warehouse>(
-    `UPDATE warehouses SET ${sets.join(', ')} WHERE id = $${idx} RETURNING *`,
-    params
-  )
-  if (!row) throw new Error('Warehouse not found')
-  return row
-}
-
-export async function deleteWarehouse(id: string): Promise<void> {
-  const hasStock = await queryOne<{ c: string }>(
-    `SELECT COUNT(*)::text AS c FROM shelf_stock ss
-     JOIN shelf_locations sl ON sl.id = ss.location_id
-     WHERE sl.warehouse_id = $1 AND ss.quantity > 0`,
-    [id]
-  )
-  if (Number(hasStock?.c) > 0) throw new Error('Cannot delete warehouse with stock assigned')
-  await query(`DELETE FROM warehouses WHERE id = $1`, [id])
 }
 
 export async function listLocations(warehouseId?: string): Promise<ShelfLocation[]> {

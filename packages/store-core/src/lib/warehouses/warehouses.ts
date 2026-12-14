@@ -4,11 +4,13 @@ import type { WarehouseInput } from './schemas'
 import { deactivateWarehouseAtProviders, setDefaultAtProviders, syncWarehouseToProviders } from './provider-sync'
 import { invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { OPEN_ORDER_SQL, type ProviderLocation, type Warehouse, type WarehouseRow } from './types'
+import { binCountSql, codeLockedSql, syncOpenShelf } from './open-shelf'
 
 export { warehouseSchema, warehousePatchSchema, type WarehouseInput } from './schemas'
 
 export type WhResult<T = Warehouse> = { ok: true; warehouse: T } | { ok: false; error: string; status: number }
 const fail = (error: string, status = 400): { ok: false; error: string; status: number } => ({ ok: false, error, status })
+export const CODE_LOCKED = 'The code is locked: shelf labels already use it'
 
 const COLS = [
   'name', 'code', 'address', 'address_line2', 'contact_name', 'phone', 'email', 'city', 'state', 'pincode',
@@ -37,7 +39,8 @@ export async function listWarehouses(opts: { activeOnly?: boolean } = {}): Promi
     `SELECT w.*,
             (SELECT COUNT(*)::int FROM product_warehouses pw WHERE pw.warehouse_id = w.id) AS product_count,
             (SELECT COUNT(*)::int FROM orders o WHERE o.warehouse_id = w.id AND ${OPEN_ORDER_SQL}) AS open_order_count,
-            (SELECT COUNT(*)::int FROM shelf_locations sl WHERE sl.warehouse_id = w.id) AS bin_count
+            ${binCountSql('w')} AS bin_count,
+            ${codeLockedSql('w')} AS code_locked
        FROM warehouses w
       ${opts.activeOnly ? 'WHERE w.is_active' : ''}
       ORDER BY w.is_default DESC, w.is_active DESC, w.name`
@@ -80,13 +83,22 @@ export async function syncDefaultToSiteSettings(id: string): Promise<void> {
   invalidateSiteControlsCache()
 }
 
-export async function createWarehouse(input: WarehouseInput): Promise<WhResult> {
+async function isCodeLocked(id: string): Promise<boolean> {
+  return !!(await queryOne<{ locked: boolean }>(`SELECT ${codeLockedSql('w')} AS locked FROM warehouses w WHERE w.id = $1`, [id]))?.locked
+}
+
+/** Makes the warehouse and its open shelf together. `exactCode` refuses a taken code instead of suffixing it. */
+export async function createWarehouse(input: WarehouseInput, opts: { exactCode?: boolean } = {}): Promise<WhResult> {
+  const wanted = input.code?.trim().toUpperCase()
+  if (opts.exactCode && wanted && (await queryOne(`SELECT 1 FROM warehouses WHERE code = $1`, [wanted])))
+    return fail('Warehouse code already exists', 409)
   const code = await uniqueCode(input.name, input.code)
   const count = await queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM warehouses WHERE is_active`)
   const makeDefault = !!input.is_default || !count?.n
   const vals = COLS.map(k => {
     if (k === 'code') return code
     if (k === 'country') return input.country || 'India'
+    if (k === 'working_days') return input.working_days?.length ? input.working_days : [1, 2, 3, 4, 5, 6]
     return (input as Record<string, unknown>)[k] || null
   })
   const row = await withTransaction(async c => {
@@ -96,6 +108,7 @@ export async function createWarehouse(input: WarehouseInput): Promise<WhResult> 
        VALUES (${COLS.map((_, i) => `$${i + 1}`).join(', ')}, $${COLS.length + 1}) RETURNING *`,
       [...vals, makeDefault]
     )
+    await syncOpenShelf(c, r.rows[0])
     return r.rows[0]
   })
   await syncWarehouseToProviders(row.id).catch(() => {})
@@ -109,18 +122,29 @@ export async function updateWarehouse(id: string, input: Partial<WarehouseInput>
   if (!cur) return fail('Warehouse not found', 404)
   const sets: string[] = []
   const params: unknown[] = []
+  let recode = false
   for (const k of COLS) {
     if (!(k in input)) continue
     let v: unknown = (input as Record<string, unknown>)[k] || null
-    if (k === 'code') v = await uniqueCode(input.name ?? cur.name, v as string | null, id)
+    if (k === 'code') {
+      // A blank code keeps the current one.
+      const wanted = (v as string | null)?.trim().toUpperCase()
+      if (!wanted || wanted === cur.code) continue
+      if (await isCodeLocked(id)) return fail(CODE_LOCKED, 409)
+      v = await uniqueCode(input.name ?? cur.name, wanted, id)
+      recode = v !== cur.code
+    }
     if ((k === 'name' || k === 'country') && !v) continue
     params.push(v)
     sets.push(`${k} = $${params.length}`)
   }
-  if (sets.length) {
-    params.push(id)
-    await query(`UPDATE warehouses SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${params.length}`, params)
-  }
+  params.push(id)
+  await withTransaction(async c => {
+    const r = sets.length
+      ? await c.query<Warehouse>(`UPDATE warehouses SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${params.length} RETURNING *`, params)
+      : await c.query<Warehouse>(`SELECT * FROM warehouses WHERE id = $1`, [id])
+    await syncOpenShelf(c, r.rows[0], { recode })
+  })
   if (input.is_default && !cur.is_default) return setDefaultWarehouse(id)
   const fresh = (await queryOne<Warehouse>(`SELECT * FROM warehouses WHERE id = $1`, [id]))!
   if (fresh.is_active) await syncWarehouseToProviders(id).catch(() => {})
@@ -145,23 +169,23 @@ export async function setDefaultWarehouse(id: string): Promise<WhResult> {
 export async function setWarehouseActive(id: string, active: boolean): Promise<WhResult> {
   const cur = await queryOne<Warehouse>(`SELECT * FROM warehouses WHERE id = $1`, [id])
   if (!cur) return fail('Warehouse not found', 404)
-  if (!active) {
-    if (cur.is_default) return fail('Make another warehouse the default before deactivating this one', 409)
-    await query(`UPDATE warehouses SET is_active = false, updated_at = NOW() WHERE id = $1`, [id])
-    await deactivateWarehouseAtProviders(id).catch(() => {})
-  } else {
-    await query(`UPDATE warehouses SET is_active = true, updated_at = NOW() WHERE id = $1`, [id])
-    await syncWarehouseToProviders(id).catch(() => {})
-  }
+  if (!active && cur.is_default) return fail('Make another warehouse the default before deactivating this one', 409)
+  await withTransaction(async c => {
+    await c.query(`UPDATE warehouses SET is_active = $2, updated_at = NOW() WHERE id = $1`, [id, active])
+    await syncOpenShelf(c, { ...cur, is_active: active })
+  })
+  if (active) await syncWarehouseToProviders(id).catch(() => {})
+  else await deactivateWarehouseAtProviders(id).catch(() => {})
   return { ok: true, warehouse: { ...cur, is_active: active } }
 }
 
-/** Refuses while the warehouse still has bins, assigned products or open orders. */
+/** Refuses while the warehouse still has bins, stock, assigned products or open orders. Its open shelf goes with it. */
 export async function removeWarehouse(id: string): Promise<WhResult<WarehouseRow>> {
   const w = await getWarehouse(id)
   if (!w) return fail('Warehouse not found', 404)
   if (w.is_default) return fail('The default warehouse cannot be removed', 409)
   if (w.bin_count) return fail(`It still has ${w.bin_count} shelf locations`, 409)
+  if (w.code_locked) return fail('It still holds stock on its open shelf', 409)
   if (w.product_count) return fail(`It still has ${w.product_count} assigned products`, 409)
   if (w.open_order_count) return fail(`It still has ${w.open_order_count} open orders`, 409)
   await deactivateWarehouseAtProviders(id).catch(() => {})

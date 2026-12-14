@@ -51,6 +51,12 @@ describe('WarehouseForm', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'North', code: 'WH2', address: '' }))
   })
 
+  it('disables the code once shelf labels use it', () => {
+    render(<WarehouseForm onSave={async () => {}} onCancel={() => {}} initial={{ name: 'A', code: 'A1', code_locked: true }} />)
+    expect(screen.getByPlaceholderText('WH1')).toBeDisabled()
+    expect(screen.getByText('Locked: shelf labels already use this code.')).toBeInTheDocument()
+  })
+
   it('toasts the error when saving throws, and cancels', async () => {
     const onCancel = vi.fn<(...a: any[]) => any>()
     render(<WarehouseForm onSave={async () => { throw new Error('Duplicate code') }} onCancel={onCancel} initial={{ name: 'A', code: 'A1' }} />)

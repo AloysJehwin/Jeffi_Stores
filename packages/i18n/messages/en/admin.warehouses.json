@@ -75,6 +75,7 @@
     "name": "Name",
     "code": "Code",
     "codeHint": "Leave empty to derive it from the name.",
+    "codeLocked": "Locked: shelf labels already use this code.",
     "contactName": "Contact person",
     "address": "Address",
     "addressLine2": "Address line 2",

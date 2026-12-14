@@ -2377,6 +2377,7 @@
   "packages/store-core/src/lib/vault/storage.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/vault/vault-storage-local.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/warehouses/assignments.ts": ["admin"],
+  "packages/store-core/src/lib/warehouses/open-shelf.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/warehouses/order-routing.ts": ["admin"],
   "packages/store-core/src/lib/warehouses/overview.ts": ["admin"],
   "packages/store-core/src/lib/warehouses/pickups.ts": ["admin"],
