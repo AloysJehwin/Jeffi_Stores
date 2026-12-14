@@ -2103,3 +2103,9 @@ ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_pkey PRIM
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_tax_mode_check CHECK (tax_mode IN ('items', 'own'));
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_price_check CHECK (price >= 0);
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_channel_check CHECK (((channel)::text = ANY ((ARRAY['amazon'::character varying, 'flipkart'::character varying, 'myntra'::character varying, 'ajio'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_scope_check CHECK ((((scope)::text = 'channel'::text AND category_id IS NULL AND product_id IS NULL) OR ((scope)::text = 'category'::text AND category_id IS NOT NULL AND product_id IS NULL) OR ((scope)::text = 'product'::text AND product_id IS NOT NULL AND category_id IS NULL)));
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_mode_check CHECK (((mode IS NULL) OR ((mode)::text = ANY ((ARRAY['family'::character varying, 'split'::character varying, 'standalone'::character varying, 'exclude'::character varying])::text[]))));
+ALTER TABLE ONLY public.products ADD CONSTRAINT products_variant_axis_check CHECK (((variant_axis IS NULL) OR ((variant_axis)::text ~ '^[a-z_]{2,24}$'::text)));
+ALTER TABLE ONLY public.products ADD CONSTRAINT products_sub_variant_axis_check CHECK (((sub_variant_axis IS NULL) OR ((sub_variant_axis)::text ~ '^[a-z_]{2,24}$'::text)));

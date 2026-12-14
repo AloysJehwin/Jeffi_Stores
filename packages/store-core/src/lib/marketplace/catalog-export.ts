@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs'
+import { ATTRIBUTES } from '@/lib/channel-standard/attributes'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import type { SellableUnit } from './catalog-load'
 import { normHeader, suggestColumns } from './sheet'
@@ -13,8 +14,10 @@ export const MAX_IMAGE_COLUMNS = 14
 export const TEMPLATE_FIELDS: { key: string; label: string }[] = [
   { key: 'marketplace_sku', label: 'SKU (mapped, or yours)' },
   { key: 'our_sku', label: 'Your SKU' },
-  { key: 'style_id', label: 'Style ID' },
+  { key: 'style_id', label: 'Style ID / code' },
+  { key: 'group_id', label: 'Group ID (styles of one product)' },
   { key: 'name', label: 'Product name' },
+  { key: 'title', label: 'Listing title' },
   { key: 'brand', label: 'Brand' },
   { key: 'category', label: 'Category' },
   { key: 'description', label: 'Description' },
@@ -27,6 +30,7 @@ export const TEMPLATE_FIELDS: { key: string; label: string }[] = [
   { key: 'price', label: 'Selling price' },
   { key: 'hsn', label: 'HSN code' },
   { key: 'gst_rate', label: 'GST %' },
+  { key: 'tax_code', label: 'Tax code (GST_18)' },
   { key: 'gtin', label: 'EAN / GTIN' },
   { key: 'material', label: 'Material' },
   { key: 'quantity', label: 'Stock' },
@@ -76,6 +80,9 @@ export interface TemplateSheet {
 const SYNONYMS: Record<string, string[]> = {
   marketplace_sku: ['seller sku code', 'seller sku', 'vendor sku code', 'vendor article number', 'sku code', 'sku'],
   style_id: ['style id', 'style code', 'style number'],
+  group_id: ['group id', 'style group id', 'parent sku'],
+  title: ['listing title'],
+  tax_code: ['tax code'],
   name: ['product display name', 'product name', 'style name', 'product title', 'title', 'article name'],
   brand: ['brand', 'brand name'],
   description: ['product details', 'product description', 'description', 'style note'],
@@ -181,6 +188,12 @@ export function suggestTemplateColumns(headers: string[], attributeKeys: string[
     const key = attributeKeys.find(k => normHeader(k) === normHeader(h))
     if (key) out[h] = { field: `attr:${key}` }
   }
+  // The standard's attributes by the headers the marketplaces use for them.
+  for (const h of headers) {
+    if (out[h]) continue
+    const def = ATTRIBUTES.find(a => a.headers?.some(x => normHeader(x) === normHeader(h)))
+    if (def) out[h] = { field: `attr:${def.key}` }
+  }
   return out
 }
 
@@ -200,9 +213,15 @@ export function sourceValue(u: SellableUnit, src: ColumnSource): string | number
     case 'our_sku':
       return u.ourSku
     case 'style_id':
-      return u.listing?.styleId ?? null
+      return u.listing?.styleId ?? u.standard?.styleCode ?? null
+    case 'group_id':
+      return u.standard?.groupId ?? null
     case 'name':
       return u.name
+    case 'title':
+      return u.standard?.title ?? u.name
+    case 'tax_code':
+      return u.standard?.taxCode ?? null
     case 'brand':
       return u.brand
     case 'category':

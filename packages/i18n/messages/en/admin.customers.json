@@ -4209,6 +4209,10 @@
         "set": "Set"
       },
       "requestOn": "Request approval on {channel}",
+      "gtinExempt": "GTIN exempt",
+      "gtinExemptHint": "Tick only when Amazon has granted this brand a GTIN exemption in Seller Central. Its products then list without a barcode; other brands need one.",
+      "gtinExemptSaved": "{brand} is marked GTIN exempt.",
+      "gtinExemptCleared": "{brand} needs GTINs again.",
       "checking": "Checking…",
       "check": "Check with Amazon",
       "title": "Brand approvals",
@@ -4225,6 +4229,142 @@
       "noun": "brands",
       "noMatch": "No brands match.",
       "none": "No brands yet."
+    },
+    "conversions": {
+      "title": "Conversions",
+      "checkTitle": "Check a product and the catalogue",
+      "intro": "How your products, with their variants and sub-variants, become {channel} listings. Set it once for the catalogue, then change it for a category or a single product where needed.",
+      "limitsTwo": "{channel} groups up to two variations in one family (size and colour, say).",
+      "limitsOne": "{channel} shows one selector per listing, so a second variation becomes separate styles joined by a group.",
+      "wholeRupees": "Prices go in whole rupees.",
+      "wholeCatalogue": "Whole catalogue",
+      "categories": "Categories",
+      "categoriesHint": "A category rule covers its sub-categories too; the nearest one wins.",
+      "products": "Single products",
+      "productsHint": "Overrides everything above for one product.",
+      "addCategory": "Add a category rule…",
+      "addProduct": "Search a product to override…",
+      "default": "Default",
+      "inherit": "As above",
+      "kindAuto": "From the category",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "edit": "Edit rule",
+      "remove": "Remove rule",
+      "reset": "Back to default",
+      "removeTitle": "Remove this rule?",
+      "removeBody": "{target} goes back to the rule above it.",
+      "saved": "Conversion saved.",
+      "removed": "Rule removed.",
+      "loadFailed": "Could not load the conversions",
+      "saveFailed": "Could not save the conversion",
+      "mode": {
+        "family": "As a family",
+        "split": "Split by the first variation",
+        "standalone": "Each as its own product",
+        "exclude": "Don't list"
+      },
+      "modeHint": {
+        "family": "One parent with every variant and sub-variant under it, as far as the channel allows.",
+        "split": "One family per value of the first variation (a family per colour, say), the rest inside it.",
+        "standalone": "Every variant and sub-variant becomes a separate product with the variation in its title.",
+        "exclude": "These products are not sent to the channel."
+      },
+      "field": {
+        "mode": "How products list",
+        "overflow": "Variations that don't fit",
+        "overflowHint": "When a product has more variations than the channel takes, or kinds it can't group.",
+        "kind": "Product kind",
+        "kindHint": "Decides which attributes the channel asks for.",
+        "productType": "Amazon product type",
+        "productTypeHint": "Leave empty to pick it from the category name.",
+        "channelCategory": "{channel} category",
+        "channelCategoryHint": "The category template these products go in.",
+        "title": "Title pattern",
+        "titleHint": "Use '{brand}', '{name}' and '{values}'. It must contain '{name}'.",
+        "images": "Images",
+        "parcel": "Placeholder parcel size",
+        "parcelHint": "Products still on the 500 g / 10 cm default size.",
+        "gtin": "Barcode (GTIN)",
+        "gtinHint": "Amazon needs a GTIN unless the brand is exempt (ticked under Brand approvals)."
+      },
+      "overflow": {
+        "merge": "Merge into one variation",
+        "split": "Split into separate families",
+        "standalone": "List each on its own"
+      },
+      "images": {
+        "unit_first": "The variant's photos first",
+        "family": "The product's photos only"
+      },
+      "parcel": {
+        "warn": "Allow with a warning",
+        "block": "Hold back until set"
+      },
+      "gtin": {
+        "exempt_brands": "Required unless the brand is exempt",
+        "block": "Always required"
+      },
+      "kind": {
+        "power_tool": "Power tool",
+        "hand_tool": "Hand tool",
+        "fastener": "Fastener",
+        "measuring_tool": "Measuring tool",
+        "valve_fitting": "Valve or fitting",
+        "electrical": "Electrical",
+        "bearing_belt": "Bearing or belt",
+        "apparel": "Apparel",
+        "footwear": "Footwear",
+        "general": "General"
+      },
+      "place": {
+        "basics": "Basics",
+        "pricing": "Pricing",
+        "media": "Media",
+        "details": "Details",
+        "variants": "Variants",
+        "subvariants": "Sub-variants",
+        "channels": "Channels",
+        "brand": "Brand",
+        "category": "Category"
+      },
+      "preview": {
+        "title": "One product",
+        "search": "Search a product to see how it converts…",
+        "failed": "Could not check the product",
+        "noIssues": "Nothing missing for this channel.",
+        "fix": "Fix",
+        "check": "Check",
+        "family": "Family",
+        "standalone": "Standalone",
+        "axes": "Variations: {axes}.",
+        "listsAs": {
+          "family": "{count, plural, one {Lists as {n} family.} other {Lists as {n} families or listings.}}",
+          "split": "{count, plural, one {Lists as {n} family.} other {Split into {n} families.}}",
+          "standalone": "{count, plural, one {Lists as {n} product.} other {Lists as {n} separate products.}}",
+          "exclude": "Not listed on this channel."
+        }
+      },
+      "readiness": {
+        "title": "Catalogue readiness",
+        "hint": "Checks every active product against what this channel needs. It takes a few seconds.",
+        "check": "Check catalogue",
+        "checking": "Checking…",
+        "failed": "Could not check the catalogue",
+        "ready": "Ready",
+        "ofProducts": "of {total} products",
+        "warnings": "Ready, with warnings",
+        "blocked": "Missing something",
+        "unitsBlocked": "{count} variants held back",
+        "excluded": "Not listed",
+        "blockedList": "Products missing something ({count} shown)",
+        "col": {
+          "gap": "What is missing",
+          "where": "Where to fix",
+          "products": "Products"
+        }
+      }
     },
     "push": {
       "col": {

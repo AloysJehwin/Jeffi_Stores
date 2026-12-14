@@ -2051,3 +2051,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.produc
 
 -- document_addons
 CREATE INDEX IF NOT EXISTS idx_document_addons_active ON public.document_addons USING btree (is_active, sort_order, name);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_conversion_rules_scope ON public.channel_conversion_rules USING btree (channel, scope, COALESCE(category_id, product_id, '00000000-0000-0000-0000-000000000000'::uuid));

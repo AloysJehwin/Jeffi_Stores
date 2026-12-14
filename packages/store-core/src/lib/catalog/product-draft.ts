@@ -17,11 +17,16 @@ import { announceDraftClosed, assertDraftHolder, closeDraftLockTx, isDraftLockEr
 import type { Resolution } from '@/lib/admin/draft-merge'
 import { currentRevision, recordRevision } from '@/lib/admin/entity-revisions'
 import { notifyDraftSiblings } from '@/lib/admin/draft-branches'
+import { cleanStandardAttributes } from '@/lib/channel-standard/attributes'
+import { isAxisKind } from '@/lib/channel-standard/axes'
 import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
 import { applyProductAddonsTx } from './product-addons'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
+
+const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
+const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -613,6 +618,24 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     const extraSet = extraFieldsSetSql(Object.keys(extra), '$2::jsonb')
     if (extraSet) await client.query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extra)])
 
+    // Channel standard: axis kinds (null = read from the label) and the attributes with no column of their own.
+    await client.query(
+      `UPDATE products SET
+         variant_axis = CASE WHEN $3::boolean THEN $2 ELSE variant_axis END,
+         sub_variant_axis = CASE WHEN $5::boolean THEN $4 ELSE sub_variant_axis END,
+         standard_attributes = CASE WHEN $7::boolean THEN $6::jsonb ELSE standard_attributes END
+       WHERE id = $1`,
+      [
+        productId,
+        axisOrNull(fields.variant_axis),
+        'variant_axis' in fields,
+        axisOrNull(fields.sub_variant_axis),
+        'sub_variant_axis' in fields,
+        JSON.stringify(cleanStandardAttributes(fields.standard_attributes)),
+        'standard_attributes' in fields,
+      ]
+    )
+
     // NOTE: Leaf-level supplier reconcile runs AFTER the variant + sub-variant
     // upserts below, so each row's variant_sku / sub_variant_sku resolves to a
     // freshly-persisted id. See "Reconcile suppliers per leaf" further down.
@@ -950,8 +973,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
-                 subscription_prices, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, NOW(), NOW())`,
+                 subscription_prices, gtin, mpn, created_at, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, NOW(), NOW())`,
               [
                 vid,
                 productId,
@@ -973,6 +996,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 sv.package_type || null,
                 normalizeSubscriptionPrice(sv.subscription_price),
                 JSON.stringify(normalizeSubscriptionPrices(sv.subscription_prices)),
+                trimOrNull(sv.gtin),
+                trimOrNull(sv.mpn),
               ]
             )
           } else {
@@ -986,6 +1011,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  inventory_quantity = CASE WHEN is_active OR NOT $10::boolean THEN inventory_quantity ELSE 0 END,
                  weight_grams = $13, length_cm = $14, breadth_cm = $15, height_cm = $16, package_type = $17,
                  subscription_price = $18, subscription_prices = COALESCE($19::jsonb, subscription_prices),
+                 gtin = CASE WHEN $21::boolean THEN $20 ELSE gtin END,
+                 mpn = CASE WHEN $23::boolean THEN $22 ELSE mpn END,
                  updated_at = NOW()
                WHERE id = $1 AND product_id = $2`,
               [
@@ -1010,6 +1037,10 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 sv.subscription_prices === undefined
                   ? null
                   : JSON.stringify(normalizeSubscriptionPrices(sv.subscription_prices)),
+                trimOrNull(sv.gtin),
+                'gtin' in sv,
+                trimOrNull(sv.mpn),
+                'mpn' in sv,
               ]
             )
           }

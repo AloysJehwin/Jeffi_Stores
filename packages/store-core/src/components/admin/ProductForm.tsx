@@ -58,6 +58,9 @@ import { ProductAddonsEditor, ProductAddonsHiddenInput, useProductAddons } from 
 import { AiInsightsPanel, ExtraFieldsGroup, FaqEditor, type FaqRow } from './product-form/ProductExtraSections'
 import MediaManager, { type MediaVariant } from './product-form/MediaManager'
 import { usePackageTypeOptions } from './product-form/usePackageTypeOptions'
+import ChannelsTab from './product-form/ChannelsTab'
+import { isAxisKind } from '@/lib/channel-standard/axes'
+import type { FormPlace } from '@/lib/channel-standard/types'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
 import { hsnMatchesPrefixes, resolveCategoryDefaults } from '@/lib/catalog/category-fields'
@@ -422,9 +425,9 @@ const DETAILS_TABS: DetailsTab[] = [
   'internal',
 ]
 
-type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'seo' | 'variants' | 'subvariants' | 'units' | 'services' | 'warranty'
+type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'channels' | 'seo' | 'variants' | 'subvariants' | 'units' | 'services' | 'warranty'
 
-const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo', 'variants', 'subvariants', 'units', 'services', 'warranty']
+const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'channels', 'seo', 'variants', 'subvariants', 'units', 'services', 'warranty']
 
 /** Tab holding the field a validation message is about (client and server messages share prefixes). */
 function errorTab(msg: string, hasVariants: boolean): PfTab | null {
@@ -851,6 +854,13 @@ export default function ProductForm({
   const [ageMin, setAgeMin] = useState(product?.age_min != null ? String(product.age_min) : '')
   const [ageMax, setAgeMax] = useState(product?.age_max != null ? String(product.age_max) : '')
   const [targetGender, setTargetGender] = useState(product?.target_gender || '')
+  // Channel standard: attributes with no column of their own, and the axis kinds ('' = read from the label).
+  const [standardAttrs, setStandardAttrs] = useState<Record<string, string>>(() =>
+    product?.standard_attributes && typeof product.standard_attributes === 'object' ? product.standard_attributes : {}
+  )
+  const [variantAxis, setVariantAxis] = useState<string>(isAxisKind(product?.variant_axis) ? product.variant_axis : '')
+  const [subVariantAxis, setSubVariantAxis] = useState<string>(isAxisKind(product?.sub_variant_axis) ? product.sub_variant_axis : '')
+  const [channelCheckKey, setChannelCheckKey] = useState(0)
   const [targetAudience, setTargetAudience] = useState(
     Array.isArray(product?.target_audience) ? product.target_audience.join(', ') : ''
   )
@@ -1233,6 +1243,9 @@ export default function ProductForm({
     fields.age_min = ageMin || null
     fields.age_max = ageMax || null
     fields.target_gender = targetGender || null
+    fields.standard_attributes = standardAttrs
+    fields.variant_axis = variantAxis || null
+    fields.sub_variant_axis = subVariantAxis || null
     fields.target_audience = targetAudience
     fields.barcode = barcode || null
     fields.isbn = isbn || null
@@ -1286,6 +1299,7 @@ export default function ProductForm({
         lock.markLocked(fields)
       } else if (r.ok) {
         saved = true
+        setChannelCheckKey(k => k + 1)
         setServerSaveStatus('saved')
         setAutosaveError(null)
         autosaveToastShownRef.current = false
@@ -2201,6 +2215,8 @@ export default function ProductForm({
         breadth_cm: draft.breadth_cm ? parseFloat(draft.breadth_cm) : null,
         height_cm: draft.height_cm ? parseFloat(draft.height_cm) : null,
         package_type: draft.package_type || null,
+        gtin: draft.gtin.trim() || null,
+        mpn: draft.mpn.trim() || null,
       }),
     })
     if (!res.ok) {
@@ -2262,6 +2278,8 @@ export default function ProductForm({
       breadth_cm: str(sv.breadth_cm),
       height_cm: str(sv.height_cm),
       package_type: sv.package_type || '',
+      gtin: sv.gtin || '',
+      mpn: sv.mpn || '',
     })
   }
 
@@ -2287,6 +2305,8 @@ export default function ProductForm({
       breadth_cm: num(ed.breadth_cm),
       height_cm: num(ed.height_cm),
       package_type: ed.package_type || null,
+      gtin: ed.gtin.trim() || null,
+      mpn: ed.mpn.trim() || null,
     }
     const res = await fetch(url, {
       method: isDraft ? 'PATCH' : 'PUT',
@@ -2341,7 +2361,7 @@ export default function ProductForm({
   ]
     .filter(Boolean)
     .join('. ')
-  const visibleTabs: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo']
+  const visibleTabs: PfTab[] = ['basics', 'pricing', 'media', 'details', 'channels', 'seo']
   if (hasVariants) visibleTabs.push('variants')
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
@@ -2357,6 +2377,31 @@ export default function ProductForm({
   }
   const pickTabRef = useRef(pickTab)
   pickTabRef.current = pickTab
+  // Channels tab edits are state, not form inputs: mark dirty and save the draft after the re-render.
+  const channelEdited = () => {
+    userEditedRef.current = true
+    dirtyRef.current = true
+    savedRef.current = false
+    if (isDraft) setTimeout(() => void serverSaveNowRef.current(), 0)
+  }
+  const channelPlaceTab = (place: FormPlace): PfTab => (place === 'brand' || place === 'category' ? 'basics' : place)
+  const variantTypeLabel = activeVariants.find(v => v.variant_type)?.variant_type || product?.variant_type || ''
+  const subVariantTypeLabel = subVariantParents.find(v => v.sub_variant_type)?.sub_variant_type || ''
+  // Manufacturer and packer inputs are uncontrolled fields of the Details tab: write them like a typed edit.
+  const readNamedField = (name: string) => (formRef.current?.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? ''
+  const writeNamedField = (name: string, value: string) => {
+    const el = formRef.current?.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null
+    if (!el) return
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  const categoryPath = (() => {
+    const out: string[] = []
+    for (let c = categories.find(x => x.id === categoryId); c && out.length < 8; c = categories.find(x => x.id === c!.parent_category_id)) out.unshift(c.name)
+    return out
+  })()
   const errorMessages = error ? (errorDetails.length > 0 ? errorDetails : [error]) : []
   const errorCounts: Partial<Record<PfTab, number>> = {}
   const tabOf = (m: string) => tabHints.current.get(m)?.tab ?? errorTab(m, hasVariants)
@@ -5710,6 +5755,41 @@ export default function ProductForm({
               </div>
               </div>
             </section>
+          </div>
+          <div data-pf-tab="channels" role="tabpanel" hidden={shownTab !== 'channels'}>
+            <ChannelsTab
+              productId={productId ?? null}
+              active={shownTab === 'channels'}
+              refreshKey={channelCheckKey}
+              standardAttributes={standardAttrs}
+              onAttributeChange={(key, value) => {
+                setStandardAttrs(a => {
+                  const next = { ...a }
+                  if (value) next[key] = value
+                  else delete next[key]
+                  return next
+                })
+                channelEdited()
+              }}
+              variantAxis={variantAxis}
+              subVariantAxis={subVariantAxis}
+              onVariantAxisChange={v => {
+                setVariantAxis(v)
+                channelEdited()
+              }}
+              onSubVariantAxisChange={v => {
+                setSubVariantAxis(v)
+                channelEdited()
+              }}
+              hasVariants={hasVariants}
+              hasSubVariants={subVariantParents.length > 0}
+              variantLabel={variantTypeLabel}
+              subVariantLabel={subVariantTypeLabel}
+              categoryNames={categoryPath}
+              getField={readNamedField}
+              setField={writeNamedField}
+              goToTab={place => pickTab(channelPlaceTab(place))}
+            />
           </div>
           <div data-pf-tab="seo" role="tabpanel" hidden={shownTab !== 'seo'}>
             <section className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">

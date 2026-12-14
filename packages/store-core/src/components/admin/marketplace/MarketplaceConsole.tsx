@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Plug } from 'lucide-react'
 import ConnectionsGear, { type ConnectionState } from '@/components/admin/ConnectionsGear'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
+import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import { Section, Tabs, api, btnGhost, when } from '@/components/admin/channels/ui'
 import { CopyValue } from '@/components/admin/kit/actions'
@@ -28,12 +29,12 @@ import SettlementsPanel from './SettlementsPanel'
 import { MarketplaceBodyLoading } from './skeletons'
 
 type Channel = MarketplaceConnectionStatus['channel']
-type Tab = 'overview' | 'import' | 'orders' | 'returns' | 'listings' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
+type Tab = 'overview' | 'import' | 'orders' | 'returns' | 'listings' | 'conversions' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
 
-const TABS: Tab[] = ['overview', 'orders', 'returns', 'listings', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
+const TABS: Tab[] = ['overview', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
 
-// Template fill, photo packs and brand approvals need no seller credentials, so they work before connecting.
-const OPEN_TABS: Tab[] = ['listings', 'brands']
+// Template fill, photo packs, conversions and brand approvals need no seller credentials, so they work before connecting.
+const OPEN_TABS: Tab[] = ['listings', 'conversions', 'brands']
 
 // AJIO has no seller API, so its reports are imported here.
 const tabsFor = (channel: Channel): Tab[] => (channel === 'ajio' ? ['overview', 'import', ...TABS.slice(1)] : TABS)
@@ -177,6 +178,7 @@ function Body({
   if (tab === 'returns') return <MarketplaceReturns channel={channel} />
   if (tab === 'listings') return <ListingsMapper channel={channel} />
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />
+  if (tab === 'conversions') return <ConversionsPanel channel={channel} />
   if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />
   if (tab === 'settlements') return <SettlementsPanel channel={channel} />
   return (

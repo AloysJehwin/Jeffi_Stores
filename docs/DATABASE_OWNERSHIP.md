@@ -111,6 +111,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `category_drafts` | `tables/catalog.sql` | no writes found; follows catalog.sql |
 | `channel_alerts` | `tables/channels.sql` | writes: admin 5 |
 | `channel_change_log` | `tables/channels.sql` | writes: admin 1 |
+| `channel_conversion_rules` | `tables/channels.sql` | new 2026-12-14: channel product standard, Conversions tab |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
 | `order_packages` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |

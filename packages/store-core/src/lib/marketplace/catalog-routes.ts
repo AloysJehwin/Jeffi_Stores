@@ -189,14 +189,24 @@ export async function listingsReport(request: NextRequest, channel: MarketplaceC
 
 const KeysBody = z.object({ keys: z.array(z.string().max(120)).min(1).max(2000) })
 
-/** The picked units, minus those whose brand isn't approved for the marketplace (counted in `blocked`). */
-async function unitsFor(channel: MarketplaceChannel, keys: string[], images = true): Promise<{ units: SellableUnit[]; blocked: number }> {
+/** The picked units, minus those whose brand isn't approved for the marketplace (counted in `blocked`). With
+ * `standard`, units the channel standard finds incomplete are held back too, with what each lacks. */
+async function unitsFor(
+  channel: MarketplaceChannel,
+  keys: string[],
+  opts: { standard?: boolean } = {}
+): Promise<{ units: SellableUnit[]; blocked: number; held: { sku: string; errors: string[] }[] }> {
   const parsed = keys.map(parseUnitKey).filter((k): k is NonNullable<typeof k> => !!k)
   const wanted = new Set(keys)
-  const picked = (await loadSellableUnits(channel, { productIds: [...new Set(parsed.map(k => k.productId))], images })).filter(u => wanted.has(u.key))
-  const units = picked.filter(u => !u.brandBlocked)
-  return { units, blocked: picked.length - units.length }
+  const picked = (await loadSellableUnits(channel, { productIds: [...new Set(parsed.map(k => k.productId))], standard: opts.standard })).filter(u => wanted.has(u.key))
+  const allowed = picked.filter(u => !u.brandBlocked)
+  const held = allowed.filter(u => u.standard?.errors.length).map(u => ({ sku: u.ourSku ?? u.key, errors: u.standard!.errors }))
+  const units = allowed.filter(u => !u.standard?.errors.length)
+  return { units, blocked: picked.length - allowed.length, held }
 }
+
+const heldOnly = (held: { sku: string; errors: string[] }[]) =>
+  refused([`Every picked unit is missing something the channel needs. ${held.slice(0, 3).map(h => `${h.sku}: ${h.errors[0]}`).join(' ')}`.trim()])
 
 const blockedOnly = (channel: MarketplaceChannel, blocked: number) =>
   bad(`The picked products' brands aren't approved for ${CHANNEL_LABEL[channel]} (${blocked} unit(s)). Approve the brand under Brand approvals first.`)
@@ -232,8 +242,8 @@ export async function exportFill(request: NextRequest, channel: MarketplaceChann
     const keys = KeysBody.safeParse({ keys: jsonField<string[]>(up.form, 'keys') ?? [] })
     if (!keys.success) return bad('Pick the products to export.')
     const category = String(up.form.get('category') ?? '').trim()
-    const { units, blocked } = await unitsFor(channel, keys.data.keys)
-    if (!units.length) return blocked ? blockedOnly(channel, blocked) : bad('None of the picked products are sellable units.')
+    const { units, blocked, held } = await unitsFor(channel, keys.data.keys, { standard: true })
+    if (!units.length) return held.length ? heldOnly(held) : blocked ? blockedOnly(channel, blocked) : bad('None of the picked products are sellable units.')
     const outcome = await runChange(
       {
         channel,
@@ -257,6 +267,7 @@ export async function exportFill(request: NextRequest, channel: MarketplaceChann
     res.headers.set('X-Rows', String(outcome.result.rows))
     res.headers.set('X-Blank-Columns', encodeURIComponent(JSON.stringify(outcome.result.blanks)))
     if (blocked) res.headers.set('X-Skipped-Brand', String(blocked))
+    if (held.length) res.headers.set('X-Held-Back', encodeURIComponent(JSON.stringify(held.slice(0, 50))))
     return res
   } catch (e) {
     return channelError(e)

@@ -12,15 +12,16 @@ import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import MarketplaceReturns from '@/components/admin/marketplace/MarketplaceReturns'
+import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
 import AmazonFbaInventory from './AmazonFbaInventory'
 import AmazonFinanceSections from './AmazonFinanceSections'
 import AmazonMerchantPanel from './AmazonMerchantPanel'
 import { AmazonTabLoading } from './skeletons'
 import { BuyboxView, FeesView, OrdersStockView, OverviewView, RepricerView, SalesView, SuppressedView } from './AmazonTabs'
 
-type Tab = 'overview' | 'sales' | 'orders' | 'returns' | 'listings' | 'suppressed' | 'buybox' | 'fees' | 'repricer' | 'alerts' | 'changes' | 'runs'
+type Tab = 'overview' | 'sales' | 'orders' | 'returns' | 'listings' | 'conversions' | 'suppressed' | 'buybox' | 'fees' | 'repricer' | 'alerts' | 'changes' | 'runs'
 
-const TABS: Tab[] = ['overview', 'sales', 'orders', 'returns', 'listings', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
+const TABS: Tab[] = ['overview', 'sales', 'orders', 'returns', 'listings', 'conversions', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
 const DATA_TABS = new Set<Tab>(['overview', 'sales', 'suppressed', 'buybox', 'fees', 'repricer'])
 const ALERT_PARAMS = ['minOffers', 'minMarginPct', 'hours', 'units']
 const RUN_KINDS = ['pricing', 'fees', 'orders', 'stock', 'reports']
@@ -125,6 +126,8 @@ function Body({ tab, data, onChanged, reloadKey }: { tab: Tab; data: any; onChan
       return <MarketplaceReturns channel="amazon" />
     case 'listings':
       return <AmazonMerchantPanel />
+    case 'conversions':
+      return <ConversionsPanel channel="amazon" />
     case 'suppressed':
       return <SuppressedView d={data} />
     case 'buybox':

@@ -23,6 +23,8 @@ const PostSchema = z.object({
   breadth_cm: z.number().positive().nullish(),
   height_cm: z.number().positive().nullish(),
   package_type: z.string().nullish(),
+  gtin: z.string().trim().max(14).nullish(),
+  mpn: z.string().trim().max(100).nullish(),
 })
 
 const PutSchema = z.object({
@@ -42,6 +44,8 @@ const PutSchema = z.object({
   breadth_cm: z.number().positive().nullish(),
   height_cm: z.number().positive().nullish(),
   package_type: z.string().nullish(),
+  gtin: z.string().trim().max(14).nullish(),
+  mpn: z.string().trim().max(100).nullish(),
 })
 
 const DeleteSchema = z.object({ id: zUuid })
@@ -96,6 +100,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     breadth_cm,
     height_cm,
     package_type,
+    gtin,
+    mpn,
   } = parsed.data
 
   const productRow = await queryOne<{ sku: string }>(`SELECT sku FROM products WHERE id = $1`, [id])
@@ -104,8 +110,8 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const row = await queryOne(
     `INSERT INTO product_sub_variants
-       (variant_id, product_id, sku, sub_variant_name, price, mrp, price_ex_gst, mrp_ex_gst, discount_pct, stock_status, attributes, weight_grams, length_cm, breadth_cm, height_cm, package_type)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+       (variant_id, product_id, sku, sub_variant_name, price, mrp, price_ex_gst, mrp_ex_gst, discount_pct, stock_status, attributes, weight_grams, length_cm, breadth_cm, height_cm, package_type, gtin, mpn)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
      RETURNING *`,
     [
       variantId,
@@ -124,6 +130,8 @@ export async function POST(request: NextRequest, { params }: Params) {
       breadth_cm ?? null,
       height_cm ?? null,
       package_type ?? null,
+      gtin || null,
+      mpn || null,
     ]
   )
   return NextResponse.json({ sub_variant: row }, { status: 201 })
@@ -157,6 +165,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
     breadth_cm,
     height_cm,
     package_type,
+    gtin,
+    mpn,
   } = parsedPut.data
 
   let newSku: string | null = null
@@ -183,6 +193,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
        breadth_cm = COALESCE($15, breadth_cm),
        height_cm = COALESCE($16, height_cm),
        package_type = COALESCE($17, package_type),
+       gtin = CASE WHEN $19::boolean THEN $18 ELSE gtin END,
+       mpn = CASE WHEN $21::boolean THEN $20 ELSE mpn END,
        updated_at = NOW()
      WHERE id = $11 AND variant_id = $12
      RETURNING *`,
@@ -204,6 +216,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
       breadth_cm ?? null,
       height_cm ?? null,
       package_type ?? null,
+      gtin || null,
+      gtin !== undefined,
+      mpn || null,
+      mpn !== undefined,
     ]
   )
   if (!row) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })

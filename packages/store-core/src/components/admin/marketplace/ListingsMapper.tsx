@@ -581,10 +581,18 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
     try {
       blanks = JSON.parse(decodeURIComponent(r.headers?.get('x-blank-columns') ?? '%7B%7D'))
     } catch {}
+    let held: { sku: string; errors: string[] }[] = []
+    try {
+      held = JSON.parse(decodeURIComponent(r.headers?.get('x-held-back') ?? '%5B%5D'))
+    } catch {}
     const empty = Object.keys(blanks)
     const filled = t('marketplace.listings.template.filled', { count: String(r.headers?.get('x-rows') ?? keys.length) })
     const columnsLeft = `${empty.slice(0, 4).join(', ')}${empty.length > 4 ? '…' : ''}`
-    toast.result({ ok: !empty.length, text: empty.length ? `${filled} ${t('marketplace.listings.template.blanks', { columns: columnsLeft })}` : filled }, { warning: !!empty.length })
+    const notes = [
+      empty.length ? t('marketplace.listings.template.blanks', { columns: columnsLeft }) : '',
+      held.length ? t('marketplace.listings.template.heldBack', { count: String(held.length), first: `${held[0].sku}: ${held[0].errors[0] ?? ''}` }) : '',
+    ].filter(Boolean)
+    toast.result({ ok: !notes.length, text: [filled, ...notes].join(' ') }, { warning: !!notes.length })
   }
 
   const sourceOptions = useMemo(() => {

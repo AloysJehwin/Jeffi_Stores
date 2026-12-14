@@ -1085,3 +1085,5 @@ ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_product_id_
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_addon_id_fkey FOREIGN KEY (addon_id) REFERENCES public.product_addons(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
