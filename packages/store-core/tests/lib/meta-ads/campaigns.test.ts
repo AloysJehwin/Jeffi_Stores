@@ -97,6 +97,12 @@ describe('edits to existing objects', () => {
       'A lifetime budget needs an end date.'
     )
   })
+
+  it('reads the "0" Meta reports for the unused budget type as no budget', () => {
+    const live = { ...adset, lifetime_budget: '0', end_time: '2027-01-01T00:00:00Z' }
+    expect(editParams({ action: 'edit', level: 'adset', id: '1', end: null }, live, NOW).params).toEqual({ end_time: '0' })
+    expect(editParams({ action: 'edit', level: 'adset', id: '1', budget: { type: 'lifetime', amount: 900 } }, live, NOW).problems[0]).toMatch(/does not switch/)
+  })
 })
 
 describe('AI ad copy', () => {
