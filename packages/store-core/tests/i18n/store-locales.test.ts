@@ -92,6 +92,23 @@ describe('hreflang', () => {
     expect(await requestLocalePath('/products/neela-koppai')).toBe('/ta/products/neela-koppai')
   })
 
+  it('offers an untranslated page in the default language only', async () => {
+    const HINDI = { defaultLocale: 'en' as const, enabled: ['en' as const, 'ta' as const, 'hi' as const] }
+    const languages = { en: `${ORIGIN}/brands/acme`, hi: `${ORIGIN}/hi/brands/acme`, 'x-default': `${ORIGIN}/brands/acme` }
+    expect(languageAlternates(ORIGIN, '/brands/acme', HINDI, undefined, ['hi'])).toEqual(languages)
+    expect(languageAlternates(ORIGIN, '/brands/acme', HINDI, undefined, [])).toBeUndefined()
+    expect(localizeSitemap([{ url: `${ORIGIN}/brands/acme`, translated: ['hi'] }, { url: `${ORIGIN}/brands/zed`, translated: [] }], ORIGIN, HINDI)).toEqual([
+      { url: `${ORIGIN}/brands/acme`, alternates: { languages } },
+      { url: `${ORIGIN}/hi/brands/acme`, alternates: { languages } },
+      { url: `${ORIGIN}/brands/zed` },
+    ])
+    m.queryMany.mockResolvedValue(rows('en', 'en,ta,hi'))
+    m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'ta' }))
+    expect(await storeAlternates('/brands/acme', undefined, ['hi'])).toEqual({ canonical: `${ORIGIN}/brands/acme`, languages })
+    m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'hi' }))
+    expect((await storeAlternates('/brands/acme', undefined, ['hi'])).canonical).toBe(`${ORIGIN}/hi/brands/acme`)
+  })
+
   it('drops slug paths from a one-language sitemap', () => {
     const one = { defaultLocale: 'en' as const, enabled: ['en' as const] }
     expect(localizeSitemap([{ url: `${ORIGIN}/products/a`, paths: { ta: '/products/b' } }], ORIGIN, one)).toEqual([{ url: `${ORIGIN}/products/a` }])

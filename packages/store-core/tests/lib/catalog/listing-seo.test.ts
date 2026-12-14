@@ -46,6 +46,13 @@ describe('listingMetadata', () => {
     expect(md.openGraph.images).toBeUndefined()
   })
 
+  it('names the store once, and passes the translated languages on', async () => {
+    const { storeAlternates } = await import('@/lib/i18n/alternates')
+    const md: any = await listingMetadata({ title: 'Bolts | my store', fallbackDescription: 'f', path: '/brands/b', translated: ['hi'] })
+    expect(md.title).toBe('Bolts | my store')
+    expect(vi.mocked(storeAlternates)).toHaveBeenLastCalledWith('/brands/b', undefined, ['hi'])
+  })
+
   it('adds noindex robots when requested', async () => {
     const md: any = await listingMetadata({ title: 'T', fallbackDescription: 'f', path: '/p', noindex: true })
     expect(md.robots).toEqual({ index: false, follow: true })

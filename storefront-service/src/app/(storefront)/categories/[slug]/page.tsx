@@ -9,7 +9,7 @@ import { loadPartsPage } from '@/components/visitor/site/code/parts/taxonomy/sit
 import ListingPageParts from '@/components/visitor/site/code/parts/listing/ListingPageParts'
 import { previewRows } from '@/lib/site/preview'
 import { categoryCounts, categoryPageView, categoryPhotos } from '@/lib/site/data/taxonomy'
-import { breadcrumbJsonLd, ldJson, listingMetadata } from '@/lib/catalog/listing-seo'
+import { MIN_LISTING_PRODUCTS, breadcrumbJsonLd, ldJson, listingMetadata } from '@/lib/catalog/listing-seo'
 import { isTrackingParam } from '@/lib/edge/tracking-params'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import ProductGrid from '@/components/visitor/ProductGrid'
@@ -22,6 +22,7 @@ import { CATEGORY_FAQ } from '@/lib/i18n/content/entities/catalog'
 import { linkSlugs } from '@/lib/i18n/content/entities/catalog-read'
 import { decodeSlugParam, localizedSlugs, slugPath, slugPaths, sourceSlugFor, withSearch } from '@/lib/i18n/content/entities/catalog-slugs'
 import { requestLocalePath } from '@/lib/i18n/alternates'
+import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
 
 const loadCategory = (slug: string) =>
   queryOne(
@@ -51,6 +52,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const category = await getCategoryBySlug(slug)
   const t = await getTranslations('storefront.categories')
   if (!category) return { title: t('notFound') }
+  const id = String(category.id)
+  const [slugs, translated, counts] = await Promise.all([localizedSlugs('category', id), translatedLocalesOf('category', id), categoryCounts([id]).catch(() => new Map([[id, MIN_LISTING_PRODUCTS]]))])
   return listingMetadata({
     title: category.meta_title || category.name,
     description: category.meta_description || category.description,
@@ -58,9 +61,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       ? t('shopIn', { name: category.name, parent: category.parent_name })
       : t('shop', { name: category.name }),
     path: slugPath('/categories', category.source_slug),
-    paths: slugPaths('/categories', category.source_slug, await localizedSlugs('category', String(category.id))),
+    paths: slugPaths('/categories', category.source_slug, slugs),
+    translated,
     image: category.hero_image_desktop || category.image_url,
-    noindex: category.seo_noindex === true,
+    noindex: category.seo_noindex === true || (counts.get(id) ?? 0) < MIN_LISTING_PRODUCTS,
   })
 }
 
