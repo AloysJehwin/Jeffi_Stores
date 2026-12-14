@@ -3,6 +3,7 @@ import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { listAccounts } from '@/lib/social/accounts'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { metaAdsGraph, type MetaGraph } from './client'
 import { utmLink, type MadsNewAd, type MadsSwapImage } from './creative-spec'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
@@ -299,10 +300,12 @@ export interface AdProduct {
   images: string[]
 }
 
+/** Active products matching the search, leaving out brands the store marked not approved for Meta (Brands tab). */
 export async function searchAdProducts(q: string): Promise<AdProduct[]> {
   const like = q.replace(/[\\%_]/g, m => `\\${m}`)
+  const gate = await loadBrandGate('meta_ads')
   const rows = await queryMany<any>(
-    `SELECT p.id, p.name, p.slug, p.short_description,
+    `SELECT p.id, p.name, p.slug, p.short_description, p.brand_id::text AS brand_id,
        ARRAY(SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id
              ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 8) AS images
      FROM products p
@@ -310,7 +313,7 @@ export async function searchAdProducts(q: string): Promise<AdProduct[]> {
      ORDER BY (p.name ILIKE $2) DESC, p.name ASC LIMIT 12`,
     [`%${like}%`, `${like}%`]
   )
-  return rows.map(r => ({
+  return rows.filter(r => gate.allows(r.brand_id)).map(r => ({
     id: r.id,
     name: r.name,
     slug: r.slug,

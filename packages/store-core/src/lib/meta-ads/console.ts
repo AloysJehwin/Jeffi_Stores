@@ -97,12 +97,23 @@ export async function loadOverview(r: Range) {
 
 export async function loadEntities(tab: 'campaigns' | 'adsets' | 'ads', r: Range) {
   const spec = {
-    campaigns: { table: 'mads_campaigns', id: 'campaign_id', join: 'campaign_id' },
-    adsets: { table: 'mads_adsets', id: 'adset_id', join: 'adset_id' },
-    ads: { table: 'mads_ads', id: 'ad_id', join: 'ad_id' },
+    campaigns: {
+      table: 'mads_campaigns',
+      id: 'campaign_id',
+      join: 'campaign_id',
+      extra: `, (SELECT count(*) FROM mads_adsets s WHERE s.campaign_id = e.campaign_id AND s.status = 'PAUSED')
+        + (SELECT count(*) FROM mads_ads a WHERE a.campaign_id = e.campaign_id AND a.status = 'PAUSED') AS paused_children`,
+    },
+    adsets: {
+      table: 'mads_adsets',
+      id: 'adset_id',
+      join: 'adset_id',
+      extra: `, (SELECT c.daily_budget IS NOT NULL OR c.lifetime_budget IS NOT NULL FROM mads_campaigns c WHERE c.campaign_id = e.campaign_id) AS campaign_budget`,
+    },
+    ads: { table: 'mads_ads', id: 'ad_id', join: 'ad_id', extra: '' },
   }[tab]
   const rows = await queryMany<any>(
-    `SELECT e.*, m.impressions, m.reach, m.clicks, m.link_clicks, m.spend, m.purchases, m.purchase_value
+    `SELECT e.*${spec.extra}, m.impressions, m.reach, m.clicks, m.link_clicks, m.spend, m.purchases, m.purchase_value
      FROM ${spec.table} e LEFT JOIN (SELECT ${spec.join}, ${SUMS} FROM mads_daily_metrics WHERE date BETWEEN $1 AND $2 GROUP BY ${spec.join}) m ON m.${spec.join} = e.${spec.id}
      ORDER BY COALESCE(m.spend, 0) DESC, e.name LIMIT 2000`,
     [r.from, r.to]
@@ -115,7 +126,15 @@ export async function loadEntities(tab: 'campaigns' | 'adsets' | 'ads', r: Range
       effective: e.effective_status,
       objective: e.objective ?? e.optimization_goal ?? null,
       dailyBudget: e.daily_budget == null ? null : Number(e.daily_budget),
+      lifetimeBudget: e.lifetime_budget == null ? null : Number(e.lifetime_budget),
       thumbnail: e.thumbnail_url ?? null,
+      ...(tab === 'campaigns'
+        ? { budgetLevel: e.daily_budget != null || e.lifetime_budget != null ? 'campaign' : 'adset', pausedChildren: n(e.paused_children) }
+        : { campaignId: e.campaign_id ?? null }),
+      ...(tab === 'adsets'
+        ? { campaignBudget: !!e.campaign_budget, startTime: e.start_time ? new Date(e.start_time).toISOString() : null, endTime: e.end_time ? new Date(e.end_time).toISOString() : null }
+        : {}),
+      ...(tab === 'ads' ? { adsetId: e.adset_id } : {}),
       ...kpis(e),
     })),
   }

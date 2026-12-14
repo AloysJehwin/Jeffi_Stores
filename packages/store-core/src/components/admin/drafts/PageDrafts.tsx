@@ -35,6 +35,7 @@ const WHOLE: Record<string, string> = {
   cash_sale: 'cashSale',
   scenario: 'scenario',
   google_ads_campaign: 'googleAdsCampaign',
+  meta_ads_campaign: 'metaAdsCampaign',
   rfq_reply: 'rfqReply',
 }
 // Catalog types: a never-published entity is its own draft (its edit link has no ?draft=).

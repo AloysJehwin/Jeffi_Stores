@@ -34,6 +34,8 @@ const INFO: Record<AdsChannel, { title: string; path: string; api: string; porta
   ajio_ads: { title: 'AJIO Ads', path: '/admin/ajio-ads', api: '/api/admin/ajio-ads', portal: 'AJIO Seller Central', portalUrl: 'https://seller.ajio.com', unknownFormat: true },
   flipkart_ads: { title: 'Flipkart Ads', path: '/admin/flipkart-ads', api: '/api/admin/flipkart-ads', portal: 'Flipkart Ads', portalUrl: 'https://advertising.flipkart.com' },
 }
+// Flipkart Ads has no campaign API for sellers: campaigns are made in Seller Hub (Ads > Campaign Manager).
+const FLIPKART_SELLER_HUB = 'https://seller.flipkart.com'
 const portalName = (t: Translate, channel: AdsChannel) => (channel === 'myntra_ads' ? t('marketplace.adsConsole.myntraPortal') : INFO[channel].portal)
 
 const series = (t: Translate): SeriesDef[] => [
@@ -82,7 +84,25 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
   return (
     <TabActionsHost>
     <div className="space-y-5">
-      <PageHeader title={info.title} description={t('marketplace.adsConsole.description')} actions={portalLink} />
+      <PageHeader
+        title={info.title}
+        description={t('marketplace.adsConsole.description')}
+        actions={
+          channel === 'flipkart_ads' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {portalLink}
+              <a href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                <ExternalLink className="w-4 h-4" /> {t('marketplace.adsConsole.flipkartCreate')}
+              </a>
+            </div>
+          ) : (
+            portalLink
+          )
+        }
+      />
+      {channel === 'flipkart_ads' && (
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm">{t('marketplace.adsConsole.flipkartWallet')}</p>
+      )}
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
       <Tabs tabs={TAB_IDS.map(id => ({ id, label: t(`marketplace.adsConsole.tabs.${id}`) }))} value={tab} onChange={setTab} />
       {DATA_TABS.has(tab) && (
