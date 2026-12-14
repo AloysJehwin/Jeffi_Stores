@@ -42350,8 +42350,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/controller-auth/roles.ts": {
-    "mtime": 1797100033.4754062,
-    "ast_hash": "376544be4e971376b328102b0b0ef950",
+    "mtime": 1797280914.389909,
+    "ast_hash": "1f7c2983a6896553b417ecd050c9d2e1",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/controller-auth/sessions.ts": {
@@ -43245,8 +43245,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/controller-nav.ts": {
-    "mtime": 1797098341.5118747,
-    "ast_hash": "4638d1910ff02b601df4ae03f9330769",
+    "mtime": 1797280914.39054,
+    "ast_hash": "035265b0134813aacab82db3abd46264",
     "semantic_hash": ""
   },
   "controller-service/src/lib/search/entities.ts": {
@@ -51720,8 +51720,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.console.json": {
-    "mtime": 1797102417.126668,
-    "ast_hash": "29b6248f626c6a8fb6b46615c7969bf6",
+    "mtime": 1797280956.9900837,
+    "ast_hash": "d2f2385431010da3f9526ed6307d8049",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.ecom.json": {
@@ -53015,8 +53015,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/surfaces/controller.ts": {
-    "mtime": 1796568186.4116566,
-    "ast_hash": "a899f7ac21c786276157507e00fb2874",
+    "mtime": 1797280956.9845228,
+    "ast_hash": "ba35dc43c946dece544ed83810950c5d",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/i18n/surfaces/index.ts": {
@@ -60477,6 +60477,36 @@
   "packages/store-core/tests/lib/warehouses/shelf-sync.test.ts": {
     "mtime": 1797276774.0984063,
     "ast_hash": "f6b2fbc17470775373070b2e1301092e",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/campaigns/page.tsx": {
+    "mtime": 1797281730.4094129,
+    "ast_hash": "d7a36351a06f8f765ef8b64dbd28e2f3",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/google-ads/page.tsx": {
+    "mtime": 1797281730.424448,
+    "ast_hash": "b8c8687ca4443d166fccfa5a5b4c17ad",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/layout.tsx": {
+    "mtime": 1797281730.4629614,
+    "ast_hash": "135dd1a426c1cdd2b28a41007d6ff879",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/page.tsx": {
+    "mtime": 1797281003.295686,
+    "ast_hash": "ef5da088bf3266c08dd3b40fa79dfb86",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/social/page.tsx": {
+    "mtime": 1797281730.4373326,
+    "ast_hash": "c76917487b2b060a0e653b62ab9c2e3b",
+    "semantic_hash": ""
+  },
+  "packages/i18n/messages/en/controller.marketing.json": {
+    "mtime": 1797281730.4499083,
+    "ast_hash": "45c1003d58c0ec5c5cd80fc42f11f633",
     "semantic_hash": ""
   }
 }
