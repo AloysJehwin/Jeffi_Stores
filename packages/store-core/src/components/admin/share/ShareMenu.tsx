@@ -38,9 +38,14 @@ const baseBtn = 'control-md control-icon border border-border-default bg-surface
 const round = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground-muted transition-colors hover:bg-surface-elevated hover:text-foreground'
 
 /** Share icon button for a page header: Team hub, copy link, and WhatsApp/Email/Telegram/SMS/QR/device sheet. Renders only inside a ShareProvider. */
-export default function ShareMenu({ title: titleProp, record, url: urlProp, className = '' }: ShareMenuProps) {
+export default function ShareMenu(props: ShareMenuProps) {
   const cfg = useShareConfig()
-  const canTeam = useHasScope('team_hub:write') && !!cfg?.teamBase
+  // Checked before any other hook, so pages rendered outside the admin shell never touch them.
+  return cfg ? <Menu {...props} teamBase={cfg.teamBase} /> : null
+}
+
+function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase }: ShareMenuProps & { teamBase: string | null }) {
+  const canTeam = useHasScope('team_hub:write') && !!teamBase
   const toast = useActionToast()
   const [open, setOpen] = useState(false)
   const [what, setWhat] = useState({ title: '', url: '' })
@@ -55,7 +60,7 @@ export default function ShareMenu({ title: titleProp, record, url: urlProp, clas
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const btn = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
-  const base = cfg?.teamBase ?? ''
+  const base = teamBase ?? ''
 
   const place = useCallback(() => {
     const r = btn.current?.getBoundingClientRect()
@@ -132,8 +137,6 @@ export default function ShareMenu({ title: titleProp, record, url: urlProp, clas
       live = false
     }
   }, [open, showQr, what.url])
-
-  if (!cfg) return null
 
   const withDm = new Set((chats ?? []).filter(c => c.kind === 'dm').flatMap(c => (c.members ?? []).map(m => m.adminId)))
   const options = [
