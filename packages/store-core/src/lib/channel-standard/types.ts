@@ -45,6 +45,8 @@ export interface CanonicalUnit {
   price: number | null
   mrp: number | null
   gtin: string | null
+  /** The row the barcode was read from: the unit's own, or its parent when the unit is the only child. */
+  gtinLevel: UnitLevel | null
   mpn: string | null
   asin: string | null
   asinMatch: string | null
@@ -112,6 +114,10 @@ export interface CanonicalFamily {
   axes: Axis[]
   images: StandardImage[]
   units: CanonicalUnit[]
+  /** The product's specifications as written (name -> value), for field maps. */
+  specs: Record<string, string>
+  /** Barcodes on a product or variant with several children: they name no unit, so they are never sent. */
+  strayGtins: Array<{ level: 'product' | 'variant'; id: string; gtin: string; children: number }>
 }
 
 export type FamilyMode = 'family' | 'split' | 'standalone' | 'exclude'

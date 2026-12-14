@@ -13,6 +13,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import MarketplaceReturns from '@/components/admin/marketplace/MarketplaceReturns'
 import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
+import { FieldMapButton } from '@/components/admin/channels/FieldMapDialog'
 import AmazonFbaInventory from './AmazonFbaInventory'
 import AmazonFinanceSections from './AmazonFinanceSections'
 import AmazonMerchantPanel from './AmazonMerchantPanel'
@@ -79,14 +80,17 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
         value={tab}
         onChange={setTab}
         actions={
-          canWrite && (
+          <>
+            {tab === 'listings' && <FieldMapButton channel="amazon" />}
+            {canWrite && (
             <>
               <IconButton icon={RefreshCw} label={t('amazon.console.refreshStatus')} busy={busy === 'status'} onClick={() => refresh('status')} />
               <IconButton icon={Trophy} label={t('amazon.console.refreshOffers')} busy={busy === 'offers'} onClick={() => refresh('offers')} />
               <IconButton icon={Calculator} label={t('amazon.console.refreshFees')} busy={busy === 'fees'} onClick={() => refresh('fees')} />
               <IconButton icon={FileBarChart} label={t('amazon.console.collectReports')} busy={busy === 'reports'} onClick={() => refresh('reports')} />
             </>
-          )
+            )}
+          </>
         }
       />
       {error ? (

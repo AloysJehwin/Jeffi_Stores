@@ -1087,3 +1087,9 @@ ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targe
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_run_fkey FOREIGN KEY (run_id) REFERENCES public.gtin_sync_runs(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.gtin_sync_runs ADD CONSTRAINT gtin_sync_runs_brand_fkey FOREIGN KEY (brand_id) REFERENCES public.brands(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.gtin_sync_runs ADD CONSTRAINT gtin_sync_runs_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_brand_fkey FOREIGN KEY (brand_id) REFERENCES public.brands(id) ON DELETE CASCADE;

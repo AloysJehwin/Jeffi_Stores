@@ -13,7 +13,8 @@ import LabelsPanel from './LabelsPanel'
 import OpenBox from './OpenBox'
 import QueueList from './QueueList'
 import TallyBar from './TallyBar'
-import { classifyScan } from './bench-scan'
+import { validGtin } from '@/lib/channel-standard/gtin'
+import { classifyScan, saveScannedBarcode } from './bench-scan'
 import { call, moveOrder, packingUrl, printUrl, type BenchPayload, type PackageInput } from './packing-api'
 import { TONE_CLS, type Tone as ChipTone } from '@/components/admin/kit/tones'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -52,6 +53,8 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
   const [busy, setBusy] = useState(false)
   const toast = useActionToast()
   const [bin, setBin] = useState<string | null>(null)
+  // A valid barcode no product has: offered to the open lines whose unit has none.
+  const [offer, setOffer] = useState<string | null>(null)
   const benchRef = useRef<BenchPayload | null>(null)
   benchRef.current = bench
 
@@ -263,7 +266,10 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         const n = b?.items.filter(i => i.bins.includes(out.bin)).length ?? 0
         return say(t('scan.bin', { bin: out.bin, count: n }))
       }
-      if (out.kind === 'none') return say(t('scan.unknown', { code }), { tone: 'warn' })
+      if (out.kind === 'none') {
+        if (canWrite && validGtin(code) && b?.session.status === 'packing' && b.items.some(i => i.gtinFree)) setOffer(code)
+        return say(t('scan.unknown', { code }), { tone: 'warn' })
+      }
       if (!b || b.session.status !== 'packing') return say(t('scan.openFirst'), { tone: 'warn' })
       const m = matchScan(out.resolve, b.items, b.tally)
       if (m.type === 'match') {
@@ -277,12 +283,22 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         await record('wrong_item', null, { code, payload: { kind: out.resolve.kind }, label: t('scan.wrong', { code }) })
       }
     },
-    [openOrder, say, t] // eslint-disable-line react-hooks/exhaustive-deps
+    [openOrder, say, t, canWrite] // eslint-disable-line react-hooks/exhaustive-deps
   )
   useEffect(() => {
     registerScan(handleScan)
     return () => registerScan(null)
   }, [registerScan, handleScan])
+
+  async function saveBarcode(itemId: string) {
+    const b = benchRef.current
+    if (!b || !offer) return
+    const r = await saveScannedBarcode(b.session.id, itemId, offer)
+    if (!r.ok) return say(r.error ?? t('errors.generic'), { tone: 'error' })
+    say(t('scan.barcodeSaved', { code: offer }))
+    setOffer(null)
+    await reload()
+  }
 
   const locked = !bench || bench.session.status !== 'packing'
   const nextNumber = queue.find(q => q.id !== bench?.order.id)?.orderNumber ?? null
@@ -329,6 +345,21 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
               <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
                 {/* The box counter heads the items column, so the box panel starts right under the header. */}
                 <div className="min-w-0 space-y-5">
+                  {offer && bench.items.some(i => i.gtinFree) && (
+                    <div className="space-y-2 rounded-lg border border-border-default bg-surface-secondary/40 p-3">
+                      <p className="text-sm font-medium text-foreground">{t('scan.saveTo', { code: offer })}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {bench.items.filter(i => i.gtinFree).map(i => (
+                          <button key={i.id} type="button" onClick={() => saveBarcode(i.id)} className={`${headBtn} px-2.5`}>
+                            {[i.name, i.variantName].filter(Boolean).join(' · ')}
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => setOffer(null)} className={`${headBtn} px-2.5`}>
+                          {t('scan.saveToDismiss')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <OpenBox packed={bench.tally.packed} total={bench.tally.total} openedAt={bench.session.startedAt} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     {bench.items.map(it => {

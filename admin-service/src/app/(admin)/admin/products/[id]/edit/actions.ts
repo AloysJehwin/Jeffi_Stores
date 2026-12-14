@@ -729,7 +729,14 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       setClauses.push(`sku = $${params.length + 1}`)
       params.push(productSku)
       if (!hasVariants) {
-        setClauses.push(`mpn = $${params.length + 1}`, `gtin = $${params.length + 2}`)
+        const g = `$${params.length + 2}`
+        setClauses.push(
+          `mpn = $${params.length + 1}`,
+          `gtin_source = CASE WHEN gtin IS DISTINCT FROM ${g} THEN CASE WHEN ${g} IS NULL THEN NULL ELSE 'manual' END ELSE gtin_source END`,
+          `gtin_confidence = CASE WHEN gtin IS DISTINCT FROM ${g} THEN NULL ELSE gtin_confidence END`,
+          `gtin_updated_at = CASE WHEN gtin IS DISTINCT FROM ${g} THEN NOW() ELSE gtin_updated_at END`,
+          `gtin = ${g}`
+        )
         params.push(mpn, gtin)
       }
       setClauses.push(`extra_delivery_days = $${params.length + 1}`)
@@ -1163,6 +1170,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               const variantSku = generateVariantSku(productSku, variant.variant_name)
               await query(
                 `UPDATE product_variants SET sku = $1, variant_name = $2, price = $3, mrp = $4, mrp_ex_gst = $5, price_ex_gst = $6, stock_status = $7, mpn = $8, gtin = $9, pricing_type = $10, unit = $11, numeric_value = $12, weight_grams = $13, package_type = $14, length_cm = $15, breadth_cm = $16, height_cm = $17, sub_variant_type = $18, variant_type = $19, discount_pct = $20,
+                 gtin_source = CASE WHEN gtin IS DISTINCT FROM $9 THEN CASE WHEN $9 IS NULL THEN NULL ELSE 'manual' END ELSE gtin_source END,
+                 gtin_confidence = CASE WHEN gtin IS DISTINCT FROM $9 THEN NULL ELSE gtin_confidence END,
+                 gtin_updated_at = CASE WHEN gtin IS DISTINCT FROM $9 THEN NOW() ELSE gtin_updated_at END,
                  asin = $21::text,
                  asin_match = CASE
                    WHEN $21::text IS NULL THEN NULL
@@ -1219,8 +1229,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               if (!variant.variant_name) continue
               const variantSku = generateVariantSku(productSku, variant.variant_name)
               await query(
-                `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, asin_match, isbn, is_active, subscription_price, subscription_prices)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::text, CASE WHEN $22::text IS NOT NULL THEN 'manual' ELSE NULL END, $23, true, $24, $25::jsonb)`,
+                `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, asin_match, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::text, CASE WHEN $22::text IS NOT NULL THEN 'manual' ELSE NULL END, $23, true, $24, $25::jsonb, CASE WHEN $10 IS NOT NULL THEN 'manual' END, CASE WHEN $10 IS NOT NULL THEN NOW() END)`,
                 [
                   productId,
                   variantSku,

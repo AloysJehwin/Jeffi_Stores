@@ -140,3 +140,19 @@ CREATE TABLE public.channel_conversion_rules (
     updated_by text,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+-- Where each marketplace field takes its value, per channel category (Amazon product type, marketplace template
+-- category) and optionally one of our categories. Platform defaults live in code; rows here are the store's own.
+CREATE TABLE public.channel_field_maps (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    channel character varying(16) NOT NULL,
+    channel_category text NOT NULL,
+    category_id uuid,
+    field text NOT NULL,
+    sources text[] DEFAULT '{}'::text[] NOT NULL,
+    fixed_value text,
+    translations jsonb DEFAULT '{}'::jsonb NOT NULL,
+    updated_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

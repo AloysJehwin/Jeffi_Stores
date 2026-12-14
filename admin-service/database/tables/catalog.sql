@@ -386,6 +386,10 @@ CREATE TABLE public.product_sub_variants (
     mpn character varying(100),
     asin character varying(20),
     asin_match character varying(16),
+    -- Where the GTIN came from (amazon, brand_sheet, scan, manual) and how sure the match was.
+    gtin_source character varying(16),
+    gtin_confidence character varying(16),
+    gtin_updated_at timestamp with time zone,
     CONSTRAINT product_sub_variants_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 
@@ -453,6 +457,9 @@ CREATE TABLE public.product_variants (
     gtin character varying(50),
     asin character varying(20),
     asin_match character varying(16),
+    gtin_source character varying(16),
+    gtin_confidence character varying(16),
+    gtin_updated_at timestamp with time zone,
     isbn character varying(20),
     pricing_type character varying(20) DEFAULT 'unit'::character varying NOT NULL,
     unit character varying(20),
@@ -546,6 +553,9 @@ CREATE TABLE public.products (
     isbn character varying(20),
     asin character varying(20),
     asin_match character varying(16),
+    gtin_source character varying(16),
+    gtin_confidence character varying(16),
+    gtin_updated_at timestamp with time zone,
     brand_part_number character varying(100),
     country_of_origin character varying(2),
     shelf_life_days integer,

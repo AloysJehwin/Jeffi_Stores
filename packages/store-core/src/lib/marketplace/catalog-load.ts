@@ -2,6 +2,8 @@ import { inferAxisKind } from '@/lib/channel-standard/axes'
 import { loadChannelContext, prepareProducts } from '@/lib/channel-standard/load'
 import { SIZE_LIKE } from '@/lib/channel-standard/profiles'
 import { familyToRows } from '@/lib/channel-standard/sheets'
+import { unitValues } from '@/lib/channel-standard/field-maps/fields'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { queryMany } from '@/lib/shared/db'
 import type { MarketplaceChannel } from './types'
@@ -76,6 +78,10 @@ export interface UnitStandard {
   /** What blocks this unit on the channel (its own and its product's). */
   errors: string[]
   warnings: string[]
+  /** Our field values for the unit, by field-map key. */
+  values: Record<string, string>
+  /** The product's category and its parents, nearest first (field maps per category). */
+  categoryIds: string[]
 }
 
 /** Product columns a marketplace template can take as-is. */
@@ -259,11 +265,20 @@ export async function loadSellableUnits(
 async function withStandard(channel: MarketplaceChannel, units: SellableUnit[]): Promise<SellableUnit[]> {
   const ids = [...new Set(units.map(u => u.productId))]
   if (!ids.length) return units
-  const prepared = await prepareProducts(channel, ids, await loadChannelContext(channel))
-  const rows = new Map<string, { row: ReturnType<typeof familyToRows>[number]; errors: string[]; warnings: string[] }>()
+  const [prepared, b] = await Promise.all([prepareProducts(channel, ids, await loadChannelContext(channel)), getBusinessValues().catch(() => null)])
+  const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
+  const rows = new Map<string, { row: ReturnType<typeof familyToRows>[number]; errors: string[]; warnings: string[]; values: Record<string, string>; categoryIds: string[] }>()
   for (const p of prepared.values()) {
     const msgs = (key: string, sev: 'error' | 'warning') => [...new Set(p.issues.filter(i => i.severity === sev && (!i.unitKey || i.unitKey === key)).map(i => i.message))]
-    for (const row of familyToRows(p.family, channel, p.plan, p.rule)) rows.set(row.unitKey, { row, errors: msgs(row.unitKey, 'error'), warnings: msgs(row.unitKey, 'warning') })
+    const byKey = new Map(p.family.units.map(u => [u.key, u]))
+    for (const row of familyToRows(p.family, channel, p.plan, p.rule))
+      rows.set(row.unitKey, {
+        row,
+        errors: msgs(row.unitKey, 'error'),
+        warnings: msgs(row.unitKey, 'warning'),
+        values: unitValues(p.family, byKey.get(row.unitKey) ?? null, { business, title: row.title }),
+        categoryIds: p.family.categoryIds,
+      })
   }
   return units.map(u => {
     const hit = rows.get(u.key)
@@ -277,7 +292,7 @@ async function withStandard(channel: MarketplaceChannel, units: SellableUnit[]):
       mrp: row.mrp ?? u.mrp,
       attributes: { ...u.attributes, ...row.fields },
       images: row.images.length ? row.images : u.images,
-      standard: { styleCode: row.styleCode, groupId: row.groupId, title: row.title, taxCode: row.taxCode, errors: hit.errors, warnings: hit.warnings },
+      standard: { styleCode: row.styleCode, groupId: row.groupId, title: row.title, taxCode: row.taxCode, errors: hit.errors, warnings: hit.warnings, values: hit.values, categoryIds: hit.categoryIds },
     }
   })
 }

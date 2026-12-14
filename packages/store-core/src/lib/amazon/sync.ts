@@ -7,6 +7,10 @@ import { familyFromRow } from '@/lib/channel-standard/family'
 import { loadChannelContext, prepareWith, type ChannelContext } from '@/lib/channel-standard/load'
 import { resolveRule } from '@/lib/channel-standard/rules'
 import type { StandardIssue } from '@/lib/channel-standard/types'
+import { applyAmazonMap } from '@/lib/channel-standard/field-maps/apply'
+import { amazonFieldCache, loadStoredRows } from '@/lib/channel-standard/field-maps/store'
+import type { ChannelField, StoredRow } from '@/lib/channel-standard/field-maps/maps'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 import {
   putListingsItem,
   patchListingsItem,
@@ -232,11 +236,21 @@ interface AmazonRun {
   marketplaceId: string
   cx: ChannelContext
   themes: Map<string, Promise<string[] | null>>
+  /** The store's field map rows and each product type's fields (field maps). */
+  maps: StoredRow[]
+  fieldsFor: (productType: string) => Promise<ChannelField[] | null>
+  business: { name: string | null; address: string | null } | null
 }
 
 async function amazonRun(): Promise<AmazonRun> {
-  const [marketplaceId, cx] = await Promise.all([getMarketplaceId(), loadChannelContext('amazon')])
-  return { marketplaceId, cx, themes: new Map() }
+  const [marketplaceId, cx, maps, b] = await Promise.all([
+    getMarketplaceId(),
+    loadChannelContext('amazon'),
+    loadStoredRows('amazon').catch(() => []),
+    getBusinessValues().catch(() => null),
+  ])
+  const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
+  return { marketplaceId, cx, themes: new Map(), maps, fieldsFor: amazonFieldCache(), business }
 }
 
 function themesFor(run: AmazonRun, productType: string): Promise<string[] | null> {
@@ -287,8 +301,14 @@ async function resolveListingsForProduct(product: any, run: AmazonRun): Promise<
     skip.add(u.key)
     blocked.push({ sku: u.sku ?? f.sku, error: [...new Set(mine.map(i => i.message))].join(' ').slice(0, 300) })
   }
-  const creates = familyToAmazon(f, plan, rule, { marketplaceId: run.marketplaceId, productType, themes, gtinExempt }, skip)
-  return { listings: [...offers, ...creates], blocked, issues, productType }
+  const built = familyToAmazon(f, plan, rule, { marketplaceId: run.marketplaceId, productType, themes, gtinExempt }, skip)
+  const mapped = applyAmazonMap(f, built, productType, { rows: run.maps, fields: await run.fieldsFor(productType), business: run.business, marketplaceId: run.marketplaceId })
+  for (const u of f.units) {
+    if (!mapped.held.has(u.key)) continue
+    const mine = mapped.issues.filter(i => i.unitKey === u.key)
+    blocked.push({ sku: u.sku ?? f.sku, error: [...new Set(mine.map(i => i.message))].join(' ').slice(0, 300) })
+  }
+  return { listings: [...offers, ...mapped.listings], blocked, issues: [...issues, ...mapped.issues], productType }
 }
 
 async function runFullSync(scope: PushScope | null): Promise<SyncResult> {

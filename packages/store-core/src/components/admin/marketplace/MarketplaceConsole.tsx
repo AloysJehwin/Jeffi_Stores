@@ -7,6 +7,7 @@ import { Plug } from 'lucide-react'
 import ConnectionsGear, { type ConnectionState } from '@/components/admin/ConnectionsGear'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
 import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
+import { FieldMapButton } from '@/components/admin/channels/FieldMapDialog'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import { Section, Tabs, api, btnGhost, when } from '@/components/admin/channels/ui'
 import { CopyValue } from '@/components/admin/kit/actions'
@@ -130,7 +131,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
       ) : (
         <>
           {/* i18n-keys: admin.marketing.marketplace.tabs.* */}
-          <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} />
+          <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} actions={tab === 'listings' ? <FieldMapButton channel={channel} /> : undefined} />
           <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} onImport={() => setTab('import')} />
         </>
       )}

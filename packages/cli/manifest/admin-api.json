@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "3f4cb613183960c0adceef1c1dbcfe7ceef8e92abdf9d208e574f635e6cedae7",
+ "manifestHash": "6281811f614cba646b45ac82c8d855d89c2e99cab2846e9cd72ad417e997d522",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -7788,6 +7788,151 @@
    "noBody": true,
    "summary": "Removes a rule (?id=); the scope falls back to the one above it.",
    "command": "channels conversions-delete"
+  },
+  {
+   "id": "admin GET /api/admin/channels/{channel}/field-maps",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/channels/{channel}/field-maps",
+   "gatewayPath": "/v1/admin/channels/{channel}/field-maps",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/field-maps/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "channelCategory",
+    "productId"
+   ],
+   "queryParams": [
+    {
+     "name": "channelCategory",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "productId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The marketplace categories, and for ?channelCategory= its fields, the store's rows, defaults and suggestions; ?productId= adds what each field would get for that product.",
+   "command": "channels field-maps"
+  },
+  {
+   "id": "admin PUT /api/admin/channels/{channel}/field-maps",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/channels/{channel}/field-maps",
+   "gatewayPath": "/v1/admin/channels/{channel}/field-maps",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/field-maps/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "channelCategory": {
+      "type": "string"
+     },
+     "field": {
+      "type": "string"
+     },
+     "categoryId": {
+      "type": "string",
+      "examples": [
+       ""
+      ]
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fixed": {
+      "type": "string"
+     },
+     "translations": {
+      "type": "object"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Saves one field's row ({ channelCategory, categoryId?, field, sources, fixed?, translations? }).",
+   "command": "channels field-maps-update"
+  },
+  {
+   "id": "admin DELETE /api/admin/channels/{channel}/field-maps",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/channels/{channel}/field-maps",
+   "gatewayPath": "/v1/admin/channels/{channel}/field-maps",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/field-maps/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "categoryId",
+    "channelCategory",
+    "field"
+   ],
+   "queryParams": [
+    {
+     "name": "categoryId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "channelCategory",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "field",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Removes a field's row (?channelCategory=&field=&categoryId=); the field falls back to the default.",
+   "command": "channels field-maps-delete"
   },
   {
    "id": "admin GET /api/admin/channels/{channel}/runs",
@@ -35404,6 +35549,48 @@
    "command": "packing-sessions delete"
   },
   {
+   "id": "admin POST /api/admin/packing/sessions/{id}/barcode",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/packing/sessions/{id}/barcode",
+   "gatewayPath": "/v1/admin/packing/sessions/{id}/barcode",
+   "file": "admin-service/src/app/api/(admin)/admin/packing/sessions/[id]/barcode/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "packing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "packing:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "itemId": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "itemId"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "{ code, itemId }: a valid GTIN scanned at the bench that matched nothing is saved to the open line's unit (source scan).",
+   "command": "packing-sessions barcode"
+  },
+  {
    "id": "admin POST /api/admin/packing/sessions/{id}/book",
    "host": "admin",
    "method": "POST",
@@ -37281,6 +37468,108 @@
    "body": null,
    "summary": "Get analytics for a product",
    "command": "products analytics"
+  },
+  {
+   "id": "admin GET /api/admin/products/{id}/barcodes",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/{id}/barcodes",
+   "gatewayPath": "/v1/admin/products/{id}/barcodes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/[id]/barcodes/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "This product's units (level, ids, variation, SKU, part number, GTIN and source, ASIN), pending Amazon candidates and stray barcodes on a parent.",
+   "command": "products barcodes-by-id"
+  },
+  {
+   "id": "admin POST /api/admin/products/{id}/barcodes",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/products/{id}/barcodes",
+   "gatewayPath": "/v1/admin/products/{id}/barcodes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/[id]/barcodes/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "\"Find on Amazon\": up to 30 units are matched now, a larger product is queued as an apply run.",
+   "command": "products barcodes-by-id-create"
+  },
+  {
+   "id": "admin PATCH /api/admin/products/{id}/barcodes",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/products/{id}/barcodes",
+   "gatewayPath": "/v1/admin/products/{id}/barcodes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/[id]/barcodes/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "candidateId": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "confirm",
+       "reject"
+      ]
+     }
+    },
+    "required": [
+     "candidateId",
+     "action"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "{ candidateId, action: 'confirm' | 'reject' }.",
+   "command": "products barcodes-by-id-update"
   },
   {
    "id": "admin POST /api/admin/products/{id}/bootstrap-stock",
@@ -41489,6 +41778,225 @@
    "body": null,
    "summary": "Scope (products:read) is enforced by the middleware for /api/admin/products/*.",
    "command": "products attribute-values"
+  },
+  {
+   "id": "admin GET /api/admin/products/barcodes",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/barcodes",
+   "gatewayPath": "/v1/admin/products/barcodes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/barcodes/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Catalogue barcodes: coverage per brand, the latest run, undecided prefixes; start, pause and resume the sync run. Literal scopes (the scope audit reads them): reads products:read, writes products:write.",
+   "command": "products barcodes"
+  },
+  {
+   "id": "admin POST /api/admin/products/barcodes",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/products/barcodes",
+   "gatewayPath": "/v1/admin/products/barcodes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/barcodes/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "dry_run",
+       "apply"
+      ]
+     },
+     "brandId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Starts a run ({ mode: 'dry_run' | 'apply', brandId? }); 409 while another is queued or running.",
+   "command": "products barcodes-create"
+  },
+  {
+   "id": "admin PATCH /api/admin/products/barcodes",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/products/barcodes",
+   "gatewayPath": "/v1/admin/products/barcodes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/barcodes/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "pause",
+       "resume"
+      ]
+     }
+    },
+    "required": [
+     "runId",
+     "action"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "{ runId, action: 'pause' | 'resume' }.",
+   "command": "products barcodes-update"
+  },
+  {
+   "id": "admin POST /api/admin/products/barcodes/import",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/products/barcodes/import",
+   "gatewayPath": "/v1/admin/products/barcodes/import",
+   "file": "admin-service/src/app/api/(admin)/admin/products/barcodes/import/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "preview",
+       "apply"
+      ]
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "part": {
+         "type": "string"
+        },
+        "sku": {
+         "type": "string"
+        },
+        "ean": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "action",
+     "rows"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "bodyAlternatives": [
+    {
+     "contentType": "multipart/form-data",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     }
+    }
+   ],
+   "summary": "The brand EAN sheet, in steps: a multipart upload ({ file }) answers its headers, suggested columns and rows; { action: 'preview', rows: [{ part?, sku?, ean }] } reports the matches; { action: 'apply', rows } writes them.",
+   "command": "products-barcodes import"
+  },
+  {
+   "id": "admin PUT /api/admin/products/barcodes/prefixes",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/products/barcodes/prefixes",
+   "gatewayPath": "/v1/admin/products/barcodes/prefixes",
+   "file": "admin-service/src/app/api/(admin)/admin/products/barcodes/prefixes/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "brandId": {
+      "type": "string"
+     },
+     "prefix": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "trusted",
+       "rejected"
+      ]
+     }
+    },
+    "required": [
+     "brandId",
+     "prefix",
+     "status"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "The store's decision on a brand's code prefix ({ brandId, prefix, status: 'trusted' | 'rejected' }). Nothing is back-filled: the next apply run saves the EANs.",
+   "command": "products-barcodes prefixes"
   },
   {
    "id": "admin GET /api/admin/products/by-sku",

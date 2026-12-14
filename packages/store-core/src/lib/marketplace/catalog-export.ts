@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs'
 import { ATTRIBUTES } from '@/lib/channel-standard/attributes'
+import { mapValue, type ResolvedRow } from '@/lib/channel-standard/field-maps/maps'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import type { SellableUnit } from './catalog-load'
 import { normHeader, suggestColumns } from './sheet'
@@ -68,6 +69,9 @@ export interface TemplateMapping {
   headerRow: number
   dataStartRow: number
   columns: Record<string, ColumnSource>
+  /** The sheet's headers and those it marks mandatory, kept when saved (field maps read them). */
+  headers?: string[]
+  required?: string[]
 }
 
 export interface TemplateSheet {
@@ -75,7 +79,12 @@ export interface TemplateSheet {
   headerRow: number
   dataStartRow: number
   headers: string[]
+  /** Headers the template marks mandatory ("*", "(Mandatory)", or a Mandatory / Required row next to them). */
+  required: string[]
 }
+
+/** The field map's rows that apply to a unit (header -> row), when the store has any for the category. */
+export type UnitRows = (u: SellableUnit) => Map<string, ResolvedRow> | null
 
 const SYNONYMS: Record<string, string[]> = {
   marketplace_sku: ['seller sku code', 'seller sku', 'vendor sku code', 'vendor article number', 'sku code', 'sku'],
@@ -148,7 +157,13 @@ export function detectLayout(ws: ExcelJS.Worksheet): Omit<TemplateSheet, 'name'>
   const headers = raw.slice(0, last)
   let dataStartRow = headerRow + 1
   while (dataStartRow < headerRow + 50 && rowTexts(ws, dataStartRow, headers.length).some(Boolean)) dataStartRow++
-  return { headerRow, dataStartRow, headers }
+  const marks = [headerRow - 1, ...Array.from({ length: Math.min(dataStartRow - headerRow - 1, 5) }, (_, i) => headerRow + 1 + i)]
+    .filter(r => r >= 1)
+    .map(r => rowTexts(ws, r, headers.length))
+  const required = headers.filter(
+    (h, i) => !!h && (/\*\s*$/.test(h) || /\((mandatory|required)\)/i.test(h) || marks.some(row => /^(mandatory|required)\b/i.test(row[i] ?? '')))
+  )
+  return { headerRow, dataStartRow, headers, required }
 }
 
 async function load(buf: Buffer): Promise<ExcelJS.Workbook> {
@@ -281,6 +296,15 @@ export function sourceValue(u: SellableUnit, src: ColumnSource): string | number
   }
 }
 
+/** A cell for a unit: the store's field-map row first, then the column mapping. */
+export function cellValue(u: SellableUnit, src: ColumnSource | undefined, row: ResolvedRow | undefined): string | number | null {
+  if (row && row.origin !== 'default') {
+    const v = mapValue(row, u.standard?.values ?? {})
+    if (v) return v
+  }
+  return src ? sourceValue(u, src) : null
+}
+
 export function validMapping(m: unknown): m is TemplateMapping {
   if (!m || typeof m !== 'object') return false
   const x = m as TemplateMapping
@@ -297,34 +321,48 @@ export interface FillResult {
   rows: number
   /** Mapped columns that came out empty, with how many rows. */
   blanks: Record<string, number>
+  /** The sheet's headers and mandatory ones, to keep with the saved mapping. */
+  headers: string[]
+  required: string[]
 }
 
-/** Writes one row per unit into the template, keeping the portal's sheet, styles and dropdowns. */
-export async function fillTemplate(buf: Buffer, units: SellableUnit[], mapping: TemplateMapping): Promise<FillResult> {
+/** Writes one row per unit into the template, keeping the portal's sheet, styles and dropdowns. Headers the
+ * store's field map covers are filled too, mapped or not. */
+export async function fillTemplate(buf: Buffer, units: SellableUnit[], mapping: TemplateMapping, rowsFor?: UnitRows): Promise<FillResult> {
   const wb = await load(buf)
   const ws = wb.getWorksheet(mapping.sheet)
   if (!ws) throw new Error(`The template has no sheet called "${mapping.sheet}".`)
   const width = Math.min(Math.max(ws.columnCount, 1), 300)
   const headers = rowTexts(ws, mapping.headerRow, width)
-  const cols: { col: number; header: string; src: ColumnSource }[] = []
-  for (const [header, src] of Object.entries(mapping.columns)) {
-    let i = headers.indexOf(header)
-    if (i < 0) i = headers.findIndex(h => normHeader(h) === normHeader(header))
-    if (i >= 0 && (src.field || src.value)) cols.push({ col: i + 1, header, src })
+  const find = (header: string) => {
+    const i = headers.indexOf(header)
+    return i >= 0 ? i : headers.findIndex(h => normHeader(h) === normHeader(header))
   }
-  if (!cols.length) throw new Error('None of the mapped columns are in this template. Check the header row.')
+  const unitRows = units.map(u => rowsFor?.(u) ?? null)
+  const cols = new Map<number, { col: number; header: string; src?: ColumnSource }>()
+  for (const [header, src] of Object.entries(mapping.columns)) {
+    const i = find(header)
+    if (i >= 0 && (src.field || src.value)) cols.set(i, { col: i + 1, header, src })
+  }
+  for (const rows of unitRows)
+    for (const header of rows?.keys() ?? []) {
+      const i = find(header)
+      if (i >= 0 && !cols.has(i)) cols.set(i, { col: i + 1, header: headers[i] })
+    }
+  if (!cols.size) throw new Error('None of the mapped columns are in this template. Check the header row.')
   const blanks: Record<string, number> = {}
   units.forEach((u, i) => {
     const row = ws.getRow(mapping.dataStartRow + i)
-    for (const c of cols) {
-      const v = sourceValue(u, c.src)
+    for (const c of cols.values()) {
+      const v = cellValue(u, c.src, unitRows[i]?.get(headers[c.col - 1]))
       if (v == null || v === '') blanks[c.header] = (blanks[c.header] ?? 0) + 1
       else row.getCell(c.col).value = v
     }
     row.commit()
   })
   const out = await wb.xlsx.writeBuffer()
-  return { buffer: Buffer.from(out as ArrayBuffer), rows: units.length, blanks }
+  const layout = detectLayout(ws)
+  return { buffer: Buffer.from(out as ArrayBuffer), rows: units.length, blanks, headers: layout?.headers ?? headers.filter(Boolean), required: layout?.required ?? [] }
 }
 
 // ── Saved mappings, per marketplace category ────────────────────────────────

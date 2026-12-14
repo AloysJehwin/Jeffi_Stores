@@ -48,7 +48,10 @@
     "openFirst": "Open an order on the bench first",
     "packed": "Packed {name} ({packed}/{qty})",
     "full": "That item is already fully packed",
-    "wrong": "Wrong item: {code} is not in this order"
+    "wrong": "Wrong item: {code} is not in this order",
+    "saveTo": "Save barcode {code} to the item you are holding:",
+    "saveToDismiss": "Not now",
+    "barcodeSaved": "Barcode {code} saved to the product"
   },
   "badge": {
     "cod": "COD",

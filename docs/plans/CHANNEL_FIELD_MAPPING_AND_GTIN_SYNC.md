@@ -45,8 +45,12 @@ map: a two-column mapper in one popup, no nested dialogs.
   - **Translate values** (enum fields only): our distinct values in this category on the left, the channel's
     allowed values on the right (inline search), auto-matched by name; unmatched values are listed.
   - **Coverage**: "filled for 212 of 230 products" for this category, so the store sees what is still missing.
-- **Suggestions**: rows with no saved map show the suggested source greyed, with "Use suggestions" for all of them.
-  Kit controls only (AdminSelect, FormField, TextInput, IconButton, Badge, SegmentedControl).
+- **Suggestions**: rows with no saved map show the suggested source ("Suggested: Colour"); opening the row starts the
+  editor from it, and it applies only once saved. Kit controls only (AdminSelect, FormField, TextInput, IconButton,
+  Badge, SegmentedControl).
+- **As built (14 Dec)**: coverage counts the required fields that have a source (store row, default or template
+  column), not products; "Check against a product" shows what each field would send for one product instead.
+  Reordering is by clicking a chip (moves it up), not dragging.
 
 ### A.2 Our fields (left list)
 
@@ -72,6 +76,10 @@ Everything the standard resolves for a unit, with a label and type:
   marketplace category by the template export). Required columns are read from the template's mandatory marks when
   it has them, otherwise from our profile's required list. Enums from the template's dropdown lists (Excel data
   validation).
+- **As built**: mandatory marks are a header ending in `*`, "(Mandatory)" / "(Required)" in the header, or a
+  "Mandatory" / "Required" cell in the row above the header or in the instruction rows under it. The headers and
+  mandatory list are saved with the category's column mapping on each export, so the field map lists a template
+  category once it has been exported. Template dropdown values are not read yet: translations there are free text.
 
 ### A.4 Stored maps
 
@@ -89,13 +97,19 @@ Everything the standard resolves for a unit, with a label and type:
 ### A.5 How it runs
 
 - The converters keep producing the listing. The map is applied as an overlay per unit: a store's saved row
-  replaces the converter's value for that field; a default or suggested row fills only a field the converter left
-  blank. Values are written in the channel's shape (Amazon attribute objects, template cells), translated through
+  replaces the converter's value for that field; a platform default fills only a field the converter left blank.
+  Suggestions are never applied at push: they are shown in the popup only, until the store saves them. On templates
+  the store's row comes before the category's column mapping, which still fills every other column. Values are written in the channel's shape (Amazon attribute objects, template cells), translated through
   the row's value table.
 - **Pre-push check**: after mapping, every required (and triggered conditional) field that is still blank is an
   error `field_missing` on that unit: "Missing for Amazon: Color, Manufacturer". It shows in the Conversions
   readiness and preview, the sync dry run, and the product form's Channels tab, with a link to the field map. A
   translated value that is not in the enum is an error too, before Amazon rejects it.
+- **As built**: Amazon checks child and standalone listings against the product type's required attributes (parents
+  are only filled); a unit with a gap is held back from the push with the message, and a parent whose children are
+  all held back goes too. Templates hold back, on export, units that leave a mandatory column blank; the product
+  form checks the template saved for the product's conversion-rule category. Both are quiet when Amazon isn't
+  connected or no template has been exported.
 - Routes: `GET/PUT/DELETE /api/admin/channels/[channel]/field-maps?channelCategory=&categoryId=` returns the
   marketplace fields, our fields, saved rows, defaults, suggestions and coverage. Read: the channel's read scope;
   write: `<channel>:write`, logged in the channel change log.
@@ -108,7 +122,30 @@ Everything the standard resolves for a unit, with a label and type:
 products and 4,905 variants (Bosch, Leader Valves, Qinn, Dowells, Kristeel, SKF). Every product is another brand's
 (Taparia, Bosch, TVS, Leader Valves, UNBRAKO…), so the right GTIN is the maker's EAN, never a GS1 number of ours.
 
-### B.2 Matching, per sellable unit (simple product, variant, sub-variant)
+### B.2 Which row a barcode belongs to (founder, 14 Dec)
+
+A GTIN names one trade item, the thing a customer buys. So it belongs to the **sellable unit**, never to a family:
+
+| Our structure | Sellable unit | Its barcode lives on | Amazon | Flipkart | Myntra / AJIO |
+|---|---|---|---|---|---|
+| Simple product | the product | `products.gtin` | the listing's `externally_assigned_product_identifier` | the listing | the SKU row |
+| Product → variants | each variant | `product_variants.gtin` | each child; the **parent takes none** | each listing | each size row |
+| Product → variants → sub-variants | each sub-variant | `product_sub_variants.gtin` | each child; parent none | each listing | each size row |
+| Family node (a product with several variants, a variant with several sub-variants) | none | no barcode | parent: none | n/a | the style has no EAN |
+
+- A unit reads its own barcode; only when it is its parent's **only** child does it fall back to the parent's
+  (a product sold as one variant, a variant with one sub-variant). The unit records which row it came from
+  (`gtinLevel`).
+- A barcode sitting on a family node (a product with several variants, a variant with several sub-variants) names
+  no unit: it is never sent, and the standard warns `gtin_wrong_level` ("move it to the variant it belongs to"),
+  shown in the form and preview. Before this fix a sub-variant took its variant's barcode even when the variant had
+  several sub-variants, which put one EAN on every sub-variant.
+- The field map's "Barcode (GTIN)" row reads the unit's barcode as above and shows its level per unit; it cannot
+  be pointed at a parent field. The GTIN sync writes to the unit's own row, never a parent; a sheet or scan that
+  matches a family node's part number goes to review, not onto the parent.
+- Today (local): 3 products carry a GTIN, all simple products, so all three sit on the right row.
+
+### B.3 Matching, per sellable unit (simple product, variant, sub-variant)
 
 Read-only against Amazon: `searchCatalogItems` with `includedData=identifiers,summaries,attributes` (the store's
 own Amazon connection, ~2 requests a second).
@@ -133,7 +170,7 @@ a brand shows a new prefix, the store decides once ("Amazon lists 120 Taparia it
 from brand sheets, scans and confirmed reviews are trusted automatically. Table `brand_gtin_prefixes` (brand,
 prefix, trusted/rejected, decided by/at).
 
-### B.3 Schema
+### B.4 Schema
 
 - `products`, `product_variants`, `product_sub_variants` gain `gtin_source` (`amazon` · `brand_sheet` · `scan` ·
   `manual`), `gtin_confidence` (`exact` · `part_number` · `reviewed`) and `gtin_updated_at`. Product form edits set
@@ -143,7 +180,7 @@ prefix, trusted/rejected, decided by/at).
   decided by/at. Unique per unit and ASIN.
 - `gtin_sync_runs`: mode (`dry_run` · `apply`), brand filter, cursor, counts, status, heartbeat, who started it.
 
-### B.4 The job
+### B.5 The job
 
 - A run is started from the Amazon page and processed by a cron worker (`gtin_sync_worker`, every minute, fanned
   out per store like the other tenant jobs): each tick claims the store's active run, processes up to ~100 units
@@ -152,7 +189,7 @@ prefix, trusted/rejected, decided by/at).
 - **Dry run** writes nothing (no GTINs, no candidates): it reports per brand units, safe matches, needs review,
   not found and errors, with sample rows.
 
-### B.5 Screens
+### B.6 Screens
 
 Founder's choice (14 Dec): barcodes live with the products, not on the Amazon page.
 
@@ -169,7 +206,7 @@ Founder's choice (14 Dec): barcodes live with the products, not on the Amazon pa
 At the **packing station**: when a scanned code is a valid GTIN that matches no product, the bench offers "Save
 this barcode to…" for the open lines whose unit has no GTIN; the packer picks the line. Source `scan`.
 
-### B.6 Pre-push
+### B.7 Pre-push
 
 `gtin_missing` stays an error for Amazon and AJIO, now pointing to the fix: "Find it on Amazon (Barcodes on the
 product),

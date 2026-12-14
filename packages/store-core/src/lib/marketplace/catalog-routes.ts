@@ -7,6 +7,7 @@ import { getS3Url, putObjectBuffer } from '@/lib/shared/s3'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { fillTemplate, readTemplate, savedTemplateMappings, saveTemplateMapping, suggestTemplateColumns, TEMPLATE_FIELDS, validMapping, type TemplateMapping } from './catalog-export'
 import { loadSellableUnits, parseUnitKey, type SellableUnit, type UnitListing } from './catalog-load'
+import { gapMessage, templateGaps, templateRowsFor } from '@/lib/channel-standard/field-maps/template'
 import { buildImagePack, IMAGE_SPECS, MAX_PACK_IMAGES } from './images'
 import { mappingProblems, matchSkuReport, recentListingTasks, saveListingMappings, submitUnits, suggestSkuColumns, type ListingTaskRow, type SkuReportField } from './listings'
 import { getAdapter } from './registry'
@@ -242,7 +243,14 @@ export async function exportFill(request: NextRequest, channel: MarketplaceChann
     const keys = KeysBody.safeParse({ keys: jsonField<string[]>(up.form, 'keys') ?? [] })
     if (!keys.success) return bad('Pick the products to export.')
     const category = String(up.form.get('category') ?? '').trim()
-    const { units, blocked, held } = await unitsFor(channel, keys.data.keys, { standard: true })
+    const picked = await unitsFor(channel, keys.data.keys, { standard: true })
+    // Mandatory template columns the unit leaves blank, after the store's field map.
+    const sheet = (await readTemplate(up.buf).catch(() => [])).find(s => s.name === mapping.sheet)
+    const rowsFor = category ? await templateRowsFor(channel, category) : undefined
+    const gaps = templateGaps(picked.units, mapping, sheet?.required ?? [], rowsFor)
+    const { blocked } = picked
+    const units = picked.units.filter(u => !gaps.has(u.key))
+    const held = [...picked.held, ...picked.units.filter(u => gaps.has(u.key)).map(u => ({ sku: u.ourSku ?? u.key, errors: [gapMessage(channel, gaps.get(u.key)!)] }))]
     if (!units.length) return held.length ? heldOnly(held) : blocked ? blockedOnly(channel, blocked) : bad('None of the picked products are sellable units.')
     const outcome = await runChange(
       {
@@ -253,8 +261,8 @@ export async function exportFill(request: NextRequest, channel: MarketplaceChann
         summary: `Filled the ${CHANNEL_LABEL[channel]} ${category || ''} template for ${units.length} unit(s)`.replace(/\s+/g, ' '),
         after: { category, sheet: mapping.sheet, columns: Object.keys(mapping.columns).length },
         apply: async () => {
-          const filled = await fillTemplate(up.buf!, units, mapping)
-          if (category) await saveTemplateMapping(channel, category, mapping)
+          const filled = await fillTemplate(up.buf!, units, mapping, rowsFor)
+          if (category) await saveTemplateMapping(channel, category, { ...mapping, headers: filled.headers, required: filled.required })
           return filled
         },
       },

@@ -106,14 +106,18 @@ export function familyFromRow(p: any): CanonicalFamily {
 
   const active = p.is_active !== false
   const single = variants.length === 0
+  const subsOf = (v: any) => list(v?.sub_variants).filter(sv => sv && sv.is_active !== false)
   const unit = (level: CanonicalUnit['level'], v: any | null, sv: any | null): CanonicalUnit => {
     const own = sv ?? v ?? p
     const w = num(sv?.weight_grams ?? v?.weight_grams ?? p.weight_grams)
     const l = num(sv?.length_cm ?? v?.length_cm ?? p.length_cm)
     const b = num(sv?.breadth_cm ?? v?.breadth_cm ?? p.breadth_cm)
     const h = num(sv?.height_cm ?? v?.height_cm ?? p.height_cm)
-    // A product-level barcode names one trade item: it only fits a family of one.
-    const gtin = str(sv?.gtin) ?? str(v?.gtin) ?? (single || (variants.length === 1 && !hasSubs) ? str(p.gtin) : null)
+    // A barcode names one trade item: a parent's barcode only reaches a unit when it is the parent's only child.
+    let gtin = str(sv?.gtin)
+    let gtinLevel: CanonicalUnit['gtinLevel'] = gtin ? 'sub_variant' : null
+    if (!gtin && v && (!sv || subsOf(v).length === 1)) [gtin, gtinLevel] = [str(v.gtin), str(v.gtin) ? 'variant' : null]
+    if (!gtin && (single || (variants.length === 1 && (!sv || subsOf(v).length === 1)))) [gtin, gtinLevel] = [str(p.gtin), str(p.gtin) ? 'product' : null]
     return {
       key: `${p.id}:${v?.id ?? ''}:${sv?.id ?? ''}`,
       level,
@@ -125,6 +129,7 @@ export function familyFromRow(p: any): CanonicalFamily {
       price: num(sv?.price) ?? num(v?.price) ?? num(p.base_price),
       mrp: num(sv?.mrp) ?? num(v?.mrp) ?? num(p.mrp),
       gtin: gtin ? cleanGtin(gtin) : null,
+      gtinLevel,
       mpn: str(sv?.mpn) ?? str(v?.mpn) ?? (single ? str(p.mpn) : null),
       asin: str(own.asin),
       asinMatch: str(own.asin_match),
@@ -143,10 +148,16 @@ export function familyFromRow(p: any): CanonicalFamily {
   const units: CanonicalUnit[] = []
   if (single) units.push(unit('product', null, null))
   for (const v of variants) {
-    const subs = list(v.sub_variants).filter(sv => sv && sv.is_active !== false)
+    const subs = subsOf(v)
     if (!subs.length) units.push(unit('variant', v, null))
     for (const sv of subs) units.push(unit('sub_variant', v, sv))
   }
+  // Barcodes on a parent with several children name no unit: reported so they can be moved, never sent.
+  const strayGtins: CanonicalFamily['strayGtins'] = []
+  if (str(p.gtin) && !single && !(variants.length === 1 && subsOf(variants[0]).length <= 1))
+    strayGtins.push({ level: 'product', id: p.id, gtin: cleanGtin(str(p.gtin)!), children: units.length })
+  for (const v of variants)
+    if (str(v.gtin) && subsOf(v).length > 1) strayGtins.push({ level: 'variant', id: v.id, gtin: cleanGtin(str(v.gtin)!), children: subsOf(v).length })
 
   const media = images(p.media_images)
   const legacy = images(list(p.product_images).sort((a, b) => Number(!!b?.is_primary) - Number(!!a?.is_primary)))
@@ -191,6 +202,8 @@ export function familyFromRow(p: any): CanonicalFamily {
     axes,
     images: media.length ? media : legacy,
     units,
+    specs: flat(specs),
+    strayGtins,
   }
 }
 

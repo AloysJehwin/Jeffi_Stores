@@ -1,6 +1,11 @@
 import { searchDefinitionsProductTypes, variationThemes } from '@/lib/amazon/product-types'
 import { queryMany } from '@/lib/shared/db'
-import { amazonCanGroup, amazonProductType, resolveTheme } from './amazon'
+import { getMarketplaceId } from '@/lib/amazon/client'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { amazonCanGroup, amazonProductType, familyToAmazon, resolveTheme } from './amazon'
+import { applyAmazonMap } from './field-maps/apply'
+import { amazonFieldsFor, loadStoredRows } from './field-maps/store'
+import { templateMapIssues } from './field-maps/template'
 import { familyKind } from './validate'
 import { loadChannelContext, loadFamilies, loadFamily, loadRules, prepareWith, type ChannelContext } from './load'
 import { PROFILES } from './profiles'
@@ -117,7 +122,27 @@ export async function previewProduct(channel: StandardChannel, productId: string
       units: g.units.map(pu => ({ key: pu.unit.key, sku: pu.unit.sku, title: pu.title, values: pu.values, price: pu.unit.price })),
     })),
     notes: plan.notes,
-    issues,
+    issues: [
+      ...issues,
+      ...(channel === 'amazon'
+        ? productType ? await amazonMapIssues(f, plan, rule, productType, themes, ctx) : []
+        : await templateMapIssues(channel, f.productId, rule.channelCategory)),
+    ],
+  }
+}
+
+/** What the field map still lacks for a product's Amazon listings (preview, product form). Quiet when Amazon
+ * isn't connected or the product type's schema can't be read. */
+async function amazonMapIssues(f: Parameters<typeof familyToAmazon>[0], plan: Parameters<typeof familyToAmazon>[1], rule: ResolvedRule, productType: string, themes: string[] | null, ctx: ChannelContext): Promise<StandardIssue[]> {
+  try {
+    const [marketplaceId, fields, rows, b] = await Promise.all([getMarketplaceId(), amazonFieldsFor(productType), loadStoredRows('amazon'), getBusinessValues().catch(() => null)])
+    if (!fields) return []
+    const gtinExempt = !!f.brandId && ctx.exempt.has(f.brandId)
+    const listings = familyToAmazon(f, plan, rule, { marketplaceId, productType, themes, gtinExempt })
+    const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
+    return applyAmazonMap(f, listings, productType, { rows, fields, business, marketplaceId }).issues
+  } catch {
+    return []
   }
 }
 

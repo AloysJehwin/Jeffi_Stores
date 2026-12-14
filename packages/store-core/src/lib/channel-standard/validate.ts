@@ -98,6 +98,10 @@ export function validateFamily(f: CanonicalFamily, channel: StandardChannel, rul
   // Units
   const exemptOk = rule.gtin === 'exempt_brands' && ctx.gtinExempt
   const seenGtin = new Map<string, string>()
+  for (const x of f.strayGtins ?? [])
+    warn('gtin', 'gtin_wrong_level', x.level === 'product'
+      ? `The barcode ${x.gtin} is on the product, which sells as ${x.children} units, so it isn't sent. Move it to the variant or sub-variant it belongs to.`
+      : `The barcode ${x.gtin} is on a variant with ${x.children} sub-variants, so it isn't sent. Move it to the sub-variant it belongs to.`, x.level === 'product' ? 'pricing' : 'variants')
   for (const g of plan.groups) {
     const combos = new Set<string>()
     for (const pu of g.units) {
@@ -118,7 +122,7 @@ export function validateFamily(f: CanonicalFamily, channel: StandardChannel, rul
         seenGtin.set(u.gtin, k)
       } else if (p.gtin === 'ean13') err('gtin', 'gtin_missing', `${label} needs a 13-digit EAN on every size.`, place, k)
       else if (p.gtin === 'unless_exempt' && !exemptOk && !u.asin)
-        err('gtin', 'gtin_missing', rule.gtin === 'exempt_brands' ? 'Amazon needs a barcode (GTIN) unless the brand is GTIN-exempt on Amazon. Add the barcode or mark the brand exempt on Brand approvals.' : 'Amazon needs a barcode (GTIN).', place, k)
+        err('gtin', 'gtin_missing', rule.gtin === 'exempt_brands' ? 'Amazon needs a barcode (GTIN). Find it on Amazon from Barcodes on this product, import the brand\'s EAN sheet or scan the pack; if the brand\'s goods carry no barcode, mark it GTIN-exempt on Brand approvals.' : 'Amazon needs a barcode (GTIN).', place, k)
       if (u.weightGrams == null || u.weightGrams <= 0) err('weight_grams', 'weight_missing', 'Package weight is missing.', place, k)
       else if (u.placeholderParcel)
         (rule.placeholderParcel === 'block' ? err : warn)('weight_grams', 'parcel_placeholder', 'Package weight and size are still the 500 g / 10 cm defaults.', place, k)
