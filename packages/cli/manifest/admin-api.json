@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7c71e0788431ace4c51f19a2dca09338b28e53ac073e5629c74c8502310b96a1",
+ "manifestHash": "a8f5e7eda14ade99af5f68499142c373d1b30bd199067d3eee559ab0f348768d",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -47025,15 +47025,25 @@
     "properties": {
      "name": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 120
      },
      "code": {
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "address": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 300
        },
        {
         "type": "null"
@@ -47048,7 +47058,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Create a warehouse (shelving)",
+   "summary": "The same warehouse the Warehouses section makes, with its open shelf; here the code is required and exact.",
    "command": "shelving-warehouses create"
   },
   {
@@ -47078,21 +47088,38 @@
     "type": "object",
     "properties": {
      "name": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
      },
      "code": {
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "address": {
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "is_active": {
-      "type": "boolean",
-      "description": "type assumed from the field name"
+      "type": "boolean"
      }
     }
    },
-   "bodySource": "inferred",
+   "bodySource": "zod",
    "bodyContentType": "application/json",
    "summary": "Update a warehouse (shelving)",
    "command": "shelving-warehouses update"
