@@ -17,6 +17,9 @@ export interface SubVariantDraft {
   breadth_cm: string
   height_cm: string
   package_type: string
+  /** EAN/UPC barcode and manufacturer part number: marketplaces match listings by them. */
+  gtin: string
+  mpn: string
 }
 
 export interface InheritedShipping {
@@ -44,6 +47,8 @@ export function emptySubVariantDraft(): SubVariantDraft {
     breadth_cm: '',
     height_cm: '',
     package_type: '',
+    gtin: '',
+    mpn: '',
   }
 }
 
@@ -198,6 +203,23 @@ export default function SubVariantEditor({
             className={inputCls}
             disabled={disabled}
           />
+        </div>
+        <div>
+          <label className={labelCls}>{t('subVariants.gtin')}</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder={t('subVariants.gtinPlaceholder')}
+            value={d.gtin}
+            onChange={e => set({ gtin: e.target.value.replace(/[^\d]/g, '') })}
+            maxLength={14}
+            className={inputCls}
+            disabled={disabled}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{t('subVariants.mpn')}</label>
+          <input type="text" value={d.mpn} onChange={e => set({ mpn: e.target.value })} maxLength={100} className={inputCls} disabled={disabled} />
         </div>
       </div>
 

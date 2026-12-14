@@ -100,6 +100,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
 | `bank_transfer_proofs` | `tables/payments.sql` | writes: admin 5 |
 | `brand_drafts` | `tables/catalog.sql` | no writes found; follows catalog.sql |
+| `brand_gtin_prefixes` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync, trusted barcode prefixes per brand |
 | `brands` | `tables/catalog.sql` | writes: admin 6, storefront 2, controller 1 |
 | `bulk_image_jobs` | `tables/catalog.sql` | writes: admin 4 |
 | `business_discounts` | `tables/crm.sql` | writes: admin 2 |
@@ -111,8 +112,12 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `category_drafts` | `tables/catalog.sql` | no writes found; follows catalog.sql |
 | `channel_alerts` | `tables/channels.sql` | writes: admin 5 |
 | `channel_change_log` | `tables/channels.sql` | writes: admin 1 |
+| `channel_conversion_rules` | `tables/channels.sql` | new 2026-12-14: channel product standard, Conversions tab |
+| `channel_field_maps` | `tables/channels.sql` | new 2026-12-14: channel field maps |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
+| `gtin_candidates` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync review list |
+| `gtin_sync_runs` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync runs |
 | `order_packages` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `pack_events` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `pack_photos` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |

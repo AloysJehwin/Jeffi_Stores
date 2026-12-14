@@ -21,3 +21,7 @@ export async function classifyScan(code: string): Promise<ScanOutcome> {
   if (['product', 'variant', 'serial', 'batch'].includes(d.kind)) return { kind: 'item', resolve: d }
   return { kind: 'none' }
 }
+
+/** A valid barcode the system did not know, saved to the unit of an open line. */
+export const saveScannedBarcode = (sessionId: string, itemId: string, code: string) =>
+  call(`/api/admin/packing/sessions/${sessionId}/barcode`, { method: 'POST', json: { code, itemId } })

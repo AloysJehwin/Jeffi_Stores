@@ -381,6 +381,15 @@ CREATE TABLE public.product_sub_variants (
     subscription_price numeric(12,2),
     subscription_prices jsonb DEFAULT '{}'::jsonb NOT NULL,
     use_own_media boolean DEFAULT false NOT NULL,
+    -- Identifiers of its own: marketplaces list each sub-variant as a SKU.
+    gtin character varying(50),
+    mpn character varying(100),
+    asin character varying(20),
+    asin_match character varying(16),
+    -- Where the GTIN came from (amazon, brand_sheet, scan, manual) and how sure the match was.
+    gtin_source character varying(16),
+    gtin_confidence character varying(16),
+    gtin_updated_at timestamp with time zone,
     CONSTRAINT product_sub_variants_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 
@@ -448,6 +457,9 @@ CREATE TABLE public.product_variants (
     gtin character varying(50),
     asin character varying(20),
     asin_match character varying(16),
+    gtin_source character varying(16),
+    gtin_confidence character varying(16),
+    gtin_updated_at timestamp with time zone,
     isbn character varying(20),
     pricing_type character varying(20) DEFAULT 'unit'::character varying NOT NULL,
     unit character varying(20),
@@ -541,6 +553,9 @@ CREATE TABLE public.products (
     isbn character varying(20),
     asin character varying(20),
     asin_match character varying(16),
+    gtin_source character varying(16),
+    gtin_confidence character varying(16),
+    gtin_updated_at timestamp with time zone,
     brand_part_number character varying(100),
     country_of_origin character varying(2),
     shelf_life_days integer,
@@ -642,6 +657,11 @@ CREATE TABLE public.products (
     image_url text,
     supplier_id uuid,
     is_draft boolean DEFAULT false NOT NULL,
+    -- Channel standard (docs/plans/CHANNEL_PRODUCT_STANDARD.md): axis kinds (NULL: inferred from the labels) and
+    -- attributes from the registry in lib/channel-standard/attributes.ts.
+    variant_axis character varying(24),
+    sub_variant_axis character varying(24),
+    standard_attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT products_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 

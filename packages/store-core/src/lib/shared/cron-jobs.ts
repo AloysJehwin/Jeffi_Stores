@@ -412,6 +412,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'amazon:read',
   },
   {
+    id: 'gtin_sync',
+    name: 'Barcode (GTIN) sync',
+    path: '/api/cron/gtin-sync',
+    method: 'GET',
+    intervalMs: MIN,
+    intervalLabel: 'every 1 min',
+    startDelayMs: 795 * SEC,
+    lockTtlMs: 55 * SEC,
+    tenantScope: 'products:read',
+  },
+  {
     id: 'amazon_status',
     name: 'Amazon listing status refresh',
     path: '/api/cron/amazon-status',

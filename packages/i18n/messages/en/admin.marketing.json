@@ -2476,10 +2476,16 @@
           "label": "Your SKU"
         },
         "style_id": {
-          "label": "Style ID"
+          "label": "Style ID / code"
+        },
+        "group_id": {
+          "label": "Group ID (styles of one product)"
         },
         "name": {
           "label": "Product name"
+        },
+        "title": {
+          "label": "Listing title"
         },
         "brand": {
           "label": "Brand"
@@ -2516,6 +2522,9 @@
         },
         "gst_rate": {
           "label": "GST %"
+        },
+        "tax_code": {
+          "label": "Tax code (GST_18)"
         },
         "gtin": {
           "label": "EAN / GTIN"
@@ -2759,6 +2768,7 @@
       "returns": "Returns",
       "listings": "Listings",
       "brands": "Brands",
+      "conversions": "Conversions",
       "inventory": "Inventory",
       "settlements": "Settlements",
       "alerts": "Alerts",
@@ -3076,6 +3086,7 @@
         "fillFailed": "Could not fill the template",
         "filled": "Filled {count} row(s).",
         "blanks": "Some cells were blank in: {columns}.",
+        "heldBack": "{count} unit(s) held back, missing what the channel needs: {first}",
         "imageUrl": "Image {n} URL",
         "leaveBlank": "Leave blank",
         "catalogue": "Catalogue",
@@ -3333,6 +3344,7 @@
       "buybox": "Buy Box & pricing",
       "fees": "Fees & margin",
       "repricer": "Repricer",
+      "conversions": "Conversions",
       "alerts": "Alerts",
       "changes": "Change history",
       "runs": "Job runs"

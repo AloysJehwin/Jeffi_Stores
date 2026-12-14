@@ -229,12 +229,13 @@ export async function searchCatalogItems(params: {
   identifiersType?: 'ASIN' | 'EAN' | 'GTIN' | 'UPC' | 'ISBN' | 'JAN' | 'MINSAN'
   brandNames?: string
   pageSize?: number
+  includedData?: string
 }): Promise<{ items?: any[]; numberOfResults?: number }> {
   const marketplaceId = await getMarketplaceId()
   return spApiRequest('GET', CATALOG_BASE, {
     query: {
       marketplaceIds: marketplaceId,
-      includedData: 'identifiers,summaries',
+      includedData: params.includedData ?? 'identifiers,summaries',
       keywords: params.keywords,
       identifiers: params.identifiers,
       identifiersType: params.identifiers ? params.identifiersType : undefined,

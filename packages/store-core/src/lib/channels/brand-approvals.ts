@@ -42,6 +42,8 @@ export interface BrandApprovalRow {
   source: string | null
   note: string | null
   approvalUrl: string | null
+  /** The channel exempted this brand from GTINs (Amazon only uses it). */
+  gtinExempt: boolean
   checkedAt: string | null
   updatedBy: string | null
   updatedAt: string | null
@@ -51,11 +53,11 @@ export interface BrandApprovalRow {
 export async function listBrandApprovals(channel: GatedChannel): Promise<BrandApprovalRow[]> {
   const rows = await queryMany<any>(
     `SELECT b.id::text AS brand_id, b.name AS brand_name, count(p.id)::int AS product_count,
-            a.status, a.source, a.note, a.approval_url, a.checked_at, a.updated_by, a.updated_at
+            a.status, a.source, a.note, a.approval_url, a.gtin_exempt, a.checked_at, a.updated_by, a.updated_at
        FROM brands b
        LEFT JOIN products p ON p.brand_id = b.id AND COALESCE(p.is_active, true)
        LEFT JOIN channel_brand_approvals a ON a.brand_id = b.id AND a.channel = $1
-      GROUP BY b.id, b.name, a.status, a.source, a.note, a.approval_url, a.checked_at, a.updated_by, a.updated_at
+      GROUP BY b.id, b.name, a.status, a.source, a.note, a.approval_url, a.gtin_exempt, a.checked_at, a.updated_by, a.updated_at
       ORDER BY count(p.id) DESC, b.name`,
     [channel]
   )
@@ -68,6 +70,7 @@ export async function listBrandApprovals(channel: GatedChannel): Promise<BrandAp
     source: r.source ?? null,
     note: r.note ?? null,
     approvalUrl: r.approval_url ?? null,
+    gtinExempt: !!r.gtin_exempt,
     checkedAt: r.checked_at ? new Date(r.checked_at).toISOString() : null,
     updatedBy: r.updated_by ?? null,
     updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null,
@@ -112,6 +115,38 @@ export async function setBrandApproval(
           [channel, brandId, status, opts.note ?? null, opts.approvalUrl ?? null, actor.email, opts.note === undefined]
         )
         return status
+      },
+    },
+    actor,
+    false
+  )
+}
+
+/** Mark a brand GTIN-exempt on a channel (granted there per brand and category). A brand with no
+ * approval row gets one as pending, which gates it exactly as no row does. */
+export async function setBrandGtinExempt(channel: GatedChannel, brandId: string, exempt: boolean, actor: ChangeActor) {
+  const before = await queryOne<{ gtin_exempt: boolean | null; name: string }>(
+    `SELECT a.gtin_exempt, b.name FROM brands b LEFT JOIN channel_brand_approvals a ON a.brand_id = b.id AND a.channel = $1 WHERE b.id = $2`,
+    [channel, brandId]
+  )
+  return runChange(
+    {
+      channel,
+      action: 'brand_gtin_exempt',
+      entityType: 'brand',
+      entityId: brandId,
+      summary: `${before?.name ?? 'Brand'}: ${exempt ? 'GTIN exempt' : 'needs GTINs'}`,
+      before: { gtinExempt: !!before?.gtin_exempt },
+      after: { gtinExempt: exempt },
+      validate: () => (before ? [] : ['Brand not found.']),
+      apply: async () => {
+        await query(
+          `INSERT INTO channel_brand_approvals (channel, brand_id, status, source, gtin_exempt, updated_by, updated_at)
+           VALUES ($1, $2, $3, 'manual', $4, $5, now())
+           ON CONFLICT (channel, brand_id) DO UPDATE SET gtin_exempt = EXCLUDED.gtin_exempt, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+          [channel, brandId, requiresApproval(channel) ? 'pending' : 'approved', exempt, actor.email]
+        )
+        return exempt
       },
     },
     actor,

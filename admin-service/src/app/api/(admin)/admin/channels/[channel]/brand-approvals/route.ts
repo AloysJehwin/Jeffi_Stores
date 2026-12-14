@@ -9,6 +9,7 @@ import {
   listBrandApprovals,
   requiresApproval,
   setBrandApproval,
+  setBrandGtinExempt,
   type ApprovalStatus,
   type GatedChannel,
 } from '@/lib/channels/brand-approvals'
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return NextResponse.json({ channel, requiresApproval: requiresApproval(channel), brands })
 }
 
-/** Set a brand's approval for this channel ({ brandId, status: approved | pending | not_approved | null, note?, approvalUrl? }). */
+/** Set a brand's approval for this channel ({ brandId, status: approved | pending | not_approved | null, note?, approvalUrl? }),
+ * or only its GTIN exemption ({ brandId, gtinExempt }). */
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ channel: string }> }) {
   const { channel } = await params
   if (!isGatedChannel(channel)) {
@@ -55,6 +57,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
   const body = await request.json().catch(() => ({}))
   const brandId = typeof body.brandId === 'string' && UUID.test(body.brandId) ? body.brandId : null
+  if (brandId && typeof body.gtinExempt === 'boolean' && body.status === undefined) {
+    const out = await setBrandGtinExempt(channel, brandId, body.gtinExempt, actorOf(admin))
+    if (!out.ok) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: out.problems.join(' ') || t('api.channels.couldNotSave'), problems: out.problems }, { status: 400 })
+    }
+    return NextResponse.json({ ok: true, gtinExempt: body.gtinExempt })
+  }
   const status: ApprovalStatus | null = body.status === null ? null : APPROVAL_STATUSES.includes(body.status) ? body.status : (undefined as any)
   if (!brandId || status === undefined) {
     const t = await getTranslations('admin.core')

@@ -179,6 +179,11 @@ export function listingRowFor(u: SellableUnit): ListingRow {
     styleId: u.listing?.styleId ?? null,
     attributes: {
       name: u.name,
+      // The channel standard's conversion (lib/channel-standard), when the unit was loaded with it.
+      title: u.standard?.title ?? null,
+      style_code: u.standard?.styleCode ?? null,
+      group_id: u.standard?.groupId ?? null,
+      tax_code: u.standard?.taxCode ?? null,
       brand: u.brand,
       category: u.listing?.category ?? u.category,
       size: u.size,
@@ -264,12 +269,13 @@ export async function submitUnits(
   const parsed = keys.map(parseUnitKey).filter((k): k is NonNullable<typeof k> => !!k)
   const productIds = [...new Set(parsed.map(k => k.productId))]
   const wanted = new Set(keys)
-  const units = (await loadSellableUnits(channel, { productIds })).filter(u => wanted.has(u.key))
+  const units = (await loadSellableUnits(channel, { productIds, standard: true })).filter(u => wanted.has(u.key))
   const skipped: SubmitOutcome['skipped'] = []
   const ready = units.filter(u => {
     if (!u.listing?.marketplaceSku && !u.ourSku) skipped.push({ key: u.key, reason: 'No SKU' })
     else if (u.brandBlocked) skipped.push({ key: u.key, reason: `Brand not approved for ${CHANNEL_LABEL[channel]}` })
     else if (u.listing?.status === 'submitted') skipped.push({ key: u.key, reason: 'Already submitted; waiting for the result' })
+    else if (u.standard?.errors.length) skipped.push({ key: u.key, reason: u.standard.errors.join(' ').slice(0, 300) })
     else return true
     return false
   })

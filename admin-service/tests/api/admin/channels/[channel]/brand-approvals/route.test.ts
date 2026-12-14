@@ -113,6 +113,16 @@ describe('channels brand-approvals route', () => {
     expect(approvalWrites()[0]).toMatchObject({ sql: expect.stringContaining('DELETE FROM channel_brand_approvals'), params: ['myntra', BRAND] })
   })
 
+  it('PUT marks a brand GTIN-exempt on Amazon without changing its approval', async () => {
+    const res = await put('amazon', { brandId: BRAND, gtinExempt: true })
+    expect(res.status).toBe(200)
+    const write = m.sql.find(s => s.sql.includes('gtin_exempt') && /INSERT INTO|UPDATE/.test(s.sql))
+    expect(write?.params).toEqual(expect.arrayContaining(['amazon', BRAND, true]))
+    expect(m.sql.some(s => s.sql.includes('DELETE FROM channel_brand_approvals'))).toBe(false)
+    const log = m.sql.find(s => s.sql.includes('INSERT INTO channel_change_log'))
+    expect(log?.params).toEqual(expect.arrayContaining(['amazon', 'brand_gtin_exempt', BRAND, 'applied']))
+  })
+
   it('PUT answers 400 when the brand does not exist and writes nothing', async () => {
     m.brand = null
     const res = await put('myntra', { brandId: BRAND, status: 'approved' })

@@ -10,6 +10,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { ErrorState, PageBody } from '@/components/admin/kit'
+import ProductBarcodesCard from '@/components/admin/barcodes/ProductBarcodesCard'
 import { AiEnrichmentDialog, AiIntelligenceCard } from './_components/ai'
 import { CollapsibleCard } from './_components/CollapsibleCard'
 import { DetailSections, Specifications } from './_components/DetailSections'
@@ -116,6 +117,9 @@ export default function ProductViewClient({
               <ShelfBadges rows={shelfStock} />
             </CollapsibleCard>
           )}
+          <CollapsibleCard title={t('barcodes.title')}>
+            <ProductBarcodesCard productId={id} />
+          </CollapsibleCard>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-muted">
             <span>{t('products.view.created', { date: shown(p.created_at) })}</span>
             <span>{t('products.view.updated', { date: shown(p.updated_at) })}</span>

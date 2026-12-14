@@ -1,7 +1,16 @@
 import { queryOne, query, getClient } from '@/lib/shared/db'
 import { fetchProductsForPush, fetchProduct } from '@/lib/merchant/product-fetch'
-import { loadBrandGate, type PushScope } from '@/lib/channels/brand-approvals'
-import { productToAmazonListings, productToAmazonOfferListing, type AmazonListing } from './mapper'
+import type { PushScope } from '@/lib/channels/brand-approvals'
+import type { AmazonListing } from './mapper'
+import { amazonCanGroup, amazonOfferListing, amazonProductType, familyToAmazon } from '@/lib/channel-standard/amazon'
+import { familyFromRow } from '@/lib/channel-standard/family'
+import { loadChannelContext, prepareWith, type ChannelContext } from '@/lib/channel-standard/load'
+import { resolveRule } from '@/lib/channel-standard/rules'
+import type { StandardIssue } from '@/lib/channel-standard/types'
+import { applyAmazonMap } from '@/lib/channel-standard/field-maps/apply'
+import { amazonFieldCache, loadStoredRows } from '@/lib/channel-standard/field-maps/store'
+import type { ChannelField, StoredRow } from '@/lib/channel-standard/field-maps/maps'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 import {
   putListingsItem,
   patchListingsItem,
@@ -14,8 +23,7 @@ import {
   getListingsRestrictions,
 } from './client'
 import { submissionProblems } from './submission'
-import { requirementsAdvisor } from './product-types'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { requirementsAdvisor, variationThemes } from './product-types'
 import { countSyncErrorItems } from '@/lib/merchant/sync-errors'
 import { AMAZON_SYNC_IN_PROGRESS_MESSAGE, amazonErrorReason, groupAmazonSyncErrors } from './sync-errors'
 
@@ -40,6 +48,8 @@ interface SyncResult {
   /** Products held back because their brand isn't approved for Amazon (brand gating). */
   skipped?: number
   errors: Array<{ sku: string; error: string }>
+  /** Units the channel standard held back, with what each lacks (not push failures). */
+  heldBack?: Array<{ sku: string; error: string }>
   startedAt: string
   finishedAt: string
 }
@@ -118,12 +128,11 @@ async function putWithBackoff(sku: string, listing: any, fba = false): Promise<v
   if (asin) await persistListedAsin(sku, String(asin)).catch(() => {})
 }
 
-// Write the confirmed ASIN back onto the variant (or simple product) matched by SKU.
+// Write the confirmed ASIN back onto the sub-variant, variant or simple product with this SKU.
 async function persistListedAsin(sku: string, asin: string): Promise<void> {
-  const upd = await query(`UPDATE product_variants SET asin = $1, asin_match = 'listed' WHERE sku = $2`, [asin, sku])
-  // If no variant matched this SKU, try the product-level (simple product) SKU.
-  if (!(upd as any)?.rowCount) {
-    await query(`UPDATE products SET asin = $1, asin_match = 'listed' WHERE sku = $2`, [asin, sku])
+  for (const table of ['product_sub_variants', 'product_variants', 'products']) {
+    const upd = await query(`UPDATE ${table} SET asin = $1, asin_match = 'listed' WHERE sku = $2`, [asin, sku])
+    if ((upd as any)?.rowCount) return
   }
 }
 
@@ -215,80 +224,114 @@ async function safeMatchAsin(input: Parameters<typeof matchAsin>[0]) {
   }
 }
 
-// Decide the listing strategy for ONE product:
-//   ASIN match  -> offer-only listing(s) (bypasses the brand-creation gate; authorized reseller)
-//   no match    -> full-create listing(s) (only succeeds for non-brand-gated brands)
-// Emits one offer-only listing per matched priced variant; if no variant matches, falls back to
-// full-create for the whole product.
+// Decide the listing strategy for ONE product, unit by unit (sub-variants included):
+//   ASIN match  -> offer-only listing (bypasses the brand-creation gate; authorized reseller)
+//   no match    -> created through the channel standard (family, theme, unit images)
+// Units with a blocking issue (lib/channel-standard/validate.ts) are not created and are reported.
 // A stored ASIN is trusted (skip the catalog search) when it came from a GTIN match or a real
 // listing — not a fuzzy keyword guess.
-function trustedAsin(row: any): string | null {
-  return row?.asin && (row.asin_match === 'gtin' || row.asin_match === 'listed') ? row.asin : null
+const trusted = (asin: string | null, match: string | null) => (asin && (match === 'gtin' || match === 'listed') ? asin : null)
+
+interface AmazonRun {
+  marketplaceId: string
+  cx: ChannelContext
+  themes: Map<string, Promise<string[] | null>>
+  /** The store's field map rows and each product type's fields (field maps). */
+  maps: StoredRow[]
+  fieldsFor: (productType: string) => Promise<ChannelField[] | null>
+  business: { name: string | null; address: string | null } | null
 }
 
-async function resolveListingsForProduct(product: any): Promise<AmazonListing[]> {
-  const brand = product.brands?.name || ''
-  const marketplaceId = await getMarketplaceId()
-  const bv = await getBusinessValues()
-  const contactText = `${bv.sellerName}, ${bv.sellerAddress}. Phone: ${bv.sellerPhone}`
-  const hasVariants = product.has_variants && product.product_variants?.length > 0
+async function amazonRun(): Promise<AmazonRun> {
+  const [marketplaceId, cx, maps, b] = await Promise.all([
+    getMarketplaceId(),
+    loadChannelContext('amazon'),
+    loadStoredRows('amazon').catch(() => []),
+    getBusinessValues().catch(() => null),
+  ])
+  const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
+  return { marketplaceId, cx, themes: new Map(), maps, fieldsFor: amazonFieldCache(), business }
+}
 
-  if (hasVariants) {
-    const out: AmazonListing[] = []
-    for (const v of product.product_variants) {
-      if (v.price == null) continue
-      const stored = trustedAsin(v)
-      const asin =
-        stored ||
-        (
-          await safeMatchAsin({
-            gtin: v.gtin || product.gtin,
-            brand,
-            mpn: v.mpn || product.mpn,
-            name: `${brand} ${product.name} ${v.variant_name || ''}`.trim(),
-          })
-        )?.asin
-      if (asin) out.push(productToAmazonOfferListing(product, asin, marketplaceId, v))
-    }
-    if (out.length) return out
-    return productToAmazonListings(product, marketplaceId, contactText)
+function themesFor(run: AmazonRun, productType: string): Promise<string[] | null> {
+  let hit = run.themes.get(productType)
+  if (!hit) {
+    hit = variationThemes(productType)
+    run.themes.set(productType, hit)
+  }
+  return hit
+}
+
+interface Resolved {
+  listings: AmazonListing[]
+  /** Units held back, with what they lack. */
+  blocked: Array<{ sku: string; error: string }>
+  issues: StandardIssue[]
+  productType: string
+}
+
+async function resolveListingsForProduct(product: any, run: AmazonRun): Promise<Resolved> {
+  const raw = familyFromRow(product)
+  const productType = amazonProductType(raw, resolveRule('amazon', run.cx.rules, raw))
+  const themes = await themesFor(run, productType)
+  const { family: f, plan, rule, issues } = prepareWith(raw, 'amazon', run.cx, amazonCanGroup(themes))
+  const brand = f.brand ?? ''
+  const gtinExempt = !!f.brandId && run.cx.exempt.has(f.brandId)
+
+  const offers: AmazonListing[] = []
+  const offered = new Set<string>()
+  for (const u of f.units) {
+    if (!u.active || u.price == null || !u.sku) continue
+    const asin =
+      trusted(u.asin, u.asinMatch) ||
+      (await safeMatchAsin({ gtin: u.gtin ?? undefined, brand, mpn: u.mpn ?? undefined, name: `${brand} ${f.name} ${u.values.join(' ')}`.trim() }))?.asin
+    if (!asin) continue
+    offers.push(amazonOfferListing(f, u, asin, run.marketplaceId))
+    offered.add(u.key)
   }
 
-  const stored = trustedAsin(product)
-  const asin =
-    stored ||
-    (
-      await safeMatchAsin({
-        gtin: product.gtin,
-        brand,
-        mpn: product.mpn,
-        name: `${brand} ${product.name}`.trim(),
-      })
-    )?.asin
-  if (asin) return [productToAmazonOfferListing(product, asin, marketplaceId)]
-  return productToAmazonListings(product, marketplaceId, contactText)
+  const errs = issues.filter(i => i.severity === 'error')
+  const famErrs = errs.filter(i => !i.unitKey)
+  const blocked: Resolved['blocked'] = []
+  const skip = new Set(offered)
+  for (const u of f.units) {
+    if (offered.has(u.key)) continue
+    const mine = [...famErrs, ...errs.filter(i => i.unitKey === u.key)]
+    if (!mine.length) continue
+    skip.add(u.key)
+    blocked.push({ sku: u.sku ?? f.sku, error: [...new Set(mine.map(i => i.message))].join(' ').slice(0, 300) })
+  }
+  const built = familyToAmazon(f, plan, rule, { marketplaceId: run.marketplaceId, productType, themes, gtinExempt }, skip)
+  const mapped = applyAmazonMap(f, built, productType, { rows: run.maps, fields: await run.fieldsFor(productType), business: run.business, marketplaceId: run.marketplaceId })
+  for (const u of f.units) {
+    if (!mapped.held.has(u.key)) continue
+    const mine = mapped.issues.filter(i => i.unitKey === u.key)
+    blocked.push({ sku: u.sku ?? f.sku, error: [...new Set(mine.map(i => i.message))].join(' ').slice(0, 300) })
+  }
+  return { listings: [...offers, ...mapped.listings], blocked, issues: [...issues, ...mapped.issues], productType }
 }
 
 async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   const startedAt = new Date().toISOString()
   const errors: Array<{ sku: string; error: string }> = []
+  const heldBack: Array<{ sku: string; error: string }> = []
   let synced = 0
   let skipped = 0
   const deleted = 0
 
   const products = await fetchProductsForPush(scope)
-  const gate = await loadBrandGate('amazon')
+  const run = await amazonRun()
   const listings: Array<{ sku: string; listing: unknown }> = []
 
   for (const product of products) {
-    if (!gate.allows(product.brand_id)) {
+    if (!run.cx.allows(product.brand_id)) {
       skipped++
       continue
     }
     try {
-      for (const l of await resolveListingsForProduct(product)) {
-        listings.push({ sku: l.sku, listing: l })
-      }
+      const r = await resolveListingsForProduct(product, run)
+      for (const l of r.listings) listings.push({ sku: l.sku, listing: l })
+      heldBack.push(...r.blocked)
     } catch (err: any) {
       errors.push({ sku: product.sku, error: amazonErrorReason(err.message) })
     }
@@ -305,7 +348,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   })
 
   const finishedAt = new Date().toISOString()
-  const result: SyncResult = { synced, deleted, skipped, errors, startedAt, finishedAt }
+  const result: SyncResult = { synced, deleted, skipped, errors, heldBack, startedAt, finishedAt }
   await saveSyncStatus({ ...result, status: errors.length ? 'error' : 'success' })
   return result
 }
@@ -314,9 +357,10 @@ export async function syncProductToAmazon(productId: string): Promise<void> {
   if (AMAZON_PUSH_DISABLED || !(await amazonConfigured())) return
   const product = await fetchProduct(productId)
   if (!product) return
-  if (!(await loadBrandGate('amazon')).allows(product.brand_id)) return
+  const run = await amazonRun()
+  if (!run.cx.allows(product.brand_id)) return
 
-  const listings = await resolveListingsForProduct(product)
+  const { listings } = await resolveListingsForProduct(product, run)
   const fba = await fbaSkus()
   for (const l of listings) {
     await putWithBackoff(l.sku, l, fba.has(l.sku))
@@ -351,7 +395,17 @@ export async function validateProductForAmazon(
     requires?: string
   }> = []
   const advise = requirementsAdvisor()
-  for (const l of await resolveListingsForProduct(product)) {
+  const resolved = await resolveListingsForProduct(product, await amazonRun())
+  // What the channel standard found missing comes first, as one row.
+  if (resolved.issues.length)
+    out.push({
+      sku: product.sku,
+      productType: resolved.productType,
+      requirements: 'STANDARD',
+      status: resolved.issues.some(i => i.severity === 'error') ? 'INVALID' : 'VALID',
+      issues: resolved.issues.map(i => ({ code: i.code, message: i.message, severity: i.severity.toUpperCase(), attributeNames: [i.field], unitKey: i.unitKey })),
+    })
+  for (const l of resolved.listings) {
     const requires = await advise([l], product.name)
     try {
       const res = await validateListingsItem(l.sku, l)
@@ -399,12 +453,12 @@ export interface AmazonDryRunReport {
 export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = null): Promise<AmazonDryRunReport> {
   const products = await fetchProductsForPush(scope)
   const slice = products.slice(0, limit)
-  const gate = await loadBrandGate('amazon')
+  const run = await amazonRun()
   const advise = requirementsAdvisor()
   const rows: AmazonDryRunRow[] = []
 
   for (const product of slice) {
-    if (!gate.allows(product.brand_id)) {
+    if (!run.cx.allows(product.brand_id)) {
       rows.push({
         productId: product.id,
         sku: product.sku,
@@ -419,7 +473,8 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
       continue
     }
     try {
-      const listings = await resolveListingsForProduct(product)
+      const resolved = await resolveListingsForProduct(product, run)
+      const listings = resolved.listings
       const l = listings[0]
       const isOffer = l?.requirements === 'LISTING_OFFER_ONLY'
       const asin = isOffer ? ((l.attributes as any)?.merchant_suggested_asin?.[0]?.value ?? null) : null
@@ -454,6 +509,11 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
       // The table shows blockReason, so Amazon's requirements lead it unless the ASIN itself is restricted.
       const requires = await advise(listings, product.name)
       if (requires && postable !== true) blockReason = (listable === false ? [blockReason, requires] : [requires, blockReason]).filter(Boolean).join('. ')
+      // Units the standard held back lead: they would never be sent.
+      if (resolved.blocked.length) {
+        if (!l) postable = false
+        blockReason = [`${resolved.blocked.length} unit${resolved.blocked.length === 1 ? '' : 's'} held back: ${resolved.blocked[0].error}`, blockReason].filter(Boolean).join('. ').slice(0, 300)
+      }
 
       rows.push({
         productId: product.id,
