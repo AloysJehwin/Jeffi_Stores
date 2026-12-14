@@ -62,11 +62,11 @@ describe('AccountSearch', () => {
     expect(screen.getByPlaceholderText('Search orders')).toHaveValue('')
   })
 
-  it('closes the list on an outside mousedown', () => {
+  it('closes the list on an outside press', () => {
     render(<Harness />)
     fireEvent.change(screen.getByPlaceholderText('Search orders'), { target: { value: 'order' } })
     expect(screen.getByRole('list')).toBeInTheDocument()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     fireEvent.focus(screen.getByPlaceholderText('Search orders'))
     expect(screen.getByRole('list')).toBeInTheDocument()

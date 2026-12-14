@@ -2,6 +2,7 @@ import { query } from '@/lib/shared/db'
 import type { GoogleAdsClient } from './client'
 import { mapAd, mapAdGroup, mapCampaign, mapKeyword } from './queries'
 import { bulkInsert } from './sync'
+import { isReviewRequest } from '@/lib/auth/review-request'
 
 // After a change from the console, re-read just the touched entities and upsert their mirror rows,
 // so the tables show the new state without waiting for the next sync. Metrics columns are kept.
@@ -134,6 +135,8 @@ async function upsertKeywords(ads: GoogleAdsClient, adGroups: string[]): Promise
 /** Returns row counts per table touched. */
 export async function refreshMirror(ads: GoogleAdsClient, t: RefreshTarget): Promise<Record<string, number>> {
   const out: Record<string, number> = {}
+  // A review session writes to its own Ads account; the store's mirror is left as the store's sync wrote it.
+  if (await isReviewRequest()) return out
   const campaigns = ids([...(t.campaignIds ?? []), ...(t.campaignChildren ?? [])])
   if (campaigns.length) out.campaigns = await upsertCampaigns(ads, campaigns)
 

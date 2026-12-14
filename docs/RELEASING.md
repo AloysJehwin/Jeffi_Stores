@@ -15,6 +15,8 @@ PR merged to main
 
 If nothing release-worthy landed, no tag is made.
 
+A hotfix (`docs/HOTFIX.md`) goes live from the `production` branch without a release and tags nothing; its back-merge PR into main bumps the version like any `fix:`.
+
 ## What sets the version
 
 Each commit's subject (merges are skipped, so the commits on the branch count):

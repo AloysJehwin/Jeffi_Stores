@@ -74,6 +74,8 @@ Tenant namespaces are **not** in git. The provisioning engine renders them
 
 ## Releasing
 
+One app's urgent fix without a release: a hotfix PR into `production` (`docs/HOTFIX.md`, `deploy/k8s/hotfix/`).
+
 Every release is the same three steps: the images (`jeffi-stores-{controller,storefront,admin,business,showcase,messaging,document,public-api,mobile}-service:local-<sha>`; the five Next apps from `deploy/next-app.Dockerfile` with `APP=<app>-service`), built from the committed `HEAD` (arm64, from `git archive`, so uncommitted and local files never ship) and pushed to ECR (tags already there are skipped); the databases; then the services. The tag is the last commit that changed the image contents (`lib.sh image_sha`), so a Mac and GitHub build of the same commit share images.
 
 **Two schema sets.** The flagship database (`jeffi_stores`) gets the platform set: every `<service>/database/` plus each `platform-only/` folder, and the control-plane set. A store tenant's own database gets the tenant set: `<service>/database/` without `platform-only/` (`scripts/db-files.mjs tenant`, `database/README.md`). Provisioning, the tenant fan-out and the tenant migrations all use the tenant set; a migration under `platform-only/migrations/` runs on the flagship only.
@@ -133,4 +135,5 @@ The gateway (`ai-platform/gateway`) and `ai-redis` run in the `jeffi` namespace 
 ## Rollback
 
 - **App:** `kubectl -n jeffi rollout undo deploy/jeffi-stores-<service>-service`, or `-n tenant-<slug> … deploy/<slug>-<service>-service`.
+- **Hotfix:** the Hotfix workflow's dispatch with `action: rollback`, or GitHub's Revert on the hotfix PR (`docs/HOTFIX.md`, Rollback).
 - **Cutover:** start `i-0b2466b2a540d6f23`, point the CloudFront origin and DNS back at `52.20.193.62`, and unset `K8S_DEPLOY`.

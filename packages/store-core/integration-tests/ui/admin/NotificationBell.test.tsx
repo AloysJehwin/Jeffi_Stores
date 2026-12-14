@@ -89,7 +89,7 @@ describe('NotificationBell', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByText("You're all caught up.")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByText("You're all caught up.")).not.toBeInTheDocument()
   })
 

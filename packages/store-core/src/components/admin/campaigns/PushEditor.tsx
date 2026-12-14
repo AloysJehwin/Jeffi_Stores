@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Bell, ChevronDown, ImageIcon, Link2, Loader2, Search, Smartphone } from 'lucide-react'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
+import Popover from '@/components/ui/Popover'
 import { VarInput } from '@/components/admin/campaigns/WaParamsForm'
 import { renderConditionals, renderTemplate } from '@/lib/templates/variables-shared'
 import { PUSH_BODY_MAX, PUSH_TITLE_MAX, validPushLink, type PushChannel } from '@/lib/push/copy'
@@ -135,14 +136,6 @@ export function PushLinkField({
       ctl.abort()
     }
   }, [q])
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open])
   const bad = !!value && !validPushLink(value)
   return (
     <div className="space-y-2">
@@ -165,8 +158,7 @@ export function PushLinkField({
           />
           {busy && <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-foreground-muted" />}
         </div>
-        {open && items.length > 0 && (
-          <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+        <Popover open={open && items.length > 0} anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
             {items.map(it => (
               <button
                 key={`${it.kind}:${it.path}`}
@@ -193,8 +185,7 @@ export function PushLinkField({
                 <span className="shrink-0 text-[10px] uppercase tracking-wide text-foreground-muted">{kindLabel(it.kind)}</span>
               </button>
             ))}
-          </div>
-        )}
+        </Popover>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {QUICK.map(p => (

@@ -4,6 +4,7 @@ import { resolveCurrentTenant, storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { generateSocialCaption } from './caption'
 import { productUrl } from './product-url'
 import { authFor } from './accounts'
+import { isReviewPost, isReviewRequest } from '@/lib/auth/review-request'
 import { networkOf, providerFor } from './providers'
 import { toIgTags } from './product-tag-map'
 import { fitHashtags, fitText, type Network } from './providers/types'
@@ -68,7 +69,8 @@ export async function publishScheduledPost(post: ScheduledSocialPost): Promise<{
   const network = networkOf(post.platform)
   const provider = providerFor(network)
   try {
-    const auth = await authFor(post.tenant_id, network)
+    // A review sign-in's posts go out through its own accounts, also when the cron publishes them later.
+    const auth = await authFor(post.tenant_id, network, { review: isReviewPost(post) || (await isReviewRequest()) })
     if (!auth) throw new Error(`${provider.label} is not connected for this store`)
     const product = post.product_id ? await getProductForCaption(post.product_id) : null
     const base = post.link_url || (product ? productUrl(product.slug, await tenantStoreBase()) : null)

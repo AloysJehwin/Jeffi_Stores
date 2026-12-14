@@ -121,6 +121,7 @@ export default function ConnectPanel({
   // Flipkart signs in on its own site; app keys are only for a seller's self-access app.
   const flipkart = ch === 'flipkart'
   const signedIn = !!status.signedIn
+  const signInReady = status.signInReady !== false
   const mainFields = flipkart ? status.fields.filter(f => f.key === 'location_id') : status.fields
   const keyFields = flipkart ? status.fields.filter(f => f.key !== 'location_id') : []
   const signIn = () => {
@@ -204,17 +205,17 @@ export default function ConnectPanel({
         {flipkart && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              {canWrite && (
+              {canWrite && (signedIn || signInReady) && (
                 <button type="button" className={signedIn ? btnGhost : btnPrimary} disabled={!!busy} onClick={signIn}>
                   <LogIn className="w-4 h-4" /> {signedIn ? t('marketplace.connect.signInAgain') : t('marketplace.connect.signInFlipkart')}
                 </button>
               )}
               <p className="min-w-0 flex-1 text-xs text-foreground-muted">
-                {signedIn ? t('marketplace.connect.signedIn') : t('marketplace.connect.signInHint')}
+                {signedIn ? t('marketplace.connect.signedIn') : signInReady ? t('marketplace.connect.signInHint') : t('marketplace.connect.signInUnavailable')}
               </p>
             </div>
             {!signedIn && (
-              <details className="rounded-xl border border-border-default p-3">
+              <details open={!signInReady} className="rounded-xl border border-border-default p-3">
                 <summary className="cursor-pointer text-xs text-foreground-secondary">{t('marketplace.connect.selfAccess')}</summary>
                 <p className="mt-2 text-xs text-foreground-muted">{t('marketplace.connect.selfAccessNote')}</p>
                 <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">{keyFields.map(field)}</div>

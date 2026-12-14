@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import Popover from '@/components/ui/Popover'
 import { Ban, Check, CornerUpRight, ListChecks, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Trash2, X } from 'lucide-react'
 import { fullTimeLabel, timeLabel } from '@/components/chat/format'
 import type { AttachmentKind, RecordRef } from '@/lib/team-hub/types'
@@ -101,19 +102,18 @@ const tool = 'flex h-7 w-7 items-center justify-center rounded-full text-foregro
 const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
 
 /** The "More" menu of a message: pin, forward, make task, edit, delete. */
-function MoreMenu({ items, side, onOpen }: { items: { label: string; aria: string; icon: ReactNode; danger?: boolean; run: () => void }[]; side: string; onOpen: (open: boolean) => void }) {
+function MoreMenu({ items, end, onOpen }: { items: { label: string; aria: string; icon: ReactNode; danger?: boolean; run: () => void }[]; end: boolean; onOpen: (open: boolean) => void }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const btn = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
   const set = (v: boolean) => {
     setOpen(v)
     onOpen(v)
   }
   useEffect(() => {
     if (!open) return
-    box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && set(false)
-    document.addEventListener('mousedown', away)
-    return () => document.removeEventListener('mousedown', away)
+    panel.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
   const onKey = (e: React.KeyboardEvent) => {
@@ -123,18 +123,18 @@ function MoreMenu({ items, side, onOpen }: { items: { label: string; aria: strin
       box.current?.querySelector<HTMLElement>('button')?.focus()
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      const all = [...(box.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])]
+      const all = [...(panel.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])]
       const i = all.indexOf(document.activeElement as HTMLElement)
       all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus()
     }
   }
   return (
     <div ref={box} className="relative" onKeyDown={onKey}>
-      <button type="button" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={open} className={tool} onClick={() => set(!open)}>
+      <button ref={btn} type="button" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={open} className={tool} onClick={() => set(!open)}>
         <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open && (
-        <div role="menu" aria-label="Message actions" className={`absolute top-full z-20 mt-1 w-44 rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl ${side}`}>
+        <Popover ref={panel} open anchor={btn} placement={end ? 'bottom-end' : 'bottom-start'} onDismiss={r => { set(false); if (r === 'escape') btn.current?.focus() }} role="menu" aria-label="Message actions" className="w-44 rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl">
           {items.map(i => (
             <button
               key={i.label}
@@ -151,7 +151,7 @@ function MoreMenu({ items, side, onOpen }: { items: { label: string; aria: strin
               {i.label}
             </button>
           ))}
-        </div>
+        </Popover>
       )}
     </div>
   )
@@ -212,7 +212,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
               <MessageSquare className="h-3.5 w-3.5" aria-hidden />
             </button>
           )}
-          {menu.length > 0 && <MoreMenu items={menu} side={mine ? 'right-0' : 'left-0'} onOpen={setMenuOpen} />}
+          {menu.length > 0 && <MoreMenu items={menu} end={mine} onOpen={setMenuOpen} />}
         </div>
         <div className={`space-y-1 rounded-2xl px-2.5 py-1.5 transition-shadow ${surface} ${tail} ${highlight ? 'ring-2 ring-primary-400' : ''}`}>
           {showName && !mine && <p className="text-[11px] font-semibold text-primary-700 dark:text-primary-300">{m.authorName}</p>}

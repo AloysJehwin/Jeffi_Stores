@@ -125,10 +125,10 @@ describe('StorePicker', () => {
     expect(nav.push).not.toHaveBeenCalled()
   })
 
-  it('closes when the mouse goes down outside', () => {
+  it('closes on a press outside', () => {
     render(<StorePicker stores={storeOptions} selected={null} />)
     open()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 

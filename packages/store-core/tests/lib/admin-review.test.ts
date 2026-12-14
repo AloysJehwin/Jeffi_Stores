@@ -81,11 +81,11 @@ describe('who gets the fixed code', () => {
 describe('what a review session reaches', () => {
   it('keeps only review scopes, whatever was granted', () => {
     expect(reviewScopes(['social:read', 'customers:read', 'orders:write', 'settings:write', 'meta_ads:read'])).toEqual(['social:read', 'meta_ads:read'])
-    expect(REVIEW_SCOPES.filter(s => /^(customers|orders|financial|payments|settings|team|dashboard)/.test(s))).toEqual([])
+    expect(REVIEW_SCOPES.filter(s => /^(customers|orders|financial|payments|settings|team(?!_hub)|dashboard)/.test(s))).toEqual([])
   })
 
   it('opens the review pages only', () => {
-    for (const p of ['/admin/social-posts', '/admin/meta-ads', '/admin/google-ads/campaigns', '/admin/whatsapp', '/admin/data-source', '/admin/drive', '/admin/products/1/edit', '/admin/login']) {
+    for (const p of ['/admin/social-posts', '/admin/meta-ads', '/admin/google-ads/campaigns', '/admin/whatsapp', '/admin/data-source', '/admin/drive', '/admin/products/1/edit', '/admin/team-hub', '/admin/login']) {
       expect(reviewPageAllowed(p)).toBe(true)
     }
     for (const p of ['/admin', '/admin/dashboard', '/admin/orders', '/admin/customers/1', '/admin/team', '/admin/settings', '/admin/social-posts-x']) {
@@ -100,7 +100,6 @@ describe('what a review session reaches', () => {
     ['GET', '/api/admin/meta-ads/campaigns'],
     ['POST', '/api/admin/google-ads/sync'],
     ['GET', '/api/admin/google-ads/audiences'],
-    ['POST', '/api/admin/google-ads/conversions/upload'],
     ['GET', '/api/admin/integrations/google/connect'],
     ['POST', '/api/admin/data-source/google/connect'],
     ['GET', '/api/admin/products'],
@@ -121,6 +120,15 @@ describe('what a review session reaches', () => {
     ['POST', '/api/admin/drive/google/save'],
     ['POST', '/api/admin/drive/google/sync/1'],
     ['DELETE', '/api/admin/drive/google/sync/1'],
+    ['GET', '/api/admin/team-hub/members'],
+    ['POST', '/api/admin/team-hub/meetings'],
+    ['DELETE', '/api/admin/team-hub/meetings/1'],
+    ['POST', '/api/admin/team-hub/email'],
+    ['POST', '/api/admin/team-hub/google/callback'],
+    ['POST', '/api/admin/data-source/google/disconnect'],
+    ['DELETE', '/api/admin/social/networks/youtube'],
+    ['DELETE', '/api/admin/google-ads/connection'],
+    ['POST', '/api/admin/merchant/sync'],
   ])('allows %s %s', (method, path) => {
     expect(reviewApiAllowed(path, method)).toBe(true)
   })
@@ -128,6 +136,15 @@ describe('what a review session reaches', () => {
   it.each([
     ['GET', '/api/admin/orders'],
     ['GET', '/api/admin/customers'],
+    ['GET', '/api/admin/team-hub/channels'],
+    ['GET', '/api/admin/team-hub/channels/1/messages'],
+    ['GET', '/api/admin/team-hub/search'],
+    ['POST', '/api/admin/google-ads/conversions/upload'],
+    ['POST', '/api/admin/merchant/console/actions'],
+    ['POST', '/api/admin/merchant/console/refresh'],
+    ['POST', '/api/admin/merchant/gmc-status/refresh'],
+    ['POST', '/api/admin/export/products/google-sheets'],
+    ['DELETE', '/api/admin/integrations'],
     ['GET', '/api/admin/payments'],
     ['GET', '/api/admin/users'],
     ['GET', '/api/admin/settings'],

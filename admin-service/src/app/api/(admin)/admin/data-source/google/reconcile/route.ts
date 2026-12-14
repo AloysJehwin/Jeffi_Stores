@@ -30,6 +30,9 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'products:write')
   if (admin instanceof NextResponse) return admin
 
+  // A review session imports nothing, so there is no job of its own to decide on; the store's are not its to touch.
+  if (admin.review) return NextResponse.json({ error: 'Not available in a review session' }, { status: 403 })
+
   const body = await request.json().catch(() => ({}))
   const jobId: unknown = body?.jobId
   const decision: unknown = body?.decision

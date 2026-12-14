@@ -7,6 +7,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useToast } from '@/contexts/ToastContext'
+import Popover from '@/components/ui/Popover'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { driveToAttachment } from '@/components/admin/drive/api'
 import { useDrivePicker } from '@/components/admin/drive/DrivePicker'
@@ -60,16 +61,11 @@ function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
   const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(false)
   const [cat, setCat] = useState(QUICK_REPLIES[0].category)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [open])
+  const btn = useRef<HTMLButtonElement>(null)
   return (
-    <div ref={box} className="relative shrink-0">
+    <div className="shrink-0">
       <button
+        ref={btn}
         type="button"
         onClick={() => setOpen(v => !v)}
         title={t('support.conversation.quickReplies')}
@@ -79,7 +75,7 @@ function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
         <MessageSquareText className="w-5 h-5" />
       </button>
       {open && (
-        <div className="absolute bottom-12 left-0 z-20 w-[min(22rem,80vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+        <Popover open anchor={btn} placement="top-start" onDismiss={() => setOpen(false)} className="w-[min(22rem,80vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
           <div className="flex gap-1 overflow-x-auto px-2 pt-2">
             {QUICK_REPLIES.map(q => (
               <button
@@ -107,7 +103,7 @@ function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
               </button>
             ))}
           </div>
-        </div>
+        </Popover>
       )}
     </div>
   )

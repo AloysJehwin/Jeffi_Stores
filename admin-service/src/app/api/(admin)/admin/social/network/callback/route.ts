@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const tokens = appFieldsForTokens(app).client_id ? { ...exchanged, extra: { via: 'signin', clientId: app.clientId, clientSecret: app.clientSecret } } : exchanged
     const tenantId = state.tenantId === PLATFORM_TENANT_ID ? null : state.tenantId
     const targets = await oauth.listTargets(tokens.accessToken).catch(() => [])
-    await saveNetworkAccount(tenantId, network, tokens, targets.length === 1 ? targets[0] : null)
+    await saveNetworkAccount(tenantId, network, tokens, targets.length === 1 ? targets[0] : null, state.review === true)
     return returnToAdmin(`${backTo}&connected=1&network=${network}${targets.length === 1 ? '' : '&pick=1'}`)
   } catch (e) {
     return fail(errorParam(e))

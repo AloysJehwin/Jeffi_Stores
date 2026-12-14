@@ -82,7 +82,7 @@ describe('PdpCompareSection', () => {
     render(<PdpCompareSection currentProduct={prod('a')} relatedProducts={[prod('b'), prod('c')]} />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Change' })[0])
     expect(screen.getAllByRole('button').length).toBeGreaterThan(2)
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.getAllByRole('button')).toHaveLength(2)
   })
 

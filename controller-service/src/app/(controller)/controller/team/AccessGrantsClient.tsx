@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createFormatters } from '@jeffi/i18n'
@@ -8,6 +8,7 @@ import IconButton from '@/components/ui/IconButton'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
+import Popover from '@/components/ui/Popover'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormField, TextArea, fieldInputCls } from '@/components/admin/kit/form'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
@@ -206,6 +207,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
   const [members, setMembers] = useState<MemberLite[]>([])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   const [member, setMember] = useState<MemberLite | null>(null)
   const [connector, setConnector] = useState<string>(connectors[0]?.id ?? '')
   const [target, setTarget] = useState('')
@@ -260,7 +262,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
     >
       <div className="space-y-4">
         <FormField label={t('team.memberColumn')}>
-          <div className="relative">
+          <div ref={box} className="relative">
             <input
               className={fieldInputCls}
               aria-label={t('team.memberColumn')}
@@ -277,7 +279,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
               }}
             />
             {open && (
-              <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+              <Popover as="ul" open anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-56 overflow-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
                 {matches.length ? (
                   matches.map(m => (
                     <li key={m.id}>
@@ -297,7 +299,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
                 ) : (
                   <li className="px-3 py-2 text-sm text-foreground-muted">{t('team.grants.request.noMatches')}</li>
                 )}
-              </ul>
+              </Popover>
             )}
           </div>
         </FormField>

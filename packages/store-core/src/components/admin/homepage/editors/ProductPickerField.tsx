@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Package, X } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
+import Popover from '@/components/ui/Popover'
 import type { PickerProduct } from '@/lib/catalog/homepage-sections'
 import { INPUT_CLASS, LABEL_CLASS } from './fields'
 
@@ -50,6 +51,7 @@ export default function ProductPickerField({
   const t = useTranslations('admin.core')
   const [selected, setSelected] = useState<PickerProduct[]>([])
   const [query, setQuery] = useState('')
+  const searchBox = useRef<HTMLDivElement>(null)
   const [results, setResults] = useState<PickerProduct[]>([])
   const idsKey = ids.join(',')
 
@@ -128,7 +130,7 @@ export default function ProductPickerField({
       )}
 
       {(multiple ? !full : true) && (
-        <div className="relative">
+        <div ref={searchBox} className="relative">
           <input
             type="text"
             value={query}
@@ -139,8 +141,7 @@ export default function ProductPickerField({
             onChange={e => setQuery(e.target.value)}
             className={INPUT_CLASS}
           />
-          {results.length > 0 && (
-            <ul className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+          <Popover as="ul" open={results.length > 0} anchor={searchBox} placement="bottom-start" sameWidth className="max-h-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
               {results.map(p => (
                 <li key={p.id}>
                   <button
@@ -155,8 +156,7 @@ export default function ProductPickerField({
                   </button>
                 </li>
               ))}
-            </ul>
-          )}
+          </Popover>
         </div>
       )}
       {hint && <p className="text-[11px] text-foreground-muted mt-1">{hint}</p>}

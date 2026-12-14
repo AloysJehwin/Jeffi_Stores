@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
+import Popover from '@/components/ui/Popover'
 
 interface CompareProduct {
   id: string
@@ -289,14 +290,6 @@ function SwapSelect({
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
-
   return (
     <div ref={ref} className="relative inline-block">
       <button
@@ -305,8 +298,7 @@ function SwapSelect({
       >
         {t('compare.change')}
       </button>
-      {open && (
-        <div className="ui-raised absolute left-0 top-full mt-1.5 z-50 w-56 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
+      <Popover open={open} anchor={ref} placement="bottom-start" onDismiss={() => setOpen(false)} className="ui-raised w-56 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
           {options.map(o => (
             <button
               key={o.id}
@@ -358,8 +350,7 @@ function SwapSelect({
               )}
             </button>
           ))}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw, CalendarDays
 import { PERIOD_PRESETS, istToday, matchPreset, parsePeriod, presetRange, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api, TabActionsPortal } from './core'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
+import Popover from '@/components/ui/Popover'
 import { SegmentedControl } from './segmented'
 
 // Shared pieces for admin overview tabs: the period bar (presets + custom, kept in ?from&to), a
@@ -136,23 +137,7 @@ function PeriodMenu({
   const t = useTranslations('admin.kit')
   const locale = useLocale()
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    // The date pickers' calendars are portalled to the body: a click there is still inside.
-    const onDown = (e: MouseEvent) => {
-      const el = e.target as Element
-      if (box.current?.contains(el) || el.closest?.('[data-datepicker-popup]')) return
-      setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  const btn = useRef<HTMLButtonElement>(null)
   const day = (d: string) => formatDisplay(d, locale) || d
   const range = value ? `${day(value.from)} – ${day(value.to)}` : t('period.all')
   const prev = value && compare ? previousPeriod(value) : null
@@ -162,8 +147,9 @@ function PeriodMenu({
   const many = !!bases && bases.length > 1 && !!onBasis
   const on = many ? bases.find(b => b.id === basis) : undefined
   return (
-    <div ref={box} className="relative shrink-0">
+    <div className="relative shrink-0">
       <button
+        ref={btn}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -178,8 +164,7 @@ function PeriodMenu({
         <span className="hidden tabular-nums xl:inline">{range}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
       </button>
-      {open && (
-        <div role="dialog" aria-label={t('period.choose')} className="absolute right-0 top-full z-50 mt-1 w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-3 shadow-lg">
+      <Popover open={open} anchor={btn} placement="bottom-end" onDismiss={() => setOpen(false)} role="dialog" aria-label={t('period.choose')} className="w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-3 shadow-lg">
           {many && (
             <div className="mb-3 border-b border-border-default pb-3">
               <span className="text-[11px] text-foreground-muted">{t('period.dateBy')}</span>
@@ -225,8 +210,7 @@ function PeriodMenu({
             </div>
           </div>
           {versus && <p className="mt-2 text-[11px] text-foreground-muted">{versus}</p>}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

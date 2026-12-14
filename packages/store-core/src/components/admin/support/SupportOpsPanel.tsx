@@ -7,6 +7,7 @@ import { formatDate, formatNumber } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
+import Popover from '@/components/ui/Popover'
 import type { AiInsight, CatalogMatch, OpsContext, OpsOrder, OpsQuotation, SupportNote } from '@/lib/support/inbox-types'
 import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { AcceptedQuotations, InsightCard } from './AiInsightCards'
@@ -240,12 +241,6 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
     }, 250)
     return () => clearTimeout(timer)
   }, [q, open])
-  useEffect(() => {
-    if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [open])
 
   const send = async () => {
     if (!chosen) return
@@ -261,8 +256,8 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
   }
 
   return (
-    <div ref={box} className="relative space-y-1.5">
-      <div className="relative">
+    <div className="relative space-y-1.5">
+      <div ref={box} className="relative">
         <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
         <input
           value={q}
@@ -280,7 +275,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
         {loading && <Loader2 className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       </div>
       {open && q.trim().length >= 2 && !chosen && (
-        <ul className="absolute left-0 right-0 top-9 z-20 max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
+        <Popover as="ul" open anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
           {!loading && results.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.ops.noProduct')}</li>}
           {results.map(p => (
             <li key={`${p.productId}:${p.variantId ?? ''}`}>
@@ -297,7 +292,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
               </button>
             </li>
           ))}
-        </ul>
+        </Popover>
       )}
       {chosen && (
         <div className="flex items-center gap-2 rounded-lg border border-primary-300 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-900/10 px-2.5 py-1.5">

@@ -85,7 +85,7 @@ describe('VarInput and InsertVariable', () => {
     expect(screen.getByRole('textbox').tagName).toBe('TEXTAREA')
     fireEvent.click(screen.getByTitle('Insert variable'))
     expect(screen.getByText('Coupon code')).toBeInTheDocument()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByText('Coupon code')).not.toBeInTheDocument()
   })
 

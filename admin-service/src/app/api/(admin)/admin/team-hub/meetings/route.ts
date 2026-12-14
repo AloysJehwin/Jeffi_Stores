@@ -40,7 +40,9 @@ export async function POST(request: NextRequest) {
   const body = await parseBody(request, Create)
   if (!body.ok) return body.res
   try {
-    return NextResponse.json({ meeting: await createMeeting(admin.adminId, body.data) }, { status: 201 })
+    // A review session invites only addresses it types: no staff, no conversation.
+    const input = admin.review ? { ...body.data, attendeeAdminIds: [], channelId: null } : body.data
+    return NextResponse.json({ meeting: await createMeeting(admin.adminId, input) }, { status: 201 })
   } catch (err) {
     return teamError(err, 'team-hub meetings')
   }

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
+import Popover from '@/components/ui/Popover'
 
 interface Product {
   id: string
@@ -69,16 +70,6 @@ export default function ProductsSearch({
   // Keyboard order: categories, then brands, then products.
   const leadCount = categories.length + brands.length
   const totalItems = leadCount + products.length
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    return () => document.removeEventListener('mousedown', onClickOutside)
-  }, [])
 
   useEffect(() => {
     setActiveIdx(-1)
@@ -207,8 +198,7 @@ export default function ProductsSearch({
         </button>
       </form>
 
-      {open && (
-        <div className="ui-raised absolute left-0 right-0 top-full mt-1 bg-surface-elevated rounded-xl shadow-xl border border-border-default z-50 overflow-hidden">
+      <Popover open={open} anchor={containerRef} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="ui-raised bg-surface-elevated rounded-xl shadow-xl border border-border-default overflow-hidden">
           <div className="max-h-72 overflow-y-auto" role="listbox">
             {hasResults ? (
               <div className="py-1">
@@ -358,8 +348,7 @@ export default function ProductsSearch({
               <div className="py-6 text-center text-foreground-muted text-sm">{t('noResults', { query })}</div>
             ) : null}
           </div>
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

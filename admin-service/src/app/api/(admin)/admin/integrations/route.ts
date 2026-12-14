@@ -10,6 +10,7 @@ import {
 } from '@/lib/tenant-registry'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { parseServiceAccountJson } from '@/lib/shared/google-credentials'
+import { reviewProvider } from '@/lib/auth/review-request'
 import { isSpApiHost } from '@/lib/amazon/sp-api-hosts'
 
 export const dynamic = 'force-dynamic'
@@ -158,7 +159,7 @@ export async function POST(request: NextRequest) {
 
   await saveIntegrationCredential({
     tenantId: gate.tenantId,
-    provider,
+    provider: provider === 'google_merchant' ? reviewProvider('google_merchant', !!admin.review) : provider,
     label: PROVIDER_LABELS[provider],
     configEnc: encryptToken(JSON.stringify(normalized)),
     meta,
@@ -196,6 +197,6 @@ export async function DELETE(request: NextRequest) {
   if (parsed.data.provider === 'shiprocket') return ownerManaged('shiprocket')
   if (parsed.data.provider === 'razorpay') return ownerManaged('razorpay')
 
-  await deleteIntegrationCredential(gate.tenantId, parsed.data.provider)
+  await deleteIntegrationCredential(gate.tenantId, parsed.data.provider === 'google_merchant' ? reviewProvider('google_merchant', !!admin.review) : parsed.data.provider)
   return NextResponse.json({ ok: true })
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check, ClipboardList, FileText, Package, PackageCheck, Search, Send, Tag, Truck, X } from 'lucide-react'
@@ -70,11 +70,14 @@ export default function OrdersQueue({
   channel,
   base: baseProp,
   onLoaded,
+  actions,
 }: {
   channel: QueueChannel
   /** API base; defaults to the channel's own console, or the cross-channel one for 'all'. */
   base?: string
   onLoaded?: (data: QueueConsoleData) => void
+  /** Extra buttons at the right end of the toolbar, after search and export. */
+  actions?: ReactNode
 }) {
   const t = useTranslations('admin.marketing')
   const all = channel === 'all'
@@ -288,24 +291,35 @@ export default function OrdersQueue({
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label={t('marketplace.queue.stages', { channel: name })}>
-        {BUCKETS.map(id => {
-          const active = id === bucket
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setBucket(id)}
-              className={`control-sm shrink-0 border ${active ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
-            >
-              {/* i18n-keys: admin.marketing.marketplace.queue.buckets.* */}
-              {t(`marketplace.queue.buckets.${id}`)}
-              {counts && <span className="ml-1.5 tabular-nums text-xs opacity-80">{counts[id]}</span>}
-            </button>
-          )
-        })}
+      {/* Stage tabs on the left, search, export and extra actions on the right: one line that wraps on narrow screens. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 gap-1 overflow-x-auto" role="tablist" aria-label={t('marketplace.queue.stages', { channel: name })}>
+          {BUCKETS.map(id => {
+            const active = id === bucket
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setBucket(id)}
+                className={`control-sm shrink-0 border ${active ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+              >
+                {/* i18n-keys: admin.marketing.marketplace.queue.buckets.* */}
+                {t(`marketplace.queue.buckets.${id}`)}
+                {counts && <span className="ml-1.5 tabular-nums text-xs opacity-80">{counts[id]}</span>}
+              </button>
+            )
+          })}
+        </div>
+        <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('marketplace.queue.searchPlaceholder')} aria-label={t('marketplace.queue.searchLabel')} className={`${inputCls} pl-9`} />
+          </div>
+          {!all && channel !== 'amazon' && <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />}
+          {actions}
+        </div>
       </div>
 
       {byFile && bucket !== 'shipped' && bucket !== 'closed' && (
@@ -328,15 +342,6 @@ export default function OrdersQueue({
         mobileCard={mobileCard}
         noun={t('marketplace.queue.noun')}
         exportKey={all || channel === 'amazon' ? undefined : `${channel}.orders`}
-        toolbar={
-          <>
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('marketplace.queue.searchPlaceholder')} aria-label={t('marketplace.queue.searchLabel')} className={`${inputCls} pl-9`} />
-            </div>
-            {!all && channel !== 'amazon' && <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />}
-          </>
-        }
         empty={{
           title: bucket === 'new' ? t('marketplace.queue.emptyNew', { channel: name }) : t('marketplace.queue.emptyOther'),
           body: bucket !== 'new' ? undefined : all ? t('marketplace.queue.emptyAll') : byFile ? t('marketplace.queue.emptyFile') : t('marketplace.queue.emptyPush', { channel: name }),

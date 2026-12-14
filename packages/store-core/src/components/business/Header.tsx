@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import SearchBar from '@/components/visitor/SearchBar'
+import Popover from '@/components/ui/Popover'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -39,14 +40,6 @@ export default function BusinessHeader() {
     setMobileMenuOpen(false)
     setUserMenuOpen(false)
   }, [pathname])
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) setUserMenuOpen(false)
-    }
-    if (userMenuOpen) document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [userMenuOpen])
 
   const NAV = [
     { href: '/business', label: t('home') },
@@ -151,8 +144,7 @@ export default function BusinessHeader() {
                     {user?.firstName || t('account')}
                   </span>
                 </button>
-                {userMenuOpen && (
-                  <div className="ui-raised absolute right-0 top-full mt-2 w-48 bg-surface-elevated border border-border-default rounded-xl shadow-lg py-1 z-50">
+                <Popover open={userMenuOpen} anchor={userMenuRef} placement="bottom-end" onDismiss={() => setUserMenuOpen(false)} className="ui-raised w-48 bg-surface-elevated border border-border-default rounded-xl shadow-lg py-1">
                     <Link
                       href={bp('/business/account')}
                       className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
@@ -178,8 +170,7 @@ export default function BusinessHeader() {
                     >
                       {t('signOut')}
                     </button>
-                  </div>
-                )}
+                </Popover>
               </div>
 
               <div className="hidden lg:block">

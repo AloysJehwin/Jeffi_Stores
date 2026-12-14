@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import Popover from '@/components/ui/Popover'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
@@ -168,6 +169,9 @@ export default function ProductActions({
   const [addresses, setAddresses] = useState<any[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
+  // One per layout: the stacked and the wide one each have a Change button.
+  const addrBtnA = useRef<HTMLButtonElement>(null)
+  const addrBtnB = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!user) {
       resolveEdd(false, handlingDays, extraDeliveryDays, 'business').then(v => {
@@ -931,6 +935,7 @@ export default function ProductActions({
                           · <span className="font-medium">{selectedPin}</span>
                           {addresses.length > 0 && (
                             <button
+                              ref={addrBtnA}
                               type="button"
                               onClick={() => setShowAddressPicker(v => !v)}
                               className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
@@ -941,8 +946,7 @@ export default function ProductActions({
                         </>
                       )}
                     </p>
-                    {showAddressPicker && (
-                      <div className="ui-raised absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1">
+                    <Popover open={showAddressPicker} anchor={addrBtnA} placement="bottom-end" onDismiss={() => setShowAddressPicker(false)} className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1">
                         {addresses.map((a, i) => (
                           <button
                             key={i}
@@ -956,8 +960,7 @@ export default function ProductActions({
                             </span>
                           </button>
                         ))}
-                      </div>
-                    )}
+                    </Popover>
                   </div>
                 )}
                 {effectiveStock <= 0 && (
@@ -1188,6 +1191,7 @@ export default function ProductActions({
                           · <span className="font-medium">{selectedPin}</span>
                           {addresses.length > 0 && (
                             <button
+                              ref={addrBtnB}
                               type="button"
                               onClick={() => setShowAddressPicker(v => !v)}
                               className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
@@ -1198,8 +1202,7 @@ export default function ProductActions({
                         </>
                       )}
                     </p>
-                    {showAddressPicker && (
-                      <div className="ui-raised absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1">
+                    <Popover open={showAddressPicker} anchor={addrBtnB} placement="bottom-end" onDismiss={() => setShowAddressPicker(false)} className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1">
                         {addresses.map((a, i) => (
                           <button
                             key={i}
@@ -1213,8 +1216,7 @@ export default function ProductActions({
                             </span>
                           </button>
                         ))}
-                      </div>
-                    )}
+                    </Popover>
                   </div>
                 )}
                 {effectiveStock <= 0 && (

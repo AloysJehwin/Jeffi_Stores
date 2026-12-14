@@ -9,6 +9,7 @@ import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { PRODUCTION_SP_API_HOST } from '@/lib/amazon/sp-api-hosts'
 import { resilientFetch } from '@jeffi/resilience'
+import { isReviewRequest, slotProvider } from '@/lib/auth/review-request'
 
 // Runtime credential resolution for external integrations. The rule is uniform: if there is a
 // tenant in the AsyncLocalStorage context (a tenant-scoped request/job), use THAT tenant's
@@ -77,7 +78,8 @@ async function tenantConfig(provider: string): Promise<Record<string, any> | nul
  * unconnected provider throws — it never falls back to the platform account. */
 export async function resolveGoogleMerchantCreds(): Promise<GoogleMerchantCreds> {
   const tenant = await resolveTenant()
-  const cfg = await tenantConfig('google_merchant')
+  const review = await isReviewRequest()
+  const cfg = await tenantConfig(await slotProvider('google_merchant', review))
   if (cfg?.private_key && cfg?.client_email && cfg?.merchant_id) {
     return {
       clientEmail: cfg.client_email,
@@ -98,6 +100,8 @@ export async function resolveGoogleMerchantCreds(): Promise<GoogleMerchantCreds>
     }
   }
   if (tenant) throw new IntegrationNotConnectedError('google_merchant', tenant.tenantId)
+  // A review session never falls back to the platform's own account.
+  if (review) throw new IntegrationNotConnectedError('google_merchant', PLATFORM_TENANT_ID)
   // Off-tenant only (Jeffi's own): env service-account + GMC_MERCHANT_ID; without a key the flagship
   // is not connected, like a store, rather than failing on a missing file.
   let sa: ReturnType<typeof loadGoogleServiceAccount>
@@ -209,7 +213,7 @@ export interface GoogleSheetsCreds {
  * required either way — this never falls back to a platform Google account. */
 export async function resolveGoogleSheetsCreds(tenantId?: string): Promise<GoogleSheetsCreds> {
   const id = tenantId ?? (await resolveTenantId())
-  const cfg = id ? await tenantConfigFor(id, 'google_sheets') : null
+  const cfg = id ? await tenantConfigFor(id, await slotProvider('google_sheets')) : null
   const spreadsheetId = cfg?.spreadsheet_id ? String(cfg.spreadsheet_id) : null
   // A service account the store shared its sheet with.
   if (cfg?.client_email && cfg?.private_key) {
@@ -237,7 +241,7 @@ export interface GoogleSheetsAccess {
 /** Like resolveGoogleSheetsCreds, but says which kind of connection it is and asks a service account for a write scope.
  * An OAuth token keeps whatever scopes the connect flow was granted (spreadsheets.readonly + drive.file today). */
 export async function resolveGoogleSheetsAccess(tenantId: string): Promise<GoogleSheetsAccess> {
-  const cfg = await tenantConfigFor(tenantId, 'google_sheets')
+  const cfg = await tenantConfigFor(tenantId, await slotProvider('google_sheets'))
   if (cfg?.client_email && cfg?.private_key) {
     const key = String(cfg.private_key).replace(/\\n/g, '\n')
     const { token } = await googleServiceAccountAccessToken(String(cfg.client_email), key, GOOGLE_SHEETS_WRITE_SCOPE)

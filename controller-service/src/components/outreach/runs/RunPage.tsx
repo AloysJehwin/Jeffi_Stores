@@ -10,6 +10,7 @@ import { FormButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
+import Popover from '@/components/ui/Popover'
 import { OPEN_RUN_STATUSES, type WorkflowRunLogRow } from '@controller/lib/outreach/workflows/types'
 import { maskPhone, withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from '../workflows/ApprovalBar'
@@ -46,6 +47,7 @@ export default function RunPage({ runId }: { runId: string }) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [menu, setMenu] = useState(false)
+  const menuBtn = useRef<HTMLElement>(null)
   const [version, setVersion] = useState<'original' | 'latest'>('original')
   const [now, setNow] = useState(() => Date.now())
   const lastLog = useRef<string | null>(null)
@@ -158,7 +160,7 @@ export default function RunPage({ runId }: { runId: string }) {
         <div className="relative ml-auto flex items-center gap-1">
           <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
           <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
-          <IconButton icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
+          <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
           {open &&
             (confirmCancel ? (
               <FormButton type="button" variant="secondary" onClick={cancel}>{tr('confirmCancel')}</FormButton>
@@ -167,8 +169,7 @@ export default function RunPage({ runId }: { runId: string }) {
             ))}
           {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
           {d.execution && <IconButton icon={ExternalLink} label={tp('openExecution')} href={executionPath(d.execution.id)} />}
-          {menu && (
-            <div role="menu" aria-label={tp('rerunFromNode')} className="absolute right-0 top-10 z-20 w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
+          <Popover open={menu} anchor={menuBtn} placement="bottom-end" onDismiss={() => setMenu(false)} role="menu" aria-label={tp('rerunFromNode')} className="w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
               {latestDiffers && (
                 <SegmentedControl className="mb-2" ariaLabel={tp('versionAria')} value={version} onChange={setVersion} options={[{ value: 'original', label: tp('thisVersion') }, { value: 'latest', label: tp('latestPublished') }]} />
               )}
@@ -182,8 +183,7 @@ export default function RunPage({ runId }: { runId: string }) {
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
+          </Popover>
         </div>
       </div>
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}

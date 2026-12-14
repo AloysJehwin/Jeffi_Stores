@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Loader2, Search, SendHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import Popover from '@/components/ui/Popover'
 import type { TemplateOption } from '@/lib/support/inbox-types'
 import { useOpsApi } from './ops-api'
 import { bodyTokens, firstNameOf, fillBody, loadTemplates, variableKeys, type TemplateList } from './templates'
@@ -45,13 +46,6 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg.base])
-
-  useEffect(() => {
-    if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [open])
 
   const chosen = useMemo(() => list?.templates.find(tpl => tpl.slug === slug) ?? null, [list, slug])
   const tokens = useMemo(() => (chosen ? bodyTokens(chosen.body) : []), [chosen])
@@ -97,7 +91,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     <div className={`shrink-0 border-t border-border-default bg-surface px-3 py-3 space-y-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`}>
       {intro && <p className="text-xs text-foreground-muted">{intro}</p>}
       {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
-      <div ref={box} className="relative">
+      <div ref={box}>
         <div className="relative">
           <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
           <input
@@ -119,7 +113,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
           <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
         </div>
         {open && (
-          <ul role="listbox" className={`absolute ${menu === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'} left-0 right-0 z-20 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default`}>
+          <Popover as="ul" open anchor={box} placement={menu === 'up' ? 'top-start' : 'bottom-start'} sameWidth onDismiss={() => setOpen(false)} role="listbox" className="max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
             {!list && <li className="px-3 py-3 text-xs text-foreground-muted flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('support.templates.loadingShort')}</li>}
             {list && filtered.length === 0 && <li className="px-3 py-3 text-xs text-foreground-muted">{list.templates.length ? t('support.templates.noMatch') : t('support.templates.none')}</li>}
             {filtered.map(tpl => (
@@ -138,7 +132,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                 </button>
               </li>
             ))}
-          </ul>
+          </Popover>
         )}
       </div>
       {chosen && (

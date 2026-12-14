@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarPlus, Video, X } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DateTimePicker from '@/components/ui/DateTimePicker'
+import Popover from '@/components/ui/Popover'
 import { MemberAvatar } from './TeamAvatar'
 import { softField, type MemberLite } from './shared'
 
@@ -36,6 +37,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 // Inline, not a modal. The attendee picker is a combobox: type, arrows, Enter.
 export default function MeetingForm({ apiBase, channelId, googleConnected, inviteHint, invite, onCreated, onCancel }: MeetingFormProps) {
   const toast = useActionToast()
+  const peopleBox = useRef<HTMLDivElement>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [startsAt, setStartsAt] = useState('')
@@ -136,10 +138,10 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
             ))}
           </ul>
         )}
-        <div className="relative">
+        <div ref={peopleBox}>
           <input role="combobox" aria-expanded={!!typed && matches.length > 0} aria-controls="meeting-people" aria-label="Attendees" className={softField} placeholder="Add teammates, or type an email and press Enter" value={q} onChange={e => { setQ(e.target.value); setHi(0) }} onKeyDown={onKey} />
           {typed && (
-            <ul id="meeting-people" role="listbox" aria-label="Matching teammates" className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
+            <Popover as="ul" open anchor={peopleBox} placement="bottom-start" sameWidth id="meeting-people" role="listbox" aria-label="Matching teammates" className="max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
               {matches.map((p, i) => (
                 <li key={p.adminId} role="option" aria-selected={i === hi}>
                   <button type="button" className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-foreground ${i === hi ? 'bg-surface-secondary' : ''}`} onMouseEnter={() => setHi(i)} onClick={() => add(p)}>
@@ -150,7 +152,7 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
               ))}
               {emailOnly && !matches.length && <li className="px-3 py-1.5 text-xs text-foreground-muted">Press Enter to invite {typed}</li>}
               {!matches.length && !emailOnly && <li className="px-3 py-1.5 text-xs text-foreground-muted">No match</li>}
-            </ul>
+            </Popover>
           )}
         </div>
       </Field>

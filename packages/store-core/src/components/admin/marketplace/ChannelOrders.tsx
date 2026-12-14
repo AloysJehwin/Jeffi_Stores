@@ -30,14 +30,8 @@ export default function ChannelOrders({ channel, base }: { channel: OrderChannel
     } else toast.error(r.data.error || t('marketplace.channelOrders.createFailed'))
   }
 
-  return (
-    <div className="space-y-4">
-      {canWrite && !live && (
-        <div className="flex justify-end">
-          <ActionButton action={{ key: 'test-order', label: t('marketplace.channelOrders.createTestOrder'), icon: FlaskConical, scope: `${channel}_orders:write`, onClick: createTestOrder }} />
-        </div>
-      )}
-      <OrdersQueue key={refresh} channel={channel} base={base} onLoaded={onLoaded} />
-    </div>
+  const testOrder = canWrite && !live && (
+    <ActionButton action={{ key: 'test-order', label: t('marketplace.channelOrders.createTestOrder'), icon: FlaskConical, scope: `${channel}_orders:write`, onClick: createTestOrder }} />
   )
+  return <OrdersQueue key={refresh} channel={channel} base={base} onLoaded={onLoaded} actions={testOrder || undefined} />
 }

@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
     nonce: crypto.randomBytes(8).toString('hex'),
     returnBase: await adminReturnBase(request),
     ...(spreadsheetId ? { spreadsheetId } : {}),
+    ...(admin.review ? { review: true } : {}),
   })
 
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')

@@ -29,9 +29,10 @@ JSON
 }
 repos() { for r in controller storefront admin business messaging document public-api mobile showcase; do printf '"arn:aws:ecr:%s:%s:repository/jeffi-stores-%s-service",' "$AWS_REGION" "$ACCOUNT" "$r"; done; }
 SECRETS=arn:aws:secretsmanager:$AWS_REGION:$ACCOUNT:secret
-# Only a release builds images (push to main, or a dispatch with deploy=true), and only from the branches the
-# production and production-release environments allow: keep this equal to their deployment branch policy.
-RELEASE_REFS=(main release/k8s-local)
+# Only a release builds images (push to main, or a dispatch with deploy=true), or a hotfix (a push to production,
+# hotfix.yml), and only from the branches the production and production-release environments allow: keep this equal
+# to their deployment branch policy.
+RELEASE_REFS=(main release/k8s-local production)
 
 BUILD_TRUST=$(trust "${RELEASE_REFS[@]/#/ref:refs/heads/}")
 BUILD_POLICY=$(cat <<JSON

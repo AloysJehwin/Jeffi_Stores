@@ -1,4 +1,8 @@
 import { controlPlanePool } from './shared'
+import { isReviewRequest } from '@/lib/auth/review-request'
+
+// Providers with a separate review row ('<name>_review').
+const REVIEW_SLOTTED = ['google_merchant', 'google_ads', 'google_sheets']
 
 export interface IntegrationCredential {
   id: string
@@ -61,7 +65,13 @@ export async function listIntegrationCredentials(
      FROM tenant_integration_credentials WHERE tenant_id=$1 ORDER BY provider`,
     [tenantId]
   )
-  return r.rows
+  // A review session sees its own Google connections under the usual names, never the store's; the store sees none of them.
+  const review = await isReviewRequest()
+  const slotted = (p: string) => REVIEW_SLOTTED.includes(p.replace(/_review$/, ''))
+  const rows = r.rows as Array<Omit<IntegrationCredential, 'config_enc'>>
+  return rows
+    .filter(row => !slotted(row.provider) || row.provider.endsWith('_review') === review)
+    .map(row => (review && slotted(row.provider) ? { ...row, provider: row.provider.replace(/_review$/, '') } : row))
 }
 
 export async function deleteIntegrationCredential(tenantId: string, provider: string): Promise<void> {

@@ -892,6 +892,13 @@ jobs:
             bad=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key' <<<"$NEEDS")
           fi
           [ -z "$bad" ] || { echo "::error::Checks failed: ${bad//$'\n'/ }"; exit 1; }
+      # After the approval, so a hotfix merged while this waited counts: a release that lacks a live hotfix would undo it.
+      - if: needs.init.outputs.release == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false } # origin/production and its history
+      - if: needs.init.outputs.release == 'true'
+        name: This release carries every live hotfix (production; docs/HOTFIX.md)
+        run: bash deploy/k8s/hotfix/carried.sh HEAD origin/production
       - name: Approved for release
         if: needs.init.outputs.release == 'true'
         run: echo "Approved ${GITHUB_SHA::8} ${{ env.DRY_FLAG }}"

@@ -2,6 +2,7 @@ import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { isPlatformClient } from '@/lib/integrations/platform-clients'
+import { isReviewRequest, REVIEW_SOCIAL_TENANT_ID } from '@/lib/auth/review-request'
 import { providerFor } from './providers'
 import type { Network, SocialAuth, TokenSet } from './providers/types'
 
@@ -22,8 +23,26 @@ export interface AccountRow {
 
 const keyFor = (tenantId: string | null) => tenantId ?? PLATFORM_TENANT_ID
 
-export async function listAccounts(tenantId: string | null): Promise<AccountRow[]> {
-  const r = await controlPlanePool().query(`SELECT provider, page_id, page_name, ig_user_id, access_token_enc, token_expiry, status FROM tenant_social_accounts WHERE tenant_id = $1`, [keyFor(tenantId)])
+// A review sign-in (lib/auth/admin-review.ts) keeps its own YouTube, Business Profile, Pinterest, LinkedIn and X
+// accounts under REVIEW_SOCIAL_TENANT_ID, which no store or cron ever reads. Facebook and Instagram are never moved.
+// `review` is explicit where there is no session (the OAuth callback, the cron publishing a review post).
+const META_NETWORKS = ['facebook', 'instagram']
+
+async function slotKey(tenantId: string | null, network: Network, review?: boolean): Promise<string> {
+  return !META_NETWORKS.includes(network) && (review ?? (await isReviewRequest())) ? REVIEW_SOCIAL_TENANT_ID : keyFor(tenantId)
+}
+
+export async function listAccounts(tenantId: string | null, review?: boolean): Promise<AccountRow[]> {
+  const cols = 'provider, page_id, page_name, ig_user_id, access_token_enc, token_expiry, status'
+  if (!(review ?? (await isReviewRequest()))) {
+    const r = await controlPlanePool().query(`SELECT ${cols} FROM tenant_social_accounts WHERE tenant_id = $1`, [keyFor(tenantId)])
+    return r.rows as AccountRow[]
+  }
+  const r = await controlPlanePool().query(
+    `SELECT ${cols} FROM tenant_social_accounts
+     WHERE (tenant_id = $1 AND provider IN ('facebook','instagram')) OR (tenant_id = $2 AND provider NOT IN ('facebook','instagram'))`,
+    [keyFor(tenantId), REVIEW_SOCIAL_TENANT_ID]
+  )
   return r.rows as AccountRow[]
 }
 
@@ -52,26 +71,28 @@ export function connectionInfo(row: AccountRow): { via: 'manual' | 'signin'; own
 }
 
 /** Save a sign-in (status pending until a target is chosen when `target` is omitted). */
-export async function saveNetworkAccount(tenantId: string | null, network: Network, tokens: StoredTokens, target?: { id: string; name: string | null } | null): Promise<void> {
+export async function saveNetworkAccount(tenantId: string | null, network: Network, tokens: StoredTokens, target?: { id: string; name: string | null } | null, review?: boolean): Promise<void> {
+  const key = await slotKey(tenantId, network, review)
   await controlPlanePool().query(
     `INSERT INTO tenant_social_accounts (tenant_id, provider, page_id, page_name, access_token_enc, token_expiry, status)
      VALUES ($1,$2,$3,$4,$5,$6,$7)
      ON CONFLICT (tenant_id, provider) DO UPDATE SET page_id = COALESCE(EXCLUDED.page_id, tenant_social_accounts.page_id),
        page_name = COALESCE(EXCLUDED.page_name, tenant_social_accounts.page_name), access_token_enc = EXCLUDED.access_token_enc,
        token_expiry = EXCLUDED.token_expiry, status = EXCLUDED.status, updated_at = now()`,
-    [keyFor(tenantId), network, target?.id ?? null, target?.name ?? null, encryptToken(JSON.stringify(tokens)), tokens.expiresAt ?? null, target ? 'connected' : 'pending']
+    [key, network, target?.id ?? null, target?.name ?? null, encryptToken(JSON.stringify(tokens)), tokens.expiresAt ?? null, target ? 'connected' : 'pending']
   )
 }
 
 export async function chooseTarget(tenantId: string | null, network: Network, target: { id: string; name: string }): Promise<void> {
+  const key = await slotKey(tenantId, network)
   await controlPlanePool().query(
     `UPDATE tenant_social_accounts SET page_id = $3, page_name = $4, status = 'connected', updated_at = now() WHERE tenant_id = $1 AND provider = $2`,
-    [keyFor(tenantId), network, target.id, target.name]
+    [key, network, target.id, target.name]
   )
 }
 
 export async function disconnectNetwork(tenantId: string | null, network: Network): Promise<void> {
-  await controlPlanePool().query(`DELETE FROM tenant_social_accounts WHERE tenant_id = $1 AND provider = $2`, [keyFor(tenantId), network])
+  await controlPlanePool().query(`DELETE FROM tenant_social_accounts WHERE tenant_id = $1 AND provider = $2`, [await slotKey(tenantId, network), network])
 }
 
 /** The pending sign-in's access token, for the target picker. */
@@ -89,8 +110,8 @@ function metaEnvAuth(network: Network): SocialAuth | null {
 const EXPIRY_MARGIN_MS = 5 * 60_000
 
 /** Credentials to post to `network` for this store, refreshing an expired token. Null when not connected. */
-export async function authFor(tenantId: string | null, network: Network): Promise<SocialAuth | null> {
-  const rows = await listAccounts(tenantId)
+export async function authFor(tenantId: string | null, network: Network, opts: { review?: boolean } = {}): Promise<SocialAuth | null> {
+  const rows = await listAccounts(tenantId, opts.review)
   if (network === 'facebook' || network === 'instagram') {
     const fb = rows.find(a => a.provider === 'facebook')
     const ig = rows.find(a => a.provider === 'instagram')
@@ -109,7 +130,7 @@ export async function authFor(tenantId: string | null, network: Network): Promis
   if (expired && tokens.refreshToken && refresh) {
     const next = await refresh(auth)
     const merged: StoredTokens = { ...tokens, ...next, refreshToken: next.refreshToken ?? tokens.refreshToken }
-    await saveNetworkAccount(tenantId, network, merged, { id: row.page_id, name: row.page_name })
+    await saveNetworkAccount(tenantId, network, merged, { id: row.page_id, name: row.page_name }, opts.review)
     return { ...auth, ...merged }
   }
   return auth

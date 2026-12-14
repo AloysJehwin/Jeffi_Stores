@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
+import Popover from '@/components/ui/Popover'
 
 interface CompareChangeButtonProps {
   productId: string
@@ -38,16 +39,6 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 50)
   }, [open])
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
 
   const search = useCallback(
     async (q: string) => {
@@ -96,8 +87,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
         {t('change')}
       </button>
 
-      {open && (
-        <div className="ui-raised absolute left-0 top-full mt-1.5 z-50 w-72 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
+      <Popover open={open} anchor={containerRef} placement="bottom-start" onDismiss={() => setOpen(false)} className="ui-raised w-72 max-w-[calc(100vw-16px)] bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
           {/* Search input */}
           <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border-default">
             <svg
@@ -179,8 +169,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
           ) : query.length < 2 ? (
             <p className="px-4 py-3 text-xs text-foreground-muted">{t('typeMore')}</p>
           ) : null}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

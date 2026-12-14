@@ -59,17 +59,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const out = await withImportLock(tenantId, 'sheet', () => stageSync(tenantId, overrideSheet, admin.adminId))
-    await logAdminAudit({
-      adminId: admin.adminId,
-      action: 'import',
-      entityType: 'product',
-      entityId: out.jobId,
-      summary: `Queued Google Sheet product import (${out.totalRows} rows)`,
-      i18n: { key: 'sheetImportQueued', params: { rows: out.totalRows } },
-      metadata: { jobId: out.jobId, source: 'google_sheet', spreadsheetId: out.spreadsheetId, rows: out.totalRows },
-      request,
-    })
+    const out = await withImportLock(tenantId, 'sheet', () => stageSync(tenantId, overrideSheet, admin.adminId, !!admin.review))
+    if (out.jobId) {
+      await logAdminAudit({
+        adminId: admin.adminId,
+        action: 'import',
+        entityType: 'product',
+        entityId: out.jobId,
+        summary: `Queued Google Sheet product import (${out.totalRows} rows)`,
+        i18n: { key: 'sheetImportQueued', params: { rows: out.totalRows } },
+        metadata: { jobId: out.jobId, source: 'google_sheet', spreadsheetId: out.spreadsheetId, rows: out.totalRows },
+        request,
+      })
+    }
     return NextResponse.json(out)
   } catch (e) {
     if (e instanceof ImportBusyError) {
@@ -85,8 +87,8 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function stageSync(tenantId: string, overrideSheet: string, adminId: string) {
-  if (await hasActiveSheetSync(tenantId)) {
+async function stageSync(tenantId: string, overrideSheet: string, adminId: string, review: boolean) {
+  if (!review && (await hasActiveSheetSync(tenantId))) {
     const t = await getTranslations('admin.core')
     throw new SyncRefusal(409, t('api.dataSource.syncAlreadyRunning'), 'busy')
   }
@@ -139,6 +141,20 @@ async function stageSync(tenantId: string, overrideSheet: string, adminId: strin
   const summary = summarizeRows(parsed.rows)
 
   if (overrideSheet && overrideSheet !== storedSheet) await setSheetsSpreadsheet(tenantId, overrideSheet)
+
+  // A review session reads and checks the sheet with its own Google account but never imports: a sync would
+  // create or update the store's live products, so no job is queued.
+  if (review) {
+    return {
+      jobId: null,
+      status: 'checked',
+      totalRows: summary.units,
+      products: summary.products,
+      invalid: summary.invalid,
+      spreadsheetId,
+      warnings: parsed.warnings ?? [],
+    }
+  }
 
   const fileKey = await uploadImportFile(buf, `google-sheet-${spreadsheetId}.xlsx`)
   const job = await enqueueImportJob({

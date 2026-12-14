@@ -1,8 +1,8 @@
-# Google OAuth scope justifications (updated 7 Dec 2026)
+# Google OAuth scope justifications (updated 14 Dec 2026)
 
 Project `ageless-impulse-495206-d3` (658812117189). Google's 3 Dec review failed **Request minimum scopes**: the sensitive box only talked about Sheets, and the restricted box never mentioned `drive`. The code now requests `drive` and `documents` for the features below.
 
-Google's 7 Dec email (same Trust & Safety thread) rejected the justification for all nine sensitive and restricted scopes, asked for the console to match the code exactly, a new per-scope video and a test login without phone verification. Both boxes below are ready to paste but not saved. Saving Data access while the request is under review shows "Saving will update your verification request… may require previously verified information to be reviewed again", so do it in one save together with the new video link, then reply on the thread. In the same save: untick `.../auth/docs`, tick `.../auth/documents` (Google Docs API) in Add or remove scopes, and set the Drive feature picker to Drive productivity only.
+Google's 7 Dec email (same Trust & Safety thread) rejected the justification for all nine sensitive and restricted scopes, asked for the console to match the code exactly, a new per-scope video and a test login without phone verification. Both boxes below are ready to paste but not saved. Saving Data access while the request is under review shows "Saving will update your verification request… may require previously verified information to be reviewed again", so do it in one save together with the new video link, then reply on the thread. In the same save: untick `.../auth/docs`, tick `.../auth/documents` (Google Docs API), `.../auth/calendar.events` and `.../auth/gmail.send` in Add or remove scopes, and set the Drive feature picker to Drive productivity only.
 
 ## Before pasting
 
@@ -16,21 +16,23 @@ Google's 7 Dec email (same Trust & Safety thread) rejected the justification for
 | Group | Scopes |
 |---|---|
 | Non-sensitive (no justification needed) | `business.manage`, `drive.file` |
-| Sensitive (one box, 1000 characters) | `spreadsheets.readonly`, `documents`, `datamanager`, `adwords`, `content`, `youtube.readonly`, `youtube.force-ssl`, `youtube.upload` |
+| Sensitive (one box, 1000 characters) | `spreadsheets.readonly`, `documents`, `datamanager`, `adwords`, `content`, `youtube.readonly`, `youtube.force-ssl`, `youtube.upload`, `calendar.events`, `gmail.send` |
 | Restricted (own box + feature picker) | `drive` |
 
 ## Box 1: sensitive scopes (paste as is)
 
 ```
-Jeffi Stores is a store admin panel. The owner links their own Google account; each feature asks for its scope only on first use; tokens are per store.
-spreadsheets.readonly: reads the product sheet the owner links to create or update products. Never writes; drive.file can't open a sheet made elsewhere.
-documents: "Edit in Google Docs" makes a doc from a product description, page text or quote notes and reads edits back; "Import" reads a doc the owner links.
-adwords: reports campaigns, ads and keywords; creates, edits, pauses or enables them on save. No narrower scope.
-datamanager: uploads ad-click purchases (order id, value, click id) and Customer Match lists (hashed email/phone of customers who allowed ads). Only scope.
-content: sends the store's products to Merchant Center, reads their status. Only scope.
+Store admin panel; the owner links their own Google account; each feature asks for its scope on first use.
+spreadsheets.readonly: reads the owner's product sheet to create/update products; never writes. drive.file can't open their sheet.
+documents: "Edit in Google Docs" turns product or page text into a doc and reads edits back; "Import" reads a doc the owner links.
+adwords: campaign, ad and keyword reports; creates, edits, pauses on save. No narrower scope.
+datamanager: uploads ad-click purchases and Customer Match lists (hashed, opted-in customers only). Only scope.
+content: sends store products to Merchant Center, reads their status. Only scope.
 youtube.upload: publishes the owner's product videos.
 youtube.readonly: channel and video stats.
 youtube.force-ssl: lists comments on those videos, posts the owner's replies.
+calendar.events: Team hub meeting with a Meet link on the staff member's own calendar.
+gmail.send: emails that meeting's details from their Gmail; never reads mail.
 ```
 
 ## Box 2: restricted scope `drive` (paste as is)
@@ -59,6 +61,8 @@ Everything starts with a click; there is no background mirroring. File contents 
 - **youtube.upload**: Social posts > Compose publishes the owner's product videos to their channel.
 - **youtube.readonly**: Social posts > Insights reads channel and video statistics; Accounts shows which channel is linked.
 - **youtube.force-ssl**: Social posts > Inbox lists comment threads on the store's videos and posts the owner's replies. `youtube.readonly` cannot post a reply.
+- **calendar.events**: Team hub > Meetings > **Connect Google**, then **New meeting**. Each staff member links their own Google account; the meeting is created on their calendar with a Google Meet link, and edits or cancellations update that event, and their upcoming events are listed beside the hub's meetings. `calendar.events` is the narrowest scope that can create events; we don't touch their calendars or settings.
+- **gmail.send**: on that meeting, **Email details** sends its time, Meet link and notes to the guests from the staff member's own Gmail (Team hub's Email form uses the same send). Send only; the app never reads, lists or deletes mail.
 - **business.manage** (non-sensitive): Social posts publishes updates and offers to the store's Business Profile, lists its locations, and reads and replies to reviews. It is the only scope for the Business Profile APIs.
 
 ## Reply to Google (draft, send after the video is on YouTube)
@@ -69,7 +73,7 @@ Reply on the "[Action Needed] OAuth Verification Request Acknowledgement" thread
 >
 > Thank you for the review. We have made these changes:
 >
-> 1. **Scope alignment.** The console listed `https://www.googleapis.com/auth/docs`; our app requests `https://www.googleapis.com/auth/documents`. We replaced it, so the console now lists exactly what our OAuth client requests: `spreadsheets.readonly`, `drive.file`, `drive`, `documents`, `adwords`, `datamanager`, `content`, `youtube.upload`, `youtube.readonly`, `youtube.force-ssl` and `business.manage`.
+> 1. **Scope alignment.** The console listed `https://www.googleapis.com/auth/docs`; our app requests `https://www.googleapis.com/auth/documents`. We replaced it, so the console now lists exactly what our OAuth client requests: `spreadsheets.readonly`, `drive.file`, `drive`, `documents`, `adwords`, `datamanager`, `content`, `youtube.upload`, `youtube.readonly`, `youtube.force-ssl`, `calendar.events`, `gmail.send` and `business.manage`.
 > 2. **Least privilege.** Jeffi Stores is an e-commerce platform where each store owner connects only the Google products they use. Every feature uses incremental authorization and asks only for its own scope the first time it is used, so nobody is asked for all of these at once. The per-scope detail is below.
 > 3. **Demo video:** <YouTube link>. For each scope it shows the consent screen with every permission expanded, the action in our admin panel, and the change in the owner's Google Sheets, Drive, Docs, Google Ads, Merchant Center and YouTube.
 > 4. **Test account.** Sign in at <admin sign-in URL> with <review email>; the sign-in code is <code> (no phone or email step). <Certificate and password if the admin host still needs them.>

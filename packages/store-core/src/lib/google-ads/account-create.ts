@@ -1,5 +1,6 @@
 import { queryOne } from '@/lib/shared/db'
 import { normalizeCustomerId, type GoogleAdsClient } from './client'
+import { isReviewRequest } from '@/lib/auth/review-request'
 
 // New Google Ads accounts for a store, created under the platform manager account
 // (CustomerService.CreateCustomerClient), and the billing state Google exposes for an account.
@@ -82,6 +83,7 @@ export async function billingStatus(ads: GoogleAdsClient): Promise<BillingStatus
 
 /** Mirror the billing state onto the account row (no-op before the first sync created it). */
 export async function saveBillingStatus(b: BillingStatus): Promise<void> {
+  if (await isReviewRequest()) return
   await queryOne(
     `UPDATE ads_account SET billing_status = $1, billing_account_name = $2, billing_checked_at = now() WHERE id = 1`,
     [b.status, b.paymentsAccountName]

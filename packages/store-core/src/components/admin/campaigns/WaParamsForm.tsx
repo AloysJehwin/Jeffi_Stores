@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Braces, ImageIcon, Link2, MessageCircle } from 'lucide-react'
 import { BUILTIN_TEMPLATE_VARIABLES } from '@/lib/templates/variables-shared'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
+import Popover from '@/components/ui/Popover'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import type { AiActionScope } from '@/lib/auth/ai-scope'
 import type { EnrichFormat } from '@/lib/ai/enrich-field'
@@ -56,23 +57,16 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
   const named = (key: string, raw: string) => (t.has(key) ? t(key) : raw)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open])
   const groups = [...new Set(VARS.map(v => v.group))]
   return (
-    <div ref={ref} className={`relative shrink-0 ${open ? 'z-40' : ''}`}>
+    <div ref={ref} className="relative shrink-0">
       <button type="button" onClick={() => setOpen(o => !o)} title={t('campaignEditors.wa.insertVariable')}
         className={compact
           ? 'inline-flex h-6 w-6 items-center justify-center rounded text-violet-500 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-800/40'
           : 'inline-flex h-full items-center gap-1 rounded-lg border border-border-default px-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-900/30'}>
         <Braces className="w-3.5 h-3.5" />{!compact && ` ${t('campaignEditors.wa.insertVariable')}`}
       </button>
-      {open && (
-        <div className="absolute right-0 z-40 mt-1 max-h-72 w-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated p-1 shadow-lg">
+      <Popover open={open} anchor={ref} placement="bottom-end" onDismiss={() => setOpen(false)} className="max-h-72 w-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated p-1 shadow-lg">
           {groups.map(g => (
             <div key={g}>
               <p className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-muted">{named(`campaignEditors.wa.group.${g}`, g[0].toUpperCase() + g.slice(1))}</p>
@@ -84,8 +78,7 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
               ))}
             </div>
           ))}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

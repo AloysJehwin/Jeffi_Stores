@@ -88,9 +88,9 @@ export function useTeamMembers(apiBase: string, events: TeamEvents) {
 }
 
 /** The caller's conversations, newest first; reloaded on message, read and channel frames. */
-export function useTeamChannels(apiBase: string, events: TeamEvents) {
+export function useTeamChannels(apiBase: string, events: TeamEvents, enabled = true) {
   const [rows, setRows] = useState<ChannelRow[]>([])
-  const [loaded, setLoaded] = useState(false)
+  const [loaded, setLoaded] = useState(!enabled)
 
   const load = useCallback(async () => {
     try {
@@ -102,12 +102,13 @@ export function useTeamChannels(apiBase: string, events: TeamEvents) {
   }, [apiBase])
 
   useEffect(() => {
+    if (!enabled) return
     void load()
     return events(
       f => (f.type === 'message' || f.type === 'channel' || f.type === 'read' || f.type === 'message_deleted') && void load(),
       s => s === 'open' && void load()
     )
-  }, [events, load])
+  }, [events, load, enabled])
 
   const clearUnread = useCallback((id: string) => setRows(list => list.map(c => (c.id === id && c.unread ? { ...c, unread: 0 } : c))), [])
   return { rows, loaded, reload: load, clearUnread }

@@ -159,7 +159,7 @@ describe('ProductsSearch', () => {
   it('closes on an outside click and reopens on focus while results exist', async () => {
     render(<ProductsSearch />)
     await search('halo')
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     fireEvent.focus(screen.getByPlaceholderText('Search products...'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()

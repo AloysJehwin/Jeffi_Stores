@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
-import { createPortal } from 'react-dom'
-import { portalRoot } from '@/lib/shared/portal-root'
+import Popover from '@/components/ui/Popover'
 import { useKitWord } from './kit/dialog'
 
 export interface SelectOption {
@@ -64,10 +63,6 @@ export default function AdminSelect({
   const containerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const [dropUp, setDropUp] = useState(false)
-  const [dropRect, setDropRect] = useState<{ top: number; bottom: number; left: number; width: number } | null>(null)
-  const [maxH, setMaxH] = useState<number>()
   // i18n-keys: admin.kit.select.*
   const word = useKitWord()
 
@@ -88,53 +83,15 @@ export default function AdminSelect({
 
   const openDropdown = useCallback((fromKeyboard = false) => {
     if (disabled || !buttonRef.current) return
-    const rect = buttonRef.current.getBoundingClientRect()
-    setDropUp(false)
-    setMaxH(undefined)
-    const left = window.innerWidth < 768 ? Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) : rect.left
-    setDropRect({ top: rect.bottom, bottom: rect.top, left, width: rect.width })
     setIsOpen(true)
     const idx = options.findIndex(o => o.value === currentValue)
     setHighlightedIndex(fromKeyboard ? Math.max(idx, 0) : -1)
   }, [disabled, options, currentValue])
 
-  // Flip from the rendered list's real height, so rows with a hint aren't under-counted.
   useLayoutEffect(() => {
-    if (!isOpen || !dropRect || !dropdownRef.current) return
-    const h = dropdownRef.current.offsetHeight
-    const spaceBelow = window.innerHeight - dropRect.top
-    const up = spaceBelow < h + 8 && dropRect.bottom > spaceBelow
-    setDropUp(up)
-    // Phones: a list taller than the side it opens to scrolls inside that room instead of leaving the screen.
-    const room = (up ? dropRect.bottom : spaceBelow) - 12
-    if (window.innerWidth < 768 && room < h) setMaxH(Math.max(room, 120))
+    if (!isOpen) return
     const sel = listRef.current?.querySelector('[aria-selected="true"]')
     if (sel instanceof HTMLElement && typeof sel.scrollIntoView === 'function') sel.scrollIntoView({ block: 'nearest' })
-  }, [isOpen, dropRect])
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node) &&
-        !(e.target as Element).closest('[data-adminselect-dropdown]')
-      ) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  useEffect(() => {
-    if (!isOpen) return
-    function onScroll(e: Event) {
-      const dropdown = document.querySelector('[data-adminselect-dropdown]')
-      if (dropdown && dropdown.contains(e.target as Node)) return
-      setIsOpen(false)
-    }
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
-    return () => window.removeEventListener('scroll', onScroll, { capture: true })
   }, [isOpen])
 
   useEffect(() => {
@@ -228,23 +185,18 @@ export default function AdminSelect({
           </svg>
         </button>
 
-        {isOpen &&
-          dropRect &&
-          typeof document !== 'undefined' &&
-          createPortal(
-            <div
-              ref={dropdownRef}
-              data-adminselect-dropdown
-              className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden"
-              style={{
-                top: dropUp ? undefined : dropRect.top + 4,
-                bottom: dropUp ? window.innerHeight - dropRect.bottom + 4 : undefined,
-                left: dropRect.left,
-                width: dropRect.width,
-                animation: 'adminSelectFadeIn 0.12s ease-out',
-              }}
-            >
-              <ul ref={listRef} role="listbox" className="max-h-[280px] overflow-y-auto py-1" style={maxH ? { maxHeight: maxH } : undefined}>
+        <Popover
+          open={isOpen}
+          anchor={buttonRef}
+          placement="bottom-start"
+          sameWidth
+          fit
+          onDismiss={() => setIsOpen(false)}
+          data-adminselect-dropdown=""
+          className="bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden"
+          style={{ animation: 'adminSelectFadeIn 0.12s ease-out' }}
+        >
+              <ul ref={listRef} role="listbox" className="max-h-[280px] overflow-y-auto py-1">
                 {options.map((option, index) => {
                   const showGroupHeader = option.group && option.group !== lastGroup
                   if (option.group) lastGroup = option.group
@@ -295,9 +247,7 @@ export default function AdminSelect({
                   )
                 })}
               </ul>
-            </div>,
-            portalRoot()
-          )}
+        </Popover>
       </div>
 
       {hint && !error && <p className="text-xs text-foreground-muted mt-1.5 break-words">{hint}</p>}

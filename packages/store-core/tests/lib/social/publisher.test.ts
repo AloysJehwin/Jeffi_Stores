@@ -85,7 +85,7 @@ describe('publishScheduledPost', () => {
   it('publishes through the provider and marks the post posted with its permalink', async () => {
     const r = await publishScheduledPost(post({ group_id: 'g1' }))
     expect(r).toEqual({ ok: true, postedId: 'ext-1' })
-    expect(accounts.authFor).toHaveBeenCalledWith('t-1', 'facebook')
+    expect(accounts.authFor).toHaveBeenCalledWith('t-1', 'facebook', { review: false })
     const input = publish.mock.calls[0][1]
     expect(new URL(input.link).searchParams.get('utm_campaign')).toBe('social_g1')
     expect(input.imageUrls).toEqual(['https://cdn/x.png'])

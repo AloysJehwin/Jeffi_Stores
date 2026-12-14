@@ -9,6 +9,8 @@ import { CHANNEL_INFO } from '@/lib/channels/types'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { storePublicBaseUrl } from '@/lib/merchant/store-url'
 import { IntegrationNotConnectedError, deleteMarketplaceCreds, resolveMarketplaceCreds, saveMarketplaceCreds, type MarketplaceCreds } from '@/lib/integrations/resolve'
+import { resolveOAuthApp } from '@/lib/integrations/own-apps'
+import { credentialOwnerId } from '@/lib/integrations/owner'
 import { MARKETPLACE_FIELDS, getAdapter, sendMockTestOrder } from './registry'
 import type { MarketplaceChannel, MarketplaceMode } from './types'
 
@@ -35,6 +37,8 @@ export interface MarketplaceConnectionStatus {
   mode: MarketplaceMode | null
   /** Connected by signing in on the marketplace (Flipkart), not with typed keys. */
   signedIn?: boolean
+  /** Flipkart: a partner app stands behind "Sign in with Flipkart"; without one only self-access keys work. */
+  signInReady?: boolean
   fields: MarketplaceFieldStatus[]
   pushUrl: string
   hasPushToken: boolean
@@ -87,13 +91,25 @@ function redact(channel: MarketplaceChannel, c: MarketplaceCreds | null) {
   })
 }
 
+// The same check the sign-in route makes before it sends the seller to Flipkart.
+async function flipkartSignInReady(): Promise<boolean> {
+  if (!process.env.CRON_SECRET) return false
+  return !!(await resolveOAuthApp(await credentialOwnerId(), 'flipkart').catch(() => null))
+}
+
 export async function marketplaceConnectionStatus(channel: MarketplaceChannel): Promise<MarketplaceConnectionStatus> {
-  const [c, pushUrl, last] = await Promise.all([readCreds(channel), marketplacePushUrl(channel), lastEventAt(channel)])
+  const [c, pushUrl, last, signInReady] = await Promise.all([
+    readCreds(channel),
+    marketplacePushUrl(channel),
+    lastEventAt(channel),
+    channel === 'flipkart' ? flipkartSignInReady() : undefined,
+  ])
   return {
     channel,
     connected: !!c,
     mode: c?.mode ?? null,
     signedIn: !!c?.fields?.refresh_token,
+    ...(signInReady === undefined ? {} : { signInReady }),
     fields: redact(channel, c),
     pushUrl,
     hasPushToken: !!c?.push_token,

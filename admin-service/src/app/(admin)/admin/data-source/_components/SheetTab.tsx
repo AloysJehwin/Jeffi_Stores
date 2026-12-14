@@ -84,7 +84,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
     setBusy('sync')
     const r = await runSheetSync(sheetChanged ? sheetInput : undefined, t('dataSource.sync.dropped'))
     const extra = r.ok && r.data.invalid ? ` ${t('dataSource.sync.skipped', { count: r.data.invalid })}` : ''
-    await finish(r.ok, r.ok ? `${t('dataSource.sync.queued', { total: r.data.totalRows })}${extra}` : r.data.error || t('dataSource.sync.failed', { status: r.status }))
+    await finish(r.ok, r.ok ? `${t(r.data.status === 'checked' ? 'dataSource.sync.checked' : 'dataSource.sync.queued', { total: r.data.totalRows })}${extra}` : r.data.error || t('dataSource.sync.failed', { status: r.status }))
     setBusy(null)
   }
 

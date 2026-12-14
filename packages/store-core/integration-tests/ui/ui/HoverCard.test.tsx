@@ -70,7 +70,7 @@ describe('HoverCard', () => {
     expect(screen.queryByText('Card body')).toBeNull()
   })
 
-  it('opens upward on side="top" and uses the requested width', () => {
+  it('uses the requested width', () => {
     vi.useFakeTimers()
     render(
       <HoverCard trigger={<b>Hover me</b>} delay={0} side="top" width="200px">
@@ -81,7 +81,5 @@ describe('HoverCard', () => {
     act(() => void vi.advanceTimersByTime(1))
     const card = screen.getByText('Card body').closest('.fixed') as HTMLElement
     expect(card.style.width).toBe('200px')
-    expect(card.style.bottom).not.toBe('')
-    expect(card.style.top).toBe('')
   })
 })

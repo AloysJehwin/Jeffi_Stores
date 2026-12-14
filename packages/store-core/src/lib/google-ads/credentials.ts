@@ -7,6 +7,7 @@ import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { clientSecretFor } from '@/lib/integrations/platform-clients'
 import { GoogleAdsClient, normalizeCustomerId, GOOGLE_ADS_SCOPE, type GoogleAdsClientOptions, type ServiceAccountKey } from './client'
 import { DATA_MANAGER_SCOPE } from './conversions/data-manager'
+import { isReviewRequest, slotProvider } from '@/lib/auth/review-request'
 
 // Google Ads credentials live in their own tenant_integration_credentials row (provider
 // 'google_ads', adwords scope) so connecting Ads never replaces the Merchant Center token. The
@@ -88,8 +89,12 @@ export async function adsTenantKey(tenantId?: string | null): Promise<string> {
   return tenantId ?? (await resolveTenantId()) ?? PLATFORM_TENANT_ID
 }
 
-export async function readAdsConfig(tenantKey: string): Promise<GoogleAdsConfig | null> {
-  const row = await getIntegrationCredential(tenantKey, GOOGLE_ADS_PROVIDER)
+/** The provider row for this call: a review session's own ('google_ads_review'), else the store's. `review` is
+ * passed by the OAuth callback, which has no session and takes it from the signed state. */
+export const adsProvider = (review?: boolean) => slotProvider(GOOGLE_ADS_PROVIDER, review)
+
+export async function readAdsConfig(tenantKey: string, review?: boolean): Promise<GoogleAdsConfig | null> {
+  const row = await getIntegrationCredential(tenantKey, await adsProvider(review))
   if (!row || row.status !== 'connected') return null
   try {
     return JSON.parse(decryptToken(row.config_enc)) as GoogleAdsConfig
@@ -101,7 +106,8 @@ export async function readAdsConfig(tenantKey: string): Promise<GoogleAdsConfig 
 export async function saveAdsConfig(
   tenantKey: string,
   cfg: GoogleAdsConfig,
-  meta: Record<string, any> = {}
+  meta: Record<string, any> = {},
+  review?: boolean
 ): Promise<void> {
   const customerId = normalizeCustomerId(cfg.customer_id)
   const loginCustomerId = normalizeCustomerId(cfg.login_customer_id)
@@ -118,8 +124,8 @@ export async function saveAdsConfig(
   }
   await saveIntegrationCredential({
     tenantId: tenantKey,
-    provider: GOOGLE_ADS_PROVIDER,
-    label: 'Google Ads',
+    provider: await adsProvider(review),
+    label: (review ?? (await isReviewRequest())) ? 'Google Ads (app review)' : 'Google Ads',
     configEnc: encryptToken(JSON.stringify(clean)),
     meta: {
       connected_via: clean.connected_via,
@@ -137,7 +143,7 @@ export async function saveAdsConfig(
 }
 
 export async function deleteAdsConfig(tenantKey: string): Promise<void> {
-  await deleteIntegrationCredential(tenantKey, GOOGLE_ADS_PROVIDER)
+  await deleteIntegrationCredential(tenantKey, await adsProvider())
 }
 
 /** Credentials usable for API calls, from a stored config. Throws when incomplete. */
@@ -189,7 +195,8 @@ export function platformAdsCreds(tenantKey: string): GoogleAdsCreds | null {
 export async function resolveGoogleAdsCreds(tenantId?: string | null): Promise<GoogleAdsCreds> {
   const key = await adsTenantKey(tenantId)
   const cfg = await readAdsConfig(key)
-  if (!cfg?.customer_id && key === PLATFORM_TENANT_ID) {
+  // A review session never uses the flagship's own account through the platform service account.
+  if (!cfg?.customer_id && key === PLATFORM_TENANT_ID && !(await isReviewRequest())) {
     const platform = platformAdsCreds(key)
     if (platform) return platform
   }

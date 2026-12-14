@@ -28,6 +28,8 @@ export interface TeamHubAppProps extends TeamBase {
   actions?: ReactNode
   /** Which parts to show; the admin turns all on (default), the controller turns them off. */
   features?: Partial<TeamHubFeatures>
+  /** The tabs to offer; a review session gets Meetings only (no staff chats or directory). */
+  views?: TeamView[]
 }
 
 const WIDE = '(min-width: 1400px)'
@@ -43,11 +45,12 @@ const VIEWS: { id: TeamView; label: string; icon: typeof MessageCircle }[] = [
 ]
 
 /** Team hub as a chat app: chats, meetings and people in the list pane, the open item in the centre, details on the right. */
-export default function TeamHubApp({ apiBase, events, view, channelId, onNavigate, actions, features }: TeamHubAppProps) {
+export default function TeamHubApp({ apiBase, events, view, channelId, onNavigate, actions, features, views }: TeamHubAppProps) {
   const toast = useActionToast()
   const feat = useMemo<TeamHubFeatures>(() => ({ ...ALL_FEATURES, ...features }), [features])
+  const shown = VIEWS.filter(v => !views || views.includes(v.id))
   const team = useTeamMembers(apiBase, events)
-  const chats = useTeamChannels(apiBase, events)
+  const chats = useTeamChannels(apiBase, events, shown.some(v => v.id === 'chat'))
   const [infoOpen, setInfoOpen] = useState(false)
   const [infoMode, setInfoMode] = useState<InfoMode>('details')
   const [threadRoot, setThreadRoot] = useState<ThreadMessage | null>(null)
@@ -155,9 +158,9 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
     />
   )
 
-  const tabs = (
+  const tabs = shown.length > 1 && (
     <div role="tablist" aria-label="Team hub" className="flex shrink-0 gap-1 border-b border-border-default px-2 py-1.5">
-      {VIEWS.map(v => {
+      {shown.map(v => {
         const on = v.id === view
         const Icon = v.icon
         return (
@@ -207,6 +210,7 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
         meeting={selected}
         me={team.me}
         members={team.members}
+        gmail={meet.google.gmail}
         channel={chats.rows.find(c => c.id === selected.channelId)}
         onBack={() => setMeetingId(null)}
         onCancelled={() => {

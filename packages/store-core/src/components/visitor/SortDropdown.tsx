@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { useState, useRef, useEffect, useCallback, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
+import Popover from '@/components/ui/Popover'
 // Deep import: the package index pulls zod into the client bundle.
 import { PRODUCT_SORTS, productSortKey } from '@jeffi/api-contracts/src/product-sort'
 import { useSortLabel } from './listing/sort-labels'
@@ -42,16 +43,6 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
     },
     [searchParams, router, basePath]
   )
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   useEffect(() => {
     if (isOpen && highlightedIndex >= 0 && listRef.current) {
@@ -132,11 +123,15 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
           </svg>
         </button>
 
-        {isOpen && (
-          <div
-            className="ui-raised absolute z-50 right-0 mt-1 w-full min-w-[210px] bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
-            style={{ animation: 'sortFadeIn 0.15s ease-out' }}
-          >
+        <Popover
+          open={isOpen}
+          anchor={containerRef}
+          placement="bottom-end"
+          sameWidth
+          onDismiss={() => setIsOpen(false)}
+          className="ui-raised min-w-[210px] bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
+          style={{ animation: 'sortFadeIn 0.15s ease-out' }}
+        >
             <ul ref={listRef} role="listbox" className="py-1">
               {SORT_OPTIONS.map((option, index) => (
                 <li key={option.value}>
@@ -167,8 +162,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
                 </li>
               ))}
             </ul>
-          </div>
-        )}
+        </Popover>
       </div>
 
       <style jsx>{`

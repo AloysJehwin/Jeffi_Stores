@@ -124,7 +124,7 @@ export const policies: Policy[] = [
     slug: 'privacy-policy',
     title: 'Privacy Policy',
     description: 'What we collect, why we collect it, how long we keep it, and your rights over your data.',
-    lastUpdated: '4 Dec 2026',
+    lastUpdated: '14 Dec 2026',
     sections: [
       {
         heading: '1. The short version',
@@ -227,11 +227,12 @@ export const policies: Policy[] = [
           'Google Ads (https://www.googleapis.com/auth/adwords): shows your campaigns, ads, keywords and reports, and creates, edits, pauses or enables them when you save.',
           'Data Manager (https://www.googleapis.com/auth/datamanager): when you turn it on, sends purchases that came from your ad clicks (order id, value, click id) and customer lists as hashed email and phone of customers who allowed advertising to your Google Ads account.',
           'Merchant Center (https://www.googleapis.com/auth/content): sends your products to Merchant Center and reads their approval status.',
-          'Business Profile (https://www.googleapis.com/auth/business.manage): publishes the posts you write to your business listing.',
-          'YouTube (https://www.googleapis.com/auth/youtube.upload, youtube.readonly and youtube.force-ssl): uploads the videos you choose to your channel, shows channel and video statistics, and shows comments and posts the replies you write.',
+          'Business Profile (https://www.googleapis.com/auth/business.manage): lists your business locations so you can pick one, publishes the posts you write to that listing, and shows its customer reviews and posts the replies you write.',
+          'YouTube (https://www.googleapis.com/auth/youtube.upload, youtube.readonly and youtube.force-ssl): uploads the videos you choose to your channel, shows the channel name and the statistics of the videos you posted through the app, and shows the comments on those videos and posts the replies you write.',
+          'Team hub, for each staff member who links their own Google account (the token is kept for that member only): Google Calendar events (https://www.googleapis.com/auth/calendar.events) puts the meetings they schedule on their own calendar with a Google Meet link, updates or cancels them, and shows their upcoming events beside the hub\'s meetings; Gmail send (https://www.googleapis.com/auth/gmail.send) sends the emails they write in Team hub, such as a meeting\'s details, from their Gmail to the addresses they type. We never read, list or delete their mail.',
           'What we keep: the files you import, the identifiers and links of the Google files, documents and sheets you connected, and the sign-in token. We do not send files or documents from your Google account to AI models, and we do not write their contents to our logs. Text you bring from a document into a product, page or quotation field becomes your store\'s content, like text you typed there.',
           'Limited Use: Jeffi Stores’ use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not use this data for our own advertising, do not sell it, do not use it to train AI models, and do not transfer it to others except as needed to provide these features, for security, or to comply with law.',
-          'Disconnecting: use "Google Workspace" on the Drive page, the Disconnect button of the other connected feature, or remove access in your Google account. We then delete the stored token. Files you imported and files we created in your Google account stay where they are until you delete them.',
+          'Disconnecting: use "Google Workspace" on the Drive page, the Google card in Team hub → Meetings, the Disconnect button of the other connected feature, or remove access in your Google account. We then delete the stored token. Files you imported and files we created in your Google account stay where they are until you delete them.',
         ],
       },
       {

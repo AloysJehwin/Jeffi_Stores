@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
+import Popover from '@/components/ui/Popover'
 
 interface CompareAddButtonProps {
   currentIds: string[]
@@ -36,16 +37,6 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 50)
   }, [open])
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
 
   const search = useCallback(
     async (q: string) => {
@@ -95,8 +86,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
         {t('addProduct')}
       </button>
 
-      {open && (
-        <div className="ui-raised absolute right-0 top-full mt-2 z-50 w-72 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
+      <Popover open={open} anchor={containerRef} placement="bottom-end" onDismiss={() => setOpen(false)} className="ui-raised w-72 max-w-[calc(100vw-16px)] bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
           <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border-default">
             <svg
               className="w-3.5 h-3.5 text-foreground-muted flex-shrink-0"
@@ -175,8 +165,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
           ) : (
             <p className="px-4 py-3 text-xs text-foreground-muted">{t('typeMore')}</p>
           )}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

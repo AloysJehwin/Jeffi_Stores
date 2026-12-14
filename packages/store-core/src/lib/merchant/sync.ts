@@ -13,6 +13,7 @@ import {
 } from './client'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { SYNC_IN_PROGRESS_MESSAGE, groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from './sync-errors'
+import { isReviewRequest } from '@/lib/auth/review-request'
 
 const ADMIN_EMAIL = 'jeffistoress@jeffistores.in'
 // The Merchant API has no custombatch: items go as single inserts, CONCURRENCY at a time, in
@@ -72,6 +73,8 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 async function saveSyncStatus(
   result: Partial<SyncResult> & { status: 'running' | 'success' | 'error'; error?: string }
 ) {
+  // A review session pushes to its own Merchant Center: the store's sync history stays the store's.
+  if (await isReviewRequest()) return
   try {
     await query(
       `INSERT INTO merchant_sync_log (status, synced, deleted, errors, started_at, finished_at)
@@ -281,6 +284,7 @@ export async function getLastSyncStatus(): Promise<any> {
 }
 
 export async function sendSyncFailureEmail(result: SyncResult): Promise<void> {
+  if (await isReviewRequest()) return
   try {
     const { sendOperationalReport } = await import('../email')
     await sendOperationalReport({

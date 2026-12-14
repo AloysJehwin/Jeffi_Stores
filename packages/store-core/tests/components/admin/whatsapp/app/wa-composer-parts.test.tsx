@@ -14,6 +14,8 @@ import ThreadSearch from '@/components/admin/whatsapp/app/thread/ThreadSearch'
 import Highlight from '@/components/admin/whatsapp/app/Highlight'
 import { json } from './fixtures'
 
+const anchor = { current: typeof document === 'undefined' ? null : document.body }
+
 const REPLIES = [
   { id: 'q1', shortcut: 'thanks', body: 'Thank you {name}!', createdBy: null, updatedAt: '' },
   { id: 'q2', shortcut: 'hours', body: 'We open at 10.', createdBy: null, updatedAt: '' },
@@ -41,7 +43,7 @@ afterEach(() => {
 describe('SlashMenu', () => {
   it('lists the shortcuts and picks one', () => {
     const onPick = vi.fn()
-    render(<SlashMenu items={REPLIES} active={1} onPick={onPick} onHover={vi.fn()} />)
+    render(<SlashMenu anchor={anchor} items={REPLIES} active={1} onPick={onPick} onHover={vi.fn()} />)
     expect(screen.getAllByRole('option')[1].getAttribute('aria-selected')).toBe('true')
     fireEvent.click(screen.getByText('/thanks'))
     expect(onPick).toHaveBeenCalledWith(REPLIES[0])
@@ -68,13 +70,13 @@ describe('BlockedBar', () => {
 describe('QuickRepliesPanel', () => {
   it('fills the picked reply with the customer name', () => {
     const onPick = vi.fn()
-    render(<QuickRepliesPanel name="Asha" replies={REPLIES} loaded onPick={onPick} onImport={async () => 0} />)
+    render(<QuickRepliesPanel anchor={anchor} onDismiss={vi.fn()} name="Asha" replies={REPLIES} loaded onPick={onPick} onImport={async () => 0} />)
     fireEvent.click(screen.getByText('/thanks'))
     expect(onPick).toHaveBeenCalledWith('Thank you Asha!')
   })
 
   it('says when the team has none', () => {
-    render(<QuickRepliesPanel name="Asha" replies={[]} loaded onPick={vi.fn()} onImport={async () => 0} />)
+    render(<QuickRepliesPanel anchor={anchor} onDismiss={vi.fn()} name="Asha" replies={[]} loaded onPick={vi.fn()} onImport={async () => 0} />)
     expect(screen.getByText('No quick replies yet.')).toBeTruthy()
   })
 })

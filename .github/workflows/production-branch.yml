@@ -1,0 +1,46 @@
+name: Production branch
+
+# Keeps `production` equal to what is live (docs/HOTFIX.md): once a release from main succeeds, production moves to
+# it (sync-production.sh: a fast-forward, or a sync commit once main carries every hotfix production has). By hand
+# (dispatch) it creates production at a commit that is live, or re-runs a sync.
+on:
+  workflow_run:
+    workflows: [Jeffi Stores Pipeline]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The main commit that is live (default main's tip)
+        type: string
+        default: ''
+      dry_run:
+        description: Show what would move; push nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-branch
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync production
+    # A push's run released (ci.yml: every push to main is a release); a dispatch dry run or a PR run released nothing.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          # A ruleset on production lets only this token's user (or admins) push to it.
+          token: ${{ secrets.HOTFIX_BOT_TOKEN || github.token }}
+      - name: Move production to the release
+        env:
+          COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.commit }}
+          DRY_FLAG: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: bash deploy/k8s/hotfix/sync-production.sh "${COMMIT:-origin/main}" ${DRY_FLAG:+"$DRY_FLAG"}

@@ -24,6 +24,8 @@ vi.mock('unicode-emoji-json/data-by-group.json', () => ({
   ],
 }))
 
+const anchor = { current: document.body }
+
 describe('EmojiPicker (render + interaction)', () => {
   beforeEach(() => {
     try {
@@ -34,7 +36,7 @@ describe('EmojiPicker (render + interaction)', () => {
   })
 
   it('renders the search box and loads the first group grid', async () => {
-    render(<EmojiPicker onPick={() => {}} onClose={() => {}} />)
+    render(<EmojiPicker anchor={anchor} onPick={() => {}} onClose={() => {}} />)
     expect(screen.getByPlaceholderText('Search emoji')).toBeInTheDocument()
     // No recent -> defaults to the first group's tab; its emoji render after the lazy import resolves.
     await waitFor(() => expect(screen.getByTitle('grinning face')).toBeInTheDocument())
@@ -42,7 +44,7 @@ describe('EmojiPicker (render + interaction)', () => {
   })
 
   it('filters emoji by name on search', async () => {
-    render(<EmojiPicker onPick={() => {}} onClose={() => {}} />)
+    render(<EmojiPicker anchor={anchor} onPick={() => {}} onClose={() => {}} />)
     await waitFor(() => expect(screen.getByTitle('grinning face')).toBeInTheDocument())
     fireEvent.change(screen.getByPlaceholderText('Search emoji'), { target: { value: 'hamburger' } })
     expect(screen.getByTitle('hamburger')).toBeInTheDocument()
@@ -50,7 +52,7 @@ describe('EmojiPicker (render + interaction)', () => {
   })
 
   it('shows an empty-search message when nothing matches', async () => {
-    render(<EmojiPicker onPick={() => {}} onClose={() => {}} />)
+    render(<EmojiPicker anchor={anchor} onPick={() => {}} onClose={() => {}} />)
     await waitFor(() => expect(screen.getByTitle('grinning face')).toBeInTheDocument())
     fireEvent.change(screen.getByPlaceholderText('Search emoji'), { target: { value: 'zzzz' } })
     expect(screen.getByText('No emoji found')).toBeInTheDocument()
@@ -58,7 +60,7 @@ describe('EmojiPicker (render + interaction)', () => {
 
   it('calls onPick with the chosen emoji and persists it to recent', async () => {
     const onPick = vi.fn<(e: string) => void>()
-    render(<EmojiPicker onPick={onPick} onClose={() => {}} />)
+    render(<EmojiPicker anchor={anchor} onPick={onPick} onClose={() => {}} />)
     await waitFor(() => expect(screen.getByTitle('grinning face')).toBeInTheDocument())
     fireEvent.click(screen.getByTitle('grinning face'))
     expect(onPick).toHaveBeenCalledWith('😀')
@@ -67,7 +69,7 @@ describe('EmojiPicker (render + interaction)', () => {
 
   it('fires onClose on Escape', async () => {
     const onClose = vi.fn<() => void>()
-    render(<EmojiPicker onPick={() => {}} onClose={onClose} />)
+    render(<EmojiPicker anchor={anchor} onPick={() => {}} onClose={onClose} />)
     await waitFor(() => expect(screen.getByTitle('grinning face')).toBeInTheDocument())
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
