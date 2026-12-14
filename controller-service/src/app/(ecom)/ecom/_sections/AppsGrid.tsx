@@ -20,16 +20,24 @@ const FILLS: Record<Fill, string> = {
   gold: 'org-gold-soft',
 }
 
-// Each group's place on the twelve-column bento: 5+7, 4+4+4, 5+7.
-const TILES: Record<string, { span: string; fill: Fill; icon: string; seal: MedallionTone }> = {
+type Tile = { span: string; fill: Fill; icon: string; seal: MedallionTone }
+
+// Each group's place on the twelve-column bento, in APP_GROUPS order: 5+7, 7+5, 4+4+4, 4+4+4.
+const TILES: Record<string, Tile> = {
   catalogue: { span: 'lg:col-span-5', fill: 'paper', icon: 'Package', seal: 'burgundy' },
+  stock: { span: 'lg:col-span-7', fill: 'rose', icon: 'Warehouse', seal: 'burgundy' },
   sales: { span: 'lg:col-span-7', fill: 'band', icon: 'ShoppingCart', seal: 'gold' },
-  fulfilment: { span: 'lg:col-span-4', fill: 'rose', icon: 'Truck', seal: 'burgundy' },
+  fulfilment: { span: 'lg:col-span-5', fill: 'paper', icon: 'Truck', seal: 'burgundy' },
   finance: { span: 'lg:col-span-4', fill: 'paper', icon: 'FileText', seal: 'gold' },
   marketing: { span: 'lg:col-span-4', fill: 'gold', icon: 'Megaphone', seal: 'burgundy' },
-  b2b: { span: 'lg:col-span-5', fill: 'paper', icon: 'Building2', seal: 'sage' },
-  growth: { span: 'sm:col-span-2 lg:col-span-7', fill: 'rose', icon: 'LayoutDashboard', seal: 'burgundy' },
+  conversations: { span: 'lg:col-span-4', fill: 'rose', icon: 'MessageCircle', seal: 'burgundy' },
+  channels: { span: 'lg:col-span-4', fill: 'band', icon: 'Globe', seal: 'gold' },
+  b2b: { span: 'lg:col-span-4', fill: 'paper', icon: 'Building2', seal: 'sage' },
+  growth: { span: 'lg:col-span-4', fill: 'gold', icon: 'LayoutDashboard', seal: 'burgundy' },
 }
+
+// A group added to APP_GROUPS without a tile still renders instead of failing the home page.
+const PLAIN: Tile = { span: 'lg:col-span-4', fill: 'paper', icon: 'LayoutGrid', seal: 'burgundy' }
 
 export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
   const t = useTranslations('controller.ecom')
@@ -44,7 +52,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
       </p>
       <Stagger className="mt-8 sm:mt-10 grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
         {APP_GROUPS.map(group => {
-          const tile = TILES[group.group]
+          const tile = TILES[group.group] ?? PLAIN
           const dark = tile.fill === 'band'
           return (
             <StaggerItem key={group.group} className={clsx('min-w-0', tile.span)}>
