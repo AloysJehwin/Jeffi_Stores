@@ -35,7 +35,7 @@ const INFO: Record<AdsChannel, { title: string; path: string; api: string; porta
   flipkart_ads: { title: 'Flipkart Ads', path: '/admin/flipkart-ads', api: '/api/admin/flipkart-ads', portal: 'Flipkart Ads', portalUrl: 'https://advertising.flipkart.com' },
 }
 // Flipkart Ads has no campaign API for sellers: campaigns are made in Seller Hub (Ads > Campaign Manager).
-const FLIPKART_SELLER_HUB = 'https://seller.flipkart.com'
+const FLIPKART_SELLER_HUB = 'https://seller.flipkart.com/index.html#dashboard/ads/campaigns'
 const portalName = (t: Translate, channel: AdsChannel) => (channel === 'myntra_ads' ? t('marketplace.adsConsole.myntraPortal') : INFO[channel].portal)
 
 const series = (t: Translate): SeriesDef[] => [

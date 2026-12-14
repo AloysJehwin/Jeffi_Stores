@@ -19,6 +19,8 @@ const TABLE: Record<Level, [string, string]> = {
 }
 const NOUN: Record<Level, string> = { campaign: 'campaign', adset: 'ad set', ad: 'ad' }
 const num = (v: unknown) => (v == null ? null : Number(v))
+// Meta reports the budget type an object does not use as "0": only a positive amount is a budget.
+const budgetOf = (v: unknown) => num(v) || null
 const iso = (v: unknown) => (v == null ? null : new Date(v as string).toISOString())
 
 async function rowOf(level: Level, id: string): Promise<any | null> {
@@ -55,10 +57,10 @@ export function editParams(c: Edit, row: any, now = new Date()): { params: Recor
   const problems: string[] = []
   if (c.name !== undefined && c.name !== row.name) params.name = c.name
   if (c.budget) {
-    const current = c.budget.type === 'daily' ? num(row.daily_budget) : num(row.lifetime_budget)
+    const current = c.budget.type === 'daily' ? budgetOf(row.daily_budget) : budgetOf(row.lifetime_budget)
     if (c.level === 'ad') problems.push('Ads have no budget; change it on the ad set or campaign.')
     else if (current == null) {
-      const other = c.budget.type === 'daily' ? num(row.lifetime_budget) : num(row.daily_budget)
+      const other = c.budget.type === 'daily' ? budgetOf(row.lifetime_budget) : budgetOf(row.daily_budget)
       problems.push(
         other != null
           ? `This ${NOUN[c.level]} has a ${c.budget.type === 'daily' ? 'lifetime' : 'daily'} budget; Meta does not switch budget types.`
@@ -81,7 +83,7 @@ export function editParams(c: Edit, row: any, now = new Date()): { params: Recor
       }
       if (c.end === null && row.end_time) {
         // Meta clears an ad set's end with 0; a lifetime budget has to end.
-        if (num(row.lifetime_budget) != null) problems.push('A lifetime budget needs an end date.')
+        if (budgetOf(row.lifetime_budget) != null) problems.push('A lifetime budget needs an end date.')
         else params.end_time = '0'
       }
       const start = c.start ?? row.start_time
@@ -96,7 +98,7 @@ export function editParams(c: Edit, row: any, now = new Date()): { params: Recor
 async function runEdit(c: Edit, actor: ChangeActor, preview: boolean) {
   const row = await rowOf(c.level, c.id)
   const before = row
-    ? { name: row.name, dailyBudget: num(row.daily_budget), lifetimeBudget: num(row.lifetime_budget), start: iso(row.start_time), end: iso(row.end_time) }
+    ? { name: row.name, dailyBudget: budgetOf(row.daily_budget), lifetimeBudget: budgetOf(row.lifetime_budget), start: iso(row.start_time), end: iso(row.end_time) }
     : null
   const { params, problems } = row ? editParams(c, row) : { params: {}, problems: ['Not found; sync first.'] }
   const after = {
@@ -215,7 +217,7 @@ async function forget(level: Level, id: string): Promise<void> {
 async function runLaunch(c: Extract<MadsControl, { action: 'launch' }>, actor: ChangeActor, preview: boolean) {
   const row = await rowOf('campaign', c.id)
   const plan: { adsets: any[]; ads: any[] } = { adsets: [], ads: [] }
-  const budget = row ? (num(row.daily_budget) != null ? `${num(row.daily_budget)} a day` : num(row.lifetime_budget) != null ? `${num(row.lifetime_budget)} in total` : 'the ad set budgets') : null
+  const budget = row ? (budgetOf(row.daily_budget) != null ? `${budgetOf(row.daily_budget)} a day` : budgetOf(row.lifetime_budget) != null ? `${budgetOf(row.lifetime_budget)} in total` : 'the ad set budgets') : null
   const after: Record<string, unknown> = { status: 'ACTIVE', budget, activates: [] as string[] }
   return runChange(
     {

@@ -211,6 +211,12 @@ export async function refreshCampaign(graph: MetaGraph, campaignId: string): Pro
     graph.all<any>(`${campaignId}/adsets`, { fields: ENTITY.adsets.fields }),
     graph.all<any>(`${campaignId}/ads`, { fields: ENTITY.ads.fields }),
   ])
+  await mirrorCampaign(campaign, adsets, ads)
+}
+
+/** Write one campaign's tree (Graph-shaped objects) into mads_*, dropping ad sets and ads it no longer has. */
+export async function mirrorCampaign(campaign: any, adsets: any[], ads: any[]): Promise<void> {
+  const campaignId = String(campaign.id)
   await withTransaction(async db => {
     await upsert(db, ENTITY.campaigns, [ENTITY.campaigns.row(campaign)])
     for (const [e, list] of [[ENTITY.adsets, adsets], [ENTITY.ads, ads]] as const) {
