@@ -22,6 +22,7 @@ export default async function ProductAnalyticsPage({ params }: { params: Promise
         back={{ href: ap(`/admin/products/${id}`, host), label: data.product.name }}
         title={data.product.name}
         description={t('products.analytics.description')}
+        share={{ record: { kind: 'product', id } }}
         actions={
           <div className="inline-flex h-control items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 text-sm">
             <Link href={ap(`/admin/products/${id}`, host)} className="h-full inline-flex items-center rounded-md px-3 font-medium text-foreground-muted hover:text-foreground transition-colors">

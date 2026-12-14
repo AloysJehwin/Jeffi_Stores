@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { createFormatters } from '@jeffi/i18n'
@@ -101,6 +102,8 @@ export default async function BrandViewPageDetail({
           subtitle={brand.description || undefined}
           identifiers={[{ label: t('categories.view.created'), value: created }]}
           actions={
+            <>
+            <ShareMenu record={{ kind: 'brand', id: brand.id }} title={brand.name} />
             <RequireWrite scope="brands">
             <form action={startBrandDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
@@ -109,6 +112,7 @@ export default async function BrandViewPageDetail({
               </button>
             </form>
             </RequireWrite>
+            </>
           }
         />
       }

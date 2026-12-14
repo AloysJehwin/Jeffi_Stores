@@ -1,5 +1,6 @@
 'use client'
 
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -467,6 +468,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           identifiers={[{ label: t('business.col.submitted'), value: fmtDay(rfq.created_at, locale) }]}
           actions={
             <>
+              <ShareMenu record={{ kind: 'rfq', id: rfq.id }} title={rfq.rfq_number} />
               {rfq.status === 'pending' && (
                 <RequireWrite scope="business_rfqs:write">
                   <button onClick={() => setShowRejectForm(s => !s)} className="control-md border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400">

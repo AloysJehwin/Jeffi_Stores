@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "fb963e027ed9716101ba9cdd7d7d42c82ababb967172a1387a876626511d3f50",
+ "manifestHash": "4971e515045598669c0df2811e07e4847dca360b1dd0ef08287056500b69e42f",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -53809,6 +53809,23 @@
        "id"
       ]
      },
+     "link": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string",
+        "format": "uri",
+        "maxLength": 2000
+       },
+       "title": {
+        "type": "string",
+        "maxLength": 300
+       }
+      },
+      "required": [
+       "url"
+      ]
+     },
      "channelId": {
       "type": "string",
       "format": "uuid"
@@ -53821,14 +53838,11 @@
       "type": "string",
       "maxLength": 1000
      }
-    },
-    "required": [
-     "record"
-    ]
+    }
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "Posts a record to a channel or a DM; the sharer must be able to read it.",
+   "summary": "Posts a record or a link to a channel or a DM; the sharer must be able to read it.",
    "command": "team-hub share"
   },
   {

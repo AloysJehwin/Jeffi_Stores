@@ -1,5 +1,6 @@
 'use client'
 
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useCallback, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -232,7 +233,10 @@ export default function AnalyticsDashboardClient({
             <p className="mt-1 text-sm text-foreground-muted">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>
-        {rangeBar}
+        <div className="flex flex-wrap items-center gap-2">
+          <ShareMenu title={t('dashboard.title')} />
+          {rangeBar}
+        </div>
       </header>
 
       {ops}

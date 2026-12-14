@@ -1,5 +1,6 @@
 'use client'
 
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -159,6 +160,8 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
             </div>
             <p className="text-sm text-foreground-secondary mt-1">{scenario.description}</p>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          <ShareMenu title={scenario.name} />
           <RequireWrite scope="campaigns:write">
             <Link
               href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
@@ -167,6 +170,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
               {t('scenarios.detail.newCampaign')}
             </Link>
           </RequireWrite>
+          </div>
         </div>
 
         <div className="mt-4 p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">

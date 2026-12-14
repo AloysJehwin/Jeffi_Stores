@@ -68,6 +68,15 @@ https://www.googleapis.com/auth/drive.file
 ```
 Consent screen must be Published (not "Testing"), or your Google account added as a test user.
 
+### Team hub Google (Meet + Gmail), same client unless `GOOGLE_TEAM_OAUTH_CLIENT_ID` is set
+Registered 2026-12-14; the Calendar and Gmail APIs were enabled the same day.
+```
+https://admin.jeffistores.in/api/admin/team-hub/google/callback
+https://controller.jeffistores.in/api/controller/team-hub/google/callback
+http://localhost:3000/api/admin/team-hub/google/callback
+```
+Scopes: `openid email calendar.events gmail.send`. Both are sensitive and not yet verified, so users see Google's "unverified app" screen until verification passes.
+
 ---
 
 ## Non-Google (for completeness — register in their own dashboards, NOT Google)

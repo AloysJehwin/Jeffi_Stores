@@ -762,7 +762,7 @@ async function sendLibraryMessaging(
     if (channels.sms && r.phone && !(await alreadySent(campaignId, 'sms', r.phone))) {
       const sms = smsT ? await smsTemplate(channels.sms.slug, await recipientLocale({ userId: r.user_id })) : null
       const body = sms?.template ? renderCampaignTemplate(sms.template.body, await scenarioIn(scenario(channels.sms.vars), coupon, sms.locale), registered, false) : ''
-      const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id, locale: sms?.locale }))
+      const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id, locale: sms?.locale, template: sms?.template }))
       await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found', sms?.locale)
       tally(ok)
     }

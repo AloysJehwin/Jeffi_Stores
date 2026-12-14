@@ -1,5 +1,6 @@
 'use client'
 
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -91,6 +92,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
           title={<span className="font-mono">{e.expense_number}</span>}
           status={<StatusBadge status={e.status} map={settlementStatus(t)} />}
           subtitle={e.supplier_name}
+          actions={<ShareMenu title={e.expense_number} />}
         />
       }
       kpis={

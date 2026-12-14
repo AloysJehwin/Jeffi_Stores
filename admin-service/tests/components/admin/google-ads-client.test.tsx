@@ -4,7 +4,7 @@ import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/re
 const push = vi.fn()
 let canWrite = true
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(window.location.search), usePathname: () => '/admin/google-ads' }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => canWrite }))
 
 import GoogleAdsClient from '@admin/app/(admin)/admin/google-ads/GoogleAdsClient'
 

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
@@ -162,9 +163,10 @@ export default async function CampaignDetailPage({
           return campaignError ? <Tooltip content={campaignError}>{badge}</Tooltip> : badge
         })()}
         actions={
-          (campaign.status === 'draft' || campaign.status === 'scheduled') && (
-            <DispatchCampaignButton id={campaign.id} />
-          )
+          <>
+            <ShareMenu title={campaign.title} />
+            {(campaign.status === 'draft' || campaign.status === 'scheduled') && <DispatchCampaignButton id={campaign.id} />}
+          </>
         }
       />
 

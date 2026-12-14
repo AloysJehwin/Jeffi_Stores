@@ -1,5 +1,6 @@
 'use client'
 
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -213,6 +214,8 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
             ...(customer.phone ? [{ label: t('business.col.phone'), value: `+91 ${customer.phone}` }] : []),
             { label: t('business.col.joined'), value: fmtDay(customer.created_at, locale) },
           ]}
+
+          actions={<ShareMenu title={customer.company_name} />}
         />
       }
       kpis={

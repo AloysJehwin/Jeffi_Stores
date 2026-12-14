@@ -15,13 +15,15 @@ import QueueList from './QueueList'
 import TallyBar from './TallyBar'
 import { classifyScan } from './bench-scan'
 import { call, moveOrder, packingUrl, printUrl, type BenchPayload, type PackageInput } from './packing-api'
-import { badgeCls } from '@/components/admin/kit/tones'
+import { TONE_CLS, type Tone as ChipTone } from '@/components/admin/kit/tones'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
 
 const headBtn = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
+// Status chips sit in the same row as the header buttons, so they share their height.
+const headChip = (tone: ChipTone) => `inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-medium whitespace-nowrap ${TONE_CLS[tone]}`
 
 export type ScanHandler = (code: string) => Promise<void> | void
 
@@ -298,7 +300,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         ) : (
           <>
             <div className="admin-pane flex-1 space-y-5 p-4 sm:p-5">
-              <header className="flex flex-wrap items-start justify-between gap-3">
+              <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
                   <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">
@@ -318,33 +320,36 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                       {t('bench.saveDraft')}
                     </button>
                   )}
-                  {bench.order.isCod && <span className={badgeCls('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
-                  {bench.order.hasGift && <span className={badgeCls('green')}>{t('badge.gift')}</span>}
-                  <span className={badgeCls(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
+                  {bench.order.isCod && <span className={headChip('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
+                  {bench.order.hasGift && <span className={headChip('green')}>{t('badge.gift')}</span>}
+                  <span className={headChip(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
                 </div>
               </header>
               {bench.order.notes && <p className="rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-sm text-foreground-secondary break-words">{bench.order.notes}</p>}
-              <OpenBox packed={bench.tally.packed} total={bench.tally.total} openedAt={bench.session.startedAt} />
               <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {bench.items.map(it => {
-                    const line = bench.tally.lines.find(l => l.itemId === it.id)!
-                    return (
-                      <ItemCard
-                        key={it.id}
-                        item={it}
-                        line={line}
-                        events={bench.events}
-                        locked={locked}
-                        highlight={!!bin && it.bins.includes(bin)}
-                        scanEachUnit={bench.settings.scanEachUnit}
-                        onPack={(qty, payload) => record('pack', it.id, { quantity: qty, payload, label: t('item.packedToast', { name: it.name }) })}
-                        onUnpack={() => record('unpack', it.id, { quantity: 1, label: t('item.unpackedToast', { name: it.name }) })}
-                        onShort={() => record('short', it.id, { label: t('item.shortToast', { name: it.name }) })}
-                        onDamaged={() => record('damaged', it.id, { quantity: 1, label: t('item.damagedToast', { name: it.name }) })}
-                      />
-                    )
-                  })}
+                {/* The box counter heads the items column, so the box panel starts right under the header. */}
+                <div className="min-w-0 space-y-5">
+                  <OpenBox packed={bench.tally.packed} total={bench.tally.total} openedAt={bench.session.startedAt} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {bench.items.map(it => {
+                      const line = bench.tally.lines.find(l => l.itemId === it.id)!
+                      return (
+                        <ItemCard
+                          key={it.id}
+                          item={it}
+                          line={line}
+                          events={bench.events}
+                          locked={locked}
+                          highlight={!!bin && it.bins.includes(bin)}
+                          scanEachUnit={bench.settings.scanEachUnit}
+                          onPack={(qty, payload) => record('pack', it.id, { quantity: qty, payload, label: t('item.packedToast', { name: it.name }) })}
+                          onUnpack={() => record('unpack', it.id, { quantity: 1, label: t('item.unpackedToast', { name: it.name }) })}
+                          onShort={() => record('short', it.id, { label: t('item.shortToast', { name: it.name }) })}
+                          onDamaged={() => record('damaged', it.id, { quantity: 1, label: t('item.damagedToast', { name: it.name }) })}
+                        />
+                      )
+                    })}
+                  </div>
                 </div>
                 <div className="space-y-4">
                   <BoxPanel bench={bench} locked={locked} onSave={savePackages} onPhoto={uploadPhoto} />

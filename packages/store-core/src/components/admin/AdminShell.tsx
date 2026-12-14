@@ -17,6 +17,7 @@ import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import { ProductPreviewProvider } from '@/components/admin/product-preview/ProductPreview'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
+import { ShareProvider } from '@/components/admin/share/ShareProvider'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 
 const COOKIE_NAME = 'sidebar_collapsed'
@@ -115,6 +116,7 @@ export default function AdminShell({
   return (
     <AdminHostProvider host={host}>
       <AdminScopesProvider role={role} scopes={scopes}>
+      <ShareProvider teamBase="/api/admin/team-hub">
       <AdminAgentProvider adminId={adminId} enabled={canUseAgent} showButton={agentDockButton}>
       <ProductPreviewProvider>
       <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
@@ -190,6 +192,7 @@ export default function AdminShell({
       </div>
       </ProductPreviewProvider>
       </AdminAgentProvider>
+      </ShareProvider>
       </AdminScopesProvider>
     </AdminHostProvider>
   )

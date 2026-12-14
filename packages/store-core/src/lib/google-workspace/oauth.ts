@@ -12,6 +12,8 @@ import { WorkspaceError } from './errors'
 import { DRIVE_FILE_SCOPE, DRIVE_SCOPE, FEATURE_SCOPES, type WorkspaceFeature } from './types'
 import { resilientFetch } from '@jeffi/resilience'
 
+const WORKSPACE_SCOPES = new Set(Object.values(FEATURE_SCOPES).flat())
+
 // Connect / disconnect. The callback is unauthenticated and cross-site, so it only parks the token
 // under a one-time ticket; the admin who started the sign-in finishes it from their own session.
 // That way a consent link sent to someone else can never attach their Google account to this store.
@@ -31,9 +33,11 @@ export async function consentUrl(request: NextRequest, adminId: string, feature:
   url.searchParams.set('client_id', process.env.GOOGLE_OAUTH_CLIENT_ID!)
   url.searchParams.set('redirect_uri', workspaceRedirectUri())
   url.searchParams.set('response_type', 'code')
-  url.searchParams.set('scope', FEATURE_SCOPES[feature].join(' '))
+  // Keeps the features already connected by asking for their scopes again, not via include_granted_scopes:
+  // that merges every earlier grant to this client (e.g. YouTube) and Google refuses the mix (invalid_request).
+  const kept = (current?.scopes ?? []).filter(x => WORKSPACE_SCOPES.has(x))
+  url.searchParams.set('scope', [...new Set([...FEATURE_SCOPES[feature], ...kept])].join(' '))
   url.searchParams.set('access_type', 'offline')
-  url.searchParams.set('include_granted_scopes', 'true')
   url.searchParams.set('prompt', current ? 'consent' : 'select_account consent')
   if (current?.email) url.searchParams.set('login_hint', current.email)
   url.searchParams.set(

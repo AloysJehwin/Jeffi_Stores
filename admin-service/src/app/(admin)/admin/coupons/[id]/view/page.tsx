@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { createFormatters } from '@jeffi/i18n'
@@ -180,6 +181,8 @@ export default async function CouponViewPage({
           subtitle={coupon.description || undefined}
           identifiers={[{ label: t('coupons.columns.created'), value: day(coupon.created_at) }]}
           actions={
+            <>
+            <ShareMenu record={{ kind: 'coupon', id: coupon.id }} title={coupon.code} />
             <RequireWrite scope="coupons">
             <form action={startCouponDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
@@ -188,6 +191,7 @@ export default async function CouponViewPage({
               </button>
             </form>
             </RequireWrite>
+            </>
           }
         />
       }

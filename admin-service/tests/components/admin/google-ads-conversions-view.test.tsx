@@ -3,7 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 let canWrite = true
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(window.location.search), usePathname: () => '/admin/google-ads' }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => canWrite }))
 
 import ConversionsView from '@admin/app/(admin)/admin/google-ads/_components/ConversionsView'
 import { ToastProvider } from '@/contexts/ToastContext'

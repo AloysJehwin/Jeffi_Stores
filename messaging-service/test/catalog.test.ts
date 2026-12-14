@@ -30,8 +30,9 @@ describe('email catalog', () => {
 describe('sms catalog DLT hygiene', () => {
   const own = CATALOG.filter(t => t.channel === 'sms' && !t.slug.startsWith('campaign/'))
 
-  it('starts every SMS with the brand name', () => {
-    expect(own.filter(t => !t.body.startsWith('{{store_name}}')).map(t => t.slug)).toEqual([])
+  it('starts every SMS with the brand name, or signs an approved DLT text "- Jeffi Stores"', () => {
+    expect(own.filter(t => !t.body.startsWith('{{store_name}}') && !t.dltTemplateId).map(t => t.slug)).toEqual([])
+    expect(own.filter(t => t.dltTemplateId && !t.body.endsWith(' - Jeffi Stores')).map(t => t.slug)).toEqual([])
   })
 
   it('says Rs. and stays plain ASCII (GSM-7)', () => {

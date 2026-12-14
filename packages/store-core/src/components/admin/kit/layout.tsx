@@ -5,6 +5,8 @@ import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
 import { PageActionsTarget } from './core'
+import PageShare from '../share/PageShare'
+import type { RecordRef } from '@/lib/team-hub/types'
 
 // Page shells. Server-safe (no hooks), so server pages pass ReactNode slots straight in.
 // Links take already-resolved paths (ap(path, host)); the kit never builds /admin/... itself.
@@ -18,6 +20,8 @@ export interface PageHeaderProps {
   meta?: ReactNode
   /** Leading visual (logo, avatar) beside the title; defaults to the admin page's sidebar icon. */
   media?: ReactNode
+  /** Share button on list/view pages (auto-hidden on new/edit); pass false to omit, or a title/record to override. */
+  share?: false | { title?: string; record?: RecordRef }
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
@@ -30,7 +34,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 }
 
 /** Title, one-line description, optional back link, status badges and an action slot. */
-export function PageHeader({ title, description, back, badges, actions, meta, media }: PageHeaderProps) {
+export function PageHeader({ title, description, back, badges, actions, meta, media, share }: PageHeaderProps) {
   return (
     <header className="space-y-1.5">
       {back && <BackLink {...back} />}
@@ -46,7 +50,10 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
             {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
           </div>
         </div>
-        <PageActionsTarget>{actions}</PageActionsTarget>
+        <PageActionsTarget>
+          {actions}
+          {share !== false && <PageShare title={share?.title ?? (typeof title === 'string' ? title : undefined)} record={share?.record} />}
+        </PageActionsTarget>
       </div>
     </header>
   )

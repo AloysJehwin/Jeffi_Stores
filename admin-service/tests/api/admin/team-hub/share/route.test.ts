@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/team-hub/share', () => ({ shareRecord: vi.fn() }))
+vi.mock('@/lib/team-hub/share', () => ({ shareRecord: vi.fn(), shareLink: vi.fn() }))
 vi.mock('@/lib/team-hub/records', () => ({ RECORD_KINDS: ['order', 'invoice', 'product'] }))
 
 import { POST } from '@admin/app/api/(admin)/admin/team-hub/share/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { shareRecord } from '@/lib/team-hub/share'
+import { shareLink, shareRecord } from '@/lib/team-hub/share'
 import { TeamHubError } from '@/lib/team-hub/types'
 
 const req = (url: string, init?: { method?: string; body?: unknown }) =>
@@ -51,5 +51,23 @@ describe('POST team-hub/share', () => {
   it('passes a 403 from the lib through', async () => {
     vi.mocked(shareRecord).mockRejectedValue(new TeamHubError(403, "You can't share that record"))
     expect((await post({ record, adminId: U })).status).toBe(403)
+  })
+
+  it('shares a link (201)', async () => {
+    vi.mocked(shareLink).mockResolvedValue({ channelId: U, message: { id: 'm2' } } as any)
+    const link = { url: 'https://admin.example.com/admin/orders?status=paid', title: 'Orders' }
+    const res = await post({ link, adminId: U })
+    expect(res.status).toBe(201)
+    expect(shareLink).toHaveBeenCalledWith('a1', { link, adminId: U })
+    expect(shareRecord).not.toHaveBeenCalled()
+  })
+
+  it('400s on both record and link, neither, or a non-http url', async () => {
+    const link = { url: 'https://x.test/a' }
+    expect((await post({ record, link, channelId: U })).status).toBe(400)
+    expect((await post({ channelId: U })).status).toBe(400)
+    expect((await post({ link: { url: 'javascript:alert(1)' }, channelId: U })).status).toBe(400)
+    expect((await post({ link: { url: 'ftp://x.test/a' }, channelId: U })).status).toBe(400)
+    expect(shareLink).not.toHaveBeenCalled()
   })
 })
