@@ -1361,6 +1361,7 @@
       "cashSale": "This held bill will be deleted.",
       "scenario": "This new scenario will be deleted.",
       "googleAdsCampaign": "This new campaign will be deleted.",
+      "metaAdsCampaign": "This new Meta campaign will be deleted.",
       "rfqReply": "This unsent reply will be deleted."
     },
     "table": {

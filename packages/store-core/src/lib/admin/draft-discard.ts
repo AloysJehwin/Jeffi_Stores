@@ -9,6 +9,7 @@ import { discardHomepageDraft } from '@/lib/catalog/homepage-draft'
 import { discardProductDraft } from '@/lib/catalog/product-draft-discard'
 import { SCENARIO_DRAFTS } from '@/lib/campaigns/scenario-drafts'
 import { ADS_CAMPAIGN_DRAFTS } from '@/lib/google-ads/campaign-drafts'
+import { MADS_CAMPAIGN_DRAFTS } from '@/lib/meta-ads/campaign-drafts'
 import { closeAfter, closeIfLocked, type DraftActor } from './draft-locks'
 import { discardDraftRow, getDraftRow, type DraftAdapter } from './draft-branches'
 import { offerDrafts } from './offer-drafts'
@@ -90,6 +91,7 @@ const DISCARD: Record<DraftResourceType, Discard> = {
   cash_sale: docs(id => `/admin/invoices/cash-sale/drafts/${id}`),
   scenario: async (actor, id) => lockResult(await discardJsonDraft(SCENARIO_DRAFTS, actor, id)),
   google_ads_campaign: async (actor, id) => lockResult(await discardJsonDraft(ADS_CAMPAIGN_DRAFTS, actor, id)),
+  meta_ads_campaign: async (actor, id) => lockResult(await discardJsonDraft(MADS_CAMPAIGN_DRAFTS, actor, id)),
   rfq_reply: async (actor, id) => lockResult(await discardReplyDraft(actor, id)),
 }
 

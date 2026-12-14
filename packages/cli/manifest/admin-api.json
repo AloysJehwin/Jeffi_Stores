@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "4971e515045598669c0df2811e07e4847dca360b1dd0ef08287056500b69e42f",
+ "manifestHash": "f5869b069d0990ed895e0112d9b2f2ad7146f4040a8eb5627933a7081dc6daaa",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -29741,6 +29741,655 @@
    "command": "messaging-templates-wa sync-approval"
   },
   {
+   "id": "admin GET /api/admin/meta-ads/campaign-drafts",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/meta-ads/campaign-drafts",
+   "gatewayPath": "/v1/admin/meta-ads/campaign-drafts",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "List campaign drafts (meta ads)",
+   "command": "meta-ads-campaign-drafts list"
+  },
+  {
+   "id": "admin POST /api/admin/meta-ads/campaign-drafts",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/meta-ads/campaign-drafts",
+   "gatewayPath": "/v1/admin/meta-ads/campaign-drafts",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "fields": {
+      "type": "object"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a campaign draft (meta ads)",
+   "command": "meta-ads-campaign-drafts create"
+  },
+  {
+   "id": "admin GET /api/admin/meta-ads/campaign-drafts/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/meta-ads/campaign-drafts/{id}",
+   "gatewayPath": "/v1/admin/meta-ads/campaign-drafts/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Get a campaign draft (meta ads)",
+   "command": "meta-ads-campaign-drafts get"
+  },
+  {
+   "id": "admin PATCH /api/admin/meta-ads/campaign-drafts/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/meta-ads/campaign-drafts/{id}",
+   "gatewayPath": "/v1/admin/meta-ads/campaign-drafts/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "fields": {
+      "type": "object"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update a campaign draft (meta ads)",
+   "command": "meta-ads-campaign-drafts update"
+  },
+  {
+   "id": "admin DELETE /api/admin/meta-ads/campaign-drafts/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/meta-ads/campaign-drafts/{id}",
+   "gatewayPath": "/v1/admin/meta-ads/campaign-drafts/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a campaign draft (meta ads)",
+   "command": "meta-ads-campaign-drafts delete"
+  },
+  {
+   "id": "admin GET /api/admin/meta-ads/campaigns",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/meta-ads/campaigns",
+   "gatewayPath": "/v1/admin/meta-ads/campaigns",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads_campaigns:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads_campaigns:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET: what the new-campaign wizard needs (ad account, pixel, Page, catalogue, product sets).",
+   "command": "meta-ads campaigns"
+  },
+  {
+   "id": "admin POST /api/admin/meta-ads/campaigns",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/meta-ads/campaigns",
+   "gatewayPath": "/v1/admin/meta-ads/campaigns",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads_campaigns:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads_campaigns:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "spec": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "objective": {
+        "type": "string",
+        "enum": [
+         "OUTCOME_SALES",
+         "OUTCOME_TRAFFIC"
+        ]
+       },
+       "goal": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "OFFSITE_CONVERSIONS",
+           "LANDING_PAGE_VIEWS",
+           "LINK_CLICKS",
+           "REACH"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "bidStrategy": {
+        "type": "string",
+        "enum": [
+         "LOWEST_COST_WITHOUT_CAP",
+         "COST_CAP"
+        ],
+        "default": "LOWEST_COST_WITHOUT_CAP"
+       },
+       "costCap": {
+        "anyOf": [
+         {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "budget": {
+        "type": "object",
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "campaign",
+           "adset"
+          ]
+         },
+         "type": {
+          "type": "string",
+          "enum": [
+           "daily",
+           "lifetime"
+          ]
+         },
+         "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+         }
+        },
+        "required": [
+         "level",
+         "type",
+         "amount"
+        ]
+       },
+       "schedule": {
+        "type": "object",
+        "properties": {
+         "start": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "date-time"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "end": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "date-time"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       },
+       "audience": {
+        "type": "object",
+        "properties": {
+         "locations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 40
+            },
+            "name": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 200
+            },
+            "type": {
+             "type": "string",
+             "enum": [
+              "country",
+              "region",
+              "city"
+             ]
+            },
+            "countryCode": {
+             "anyOf": [
+              {
+               "type": "string",
+               "maxLength": 4
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "key",
+            "name",
+            "type"
+           ]
+          },
+          "minItems": 1,
+          "maxItems": 50
+         },
+         "ageMin": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 65
+         },
+         "ageMax": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 65
+         },
+         "gender": {
+          "type": "string",
+          "enum": [
+           "all",
+           "male",
+           "female"
+          ],
+          "default": "all"
+         },
+         "advantage": {
+          "type": "boolean",
+          "default": true
+         }
+        },
+        "required": [
+         "locations",
+         "ageMin",
+         "ageMax"
+        ]
+       },
+       "placements": {
+        "type": "object",
+        "properties": {
+         "automatic": {
+          "type": "boolean",
+          "default": true
+         },
+         "platforms": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "facebook",
+            "instagram"
+           ]
+          },
+          "maxItems": 2
+         }
+        }
+       },
+       "creative": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "const": "image",
+            "type": "string"
+           },
+           "productId": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uuid"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000
+           },
+           "link": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000
+           },
+           "message": {
+            "type": "string",
+            "minLength": 1
+           },
+           "headline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+           },
+           "description": {
+            "type": "string",
+            "maxLength": 30,
+            "default": ""
+           },
+           "cta": {
+            "type": "string",
+            "enum": [
+             "SHOP_NOW",
+             "LEARN_MORE",
+             "BUY_NOW",
+             "ORDER_NOW",
+             "GET_OFFER",
+             "SIGN_UP",
+             "SUBSCRIBE",
+             "CONTACT_US"
+            ]
+           }
+          },
+          "required": [
+           "kind",
+           "imageUrl",
+           "link",
+           "message",
+           "headline",
+           "cta"
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "const": "catalog",
+            "type": "string"
+           },
+           "productSetId": {
+            "type": "string",
+            "pattern": "^\\d{1,30}$"
+           },
+           "link": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000
+           },
+           "message": {
+            "type": "string",
+            "minLength": 1
+           },
+           "headline": {
+            "type": "string",
+            "maxLength": 40,
+            "default": ""
+           },
+           "description": {
+            "type": "string",
+            "maxLength": 30,
+            "default": ""
+           },
+           "cta": {
+            "type": "string",
+            "enum": [
+             "SHOP_NOW",
+             "LEARN_MORE",
+             "BUY_NOW",
+             "ORDER_NOW",
+             "GET_OFFER",
+             "SIGN_UP",
+             "SUBSCRIBE",
+             "CONTACT_US"
+            ]
+           }
+          },
+          "required": [
+           "kind",
+           "productSetId",
+           "link",
+           "message",
+           "cta"
+          ]
+         }
+        ]
+       },
+       "adSetName": {
+        "type": "string",
+        "maxLength": 200,
+        "default": ""
+       },
+       "adName": {
+        "type": "string",
+        "maxLength": 200,
+        "default": ""
+       }
+      },
+      "required": [
+       "name",
+       "objective",
+       "budget",
+       "schedule",
+       "audience",
+       "placements",
+       "creative"
+      ]
+     },
+     "preview": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "draft_id": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST { spec, preview, draft_id }: check with Meta, or create the campaign, ad set, creative and ad, all paused.",
+   "command": "meta-ads campaigns-create"
+  },
+  {
+   "id": "admin POST /api/admin/meta-ads/campaigns/ai-copy",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/meta-ads/campaigns/ai-copy",
+   "gatewayPath": "/v1/admin/meta-ads/campaigns/ai-copy",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/ai-copy/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "meta_ads_campaigns:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads_campaigns:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "context": {
+      "type": "object",
+      "properties": {
+       "productNames": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "maxItems": 10
+       },
+       "link": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 500
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "objective": {
+        "type": "string",
+        "enum": [
+         "OUTCOME_SALES",
+         "OUTCOME_TRAFFIC"
+        ],
+        "default": "OUTCOME_SALES"
+       },
+       "notes": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "facts": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "maxItems": 10
+       }
+      }
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "\"Write with AI\" for a Meta ad, gated like every admin AI tool (AI on the plan + campaign management).",
+   "command": "meta-ads-campaigns ai-copy"
+  },
+  {
+   "id": "admin GET /api/admin/meta-ads/campaigns/geo",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/meta-ads/campaigns/geo",
+   "gatewayPath": "/v1/admin/meta-ads/campaigns/geo",
+   "file": "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/geo/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "meta_ads_campaigns:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads_campaigns:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET ?q=Kochi: countries, states and cities to target.",
+   "command": "meta-ads-campaigns geo"
+  },
+  {
    "id": "admin GET /api/admin/meta-ads/connection",
    "host": "admin",
    "method": "GET",
@@ -29916,71 +30565,8 @@
    "platform": null,
    "body": {
     "anyOf": [
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "status",
-        "type": "string"
-       },
-       "level": {
-        "type": "string",
-        "enum": [
-         "campaign",
-         "adset",
-         "ad"
-        ]
-       },
-       "id": {
-        "type": "string",
-        "pattern": "^\\d{1,30}$"
-       },
-       "status": {
-        "type": "string",
-        "enum": [
-         "ACTIVE",
-         "PAUSED"
-        ]
-       }
-      },
-      "required": [
-       "action",
-       "level",
-       "id",
-       "status"
-      ]
-     },
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "budget",
-        "type": "string"
-       },
-       "level": {
-        "type": "string",
-        "enum": [
-         "campaign",
-         "adset"
-        ]
-       },
-       "id": {
-        "type": "string",
-        "pattern": "^\\d{1,30}$"
-       },
-       "dailyBudget": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 10000000
-       }
-      },
-      "required": [
-       "action",
-       "level",
-       "id",
-       "dailyBudget"
-      ]
-     }
+     {},
+     {}
     ]
    },
    "bodySource": "zod",

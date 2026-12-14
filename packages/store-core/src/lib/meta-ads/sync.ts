@@ -1,7 +1,8 @@
 import type { PoolClient } from 'pg'
+import { withTransaction } from '@/lib/shared/db'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { bulkInsert, istDate } from '@/lib/channels/report-store'
-import { fromMinor, metaAdsGraph, type MetaGraph } from './client'
+import { actOf, fromMinor, metaAdsGraph, type MetaGraph } from './client'
 
 // Meta ad account into mads_*: campaigns, ad sets and ads, daily insights per ad for the last 30 days
 // (Meta restates up to 28 days) and 30-day breakdowns by age and gender, placement and region.
@@ -52,6 +53,59 @@ const BREAKDOWNS: Record<string, { breakdowns: string; key: (r: any) => string }
   region: { breakdowns: 'region', key: r => String(r.region ?? 'Unknown') },
 }
 
+// Campaigns, ad sets and ads: the Graph fields read and the mads_* row each becomes.
+const ENTITY = {
+  campaigns: {
+    table: 'mads_campaigns',
+    key: 'campaign_id',
+    fields: 'id,name,status,effective_status,objective,daily_budget,lifetime_budget,bid_strategy',
+    cols: ['campaign_id', 'name', 'status', 'effective_status', 'objective', 'daily_budget', 'lifetime_budget', 'bid_strategy'],
+    row: (c: any) => [
+      String(c.id),
+      String(c.name ?? ''),
+      String(c.status),
+      c.effective_status ?? null,
+      c.objective ?? null,
+      fromMinor(c.daily_budget),
+      fromMinor(c.lifetime_budget),
+      c.bid_strategy ?? null,
+    ],
+  },
+  adsets: {
+    table: 'mads_adsets',
+    key: 'adset_id',
+    fields: 'id,campaign_id,name,status,effective_status,daily_budget,lifetime_budget,optimization_goal,start_time,end_time',
+    cols: ['adset_id', 'campaign_id', 'name', 'status', 'effective_status', 'daily_budget', 'lifetime_budget', 'optimization_goal', 'start_time', 'end_time'],
+    row: (s: any) => [
+      String(s.id),
+      String(s.campaign_id),
+      String(s.name ?? ''),
+      String(s.status),
+      s.effective_status ?? null,
+      fromMinor(s.daily_budget),
+      fromMinor(s.lifetime_budget),
+      s.optimization_goal ?? null,
+      s.start_time || null,
+      s.end_time || null,
+    ],
+  },
+  ads: {
+    table: 'mads_ads',
+    key: 'ad_id',
+    fields: 'id,adset_id,campaign_id,name,status,effective_status,creative{thumbnail_url}',
+    cols: ['ad_id', 'adset_id', 'campaign_id', 'name', 'status', 'effective_status', 'thumbnail_url'],
+    row: (a: any) => [
+      String(a.id),
+      String(a.adset_id),
+      String(a.campaign_id),
+      String(a.name ?? ''),
+      String(a.status),
+      a.effective_status ?? null,
+      a.creative?.thumbnail_url ?? null,
+    ],
+  },
+} as const
+
 async function replace(
   db: PoolClient,
   table: string,
@@ -74,7 +128,7 @@ async function replace(
 
 export async function syncMetaAds(now = new Date()): Promise<RunResult> {
   const { graph, cfg } = await metaAdsGraph()
-  const act = cfg.ad_account_id.startsWith('act_') ? cfg.ad_account_id : `act_${cfg.ad_account_id}`
+  const act = actOf(cfg.ad_account_id)
   return withChannelLock('meta_ads', 'meta_ads_sync', 'sync', async ({ db, step }) => {
     await step('account', async () => {
       const a = await graph.get<any>(act, { fields: 'name,currency,timezone_name,account_status' })
@@ -85,76 +139,10 @@ export async function syncMetaAds(now = new Date()): Promise<RunResult> {
         [act, a?.name ?? null, a?.currency ?? 'INR', a?.timezone_name ?? null, a?.account_status ?? null]
       )
     })
-    await step('campaigns', async () =>
-      replace(
-        db,
-        'mads_campaigns',
-        [
-          'campaign_id',
-          'name',
-          'status',
-          'effective_status',
-          'objective',
-          'daily_budget',
-          'lifetime_budget',
-          'bid_strategy',
-        ],
-        (
-          await graph.all<any>(`${act}/campaigns`, {
-            fields: 'id,name,status,effective_status,objective,daily_budget,lifetime_budget,bid_strategy',
-          })
-        ).map(c => [
-          String(c.id),
-          String(c.name ?? ''),
-          String(c.status),
-          c.effective_status ?? null,
-          c.objective ?? null,
-          fromMinor(c.daily_budget),
-          fromMinor(c.lifetime_budget),
-          c.bid_strategy ?? null,
-        ])
-      )
-    )
-    await step('adsets', async () =>
-      replace(
-        db,
-        'mads_adsets',
-        ['adset_id', 'campaign_id', 'name', 'status', 'effective_status', 'daily_budget', 'optimization_goal'],
-        (
-          await graph.all<any>(`${act}/adsets`, {
-            fields: 'id,campaign_id,name,status,effective_status,daily_budget,optimization_goal',
-          })
-        ).map(s => [
-          String(s.id),
-          String(s.campaign_id),
-          String(s.name ?? ''),
-          String(s.status),
-          s.effective_status ?? null,
-          fromMinor(s.daily_budget),
-          s.optimization_goal ?? null,
-        ])
-      )
-    )
-    await step('ads', async () =>
-      replace(
-        db,
-        'mads_ads',
-        ['ad_id', 'adset_id', 'campaign_id', 'name', 'status', 'effective_status', 'thumbnail_url'],
-        (
-          await graph.all<any>(`${act}/ads`, {
-            fields: 'id,adset_id,campaign_id,name,status,effective_status,creative{thumbnail_url}',
-          })
-        ).map(a => [
-          String(a.id),
-          String(a.adset_id),
-          String(a.campaign_id),
-          String(a.name ?? ''),
-          String(a.status),
-          a.effective_status ?? null,
-          a.creative?.thumbnail_url ?? null,
-        ])
-      )
-    )
+    for (const name of ['campaigns', 'adsets', 'ads'] as const) {
+      const e = ENTITY[name]
+      await step(name, async () => replace(db, e.table, [...e.cols], (await graph.all<any>(`${act}/${name}`, { fields: e.fields })).map((x: any) => e.row(x) as unknown[])))
+    }
     const since = istDate(now, INSIGHT_DAYS)
     const until = istDate(now, 0)
     await step('insights', async () => {
@@ -214,4 +202,28 @@ async function insights(graph: MetaGraph, act: string, params: Record<string, st
     action_attribution_windows: JSON.stringify(['7d_click', '1d_view']),
     ...params,
   })
+}
+
+/** Read one campaign, its ad sets and ads back from Meta into mads_* (after the console creates or changes them). */
+export async function refreshCampaign(graph: MetaGraph, campaignId: string): Promise<void> {
+  const [campaign, adsets, ads] = await Promise.all([
+    graph.get<any>(campaignId, { fields: ENTITY.campaigns.fields }),
+    graph.all<any>(`${campaignId}/adsets`, { fields: ENTITY.adsets.fields }),
+    graph.all<any>(`${campaignId}/ads`, { fields: ENTITY.ads.fields }),
+  ])
+  await withTransaction(async db => {
+    await upsert(db, ENTITY.campaigns, [ENTITY.campaigns.row(campaign)])
+    for (const [e, list] of [[ENTITY.adsets, adsets], [ENTITY.ads, ads]] as const) {
+      await db.query(`DELETE FROM ${e.table} WHERE campaign_id = $1 AND NOT (${e.key} = ANY($2::text[]))`, [campaignId, list.map((x: any) => String(x.id))])
+      await upsert(db, e, list.map((x: any) => e.row(x) as unknown[]))
+    }
+  })
+}
+
+async function upsert(db: PoolClient, e: { table: string; key: string; cols: readonly string[] }, rows: unknown[][]): Promise<void> {
+  const set = e.cols.filter(c => c !== e.key).map(c => `${c} = EXCLUDED.${c}`).join(', ')
+  for (const r of rows) {
+    const ph = r.map((_, i) => `$${i + 1}`).join(', ')
+    await db.query(`INSERT INTO ${e.table} (${e.cols.join(', ')}) VALUES (${ph}) ON CONFLICT (${e.key}) DO UPDATE SET ${set}, synced_at = now()`, r)
+  }
 }

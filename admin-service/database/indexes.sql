@@ -1916,6 +1916,8 @@ CREATE INDEX IF NOT EXISTS idx_mads_daily_metrics_campaign ON public.mads_daily_
 
 CREATE INDEX IF NOT EXISTS idx_mads_capi_events_status ON public.mads_capi_events (status, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_mads_campaign_drafts_admin ON public.mads_campaign_drafts (admin_id, updated_at DESC);
+
 CREATE INDEX IF NOT EXISTS idx_gallery_videos_tenant_created ON public.gallery_videos USING btree (tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_gallery_videos_tenant_source ON public.gallery_videos USING btree (tenant_id, source);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_gallery_videos_bucket_key ON public.gallery_videos USING btree (s3_bucket, s3_key);

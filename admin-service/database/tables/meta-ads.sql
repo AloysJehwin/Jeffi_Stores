@@ -35,7 +35,10 @@ CREATE TABLE public.mads_adsets (
     effective_status character varying(32),
     daily_budget numeric(14,2),
     optimization_goal character varying(48),
-    synced_at timestamp with time zone DEFAULT now() NOT NULL
+    synced_at timestamp with time zone DEFAULT now() NOT NULL,
+    lifetime_budget numeric(14,2),
+    start_time timestamp with time zone,
+    end_time timestamp with time zone
 );
 
 CREATE TABLE public.mads_ads (
@@ -100,4 +103,17 @@ CREATE TABLE public.mads_capi_events (
     event_time timestamp with time zone NOT NULL,
     sent_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- New-campaign wizard drafts (fields: spec, step, picked product), kept until the campaign is created.
+--
+
+CREATE TABLE public.mads_campaign_drafts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    admin_id uuid NOT NULL,
+    title character varying(128),
+    fields jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );

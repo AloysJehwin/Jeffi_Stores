@@ -21,9 +21,9 @@ import { CTA_LABELS, CTA_TYPES, TEXT_LIMITS, type CtaType } from '@/lib/meta-ads
 export const ADS_ENDPOINT = '/api/admin/meta-ads/console/ads'
 const WRITE = 'meta_ads_campaigns'
 const AI_SIZES = [AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.landscape]
-const ctaKey = (c: string) => `metaAds.cta.${c.toLowerCase().replace(/_./g, m => m[1].toUpperCase())}`
+export const ctaKey = (c: string) => `metaAds.cta.${c.toLowerCase().replace(/_./g, m => m[1].toUpperCase())}`
 
-interface Product {
+export interface Product {
   id: string
   name: string
   slug: string
@@ -40,7 +40,7 @@ function Shell({ title, onClose, children, footer }: { title: string; onClose: (
   )
 }
 
-function Counter({ n, max, recommended }: { n: number; max: number; recommended?: number }) {
+export function Counter({ n, max, recommended }: { n: number; max: number; recommended?: number }) {
   const over = n > max
   const long = !over && recommended != null && n > recommended
   const t = useTranslations('admin.marketing')
@@ -52,7 +52,7 @@ function Counter({ n, max, recommended }: { n: number; max: number; recommended?
   )
 }
 
-function Field({ label, counter, children, group }: { label: string; counter?: React.ReactNode; children: React.ReactNode; group?: boolean }) {
+export function Field({ label, counter, children, group }: { label: string; counter?: React.ReactNode; children: React.ReactNode; group?: boolean }) {
   const Tag = group ? 'div' : 'label'
   return (
     <Tag className="block text-xs text-foreground-muted space-y-1">
@@ -65,7 +65,7 @@ function Field({ label, counter, children, group }: { label: string; counter?: R
   )
 }
 
-function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
+export function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<Product[]>([])
   const box = useRef<HTMLDivElement>(null)
@@ -114,7 +114,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
 }
 
 /** Product photos, an upload or an AI image (the chosen product photo is the AI reference). */
-function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; value: string; onChange: (url: string) => void; prompt: string }) {
+export function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; value: string; onChange: (url: string) => void; prompt: string }) {
   const file = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [picker, setPicker] = useState(false)
