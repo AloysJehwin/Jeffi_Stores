@@ -21,7 +21,7 @@ interface Available {
 const STATUS_TONE: Record<string, 'green' | 'amber' | 'muted'> = { ONLINE: 'green', OFFLINE: 'amber', NOT_REGISTERED: 'amber', UNKNOWN: 'amber' }
 // Part of the WhatsApp display name sent to Meta, so not translated.
 // i18n-ignore
-const NAME_SUFFIX: Record<SenderAudience, string> = { customer: '', admin: ' Team', ecom: ' for Business' }
+const NAME_SUFFIX: Record<SenderAudience, string> = { customer: '', admin: ' Team', ecom: ' for Business', inbox: '' }
 // i18n-keys: admin.customers.senders.buy.bound.*
 // i18n-keys: admin.customers.senders.buy.waStatus.*
 

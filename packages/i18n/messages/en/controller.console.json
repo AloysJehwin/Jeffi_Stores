@@ -240,7 +240,7 @@
       "admin": "Admin-facing",
       "ecom": "Ecom portal"
     },
-    "intro": "One number per audience. Store numbers are assigned per store in Stores → a store → Numbers. Point each number's incoming-message webhook at <code>{url}</code> (Twilio) or the AWS SNS topic: the number messaged decides who answers. Get a number (admin-facing and ecom) buys one in the platform's Twilio account with the webhook already set.",
+    "intro": "Store numbers, Jeffi Stores' included, are assigned per store in Stores → a store → Numbers. Point each number's incoming-message webhook at <code>{url}</code> (Twilio) or the AWS SNS topic: the number messaged decides who answers. Get a number buys one in the platform's Twilio account with the webhook already set.",
     "emptyCustomer": "Not set: {channel} goes out from the platform default number.",
     "emptyOther": "Not set: uses the customer-facing {channel} number.",
     "badge": {
@@ -250,7 +250,7 @@
       "usesCustomer": "Uses customer number"
     },
     "keysNote": "Twilio and AWS keys come from the platform's secrets and are never entered here.",
-    "description": "The flagship's senders. A store's numbers are on its page under Stores."
+    "description": "The ecom portal's numbers, for store owners. Jeffi Stores' own numbers are on its page under Stores."
   },
   "platformApps": {
     "description": "Reviews of the platform's own apps (Google, Meta, Amazon and others) that every store signs in through unless it brings its own app, and where each stands."
@@ -2396,7 +2396,9 @@
       "live": "Live",
       "notCoveredAssigned": "The store's add-on doesn't cover {channel}. This number is not used until the owner buys it in the ecom portal (Billing).",
       "notCoveredUnassigned": "The store's add-on doesn't cover {channel}. A number assigned now is not used until the owner buys it in the ecom portal (Billing).",
-      "footer": "Twilio and AWS keys come from the platform's secrets. One number serves one audience. Point each number's incoming-message webhook at <code>/api/webhooks/twilio</code> (Twilio) or the AWS SNS topic: the number messaged decides the store and audience."
+      "footer": "Twilio and AWS keys come from the platform's secrets. One number serves one audience. Point each number's incoming-message webhook at <code>/api/webhooks/twilio</code> (Twilio) or the AWS SNS topic: the number messaged decides the store and audience.",
+      "platformDefault": "Not saved: {channel} goes out from the platform default number, {number}.",
+      "platformDefaultBadge": "Platform default"
     },
     "accountMode": {
       "failed": "Failed to update account mode",

@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
+import { chatAudience } from '@/lib/whatsapp/scope'
 import type { SessionRow } from '../sessions'
 
 export type WaProviderName = 'twilio' | 'aws' | 'meta'
@@ -27,5 +28,5 @@ export const isWhatsAppChat = (s: Pick<SessionRow, 'channel'>) => s.channel === 
 export async function chatProvider(s: Pick<SessionRow, 'channel' | 'wa_provider' | 'wa_audience'>): Promise<WaProviderName | null> {
   if (!isWhatsAppChat(s)) return null
   if (s.wa_provider) return s.wa_provider
-  return (await getWhatsAppProvider(s.wa_audience ?? 'customer').catch(() => null))?.name ?? null
+  return (await getWhatsAppProvider(chatAudience(s)).catch(() => null))?.name ?? null
 }

@@ -17,15 +17,15 @@ beforeEach(() => {
 })
 
 describe('sendTyping', () => {
-  it('sends on the newest customer wamid from the chat\'s audience', async () => {
+  it('sends on the newest customer wamid from the store\'s linked number', async () => {
     expect(await sendTyping(session())).toBe(true)
-    expect(m.sendWhatsAppTyping).toHaveBeenCalledWith('wamid.ABC', 'ecom')
+    expect(m.sendWhatsAppTyping).toHaveBeenCalledWith('wamid.ABC', 'inbox')
     expect(m.queryOne.mock.calls[0][0]).toContain("provider_sid LIKE 'wamid.%'")
   })
 
-  it('defaults the audience to customer', async () => {
+  it('uses the linked number whatever the chat\'s audience', async () => {
     await sendTyping(session({ wa_audience: null }))
-    expect(m.sendWhatsAppTyping).toHaveBeenCalledWith('wamid.ABC', 'customer')
+    expect(m.sendWhatsAppTyping).toHaveBeenCalledWith('wamid.ABC', 'inbox')
   })
 
   it('skips a closed window, a non-meta chat and a non-WhatsApp chat', async () => {

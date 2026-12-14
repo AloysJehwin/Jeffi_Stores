@@ -136,7 +136,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
           </div>
         </div>
         {(primary || secondary?.length || actions) && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 max-md:max-w-[60%] max-md:justify-end max-md:gap-1.5">
+          <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-md:max-w-[60%] max-md:gap-1.5">
             {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
             {actions}
             {primary && <ActionButton action={primary} variant="primary" />}

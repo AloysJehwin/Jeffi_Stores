@@ -9,6 +9,7 @@ import { resilientFetch } from '@jeffi/resilience'
 import { createFormatters, type Formatters, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import type { SenderAudience } from '@/lib/messaging/audiences'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -29,8 +30,9 @@ export interface SendByTemplateInput {
   localize?: (t: Translate, f: Formatters) => Record<string, string | number>
   /** Sent and billed as the platform, outside the store's switches (an admin's OTP, which a store with an empty wallet must still get). */
   asPlatform?: boolean
-  /** sms/whatsapp: which of the store's numbers sends it (customer default; admin = staff; ecom = flagship owner portal). */
-  audience?: 'customer' | 'admin' | 'ecom'
+  /** sms/whatsapp: which of the store's numbers sends it (customer default; admin = staff; ecom = flagship owner portal;
+   *  inbox = the store's own Conversations > WhatsApp number, for its chats). */
+  audience?: SenderAudience
   /** With asPlatform: send from this store's numbers (the audience's, else its customer number), else the platform's. */
   senderTenant?: string | null
   /** whatsapp: the destination of the template's URL button; messaging-service fills its link code. */
@@ -88,7 +90,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
   const extra = await brandFields(i.channel)
   const locale = i.channel === 'email'
     ? i.locale
-    : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience, platform: i.asPlatform && i.audience !== 'admin' })
+    : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience === 'inbox' ? 'customer' : i.audience, platform: i.asPlatform && i.audience !== 'admin' })
   const localized = i.channel !== 'email' && i.localize && locale && locale !== 'en'
     ? i.localize(await getTranslator(locale, 'messaging'), createFormatters(locale))
     : undefined

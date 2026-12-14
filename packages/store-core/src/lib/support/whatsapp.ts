@@ -5,6 +5,7 @@ import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whats
 import { cloudMediaKind } from '@jeffi/api-contracts'
 import { getFileRow, signFile, s3Location } from '@/lib/drive/files'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
+import { chatAudience } from '@/lib/whatsapp/scope'
 import type { SenderAudience } from '@/lib/messaging/audiences'
 import { setMessageStatus } from './messages'
 import type { SessionRow } from './sessions'
@@ -53,7 +54,7 @@ export async function relayToWhatsApp(s: SessionRow, m: SupportMessage, textForC
     [s.id]
   )
   const inWindow = !!fresh?.wa_window_expires_at && new Date(fresh.wa_window_expires_at).getTime() > Date.now()
-  const audience = fresh?.wa_audience ?? 'customer'
+  const audience = chatAudience({ ...s, wa_audience: fresh?.wa_audience ?? s.wa_audience })
   const extra = await payloadText(m.payloads)
   const text = [textForCustomer, extra].filter(Boolean).join('\n\n').trim()
 

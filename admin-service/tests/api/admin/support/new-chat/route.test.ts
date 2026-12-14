@@ -40,7 +40,7 @@ describe('POST /api/admin/support/new-chat', () => {
   it('opens the chat, sends the template and returns the session id', async () => {
     const res = await POST(req(body))
     expect(await res.json()).toEqual({ sessionId: 's1' })
-    expect(findOrCreateWhatsAppChat).toHaveBeenCalledWith({ phone: '+919900000000', name: 'Ravi' })
+    expect(findOrCreateWhatsAppChat).toHaveBeenCalledWith({ phone: '+919900000000', name: 'Ravi', via: 'customer' })
     expect(sendTemplateToChat).toHaveBeenCalledWith(session, { adminId: 'a1' }, { slug: 'hello', variables: { '1': 'Ravi' } })
   })
 

@@ -166,8 +166,11 @@ ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_tenant_channel_audience_key UNIQUE (tenant_id, channel, audience);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_channel_check
     CHECK (channel IN ('sms','whatsapp'));
+-- inbox: the store's own WhatsApp linked in Conversations > WhatsApp (Meta), used only by its chats.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_check
-    CHECK (audience IN ('customer','admin','ecom'));
+    CHECK (audience IN ('customer','admin','ecom','inbox'));
+ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_inbox_check
+    CHECK (audience <> 'inbox' OR (channel = 'whatsapp' AND provider = 'meta'));
 -- Staff are reached on WhatsApp only: no admin-facing SMS sender.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_channel_check
     CHECK (audience <> 'admin' OR channel = 'whatsapp');

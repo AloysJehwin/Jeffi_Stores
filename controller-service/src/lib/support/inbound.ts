@@ -93,10 +93,10 @@ async function storeInboundMedia(p: { session: SessionRow; items: InboundMedia[]
   return { attachments, note: failed.map(l => `[could not save the ${l}]`).join(' ') }
 }
 
-/** The store's Meta token for downloading media (its customer WhatsApp row, in the current tenant). */
+/** The store's Meta token for downloading media (its inbox WhatsApp row, in the current tenant). */
 async function metaDownloader(): Promise<Download> {
   const tenantId = await billingTenantId()
-  const sender = await getTenantSender(tenantId, 'whatsapp', 'customer')
+  const sender = await getTenantSender(tenantId, 'whatsapp', 'inbox')
   const token = sender?.provider === 'meta' ? sender.config.access_token : ''
   return async ref => {
     if (!token) throw new Error('no Meta token for this store')

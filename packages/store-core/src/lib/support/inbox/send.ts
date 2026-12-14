@@ -2,6 +2,7 @@ import 'server-only'
 import { queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { DriveError, signFile, type DriveFileRow } from '@/lib/drive/files'
 import { sendByTemplate, type SendResult } from '@/lib/shared/send-by-template'
+import { chatAudience } from '@/lib/whatsapp/scope'
 import { normalizeWhatsAppPhone } from '@/lib/shared/whatsapp'
 import { createOrderPaymentLink, PaymentLinkError } from '@/lib/payments/payment-link'
 import { startUpiPayment, upgPayPayload, UpiUnavailableError } from '@/lib/payments/upi/service'
@@ -73,7 +74,7 @@ async function keep(session: SessionRow, adminId: string, f: { bytes: Buffer; na
 async function sendTemplate(session: SessionRow, t: { slug: string; variables: Record<string, string>; buttonUrl?: string; mediaUrl?: string; mediaFilename?: string }): Promise<SendResult> {
   const to = normalizeWhatsAppPhone(await chatPhone(session))
   if (!to) throw new InboxError('This chat has no WhatsApp number', 422)
-  const r = await sendByTemplate({ channel: 'whatsapp', audience: session.wa_audience ?? 'customer', to, ...t })
+  const r = await sendByTemplate({ channel: 'whatsapp', audience: chatAudience(session), to, ...t })
   if (r.status === 'failed' || r.status === 'skipped') {
     throw new InboxError(r.status === 'skipped' ? 'WhatsApp is switched off for this store (Site Controls)' : r.error || 'WhatsApp did not accept the message', 502)
   }

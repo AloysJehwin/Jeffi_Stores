@@ -40329,5 +40329,7 @@
   "voice.shopper.greeting.anonymous": "claude (session translation)",
   "voice.shopper.greeting.named": "claude (session translation)",
   "voice.whatsapp.fallbackReply": "claude (session translation)",
-  "voice.whatsapp.optedOut": "claude (session translation)"
+  "voice.whatsapp.optedOut": "claude (session translation)",
+  "controller.console.tenantDetail.messaging.platformDefault": "claude (session translation)",
+  "controller.console.tenantDetail.messaging.platformDefaultBadge": "claude (session translation)"
 }

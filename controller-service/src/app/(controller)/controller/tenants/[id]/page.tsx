@@ -33,6 +33,7 @@ import AccessTab from '@controller/components/admin/ecom/tabs/AccessTab'
 import CertificatesTab from '@controller/components/admin/ecom/tabs/CertificatesTab'
 import MessagingTab from '@controller/components/admin/ecom/tabs/MessagingTab'
 import NumbersTab from '@controller/components/admin/ecom/tabs/NumbersTab'
+import { showNumbersTab } from '@controller/lib/ecom/numbers-tab'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,6 +55,8 @@ export default async function TenantObjectPage({ params, searchParams }: { param
   const hiddenTabs: TenantTab[] = [
     ...(d.isStore ? [] : (['provisioning', 'infrastructure', 'commerce', 'shipments', 'access', 'certificates', 'numbers'] as TenantTab[])),
     ...(hasService(t, 'messaging') ? [] : (['messaging'] as TenantTab[])),
+    // Numbers only with the SMS & WhatsApp add-on.
+    ...(d.isStore && !(await showNumbersTab(id)) ? (['numbers'] as TenantTab[]) : []),
   ]
   if (hiddenTabs.includes(tab)) redirect(`/tenants/${id}?tab=overview`)
 

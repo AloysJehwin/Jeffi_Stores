@@ -99,7 +99,7 @@ function view(i: Item, lang: string, states: Map<string, CopyState>) {
 
 /** Where added templates go: only a store's own Meta number takes them (the sync submits to its WABA). */
 async function accountOf(tenantId: string, states: Map<string, CopyState>) {
-  const sender = await tenantSender(tenantId, 'whatsapp', 'customer').catch(() => null)
+  const sender = await tenantSender(tenantId, 'whatsapp', 'inbox').catch(() => null)
   const provider = sender?.provider ?? (await messagingProvider(tenantId, 'whatsapp').catch(() => null)) ?? null
   const queued = [...states.values()].filter(s => s.state === 'queued')
   return { provider, meta_number: sender?.provider === 'meta', queued: queued.length, held: queued.filter(s => s.held).length, hourly_limit: HOURLY_LIMIT }

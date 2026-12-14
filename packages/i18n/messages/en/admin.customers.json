@@ -1778,7 +1778,7 @@
       "notSetUp": "WhatsApp linking isn't set up on this platform yet.",
       "notSetUpHint": "Customer messages keep going through the number assigned to your store until it is.",
       "missing": "Missing settings:",
-      "otherProvider": "Your store sends customer messages from {number} (the number assigned to your store). Linking your own number replaces it for customer messages.",
+      "otherProvider": "Your store's order updates, sign-in codes and campaigns go out from {number}, and keep doing so. The number you link here answers these chats only.",
       "coexistenceTitle": "Keep using the WhatsApp Business app",
       "coexistenceText": "Scan a QR code in the app. You can still chat on your phone, and this page shows both.",
       "cloudTitle": "Use a number that isn't on WhatsApp",

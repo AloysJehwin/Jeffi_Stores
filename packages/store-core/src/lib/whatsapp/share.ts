@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { cloudContacts, cloudLocation } from '@jeffi/api-contracts'
 import { sendWhatsAppDirect } from '@/lib/shared/whatsapp'
+import { chatAudience } from '@/lib/whatsapp/scope'
 import { postMessage } from '@/lib/support/messages'
 import { chatPhone, isWhatsAppChat, windowOf } from '@/lib/support/inbox/common'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
@@ -40,7 +41,7 @@ export async function shareToChat(session: SessionRow, input: ShareInput, agent:
   if (!phone) throw new InboxError('This chat has no WhatsApp number.', 400)
   const full: Record<string, unknown> = input.type === 'location' ? cloudLocation(phone, input) : cloudContacts(phone, input.contacts)
   const { messaging_product: _p, recipient_type: _r, to: _t, ...cloud } = full
-  const sid = await sendWhatsAppDirect({ phone, cloud, kind: 'support_reply', audience: session.wa_audience ?? 'customer' })
+  const sid = await sendWhatsAppDirect({ phone, cloud, kind: 'support_reply', audience: chatAudience(session) })
   if (!sid) throw new InboxError('Could not send on WhatsApp', 502)
   const payload: LocationPayload | ContactsPayload = input.type === 'location' ? { type: 'location', lat: input.lat, lng: input.lng, name: input.name || null, address: input.address || null } : { type: 'contacts', contacts: input.contacts }
   const chat = await takeChat(session, agent)
