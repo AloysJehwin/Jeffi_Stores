@@ -22,7 +22,7 @@ import {
   DeleteObjectsCommand,
 } from '@aws-sdk/client-s3'
 import type { Pool } from 'pg'
-import { buildTenantSchemaSql } from '@controller/lib/tenant-migrations-schema'
+import { buildTenantSchemaSql, buildTenantSeedSql } from '@controller/lib/tenant-migrations-schema'
 import { dumpTenantDb, restoreTenantDb } from '@controller/lib/tenancy/tenant-db-backup'
 import { upsertTenantDns, deleteTenantDns } from '@controller/lib/tenancy/tenant-dns'
 import type { ProvisioningProvider, CreateDbInstanceArgs, DbInstanceState, ModifyDbInstanceArgs } from './provider'
@@ -248,6 +248,9 @@ export class AwsProvisioningProvider implements ProvisioningProvider {
     try {
       // 1. Apply desired-state schema (reuse the fan-out builder for identical ordering)
       await pool.query(buildTenantSchemaSql())
+      // Reference rows a store starts with (the packing box catalogue, …). A restore replaces them with the backup's.
+      const seeds = buildTenantSeedSql()
+      if (seeds) await pool.query(seeds)
       // An on-node Postgres has no rds_iam and no app login: the store connects as its superuser.
       if (isNodeDb(target)) return
 

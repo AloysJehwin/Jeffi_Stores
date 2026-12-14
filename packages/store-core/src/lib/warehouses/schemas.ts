@@ -3,6 +3,13 @@ import { zIndianPin } from '@/lib/shared/validate'
 
 // Request shapes shared by the warehouse routes and libs. No database here.
 
+/** A short upper-case code from the name (initials, else the first letters). */
+export function deriveCode(name: string): string {
+  const words = name.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+  const base = words.length > 1 ? words.map(w => w[0]).join('') : (words[0] ?? 'WH').slice(0, 4)
+  return base.slice(0, 6) || 'WH'
+}
+
 const time = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Use HH:MM').nullish().or(z.literal(''))
 const text = z.string().trim().max(300).nullish()
 

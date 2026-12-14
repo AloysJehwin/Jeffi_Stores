@@ -523,39 +523,51 @@ const HANDLERS: Record<Step, Handler> = {
 
   async setup_delhivery({ job, tenant, slug, res }) {
         // Register the tenant's Delhivery pickup/client-warehouse from their onboarding
-        // warehouse config. NON-FATAL — a pickup-registration failure must not block go-live
-        // (it can be retried/fixed later; shipments just can't be created until then).
+        // warehouse config, and make that warehouse the store's default one. NON-FATAL — a failure
+        // here must not block go-live (it can be retried/fixed later; shipments just can't be created until then).
+        let db: import('pg').Pool | null = null
         try {
           const { getKyc, getTenantWarehouse } = await import('@/lib/tenant-registry')
           // KYC's saved warehouse, else the onboarding draft's.
           const wh = (await getTenantWarehouse(job.tenant_id).catch(() => null)) ?? {}
           const kyc = await getKyc(job.tenant_id).catch(() => null)
           const phone = wh.sellerPhone || kyc?.mobile
+          const name = wh.pickupLocation || tenant.slug
+          const address = wh.sellerAddress || kyc?.business_address || ''
+          // The store's admin lists its pickup locations and warehouses from its own database, so the rows go there
+          // (never the control plane's); without a reachable one the store's admin backfills the pickup on read.
+          const { tenantAdminPool } = await import('./tenant-admin-pool')
+          db = res.endpoint ? await tenantAdminPool(jobDbTarget(slug, res)).catch(() => null) : null
           if (phone && wh.originPincode) {
             const { createDelhiveryPickupLocation } = await import('@/lib/shipping/delhivery')
             const pickup = {
-              name: wh.pickupLocation || tenant.slug,
+              name,
               phone,
               pincode: wh.originPincode,
-              address: wh.sellerAddress || kyc?.business_address || '',
+              address,
               registeredName: wh.sellerName || tenant.display_name,
               tenantId: job.tenant_id,
             }
-            // The store's admin lists its pickup locations from its own database, so the row goes there
-            // (never the control plane's); without a reachable one the store's admin backfills it on read.
-            const { tenantAdminPool } = await import('./tenant-admin-pool')
-            const db = res.endpoint ? await tenantAdminPool(jobDbTarget(slug, res)).catch(() => null) : null
-            try {
-              const r = await createDelhiveryPickupLocation(pickup, { db })
-              res.delhiveryPickup = r.ok ? 'created' : `error: ${r.error}`
-            } finally {
-              await db?.end().catch(() => {})
-            }
+            const r = await createDelhiveryPickupLocation(pickup, { db })
+            res.delhiveryPickup = r.ok ? 'created' : `error: ${r.error}`
           } else {
             res.delhiveryPickup = 'skipped (no warehouse config)'
           }
+          if (db && wh.originPincode) {
+            const { seedDefaultWarehouse } = await import('./seed-warehouse')
+            res.defaultWarehouse = await seedDefaultWarehouse(db, {
+              name,
+              pincode: wh.originPincode,
+              address,
+              phone,
+              contactName: wh.sellerName,
+              delhiveryName: res.delhiveryPickup === 'created' ? name : null,
+            }).catch((e: any) => `error: ${e?.message || 'failed'}`)
+          }
         } catch (e: any) {
           res.delhiveryPickup = `error: ${e?.message || 'failed'}`
+        } finally {
+          await db?.end().catch(() => {})
         }
         const pickup = String(res.delhiveryPickup)
         return pickup === 'created' ? ok() : pickup.startsWith('skipped') ? skip('no warehouse config') : warn(pickup)

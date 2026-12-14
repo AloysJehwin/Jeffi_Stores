@@ -77,7 +77,10 @@ vi.mock('fs', () => {
 })
 
 // Dynamic imports made inside the provider
-vi.mock('@controller/lib/tenant-migrations-schema', () => ({ buildTenantSchemaSql: vi.fn(() => 'CREATE TABLE x();') }))
+vi.mock('@controller/lib/tenant-migrations-schema', () => ({
+  buildTenantSchemaSql: vi.fn(() => 'CREATE TABLE x();'),
+  buildTenantSeedSql: vi.fn(() => 'INSERT INTO x VALUES (1);'),
+}))
 const dbBackup = { dumpTenantDb: vi.fn(), restoreTenantDb: vi.fn() }
 vi.mock('@controller/lib/tenancy/tenant-db-backup', () => dbBackup)
 const dns = { upsertTenantDns: vi.fn(), deleteTenantDns: vi.fn() }
@@ -261,11 +264,12 @@ describe('AwsProvisioningProvider', () => {
       })
     })
 
-    it('applies the schema and then grants rds_iam to app_user', async () => {
+    it('applies the schema, then the reference seeds, then grants rds_iam to app_user', async () => {
       const p = await makeProvider()
       await p.loadSchema('ep-1', 'jeffi_stores')
       const sql = pgQuery.mock.calls.map((c: any[]) => String(c[0])).join('\n')
       expect(sql).toContain('CREATE TABLE x();')
+      expect(sql.indexOf('INSERT INTO x VALUES (1);')).toBeGreaterThan(sql.indexOf('CREATE TABLE x();'))
       expect(sql).toMatch(/GRANT rds_iam TO app_user/)
     })
 
