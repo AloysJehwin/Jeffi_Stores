@@ -1,5 +1,5 @@
 -- The eight standard package types as catalogue rows, with the dimensions shipping used before they were data.
--- Skips a code that already exists (any case). Also in seeds/packaging-standard.sql for fresh databases.
+-- Skips a code that already exists (any case). Also in seeds/tenant/packaging-standard.sql, which new store databases get at provisioning.
 INSERT INTO packaging_boxes (name, code, kind, length_cm, breadth_cm, height_cm, max_weight_grams, sort_order)
 SELECT v.name, v.code, v.kind, v.l, v.b, v.h, v.maxw, v.so
 FROM (VALUES

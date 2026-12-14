@@ -50,6 +50,14 @@ vi.mock('@controller/lib/tenancy/pool-autoscale', () => poolAuto)
 const delhivery = { createDelhiveryPickupLocation: vi.fn() }
 vi.mock('@/lib/shipping/delhivery', () => delhivery)
 
+const adminPool = { tenantAdminPool: vi.fn() }
+vi.mock('@controller/lib/provisioning/tenant-admin-pool', async orig => ({
+  ...(await orig<any>()),
+  tenantAdminPool: (...a: any[]) => adminPool.tenantAdminPool(...a),
+}))
+const whSeed = { seedDefaultWarehouse: vi.fn() }
+vi.mock('@controller/lib/provisioning/seed-warehouse', () => whSeed)
+
 vi.mock('@controller/lib/provisioning/user-data', () => ({ appBootUserData: () => '#!/bin/sh boot' }))
 
 const TENANT = {
@@ -255,6 +263,26 @@ describe('setup_delhivery', () => {
     )
     const p = patches().find(x => x.step === 'configure_dns')
     expect(p?.created_resources).toMatchObject({ delhiveryPickup: 'created' })
+  })
+
+  it('makes the onboarding warehouse the store default, linked to the created pickup', async () => {
+    reg.getTenantWarehouse.mockResolvedValue({ sellerPhone: '9876543210', originPincode: '600001', pickupLocation: 'WH1', sellerName: 'Acme' })
+    const pool = { end: vi.fn().mockResolvedValue(undefined) }
+    adminPool.tenantAdminPool.mockResolvedValue(pool)
+    whSeed.seedDefaultWarehouse.mockResolvedValue('created')
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    await advanceProvisioningJob(
+      job({ step: 'setup_delhivery', created_resources: { endpoint: 'ep' } }),
+      new StubProvisioningProvider(0)
+    )
+    expect(delhivery.createDelhiveryPickupLocation).toHaveBeenCalledWith(expect.anything(), { db: pool })
+    expect(whSeed.seedDefaultWarehouse).toHaveBeenCalledWith(
+      pool,
+      expect.objectContaining({ name: 'WH1', pincode: '600001', phone: '9876543210', delhiveryName: 'WH1' })
+    )
+    expect(pool.end).toHaveBeenCalled()
+    const p = patches().find(x => x.step === 'configure_dns')
+    expect(p?.created_resources).toMatchObject({ delhiveryPickup: 'created', defaultWarehouse: 'created' })
   })
 
   it('records an error string (not created) when Delhivery returns not-ok', async () => {

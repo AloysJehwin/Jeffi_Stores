@@ -84,7 +84,7 @@ export const STEP_CATALOG: Record<StepId, StepPolicy> = {
   generate_legals: { outputs: ['legalsGenerated'] },
   seed_settings: { outputs: ['settingsSeeded'] },
   ensure_compute: { outputs: ['ec2Target', 'ec2InstanceId', 'computeMode'] },
-  setup_delhivery: { outputs: ['delhiveryPickup'] },
+  setup_delhivery: { outputs: ['delhiveryPickup', 'defaultWarehouse'] },
   configure_dns: { outputs: ['dnsHosts'] },
   verify_serving: { outputs: ['verifyAttempts', 'verifyStartedAt'] },
   issue_owner_certificate: { continueOnError: true, maxAttempts: 4, alertAs: 'owner_admin_cert', outputs: ['ownerCert', 'mtlsFleet'] },

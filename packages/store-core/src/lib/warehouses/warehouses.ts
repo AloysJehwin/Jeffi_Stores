@@ -1,12 +1,12 @@
 import 'server-only'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
-import type { WarehouseInput } from './schemas'
+import { deriveCode, type WarehouseInput } from './schemas'
 import { deactivateWarehouseAtProviders, setDefaultAtProviders, syncWarehouseToProviders } from './provider-sync'
 import { invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { OPEN_ORDER_SQL, type ProviderLocation, type Warehouse, type WarehouseRow } from './types'
 import { binCountSql, codeLockedSql, syncOpenShelf } from './open-shelf'
 
-export { warehouseSchema, warehousePatchSchema, type WarehouseInput } from './schemas'
+export { warehouseSchema, warehousePatchSchema, deriveCode, type WarehouseInput } from './schemas'
 
 export type WhResult<T = Warehouse> = { ok: true; warehouse: T } | { ok: false; error: string; status: number }
 const fail = (error: string, status = 400): { ok: false; error: string; status: number } => ({ ok: false, error, status })
@@ -16,13 +16,6 @@ const COLS = [
   'name', 'code', 'address', 'address_line2', 'contact_name', 'phone', 'email', 'city', 'state', 'pincode',
   'country', 'gstin', 'opens_at', 'closes_at', 'cutoff_time', 'working_days',
 ] as const
-
-/** A short upper-case code from the name (initials, else the first letters). */
-export function deriveCode(name: string): string {
-  const words = name.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
-  const base = words.length > 1 ? words.map(w => w[0]).join('') : (words[0] ?? 'WH').slice(0, 4)
-  return base.slice(0, 6) || 'WH'
-}
 
 async function uniqueCode(name: string, wanted?: string | null, exceptId?: string): Promise<string> {
   const base = (wanted?.trim() || deriveCode(name)).toUpperCase()

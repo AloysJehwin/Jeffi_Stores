@@ -66,3 +66,8 @@ export function migrationFiles(set: 'platform' | 'tenant' = 'platform', root = r
   const files = set === 'platform' ? all : setDirs(set, root).flatMap(d => sqlIn(path.join(d, 'migrations')))
   return files.sort((a, b) => (path.basename(a) < path.basename(b) ? -1 : 1))
 }
+
+/** seeds/tenant/*.sql: reference rows every store starts with, loaded into each new store DB after the schema (never by the fan-out). */
+export function tenantSeedFiles(root = repoRoot()): string[] {
+  return databaseDirs(root).flatMap(d => sqlIn(path.join(d, 'seeds', 'tenant')))
+}

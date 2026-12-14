@@ -10,7 +10,8 @@
 //   node scripts/db-files.mjs [platform|tenant]     extensions, tables/*, functions, triggers, indexes, constraints, foreign-keys
 //   node scripts/db-files.mjs control-plane         the same, from each <owner>/database/control-plane/
 //   node scripts/db-files.mjs migrations [platform|tenant]   migrations/*.sql sorted by basename (duplicates fail); platform adds platform-only/migrations
-//   node scripts/db-files.mjs seeds [owner]         every seeds/*.sql, or one owner's
+//   node scripts/db-files.mjs seeds [owner]         every seeds/*.sql and seeds/tenant/*.sql, or one owner's
+//   node scripts/db-files.mjs tenant-seeds          seeds/tenant/*.sql: reference rows a new store DB starts with (loaded at provisioning)
 // --abs prints absolute paths.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -62,8 +63,17 @@ export function migrationFiles(set = 'platform', root = ROOT) {
   return files.sort((a, b) => (path.basename(a) < path.basename(b) ? -1 : 1))
 }
 
+// Reference rows every store starts with: provisioning loads them into each new store DB after the schema; the fan-out never.
+export const TENANT_SEEDS = path.join('seeds', 'tenant')
+
 export function seedFiles(owner, root = ROOT) {
-  return databaseDirs(root).filter(d => !owner || path.basename(path.dirname(d)) === owner).flatMap(d => sqlIn(path.join(d, 'seeds')))
+  return databaseDirs(root)
+    .filter(d => !owner || path.basename(path.dirname(d)) === owner)
+    .flatMap(d => [...sqlIn(path.join(d, 'seeds')), ...sqlIn(path.join(d, TENANT_SEEDS))])
+}
+
+export function tenantSeedFiles(root = ROOT) {
+  return databaseDirs(root).flatMap(d => sqlIn(path.join(d, TENANT_SEEDS)))
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -74,7 +84,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (SETS.includes(mode)) files = schemaFiles(mode)
     else if (mode === 'migrations') files = migrationFiles(args[1] || 'platform')
     else if (mode === 'seeds') files = seedFiles(args[1])
-    else throw new Error(`unknown mode ${mode} (platform | tenant | control-plane | migrations [platform|tenant] | seeds [owner])`)
+    else if (mode === 'tenant-seeds') files = tenantSeedFiles()
+    else throw new Error(`unknown mode ${mode} (platform | tenant | control-plane | migrations [platform|tenant] | seeds [owner] | tenant-seeds)`)
     const abs = process.argv.includes('--abs')
     for (const f of files) console.log(abs ? f : path.relative(ROOT, f))
   } catch (e) {

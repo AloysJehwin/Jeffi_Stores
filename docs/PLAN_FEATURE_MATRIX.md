@@ -1,7 +1,7 @@
 # Per-Plan Feature & Page Matrix
 
 Derived from the original architecture PDF (Part 1–5) + live DB scope assignments.
-Last updated: 2026-11-03.
+Last updated: 2026-12-15 (admin panel table regenerated from the seed).
 
 ---
 
@@ -47,57 +47,88 @@ Last updated: 2026-11-03.
 
 ## Admin Panel (`admin-{slug}.jeffistores.in`)
 
-| Page / Section | Scope | Basic | Growth | Pro | Enterprise |
+Generated from the scope registry (`packages/store-core/src/lib/auth/scopes.ts`) and the plans seed
+(`controller-service/database/seeds/seed-plans.sql`), which is authoritative; `controller-service/tests/lib/plan-scope-audit.test.ts`
+checks that every store scope is in a plan and the tiers nest. A row is the `:read` scope (or the only one); its `:write` follows the same plans.
+
+| Page / Section | Scope | Basic | Grow | Pro | Enterprise |
 |---|---|:---:|:---:|:---:|:---:|
-| **Dashboard** | `dashboard:read` | ✅ | ✅ | ✅ | ✅ |
+| **— Dashboard —** | | | | | |
+| Dashboard | `dashboard:read` | ✅ | ✅ | ✅ | ✅ |
+| Notifications | `notifications:read` | ✅ | ✅ | ✅ | ✅ |
+| Setup Guide | `setup_guide:read` | ✅ | ✅ | ✅ | ✅ |
 | **— Catalogue —** | | | | | |
 | Products | `products:read` | ✅ | ✅ | ✅ | ✅ |
 | Categories | `categories:read` | ✅ | ✅ | ✅ | ✅ |
 | Brands | `brands:read` | ✅ | ✅ | ✅ | ✅ |
-| AI Catalogue Enrichment | `catalog_enrichment:read` | ❌ | ❌ | ✅ | ✅ |
-| Merchant Sync (Google/Amazon) | `merchant_sync:read` | ❌ | ❌ | ✅ | ✅ |
+| AI Enrichment | `catalog_enrichment:read` | ❌ | ❌ | ✅ | ✅ |
+| Merchant Sync | `merchant_sync:read` | ❌ | ❌ | ✅ | ✅ |
+| Merchant Center Settings | `merchant_sync:settings_write` | ❌ | ❌ | ✅ | ✅ |
+| Amazon | `amazon:read` | ❌ | ❌ | ✅ | ✅ |
+| Amazon Pricing | `amazon_pricing:write` | ❌ | ❌ | ✅ | ✅ |
+| Myntra | `myntra:read` | ❌ | ❌ | ✅ | ✅ |
+| AJIO | `ajio:read` | ❌ | ❌ | ✅ | ✅ |
+| Flipkart | `flipkart:read` | ❌ | ❌ | ✅ | ✅ |
+| Vault | `vault:read` | ✅ | ✅ | ✅ | ✅ |
+| Drive | `drive:read` | ✅ | ✅ | ✅ | ✅ |
+| **— Orders —** | | | | | |
+| Amazon Orders & Stock | `amazon_orders:write` | ❌ | ❌ | ✅ | ✅ |
+| Myntra Orders | `myntra_orders:write` | ❌ | ❌ | ✅ | ✅ |
+| AJIO Orders | `ajio_orders:write` | ❌ | ❌ | ✅ | ✅ |
+| Flipkart Orders | `flipkart_orders:write` | ❌ | ❌ | ✅ | ✅ |
+| Subscriptions | `subscriptions:read` | ✅ | ✅ | ✅ | ✅ |
 | **— Sales —** | | | | | |
-| Orders (view + confirm/cancel) | `orders:read` | ✅ | ✅ | ✅ | ✅ |
-| Orders → processing/shipped/delivered | `delhivery:read` | ✅ | ✅ | ✅ | ✅ |
-| Orders → returned/return_received | `returns:read` | ❌ | ✅ | ✅ | ✅ |
-| Invoices & Cash Sale | `invoices:read` | ❌ | ✅ | ✅ | ✅ |
-| GST Compliance & Reports | `gst:read` | ❌ | ✅ | ✅ | ✅ |
-| Customers | `customers:read` | ✅ | ✅ | ✅ | ✅ |
-| Quotations | `quotations:read` | ❌ | ✅ | ✅ | ✅ |
+| Orders | `orders:read` | ✅ | ✅ | ✅ | ✅ |
 | Returns | `returns:read` | ❌ | ✅ | ✅ | ✅ |
 | Replacements | `replacements:read` | ❌ | ✅ | ✅ | ✅ |
+| Quotations | `quotations:read` | ❌ | ✅ | ✅ | ✅ |
+| Invoices | `invoices:read` | ❌ | ✅ | ✅ | ✅ |
+| Customers | `customers:read` | ✅ | ✅ | ✅ | ✅ |
+| WhatsApp | `whatsapp:read` | ✅ | ✅ | ✅ | ✅ |
 | CRM | `crm:read` | ❌ | ✅ | ✅ | ✅ |
 | Tasks | `tasks:read` | ❌ | ✅ | ✅ | ✅ |
+| Team hub | `team_hub:read` | ✅ | ✅ | ✅ | ✅ |
 | **— Fulfilment —** | | | | | |
+| Pickup Requests | `delhivery:read` | ✅ | ✅ | ✅ | ✅ |
+| Warehouses | `warehouses:read` | ✅ | ✅ | ✅ | ✅ |
+| Packing Station | `packing:read` | ❌ | ✅ | ✅ | ✅ |
 | Packing Slips | `packing_slips:read` | ❌ | ✅ | ✅ | ✅ |
-| Labels & Barcodes | `labels:read` | ❌ | ✅ | ✅ | ✅ |
-| Delhivery Pickup Scheduling | `delhivery:read` | ✅ | ✅ | ✅ | ✅ |
-| QuickScan (mobile) | `quick_scan:read` | ✅ | ✅ | ✅ | ✅ |
-| **— Finance —** | | | | | |
-| Inventory & Purchase Orders | `inventory:read` | ❌ | ✅ | ✅ | ✅ |
-| Warehouse Shelving | `shelving:read` | ❌ | ✅ | ✅ | ✅ |
-| Financial Reports | `financial:read` | ❌ | ❌ | ✅ | ✅ |
-| Bulk Price Adjustment | `inflation:read` | ❌ | ❌ | ✅ | ✅ |
+| Labels | `labels:read` | ❌ | ✅ | ✅ | ✅ |
+| QuickScan | `quick_scan:read` | ✅ | ✅ | ✅ | ✅ |
 | **— Marketing —** | | | | | |
-| Coupons | `coupons:read` | ❌ | ✅ | ✅ | ✅ |
 | Reviews | `reviews:read` | ✅ | ✅ | ✅ | ✅ |
+| Coupons | `coupons:read` | ❌ | ✅ | ✅ | ✅ |
 | Review Forms | `review_forms:read` | ❌ | ✅ | ✅ | ✅ |
-| Traffic Analytics | `traffic:read` | ❌ | ✅ | ✅ | ✅ |
-| Google Ads (reporting, connect/disconnect) | `google_ads:read` / `google_ads:write` | ❌ | ✅ | ✅ | ✅ |
-| Google Ads campaign management (create Search / Shopping / Performance Max, edit budgets, bids, keywords, ads, assets, recommendations) | `google_ads_campaigns:write` | ❌ | ❌ | ✅ | ✅ |
-| Email Mailer | `mailer:read` | ❌ | ❌ | ✅ | ✅ |
-| Campaigns & Automation | `campaigns:read` | ❌ | ❌ | ✅ | ✅ |
+| Messaging | `mailer:read` | ❌ | ❌ | ✅ | ✅ |
+| Messaging Templates | `templates:read` | ❌ | ❌ | ✅ | ✅ |
+| Campaigns | `campaigns:read` | ❌ | ❌ | ✅ | ✅ |
+| Traffic | `traffic:read` | ❌ | ✅ | ✅ | ✅ |
+| Google Ads | `google_ads:read` | ❌ | ✅ | ✅ | ✅ |
+| Google Ads Campaigns | `google_ads_campaigns:write` | ❌ | ❌ | ✅ | ✅ |
+| Amazon Ads | `amazon_ads:read` | ❌ | ❌ | ✅ | ✅ |
+| Myntra Ads | `myntra_ads:read` | ❌ | ❌ | ✅ | ✅ |
+| AJIO Ads | `ajio_ads:read` | ❌ | ❌ | ✅ | ✅ |
+| Flipkart Ads | `flipkart_ads:read` | ❌ | ❌ | ✅ | ✅ |
+| Meta Ads | `meta_ads:read` | ❌ | ❌ | ✅ | ✅ |
+| Meta Ads Campaigns | `meta_ads_campaigns:write` | ❌ | ❌ | ✅ | ✅ |
+| Social | `social:read` | ❌ | ❌ | ✅ | ✅ |
+| Social (Approve) | `social:approve` | ❌ | ❌ | ✅ | ✅ |
+| **— Finance —** | | | | | |
+| Financial | `financial:read` | ❌ | ❌ | ✅ | ✅ |
+| Inventory | `inventory:read` | ❌ | ✅ | ✅ | ✅ |
+| Shelving | `shelving:read` | ❌ | ✅ | ✅ | ✅ |
+| GST Compliance | `gst:read` | ❌ | ✅ | ✅ | ✅ |
 | **— AI —** | | | | | |
-| AI Admin Assistant | `agent:read` | ❌ | ❌ | ✅ | ✅ |
-| **— B2B —** | | | | | |
-| B2B Customers & Portal | `business_customers:read` | ❌ | ❌ | ✅ | ✅ |
-| B2B RFQs | `business_rfqs:read` | ❌ | ❌ | ✅ | ✅ |
+| AI Agent | `agent:read` | ❌ | ❌ | ✅ | ✅ |
+| **— Business —** | | | | | |
+| Business Customers | `business_customers:read` | ❌ | ❌ | ✅ | ✅ |
+| Business RFQs | `business_rfqs:read` | ❌ | ❌ | ✅ | ✅ |
 | **— Settings —** | | | | | |
+| Inflation / Pricing | `inflation:read` | ❌ | ❌ | ✅ | ✅ |
 | Settings | `settings:read` | ✅ | ✅ | ✅ | ✅ |
-| Controls & Feature Flags | `controls:read` | ✅ | ✅ | ✅ | ✅ |
-| Audit Log | `audit:read` | ❌ | ❌ | ❌ | ✅ |
+| Site Controls | `controls:read` | ✅ | ✅ | ✅ | ✅ |
+| Audit Log | `audit:read` | ✅ | ✅ | ✅ | ✅ |
 | Service Accounts | `service_accounts:read` | ❌ | ❌ | ❌ | ✅ |
-| DB Replication | `replication:read` | ❌ | ❌ | ❌ | ✅ |
 
 ### Order Status State Machine per Plan
 
