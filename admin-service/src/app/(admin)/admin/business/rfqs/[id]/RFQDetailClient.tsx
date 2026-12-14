@@ -3,6 +3,7 @@
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { CheckCircle2, FileOutput, FileText, Receipt, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import CopySku from '@/components/ui/CopySku'
@@ -10,6 +11,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Card, DetailHeader, Dialog, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, TextArea, badgeCls, fieldInputCls, useActionToast } from '@/components/admin/kit'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { rfqStatus, fmtDay } from '../../_status'
 import { round2 } from '@/lib/catalog/gst'
 import { fmtQty } from '@/lib/shared/number-display'
@@ -471,18 +473,20 @@ export default function RFQDetailClient({ id }: { id: string }) {
               <ShareMenu record={{ kind: 'rfq', id: rfq.id }} title={rfq.rfq_number} />
               {rfq.status === 'pending' && (
                 <RequireWrite scope="business_rfqs:write">
-                  <button onClick={() => setShowRejectForm(s => !s)} className="control-md border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400">
+                  <button onClick={() => setShowRejectForm(s => !s)} className={`control-md border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400 ${phoneIcon}`}>
+                    <X aria-hidden className="h-4 w-4 md:hidden" />
                     {t('business.rfqs.detail.reject')}
                   </button>
-                  <button onClick={() => handleStatusChange('reviewed')} disabled={actionLoading} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
+                  <button onClick={() => handleStatusChange('reviewed')} disabled={actionLoading} className={`control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60 ${phoneIcon}`}>
+                    <CheckCircle2 aria-hidden className="h-4 w-4 md:hidden" />
                     {t('business.rfqs.detail.markReviewed')}
                   </button>
                 </RequireWrite>
               )}
               {(rfq.status === 'reviewed' || rfq.status === 'negotiating' || rfq.status === 'offer_accepted') && (
                 <RequireWrite scope="business_rfqs:write">
-                  <button onClick={() => setConfirmOpen(true)} disabled={converting} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
-                    {converting && spinner}
+                  <button onClick={() => setConfirmOpen(true)} disabled={converting} className={`control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60 ${phoneIcon}`}>
+                    {converting ? spinner : <FileOutput aria-hidden className="h-4 w-4 md:hidden" />}
                     {rfq.status === 'offer_accepted' ? t('business.rfqs.detail.convertToQuotationReady') : t('business.rfqs.detail.convertToQuotation')}
                   </button>
                 </RequireWrite>
@@ -490,12 +494,19 @@ export default function RFQDetailClient({ id }: { id: string }) {
               {rfq.status === 'converted' && rfq.converted_quotation_id && (
                 <>
                   {rfq.order_id && (
-                    <Link href={ap(`/admin/invoices/${rfq.order_id}/view`)} className="control-md whitespace-nowrap border border-border-default bg-surface-elevated font-medium text-foreground hover:bg-surface-secondary">
+                    <Link href={ap(`/admin/invoices/${rfq.order_id}/view`)} className={`relative control-md whitespace-nowrap border border-border-default bg-surface-elevated font-medium text-foreground hover:bg-surface-secondary ${phoneIcon}`}>
+                      <Receipt aria-hidden className="h-4 w-4 md:hidden" />
                       {rfq.invoice_number ? t('business.rfqs.detail.viewInvoiceNo', { number: rfq.invoice_number }) : t('business.rfqs.detail.viewInvoice')}
-                      {rfq.order_status === 'draft' && <span className={badgeCls('amber')}>{t('business.rfqs.detail.draft')}</span>}
+                      {rfq.order_status === 'draft' && (
+                        <>
+                          <span className={`${badgeCls('amber')} max-md:hidden`}>{t('business.rfqs.detail.draft')}</span>
+                          <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500 md:hidden" />
+                        </>
+                      )}
                     </Link>
                   )}
-                  <Link href={ap(`/admin/quotations/${rfq.converted_quotation_id}/view`)} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600">
+                  <Link href={ap(`/admin/quotations/${rfq.converted_quotation_id}/view`)} className={`control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 ${phoneIcon}`}>
+                    <FileText aria-hidden className="h-4 w-4 md:hidden" />
                     {rfq.quote_number ? t('business.rfqs.detail.viewQuotationNo', { number: rfq.quote_number }) : t('business.rfqs.detail.viewQuotation')}
                   </Link>
                 </>

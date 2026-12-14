@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Sparkles, Star } from 'lucide-react'
+import { BarChart3, Sparkles, Star } from 'lucide-react'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ACTIVE_STATUS, DetailHeader, StatusBadge, ViewDraftLink, badgeCls } from '@/components/admin/kit'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import type { HeldDraft } from './product-view'
 
 const ghost = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
@@ -55,13 +56,14 @@ export function ProductHeader({
         <>
           <ShareMenu record={{ kind: 'product', id: p.id }} title={p.name} />
           {canEnrich && (
-            <button type="button" onClick={onAi} className={ghost}>
+            <button type="button" onClick={onAi} className={`${ghost} ${phoneIcon}`}>
               <Sparkles className="h-4 w-4 text-accent-500" />
               {/* i18n-ignore */}
               AI
             </button>
           )}
-          <Link href={ap(`/admin/products/${p.id}/analytics`)} className={ghost}>
+          <Link href={ap(`/admin/products/${p.id}/analytics`)} className={`${ghost} ${phoneIcon}`}>
+            <BarChart3 aria-hidden className="h-4 w-4 md:hidden" />
             {t('products.view.analytics')}
           </Link>
           {heldDraft ? (
