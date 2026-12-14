@@ -160,7 +160,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
     <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:flex-wrap">
       {search &&
         (search.suggestType ? (
-          <div className="min-w-[200px] flex-1 shrink-0 max-md:basis-full">
+          <div className="min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0">
             <AdminTypeahead
               type={search.suggestType}
               value={q}
@@ -172,7 +172,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           </div>
         ) : (
           <form
-            className="relative min-w-[200px] flex-1 shrink-0 max-md:basis-full"
+            className="relative min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0"
             onSubmit={e => {
               e.preventDefault()
               set({ [param]: q.trim() || null })
@@ -201,9 +201,9 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
         </div>
       ))}
       {active && (
-        <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-8 max-md:px-0">
           <X className="h-4 w-4" />
-          {tc('actions.clear')}
+          <span className="max-md:sr-only">{tc('actions.clear')}</span>
         </button>
       )}
       {children && <div className="ml-auto flex items-center gap-2 shrink-0 max-md:max-w-full max-md:flex-wrap max-md:justify-end">{children}</div>}

@@ -193,7 +193,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     if (t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected])
   return (
-    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default">
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:gap-x-2">
       <div className="relative min-w-[min(100%,7rem)] flex-1">
         <div
           ref={ref}
@@ -301,7 +301,8 @@ const onCorner = (f: () => void) => {
 const corner = () => corners[corners.length - 1] ?? null
 const cornersChanged = () => cornerSubs.forEach(f => f())
 
-/** The page header's action corner: every TabAction on the page renders here. */
+/** The page header's action corner: every TabAction on the page renders here. Phones: at most 60% of the row, wrapping
+ * within it, so it stays beside the title. */
 export function PageActionsTarget({ children }: { children?: React.ReactNode }) {
   const mine = useRef<HTMLElement | null>(null)
   const ref = useCallback((node: HTMLDivElement | null) => {
@@ -312,7 +313,7 @@ export function PageActionsTarget({ children }: { children?: React.ReactNode }) 
     cornersChanged()
   }, [])
   return (
-    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden">
+    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5">
       {children}
     </div>
   )
@@ -483,7 +484,7 @@ export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOf
             key={n}
             type="button"
             onClick={() => onChange(r)}
-            className={`flex items-center px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`flex items-center px-3 text-xs font-medium rounded-md max-md:px-2 ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {t('stats.daysShort', { days: n })}
           </button>

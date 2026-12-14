@@ -210,12 +210,15 @@ export default function AnalyticsDashboardClient({
   // i18n-keys: admin.core.dashboard.channels.*
   const weekChannels = WEEK_CHANNELS.map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
   const bucketWords = { locale, weekOf: (day: string) => t('dashboard.weekOf', { day }) }
+  // Phones: the header is a grid (title, share, export / the chips below); md up it is the row it always was.
   const rangeBar = (
-    <div className="flex max-w-full items-center gap-2">
-      <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="contents md:flex md:max-w-full md:items-center md:gap-2">
+      <div className="col-span-3 row-start-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SegmentedPills ariaLabel={t('dashboard.dateRange')} options={rangeOptions} value={range} onChange={changeRange} />
       </div>
-      <ExportButton exportKey="dashboard.analytics" query={`range=${data.range}`} />
+      <div className="col-start-3 row-start-1 md:contents">
+        <ExportButton exportKey="dashboard.analytics" query={`range=${data.range}`} />
+      </div>
     </div>
   )
   const f = data.insights.fulfilment
@@ -224,8 +227,8 @@ export default function AnalyticsDashboardClient({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-1.5 gap-y-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-3">
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:mr-1.5">
           <CurrentPageIcon />
           <div className="min-w-0">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
@@ -233,8 +236,10 @@ export default function AnalyticsDashboardClient({
             <p className="mt-1 text-sm text-foreground-muted">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ShareMenu title={t('dashboard.title')} />
+        <div className="contents md:flex md:flex-wrap md:items-center md:gap-2">
+          <div className="col-start-2 row-start-1 md:contents">
+            <ShareMenu title={t('dashboard.title')} />
+          </div>
           {rangeBar}
         </div>
       </header>

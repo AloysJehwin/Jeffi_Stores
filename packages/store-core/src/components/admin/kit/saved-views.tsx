@@ -65,8 +65,12 @@ function withTab(query: string, tab: string | null | undefined): string {
 
 const absolute = (qs: string) => `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ''}`
 
+/** This page's link with the list's tab, filters and sort: what a share carries. */
+export const filterLink = (sp: Extract<ParamSource, { get: unknown }>, fields: FilterField[], search: string | false | undefined, tab?: string) =>
+  absolute(withTab(viewQueryOf(sp, fields, search), sp.get('tab') || tab))
+
 const btnCls = (on: boolean) =>
-  `control-md shrink-0 border px-2.5 md:px-4 ${on ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`
+  `control-md shrink-0 border px-2.5 max-md:w-8 max-md:px-0 md:px-4 ${on ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`
 
 /** A toolbar button with a panel portalled out of the toolbar's scroll box, right-aligned under it. */
 function Popover({
@@ -252,7 +256,7 @@ export function ShareFilterLink({ fields, search, tab }: Omit<ListRef, 'entity'>
   const toast = useActionToast()
   const t = useTranslations('admin.kit')
   const share = async () => {
-    const url = absolute(withTab(viewQueryOf(sp, fields, search), sp.get('tab') || tab))
+    const url = filterLink(sp, fields, search, tab)
     if (navigator.maxTouchPoints > 0 && typeof navigator.share === 'function') {
       try {
         await navigator.share({ url, title: document.title })

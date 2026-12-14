@@ -38,8 +38,8 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
   return (
     <header className="space-y-1.5">
       {back && <BackLink {...back} />}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
+        <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
           {media ?? <CurrentPageIcon />}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

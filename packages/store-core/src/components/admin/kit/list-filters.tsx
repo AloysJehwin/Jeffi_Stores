@@ -16,7 +16,9 @@ import {
 } from '@jeffi/list-filters/client'
 import AdvancedFilterPanel, { chipLabel, fieldIsActive } from '@/components/admin/AdvancedFilterPanel'
 import { DataToolbar, type FilterDef } from './data-table'
-import { SavedViewsMenu, ShareFilterLink } from './saved-views'
+import { SavedViewsMenu, ShareFilterLink, filterLink } from './saved-views'
+import { useShareConfig } from '../share/ShareProvider'
+import { autoSharePath, useHasHeaderShare, useShareLink } from '../share/page-link'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { fitLabel } from './fit-label'
 import { ListPeriodBar } from './period'
@@ -69,6 +71,9 @@ export function ListFilters({
   const t = useTranslations('admin.kit')
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
+  // One Share per page: the header's takes this list's link; the toolbar shows its own only without one.
+  const shareCfg = useShareConfig()
+  const headerShare = useHasHeaderShare(!!shareCfg && autoSharePath(pathname ?? ''))
 
   // Old links: rewrite their param names to the canonical ones.
   useEffect(() => {
@@ -114,6 +119,7 @@ export function ListFilters({
   }
   const advanced = fields.filter(f => !f.quick)
   const searchParam = search?.param ?? 'search'
+  useShareLink(() => filterLink(sp, allFields, searchParam, tab), share)
   const nAdvanced = activeCount(sp, advanced)
   const params = new URLSearchParams(sp.toString())
   const active = fields.filter(f => fieldIsActive(f, params))
@@ -176,13 +182,15 @@ export function ListFilters({
         <button
           type="button"
           onClick={() => setSheet(true)}
-          className={`control-md border md:hidden ${active.length ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary'}`}
+          aria-label={active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
+          title={t('filters.title')}
+          className={`control-md border md:hidden ${active.length ? 'gap-1 px-2 border-accent-500/50 bg-accent-500/5 text-accent-600' : 'control-icon border-border-default text-foreground-secondary'}`}
         >
           <SlidersHorizontal className="h-4 w-4" />
-          {active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
+          {active.length > 0 && <span className="text-xs font-semibold tabular-nums">{active.length}</span>}
         </button>
         {views && <SavedViewsMenu entity={entity} fields={allFields} search={searchParam} tab={tab} />}
-        {share && <ShareFilterLink fields={allFields} search={searchParam} tab={tab} />}
+        {share && !headerShare && <ShareFilterLink fields={allFields} search={searchParam} tab={tab} />}
         {children}
         {exportable && <ExportButton exportKey={entity} />}
       </DataToolbar>

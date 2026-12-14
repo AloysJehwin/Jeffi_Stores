@@ -24,12 +24,13 @@ import { round3 } from '@/lib/shared/number-display'
 import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
-import { Ban, ChevronLeft, FilePen, PackageCheck, ScanBarcode } from 'lucide-react'
+import { Ban, ChevronLeft, Copy, FilePen, FileText, PackageCheck, ScanBarcode } from 'lucide-react'
 import { Kpi, KpiGrid } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { DetailHeader } from '@/components/admin/kit/actions'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -793,9 +794,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               onClick={() => setSerialCamera(true)}
               aria-label={t('purchaseOrders.receive.scanCamera')}
               title={t('purchaseOrders.receive.scanCamera')}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
             >
-              <ScanBarcode className="h-5 w-5" aria-hidden />
+              <ScanBarcode className="h-4 w-4" aria-hidden />
             </button>
           )}
           <button
@@ -1227,13 +1228,15 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                 href={documentUrlForLocation('purchaseorder', window.location, viewPO.po.view_token)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={btnSecondary}
+                className={`${btnSecondary} ${phoneIcon}`}
               >
+                <FileText aria-hidden className="h-4 w-4 md:hidden" />
                 {t('purchaseOrders.detail.openDocument')}
               </a>
             )}
             <RequireWrite scope="inventory">
-              <Link href={ap(`/admin/purchase-orders/new?duplicate=${viewPO.po.id}`)} className={btnSecondary}>
+              <Link href={ap(`/admin/purchase-orders/new?duplicate=${viewPO.po.id}`)} className={`${btnSecondary} ${phoneIcon}`}>
+                <Copy aria-hidden className="h-4 w-4 md:hidden" />
                 {t('purchaseOrders.detail.duplicate')}
               </Link>
             </RequireWrite>

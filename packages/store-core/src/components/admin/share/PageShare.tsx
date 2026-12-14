@@ -4,8 +4,7 @@ import { usePathname } from 'next/navigation'
 import type { RecordRef } from '@/lib/team-hub/types'
 import ShareMenu from './ShareMenu'
 import { useShareConfig } from './ShareProvider'
-
-const HIDDEN = new Set(['new', 'add', 'edit', 'create', 'drafts', 'setup', 'scan', 'authorize', 'site-builder', 'login', 'plan-locked'])
+import { autoSharePath } from './page-link'
 
 type Props = { title?: string; record?: RecordRef }
 
@@ -15,8 +14,5 @@ export default function PageShare(props: Props) {
 }
 
 function Auto({ title, record }: Props) {
-  const path = usePathname() ?? ''
-  if (path.startsWith('/pay/') || path.startsWith('/admin/pay/')) return null
-  if (path.split('/').some(s => HIDDEN.has(s))) return null
-  return <ShareMenu title={title} record={record} />
+  return autoSharePath(usePathname() ?? '') ? <ShareMenu title={title} record={record} /> : null
 }

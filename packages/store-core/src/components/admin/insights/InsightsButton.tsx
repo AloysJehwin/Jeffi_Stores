@@ -8,7 +8,7 @@ export interface InsightsButtonProps {
   /** Whether the drawer it opens is showing. */
   expanded?: boolean
   label?: string
-  /** A 32px square icon button (label becomes its name and tooltip). */
+  /** A 32px square icon button at every width (label becomes its name and tooltip); below md it is one anyway. */
   iconOnly?: boolean
   className?: string
 }
@@ -25,10 +25,10 @@ export function InsightsButton({ onClick, expanded, label: given, iconOnly = fal
       aria-expanded={expanded}
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
-      className={`control-md ${iconOnly ? 'control-icon' : ''} whitespace-nowrap border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${className}`}
+      className={`control-md ${iconOnly ? 'control-icon' : 'max-md:w-8 max-md:px-0'} whitespace-nowrap border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${className}`}
     >
       <Box className="h-4 w-4 text-accent-600" aria-hidden="true" />
-      {!iconOnly && label}
+      {!iconOnly && <span className="max-md:sr-only">{label}</span>}
     </button>
   )
 }

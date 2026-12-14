@@ -11,6 +11,7 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { RecordRef } from '@/lib/team-hub/types'
 import { useShareConfig } from './ShareProvider'
+import { sharedLink, useHeaderShare } from './page-link'
 
 export interface ShareMenuProps {
   /** What is shared; defaults to document.title when the menu opens. */
@@ -33,7 +34,7 @@ interface Person {
   name: string
 }
 
-const baseBtn = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground max-md:h-11 max-md:!w-11'
+const baseBtn = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
 const round = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground-muted transition-colors hover:bg-surface-elevated hover:text-foreground'
 
 /** Share icon button for a page header: Team hub, copy link, and WhatsApp/Email/Telegram/SMS/QR/device sheet. Renders only inside a ShareProvider. */
@@ -58,10 +59,11 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
   const [showQr, setShowQr] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
   const base = teamBase ?? ''
+  useHeaderShare(!urlProp)
 
   const toggle = () => {
     if (!open) {
-      setWhat({ title: titleProp ?? document.title, url: urlProp ?? window.location.href })
+      setWhat({ title: titleProp ?? document.title, url: urlProp ?? sharedLink() ?? window.location.href })
       setShowQr(false)
       setQr(null)
     }

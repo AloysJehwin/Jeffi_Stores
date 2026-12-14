@@ -156,13 +156,13 @@ function PeriodMenu({
         aria-label={t('period.choose')}
         title={versus}
         onClick={() => setOpen(o => !o)}
-        className={`control-md inline-flex items-center gap-1.5 whitespace-nowrap border text-xs ${open ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+        className={`control-md inline-flex items-center gap-1.5 whitespace-nowrap border text-xs max-md:gap-1 max-md:px-2 ${open ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
       >
         <CalendarDays className="h-4 w-4 shrink-0" />
         {on && <span className="hidden text-foreground-muted xl:inline">{on.label}:</span>}
-        <span className="xl:hidden">{active ? label(active) : range}</span>
+        <span className="max-md:max-w-[6.5rem] max-md:truncate xl:hidden">{active ? label(active) : range}</span>
         <span className="hidden tabular-nums xl:inline">{range}</span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground-muted max-md:hidden" />
       </button>
       <Popover open={open} anchor={btn} placement="bottom-end" onDismiss={() => setOpen(false)} role="dialog" aria-label={t('period.choose')} className="w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-3 shadow-lg">
           {many && (

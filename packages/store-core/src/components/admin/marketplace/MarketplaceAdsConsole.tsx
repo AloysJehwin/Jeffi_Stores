@@ -21,6 +21,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { AD_FIELDS, type AdsChannel } from '@/lib/marketplace-ads/columns'
 import type { MadsTab } from '@/lib/marketplace-ads/console'
 import type { PreviewResult } from '@/lib/marketplace-ads/import'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 type Tab = 'overview' | 'campaigns' | 'products' | 'import' | 'alerts'
 
@@ -74,7 +75,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
   }, [key, tab, range, info.api, t])
 
   const portalLink = (
-    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className={`${btnGhost} ${phoneIcon}`}>
       <ExternalLink className="w-4 h-4" /> {t.rich('marketplace.adsConsole.openPortal', { open: chunks => <span className="hidden sm:inline">{chunks}</span>, portal: portalName(t, channel) })}
     </a>
   )

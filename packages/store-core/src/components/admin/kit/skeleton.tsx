@@ -49,8 +49,8 @@ export function PageLoading({
             {back}
           </span>
         )}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
+          <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
             {media ?? <CurrentPageIcon />}
             <div className="min-w-0">
               {title ? <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1> : <Sk className="my-1 h-7 w-56" />}
@@ -60,7 +60,7 @@ export function PageLoading({
           {actions > 0 && (
             <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
               {Array.from({ length: actions }).map((_, i) => (
-                <Sk key={i} className={`h-control rounded-lg ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
+                <Sk key={i} className={`h-control rounded-lg max-md:w-8 ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
               ))}
             </div>
           )}
@@ -107,9 +107,9 @@ export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: num
 export function LoadingToolbar({ filters = 1 }: { filters?: number }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Sk className="h-control min-w-[12rem] flex-1 rounded-lg" />
+      <Sk className="h-control min-w-[12rem] flex-1 rounded-lg max-md:min-w-[8rem]" />
       {Array.from({ length: filters }).map((_, i) => (
-        <Sk key={i} className="h-control w-36 rounded-lg" />
+        <Sk key={i} className="h-control w-36 rounded-lg max-md:w-8" />
       ))}
     </div>
   )
