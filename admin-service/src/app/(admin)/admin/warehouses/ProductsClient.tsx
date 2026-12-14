@@ -1,26 +1,28 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { MinusCircle, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { FilterField } from '@jeffi/list-filters/client'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { api, Badge, TabAction, useActionToast } from '@/components/admin/kit'
+import { api, Badge, DataTable, TabAction, useActionToast, type BulkAction, type DataCol } from '@/components/admin/kit'
+import { fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListFilters } from '@/components/admin/kit/list-filters'
-import { LoadingTable } from '@/components/admin/kit/skeleton'
 import Toggle from '@/components/ui/Toggle'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { AssignmentRow } from '@/lib/warehouses/assignments'
 import type { WarehouseRow } from '@/lib/warehouses/types'
-import AssignPanel from './AssignPanel'
-import { btnDangerSm, btnSm } from './ui'
+import AssignPanel, { type Picked } from './AssignPanel'
+import { btnSm } from './ui'
 
 const PAGE = 25
 
 // The page's own params; everything else in the URL is a product filter.
 const OWN = new Set(['view', 'from', 'to'])
+
+const rowKey = (r: AssignmentRow) => r.id ?? `p:${r.product_id}`
 
 /** Which warehouse holds which products: the products list's filters, bulk assign, unassign and inline stock. */
 export default function ProductsClient({ fields = [] }: { fields?: FilterField[] }) {
@@ -28,9 +30,6 @@ export default function ProductsClient({ fields = [] }: { fields?: FilterField[]
   const toast = useActionToast()
   const canWrite = useCanWrite('warehouses:write')
   const [warehouses, setWarehouses] = useState<WarehouseRow[]>([])
-  const [rows, setRows] = useState<AssignmentRow[] | null>(null)
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
   const sp = useSearchParams()
   const filterQs = useMemo(() => {
     const out = new URLSearchParams()
@@ -39,31 +38,32 @@ export default function ProductsClient({ fields = [] }: { fields?: FilterField[]
   }, [sp])
   const [warehouseId, setWarehouseId] = useState('')
   const [unassigned, setUnassigned] = useState(false)
-  const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [panel, setPanel] = useState(false)
+  // Products the panel opens with; `seed` remounts it when the ticked rows change.
+  const [panel, setPanel] = useState<{ seed: number; picked: Picked[] } | null>(null)
 
   useEffect(() => {
     api<{ warehouses: WarehouseRow[] }>('/api/admin/warehouses').then(r => r.ok && setWarehouses(r.data.warehouses))
   }, [])
-  useEffect(() => setPage(1), [filterQs])
 
-  const load = useCallback(async () => {
+  const query = useMemo(() => {
     const qs = new URLSearchParams(filterQs)
-    qs.set('page', String(page))
-    qs.set('pageSize', String(PAGE))
     if (warehouseId) qs.set('warehouseId', warehouseId)
     if (unassigned) qs.set('unassigned', '1')
-    const r = await api<{ rows: AssignmentRow[]; total: number }>(`/api/admin/warehouses/products?${qs}`)
-    if (r.ok) { setRows(r.data.rows); setTotal(r.data.total); setSelected(new Set()) }
-    else toast.error(r.data.error ?? t('loadFailed'))
-  }, [page, filterQs, warehouseId, unassigned, toast, t])
-  useEffect(() => {
-    load()
-  }, [load])
+    return qs.toString()
+  }, [filterQs, warehouseId, unassigned])
 
-  const key = (r: AssignmentRow) => r.id ?? `p:${r.product_id}`
-  const toggle = (k: string) => setSelected(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
-  const selRows = (rows ?? []).filter(r => selected.has(key(r)))
+  const list = useInfiniteList<AssignmentRow>({
+    key: query,
+    pageSize: PAGE,
+    getKey: rowKey,
+    fetchPage: async (page, signal) => {
+      const qs = new URLSearchParams(query)
+      qs.set('page', String(page))
+      qs.set('pageSize', String(PAGE))
+      const data = await fetchJson<{ rows: AssignmentRow[]; total: number }>(`/api/admin/warehouses/products?${qs}`, signal)
+      return { rows: data.rows ?? [], total: data.total ?? 0 }
+    },
+  })
 
   const saveStock = async (r: AssignmentRow, v: string) => {
     if (!r.id) return
@@ -71,114 +71,119 @@ export default function ProductsClient({ fields = [] }: { fields?: FilterField[]
     if (next === r.stock_quantity || (next != null && (!Number.isInteger(next) || next < 0))) return
     const res = await api(`/api/admin/warehouses/products/${r.id}`, { method: 'PATCH', json: { stock_quantity: next } })
     toast.result(res, { success: t('products.stockSaved') })
-    if (res.ok) setRows(x => x && x.map(y => (y.id === r.id ? { ...y, stock_quantity: next } : y)))
+    if (res.ok) list.setRows(x => x.map(y => (y.id === r.id ? { ...y, stock_quantity: next } : y)))
   }
   const setPrimary = async (r: AssignmentRow) => {
     if (!r.id) return
     const res = await api(`/api/admin/warehouses/products/${r.id}`, { method: 'PATCH', json: { is_primary: !r.is_primary } })
     toast.result(res, { success: t('products.primarySaved') })
-    if (res.ok) load()
-  }
-  const unassign = async () => {
-    const ids = selRows.map(r => r.id).filter((x): x is string => !!x)
-    if (!ids.length) return
-    const res = await api('/api/admin/warehouses/products', { method: 'DELETE', json: { ids } })
-    toast.result(res, { success: t('products.unassigned', { count: ids.length }) })
-    if (res.ok) load()
+    if (res.ok) list.reload()
   }
 
-  const pages = Math.max(1, Math.ceil(total / PAGE))
+  const openPanel = (rows: AssignmentRow[] = []) => {
+    const seen = new Set<string>()
+    const picked = rows.flatMap(r => {
+      if (seen.has(r.product_id)) return []
+      seen.add(r.product_id)
+      return [{ id: `product:${r.product_id}`, label: r.product_name, ticked: true }]
+    })
+    setPanel(p => ({ seed: (p?.seed ?? 0) + 1, picked }))
+  }
+
+  const bulkActions: BulkAction<AssignmentRow>[] = [
+    { key: 'assign', label: t('products.assignProducts'), icon: <Plus className="h-4 w-4" />, scope: 'warehouses:write', onRun: rows => openPanel(rows) },
+    {
+      key: 'unassign',
+      label: t('products.unassignAction'),
+      icon: <MinusCircle className="h-4 w-4" />,
+      danger: true,
+      scope: 'warehouses:write',
+      onRun: async rows => {
+        const ids = rows.map(r => r.id).filter((x): x is string => !!x)
+        if (!ids.length) return
+        const res = await api('/api/admin/warehouses/products', { method: 'DELETE', json: { ids } })
+        toast.result(res, { success: t('products.unassigned', { count: ids.length }) })
+        if (res.ok) list.reload()
+      },
+    },
+  ]
+
+  const cols: DataCol<AssignmentRow>[] = [
+    {
+      key: 'product',
+      label: t('products.col.product'),
+      render: r => (
+        <div className="min-w-0">
+          <div className="font-medium text-foreground">{r.product_name}</div>
+          <div className="text-xs text-foreground-muted">{[r.sku, r.variant_name].filter(Boolean).join(' / ')}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'warehouse',
+      label: t('products.col.warehouse'),
+      render: r => (r.warehouse_code ? <Badge tone="blue">{r.warehouse_code}</Badge> : <Badge tone="amber">{t('products.none')}</Badge>),
+    },
+    {
+      key: 'primary',
+      label: t('products.col.primary'),
+      render: r =>
+        r.id && (canWrite ? (
+          <button type="button" className={btnSm} onClick={() => setPrimary(r)} aria-pressed={r.is_primary}>{r.is_primary ? t('products.primary') : t('products.makePrimaryShort')}</button>
+        ) : r.is_primary ? <Badge tone="green">{t('products.primary')}</Badge> : null),
+    },
+    {
+      key: 'stock',
+      label: t('products.col.stock'),
+      render: r =>
+        r.id && (canWrite ? (
+          <input
+            type="number"
+            min={0}
+            defaultValue={r.stock_quantity ?? ''}
+            aria-label={t('products.stockFor', { name: r.product_name })}
+            onBlur={e => saveStock(r, e.target.value)}
+            className="h-control w-24 rounded-lg border border-border-default bg-surface px-2 text-sm tabular-nums"
+          />
+        ) : (r.stock_quantity ?? '-')),
+    },
+  ]
+
   return (
     <div className="space-y-4">
-      {canWrite && <TabAction onClick={() => setPanel(p => !p)} icon={<Plus className="h-4 w-4" />} label={t('products.assignProducts')} />}
+      {canWrite && <TabAction onClick={() => (panel ? setPanel(null) : openPanel())} icon={<Plus className="h-4 w-4" />} label={t('products.assignProducts')} />}
       <div className="flex flex-wrap items-center gap-2">
         <AdminSelect
           ariaLabel={t('products.filterWarehouse')}
           value={warehouseId}
-          onChange={v => { setWarehouseId(v); setPage(1) }}
+          onChange={setWarehouseId}
           options={[{ value: '', label: t('products.allWarehouses') }, ...warehouses.map(w => ({ value: w.id, label: `${w.code} - ${w.name}` }))]}
           className="w-full sm:w-56"
           disabled={unassigned}
         />
         <span className="inline-flex h-control items-center rounded-lg border border-border-default bg-surface px-3">
-          <Toggle size="sm" checked={unassigned} onChange={v => { setUnassigned(v); setPage(1) }} label={t('products.notInAny')} />
+          <Toggle size="sm" checked={unassigned} onChange={setUnassigned} label={t('products.notInAny')} />
         </span>
       </div>
       <ListFilters entity="products" fields={fields} search={PRODUCT_SEARCH} noun={t('tabs.products')} views={false} share={false} />
-      {canWrite && selRows.some(r => r.id) && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-accent-500/30 bg-accent-500/5 px-4 py-2.5 text-sm">
-          <span className="text-foreground">{t('products.selected', { count: selRows.filter(r => r.id).length })}</span>
-          <button type="button" className={btnDangerSm} onClick={unassign}>{t('products.unassign', { count: selRows.filter(r => r.id).length })}</button>
-        </div>
-      )}
       {panel && canWrite && (
         <AssignPanel
+          key={panel.seed}
           warehouses={warehouses}
-          selectedProducts={selRows.filter(r => !r.id).map(r => r.product_id)}
-          onDone={() => { setPanel(false); load() }}
+          initial={panel.picked}
+          onDone={() => { setPanel(null); list.reload() }}
         />
       )}
-      {!rows ? (
-        <LoadingTable rows={6} columns={[t('products.col.product'), t('products.col.warehouse'), t('products.col.stock')]} />
-      ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{t('products.empty')}</p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border-default bg-surface-secondary text-left text-foreground-secondary">
-                {canWrite && <th className="w-10 px-3 py-2.5" />}
-                <th className="px-3 py-2.5 font-medium">{t('products.col.product')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('products.col.warehouse')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('products.col.primary')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('products.col.stock')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={key(r)} className="border-b border-border-default last:border-0">
-                  {canWrite && (
-                    <td className="px-3 py-2.5">
-                      <input type="checkbox" aria-label={t('products.select', { name: r.product_name })} checked={selected.has(key(r))} onChange={() => toggle(key(r))} className="h-4 w-4 cursor-pointer rounded border-border-default accent-accent-500" />
-                    </td>
-                  )}
-                  <td className="px-3 py-2.5">
-                    <div className="font-medium text-foreground">{r.product_name}</div>
-                    <div className="text-xs text-foreground-muted">{[r.sku, r.variant_name].filter(Boolean).join(' / ')}</div>
-                  </td>
-                  <td className="px-3 py-2.5">{r.warehouse_code ? <Badge tone="blue">{r.warehouse_code}</Badge> : <Badge tone="amber">{t('products.none')}</Badge>}</td>
-                  <td className="px-3 py-2.5">
-                    {r.id && (canWrite ? (
-                      <button type="button" className={btnSm} onClick={() => setPrimary(r)} aria-pressed={r.is_primary}>{r.is_primary ? t('products.primary') : t('products.makePrimaryShort')}</button>
-                    ) : r.is_primary ? <Badge tone="green">{t('products.primary')}</Badge> : null)}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    {r.id && (canWrite ? (
-                      <input
-                        type="number"
-                        min={0}
-                        defaultValue={r.stock_quantity ?? ''}
-                        aria-label={t('products.stockFor', { name: r.product_name })}
-                        onBlur={e => saveStock(r, e.target.value)}
-                        className="h-control w-24 rounded-lg border border-border-default bg-surface px-2 text-sm tabular-nums"
-                      />
-                    ) : (r.stock_quantity ?? '-'))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {total > PAGE && (
-        <div className="flex items-center justify-between text-sm text-foreground-secondary">
-          <span>{t('products.page', { page, pages, total })}</span>
-          <div className="flex gap-2">
-            <button type="button" className={btnSm} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{t('products.prev')}</button>
-            <button type="button" className={btnSm} disabled={page >= pages} onClick={() => setPage(p => p + 1)}>{t('products.next')}</button>
-          </div>
-        </div>
-      )}
+      <DataTable
+        rows={list.rows}
+        infinite={list}
+        cols={cols}
+        rowKey={rowKey}
+        selectable={canWrite}
+        bulkActions={canWrite ? bulkActions : undefined}
+        empty={t('products.empty')}
+        autoCards
+      />
     </div>
   )
 }

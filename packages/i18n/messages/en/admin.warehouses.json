@@ -109,6 +109,7 @@
     "notInAny": "Not in any warehouse",
     "assignProducts": "Assign products",
     "unassign": "Unassign {count}",
+    "unassignAction": "Unassign",
     "selected": "{count} selected",
     "unassigned": "{count} unassigned.",
     "assigned": "{count} assigned.",
