@@ -9,6 +9,14 @@ const clip = (text: string | null | undefined, max = 160) => {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
 }
 
+/** Below this many products a category or brand page is thin: noindex, and left out of the sitemap. */
+export const MIN_LISTING_PRODUCTS = 3
+
+/** `title | Store`, unless the title (an owner's SEO title, say) already names the store. */
+export function withStoreName(title: string, store: string): string {
+  return store && title.toLowerCase().includes(store.toLowerCase()) ? title : `${title} | ${store}`
+}
+
 export async function listingMetadata(opts: {
   title: string
   description?: string | null
@@ -18,11 +26,13 @@ export async function listingMetadata(opts: {
   noindex?: boolean
   /** The page's own path in languages with a translated slug (`path` is the store's). */
   paths?: LocalizedPaths
+  /** Languages the page's own text is translated into; others canonicalise to the default language. */
+  translated?: readonly string[]
 }): Promise<Metadata> {
-  const [identity, alternates] = await Promise.all([getStoreIdentity(), storeAlternates(opts.path, opts.paths)])
+  const [identity, alternates] = await Promise.all([getStoreIdentity(), storeAlternates(opts.path, opts.paths, opts.translated)])
   const description = clip(opts.description) || clip(opts.fallbackDescription)
   return {
-    title: `${opts.title} | ${identity.name}`,
+    title: withStoreName(opts.title, identity.name),
     description,
     alternates,
     openGraph: {
