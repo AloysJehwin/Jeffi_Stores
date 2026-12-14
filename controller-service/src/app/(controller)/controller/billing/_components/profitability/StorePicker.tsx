@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, Search, Store } from 'lucide-react'
+import Popover from '@/components/ui/Popover'
 import type { StoreOption } from '@controller/lib/overviews/profitability'
 import { profitHref } from './palette'
 
@@ -27,15 +28,6 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
     const hit = needle ? stores.filter(s => s.name.toLowerCase().includes(needle) || s.slug.toLowerCase().includes(needle)) : stores
     return [all, ...hit].slice(0, 50)
   }, [q, stores, all])
-
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', away)
-    return () => document.removeEventListener('mousedown', away)
-  }, [open])
 
   const choose = (s: { id: string }) => {
     setOpen(false)
@@ -86,7 +78,7 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
           {pending ? <span className="text-[11px] text-foreground-muted">{t('profitability.picker.loading')}</span> : <ChevronDown className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />}
         </div>
         {open && (
-          <ul id={listId} role="listbox" aria-label={t('profitability.picker.stores')} className="absolute right-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+          <Popover as="ul" open anchor={box} placement="bottom-end" onDismiss={() => setOpen(false)} id={listId} role="listbox" aria-label={t('profitability.picker.stores')} className="max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {items.length === 1 && q.trim() && <li className="px-3 py-2 text-xs text-foreground-muted">{t('profitability.picker.noMatch', { query: q.trim() })}</li>}
             {items.map((s, i) => (
               <li
@@ -110,7 +102,7 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
                 )}
               </li>
             ))}
-          </ul>
+          </Popover>
         )}
       </div>
     </div>

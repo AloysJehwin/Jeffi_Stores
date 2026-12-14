@@ -27,11 +27,11 @@ describe('CompareChangeButton', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('opens the popover with a hint and closes on outside mousedown', () => {
+  it('opens the popover with a hint and closes on an outside press', () => {
     render(<CompareChangeButton productId="b" currentIds={['a', 'b']} categoryId="c1" />)
     fireEvent.click(screen.getByRole('button', { name: 'Change' }))
     expect(screen.getByText('Type at least 2 characters to search.')).toBeInTheDocument()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByPlaceholderText('Search product…')).not.toBeInTheDocument()
   })
 

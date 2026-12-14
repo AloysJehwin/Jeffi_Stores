@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
+import Popover from '@/components/ui/Popover'
 import type { SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 
@@ -44,18 +45,12 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
   const [until, setUntil] = useState('')
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(() => Date.now())
-  const box = useRef<HTMLDivElement>(null)
+  const btn = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!timer?.dueAt) return
     const i = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(i)
   }, [timer?.dueAt])
-  useEffect(() => {
-    if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-datepicker-popup]') && setOpen(false)
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [open])
 
   const put = async (body: { minutes: number | null; until?: string | null }) => {
     setBusy(true)
@@ -85,12 +80,12 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
   }
   if (!canWrite) return null
   return (
-    <div ref={box} className="relative max-md:static">
-      <button type="button" disabled={!aiOn} onClick={() => setOpen(v => !v)} aria-expanded={open} title={aiOn ? t('waThread.timer.title') : t('waThread.timer.titleOff')} className="inline-flex items-center gap-1 rounded-full border border-border-default px-2 py-0.5 text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50">
+    <div>
+      <button ref={btn} type="button" disabled={!aiOn} onClick={() => setOpen(v => !v)} aria-expanded={open} title={aiOn ? t('waThread.timer.title') : t('waThread.timer.titleOff')} className="inline-flex items-center gap-1 rounded-full border border-border-default px-2 py-0.5 text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50">
         <Timer className="w-3 h-3" /> {t('waThread.timer.button')}
       </button>
       {open && (
-        <div role="dialog" aria-label={t('waThread.timer.dialog')} className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full mt-1 z-30 w-72 max-md:left-2 max-md:right-2 max-md:w-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2.5`}>
+        <Popover open anchor={btn} placement={align === 'left' ? 'bottom-start' : 'bottom-end'} onDismiss={() => setOpen(false)} role="dialog" aria-label={t('waThread.timer.dialog')} className="w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2.5">
           <p className="text-xs text-foreground">{t('waThread.timer.intro')}</p>
           <div role="radiogroup" aria-label={t('waThread.timer.minutes')} className="flex gap-1.5">
             {PRESETS.map(p => (
@@ -106,7 +101,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
           <button type="button" disabled={busy} onClick={() => put({ minutes, until: until ? new Date(until).toISOString() : null })} className="w-full h-8 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-50">
             {t('waThread.timer.set')}
           </button>
-        </div>
+        </Popover>
       )}
     </div>
   )

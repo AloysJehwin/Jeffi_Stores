@@ -1,7 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -18,8 +17,8 @@ import {
 } from 'lucide-react'
 import { canonicalQuery, toParams, type FilterField, type ParamSource } from '@jeffi/list-filters/client'
 import IconButton from '@/components/ui/IconButton'
+import Anchored from '@/components/ui/Popover'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
-import { portalRoot } from '@/lib/shared/portal-root'
 import { api } from './core'
 import { useActionToast } from './toast'
 
@@ -86,38 +85,6 @@ function Popover({
   children: ReactNode
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
-
-  useLayoutEffect(() => {
-    if (!open) return
-    const place = () => {
-      const r = trigger.current?.getBoundingClientRect()
-      if (r) setPos({ top: r.bottom + 4, right: window.innerWidth < 768 ? 8 : Math.max(8, window.innerWidth - r.right) })
-    }
-    place()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    return () => {
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-    }
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node
-      if (!trigger.current?.contains(t) && !panel.current?.contains(t)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, setOpen])
 
   return (
     <>
@@ -125,18 +92,9 @@ function Popover({
         <Icon className="h-4 w-4" />
         <span className="hidden max-w-[10rem] truncate md:inline">{label}</span>
       </button>
-      {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={panel}
-            style={{ position: 'fixed', top: pos.top, right: pos.right }}
-            className="z-[900] w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-2 shadow-lg"
-          >
-            {children}
-          </div>,
-          portalRoot()
-        )}
+      <Anchored open={open} anchor={trigger} placement="bottom-end" zIndex={900} onDismiss={() => setOpen(false)} className="w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-2 shadow-lg">
+        {children}
+      </Anchored>
     </>
   )
 }

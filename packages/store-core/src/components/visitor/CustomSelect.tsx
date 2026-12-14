@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
+import Popover from '@/components/ui/Popover'
 
 interface SelectOption {
   value: string
@@ -34,7 +35,6 @@ export default function CustomSelect({
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const containerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-  const [dropUp, setDropUp] = useState(false)
 
   const selectedOption = options.find(o => o.value === value)
   const displayLabel = selectedOption?.label || (placeholder ?? t('placeholder'))
@@ -46,26 +46,6 @@ export default function CustomSelect({
     },
     [onChange]
   )
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  useEffect(() => {
-    if (isOpen && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect()
-      const spaceBelow = window.innerHeight - rect.bottom
-      const spaceAbove = rect.top
-      const dropdownHeight = Math.min(options.length * 40 + 8, 280)
-      setDropUp(spaceBelow < dropdownHeight && spaceAbove > spaceBelow)
-    }
-  }, [isOpen, options.length])
 
   useEffect(() => {
     if (isOpen && highlightedIndex >= 0 && listRef.current) {
@@ -156,13 +136,15 @@ export default function CustomSelect({
           </svg>
         </button>
 
-        {isOpen && (
-          <div
-            className={`ui-raised absolute z-50 left-0 right-0 bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden
-              ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'}
-            `}
-            style={{ animation: 'customSelectFadeIn 0.15s ease-out' }}
-          >
+        <Popover
+          open={isOpen}
+          anchor={containerRef}
+          placement="bottom-start"
+          sameWidth
+          onDismiss={() => setIsOpen(false)}
+          className="ui-raised bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
+          style={{ animation: 'customSelectFadeIn 0.15s ease-out' }}
+        >
             <ul ref={listRef} role="listbox" className="max-h-[264px] overflow-y-auto py-1">
               {options.map((option, index) => (
                 <li key={option.value}>
@@ -193,15 +175,14 @@ export default function CustomSelect({
                 </li>
               ))}
             </ul>
-          </div>
-        )}
+        </Popover>
       </div>
 
       <style jsx>{`
         @keyframes customSelectFadeIn {
           from {
             opacity: 0;
-            transform: translateY(${dropUp ? '4px' : '-4px'});
+            transform: translateY(-4px);
           }
           to {
             opacity: 1;

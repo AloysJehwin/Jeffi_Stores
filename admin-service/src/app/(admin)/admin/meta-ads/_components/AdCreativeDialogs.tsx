@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Images, Loader2, Upload } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import Popover from '@/components/ui/Popover'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import GalleryPicker from '@/components/admin/GalleryPicker'
@@ -67,6 +68,7 @@ function Field({ label, counter, children, group }: { label: string; counter?: R
 function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<Product[]>([])
+  const box = useRef<HTMLDivElement>(null)
   const t = useTranslations('admin.marketing')
   useEffect(() => {
     const term = q.trim()
@@ -86,10 +88,9 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
     }
   }, [q])
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <input className={inputCls} placeholder={t('metaAds.dialog.searchPlaceholder')} aria-label={t('metaAds.dialog.product')} value={q} onChange={e => setQ(e.target.value)} />
-      {rows.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full rounded-lg border border-border-default bg-surface-elevated shadow-lg max-h-60 overflow-auto">
+      <Popover as="ul" open={rows.length > 0} anchor={box} placement="bottom-start" sameWidth className="rounded-lg border border-border-default bg-surface-elevated shadow-lg max-h-60 overflow-auto">
           {rows.map(p => (
             <li key={p.id}>
               <button
@@ -107,8 +108,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
               </button>
             </li>
           ))}
-        </ul>
-      )}
+      </Popover>
     </div>
   )
 }

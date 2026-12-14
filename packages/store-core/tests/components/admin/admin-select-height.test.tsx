@@ -12,7 +12,8 @@ describe('AdminSelect', () => {
     fireEvent.click(screen.getByRole('combobox'))
     const list = screen.getByRole('listbox')
     const dropdown = list.closest('[data-adminselect-dropdown]') as HTMLElement
-    expect(dropdown.style.maxHeight).toBe('')
+    // The dropdown is capped by the room left in the viewport, never below the list.
+    expect(parseFloat(dropdown.style.maxHeight || 'Infinity')).toBeGreaterThan(280)
     expect(list.style.maxHeight).toBe('')
     expect(list.className).toContain('max-h-[280px]')
     expect(screen.getAllByRole('option')).toHaveLength(2)

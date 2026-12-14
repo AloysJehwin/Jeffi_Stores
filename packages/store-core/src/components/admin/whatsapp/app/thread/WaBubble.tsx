@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ChevronDown, Copy, Loader2, FileText, ListChecks, Mic, Smartphone, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import PayloadView from '@/components/chat/PayloadView'
@@ -10,6 +10,7 @@ import { timeLabel, fullTimeLabel } from '@/components/chat/format'
 import { classifyText, needsTranslation } from '@/lib/support/lang-detect'
 import { isPhoneOnlyText } from '@/lib/support/phone-only'
 import { languageLabel, type AttachmentKind, type SupportMessage } from '@/lib/support/types'
+import Popover from '@/components/ui/Popover'
 import EmojiPicker, { QUICK_EMOJIS } from './EmojiPicker'
 import CartCard from './CartCard'
 import ProductRefCard from './ProductRefCard'
@@ -82,22 +83,16 @@ function PhoneOnlyNotice() {
   )
 }
 
-function BubbleMenu({ m, mine, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; mine: boolean; canWrite: boolean; onClose: () => void }) {
+function BubbleMenu({ m, mine, canWrite, anchor, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; mine: boolean; canWrite: boolean; anchor: RefObject<HTMLElement | null>; onClose: () => void }) {
   const t = useTranslations('admin.customers')
   const [picker, setPicker] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose()
-    document.addEventListener('mousedown', off)
-    return () => document.removeEventListener('mousedown', off)
-  }, [onClose])
   const item = 'w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary text-left'
   const run = (fn: () => void) => () => {
     fn()
     onClose()
   }
   return (
-    <div ref={box} role="menu" aria-label={t('waThread.bubble.actions')} className={`absolute z-20 top-6 ${mine ? 'right-0' : 'left-0'} w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden`}>
+    <Popover open anchor={anchor} placement={mine ? 'bottom-end' : 'bottom-start'} onDismiss={onClose} role="menu" aria-label={t('waThread.bubble.actions')} className="w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
       {canWrite && (
         <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border-default">
           {QUICK_EMOJIS.map(e => (
@@ -131,7 +126,7 @@ function BubbleMenu({ m, mine, canWrite, onClose, ...cb }: Pick<BubbleProps, 'on
           </button>
         </>
       )}
-    </div>
+    </Popover>
   )
 }
 
@@ -146,6 +141,7 @@ export default function WaBubble(p: BubbleProps) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const press = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const menuBtn = useRef<HTMLButtonElement>(null)
 
   // A new target language drops the shown translation.
   useEffect(() => {
@@ -300,10 +296,10 @@ export default function WaBubble(p: BubbleProps) {
         )}
         {!selectMode && (
           <>
-            <button type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
+            <button ref={menuBtn} type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            {menu && <BubbleMenu m={m} mine={mine} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
+            {menu && <BubbleMenu m={m} mine={mine} canWrite={canWrite} anchor={menuBtn} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
           </>
         )}
       </div>

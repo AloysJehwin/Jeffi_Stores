@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
 import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
-import { portalRoot } from '@/lib/shared/portal-root'
+import Popover from '@/components/ui/Popover'
 
 interface DatePickerProps {
   value: string
@@ -101,62 +100,10 @@ export default function DatePicker({
   const [mode, setMode] = useState<'day' | 'month' | 'year'>('day')
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const popupRef = useRef<HTMLDivElement>(null)
-  const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null)
+  const popupRef = useRef<HTMLElement>(null)
   // Keyboard: the day that holds focus in the grid (roving tabindex); set when the grid should take focus.
   const [focusDay, setFocusDay] = useState<string | null>(null)
   const pullFocus = useRef(false)
-
-  useEffect(() => {
-    if (!open) return
-    function onDown(e: MouseEvent) {
-      const t = e.target as Node
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(t) &&
-        popupRef.current &&
-        !popupRef.current.contains(t)
-      ) {
-        setOpen(false)
-        setMode('day')
-      }
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    function reposition() {
-      if (!containerRef.current) return
-      const rect = containerRef.current.getBoundingClientRect()
-      const margin = 8
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      // Phones get a wider, taller popup (44px cells); keep these in step with its max-md classes.
-      const phone = vw < 768
-      const popupW = phone ? Math.min(332, vw - 2 * margin) : 256
-      const popupH = phone ? (clearable ? 425 : 370) : clearable ? 360 : 320
-
-      let left = phone ? Math.max(margin, rect.left) : rect.left
-      if (left + popupW + margin > vw) left = Math.max(margin, vw - popupW - margin)
-
-      let top = rect.bottom + 4
-      if (top + popupH + margin > vh) {
-        top = rect.top - popupH - 4 > margin ? rect.top - popupH - 4 : Math.max(margin, vh - popupH - margin)
-      }
-      setPopupPos({ top, left })
-    }
-    // rAF ensures layout is settled (e.g. inside collapsible sections)
-    const raf = requestAnimationFrame(reposition)
-    window.addEventListener('resize', reposition)
-    window.addEventListener('scroll', reposition, true)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', reposition)
-      window.removeEventListener('scroll', reposition, true)
-    }
-  }, [open, clearable])
 
   const clamp = useCallback((ymd: string) => (min && ymd < min ? min : max && ymd > max ? max : ymd), [min, max])
 
@@ -180,13 +127,13 @@ export default function DatePicker({
 
   // Focus into the grid on open and on arrow keys, not when the month buttons are clicked.
   useEffect(() => {
-    if (!open || !popupPos || mode !== 'day' || !pullFocus.current || !focusDay) return
+    if (!open || mode !== 'day' || !pullFocus.current || !focusDay) return
     const el = popupRef.current?.querySelector<HTMLButtonElement>(`[data-day="${focusDay}"]`)
     if (el) {
       el.focus()
       pullFocus.current = false
     }
-  }, [open, popupPos, mode, focusDay, viewYear, viewMonth])
+  }, [open, mode, focusDay, viewYear, viewMonth])
 
   // Tabbing out of the calendar closes it.
   useEffect(() => {
@@ -314,23 +261,25 @@ export default function DatePicker({
         </svg>
       </button>
 
-      {open &&
-        typeof document !== 'undefined' &&
-        popupPos &&
-        createPortal(
-          <div
-            ref={popupRef}
-            style={{ position: 'fixed', top: popupPos.top, left: popupPos.left }}
-            data-datepicker-popup
-            role="dialog"
-            aria-label={ariaLabel ?? t('chooseDate')}
-            onKeyDown={e => {
-              if (e.key !== 'Escape') return
-              e.stopPropagation()
-              close(true)
-            }}
-            className="z-[9999] w-64 max-md:w-[min(332px,calc(100vw-1rem))] max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
-          >
+      <Popover
+        ref={popupRef}
+        open={open}
+        anchor={containerRef}
+        placement="bottom-start"
+        onDismiss={() => {
+          setOpen(false)
+          setMode('day')
+        }}
+        data-datepicker-popup=""
+        role="dialog"
+        aria-label={ariaLabel ?? t('chooseDate')}
+        onKeyDown={e => {
+          if (e.key !== 'Escape') return
+          e.stopPropagation()
+          close(true)
+        }}
+        className="w-64 max-md:w-[min(332px,calc(100vw-1rem))] max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
+      >
             {mode === 'day' && (
               <>
                 <div className="flex items-center justify-between mb-3">
@@ -518,9 +467,7 @@ export default function DatePicker({
                 </div>
               </>
             )}
-          </div>,
-          portalRoot()
-        )}
+      </Popover>
     </div>
   )
 }

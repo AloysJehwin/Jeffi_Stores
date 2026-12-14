@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { SERVICE_NAME } from '@controller/lib/ecom/console-copy'
+import Popover from '@/components/ui/Popover'
 
 interface Item {
   slug: string
@@ -16,18 +17,14 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   const [open, setOpen] = useState(false)
+  // Kept mounted until the list's exit animation ends.
+  const [present, setPresent] = useState(false)
+  if (open && !present) setPresent(true)
   const [hi, setHi] = useState(() => Math.max(0, items.findIndex(w => w.slug === value)))
   const ref = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const current = items.find(w => w.slug === value) ?? items[0]
   const single = items.length < 2
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open])
 
   const pick = (slug: string) => { setOpen(false); if (slug !== value) onChange(slug) }
   // The list scrolls once it is taller than the screen allows, so arrow keys keep the highlighted row in view.
@@ -66,7 +63,8 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
         </span>
         {!single && <ChevronDown className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />}
       </button>
-      <AnimatePresence>
+      <Popover open={present} anchor={ref} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)}>
+      <AnimatePresence onExitComplete={() => setPresent(false)}>
       {open && (
         <motion.ul
           ref={list}
@@ -76,7 +74,7 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
           transition={{ duration: reduce ? 0 : 0.18 }}
           style={{ transformOrigin: 'top' }}
-          className="absolute z-30 mt-2 max-h-[min(55vh,22rem)] w-full overflow-y-auto overscroll-contain rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl"
+          className="max-h-[min(55vh,22rem)] w-full overflow-y-auto overscroll-contain rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl"
         >
           {items.map((w, i) => {
             const active = w.slug === value
@@ -102,6 +100,7 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
         </motion.ul>
       )}
       </AnimatePresence>
+      </Popover>
     </div>
   )
 }

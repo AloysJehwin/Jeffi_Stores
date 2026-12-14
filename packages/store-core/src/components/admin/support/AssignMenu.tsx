@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Loader2, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
+import Popover from '@/components/ui/Popover'
 import type { SupportSession } from '@/lib/support/types'
 import { makeOpsApi, useOpsApi, type OpsApiConfig } from './ops-api'
 
@@ -33,17 +34,14 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
   const [open, setOpen] = useState(false)
   const [agents, setAgents] = useState<Agent[] | null>(null)
   const [busy, setBusy] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
     let dead = false
     loadAgents(cfg, t).then(a => !dead && setAgents(a), e => !dead && (toast.error(e instanceof Error ? e.message : t('support.assign.loadFailed')), setOpen(false)))
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', off)
     return () => {
       dead = true
-      document.removeEventListener('mousedown', off)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -63,8 +61,9 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
 
   const rows: Array<{ id: string | null; name: string }> = [{ id: null, name: t('support.assign.unassigned') }, ...(me ? [{ id: me, name: t('support.assign.me') }] : []), ...(agents ?? []).filter(a => a.id !== me)]
   return (
-    <div ref={box} className="relative">
+    <div className="relative">
       <button
+        ref={trigger}
         type="button"
         disabled={!canWrite || busy}
         onClick={() => setOpen(v => !v)}
@@ -78,7 +77,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
         <ChevronDown className="w-3 h-3 shrink-0 opacity-60" />
       </button>
       {open && (
-        <ul role="listbox" aria-label={t('support.assign.list')} className="absolute right-0 top-9 z-30 w-52 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl py-1">
+        <Popover as="ul" open anchor={trigger} placement="bottom-end" onDismiss={() => setOpen(false)} role="listbox" aria-label={t('support.assign.list')} className="w-52 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl py-1">
           {!agents && (
             <li className="px-3 py-2 text-xs text-foreground-muted flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('support.assign.loading')}
@@ -92,7 +91,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
               </button>
             </li>
           ))}
-        </ul>
+        </Popover>
       )}
     </div>
   )

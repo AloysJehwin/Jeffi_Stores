@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import Popover from '@/components/ui/Popover'
 import AdminSelect, { type SelectOption } from '@/components/admin/AdminSelect'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import {
@@ -64,7 +65,7 @@ export interface EmailComposerProps {
 
 type Mode = 'visual' | 'source'
 type PopoverKind = 'link' | 'vars' | 'color' | 'button'
-type PopoverState = null | { kind: PopoverKind; left: number }
+type PopoverState = null | { kind: PopoverKind; anchor: Element | null }
 
 // Every toolbar control uses the admin `sm` tier (34px, see globals.css) so rows line up.
 const BAR = 'border-b border-border-default bg-surface-secondary rounded-t-lg py-1.5'
@@ -170,7 +171,7 @@ export default function EmailComposer({
     editor?.commands.setContent(prepareInputHtml(value), { emitUpdate: false })
   }, [value, editor, mode, allowSource])
 
-  openLinkRef.current = () => setPopover({ kind: 'link', left: 0 })
+  openLinkRef.current = () => setPopover({ kind: 'link', anchor: null })
 
   function toVisual(force = false) {
     if (!force && hasComplexMarkup(value)) {
@@ -315,10 +316,10 @@ function Toolbar({
   const inLink = editor.isActive('link')
   const toggle = (kind: PopoverKind, e: React.MouseEvent<HTMLElement>) => {
     if (popover?.kind === kind) return setPopover(null)
-    const root = rootRef.current?.getBoundingClientRect()
-    const btn = e.currentTarget.getBoundingClientRect()
-    setPopover({ kind, left: root ? btn.left - root.left : 0 })
+    setPopover({ kind, anchor: e.currentTarget })
   }
+  // The link shortcut has no button: sit under the toolbar.
+  const anchor = popover?.anchor ?? rootRef.current
 
   // i18n-keys: admin.customers.composer.blockType.*
   const blockOptions: SelectOption[] = BLOCK_TYPES.map(value => ({ value, label: t(`composer.blockType.${value}`) }))
@@ -514,7 +515,7 @@ function Toolbar({
       </div>
 
       {popover?.kind === 'color' && (
-        <Pop left={popover.left} onClose={() => setPopover(null)} className="w-52">
+        <Pop anchor={anchor} onClose={() => setPopover(null)} className="w-52">
           <div className="grid grid-cols-5 gap-1.5">
             {COLOR_SWATCHES.map(c => (
               <button
@@ -554,13 +555,13 @@ function Toolbar({
           </div>
         </Pop>
       )}
-      {popover?.kind === 'link' && <LinkDialog editor={editor} left={popover.left} onClose={() => setPopover(null)} />}
+      {popover?.kind === 'link' && <LinkDialog editor={editor} anchor={anchor} onClose={() => setPopover(null)} />}
       {popover?.kind === 'button' && (
-        <ButtonDialog editor={editor} left={popover.left} defaultUrl={ctaHref} onClose={() => setPopover(null)} />
+        <ButtonDialog editor={editor} anchor={anchor} defaultUrl={ctaHref} onClose={() => setPopover(null)} />
       )}
       {popover?.kind === 'vars' && (
         <VariablePicker
-          left={popover.left}
+          anchor={anchor}
           extra={extraVariables}
           onClose={() => setPopover(null)}
           onPick={key => {
@@ -573,54 +574,33 @@ function Toolbar({
   )
 }
 
-/** Popover under the toolbar, anchored at `left` and clamped inside the composer's width. */
+/** Popover under its toolbar button (or the toolbar), kept inside the viewport. */
 function Pop({
-  left = 8,
+  anchor,
   onClose,
   className = '',
   children,
 }: {
-  left?: number
+  anchor: Element | null
   onClose: () => void
   className?: string
   children: ReactNode
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [x, setX] = useState(left)
-  useLayoutEffect(() => {
-    const el = ref.current
-    const parent = el?.offsetParent as HTMLElement | null
-    if (!el || !parent) return
-    setX(Math.max(8, Math.min(left, parent.clientWidth - el.offsetWidth - 8)))
-  }, [left])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
   return (
-    <>
-      <button type="button" tabIndex={-1} aria-hidden className="fixed inset-0 z-10 cursor-default" onClick={onClose} />
-      <div
-        ref={ref}
-        role="dialog"
-        style={{ left: x }}
-        className={`absolute z-20 top-full mt-1 max-w-[calc(100%-16px)] bg-surface-elevated border border-border-default rounded-lg shadow-xl p-2 ${className}`}
-      >
-        {children}
-      </div>
-    </>
+    <Popover open anchor={anchor} placement="bottom-start" onDismiss={onClose} role="dialog" className={`max-w-[calc(100vw-16px)] bg-surface-elevated border border-border-default rounded-lg shadow-xl p-2 ${className}`}>
+      {children}
+    </Popover>
   )
 }
 
 function ButtonDialog({
   editor,
-  left,
+  anchor,
   defaultUrl,
   onClose,
 }: {
   editor: Editor
-  left: number
+  anchor: Element | null
   defaultUrl?: string
   onClose: () => void
 }) {
@@ -629,7 +609,7 @@ function ButtonDialog({
   const [url, setUrl] = useState(defaultUrl || 'https://')
   const [error, setError] = useState('')
   return (
-    <Pop left={left} onClose={onClose} className="w-80 !p-3">
+    <Pop anchor={anchor} onClose={onClose} className="w-80 !p-3">
       <form
         onSubmit={e => {
           e.preventDefault()
@@ -695,7 +675,7 @@ function ButtonDialog({
   )
 }
 
-function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; onClose: () => void }) {
+function LinkDialog({ editor, anchor, onClose }: { editor: Editor; anchor: Element | null; onClose: () => void }) {
   const t = useTranslations('admin.customers')
   const initial = useMemo(() => getLinkState(editor), [editor])
   const [url, setUrl] = useState(initial.href || 'https://')
@@ -713,7 +693,7 @@ function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; o
   }
 
   return (
-    <Pop left={left} onClose={onClose} className="w-80 !p-3">
+    <Pop anchor={anchor} onClose={onClose} className="w-80 !p-3">
       <form
         onSubmit={e => {
           e.preventDefault()
@@ -790,12 +770,12 @@ function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; o
 }
 
 function VariablePicker({
-  left,
+  anchor,
   extra,
   onPick,
   onClose,
 }: {
-  left: number
+  anchor: Element | null
   extra?: ComposerVariable[]
   onPick: (key: string) => void
   onClose: () => void
@@ -810,7 +790,7 @@ function VariablePicker({
     return t.has(key) ? t(key) : title
   }
   return (
-    <Pop left={left} onClose={onClose} className="w-80 max-h-96 overflow-y-auto">
+    <Pop anchor={anchor} onClose={onClose} className="w-80 max-h-96 overflow-y-auto">
       <div className="relative mb-2">
         <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-foreground-muted" />
         <input

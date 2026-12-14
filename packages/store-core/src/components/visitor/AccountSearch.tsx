@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
+import Popover from '@/components/ui/Popover'
 
 interface Props {
   placeholder: string
@@ -15,14 +16,6 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
 
   const filtered =
     value.trim().length > 0 ? suggestions.filter(s => s.toLowerCase().includes(value.toLowerCase())).slice(0, 8) : []
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
 
   return (
     <div ref={ref} className="relative w-full">
@@ -67,8 +60,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
         )}
       </div>
 
-      {open && filtered.length > 0 && (
-        <ul className="ui-raised absolute z-50 mt-1 w-full bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden">
+      <Popover as="ul" open={open && filtered.length > 0} anchor={ref} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="ui-raised bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden">
           {filtered.map((s, i) => (
             <li key={i}>
               <button
@@ -96,8 +88,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
               </button>
             </li>
           ))}
-        </ul>
-      )}
+      </Popover>
     </div>
   )
 }

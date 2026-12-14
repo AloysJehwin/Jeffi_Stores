@@ -88,7 +88,7 @@ describe('DateTimePicker', () => {
     open()
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
     expect(document.querySelector('[data-datepicker-popup]')).toBeTruthy()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(document.querySelector('[data-datepicker-popup]')).toBeNull()
   })
 

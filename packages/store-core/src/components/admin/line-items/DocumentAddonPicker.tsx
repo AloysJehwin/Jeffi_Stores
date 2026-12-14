@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
+import Popover from '@/components/ui/Popover'
 import { newCustomLineItem, type LineItem } from '@/components/admin/LineItemsSection'
 import { formatINR } from '@/lib/shared/format'
 import { documentAddonTax, documentAddonUnitPrice, type DocumentAddon } from '@/lib/documents/addons-shared'
@@ -43,15 +44,6 @@ export default function DocumentAddonPicker({ items, onInsert, gstEnabled }: { i
   const [problem, setProblem] = useState<'forbidden' | 'failed' | null>(null)
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
 
   const toggle = () => {
     const next = !open
@@ -109,8 +101,7 @@ export default function DocumentAddonPicker({ items, onInsert, gstEnabled }: { i
       >
         {t('documentAddons.picker.button')}
       </button>
-      {open && (
-        <div className="absolute right-0 z-30 mt-1 w-80 max-w-[85vw] rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
+      <Popover open={open} anchor={root} placement="bottom-end" onDismiss={() => setOpen(false)} className="w-80 max-w-[85vw] rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl">
           {addons && addons.length > SEARCH_AT && (
             <div className="px-2 pb-1">
               <TextInput
@@ -149,8 +140,7 @@ export default function DocumentAddonPicker({ items, onInsert, gstEnabled }: { i
               ))}
             </ul>
           )}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

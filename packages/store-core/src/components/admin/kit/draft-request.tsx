@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { expiresIn, timeAgo, type DraftRequestStatus, type DraftRequestView } from '@/lib/client/draft-lock-client'
+import Popover from '@/components/ui/Popover'
 import { badgeCls, type Tone } from './tones'
 import { TextArea } from './form'
 
@@ -35,61 +35,36 @@ export const NOTE_PANEL_ATTR = 'data-note-panel'
 
 /**
  * A button with an attached panel: an optional note (500 chars) and a submit. The panel is
- * fixed to the button through a portal, so a scrolling table or the bell does not clip it.
+ * anchored to the button through a portal, so a scrolling table or the bell does not clip it.
  */
 export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit, disabled, size = 'md', tone = 'ghost', align = 'right' }: NoteDropdownProps) {
   const t = useTranslations('admin.kit')
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number } | null>(null)
+  const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
   const id = useId()
-  const open = !!pos
 
   useEffect(() => {
     if (!open) return
-    const inside = (t: EventTarget | null) => !!t && (btn.current?.contains(t as Node) || panel.current?.contains(t as Node))
-    const onDown = (e: MouseEvent) => {
-      if (!inside(e.target)) setPos(null)
-    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        setPos(null)
+        setOpen(false)
         btn.current?.focus()
       }
     }
-    const onMove = (e: Event) => {
-      if (!inside(e.target)) setPos(null)
-    }
-    document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey, true)
-    window.addEventListener('scroll', onMove, true)
-    window.addEventListener('resize', onMove)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('scroll', onMove, true)
-      window.removeEventListener('resize', onMove)
-    }
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [open])
 
-  const toggle = () => {
-    if (open || !btn.current) return setPos(null)
-    const r = btn.current.getBoundingClientRect()
-    // Kept on screen: the panel is w-72 (288px) and about 200px tall.
-    const room = Math.max(8, window.innerWidth - Math.min(288, window.innerWidth - 16) - 8)
-    const clamp = (v: number) => Math.max(8, Math.min(v, room))
-    const y = window.innerHeight - r.bottom < 220 && r.top > 220 ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }
-    setPos(align === 'right' ? { ...y, right: clamp(window.innerWidth - r.right) } : { ...y, left: clamp(r.left) })
-  }
+  const toggle = () => setOpen(o => !o)
 
   const send = async () => {
     setSending(true)
     try {
       if (await onSubmit(note.trim())) {
-        setPos(null)
+        setOpen(false)
         setNote('')
       }
     } finally {
@@ -110,18 +85,18 @@ export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit,
       >
         {label}
       </button>
-      {pos &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={panel}
-            id={id}
-            {...{ [NOTE_PANEL_ATTR]: '' }}
-            role="dialog"
-            aria-label={title ?? label}
-            style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, left: pos.left, right: pos.right, zIndex: 10001 }}
-            className="w-72 max-w-[calc(100vw-1rem)] space-y-2 rounded-lg border border-border-default bg-surface-elevated p-3 text-left text-sm shadow-xl"
-          >
+      <Popover
+        open={open}
+        anchor={btn}
+        placement={align === 'right' ? 'bottom-end' : 'bottom-start'}
+        zIndex={10001}
+        onDismiss={() => setOpen(false)}
+        id={id}
+        {...{ [NOTE_PANEL_ATTR]: '' }}
+        role="dialog"
+        aria-label={title ?? label}
+        className="w-72 max-w-[calc(100vw-1rem)] space-y-2 rounded-lg border border-border-default bg-surface-elevated p-3 text-left text-sm shadow-xl"
+      >
             {title && <p className="text-xs font-semibold text-foreground">{title}</p>}
             <TextArea
               value={note}
@@ -137,16 +112,14 @@ export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit,
               className="resize-none"
             />
             <div className="flex items-center justify-end gap-2">
-              <button type="button" className={ghostCls('sm')} onClick={() => setPos(null)}>
+              <button type="button" className={ghostCls('sm')} onClick={() => setOpen(false)}>
                 {t('draftRequest.cancel')}
               </button>
               <button type="button" className={accentCls('sm')} disabled={sending || disabled} onClick={() => void send()}>
                 {sending ? t('draftRequest.sending') : (submitLabel ?? label)}
               </button>
             </div>
-          </div>,
-          document.body
-        )}
+      </Popover>
     </>
   )
 }

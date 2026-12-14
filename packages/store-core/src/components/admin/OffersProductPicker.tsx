@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { fieldInputCls } from '@/components/admin/kit'
+import Popover from '@/components/ui/Popover'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect, { type SelectOption } from '@/components/admin/AdminSelect'
@@ -56,6 +57,7 @@ export default function OfferProductPicker({
   const [searching, setSearching] = useState(false)
   const [filter, setFilter] = useState('')
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const searchBox = useRef<HTMLDivElement>(null)
   const busy = loading || saving || bulkBusy
   const productsUrl = `/api/admin/product-offers/${offerId}/products${draftId ? `?draft=${draftId}` : ''}`
 
@@ -205,7 +207,7 @@ export default function OfferProductPicker({
         <div className="space-y-4">
           <div>
             <p className="text-xs font-medium text-foreground-secondary mb-1.5">{t('offersPicker.addSingle')}</p>
-            <div className="relative">
+            <div ref={searchBox} className="relative">
               <input
                 type="text"
                 value={query}
@@ -214,8 +216,7 @@ export default function OfferProductPicker({
                 disabled={!canWrite || busy}
                 className={fieldInputCls}
               />
-              {(results.length > 0 || searching) && query.trim().length >= 2 && (
-                <div className="absolute z-10 mt-1 w-full max-h-60 overflow-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+              <Popover open={(results.length > 0 || searching) && query.trim().length >= 2} anchor={searchBox} placement="bottom-start" sameWidth className="max-h-60 overflow-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
                   {searching && <p className="px-3 py-2 text-xs text-foreground-muted">{t('offersPicker.searching')}</p>}
                   {results.map(item => {
                     const already = members.some(m => m.id === item.id)
@@ -240,8 +241,7 @@ export default function OfferProductPicker({
                   {!searching && results.length === 0 && (
                     <p className="px-3 py-2 text-xs text-foreground-muted">{t('offersPicker.noMatches')}</p>
                   )}
-                </div>
-              )}
+              </Popover>
             </div>
           </div>
 

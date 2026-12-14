@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
+import Popover from '@/components/ui/Popover'
 import { Sheet } from './kit/dialog'
 import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
@@ -142,32 +142,8 @@ function MultiSelectField({
   const t = useTranslations('admin.kit')
   const [isOpen, setIsOpen] = useState(false)
   const btnRef = useRef<HTMLButtonElement>(null)
-  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null)
-
-  useEffect(() => {
-    if (!isOpen) return
-    function onDown(e: MouseEvent) {
-      if (
-        !(e.target as Element).closest('[data-msf-dropdown]') &&
-        !(e.target as Element).closest(`[data-msf-btn="${name}"]`)
-      )
-        setIsOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [isOpen, name])
 
   function open() {
-    if (!btnRef.current) return
-    const r = btnRef.current.getBoundingClientRect()
-    let top = r.bottom + 4
-    let left = r.left
-    // Phones: keep the list inside the screen.
-    if (window.innerWidth < 768) {
-      top = Math.min(top, window.innerHeight - 128)
-      left = Math.max(8, Math.min(left, window.innerWidth - Math.max(r.width, 160) - 8))
-    }
-    setRect({ top, left, width: r.width })
     setIsOpen(o => !o)
   }
 
@@ -209,16 +185,16 @@ function MultiSelectField({
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
-      {isOpen &&
-        rect &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            data-msf-dropdown
-            onKeyDown={onKey}
-            className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
-            style={{ top: rect.top, left: rect.left, width: Math.max(rect.width, 160), maxHeight: `max(120px, min(280px, calc(100dvh - ${rect.top + 8}px)))` }}
-          >
+      <Popover
+        open={isOpen}
+        anchor={btnRef}
+        placement="bottom-start"
+        sameWidth
+        onDismiss={() => setIsOpen(false)}
+        data-msf-dropdown
+        onKeyDown={onKey}
+        className="min-w-[160px] max-h-[280px] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
+      >
             {options.map(o => {
               const isSel = selected.includes(o.value)
               return (
@@ -247,9 +223,7 @@ function MultiSelectField({
                 </button>
               )
             })}
-          </div>,
-          document.body
-        )}
+      </Popover>
     </div>
   )
 }

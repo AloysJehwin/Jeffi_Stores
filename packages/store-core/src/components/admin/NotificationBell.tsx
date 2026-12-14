@@ -1,13 +1,13 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { subscribeAdminEvents } from '@/lib/client/admin-events-client'
 import { actOnDraftRequest } from '@/lib/client/draft-lock-client'
-import { NOTE_PANEL_ATTR, NoteDropdown } from '@/components/admin/kit/draft-request'
+import Popover from '@/components/ui/Popover'
+import { NoteDropdown } from '@/components/admin/kit/draft-request'
 
 // Bell row type of a request for one of the admin's drafts (lib/admin/draft-requests).
 const DRAFT_ASK = 'draft_ask:'
@@ -52,9 +52,7 @@ export default function NotificationBell() {
   const [items, setItems] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState<{ top: number; right: number; left?: number } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
   const seenRef = useRef<Set<string>>(new Set())
   const primedRef = useRef(false)
   // Draft requests answered from the bell: row id -> outcome line.
@@ -149,40 +147,7 @@ export default function NotificationBell() {
     }
   }, [fetchOnce, apply])
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node
-      if (panelRef.current?.contains(target) || btnRef.current?.contains(target)) return
-      if ((target as Element).closest?.(`[${NOTE_PANEL_ATTR}]`)) return
-      setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  const toggle = () => {
-    if (!open && btnRef.current) {
-      const r = btnRef.current.getBoundingClientRect()
-      // On narrow viewports pin the panel as a full-width sheet (left/right = 8) just below the
-      // header so it never overflows off-screen or misaligns to the bell's corner. On wider
-      // screens keep it anchored to the bell's right edge.
-      const isMobile = window.innerWidth < 640
-      setPos(
-        isMobile
-          ? { top: r.bottom + 8, right: 8, left: 8 }
-          : { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) }
-      )
-    }
-    setOpen(o => !o)
-  }
+  const toggle = () => setOpen(o => !o)
 
   const markRead = useCallback(async (ids: string[]) => {
     if (!ids.length) return
@@ -254,22 +219,15 @@ export default function NotificationBell() {
         )}
       </button>
 
-      {open &&
-        pos &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={panelRef}
-            style={{
-              position: 'fixed',
-              top: pos.top,
-              right: pos.right,
-              ...(pos.left != null ? { left: pos.left } : {}),
-              zIndex: 10000,
-              pointerEvents: 'auto',
-            }}
-            className="sm:w-[360px] w-auto max-w-[calc(100vw-16px)] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden"
-          >
+      <Popover
+        open={open}
+        anchor={btnRef}
+        placement="bottom-end"
+        zIndex={10000}
+        onDismiss={() => setOpen(false)}
+        style={{ pointerEvents: 'auto' }}
+        className="w-[360px] max-w-[calc(100vw-16px)] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden"
+      >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border-default">
               <span className="text-sm font-bold text-foreground">{t('notifications.label')}</span>
               {unread > 0 && (
@@ -356,9 +314,7 @@ export default function NotificationBell() {
             >
               {t('notifications.myDrafts')}
             </a>
-          </div>,
-          document.body
-        )}
+      </Popover>
     </>
   )
 }

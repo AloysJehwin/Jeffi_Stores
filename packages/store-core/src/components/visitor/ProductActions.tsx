@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import QuantityInput from '@/components/shared/QuantityInput'
+import Popover from '@/components/ui/Popover'
 import InCartQtyHint, { useUnitCapMessage } from '@/components/shared/InCartQtyHint'
 import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
@@ -188,17 +189,8 @@ export function useProductPurchase({
   const [addresses, setAddresses] = useState<any[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
-  const addressPickerRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!showAddressPicker) return
-    function handleClickOutside(e: MouseEvent) {
-      if (addressPickerRef.current && !addressPickerRef.current.contains(e.target as Node)) {
-        setShowAddressPicker(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showAddressPicker])
+  // The Change button the address list hangs from.
+  const addressPickerRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!user) {
       resolveEdd(false, handlingDays, extraDeliveryDays).then(v => {
@@ -1053,6 +1045,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                       · <span className="font-medium">{selectedPin}</span>
                       {addresses.length > 0 && (
                         <button
+                          ref={s.addressPickerRef}
                           type="button"
                           onClick={() => s.setShowAddressPicker(v => !v)}
                           className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
@@ -1063,11 +1056,13 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                     </>
                   )}
                 </p>
-                {s.showAddressPicker && (
-                  <div
-                    ref={s.addressPickerRef}
-                    className="ui-raised absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1"
-                  >
+                <Popover
+                  open={s.showAddressPicker}
+                  anchor={s.addressPickerRef}
+                  placement="bottom-end"
+                  onDismiss={() => s.setShowAddressPicker(false)}
+                  className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1"
+                >
                     {addresses.map((a, i) => (
                       <button
                         key={i}
@@ -1081,8 +1076,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                         </span>
                       </button>
                     ))}
-                  </div>
-                )}
+                </Popover>
               </div>
             )}
           </div>

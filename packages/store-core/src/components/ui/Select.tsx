@@ -1,9 +1,8 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { portalRoot } from '@/lib/shared/portal-root'
+import Popover from '@/components/ui/Popover'
 
 // Shared Select / MultiSelect — trigger matches DatePicker (same height, border, radius, focus
 // ring, dark tokens) and the popup portals through the same root so themed scopes style it.
@@ -65,53 +64,6 @@ function Chevron({ open, tone = 'text-foreground-muted' }: { open: boolean; tone
   )
 }
 
-function usePopup(open: boolean, triggerRef: React.RefObject<HTMLElement | null>, popupRef: React.RefObject<HTMLElement | null>, close: () => void) {
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; dropUp: boolean } | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function onDown(e: MouseEvent) {
-      const t = e.target as Node
-      if (triggerRef.current && !triggerRef.current.contains(t) && popupRef.current && !popupRef.current.contains(t)) close()
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open, triggerRef, popupRef, close])
-
-  useLayoutEffect(() => {
-    if (!open) return
-    function reposition() {
-      const trig = triggerRef.current
-      if (!trig) return
-      const rect = trig.getBoundingClientRect()
-      const h = popupRef.current?.offsetHeight ?? 240
-      const margin = 8
-      const vh = window.innerHeight
-      const vw = window.innerWidth
-      const spaceBelow = vh - rect.bottom
-      const dropUp = spaceBelow < h + margin && rect.top > h + margin
-      const w = Math.max(rect.width, popupRef.current?.offsetWidth ?? 0)
-      const left = Math.max(margin, Math.min(rect.left, vw - w - margin))
-      const top = dropUp ? rect.top - h - 4 : Math.max(margin, Math.min(rect.bottom + 4, vh - h - margin))
-      setPos({ top, left, width: rect.width, dropUp })
-    }
-    // Second frame: the popup exists by then, so its real size is measured.
-    let raf = requestAnimationFrame(() => {
-      reposition()
-      raf = requestAnimationFrame(reposition)
-    })
-    window.addEventListener('resize', reposition)
-    window.addEventListener('scroll', reposition, true)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', reposition)
-      window.removeEventListener('scroll', reposition, true)
-    }
-  }, [open, triggerRef, popupRef])
-
-  return pos
-}
-
 // Type-to-search: a short buffer that resets after 500ms.
 function useTypeahead(options: { label: string; disabled?: boolean }[], onPick: (idx: number) => void) {
   const bufRef = useRef('')
@@ -150,11 +102,7 @@ export default function Select<T extends string | number>({
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(-1)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const popupRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-
-  const close = useCallback(() => setOpen(false), [])
-  const pos = usePopup(open, triggerRef, popupRef, close)
 
   const openList = useCallback(
     (fromKey = false) => {
@@ -247,15 +195,15 @@ export default function Select<T extends string | number>({
         <Chevron open={open} tone={inheritColor ? 'opacity-80' : undefined} />
       </button>
 
-      {open &&
-        typeof document !== 'undefined' &&
-        pos &&
-        createPortal(
-          <div
-            ref={popupRef}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, minWidth: pos.width, maxWidth: 'calc(100vw - 16px)' }}
-            className="z-[9999] bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
-          >
+      <Popover
+        open={open}
+        anchor={triggerRef}
+        placement="bottom-start"
+        sameWidth="min"
+        onDismiss={() => setOpen(false)}
+        style={{ maxWidth: 'calc(100vw - 16px)' }}
+        className="bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
+      >
             <ul ref={listRef} role="listbox" aria-label={ariaLabel} className="max-h-[280px] max-md:max-h-[min(280px,calc(100dvh-1rem))] overflow-y-auto py-1">
               {options.map((opt, i) => {
                 const sel = opt.value === value
@@ -286,10 +234,8 @@ export default function Select<T extends string | number>({
                   </li>
                 )
               })}
-            </ul>
-          </div>,
-          portalRoot()
-        )}
+        </ul>
+      </Popover>
     </div>
   )
 }
@@ -310,11 +256,7 @@ export function MultiSelect<T extends string | number>({
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(-1)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const popupRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-
-  const close = useCallback(() => setOpen(false), [])
-  const pos = usePopup(open, triggerRef, popupRef, close)
 
   function toggle(idx: number) {
     const opt = options[idx]
@@ -417,15 +359,15 @@ export function MultiSelect<T extends string | number>({
         <Chevron open={open} />
       </button>
 
-      {open &&
-        typeof document !== 'undefined' &&
-        pos &&
-        createPortal(
-          <div
-            ref={popupRef}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, minWidth: pos.width, maxWidth: 'calc(100vw - 16px)' }}
-            className="z-[9999] bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
-          >
+      <Popover
+        open={open}
+        anchor={triggerRef}
+        placement="bottom-start"
+        sameWidth="min"
+        onDismiss={() => setOpen(false)}
+        style={{ maxWidth: 'calc(100vw - 16px)' }}
+        className="bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
+      >
             <ul ref={listRef} role="listbox" aria-label={ariaLabel} aria-multiselectable className="max-h-[280px] max-md:max-h-[min(280px,calc(100dvh-1rem))] overflow-y-auto py-1">
               {options.map((opt, i) => {
                 const sel = value.includes(opt.value)
@@ -461,10 +403,8 @@ export function MultiSelect<T extends string | number>({
                   </li>
                 )
               })}
-            </ul>
-          </div>,
-          portalRoot()
-        )}
+        </ul>
+      </Popover>
     </div>
   )
 }

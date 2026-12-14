@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import Popover from '@/components/ui/Popover'
 
 interface SuggestItem {
   id: string
@@ -74,7 +75,6 @@ export default function AdminTypeahead({
   const [loading, setLoading] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [dropPos, setDropPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const moreAbortRef = useRef<AbortController | null>(null)
@@ -83,22 +83,6 @@ export default function AdminTypeahead({
   const lastValueRef = useRef(value)
   const staleRef = useRef(false)
   const [refresh, setRefresh] = useState(0)
-
-  useLayoutEffect(() => {
-    if (!open || !containerRef.current) return
-    function measure() {
-      if (!containerRef.current) return
-      const rect = containerRef.current.getBoundingClientRect()
-      setDropPos({ top: rect.bottom + 4, left: rect.left, width: rect.width })
-    }
-    measure()
-    window.addEventListener('scroll', measure, true)
-    window.addEventListener('resize', measure)
-    return () => {
-      window.removeEventListener('scroll', measure, true)
-      window.removeEventListener('resize', measure)
-    }
-  }, [open])
 
   const suggestUrl = useCallback(
     (q: string, offset: number) => {
@@ -202,16 +186,6 @@ export default function AdminTypeahead({
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) loadMore()
   }
 
-  useEffect(() => {
-    function onOutsideClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', onOutsideClick)
-    return () => document.removeEventListener('mousedown', onOutsideClick)
-  }, [])
-
   const selectItem = useCallback(
     (item: SuggestItem) => {
       onSelect?.(item)
@@ -308,12 +282,17 @@ export default function AdminTypeahead({
         </span>
       </div>
 
-      {open && items.length > 0 && dropPos && (
-        <div
-          style={{ position: 'fixed', top: dropPos.top, left: dropPos.left, width: dropPos.width, zIndex: 9999, maxHeight: `max(120px, min(360px, calc(100dvh - ${dropPos.top + 8}px)))` }}
-          onScroll={onListScroll}
-          className="bg-surface-elevated rounded-lg shadow-xl border border-border-default overflow-y-auto overscroll-contain"
-        >
+      <Popover
+        open={open && items.length > 0}
+        anchor={containerRef}
+        placement="bottom-start"
+        sameWidth
+        fit
+        onDismiss={() => setOpen(false)}
+        onScroll={onListScroll}
+        className="bg-surface-elevated rounded-lg shadow-xl border border-border-default overflow-hidden overscroll-contain"
+      >
+        <div onScroll={onListScroll} className="max-h-[360px] overflow-y-auto overscroll-contain">
           {items.map((item, idx) => (
             <button
               key={item.id}
@@ -350,7 +329,7 @@ export default function AdminTypeahead({
             </div>
           )}
         </div>
-      )}
+      </Popover>
     </div>
   )
 }

@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { LabelSpec, LabelSize, MM, SHEET_STOCK } from '@/lib/documents/label-sizes'
 import { barcodeFits, type LabelCodes } from '@/lib/documents/label-layout'
@@ -11,6 +10,7 @@ import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import BatchSerialLabels from '@/components/admin/BatchSerialLabels'
 import { CodesToggle, LabelPreview, fmtPrice, previewActionUrl, type PreviewProduct } from '@/components/admin/label-preview'
 import CopySku from '@/components/ui/CopySku'
+import Popover from '@/components/ui/Popover'
 import { Tabs } from '@/components/admin/channels/ui'
 import { Sk } from '@/components/admin/kit/skeleton'
 
@@ -121,10 +121,10 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const [taItems, setTaItems] = useState<{ id: string; label: string; sublabel?: string }[]>([])
   const [taOpen, setTaOpen] = useState(false)
   const [taIndex, setTaIndex] = useState(-1)
-  const [taRect, setTaRect] = useState<DOMRect | null>(null)
   const taDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const taAbortRef = useRef<AbortController | null>(null)
   const taInputRef = useRef<HTMLInputElement | null>(null)
+  const taBoxRef = useRef<HTMLDivElement | null>(null)
 
   const mainCategories = categories.filter(c => !c.parent_category_id)
   const subCategories = selectedMainCat ? categories.filter(c => c.parent_category_id === selectedMainCat) : []
@@ -442,7 +442,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
               </div>
 
               {/* Search box */}
-              <div className="relative mb-3">
+              <div ref={taBoxRef} className="relative mb-3">
                 <input
                   ref={taInputRef}
                   type="text"
@@ -453,11 +453,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     if (taDebounceRef.current) clearTimeout(taDebounceRef.current)
                     taDebounceRef.current = setTimeout(() => {
                       fetchTypeahead(e.target.value)
-                      setTaRect(taInputRef.current?.getBoundingClientRect() ?? null)
                     }, 180)
                   }}
                   onFocus={() => {
-                    setTaRect(taInputRef.current?.getBoundingClientRect() ?? null)
                     if (query.length >= 2 && taItems.length > 0) setTaOpen(true)
                   }}
                   onBlur={() => setTimeout(() => setTaOpen(false), 150)}
@@ -489,21 +487,13 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                   />
                 </svg>
-                {taOpen &&
-                  taRect &&
-                  taItems.length > 0 &&
-                  typeof document !== 'undefined' &&
-                  createPortal(
-                    <div
-                      style={{
-                        position: 'fixed',
-                        top: taRect.bottom + 4,
-                        left: taRect.left,
-                        width: taRect.width,
-                        zIndex: 9999,
-                      }}
-                      className="bg-surface-elevated rounded-lg shadow-xl border border-border-default overflow-hidden max-h-64 overflow-y-auto"
-                    >
+                <Popover
+                  open={taOpen && taItems.length > 0}
+                  anchor={taBoxRef}
+                  placement="bottom-start"
+                  sameWidth
+                  className="bg-surface-elevated rounded-lg shadow-xl border border-border-default overflow-hidden max-h-64 overflow-y-auto"
+                >
                       {taItems.map((item, idx) => {
                         const isSelected = selectedProducts.some(sp => sp.id === item.id.split('\x1f')[0])
                         return (
@@ -526,9 +516,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           </button>
                         )
                       })}
-                    </div>,
-                    document.body
-                  )}
+                </Popover>
               </div>
 
               {/* Results list */}

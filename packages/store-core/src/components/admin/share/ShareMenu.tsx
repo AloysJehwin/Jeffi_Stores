@@ -1,15 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState } from 'react'
 import { Link2, Mail, MessageCircle, QrCode, Send, Share, Share2, Smartphone } from 'lucide-react'
 import QRCode from 'qrcode'
 import { api, useActionToast } from '@/components/admin/kit'
 import { FormButton, FormField, TextArea } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
+import Popover from '@/components/ui/Popover'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
-import { portalRoot } from '@/lib/shared/portal-root'
 import type { RecordRef } from '@/lib/team-hub/types'
 import { useShareConfig } from './ShareProvider'
 
@@ -57,18 +56,8 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
   const [busy, setBusy] = useState(false)
   const [qr, setQr] = useState<string | null>(null)
   const [showQr, setShowQr] = useState(false)
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const btn = useRef<HTMLButtonElement>(null)
-  const pop = useRef<HTMLDivElement>(null)
   const base = teamBase ?? ''
-
-  const place = useCallback(() => {
-    const r = btn.current?.getBoundingClientRect()
-    if (!r) return
-    // Right-aligned to the button, but kept inside the viewport on both sides.
-    const width = Math.min(340, window.innerWidth - 16)
-    setPos({ top: r.bottom + 6, left: Math.min(Math.max(8, r.right - width), window.innerWidth - width - 8), width })
-  }, [])
 
   const toggle = () => {
     if (!open) {
@@ -79,37 +68,6 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
     setOpen(o => !o)
   }
 
-  useLayoutEffect(() => {
-    if (!open) return
-    place()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    return () => {
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-    }
-  }, [open, place])
-
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      const t = e.target as Element
-      if (pop.current?.contains(t) || btn.current?.contains(t) || t.closest?.('[data-adminselect-dropdown]')) return
-      setOpen(false)
-    }
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('[data-adminselect-dropdown]')) {
-        setOpen(false)
-        btn.current?.focus()
-      }
-    }
-    document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', key)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      document.removeEventListener('keydown', key)
-    }
-  }, [open])
 
   // Who can be sent to, fetched when first opened.
   useEffect(() => {
@@ -196,10 +154,10 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
       <button ref={btn} type="button" title="Share" aria-label="Share" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} className={`${baseBtn} ${className}`}>
         <Share2 className="h-4 w-4" aria-hidden />
       </button>
-      {open &&
-        pos &&
-        createPortal(
-          <div ref={pop} role="dialog" aria-label="Share" style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, maxHeight: `calc(100vh - ${pos.top + 8}px)` }} className="z-[60] space-y-3 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 shadow-xl">
+      <Popover open={open} anchor={btn} placement="bottom-end" fit zIndex={60} onDismiss={r => {
+          setOpen(false)
+          if (r === 'escape') btn.current?.focus()
+        }} role="dialog" aria-label="Share" className="w-[340px] max-w-[calc(100vw-16px)] space-y-3 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 shadow-xl">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-foreground">Share</h2>
               <p className="truncate text-xs text-foreground-muted">{what.title}</p>
@@ -258,9 +216,7 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
               )}
             </div>
             <p className="text-[11px] text-foreground-muted">People outside your team need to sign in to open admin links.</p>
-          </div>,
-          portalRoot()
-        )}
+      </Popover>
     </>
   )
 }

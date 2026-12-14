@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { ArrowLeft, Library, LogOut, Package, Search, X } from 'lucide-react'
+import Popover from '@/components/ui/Popover'
 
 // Vault chrome: sticky top bar (store identity, Library, search, account menu). The search query is
 // shared via context so the library grid filters client-side as the buyer types.
@@ -156,19 +157,6 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
   const store = storeUrl.replace(/\/$/, '')
 
   const close = useCallback(() => setOpen(false), [])
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) close()
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, close])
 
   const signOut = async () => {
     setBusy(true)
@@ -221,12 +209,12 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
       >
         {initial}
       </button>
+      {/* Desktop: dropdown. It closes on a press outside or Escape; the phone sheet sits inside the anchor. */}
+      <Popover open={open} anchor={rootRef} placement="bottom-end" onDismiss={close} role="menu" className="hidden w-72 overflow-hidden rounded-xl border border-white/[0.08] bg-neutral-900/95 shadow-2xl shadow-black/50 backdrop-blur-xl sm:block">
+        {items}
+      </Popover>
       {open ? (
         <>
-          {/* Desktop: dropdown. */}
-          <div role="menu" className="absolute right-0 top-11 hidden w-72 overflow-hidden rounded-xl border border-white/[0.08] bg-neutral-900/95 shadow-2xl shadow-black/50 backdrop-blur-xl sm:block">
-            {items}
-          </div>
           {/* Mobile: bottom sheet. */}
           <div className="fixed inset-0 z-[60] sm:hidden">
             <button type="button" aria-label={t('vault.shell.closeMenu')} onClick={close} className="absolute inset-0 bg-black/60" />

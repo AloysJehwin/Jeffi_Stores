@@ -351,6 +351,7 @@ export default function TemplateEditor({
   const confirm = useConfirm()
   const fileRef = useRef<HTMLInputElement | null>(null)
   const textRef = useRef<HTMLTextAreaElement | null>(null)
+  const emojiBtn = useRef<HTMLButtonElement>(null)
 
   const uploadUrl = assetsBase ?? `${apiBase}/assets/upload`
   const shortUrl = shortLinksBase ?? `${apiBase}/short-links`
@@ -636,13 +637,13 @@ export default function TemplateEditor({
     }
   }
 
-  const emojiPanel = showEmoji && <EmojiPicker onPick={insertAtCursor} onClose={() => setShowEmoji(false)} />
+  const emojiPanel = showEmoji && <EmojiPicker anchor={emojiBtn} onPick={insertAtCursor} onClose={() => setShowEmoji(false)} />
 
   const TOOL =
     'inline-flex h-control items-center gap-1.5 px-3 bg-surface border border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60'
   const toolbar = (
     <div className="flex flex-wrap gap-1.5 mt-2 text-xs">
-      <button type="button" data-emoji-toggle className={TOOL} onClick={() => setShowEmoji(s => !s)}>
+      <button ref={emojiBtn} type="button" className={TOOL} onClick={() => setShowEmoji(s => !s)}>
         <Smile className="w-3.5 h-3.5" />
         {t('templates.editor.emoji')}
       </button>

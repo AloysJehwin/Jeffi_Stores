@@ -1,31 +1,16 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
+import Popover from '@/components/ui/Popover'
 
 export default function UserMenu() {
   const { user, logout } = useAuth()
   const t = useTranslations('storefront.chrome')
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
-    }
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside)
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [isOpen])
 
   if (!user) {
     return (
@@ -80,8 +65,7 @@ export default function UserMenu() {
         </svg>
       </button>
 
-      {isOpen && (
-        <div className="ui-raised absolute right-0 mt-2 w-56 max-w-[calc(100vw-1rem)] bg-surface-elevated rounded-lg shadow-lg border border-border-default py-2 z-50">
+      <Popover open={isOpen} anchor={menuRef} placement="bottom-end" onDismiss={() => setIsOpen(false)} className="ui-raised w-56 max-w-[calc(100vw-1rem)] bg-surface-elevated rounded-lg shadow-lg border border-border-default py-2">
           <div className="px-4 py-3 border-b border-border-default flex items-center gap-3">
             <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0">
               {user.avatarUrl ? (
@@ -167,8 +151,7 @@ export default function UserMenu() {
             </svg>
             {t('account.logout')}
           </button>
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }

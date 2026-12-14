@@ -1,16 +1,17 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type RefObject } from 'react'
 import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
+import Popover from '@/components/ui/Popover'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { WaQuickReply } from '@/lib/support/inbox-types'
 import { fillName, loadLocalReplies } from './quick-replies'
 
 /** The team's replies as a list above the composer; picking one fills the box. */
-export default function QuickRepliesPanel({ name, replies, loaded, onPick, onImport }: { name: string; replies: WaQuickReply[]; loaded: boolean; onPick: (t: string) => void; onImport: () => Promise<number> }) {
+export default function QuickRepliesPanel({ anchor, onDismiss, name, replies, loaded, onPick, onImport }: { anchor: RefObject<HTMLElement | null>; onDismiss: () => void; name: string; replies: WaQuickReply[]; loaded: boolean; onPick: (t: string) => void; onImport: () => Promise<number> }) {
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const canWrite = useCanWrite('whatsapp')
@@ -26,7 +27,7 @@ export default function QuickRepliesPanel({ name, replies, loaded, onPick, onImp
   }
 
   return (
-    <div role="dialog" aria-label={t('waThread.quick.title')} className="absolute bottom-full mb-2 left-0 z-20 w-[min(22rem,88vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+    <Popover open anchor={anchor} placement="top-start" onDismiss={onDismiss} role="dialog" aria-label={t('waThread.quick.title')} className="w-[min(22rem,88vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
       <div className="px-3 py-2 border-b border-border-default">
         <p className="text-xs font-semibold text-foreground-secondary">{t('waThread.quick.title')}</p>
         <p className="text-[11px] text-foreground-muted">{t('waThread.quick.hint')}</p>
@@ -50,6 +51,6 @@ export default function QuickRepliesPanel({ name, replies, loaded, onPick, onImp
           </button>
         </div>
       )}
-    </div>
+    </Popover>
   )
 }
