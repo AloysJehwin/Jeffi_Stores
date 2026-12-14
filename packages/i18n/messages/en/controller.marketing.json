@@ -1,0 +1,13 @@
+{
+  "campaigns": {
+    "title": "Campaigns"
+  },
+
+  "googleAds": {
+    "title": "Google Ads"
+  },
+
+  "social": {
+    "title": "Social posts"
+  }
+}

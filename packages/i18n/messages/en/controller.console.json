@@ -29,7 +29,8 @@
     "audit": "Audit",
     "team": "Team & access",
     "devcreds": "Dev credentials",
-    "platform": "Other platform APIs"
+    "platform": "Other platform APIs",
+    "marketing": "Marketing"
   },
   "nav": {
     "overview": "Overview",
@@ -44,6 +45,9 @@
     "workflows": "Workflows",
     "templates": "Templates",
     "numbers": "Numbers",
+    "marketingCampaigns": "Campaigns",
+    "marketingGoogleAds": "Google Ads",
+    "marketingSocial": "Social posts",
     "providers": "Providers",
     "providersCentral": "Central providers",
     "platformApps": "Platform apps",
@@ -58,6 +62,7 @@
     "stores": "Stores",
     "billingPricing": "Billing & pricing",
     "workflowsMessaging": "Workflows & messaging",
+    "marketing": "Marketing",
     "providers": "Providers",
     "infrastructure": "Infrastructure",
     "teamAccess": "Team & access",
