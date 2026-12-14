@@ -1877,6 +1877,8 @@ ALTER TABLE ONLY public.mads_daily_metrics ADD CONSTRAINT mads_daily_metrics_pke
 ALTER TABLE ONLY public.mads_breakdowns ADD CONSTRAINT mads_breakdowns_pkey PRIMARY KEY (dimension, key);
 ALTER TABLE ONLY public.mads_capi_events ADD CONSTRAINT mads_capi_events_pkey PRIMARY KEY (order_id, event_name);
 ALTER TABLE ONLY public.mads_capi_events ADD CONSTRAINT mads_capi_events_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'failed'::character varying, 'skipped'::character varying])::text[])));
+ALTER TABLE ONLY public.mads_campaign_drafts ADD CONSTRAINT mads_campaign_drafts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.mads_campaign_drafts ADD CONSTRAINT mads_campaign_drafts_fields_check CHECK ((jsonb_typeof(fields) = 'object'::text));
 
 ALTER TABLE ONLY public.gallery_videos
     ADD CONSTRAINT gallery_videos_pkey PRIMARY KEY (id);

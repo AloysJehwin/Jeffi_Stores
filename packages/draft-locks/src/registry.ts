@@ -21,6 +21,7 @@ export type DraftResourceType =
   | 'cash_sale'
   | 'scenario'
   | 'google_ads_campaign'
+  | 'meta_ads_campaign'
   | 'rfq_reply'
 
 /** The homepage is one entity with no row of its own; its drafts and revisions use the nil uuid. */
@@ -204,6 +205,17 @@ export const DRAFT_RESOURCES: Record<DraftResourceType, DraftResourceDef> = {
                  FROM ads_campaign_drafts WHERE id = ANY($1::uuid[])`,
     hintSql: `SELECT admin_id FROM ads_campaign_drafts WHERE id = $1`,
     editHref: id => `/admin/google-ads?tab=drafts&draft=${id}`,
+  },
+  meta_ads_campaign: {
+    label: 'Meta Ads campaign',
+    writeScope: 'meta_ads_campaigns:write',
+    readScope: 'meta_ads:read',
+    existsSql: `SELECT 1 FROM mads_campaign_drafts WHERE id = $1`,
+    listSql: `SELECT id, updated_at FROM mads_campaign_drafts`,
+    labelSql: `SELECT id, ('New Meta campaign · ' || COALESCE(NULLIF(title, ''), NULLIF(fields->'spec'->>'name', ''), 'untitled'))::text AS label, NULL::text AS ref
+                 FROM mads_campaign_drafts WHERE id = ANY($1::uuid[])`,
+    hintSql: `SELECT admin_id FROM mads_campaign_drafts WHERE id = $1`,
+    editHref: id => `/admin/meta-ads?tab=drafts&draft=${id}`,
   },
   rfq_reply: {
     label: 'RFQ reply',

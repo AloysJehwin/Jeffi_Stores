@@ -7,12 +7,14 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany
 vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: class IntegrationNotConnectedError extends Error {} }))
 
 vi.mock('@/lib/meta-ads/console', async orig => ({ ...(await orig<Record<string, unknown>>()), runMadsAction: vi.fn() }))
+vi.mock('@/lib/meta-ads/manage', () => ({ runMadsControl: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/meta-ads/console/actions/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { runMadsAction } from '@/lib/meta-ads/console'
+import { runMadsControl } from '@/lib/meta-ads/manage'
 
 const ADMIN = { adminId: 'a1', email: 'a@x.in', role: 'administrator', scopes: [] }
 const deny = (status: number) => vi.mocked(requireAdminScope).mockResolvedValueOnce(NextResponse.json({ error: 'denied' }, { status }) as any)
@@ -82,6 +84,23 @@ describe('POST /api/admin/meta-ads/console/actions', () => {
     const res = await post(BUDGET)
     expect(res.status).toBe(400)
     expect(await res.json()).toMatchObject({ problems: ['too high'] })
+  })
+
+  it('sends edit, duplicate, archive, delete and launch to the campaign controls', async () => {
+    vi.mocked(runMadsControl).mockResolvedValue({ ok: true, preview: true } as any)
+    const edit = { action: 'edit', level: 'adset', id: '7', name: 'Renamed', end: '2027-01-31T23:59:00+05:30' }
+    for (const body of [edit, { action: 'duplicate', level: 'ad', id: '8' }, { action: 'archive', level: 'campaign', id: '9' }, { action: 'delete', level: 'campaign', id: '9' }, { action: 'launch', id: '9' }]) {
+      const res = await post({ ...body, preview: true })
+      expect(res.status).toBe(200)
+      expect(runMadsControl).toHaveBeenLastCalledWith(expect.objectContaining(body), { adminId: 'a1', email: 'a@x.in' }, true)
+    }
+    expect(runMadsAction).not.toHaveBeenCalled()
+  })
+
+  it('400 for a control with a bad id or level', async () => {
+    expect((await post({ action: 'delete', level: 'campaign', id: 'abc' })).status).toBe(400)
+    expect((await post({ action: 'duplicate', level: 'account', id: '1' })).status).toBe(400)
+    expect(runMadsControl).not.toHaveBeenCalled()
   })
 
   it('409 when the account is not connected', async () => {

@@ -66,3 +66,8 @@ export function utmLink(link: string, adsetId: string): string {
   u.searchParams.set('utm_campaign', `meta_${adsetId}`)
   return u.toString()
 }
+
+/** The same tags as a creative's url_tags, for catalogue ads whose links Meta fills in per product. */
+export function utmTags(adsetId: string): string {
+  return `utm_source=facebook&utm_medium=paid_social&utm_campaign=meta_${adsetId}`
+}

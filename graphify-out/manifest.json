@@ -4575,8 +4575,8 @@
     "semantic_hash": ""
   },
   "packages/draft-locks/src/registry.ts": {
-    "mtime": 1796120589.5758526,
-    "ast_hash": "5d0e7fefb9dbedd240a9ec8af87dcaa0",
+    "mtime": 1797245147.2757745,
+    "ast_hash": "3bd9d69c32e019aa87ecbf7f1023834d",
     "semantic_hash": ""
   },
   "mobile-service/client/src/components/home/ListingFeed.tsx": {
@@ -5455,8 +5455,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/drafts/PageDrafts.tsx": {
-    "mtime": 1796655734.5606916,
-    "ast_hash": "39c80f6f784931c688ca513475302a0b",
+    "mtime": 1797245147.2802458,
+    "ast_hash": "8e901e83382c62b8d740a772605dbd17",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/drafts/WizardDrafts.tsx": {
@@ -9150,28 +9150,28 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/client.ts": {
-    "mtime": 1794518175.7423122,
-    "ast_hash": "87a04e664b2a3e99f92328ef30820730",
+    "mtime": 1797245147.281588,
+    "ast_hash": "464d8d7c1150c1bfe1353fc01d1fc121",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/console.ts": {
-    "mtime": 1794518175.7425542,
-    "ast_hash": "6943ef4db5d8602ff0917888dd085606",
+    "mtime": 1797245147.2817798,
+    "ast_hash": "8e4582eb29839d98f0d881897af2b894",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/creative-spec.ts": {
-    "mtime": 1794518175.742753,
-    "ast_hash": "107a646397daaa47f135faa6f889f34d",
+    "mtime": 1797245147.2819684,
+    "ast_hash": "64d82a276de7c7fae322517a00a660db",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/creative.ts": {
-    "mtime": 1796443073.3488052,
-    "ast_hash": "2f4957eece39c6db7b674e0fd748bd6b",
+    "mtime": 1797245147.2821755,
+    "ast_hash": "83c3757bf95598535d603f62187db3f2",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/sync.ts": {
-    "mtime": 1794518175.7432976,
-    "ast_hash": "16d3e7a14db2425e508b55a047c0f064",
+    "mtime": 1797245147.2826383,
+    "ast_hash": "31e0d29870a9b514be2c7f3867500118",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/orders/address-change-request.ts": {
@@ -12515,13 +12515,13 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/AdCreativeDialogs.tsx": {
-    "mtime": 1797239672.415929,
-    "ast_hash": "bcb013bda993bc9ff115d14556e55275",
+    "mtime": 1797245147.072434,
+    "ast_hash": "c451f98de53f226842ac3e774e6ca952",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/MetaAdsConsole.tsx": {
-    "mtime": 1796666465.645272,
-    "ast_hash": "53cc6c8ceca5395ae105c33e50eea377",
+    "mtime": 1797245147.0731251,
+    "ast_hash": "d1667d3f6f9f594b34beae6323760aa9",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/page.tsx": {
@@ -14395,8 +14395,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/draft-locks/[resourceType]/[resourceId]/route.ts": {
-    "mtime": 1796596295.873235,
-    "ast_hash": "ea4f553e3a3e6d0e09467875262b3cd5",
+    "mtime": 1797245147.0744584,
+    "ast_hash": "47865c4cd0403ae91d0c0c4f987f6383",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/draft-locks/presence/route.ts": {
@@ -15335,8 +15335,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/meta-ads/console/actions/route.ts": {
-    "mtime": 1794518172.527074,
-    "ast_hash": "937c01070953ad5f9de1076d298bb9ca",
+    "mtime": 1797245147.0758345,
+    "ast_hash": "a2ae81c0ca05b7ffc96d6c6d664122d0",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/meta-ads/console/ads/route.ts": {
@@ -20150,8 +20150,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/lib/admin-write-scope-audit.test.ts": {
-    "mtime": 1797154318.670368,
-    "ast_hash": "8f4fe9ead0a97444badd0539ebb48198",
+    "mtime": 1797245147.0776095,
+    "ast_hash": "af99762a10c7087aa716f2532869cecf",
     "semantic_hash": ""
   },
   "admin-service/tests/lib/crm-overview.test.ts": {
@@ -23770,8 +23770,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797222846.5802128,
-    "ast_hash": "2f895fa2bf37688674807725f93a40d8",
+    "mtime": 1797245147.2747688,
+    "ast_hash": "1a7b45cd860a27c94b2d8dad61dc9470",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -24215,8 +24215,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/marketplace/MarketplaceAdsConsole.tsx": {
-    "mtime": 1796666465.6462765,
-    "ast_hash": "b24bf0626756b89aecf0db286bf685e9",
+    "mtime": 1797245147.280535,
+    "ast_hash": "c0284d71e968f73b284ee65f051cd1e7",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/marketplace/MarketplaceConsole.tsx": {
@@ -25640,8 +25640,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/admin/draft-discard.ts": {
-    "mtime": 1794518175.481462,
-    "ast_hash": "9418873a8b94debef012dd0db5567234",
+    "mtime": 1797245147.2807436,
+    "ast_hash": "22525ec01b93195be9815e4adc04cf82",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/product-draft-discard.ts": {
@@ -26565,8 +26565,8 @@
     "semantic_hash": ""
   },
   "admin-service/database/constraints.sql": {
-    "mtime": 1797149281.416731,
-    "ast_hash": "f38fe94e9edea146a572431963e32bdd",
+    "mtime": 1797245147.0711918,
+    "ast_hash": "5231967aacc3b5f24fe1148e34398551",
     "semantic_hash": ""
   },
   "admin-service/database/foreign-keys.sql": {
@@ -26580,8 +26580,8 @@
     "semantic_hash": ""
   },
   "admin-service/database/indexes.sql": {
-    "mtime": 1797149281.4181263,
-    "ast_hash": "5f0e697f0a0dd7ddf88685413eec822d",
+    "mtime": 1797245147.07197,
+    "ast_hash": "b38f961fcef501f8e833cd2917066296",
     "semantic_hash": ""
   },
   "admin-service/database/migrations/draft-system-phase1.sql": {
@@ -26675,8 +26675,8 @@
     "semantic_hash": ""
   },
   "admin-service/database/tables/meta-ads.sql": {
-    "mtime": 1794518171.1585395,
-    "ast_hash": "fb272b13c3859e7f2facabf9ec4c320f",
+    "mtime": 1797245147.0721807,
+    "ast_hash": "5f83bd614a180dddbd73bbf7f133593e",
     "semantic_hash": ""
   },
   "admin-service/database/tables/orders.sql": {
@@ -30730,8 +30730,8 @@
     "semantic_hash": ""
   },
   "packages/draft-locks/tests/registry.test.ts": {
-    "mtime": 1795722783.3236454,
-    "ast_hash": "d5ba2a8fa1dab496a54e08aac3421442",
+    "mtime": 1797245147.2768338,
+    "ast_hash": "33d89f7e94f4b0ef93e3459c26b6e2a7",
     "semantic_hash": ""
   },
   "packages/gst/tests/index.test.ts": {
@@ -34245,8 +34245,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/meta-ads/console/actions/route.test.ts": {
-    "mtime": 1795524608.7535434,
-    "ast_hash": "cd79cde570e504ffa866426c07d1eae6",
+    "mtime": 1797245147.0773315,
+    "ast_hash": "139c24913688534e05a709e9c9952c7e",
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/meta-ads/console/products/route.test.ts": {
@@ -38365,8 +38365,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797239672.4639697,
-    "ast_hash": "88e55956c8fa291cc543d76d2afcf4b7",
+    "mtime": 1797245147.28348,
+    "ast_hash": "9f0798122e2fec7cc5aa70ac26989839",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -51735,8 +51735,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.core.json": {
-    "mtime": 1797231578.5034592,
-    "ast_hash": "6a7c6a4e4921372a15cc69c31b498600",
+    "mtime": 1797245147.2785482,
+    "ast_hash": "7a125a104800386ebeea688f84ef31e6",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.customers.json": {
@@ -51750,8 +51750,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.marketing.json": {
-    "mtime": 1797236117.9456267,
-    "ast_hash": "6bca929cabd08758113a1dd9b163c555",
+    "mtime": 1797245147.2799618,
+    "ast_hash": "cbddad0f1ad3286223b27721e164f5ea",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/auth.json": {
@@ -59952,6 +59952,126 @@
   "docs/plans/popover-alignment.md": {
     "mtime": 1797239672.4268372,
     "ast_hash": "9605b9d969a09c283e8beea665edd8ee",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/CampaignWizard.tsx": {
+    "mtime": 1797245147.072616,
+    "ast_hash": "89ec25217671c7bac50925cb8ebc8889",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/ManageControls.tsx": {
+    "mtime": 1797245147.0727692,
+    "ast_hash": "c526392a62c9ccdae69c0db9af3d4894",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/GeoSearch.tsx": {
+    "mtime": 1797245147.0733488,
+    "ast_hash": "39b191e35f83447b46b53cb5f432e4df",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAd.tsx": {
+    "mtime": 1797245147.0735137,
+    "ast_hash": "a7dba7d7af446fe06f23ac28f71170b3",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAudience.tsx": {
+    "mtime": 1797245147.0736694,
+    "ast_hash": "2df943426f1137278eae24bbf26aa8a1",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepCampaign.tsx": {
+    "mtime": 1797245147.0739205,
+    "ast_hash": "9f3fd2cf9c1d0fd55826296c510270b5",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepReview.tsx": {
+    "mtime": 1797245147.0740755,
+    "ast_hash": "a15bf176fb256d6db6feaa962d989973",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/draft.ts": {
+    "mtime": 1797245147.0742202,
+    "ast_hash": "b64e9908ab9a8e84f1005101c631b46d",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/[id]/route.ts": {
+    "mtime": 1797245147.074728,
+    "ast_hash": "6088ad962832e35f25bd4fb335dfbf94",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/route.ts": {
+    "mtime": 1797245147.0748649,
+    "ast_hash": "4a48a49f0c3528a7c22c01787f70e4b3",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/ai-copy/route.ts": {
+    "mtime": 1797245147.0751371,
+    "ast_hash": "1f0498df38085065e49c087a396bdb7a",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/geo/route.ts": {
+    "mtime": 1797245147.0753808,
+    "ast_hash": "e990df843a219c9f3d107714b6c690d6",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/meta-ads/campaigns/route.ts": {
+    "mtime": 1797245147.0755446,
+    "ast_hash": "b0305e43fb172332a85cd004bfff3a0c",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/meta-ads/campaign-drafts/[id]/route.test.ts": {
+    "mtime": 1797245147.0762136,
+    "ast_hash": "b9fb78b2c8a53fc508e6169be36be89e",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/meta-ads/campaign-drafts/route.test.ts": {
+    "mtime": 1797245147.0763755,
+    "ast_hash": "b759a3bbbdedfd33ba3b32ac172e5ba6",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/meta-ads/campaigns/ai-copy/route.test.ts": {
+    "mtime": 1797245147.0766685,
+    "ast_hash": "b0cadf89b7b1d48a0830f4b8725d75c9",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/meta-ads/campaigns/geo/route.test.ts": {
+    "mtime": 1797245147.0768921,
+    "ast_hash": "73c51b743affdce1e85094bcb673b989",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/meta-ads/campaigns/route.test.ts": {
+    "mtime": 1797245147.0770886,
+    "ast_hash": "0ae937b75459278f2eda3f77c1107fbe",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/ad-copy.ts": {
+    "mtime": 1797245147.280896,
+    "ast_hash": "99c5b61f4bc29f56d3aaafcf46ef37f4",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/campaign-drafts.ts": {
+    "mtime": 1797245147.2810917,
+    "ast_hash": "7fd1ab563909b3f37c5d6f55383ce0fb",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/campaign-spec.ts": {
+    "mtime": 1797245147.281248,
+    "ast_hash": "71291e0391136bb595cb6e09331e351a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/campaigns.ts": {
+    "mtime": 1797245147.2814045,
+    "ast_hash": "03019cfd2e282bca29fcfc53077ec63a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/manage.ts": {
+    "mtime": 1797245147.2823246,
+    "ast_hash": "987b69080b565b1c6ae2418cf7551767",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/meta-ads/campaigns.test.ts": {
+    "mtime": 1797245147.2828405,
+    "ast_hash": "a4ba240df771b5ef028b65547eb29105",
     "semantic_hash": ""
   }
 }

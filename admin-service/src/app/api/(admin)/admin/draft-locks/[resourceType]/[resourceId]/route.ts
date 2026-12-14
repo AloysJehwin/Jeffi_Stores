@@ -51,6 +51,7 @@ const WRITE_SCOPE: Record<DraftResourceType, string> = {
   cash_sale: 'invoices:write',
   scenario: 'campaigns:write',
   google_ads_campaign: 'google_ads_campaigns:write',
+  meta_ads_campaign: 'meta_ads_campaigns:write',
   rfq_reply: 'business_rfqs:write',
 }
 

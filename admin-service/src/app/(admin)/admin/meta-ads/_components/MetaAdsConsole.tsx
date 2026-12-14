@@ -4,7 +4,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Image as ImageIcon, Pause, Play, Plus, RefreshCw, Send, Unplug, Wallet } from 'lucide-react'
+import { Image as ImageIcon, Megaphone, Pause, Play, Plus, RefreshCw, Send, Unplug, Wallet } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import MetaAppCard from '@/components/admin/MetaAppCard'
@@ -43,15 +43,19 @@ import {
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { MadsTab } from '@/lib/meta-ads/console'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
+import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
+import WizardDrafts from '@/components/admin/drafts/WizardDrafts'
 import { ChangeImageDialog, NewAdDialog } from './AdCreativeDialogs'
+import { NewCampaignButton } from './CampaignWizard'
+import ManageControls from './ManageControls'
 import { MetaAdsBodyLoading, MetaAdsTabLoading } from './skeletons'
 
-// 'brands' is rendered here, not loaded from the console API.
-type Tab = MadsTab | 'brands'
+// 'brands' and 'drafts' are rendered here, not loaded from the console API.
+type Tab = MadsTab | 'brands' | 'drafts'
 
 type T = ReturnType<typeof useTranslations>
 
-const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs']
+const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs', 'drafts']
 const DATA_TABS = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi'])
 const ACTIONS = '/api/admin/meta-ads/console/actions'
 const ALERT_PARAMS = ['minRoas', 'minSpend', 'days']
@@ -202,11 +206,24 @@ export default function MetaAdsConsole() {
           </div>
           {/* i18n-keys: admin.marketing.metaAds.tabs.* */}
           <Tabs
-            tabs={TABS.map(id => ({ id, label: t(`metaAds.tabs.${id}`) }))}
+            tabs={TABS.map(id => ({ id, label: id === 'drafts' ? <DraftsTabLabel type="meta_ads_campaign" label={t('metaAds.tabs.drafts')} /> : t(`metaAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
             actions={
               <>
+                <NewCampaignButton
+                  onCreated={() => {
+                    setBanner({ ok: true, text: t('metaAds.wizard.created') })
+                    reload()
+                  }}
+                  resume={sp.get('draft')}
+                  onResumeClosed={() => {
+                    const params = new URLSearchParams(sp.toString())
+                    params.delete('draft')
+                    router.replace(`${ap('/admin/meta-ads')}?${params.toString()}`, { scroll: false })
+                    reload()
+                  }}
+                />
                 {canManage && tab === 'ads' && <TabAction icon={<Plus className="w-4 h-4" />} label={t('metaAds.page.newAd')} onClick={() => setNewAd(true)} />}
                 {canWrite && (
                   <>
@@ -233,6 +250,25 @@ export default function MetaAdsConsole() {
           )}
           {tab === 'brands' ? (
             <BrandApprovalsPanel channel="meta_ads" />
+          ) : tab === 'drafts' ? (
+            <PageDrafts type="meta_ads_campaign">
+              <WizardDrafts
+                key={reloadKey}
+                endpoint="/api/admin/meta-ads/campaign-drafts"
+                heading={t('metaAds.drafts.heading')}
+                icon={<Megaphone className="h-4 w-4" />}
+                writeScope="meta_ads_campaigns"
+                label={d => d.title || t('metaAds.drafts.untitled')}
+                // i18n-keys: admin.marketing.metaAds.wizard.objective.*
+                detail={d => (d.objective ? t(`metaAds.wizard.objective.${String(d.objective)}`) : null)}
+                onResume={id => {
+                  const params = new URLSearchParams(sp.toString())
+                  params.set('draft', id)
+                  router.replace(`${ap('/admin/meta-ads')}?${params.toString()}`, { scroll: false })
+                }}
+                discardMessage={t('metaAds.drafts.discardMessage')}
+              />
+            </PageDrafts>
           ) : error ? (
             <ErrorState body={error} />
           ) : DATA_TABS.has(tab) && !data ? (
@@ -556,6 +592,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                               onSubmit={(v: number) => setPending({ action: 'budget', level, id: r.id, dailyBudget: v })}
                             />
                           )}
+                          <ManageControls level={level} row={r} onPending={setPending} />
                         </span>
                       ),
                     },

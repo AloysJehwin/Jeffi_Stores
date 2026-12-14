@@ -79,6 +79,8 @@ export async function disconnectMetaAds(tenantKey: string): Promise<void> {
   await deleteIntegrationCredential(tenantKey, META_ADS_PROVIDER)
 }
 
+export const actOf = (id: string) => (id.startsWith('act_') ? id : `act_${id}`)
+
 /** Meta budgets and spend caps are in the currency's minor unit (paise for INR). */
 export const toMinor = (v: number) => Math.round(v * 100)
 export const fromMinor = (v: unknown) => (v == null || v === '' ? null : Number(v) / 100)
@@ -102,6 +104,11 @@ export class MetaGraph {
         body,
       })
     )
+  }
+
+  async del<T = any>(path: string): Promise<T> {
+    const qs = new URLSearchParams({ access_token: this.token })
+    return this.handle<T>(await fetchWithRetry(`${GRAPH}/${path}?${qs}`, { method: 'DELETE' }))
   }
 
   /** All pages of an edge (follows paging.next). */

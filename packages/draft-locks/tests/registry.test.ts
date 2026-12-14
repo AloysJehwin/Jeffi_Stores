@@ -89,6 +89,7 @@ describe('registry', () => {
       expect(DRAFT_RESOURCES.cash_sale.editHref('c1')).toBe('/admin/cash-sale?draft=c1')
       expect(DRAFT_RESOURCES.scenario.editHref('s1')).toBe('/admin/campaigns/scenarios/new?draft=s1')
       expect(DRAFT_RESOURCES.google_ads_campaign.editHref('g1')).toBe('/admin/google-ads?tab=drafts&draft=g1')
+      expect(DRAFT_RESOURCES.meta_ads_campaign.editHref('m1')).toBe('/admin/meta-ads?tab=drafts&draft=m1')
       expect(DRAFT_RESOURCES.mailer.editHref('m1')).toBe('/admin/marketing/messaging/new?draftId=m1')
       expect(DRAFT_RESOURCES.supplier.editHref('su1', 'su1')).toBe('/admin/suppliers/su1/edit')
       expect(DRAFT_RESOURCES.offer.editHref('of1', 'ent')).toBe('/admin/offers/ent/edit?draft=of1')
