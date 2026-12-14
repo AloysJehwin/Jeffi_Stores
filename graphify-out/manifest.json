@@ -57970,13 +57970,13 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/warehouses/AssignPanel.tsx": {
-    "mtime": 1797100710.5275705,
-    "ast_hash": "8b21812bbf75089ad5b298749a289daf",
+    "mtime": 1797274803.9028594,
+    "ast_hash": "63725ef11a1df7bd83d96711b3378ebe",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/warehouses/ProductsClient.tsx": {
-    "mtime": 1797139031.0272396,
-    "ast_hash": "5c80130f2e324fc23ff72c3c7d600c4e",
+    "mtime": 1797274789.620143,
+    "ast_hash": "044a68d5c65e4383ba35a5806ea11a27",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/warehouses/RoutingClient.tsx": {
@@ -58480,8 +58480,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/components/admin/warehouses/products-client.test.tsx": {
-    "mtime": 1797138803.6149595,
-    "ast_hash": "dd55c2e87d7a436028ddc36cdca87152",
+    "mtime": 1797275327.5265064,
+    "ast_hash": "c5843461fac00ce348f4ba4918404839",
     "semantic_hash": ""
   },
   "admin-service/tests/components/admin/warehouses/routing-client.test.tsx": {
@@ -58745,8 +58745,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.warehouses.json": {
-    "mtime": 1797138794.2825115,
-    "ast_hash": "5966b01af6fb9b2efefd14fbe57989b5",
+    "mtime": 1797274815.0858798,
+    "ast_hash": "d0580fe457825ddfd5cf3c6a009ed2e6",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/ScopePresets.tsx": {
