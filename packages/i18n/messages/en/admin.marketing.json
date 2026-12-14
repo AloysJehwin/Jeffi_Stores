@@ -2830,6 +2830,7 @@
       "signInFlipkart": "Sign in with Flipkart",
       "signedIn": "Signed in with Flipkart.",
       "signInHint": "Enter your Location ID, then approve access on Flipkart.",
+      "signInUnavailable": "Sign in with Flipkart is not set up on this platform. Enter the Location ID and your Seller Hub self-access keys below, then Save and connect.",
       "selfAccess": "Use a self-access app instead",
       "selfAccessNote": "Flipkart allows self-access keys only for a seller's own software, and may deactivate accounts that share them with another service.",
       "testing": "Testing...",
