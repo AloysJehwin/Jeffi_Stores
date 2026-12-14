@@ -39,7 +39,7 @@ export const CATEGORY_PAGE: LocalizeSpec[] = [...CATEGORY_LINK, { entity: 'categ
 
 /** Rows served for a language: ready, and human rows whose source changed since (still the owner's words). An out of
  * date machine row shows the source until someone has it translated again. */
-const SERVED = `(ct.status = 'ready' OR (ct.status = 'stale' AND ct.origin = 'human'))`
+export const SERVED = `(ct.status = 'ready' OR (ct.status = 'stale' AND ct.origin = 'human'))`
 
 const SEP = '\u0000'
 const lookupKey = (entity: string, id: string, field: string) => `${entity}${SEP}${id}${SEP}${field}`

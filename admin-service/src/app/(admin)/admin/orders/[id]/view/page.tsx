@@ -66,7 +66,7 @@ import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
-const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground max-md:h-11 max-md:!w-11'
+const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -344,7 +344,7 @@ export default async function OrderDetailsPage({
             <span className={phonePair}>
               <a href={`/api/admin/packing-slips/${order.id}`} download title={t('orders.view.downloadPackingSlip')} aria-label={t('orders.view.downloadPackingSlip')} className={`${pill} ${phoneIcon}`}>
                 <Download className="h-4 w-4 max-md:hidden" />
-                <Package className="h-5 w-5 md:hidden" /> {t('orders.actions.packingSlip')}
+                <Package className="h-4 w-4 md:hidden" /> {t('orders.actions.packingSlip')}
               </a>
               <a href={`/api/admin/packing-slips/${order.id}?inline=1`} target="_blank" rel="noopener noreferrer" title={t('orders.view.printPackingSlip')} aria-label={t('orders.view.printPackingSlip')} className={pillIcon}>
                 <Printer className="h-4 w-4" />
@@ -354,7 +354,7 @@ export default async function OrderDetailsPage({
           {order.awb_number && (
             <span className={phonePair}>
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R`} download title={t('orders.view.downloadShippingLabel')} aria-label={t('orders.view.downloadShippingLabel')} className={`${pill} ${phoneIcon}`}>
-                <Truck className="h-4 w-4 max-md:h-5 max-md:w-5" /> {t('orders.actions.shippingLabel')}
+                <Truck className="h-4 w-4" /> {t('orders.actions.shippingLabel')}
               </a>
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R&print=1`} target="_blank" rel="noopener noreferrer" title={t('orders.view.printShippingLabel')} aria-label={t('orders.view.printShippingLabel')} className={pillIcon}>
                 <Printer className="h-4 w-4" />
@@ -373,7 +373,7 @@ export default async function OrderDetailsPage({
                   className={`${pill} ${phoneIcon}`}
                 >
                   <Eye className="h-4 w-4 max-md:hidden" />
-                  <FileText className="h-5 w-5 md:hidden" /> {t('orders.mobile.invoice')}
+                  <FileText className="h-4 w-4 md:hidden" /> {t('orders.mobile.invoice')}
                 </a>
                 <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" title={t('orders.view.downloadPdf')} aria-label={t('orders.view.downloadInvoicePdf')} className={pillIcon}>
                   <Download className="h-4 w-4" />

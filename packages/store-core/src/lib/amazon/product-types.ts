@@ -2,7 +2,7 @@
 // mapped listing lacks. Advice only: a failure here (role, network, throttling) is dropped, never raised.
 import { resolveAmazonCreds } from '@/lib/integrations/resolve'
 import { spApiHostFor, spApiRequest } from './client'
-import type { AmazonListing } from './mapper'
+import type { AmazonListing } from '@/lib/channel-standard/amazon'
 
 const BASE = '/definitions/2020-09-01/productTypes'
 const INDIA_MARKETPLACE = 'A21TJRUUN4KGV'
@@ -49,6 +49,24 @@ export async function productTypeSchema(productType: string, requirements: Amazo
   const schema = await res.json()
   schemas.set(key, { schema, expiresAt: Date.now() + TTL_MS })
   return schema
+}
+
+/** The variation themes a product type offers, without the ones Amazon has deprecated. */
+export function themesFromSchema(schema: any): string[] | null {
+  const name = schema?.properties?.variation_theme?.items?.properties?.name
+  const values: unknown = name?.enum
+  if (!Array.isArray(values)) return null
+  const gone = new Set<string>(Array.isArray(name?.$lifecycle?.enumDeprecated) ? name.$lifecycle.enumDeprecated : [])
+  return values.filter((v): v is string => typeof v === 'string' && !gone.has(v))
+}
+
+/** Themes for one product type; null when the schema can't be read (the converter then uses its defaults). */
+export async function variationThemes(productType: string): Promise<string[] | null> {
+  try {
+    return themesFromSchema(await withTimeout(productTypeSchema(productType, 'LISTING')))
+  } catch {
+    return null
+  }
 }
 
 // --- Reading the schema. Many requirements are conditional (if/then, allOf, anyOf). ---

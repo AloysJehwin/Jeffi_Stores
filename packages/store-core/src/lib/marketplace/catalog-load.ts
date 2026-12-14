@@ -1,3 +1,9 @@
+import { inferAxisKind } from '@/lib/channel-standard/axes'
+import { loadChannelContext, prepareProducts } from '@/lib/channel-standard/load'
+import { SIZE_LIKE } from '@/lib/channel-standard/profiles'
+import { familyToRows } from '@/lib/channel-standard/sheets'
+import { unitValues } from '@/lib/channel-standard/field-maps/fields'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { queryMany } from '@/lib/shared/db'
 import type { MarketplaceChannel } from './types'
@@ -58,6 +64,24 @@ export interface SellableUnit {
   details?: Record<string, string | null>
   images: string[]
   listing: UnitListing | null
+  /** How the channel product standard converts this unit (loaded with `standard: true`). */
+  standard?: UnitStandard | null
+}
+
+export interface UnitStandard {
+  /** Flipkart Style Code, Myntra style group, AJIO style code. */
+  styleCode: string
+  /** Joins the styles one product became (Flipkart Group ID, Myntra colour group). */
+  groupId: string | null
+  title: string
+  taxCode: string | null
+  /** What blocks this unit on the channel (its own and its product's). */
+  errors: string[]
+  warnings: string[]
+  /** Our field values for the unit, by field-map key. */
+  values: Record<string, string>
+  /** The product's category and its parents, nearest first (field maps per category). */
+  categoryIds: string[]
 }
 
 /** Product columns a marketplace template can take as-is. */
@@ -92,11 +116,10 @@ function flatAttrs(...sources: unknown[]): Record<string, string> {
   return out
 }
 
-const attrOf = (attrs: Record<string, string>, re: RegExp) => Object.entries(attrs).find(([k]) => re.test(k))?.[1] ?? null
-const SIZE_RE = /^size$|size/i
-const COLOUR_RE = /colou?r|shade/i
+const attrOfKind = (attrs: Record<string, string>, ok: (k: ReturnType<typeof inferAxisKind>) => boolean) =>
+  Object.entries(attrs).find(([k]) => ok(inferAxisKind(k)))?.[1] ?? null
 
-/** Size and colour from the level labels (variant_type "Colour", sub_variant_type "Size"), then attributes. */
+/** Size and colour from the level labels by their axis kind (lib/channel-standard/axes.ts), then attributes. */
 export function sizeAndColour(r: {
   variant_type?: string | null
   sub_variant_type?: string | null
@@ -113,11 +136,12 @@ export function sizeAndColour(r: {
   ]
   for (const [type, name] of levels) {
     if (!type || !name) continue
-    if (!size && SIZE_RE.test(type)) size = name
-    else if (!colour && COLOUR_RE.test(type)) colour = name
+    const kind = inferAxisKind(type)
+    if (!size && SIZE_LIKE.includes(kind)) size = name
+    else if (!colour && kind === 'colour') colour = name
   }
-  size ??= attrOf(r.attributes, SIZE_RE) ?? r.product_size ?? null
-  colour ??= attrOf(r.attributes, COLOUR_RE)
+  size ??= attrOfKind(r.attributes, k => k === 'size') ?? r.product_size ?? null
+  colour ??= attrOfKind(r.attributes, k => k === 'colour')
   return { size, colour }
 }
 
@@ -165,15 +189,16 @@ const UNITS_SQL = `
 
 export const MAX_UNITS = 5000
 
-/** Units for a channel, optionally only some products. Images are attached when `images` is set. */
+/** Units for a channel, optionally only some products. Images are attached when `images` is set; with
+ * `standard`, each unit also carries how the channel product standard converts it and what blocks it. */
 export async function loadSellableUnits(
   channel: MarketplaceChannel,
-  opts: { productIds?: string[]; images?: boolean; limit?: number } = {}
+  opts: { productIds?: string[]; images?: boolean; limit?: number; standard?: boolean } = {}
 ): Promise<SellableUnit[]> {
   const rows = await queryMany<any>(UNITS_SQL, [channel, opts.productIds?.length ? opts.productIds : null, Math.min(opts.limit ?? MAX_UNITS, MAX_UNITS)])
   const images = opts.images === false ? null : await loadImages(rows)
   const gate = await loadBrandGate(channel)
-  return rows.map(r => {
+  const units: SellableUnit[] = rows.map(r => {
     const unitAttrs = flatAttrs(r.v_attrs, r.sv_attrs)
     const sc = sizeAndColour({ ...r, attributes: unitAttrs })
     const size = sc.size
@@ -231,6 +256,43 @@ export async function loadSellableUnits(
             syncedAt: r.synced_at ? new Date(r.synced_at).toISOString() : null,
           }
         : null,
+    }
+  })
+  return opts.standard ? withStandard(channel, units) : units
+}
+
+/** Size, colour, style and attributes from the channel standard; the unit keeps its own values where it has none. */
+async function withStandard(channel: MarketplaceChannel, units: SellableUnit[]): Promise<SellableUnit[]> {
+  const ids = [...new Set(units.map(u => u.productId))]
+  if (!ids.length) return units
+  const [prepared, b] = await Promise.all([prepareProducts(channel, ids, await loadChannelContext(channel)), getBusinessValues().catch(() => null)])
+  const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
+  const rows = new Map<string, { row: ReturnType<typeof familyToRows>[number]; errors: string[]; warnings: string[]; values: Record<string, string>; categoryIds: string[] }>()
+  for (const p of prepared.values()) {
+    const msgs = (key: string, sev: 'error' | 'warning') => [...new Set(p.issues.filter(i => i.severity === sev && (!i.unitKey || i.unitKey === key)).map(i => i.message))]
+    const byKey = new Map(p.family.units.map(u => [u.key, u]))
+    for (const row of familyToRows(p.family, channel, p.plan, p.rule))
+      rows.set(row.unitKey, {
+        row,
+        errors: msgs(row.unitKey, 'error'),
+        warnings: msgs(row.unitKey, 'warning'),
+        values: unitValues(p.family, byKey.get(row.unitKey) ?? null, { business, title: row.title }),
+        categoryIds: p.family.categoryIds,
+      })
+  }
+  return units.map(u => {
+    const hit = rows.get(u.key)
+    if (!hit) return { ...u, standard: null }
+    const { row } = hit
+    return {
+      ...u,
+      size: row.size ?? u.size,
+      colour: row.colour ?? u.colour,
+      price: row.price ?? u.price,
+      mrp: row.mrp ?? u.mrp,
+      attributes: { ...u.attributes, ...row.fields },
+      images: row.images.length ? row.images : u.images,
+      standard: { styleCode: row.styleCode, groupId: row.groupId, title: row.title, taxCode: row.taxCode, errors: hit.errors, warnings: hit.warnings, values: hit.values, categoryIds: hit.categoryIds },
     }
   })
 }

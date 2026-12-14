@@ -57,7 +57,7 @@ export function ActionButton({
   const Icon = action.busy || running ? Loader2 : action.icon
   const inner = (
     <>
-      {Icon && <Icon className={`w-4 h-4 ${name ? 'max-md:h-5 max-md:w-5' : ''} ${action.busy || running ? 'animate-spin' : ''}`} />}
+      {Icon && <Icon className={`w-4 h-4 ${action.busy || running ? 'animate-spin' : ''}`} />}
       {label}
     </>
   )
@@ -114,8 +114,8 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
           {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
+        <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
           {media ?? <CurrentPageIcon />}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -136,7 +136,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
           </div>
         </div>
         {(primary || secondary?.length || actions) && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 max-md:max-w-[60%] max-md:justify-end max-md:gap-1.5">
             {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
             {actions}
             {primary && <ActionButton action={primary} variant="primary" />}

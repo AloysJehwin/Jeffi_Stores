@@ -95,6 +95,12 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // myntra/ajio), so every save/remove/test-order control is hidden or disabled without it.
   'packages/store-core/src/components/admin/MetaAppCard.tsx',
   'packages/store-core/src/components/admin/marketplace/ConnectPanel.tsx',
+  // Field-map editor: FieldMapDialog passes canWrite from useCanWrite(<channel>:write); every control and Save follow it.
+  'packages/store-core/src/components/admin/channels/FieldMapEditor.tsx',
+  // Brand EAN sheet import: CatalogBarcodesPanel renders it only under useCanWrite('products:write').
+  'packages/store-core/src/components/admin/barcodes/SheetImport.tsx',
+  // Meta Ads wizard ad step: CampaignWizard renders nothing without useCanWrite('meta_ads_campaigns'); its only POST is AI copy, behind the parent's canAi.
+  'admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAd.tsx',
   // Gated by a server-derived `canWrite` prop that wraps the RowActions ({canWrite && <RowActions/>}).
   'packages/store-core/src/components/admin/CouponTableRow.tsx',
   // Gated on a server-derived canWrite prop (hasScope(role, scopes, 'service_accounts:write')

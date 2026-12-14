@@ -5,6 +5,9 @@ import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/
 import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
 import { shopperPolicyBySlug } from '@/lib/i18n/content/site-content'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { withStoreName } from '@/lib/catalog/listing-seo'
+import { storeAlternates } from '@/lib/i18n/alternates'
+import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
 import AccountDeletionPanel from '@/components/visitor/account/AccountDeletionPanel'
 
 export const dynamic = 'force-dynamic'
@@ -13,9 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const [policy, identity] = await Promise.all([shopperPolicyBySlug(slug), getStoreIdentity()])
   if (!policy) return {}
+  // The policy text is translated per language (store_policy); elsewhere the page is the default-language one.
   return {
-    title: `${policy.title} | ${identity.name}`,
+    title: withStoreName(policy.title, identity.name),
     description: policy.description,
+    alternates: await storeAlternates(`/legal/${policy.slug}`, undefined, await translatedLocalesOf('store_policy', policy.slug)),
   }
 }
 

@@ -11,9 +11,6 @@ vi.mock('@/lib/shared/db', () => ({
 import {
   listWarehouses,
   getWarehouse,
-  createWarehouse,
-  updateWarehouse,
-  deleteWarehouse,
   listLocations,
   getOrCreateOpenShelf,
   getLocation,
@@ -73,115 +70,6 @@ describe('getWarehouse', () => {
   it('returns null when not found', async () => {
     mockQueryOne.mockResolvedValue(null)
     expect(await getWarehouse('missing')).toBeNull()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// createWarehouse
-// ---------------------------------------------------------------------------
-
-describe('createWarehouse', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('returns created warehouse and uppercases the code', async () => {
-    const wh = { id: 'wh-new', name: 'New Wh', code: 'NW', address: null, is_active: true, created_at: '' }
-    mockQueryOne.mockResolvedValue(wh)
-    const result = await createWarehouse('New Wh', 'nw')
-    expect(result).toEqual(wh)
-    expect(mockQueryOne).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['NW']))
-  })
-
-  it('passes address when provided', async () => {
-    const wh = { id: 'wh-2', name: 'WH2', code: 'WH2', address: '123 St', is_active: true, created_at: '' }
-    mockQueryOne.mockResolvedValue(wh)
-    await createWarehouse('WH2', 'wh2', '123 St')
-    expect(mockQueryOne).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['123 St']))
-  })
-
-  it('passes null address when omitted', async () => {
-    const wh = { id: 'wh-3', name: 'WH3', code: 'WH3', address: null, is_active: true, created_at: '' }
-    mockQueryOne.mockResolvedValue(wh)
-    await createWarehouse('WH3', 'wh3')
-    expect(mockQueryOne).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining([null]))
-  })
-
-  it('throws when insert returns null', async () => {
-    mockQueryOne.mockResolvedValue(null)
-    await expect(createWarehouse('X', 'x')).rejects.toThrow('Insert failed')
-  })
-})
-
-// ---------------------------------------------------------------------------
-// updateWarehouse
-// ---------------------------------------------------------------------------
-
-describe('updateWarehouse', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('throws when no fields provided', async () => {
-    await expect(updateWarehouse('wh-1', {})).rejects.toThrow('No fields to update')
-  })
-
-  it('updates name and returns warehouse', async () => {
-    const updated = { id: 'wh-1', name: 'Updated', code: 'OLD', address: null, is_active: true, created_at: '' }
-    mockQueryOne.mockResolvedValue(updated)
-    const result = await updateWarehouse('wh-1', { name: 'Updated' })
-    expect(result.name).toBe('Updated')
-  })
-
-  it('uppercases code in update', async () => {
-    mockQueryOne.mockResolvedValue({ id: 'wh-1', code: 'NEW' } as any)
-    await updateWarehouse('wh-1', { code: 'new' })
-    expect(mockQueryOne).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['NEW']))
-  })
-
-  it('updates address field', async () => {
-    mockQueryOne.mockResolvedValue({ id: 'wh-1', address: '456 Rd' } as any)
-    const result = await updateWarehouse('wh-1', { address: '456 Rd' })
-    expect(result.address).toBe('456 Rd')
-  })
-
-  it('updates is_active field', async () => {
-    mockQueryOne.mockResolvedValue({ id: 'wh-1', is_active: false } as any)
-    const result = await updateWarehouse('wh-1', { is_active: false })
-    expect(result.is_active).toBe(false)
-  })
-
-  it('updates multiple fields at once', async () => {
-    const updated = { id: 'wh-1', name: 'Multi', code: 'MUL', address: 'Addr', is_active: true, created_at: '' }
-    mockQueryOne.mockResolvedValue(updated)
-    const result = await updateWarehouse('wh-1', { name: 'Multi', code: 'mul', address: 'Addr' })
-    expect(result).toEqual(updated)
-  })
-
-  it('throws when warehouse not found after update', async () => {
-    mockQueryOne.mockResolvedValue(null)
-    await expect(updateWarehouse('wh-1', { name: 'x' })).rejects.toThrow('Warehouse not found')
-  })
-})
-
-// ---------------------------------------------------------------------------
-// deleteWarehouse
-// ---------------------------------------------------------------------------
-
-describe('deleteWarehouse', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('deletes when no stock', async () => {
-    mockQueryOne.mockResolvedValue({ c: '0' })
-    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
-    await expect(deleteWarehouse('wh-1')).resolves.toBeUndefined()
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM warehouses'), ['wh-1'])
-  })
-
-  it('throws when stock is present', async () => {
-    mockQueryOne.mockResolvedValue({ c: '5' })
-    await expect(deleteWarehouse('wh-1')).rejects.toThrow('Cannot delete warehouse with stock assigned')
-  })
-
-  it('throws when stock count is 1', async () => {
-    mockQueryOne.mockResolvedValue({ c: '1' })
-    await expect(deleteWarehouse('wh-1')).rejects.toThrow('Cannot delete warehouse with stock assigned')
   })
 })
 

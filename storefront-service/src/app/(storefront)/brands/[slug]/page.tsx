@@ -3,7 +3,7 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
-import { breadcrumbJsonLd, ldJson, listingMetadata } from '@/lib/catalog/listing-seo'
+import { MIN_LISTING_PRODUCTS, breadcrumbJsonLd, ldJson, listingMetadata } from '@/lib/catalog/listing-seo'
 import { siteOrigin } from '@/app-shell/site-origin'
 import { responsiveImg } from '@/lib/shared/image-url'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -39,6 +39,7 @@ import {
 } from '@/components/visitor/brand/BrandProfile'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 import { BRAND } from '@/lib/i18n/content/entities/catalog'
+import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
 
 const PAGE_SIZE = 25
 
@@ -52,13 +53,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const brand = await getBrandBySlug(slug)
   const t = await getTranslations('storefront.brands')
   if (!brand) return { title: t('notFound') }
+  const [translated, total] = await Promise.all([translatedLocalesOf('brand', String(brand.id)), brandProductCount(String(brand.id)).catch(() => MIN_LISTING_PRODUCTS)])
   return listingMetadata({
     title: brand.meta_title || brand.name,
     description: brand.meta_description || brand.description,
     fallbackDescription: t('shopProducts', { name: brand.name }),
     path: `/brands/${brand.slug}`,
+    translated,
     image: brand.banner_desktop_url || brand.logo_url,
-    noindex: brand.seo_noindex === true,
+    noindex: brand.seo_noindex === true || total < MIN_LISTING_PRODUCTS,
   })
 }
 

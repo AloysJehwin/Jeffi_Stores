@@ -218,6 +218,27 @@ textarea.field-xs {
   padding-bottom: 0.5rem;
 }
 
+/* Link navigation bar (NavigationProgress.tsx) */
+@keyframes nav-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.nav-progress {
+  animation: nav-progress 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+    width: 100%;
+  }
+}
+
 /* Toast notification animation */
 @keyframes slide-in-right {
   from {

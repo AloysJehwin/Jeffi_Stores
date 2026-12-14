@@ -161,7 +161,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttrib
 
 function PhoneIcon({ icon: Icon, busy }: { icon: LucideIcon; busy?: boolean }) {
   const Shown = busy ? Loader2 : Icon
-  return <Shown aria-hidden className={`h-5 w-5 shrink-0 md:hidden ${busy ? 'animate-spin' : ''}`} />
+  return <Shown aria-hidden className={`h-4 w-4 shrink-0 md:hidden ${busy ? 'animate-spin' : ''}`} />
 }
 
 export interface FormButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

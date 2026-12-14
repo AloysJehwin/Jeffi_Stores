@@ -1,16 +1,173 @@
 {
+  "barcodes": {
+    "title": "Barcodes",
+    "loading": "Loading barcodes",
+    "failed": "Could not complete that. Try again.",
+    "noUnits": "This product has no active units.",
+    "strayProduct": "The barcode {gtin} is on the product, which sells as {n} units: move it to the variant it belongs to.",
+    "strayVariant": "The barcode {gtin} is on {label}, which sells as {n} units: move it to the sub-variant it belongs to.",
+    "source": {
+      "amazon": "From Amazon",
+      "brand_sheet": "Brand sheet",
+      "scan": "Scanned",
+      "manual": "Entered",
+      "unknown": "Unknown source"
+    },
+    "unit": {
+      "variation": "Variation",
+      "sku": "SKU",
+      "part": "Part number",
+      "gtin": "Barcode (GTIN)",
+      "asin": "ASIN",
+      "whole": "Whole product",
+      "none": "No barcode yet"
+    },
+    "find": {
+      "button": "Find on Amazon",
+      "finding": "Finding",
+      "result": "{safe} matched, {review} to review, {notFound} not found, {errors} errors.",
+      "queued": "Queued: this product is matched in the background."
+    },
+    "candidate": {
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "confirmed": "Barcode saved.",
+      "rejected": "Match dismissed.",
+      "wouldSet": "Would set {ean}",
+      "noEan": "Amazon lists no barcode for it",
+      "reason": {
+        "name_match": "Name match",
+        "sku_part": "SKU matches the part number",
+        "conflict": "Different barcode on Amazon",
+        "duplicate": "Barcode already on another item",
+        "prefix": "Unknown code prefix"
+      }
+    },
+    "coverage": {
+      "brand": "Brand",
+      "units": "Sellable units",
+      "withGtin": "With barcode",
+      "withAsin": "With ASIN",
+      "bySource": "Barcodes by source",
+      "noBrand": "No brand"
+    },
+    "run": {
+      "brand": "Brand",
+      "allBrands": "All brands",
+      "dry": "Dry run",
+      "apply": "Run",
+      "pause": "Pause",
+      "resume": "Resume",
+      "started": "Barcode run started.",
+      "modeDry": "Dry run (writes nothing)",
+      "modeApply": "Run (saves safe matches)",
+      "progress": "{done} of {total} units",
+      "status": {
+        "queued": "Queued",
+        "running": "Running",
+        "paused": "Paused",
+        "done": "Done",
+        "failed": "Failed"
+      }
+    },
+    "report": {
+      "units": "Units",
+      "safe": "Safe",
+      "review": "To review",
+      "notFound": "Not found",
+      "errors": "Errors"
+    },
+    "prefix": {
+      "title": "Code prefixes to decide",
+      "question": "Amazon lists {n} {brand} items with codes starting {prefix}. Trust it for {brand}?",
+      "trust": "Trust",
+      "reject": "Reject",
+      "trusted": "Prefix trusted. The next run saves those barcodes.",
+      "rejected": "Prefix rejected."
+    },
+    "sheet": {
+      "title": "Brand EAN sheet",
+      "hint": "Upload a brand or distributor price list (.xlsx or .csv), pick its part number (or SKU) and EAN columns, and preview the matches. Units that have a barcode are never changed.",
+      "file": "Brand EAN sheet file",
+      "part": "Part number column",
+      "sku": "SKU column",
+      "ean": "EAN column",
+      "none": "None",
+      "preview": "Preview matches",
+      "counts": "{total} rows: {matched} match, {invalid} invalid codes, {duplicates} duplicates, {taken} already used, {ambiguous} ambiguous, {notFound} not found.",
+      "apply": "Save {n} barcodes",
+      "applied": "{applied} barcodes saved, {skipped} skipped."
+    }
+  },
   "productForm": {
     "tabs": {
       "basics": "Basics",
       "pricing": "Pricing & stock",
       "media": "Images & media",
       "details": "Details & specs",
+      "channels": "Channels",
       "seo": "SEO",
       "variants": "Variants",
       "subvariants": "Sub-variants",
       "units": "Selling units",
       "services": "Services",
       "warranty": "Warranty & guarantee"
+    },
+    "channels": {
+      "title": "Marketplace readiness",
+      "unsaved": "The marketplace check runs after the first save. You can fill the channel attributes below now.",
+      "checking": "Checking the product against the marketplaces...",
+      "loadError": "The marketplace check could not be loaded.",
+      "checkAgain": "Check again",
+      "ready": "Ready",
+      "toFix": "{count} to fix",
+      "notListed": "Not listed",
+      "nothingToFix": "Nothing to fix.",
+      "error": "Fix",
+      "warning": "Advice",
+      "fixIn": "Fix in {place}",
+      "listings": "{count, plural, one {{n} listing} other {{n} listings}}: {mode}",
+      "onePer": "one per {by}",
+      "theme": "Variation theme {theme}",
+      "productType": "Product type {type}",
+      "mode": {
+        "family": "one family with variations",
+        "split": "split by a fixed value",
+        "standalone": "each item on its own",
+        "exclude": "Not listed on this channel"
+      },
+      "names": {
+        "amazon": "Amazon",
+        "flipkart": "Flipkart",
+        "myntra": "Myntra",
+        "ajio": "AJIO"
+      },
+      "places": {
+        "basics": "Basics",
+        "pricing": "Pricing & stock",
+        "media": "Images & media",
+        "details": "Details & specs",
+        "variants": "Variants",
+        "subvariants": "Sub-variants",
+        "channels": "Channels",
+        "brand": "Basics",
+        "category": "Basics"
+      },
+      "attributesTitle": "Channel attributes",
+      "attributesHint": "What the marketplaces ask for on {kind}. Required ones are marked.",
+      "moreAttributes": "More attributes",
+      "fewerAttributes": "Fewer attributes",
+      "yes": "Yes",
+      "no": "No",
+      "notSet": "Not set",
+      "axesTitle": "Variation axes",
+      "axesHint": "What each variant level means to the marketplaces. Automatic reads it from the label.",
+      "axisAuto": "Automatic ({kind})",
+      "variantAxis": "Variant axis ({label})",
+      "subVariantAxis": "Sub-variant axis ({label})",
+      "unnamed": "unnamed",
+      "businessHint": "Manufacturer or packer details are empty. Fill the empty ones with {name}'s business details.",
+      "useBusiness": "Use my business address"
     },
     "existingStockDot": "Existing stock to assign",
     "detailsNav": "Details sections",
@@ -457,6 +614,9 @@
     },
     "skuAuto": "SKU (auto)",
     "skuManual": "SKU (manual)",
+    "gtin": "Barcode (EAN/UPC)",
+    "gtinPlaceholder": "From the pack",
+    "mpn": "Part number (MPN)",
     "autoPlaceholder": "auto",
     "shipping": "Shipping",
     "blankHint": "Blank fields use the variant's or product's value.",
@@ -6455,7 +6615,8 @@
       "name": "Name",
       "namePlaceholder": "Main Store",
       "code": "Code (short ID)",
-      "address": "Address (optional)"
+      "address": "Address (optional)",
+      "codeLocked": "Locked: shelf labels already use this code."
     },
     "saving": "Saving…",
     "locationForm": {

@@ -44,7 +44,10 @@ export interface WarehouseRow extends Warehouse {
   providers: ProviderLocation[]
   product_count: number
   open_order_count: number
+  /** Shelf locations other than the warehouse's own open shelf. */
   bin_count: number
+  /** Bins or stock exist, so printed labels carry the code: it can no longer change. */
+  code_locked: boolean
 }
 
 export type RoutingStrategy = 'majority' | 'default'

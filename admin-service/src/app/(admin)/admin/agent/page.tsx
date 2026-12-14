@@ -604,14 +604,14 @@ export default function AdminAgentPage() {
             <>
               <button
                 onClick={newChat}
-                className="p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                 title={t('agent.newChat')}
               >
                 <Plus className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setShowHistory(s => !s)}
-                className={`p-1.5 rounded-lg transition-colors ${showHistory ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
+                className={`control-md control-icon transition-colors ${showHistory ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
                 title={t('agent.history')}
               >
                 <History className="w-4 h-4" />

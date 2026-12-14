@@ -122,6 +122,10 @@ async function benchItems(session: SessionRow): Promise<PackItem[]> {
             oi.length_cm, oi.breadth_cm, oi.height_cm, oi.weight_grams,
             COALESCE(oi.package_type, sv.package_type, pv.package_type, p.package_type) AS package_type,
             ${orderItemUnitSql('oi')} AS unit, ${orderItemFactorSql('oi')} AS unit_factor,
+            (oi.product_id IS NOT NULL AND CASE
+               WHEN oi.sub_variant_id IS NOT NULL THEN COALESCE(sv.gtin, '') = ''
+               WHEN oi.variant_id IS NOT NULL THEN COALESCE(pv.gtin, '') = '' AND NOT EXISTS (SELECT 1 FROM product_sub_variants c WHERE c.variant_id = pv.id AND c.is_active IS NOT FALSE)
+               ELSE COALESCE(p.gtin, '') = '' AND NOT EXISTS (SELECT 1 FROM product_variants c WHERE c.product_id = p.id AND c.is_active IS NOT FALSE) END) AS gtin_free,
             COALESCE(p.serialized, false) AS serialized,
             (COALESCE(p.perishable, false) OR EXISTS (SELECT 1 FROM product_batches pb WHERE pb.product_id = oi.product_id AND pb.quantity_remaining > 0)) AS batch_tracked,
             (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = oi.product_id ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 1) AS image_url
@@ -163,6 +167,7 @@ async function benchItems(session: SessionRow): Promise<PackItem[]> {
     packageType: r.package_type ?? null,
     unit: r.unit ?? null,
     unitFactor: num(r.unit_factor),
+    gtinFree: !!r.gtin_free,
   }))
 }
 

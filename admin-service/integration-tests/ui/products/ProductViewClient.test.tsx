@@ -13,6 +13,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
 vi.mock('@/components/admin/DraftConfirmModal', () => ({ default: ({ productName, onClose }: any) => <div>draft-modal:{productName}<button onClick={onClose}>close-draft</button></div> }))
 vi.mock('@/components/admin/ProductStockMovements', () => ({ default: ({ productId }: any) => <div>movements:{productId}</div> }))
+vi.mock('@/components/admin/barcodes/ProductBarcodesCard', () => ({ default: ({ productId }: any) => <div>barcodes:{productId}</div> }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: ({ kind, id }: any) => <div>changelog:{kind}:{id}</div> }))
 vi.mock('@/components/media/ProductMediaGallery', () => ({ default: ({ emptyNode }: any) => <div>media-gallery{emptyNode}</div> }))
 vi.mock('@/components/media/MediaItemView', () => ({ DocumentList: () => <div>documents</div> }))

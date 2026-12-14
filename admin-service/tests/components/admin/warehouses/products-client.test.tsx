@@ -4,14 +4,14 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => canWrite }))
 vi.mock('@/components/admin/AdminSelect', () => ({
-  default: ({ label, ariaLabel, value, options, onChange }: { label?: string; ariaLabel?: string; value?: string; options: { value: string; label: string }[]; onChange?: (v: string) => void }) => (
-    <select aria-label={label ?? ariaLabel} value={value} onChange={e => onChange?.(e.target.value)}>
+  default: ({ id, label, ariaLabel, value, options, onChange }: { id?: string; label?: string; ariaLabel?: string; value?: string; options: { value: string; label: string }[]; onChange?: (v: string) => void }) => (
+    <select id={id} aria-label={label ?? ariaLabel} value={value} onChange={e => onChange?.(e.target.value)}>
       <option value="">-</option>
       {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   ),
 }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => '/warehouses' }))
 vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: ({ children }: { children?: React.ReactNode }) => <div>{children}</div> }))
 vi.mock('@/components/admin/AdminTypeahead', () => ({
   default: ({ onSelect }: { onSelect?: (i: { id: string; label: string }) => void }) => (
@@ -19,6 +19,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
   ),
 }))
 
+import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import ProductsClient from '@admin/app/(admin)/admin/warehouses/ProductsClient'
 import { stubFetch, warehouse } from './_fetch'
 
@@ -68,12 +69,25 @@ describe('ProductsClient', () => {
     await waitFor(() => expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ warehouseId: 'w1', refs: ['product:p9'] }))
   })
 
+  it('ticks every loaded row from the header and opens the assign panel with them', async () => {
+    // Desktop width: the select-all sits in the table header.
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    const calls = stubFetch({ 'POST /api/admin/warehouses/products': { assigned: 2 }, 'GET /api/admin/warehouses/products': { rows: [row, { ...row, id: null, product_id: 'p2', product_name: 'Nut', warehouse_code: null }], total: 2 }, 'GET /api/admin/warehouses': { warehouses: [warehouse()] } })
+    render(<ConfirmProvider><ProductsClient /></ConfirmProvider>)
+    await screen.findAllByText('Nut')
+    fireEvent.click(await screen.findByLabelText('Select all loaded rows'))
+    fireEvent.click(screen.getAllByText('Assign products').at(-1)!)
+    fireEvent.change(await screen.findByLabelText('Warehouse'), { target: { value: 'w1' } })
+    fireEvent.click(screen.getByText('Assign 2'))
+    await waitFor(() => expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ warehouseId: 'w1', refs: ['product:p1', 'product:p2'] }))
+  })
+
   it('has no selection or assign controls without write access', async () => {
     canWrite = false
     stubFetch({ 'GET /api/admin/warehouses/products': { rows: [row], total: 1 }, 'GET /api/admin/warehouses': { warehouses: [] } })
     render(<ProductsClient />)
     await screen.findByText('Bolt')
     expect(screen.queryByText('Assign products')).toBeNull()
-    expect(screen.queryByLabelText('Select Bolt')).toBeNull()
+    expect(screen.queryByLabelText('Select all loaded rows')).toBeNull()
   })
 })

@@ -1,18 +1,41 @@
-import { getTranslations } from 'next-intl/server'
+import type { Metadata } from 'next'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
-import { queryMany } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { storeAddressLine } from '@/lib/catalog/brand'
+import { listBrandsWithCounts } from '@/lib/catalog/storefront-counts'
+import { withStoreName } from '@/lib/catalog/listing-seo'
+import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import CategoryOffer, { type OfferCategory } from '@/components/visitor/CategoryOffer'
 import { renderSitePage } from '@/components/visitor/site/SitePage'
 import { CATEGORY_LINK, contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
 
+const TOP_BRANDS = 12
+
+const clip = (text: string, max = 160) => {
+  const t = text.replace(/\s+/g, ' ').trim()
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [identity, content, t] = await Promise.all([getStoreIdentity(), shopperStorefrontContent(), getTranslations('marketing.about')])
+  const description = clip(content.aboutCopy || content.metaDescription || '')
+  return { title: withStoreName(t('title', { store: identity.name }), identity.name), ...(description ? { description } : {}) }
+}
+
+// The built-in About page says only what the store's own data says: its about copy, what it stocks and where to reach
+// it. No stock claims ("24/7 support", "years of experience") that the store has not made itself.
 export default async function AboutPage({ searchParams }: { searchParams: Promise<{ preview?: string; layout?: string }> }) {
   // The store's Site Builder About page when it has one (or its preview); else the built-in one below.
   const site = await renderSitePage({ audience: 'store', page: 'about' }, await searchParams)
   if (site) return site
-  const t = await getTranslations('marketing.about')
-  const [identity, sourceRows, locale] = await Promise.all([
+  const [t, ts, identity, content, address, sourceRows, totals, brandRows, contentLocale, locale] = await Promise.all([
+    getTranslations('marketing.about'),
+    getTranslations('marketing.support'),
     getStoreIdentity(),
+    shopperStorefrontContent(),
+    storeAddressLine(),
     queryMany<{
       id: string
       name: string
@@ -25,10 +48,13 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
          FROM categories WHERE is_active = true
         ORDER BY display_order ASC NULLS LAST, name ASC`
     ).catch(() => []),
+    queryOne<{ products: number }>(`SELECT count(*)::int AS products FROM products WHERE is_active = true`).catch(() => null),
+    listBrandsWithCounts().catch(() => []),
     contentLocaleForRequest(),
+    getLocale(),
   ])
   // Names and link slugs in the visitor's language; the slug here is only a link.
-  const rows = await localizeRows(sourceRows, locale, CATEGORY_LINK)
+  const rows = await localizeRows(sourceRows, contentLocale, CATEGORY_LINK)
 
   const subsByParent = new Map<string, Array<{ id: string; name: string; slug: string | null }>>()
   for (const r of rows) {
@@ -47,164 +73,136 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
       icon_name: r.icon_name,
       subcategories: subsByParent.get(r.id) ?? [],
     }))
+  const stocked = brandRows.filter(b => Number(b.product_count) > 0)
+  const topBrands = [...stocked].sort((a, b) => Number(b.product_count) - Number(a.product_count)).slice(0, TOP_BRANDS)
+  const count = (n: number) => n.toLocaleString(locale)
+  const stats = [
+    { label: t('stats.products'), value: totals?.products ?? 0 },
+    { label: t('stats.categories'), value: rows.length },
+    { label: t('stats.brands'), value: stocked.length },
+  ].filter(s => s.value > 0)
+  const story = content.aboutCopy?.trim()
+  const tagline = content.metaTagline?.trim()
+  const hours = content.businessHours?.trim()
+
   return (
     <div className="bg-surface">
-      {/* Page Header */}
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
+          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
             {t('title', { store: identity.name })}
           </h1>
-          <p className="text-foreground-secondary">{t('subtitle')}</p>
+          {tagline && <p className="text-foreground-secondary">{tagline}</p>}
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
-        {/* Main Content */}
-        <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default overflow-hidden mb-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 sm:p-6 lg:p-8">
-            {/* Left Content */}
-            <div>
-              <h2 className="text-2xl font-bold text-foreground mb-6">{t('whoWeAre')}</h2>
-              <div className="prose prose-gray dark:prose-invert">
-                <p className="text-foreground-secondary mb-4 leading-relaxed">
-                  {t('intro', { store: identity.name })}
-                </p>
-                <p className="text-foreground-secondary mb-4 leading-relaxed">
-                  {t('experience')}
-                </p>
-                <p className="text-foreground-secondary mb-4 leading-relaxed">
-                  {t('availability')}
-                </p>
-              </div>
-            </div>
+      <div className="container mx-auto px-4 py-12 space-y-8">
+        {story && (
+          <section className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8">
+            <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('whoWeAre')}</h2>
+            <p className="text-foreground-secondary leading-relaxed whitespace-pre-line max-w-3xl">{story}</p>
+          </section>
+        )}
 
-            {/* Right Content - Stats */}
-            <div>
-              <h2 className="text-2xl font-bold text-foreground mb-6">{t('whyUs')}</h2>
-              <div className="space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-1">{t('quality.title')}</h3>
-                    <p className="text-foreground-secondary text-sm">
-                      {t('quality.body')}
-                    </p>
-                  </div>
+        <section className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8">
+          <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('offer')}</h2>
+          {stats.length > 0 && (
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              {stats.map(s => (
+                <div key={s.label} className="rounded-lg border border-border-default bg-surface p-4">
+                  <dt className="text-sm text-foreground-secondary">{s.label}</dt>
+                  <dd className="text-2xl font-bold text-foreground">{count(s.value)}</dd>
                 </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-accent-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-accent-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-1">{t('support.title')}</h3>
-                    <p className="text-foreground-secondary text-sm">
-                      {t('support.body')}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-1">{t('range.title')}</h3>
-                    <p className="text-foreground-secondary text-sm">
-                      {t('range.body')}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-1">{t('team.title')}</h3>
-                    <p className="text-foreground-secondary text-sm">
-                      {t('team.body')}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Product Categories */}
-        <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8 mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <h2 className="text-2xl font-bold text-foreground">{t('offer')}</h2>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
-              {t('categoryCount', { count: categories.length })}
-            </span>
-          </div>
-          <p className="text-foreground-secondary text-sm mb-6">{t('offerNote')}</p>
+              ))}
+            </dl>
+          )}
           <CategoryOffer categories={categories} />
           <div className="mt-8 text-center">
             <Link
               href="/categories"
-              className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
             >
               {t('viewCategories')}
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
             </Link>
           </div>
-        </div>
+        </section>
 
-        {/* CTA Section */}
-        <div className="bg-gradient-to-r from-primary-600 to-primary-800 rounded-lg shadow-sm p-4 sm:p-6 lg:p-8 text-center text-white">
-          <h2 className="text-3xl font-bold mb-4">{t('ctaTitle')}</h2>
-          <p className="text-lg mb-6 text-primary-50">{t('ctaBody')}</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        {topBrands.length > 0 && (
+          <section className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8">
+            <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('brandsTitle')}</h2>
+            <ul className="flex flex-wrap gap-2">
+              {topBrands.map(b => (
+                <li key={b.id}>
+                  <Link
+                    href={`/brands/${b.slug}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-border-default bg-surface px-3 py-1.5 text-sm text-foreground hover:border-accent-500 transition-colors"
+                  >
+                    {b.name}
+                    <span className="text-foreground-muted">{count(Number(b.product_count))}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8">
+          <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{ts('contactUs')}</h2>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            {identity.email && (
+              <div>
+                <dt className="text-foreground-muted mb-1">{ts('email')}</dt>
+                <dd>
+                  <a href={`mailto:${identity.email}`} className="font-medium text-foreground hover:text-accent-500 break-all">
+                    {identity.email}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {identity.phone && (
+              <div>
+                <dt className="text-foreground-muted mb-1">{ts('phone')}</dt>
+                <dd>
+                  <a href={`tel:${identity.phone}`} className="font-medium text-foreground hover:text-accent-500">
+                    {identity.phone}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {address && (
+              <div>
+                <dt className="text-foreground-muted mb-1">{ts('address')}</dt>
+                <dd className="font-medium text-foreground whitespace-pre-line">{address}</dd>
+              </div>
+            )}
+            {hours && (
+              <div>
+                <dt className="text-foreground-muted mb-1">{ts('hours')}</dt>
+                <dd className="font-medium text-foreground whitespace-pre-line">{hours}</dd>
+              </div>
+            )}
+          </dl>
+          <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <Link
-              href="/contact"
-              className="bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+              href="/support"
+              className="ui-btn inline-flex justify-center bg-accent-500 hover:bg-accent-600 text-white px-6 py-2.5 rounded-lg font-semibold transition-colors"
             >
               {t('contact')}
             </Link>
             <Link
+              href="/legal"
+              className="ui-btn inline-flex justify-center border border-border-default bg-surface text-foreground hover:border-accent-500 px-6 py-2.5 rounded-lg font-semibold transition-colors"
+            >
+              {ts('legalTitle')}
+            </Link>
+            <Link
               href="/products"
-              className="bg-surface-elevated text-primary-700 hover:bg-surface-secondary px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-flex justify-center border border-border-default bg-surface text-foreground hover:border-accent-500 px-6 py-2.5 rounded-lg font-semibold transition-colors"
             >
               {t('browse')}
             </Link>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   )

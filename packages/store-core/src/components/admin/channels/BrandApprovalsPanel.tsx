@@ -25,6 +25,8 @@ export interface BrandApproval {
   source: 'manual' | 'amazon_restrictions' | null
   note: string | null
   approvalUrl: string | null
+  /** Amazon granted the brand a GTIN exemption (per brand and category, in Seller Central). */
+  gtinExempt?: boolean
   checkedAt: string | null
   updatedBy: string | null
   updatedAt: string | null
@@ -120,6 +122,18 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
     load()
   }
 
+  async function setExempt(b: BrandApproval, gtinExempt: boolean) {
+    setSaving(b.brandId)
+    const r = await api(base, { method: 'PUT', json: { brandId: b.brandId, gtinExempt } })
+    setSaving(null)
+    if (!r.ok) {
+      toast.error(r.data.error || t('channels.brands.saveFailed'))
+      return
+    }
+    toast.success(t(gtinExempt ? 'channels.brands.gtinExemptSaved' : 'channels.brands.gtinExemptCleared', { brand: b.brandName }))
+    load()
+  }
+
   async function runCheck() {
     setChecking(true)
     const r = await api<CheckResult & { ok: boolean }>(`${base}/check`, { method: 'POST', json: {} })
@@ -186,6 +200,19 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
               onChange={v => setStatus(b, v)}
             />
           )}
+          {channel === 'amazon' && canWrite && (
+            <label className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary" title={t('channels.brands.gtinExemptHint')}>
+              <input
+                type="checkbox"
+                checked={!!b.gtinExempt}
+                disabled={saving === b.brandId}
+                onChange={e => setExempt(b, e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-border-secondary"
+              />
+              {t('channels.brands.gtinExempt')}
+            </label>
+          )}
+          {channel === 'amazon' && !canWrite && b.gtinExempt && <span className="text-xs text-foreground-secondary">{t('channels.brands.gtinExempt')}</span>}
           {b.approvalUrl && (
             <a href={b.approvalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-accent-600 hover:underline dark:text-accent-400">
               {t('channels.brands.requestOn', { channel: short })}

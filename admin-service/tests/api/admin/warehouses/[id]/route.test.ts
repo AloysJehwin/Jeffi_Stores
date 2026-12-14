@@ -53,6 +53,14 @@ describe('/api/admin/warehouses/[id]', () => {
     vi.mocked(updateWarehouse).mockResolvedValue({ ok: false, error: 'nope', status: 404 })
     expect((await PATCH(req('PATCH', { name: 'n' }), params())).status).toBe(404)
   })
+  it('PATCH: refuses a code change once shelf labels use the code', async () => {
+    gate.mockResolvedValue(admin)
+    vi.mocked(updateWarehouse).mockResolvedValue({ ok: false, error: 'The code is locked: shelf labels already use it', status: 409 })
+    const res = await PATCH(req('PATCH', { code: 'NEW' }), params())
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/locked/)
+    expect(setWarehouseActive).not.toHaveBeenCalled()
+  })
   it('DELETE: refusal and success', async () => {
     gate.mockResolvedValue(denied.unauthorized())
     expect((await DELETE(req('DELETE'), params())).status).toBe(401)

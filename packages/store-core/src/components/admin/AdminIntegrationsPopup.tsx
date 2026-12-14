@@ -9,6 +9,7 @@ import MetaAppCard from './MetaAppCard'
 import OwnAppPanel from './integrations/OwnAppPanel'
 import AdminSelect from './AdminSelect'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { SP_API_HOSTS } from '@/lib/amazon/sp-api-hosts'
 import { OAUTH_NETWORK_NAMES } from '@/lib/integrations/oauth-networks'
 
@@ -107,7 +108,7 @@ export default function AdminIntegrationsPopup({
         type="button"
         onClick={() => setOpen(true)}
         title={t('integrations.popup.configureTitle')}
-        className="inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors"
+        className={`inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors ${phoneIcon}`}
       >
         <Settings className="w-4 h-4" /> {t('integrations.popup.configure')}
       </button>

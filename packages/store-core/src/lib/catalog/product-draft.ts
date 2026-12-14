@@ -17,11 +17,16 @@ import { announceDraftClosed, assertDraftHolder, closeDraftLockTx, isDraftLockEr
 import type { Resolution } from '@/lib/admin/draft-merge'
 import { currentRevision, recordRevision } from '@/lib/admin/entity-revisions'
 import { notifyDraftSiblings } from '@/lib/admin/draft-branches'
+import { cleanStandardAttributes } from '@/lib/channel-standard/attributes'
+import { isAxisKind } from '@/lib/channel-standard/axes'
 import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
 import { applyProductAddonsTx } from './product-addons'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
+
+const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
+const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -496,6 +501,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          variant_type             = ($2::jsonb)->>'variant_type',
          mpn                      = ($2::jsonb)->>'mpn',
          gtin                     = ($2::jsonb)->>'gtin',
+         gtin_source              = CASE WHEN gtin IS DISTINCT FROM ($2::jsonb)->>'gtin' THEN CASE WHEN NULLIF(($2::jsonb)->>'gtin', '') IS NULL THEN NULL ELSE 'manual' END ELSE gtin_source END,
+         gtin_confidence          = CASE WHEN gtin IS DISTINCT FROM ($2::jsonb)->>'gtin' THEN NULL ELSE gtin_confidence END,
+         gtin_updated_at          = CASE WHEN gtin IS DISTINCT FROM ($2::jsonb)->>'gtin' THEN NOW() ELSE gtin_updated_at END,
          weight_grams             = NULLIF(($2::jsonb)->>'weight_grams', '')::integer,
          length_cm                = NULLIF(($2::jsonb)->>'length_cm', '')::numeric,
          breadth_cm               = NULLIF(($2::jsonb)->>'breadth_cm', '')::numeric,
@@ -613,6 +621,24 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     const extraSet = extraFieldsSetSql(Object.keys(extra), '$2::jsonb')
     if (extraSet) await client.query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extra)])
 
+    // Channel standard: axis kinds (null = read from the label) and the attributes with no column of their own.
+    await client.query(
+      `UPDATE products SET
+         variant_axis = CASE WHEN $3::boolean THEN $2 ELSE variant_axis END,
+         sub_variant_axis = CASE WHEN $5::boolean THEN $4 ELSE sub_variant_axis END,
+         standard_attributes = CASE WHEN $7::boolean THEN $6::jsonb ELSE standard_attributes END
+       WHERE id = $1`,
+      [
+        productId,
+        axisOrNull(fields.variant_axis),
+        'variant_axis' in fields,
+        axisOrNull(fields.sub_variant_axis),
+        'sub_variant_axis' in fields,
+        JSON.stringify(cleanStandardAttributes(fields.standard_attributes)),
+        'standard_attributes' in fields,
+      ]
+    )
+
     // NOTE: Leaf-level supplier reconcile runs AFTER the variant + sub-variant
     // upserts below, so each row's variant_sku / sub_variant_sku resolves to a
     // freshly-persisted id. See "Reconcile suppliers per leaf" further down.
@@ -639,7 +665,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
       await client.query(
         `INSERT INTO product_variants (
          product_id, sku, variant_name, price, attributes, is_active, mrp,
-         price_ex_gst, mpn, gtin, asin, asin_match, isbn, pricing_type, unit, numeric_value,
+         price_ex_gst, mpn, gtin, gtin_source, gtin_confidence, gtin_updated_at, asin, asin_match, isbn, pricing_type, unit, numeric_value,
          weight_grams, length_cm, breadth_cm, height_cm,
          package_type, cost_price, inventory_quantity, mrp_ex_gst,
          variant_type, sub_variant_type, sub_variant_type_on, use_own_images,
@@ -649,6 +675,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
        SELECT $1, v->>'sku', v->>'variant_name', NULLIF(v->>'price','')::numeric, v->'attributes',
          COALESCE((v->>'is_active')::boolean, true), NULLIF(v->>'mrp','')::numeric,
          NULLIF(v->>'price_ex_gst','')::numeric, v->>'mpn', v->>'gtin',
+         CASE WHEN NULLIF(v->>'gtin','') IS NOT NULL THEN 'manual' END, NULL,
+         CASE WHEN NULLIF(v->>'gtin','') IS NOT NULL THEN NOW() END,
          NULLIF(v->>'asin',''), CASE WHEN NULLIF(v->>'asin','') IS NOT NULL THEN 'manual' ELSE NULL END,
          NULLIF(v->>'isbn',''),
          COALESCE(NULLIF(v->>'pricing_type',''), 'unit'),
@@ -668,6 +696,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          attributes = EXCLUDED.attributes, is_active = EXCLUDED.is_active,
          mrp = EXCLUDED.mrp, price_ex_gst = EXCLUDED.price_ex_gst,
          mpn = EXCLUDED.mpn, gtin = EXCLUDED.gtin,
+         gtin_source = CASE WHEN product_variants.gtin IS DISTINCT FROM EXCLUDED.gtin THEN EXCLUDED.gtin_source ELSE product_variants.gtin_source END,
+         gtin_confidence = CASE WHEN product_variants.gtin IS DISTINCT FROM EXCLUDED.gtin THEN NULL ELSE product_variants.gtin_confidence END,
+         gtin_updated_at = CASE WHEN product_variants.gtin IS DISTINCT FROM EXCLUDED.gtin THEN EXCLUDED.gtin_updated_at ELSE product_variants.gtin_updated_at END,
          asin = COALESCE(EXCLUDED.asin, product_variants.asin),
          asin_match = COALESCE(EXCLUDED.asin_match, product_variants.asin_match),
          isbn = EXCLUDED.isbn,
@@ -950,8 +981,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
-                 subscription_prices, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, NOW(), NOW())`,
+                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, created_at, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23 IS NOT NULL THEN NOW() END, NOW(), NOW())`,
               [
                 vid,
                 productId,
@@ -973,6 +1004,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 sv.package_type || null,
                 normalizeSubscriptionPrice(sv.subscription_price),
                 JSON.stringify(normalizeSubscriptionPrices(sv.subscription_prices)),
+                trimOrNull(sv.gtin),
+                trimOrNull(sv.mpn),
+                trimOrNull(sv.gtin) ? 'manual' : null,
               ]
             )
           } else {
@@ -986,6 +1020,11 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  inventory_quantity = CASE WHEN is_active OR NOT $10::boolean THEN inventory_quantity ELSE 0 END,
                  weight_grams = $13, length_cm = $14, breadth_cm = $15, height_cm = $16, package_type = $17,
                  subscription_price = $18, subscription_prices = COALESCE($19::jsonb, subscription_prices),
+                 gtin = CASE WHEN $21::boolean THEN $20 ELSE gtin END,
+                 gtin_source = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN CASE WHEN $20 IS NULL THEN NULL ELSE 'manual' END ELSE gtin_source END,
+                 gtin_confidence = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN NULL ELSE gtin_confidence END,
+                 gtin_updated_at = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN NOW() ELSE gtin_updated_at END,
+                 mpn = CASE WHEN $23::boolean THEN $22 ELSE mpn END,
                  updated_at = NOW()
                WHERE id = $1 AND product_id = $2`,
               [
@@ -1010,6 +1049,10 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 sv.subscription_prices === undefined
                   ? null
                   : JSON.stringify(normalizeSubscriptionPrices(sv.subscription_prices)),
+                trimOrNull(sv.gtin),
+                'gtin' in sv,
+                trimOrNull(sv.mpn),
+                'mpn' in sv,
               ]
             )
           }

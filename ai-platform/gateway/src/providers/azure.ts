@@ -353,6 +353,7 @@ export class AzureProvider {
     const [w, h] = size.split('x').map(Number)
     const quality = QUALITY[req.quality] ?? 'medium'
     const prompt = req.negativePrompt ? `${req.prompt}\n\nAvoid: ${req.negativePrompt}` : req.prompt
+    // moderation 'low': the default refuses ordinary product shots; Azure's own content filter still applies.
     let res: Response
     if (req.referenceImageUrl) {
       const ref = await loadImage('azure', req.referenceImageUrl)
@@ -362,9 +363,10 @@ export class AzureProvider {
       form.append('n', String(req.n))
       form.append('size', size)
       form.append('quality', quality)
+      form.append('moderation', 'low')
       res = await this.send(this.url(model, 'images/edits'), { method: 'POST', body: form })
     } else {
-      res = await this.postJson(this.url(model, 'images/generations'), { prompt, n: req.n, size, quality, output_format: 'png' })
+      res = await this.postJson(this.url(model, 'images/generations'), { prompt, n: req.n, size, quality, output_format: 'png', moderation: 'low' })
     }
     const r = await res.json() as { data?: { b64_json?: string }[] }
     const images = (r.data ?? []).filter(d => d.b64_json).slice(0, req.n)

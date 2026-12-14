@@ -262,7 +262,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
                 {!o.ajio_invoice && (
                   <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label={t('invoices.detail.downloadPdf')} title={t('invoices.detail.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
-                    <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
+                    <Download className="h-4 w-4" />
                     {t('invoices.detail.downloadPdf')}
                   </a>
                 )}

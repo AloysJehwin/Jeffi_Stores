@@ -18,6 +18,7 @@ export interface Warehouse {
   code: string
   address: string | null
   is_active: boolean
+  code_locked?: boolean
 }
 
 export interface ShelfLocation {
@@ -123,7 +124,9 @@ export function WarehouseForm({
           className={inputCls + ' font-mono'}
           placeholder="WH1" // i18n-ignore
           maxLength={10}
+          disabled={!!initial?.code_locked}
         />
+        {initial?.code_locked && <p className="mt-1 text-xs text-foreground-muted">{t('shelvingParts.warehouseForm.codeLocked')}</p>}
       </div>
       <div>
         <label className={labelCls}>{t('shelvingParts.warehouseForm.address')}</label>

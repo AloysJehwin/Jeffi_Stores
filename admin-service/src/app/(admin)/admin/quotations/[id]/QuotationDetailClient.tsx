@@ -129,7 +129,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? t('quotations.detail.finalizing') : t('quotations.detail.finalizeQuotation'), busy: finalizing, onClick: finalize }} />}
               {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}
               <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label={t('quotations.downloadPdf')} title={t('quotations.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
-                <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
+                <Download className="h-4 w-4" />
                 {t('quotations.downloadPdf')}
               </a>
             </>

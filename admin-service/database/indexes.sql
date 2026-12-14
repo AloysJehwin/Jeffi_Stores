@@ -1916,6 +1916,8 @@ CREATE INDEX IF NOT EXISTS idx_mads_daily_metrics_campaign ON public.mads_daily_
 
 CREATE INDEX IF NOT EXISTS idx_mads_capi_events_status ON public.mads_capi_events (status, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_mads_campaign_drafts_admin ON public.mads_campaign_drafts (admin_id, updated_at DESC);
+
 CREATE INDEX IF NOT EXISTS idx_gallery_videos_tenant_created ON public.gallery_videos USING btree (tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_gallery_videos_tenant_source ON public.gallery_videos USING btree (tenant_id, source);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_gallery_videos_bucket_key ON public.gallery_videos USING btree (s3_bucket, s3_key);
@@ -2051,3 +2053,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.produc
 
 -- document_addons
 CREATE INDEX IF NOT EXISTS idx_document_addons_active ON public.document_addons USING btree (is_active, sort_order, name);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_conversion_rules_scope ON public.channel_conversion_rules USING btree (channel, scope, COALESCE(category_id, product_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_field_maps_field ON public.channel_field_maps USING btree (channel, channel_category, COALESCE(category_id, '00000000-0000-0000-0000-000000000000'::uuid), field);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
+CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
+CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));

@@ -2476,10 +2476,16 @@
           "label": "Your SKU"
         },
         "style_id": {
-          "label": "Style ID"
+          "label": "Style ID / code"
+        },
+        "group_id": {
+          "label": "Group ID (styles of one product)"
         },
         "name": {
           "label": "Product name"
+        },
+        "title": {
+          "label": "Listing title"
         },
         "brand": {
           "label": "Brand"
@@ -2516,6 +2522,9 @@
         },
         "gst_rate": {
           "label": "GST %"
+        },
+        "tax_code": {
+          "label": "Tax code (GST_18)"
         },
         "gtin": {
           "label": "EAN / GTIN"
@@ -2759,6 +2768,7 @@
       "returns": "Returns",
       "listings": "Listings",
       "brands": "Brands",
+      "conversions": "Conversions",
       "inventory": "Inventory",
       "settlements": "Settlements",
       "alerts": "Alerts",
@@ -3076,6 +3086,7 @@
         "fillFailed": "Could not fill the template",
         "filled": "Filled {count} row(s).",
         "blanks": "Some cells were blank in: {columns}.",
+        "heldBack": "{count} unit(s) held back, missing what the channel needs: {first}",
         "imageUrl": "Image {n} URL",
         "leaveBlank": "Leave blank",
         "catalogue": "Catalogue",
@@ -3239,6 +3250,8 @@
       },
       "myntraPortal": "Myntra Ads console",
       "openPortal": "<open>Open</open> {portal}",
+      "flipkartCreate": "Create campaign in Seller Hub",
+      "flipkartWallet": "Flipkart has no campaign API for sellers, so campaigns are created in Seller Hub under Ads > Campaign Manager. They spend from the Flipkart ad wallet: top it up there first, or the campaign will not run.",
       "description": "Spend, sales, campaigns and products from the reports you import",
       "tabs": {
         "overview": "Overview",
@@ -3331,6 +3344,7 @@
       "buybox": "Buy Box & pricing",
       "fees": "Fees & margin",
       "repricer": "Repricer",
+      "conversions": "Conversions",
       "alerts": "Alerts",
       "changes": "Change history",
       "runs": "Job runs"
@@ -3797,7 +3811,8 @@
       "brands": "Catalogue brands",
       "alerts": "Alerts",
       "changes": "Change history",
-      "runs": "Job runs"
+      "runs": "Job runs",
+      "drafts": "Drafts"
     },
     "alertParams": {
       "minRoas": "min ROAS",
@@ -3961,6 +3976,185 @@
       "signUp": "Sign up",
       "subscribe": "Subscribe",
       "contactUs": "Contact us"
+    },
+    "wizard": {
+      "newCampaign": "New campaign",
+      "title": "New Meta campaign",
+      "titleDraft": "Campaign draft",
+      "titleDraftNamed": "Campaign draft: {name}",
+      "loading": "Loading the campaign wizard",
+      "draftSaved": "Draft saved. Reopen it from the Drafts tab.",
+      "draftDiscarded": "Draft discarded.",
+      "created": "Campaign created, paused. Launch it from the Campaigns tab when ready.",
+      "createdNote": "Everything is paused and nothing is spending. Launching starts the campaign, its ad set and its ad at {budget} {type}.",
+      "launched": "Launched. Meta reviews the ad before it starts delivering.",
+      "steps": {
+        "campaign": "Campaign",
+        "audience": "Audience and placements",
+        "ad": "Ad",
+        "review": "Review"
+      },
+      "errors": {
+        "loadData": "Could not load your Meta ad account",
+        "openDraft": "Could not open the draft",
+        "saveDraft": "Could not save the draft",
+        "discardDraft": "Could not discard the draft"
+      },
+      "footer": {
+        "discard": "Discard draft",
+        "discardConfirm": "Discard this draft?",
+        "saveAsDraft": "Save as Draft",
+        "check": "Check with Meta",
+        "create": "Create paused",
+        "launch": "Launch now",
+        "done": "Done"
+      },
+      "objective": {
+        "OUTCOME_SALES": "Sales",
+        "OUTCOME_TRAFFIC": "Traffic",
+        "OUTCOME_SALESHint": "Find people likely to buy; needs the store pixel.",
+        "OUTCOME_TRAFFICHint": "Send people to your store."
+      },
+      "goal": {
+        "OFFSITE_CONVERSIONS": "Purchases",
+        "LANDING_PAGE_VIEWS": "Landing page views",
+        "LINK_CLICKS": "Link clicks",
+        "REACH": "Reach",
+        "OFFSITE_CONVERSIONSHint": "Meta looks for people likely to buy.",
+        "LANDING_PAGE_VIEWSHint": "Counts visitors whose page actually loaded.",
+        "LINK_CLICKSHint": "The cheapest clicks to your link.",
+        "REACHHint": "Show the ad to as many people as possible."
+      },
+      "bid": {
+        "LOWEST_COST_WITHOUT_CAP": "Highest volume (recommended)",
+        "COST_CAP": "Cost per result goal"
+      },
+      "level": {
+        "campaign": "Advantage campaign budget",
+        "adset": "Ad set budget",
+        "campaignHint": "Meta spreads one budget across the ad sets for the best results.",
+        "adsetHint": "The budget belongs to the ad set."
+      },
+      "budgetType": {
+        "daily": "Daily",
+        "lifetime": "Lifetime"
+      },
+      "gender": {
+        "all": "All",
+        "male": "Men",
+        "female": "Women"
+      },
+      "platform": {
+        "facebook": "Facebook",
+        "instagram": "Instagram"
+      },
+      "geoType": {
+        "country": "Country",
+        "region": "Region",
+        "city": "City"
+      },
+      "kind": {
+        "image": "Image ad",
+        "catalog": "Catalogue ad",
+        "imageHint": "One image, text and a button for a single product or page.",
+        "catalogHint": "Shows products from a product set to people likely to buy them."
+      },
+      "campaign": {
+        "name": "Campaign name",
+        "objective": "Objective",
+        "noPixel": "No pixel is set, so Sales cannot be created. Set the pixel on the Conversions API tab, or choose Traffic.",
+        "goal": "Optimise for",
+        "bidStrategy": "Bid strategy",
+        "costCap": "Cost per result goal",
+        "costCapHint": "Meta aims to keep the average cost per result at or under this.",
+        "budgetTitle": "Budget and schedule",
+        "budgetLevel": "Budget level",
+        "budgetType": "Budget type",
+        "dailyAmount": "Daily budget ({currency})",
+        "lifetimeAmount": "Lifetime budget ({currency})",
+        "amountHint": "At least {min} {currency} a day.",
+        "start": "Start date",
+        "startHint": "Blank starts as soon as the campaign is launched.",
+        "startPlaceholder": "On launch",
+        "end": "End date",
+        "endHint": "Optional. Blank runs until you stop it.",
+        "endRequired": "Required for a lifetime budget.",
+        "endPlaceholder": "No end date"
+      },
+      "audience": {
+        "locations": "Locations",
+        "locationsHint": "Countries, regions or cities to show the ad in.",
+        "locationSearch": "Search a country, region or city",
+        "noPlaces": "No places found",
+        "removePlace": "Remove {name}",
+        "advantage": "Advantage+ audience",
+        "advantageHint": "Meta widens the audience to people likely to respond. Only the minimum age (at most {max}) stays a hard limit; the maximum age and gender are ignored.",
+        "ageMin": "Minimum age",
+        "ageMinCap": "At most {max} with Advantage+.",
+        "ageMax": "Maximum age",
+        "gender": "Gender",
+        "placements": "Placements",
+        "automatic": "Automatic (recommended)",
+        "manual": "Manual",
+        "automaticHint": "Meta shows the ad wherever it performs best.",
+        "manualHint": "Choose where the ad can appear."
+      },
+      "ad": {
+        "kind": "Ad type",
+        "productSet": "Product set",
+        "chooseProductSet": "Choose a product set",
+        "noProductSets": "No product sets found in the catalogue.",
+        "productCount": "{count} products",
+        "link": "Link",
+        "catalogLinkHint": "Your store; Meta swaps in each product's own link.",
+        "headlineOptional": "Headline (blank uses each product's name)",
+        "writeWithAi": "Write with AI",
+        "writeWithAiHint": "Suggests primary text, headlines and descriptions to click.",
+        "aiFailed": "Could not write the copy",
+        "suggestionsHint": "Click a suggestion to use it. {dropped, plural, =0 {} other {{count} over the length limit were dropped.}}"
+      },
+      "review": {
+        "campaign": "Campaign",
+        "unnamed": "Unnamed campaign",
+        "budget": "Budget",
+        "budgetLine": "{amount}, {type}, {level}",
+        "overDays": "over {days} days",
+        "schedule": "Schedule",
+        "onLaunch": "when launched",
+        "noEnd": "no end date",
+        "locations": "Locations",
+        "audience": "Audience",
+        "audienceAdvantage": "Advantage+, ages from {min}",
+        "audienceManual": "Ages {min} to {max}, {gender}",
+        "placements": "Placements",
+        "creative": "Ad",
+        "catalogAd": "Catalogue ad from {set}",
+        "imageAd": "Image ad: {headline}",
+        "runsFrom": "Runs from",
+        "pausedNote": "Creating the campaign makes the campaign, ad set and ad paused. Nothing spends until you press Launch.",
+        "fixFirst": "Fix these first",
+        "accepted": "Meta accepted the campaign.",
+        "refused": "Meta refused the campaign.",
+        "estimate": "Estimated audience: {lower} to {upper} people.",
+        "noEstimate": "Meta gave no audience estimate."
+      }
+    },
+    "manage": {
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "archive": "Archive",
+      "delete": "Delete",
+      "launch": "Launch",
+      "editTitle": "Edit \"{name}\"",
+      "dailyBudget": "Daily budget",
+      "lifetimeBudget": "Lifetime budget",
+      "budgetHint": "The budget type stays as it is.",
+      "campaignHoldsBudget": "The campaign holds the budget for this ad set; edit it on the campaign."
+    },
+    "drafts": {
+      "heading": "Campaigns in progress",
+      "untitled": "Untitled campaign",
+      "discardMessage": "Nothing has been created in Meta."
     }
   },
   "merchant": {

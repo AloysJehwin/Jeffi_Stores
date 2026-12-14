@@ -6,6 +6,7 @@ import { AI_ACTION_SCOPES } from '@/lib/auth/ai-scope'
 import { QR_INTENT_SCOPE } from '@/lib/payments/qr-intents/types'
 import { SCENARIO_DRAFTS } from '@/lib/campaigns/scenario-drafts'
 import { ADS_CAMPAIGN_DRAFTS } from '@/lib/google-ads/campaign-drafts'
+import { MADS_CAMPAIGN_DRAFTS } from '@/lib/meta-ads/campaign-drafts'
 
 /**
  * Every mutating admin endpoint must gate on a :write scope, so an action is never reachable
@@ -160,6 +161,9 @@ const ALLOWED_HANDLERS_WITHOUT_WRITE_SCOPE = new Set([
   'google-ads/campaign-drafts:POST',
   'google-ads/campaign-drafts/[id]:PATCH',
   'google-ads/campaign-drafts/[id]:DELETE',
+  'meta-ads/campaign-drafts:POST',
+  'meta-ads/campaign-drafts/[id]:PATCH',
+  'meta-ads/campaign-drafts/[id]:DELETE',
   // handleUpiVpaPut (lib/payments/upi/settings) checks hasScope(..., 'financial:write') and isPlatformOwner.
   'integrations/upi/vpa:PUT',
   // Platform administrator only (isPlatformAdmin) and requireAdminScope(req, 'templates:write') for every method but
@@ -378,7 +382,7 @@ describe('an admin action is never reachable with read-only access', () => {
   })
 
   it('only gives the JSON draft endpoints :write scopes', () => {
-    expect([SCENARIO_DRAFTS.writeScope, ADS_CAMPAIGN_DRAFTS.writeScope].filter(s => !s.endsWith(':write'))).toEqual([])
+    expect([SCENARIO_DRAFTS.writeScope, ADS_CAMPAIGN_DRAFTS.writeScope, MADS_CAMPAIGN_DRAFTS.writeScope].filter(s => !s.endsWith(':write'))).toEqual([])
   })
 
   it('reads a meaningful number of routes (guards the glob)', () => {

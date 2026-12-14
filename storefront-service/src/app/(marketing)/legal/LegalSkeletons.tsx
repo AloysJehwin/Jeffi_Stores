@@ -1,8 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
-import SubscriptionsTerms from './SubscriptionsTerms'
 
-// Loading screens for /legal and /legal/[slug] (also /return-policy, which redirects to a policy).
+// Loading screen for /return-policy, which redirects to a policy. /legal pages render whole for crawlers.
 
 function DownloadIcon() {
   return (
@@ -20,51 +19,6 @@ function ContactSupport({ text, className }: { text: string; className: string }
       <span className="inline-flex items-center gap-2 bg-primary-500 text-white px-6 py-2.5 rounded-lg font-semibold text-sm">
         {t('contactSupport')}
       </span>
-    </div>
-  )
-}
-
-export function LegalIndexSkeleton() {
-  const t = useTranslations('marketing.legal')
-  return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('loadingList')}>
-      <div className="bg-surface-elevated border-b border-border-default">
-        <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">{t('indexTitle')}</h1>
-          <p className="text-foreground-secondary text-sm">
-            {t('indexIntro')}
-          </p>
-        </div>
-      </div>
-      <div className="container mx-auto px-4 py-8 md:py-12">
-        <div className="max-w-6xl mx-auto space-y-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="ui-card bg-surface-elevated rounded-xl border border-border-default flex gap-3 items-start">
-                <div className="flex-1 flex gap-4 items-start p-5 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-900/20 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <Sk className="h-4 w-2/3" />
-                    <Sk className="h-3 w-full mt-1.5" />
-                    <Sk className="h-3 w-4/5 mt-1" />
-                    <p className="flex items-center gap-1 text-xs text-foreground-muted mt-2">
-                      {t('updatedLabel')} <Sk className="inline-block h-3 w-16" />
-                    </p>
-                  </div>
-                </div>
-                <div className="shrink-0 self-stretch flex items-center justify-center px-3 border-l border-border-default text-foreground-muted rounded-r-xl">
-                  <DownloadIcon />
-                </div>
-              </div>
-            ))}
-          </div>
-          <SubscriptionsTerms />
-          <ContactSupport
-            text={t('cantFind')}
-            className="text-sm text-foreground-secondary mb-3"
-          />
-        </div>
-      </div>
     </div>
   )
 }

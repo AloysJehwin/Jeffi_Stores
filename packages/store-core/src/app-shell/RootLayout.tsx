@@ -24,6 +24,7 @@ import type { StoreConfig } from '@/contexts/StoreConfigContext'
 import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
+import NavigationProgress from '@/components/visitor/NavigationProgress'
 import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
@@ -278,6 +279,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           />
         )}
         {showAds && <AdSense />}
+        {themedStore && <NavigationProgress />}
         <IntlProvider>
         <ConditionalLayout
           initialStoreConfig={initialStoreConfig}

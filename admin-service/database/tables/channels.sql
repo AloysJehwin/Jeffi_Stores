@@ -116,5 +116,43 @@ CREATE TABLE public.channel_brand_approvals (
     approval_url text,
     checked_at timestamp with time zone,
     updated_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- The channel exempted this brand from GTINs (Amazon grants it per brand and category).
+    gtin_exempt boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: channel_conversion_rules; Type: TABLE; Schema: public; Owner: -
+-- How products convert to a sales channel: the channel default, a category's rule (nearest ancestor wins) or a
+-- product's own. NULL mode inherits. docs/plans/CHANNEL_PRODUCT_STANDARD.md section 4.
+--
+
+CREATE TABLE public.channel_conversion_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    channel character varying(16) NOT NULL,
+    scope character varying(10) NOT NULL,
+    category_id uuid,
+    product_id uuid,
+    mode character varying(16),
+    channel_category text,
+    settings jsonb DEFAULT '{}'::jsonb NOT NULL,
+    updated_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+-- Where each marketplace field takes its value, per channel category (Amazon product type, marketplace template
+-- category) and optionally one of our categories. Platform defaults live in code; rows here are the store's own.
+CREATE TABLE public.channel_field_maps (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    channel character varying(16) NOT NULL,
+    channel_category text NOT NULL,
+    category_id uuid,
+    field text NOT NULL,
+    sources text[] DEFAULT '{}'::text[] NOT NULL,
+    fixed_value text,
+    translations jsonb DEFAULT '{}'::jsonb NOT NULL,
+    updated_by text,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );

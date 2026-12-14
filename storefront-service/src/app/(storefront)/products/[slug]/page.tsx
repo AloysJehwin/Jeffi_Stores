@@ -31,6 +31,7 @@ import { getApprovedReviewSummary } from '@/lib/shared/review-summary'
 import { PDP_REVIEWS_ID } from '@/components/visitor/pdp/pdp'
 import { round2 } from '@/lib/catalog/gst'
 import { requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
+import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import { loadProductAddons } from '@/lib/catalog/product-addons'
@@ -163,7 +164,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       ? product.variant_min_price
       : pickUnitPrice({ inclusive: product.base_price || 0, exGst: product.price_ex_gst }, gstEnabled)
   const description = product.description?.slice(0, 160) || t('description', { name: product.name, store: identity.name })
-  const alternates = await storeAlternates(slugPath('/products', product.source_slug), await productPaths(product))
+  const [paths, translated] = await Promise.all([productPaths(product), translatedLocalesOf('product', product.id)])
+  const alternates = await storeAlternates(slugPath('/products', product.source_slug), paths, translated)
 
   return {
     title: `${product.name} | ${identity.name}`,

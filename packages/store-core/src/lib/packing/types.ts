@@ -36,6 +36,8 @@ export interface PackItem {
   /** Selling unit of the line ("pc", "set", "m") and how many pieces one holds. */
   unit?: string | null
   unitFactor?: number | null
+  /** The line's sellable unit has no barcode yet (a scan of an unknown pack can be saved to it). */
+  gtinFree?: boolean
 }
 
 export interface PackEventRow {

@@ -68,8 +68,9 @@ next-env.d.ts
 # DB-backed API test tier: the jeffi_test bootstrap + seed (CI api-db-tests job runs the seed).
 !/scripts/setup-test-db.sh
 !/scripts/seed-test-db.sql
-# Operator tools: set a key in every Secrets Manager secret; rebuild the Google taxonomy snapshot.
+# Operator tools: set a key in every Secrets Manager secret (an AI gateway key live and local); rebuild the Google taxonomy snapshot.
 !/scripts/set-secret.sh
+!/scripts/set-gateway-key.sh
 !/scripts/refresh-google-taxonomy.mjs
 # India DLT SMS template sheet: generator and its reviewed output.
 !/scripts/dlt-template-sheet.mjs
