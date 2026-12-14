@@ -112,10 +112,11 @@ export default function ProductsClient({ fields = [] }: { fields?: FilterField[]
     {
       key: 'product',
       label: t('products.col.product'),
+      className: 'max-w-[22rem]',
       render: r => (
-        <div className="min-w-0">
-          <div className="font-medium text-foreground">{r.product_name}</div>
-          <div className="text-xs text-foreground-muted">{[r.sku, r.variant_name].filter(Boolean).join(' / ')}</div>
+        <div className="min-w-0" title={r.product_name}>
+          <div className="truncate font-medium text-foreground">{r.product_name}</div>
+          <div className="truncate text-xs text-foreground-muted">{[r.sku, r.variant_name].filter(Boolean).join(' / ')}</div>
         </div>
       ),
     },
