@@ -33,9 +33,14 @@ export async function switchLanguage(next: Locale, { defaultLocale, prefixed }: 
   else window.location.reload()
 }
 
-// `bar` is a dark strip such as the storefront footer.
+// `bar` is a dark strip such as the storefront footer; `site` takes a Showcase's own theme (its colours, fonts and corners).
 const TONES = {
   surface: { label: 'text-foreground-secondary', trigger: undefined },
+  site: {
+    label: 'text-foreground-secondary',
+    trigger:
+      'w-full h-9 flex items-center justify-between border border-primary-300 bg-surface px-3 text-left text-sm text-foreground transition-colors hover:border-primary-500 focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 cursor-pointer [border-radius:var(--radius-button)] [font-family:var(--font-body)]',
+  },
   bar: {
     label: 'text-white/80',
     trigger:

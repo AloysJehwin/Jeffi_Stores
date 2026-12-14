@@ -19,7 +19,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | --- | ---: | ---: |
 | admin-service | 216 | 0 |
 | business-service | 3 | 0 |
-| controller-service | 9 | 48 |
+| controller-service | 9 | 50 |
 | document-service | 27 | 0 |
 | messaging-service | 27 | 0 |
 | showcase-service | 2 | 0 |
@@ -310,6 +310,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `settlement_ledger` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `shared_db_hosts` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `sheet_product_links` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `showcase_translation_usage` | `control-plane/tables/showcase-translations.sql` | control-plane set |
+| `showcase_translations` | `control-plane/tables/showcase-translations.sql` | control-plane set |
 | `social_autopost_rules` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_autopost_seen` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_inbox` | `control-plane/tables/control-plane.sql` | control-plane set |

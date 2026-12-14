@@ -3,16 +3,16 @@ import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { AD_FREE_PRICE_INR } from '@/lib/billing/ad-free'
 import { getMessagingAddonPricing } from '@/lib/billing/messaging-addon'
-import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
+import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { showcaseHost } from '@/lib/showcase/host'
 import type { BillingInterval } from '@controller/lib/payments/razorpay-subscriptions'
 
 // What a workspace is billed for (billing_lines) and the arithmetic over it. Prices are monthly and GST-inclusive;
 // a yearly subscription bills 10× monthly for every line (decision 10).
 
-export type LineKind = 'store_plan' | 'showcase_site' | 'messaging_addon' | 'ad_free'
+export type LineKind = 'store_plan' | 'showcase_site' | 'messaging_addon' | 'ad_free' | 'showcase_multilingual'
 export type LineStatus = 'trial' | 'awaiting_payment' | 'active' | 'ending' | 'legacy_wallet' | 'ended'
-export const LINE_KINDS: readonly LineKind[] = ['store_plan', 'showcase_site', 'messaging_addon', 'ad_free']
+export const LINE_KINDS: readonly LineKind[] = ['store_plan', 'showcase_site', 'messaging_addon', 'ad_free', 'showcase_multilingual']
 
 export const YEARLY_MULTIPLIER = 10
 /** UPI Autopay and card mandates debit up to ₹15,000 without extra authentication. */
@@ -126,6 +126,7 @@ export const LINE_LABEL: Record<LineKind, string> = {
   showcase_site: 'Showcase site',
   messaging_addon: 'SMS & WhatsApp add-on',
   ad_free: 'Ad-free store',
+  showcase_multilingual: 'Showcase Multilingual',
 }
 
 /** Store-only add-ons: they end with the store. */
@@ -135,6 +136,7 @@ export const STORE_ONLY: readonly LineKind[] = ['store_plan', 'messaging_addon',
 export async function listPricePaise(kind: LineKind, tenantId: string): Promise<number> {
   if (kind === 'showcase_site') return SHOWCASE_PRICE_INR * 100
   if (kind === 'ad_free') return AD_FREE_PRICE_INR * 100
+  if (kind === 'showcase_multilingual') return SHOWCASE_MULTILINGUAL_PRICE_INR * 100
   if (kind === 'messaging_addon') return (await getMessagingAddonPricing()).priceInr * 100
   const r = await controlPlanePool().query<{ price: string | null; fee: string | null }>(
     `SELECT c.price_inr_month AS price, p.monthly_price_inr AS fee FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
@@ -147,7 +149,7 @@ export async function listPricePaise(kind: LineKind, tenantId: string): Promise<
 /** Labels for a workspace's lines: the store's plan name and each site's address. */
 export async function lineLabels(tenantId: string, lines: readonly Pick<BillingLine, 'kind' | 'ref'>[]): Promise<(l: Pick<BillingLine, 'kind' | 'ref'>) => string> {
   const pool = controlPlanePool()
-  const siteIds = lines.filter(l => l.kind === 'showcase_site' && /^[0-9a-f-]{36}$/i.test(l.ref)).map(l => l.ref)
+  const siteIds = lines.filter(l => (l.kind === 'showcase_site' || l.kind === 'showcase_multilingual') && /^[0-9a-f-]{36}$/i.test(l.ref)).map(l => l.ref)
   const [plan, sites] = await Promise.all([
     lines.some(l => l.kind === 'store_plan')
       ? pool.query<{ name: string | null }>(`SELECT p.name FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id WHERE t.id = $1`, [tenantId]).catch(() => ({ rows: [] as { name: string | null }[] }))
@@ -159,7 +161,11 @@ export async function lineLabels(tenantId: string, lines: readonly Pick<BillingL
   const hosts = new Map(sites.rows.map(s => [s.id, showcaseHost(s.slug)]))
   const planName = plan.rows[0]?.name
   return l =>
-    l.kind === 'store_plan' ? `${planName ?? 'Store'} plan` : l.kind === 'showcase_site' ? `Showcase site ${hosts.get(l.ref) ?? ''}`.trim() : LINE_LABEL[l.kind]
+    l.kind === 'store_plan' ? `${planName ?? 'Store'} plan` : l.kind === 'showcase_site'
+        ? `Showcase site ${hosts.get(l.ref) ?? ''}`.trim()
+        : l.kind === 'showcase_multilingual'
+          ? `Multilingual ${hosts.get(l.ref) ?? ''}`.trim()
+          : LINE_LABEL[l.kind]
 }
 
 export async function snapshot(tenantId: string, lines: readonly BillingLine[], at = Date.now(), on: OnBill = chargedAt): Promise<SnapshotLine[]> {

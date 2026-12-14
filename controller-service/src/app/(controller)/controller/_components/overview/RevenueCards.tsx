@@ -15,6 +15,7 @@ const STREAM_KEY: Record<string, string> = {
   showcase_site: 'showcaseSite',
   messaging_addon: 'messagingAddon',
   ad_free: 'adFree',
+  showcase_multilingual: 'showcaseMultilingual',
   other_subscription: 'otherSubscription',
   messaging: 'messaging',
   documents: 'documents',

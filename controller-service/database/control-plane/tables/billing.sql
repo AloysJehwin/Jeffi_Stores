@@ -37,8 +37,8 @@ CREATE TABLE IF NOT EXISTS public.billing_subscriptions (
 CREATE TABLE IF NOT EXISTS public.billing_lines (
     id                       uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     tenant_id                uuid NOT NULL,
-    kind                     character varying(24) NOT NULL,                     -- store_plan|showcase_site|messaging_addon|ad_free
-    ref                      character varying(64) NOT NULL DEFAULT '',          -- the site id (showcase_site), the tier (messaging_addon)
+    kind                     character varying(24) NOT NULL,                     -- store_plan|showcase_site|messaging_addon|ad_free|showcase_multilingual
+    ref                      character varying(64) NOT NULL DEFAULT '',          -- the site id (showcase_site, showcase_multilingual), the tier (messaging_addon)
     amount_paise             integer NOT NULL,
     status                   character varying(16) NOT NULL DEFAULT 'awaiting_payment', -- trial|awaiting_payment|active|ending|legacy_wallet|ended
     subscription_id          uuid,                                               -- the billing subscription it was added on

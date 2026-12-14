@@ -3728,6 +3728,25 @@
       "buildFree": "Build my site, free"
     }
   },
+  "showcaseMultilingual": {
+    "heading": "Multilingual",
+    "offer": "Add a language footer to your site and translate the whole page, including your own words, into the language each visitor picks. {price}, billed on your subscription.",
+    "toggleAria": "Multilingual",
+    "price": "{amount}/month",
+    "on": "On: visitors can switch language in the footer, and the page is translated for them.",
+    "onUnpaid": "On, but paused: autopay is not running, so the site shows in its own language until the payment goes through.",
+    "waiting": "Waiting for your approval of {price} on your subscription.",
+    "approve": "Approve payment",
+    "ending": "Ends on {date}. Until then the footer and translation stay on.",
+    "endingSoon": "Ends at the end of this billing month.",
+    "needAutopay": "Set up autopay for this site first: Multilingual is billed on your subscription.",
+    "confirmTitle": "Turn off Multilingual?",
+    "confirmMessage": "The language footer and translation stay until the end of the paid month, then your site shows in a single language.",
+    "confirmLabel": "Turn off",
+    "added": "Multilingual added to your subscription.",
+    "removed": "Multilingual will end with this billing month.",
+    "error": "Could not update Multilingual. Please try again."
+  },
   "showcase": {
     "yourSite": "Your site",
     "yourSites": "Your sites",

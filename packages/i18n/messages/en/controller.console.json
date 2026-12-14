@@ -1087,6 +1087,7 @@
       "showcaseSite": "Showcase sites",
       "messagingAddon": "Messaging add-on",
       "adFree": "Ad-free",
+      "showcaseMultilingual": "Showcase Multilingual",
       "otherSubscription": "Other charges",
       "messaging": "Messaging",
       "documents": "Documents",
@@ -3260,6 +3261,7 @@
       "showcase_site": "Showcase site",
       "messaging_addon": "SMS & WhatsApp add-on",
       "ad_free": "Ad-free store",
+      "showcase_multilingual": "Showcase Multilingual",
       "other": "Unassigned"
     },
     "ledgerTypes": {

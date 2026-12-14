@@ -4,6 +4,7 @@ import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { showcaseConsoleState, storePlanOffers } from '@controller/lib/showcase/state'
 import { getOwnedShowcase } from '@/lib/showcase/store'
 import { needsKeepOnline } from '@controller/lib/showcase/hosting'
+import { multilingualState } from '@controller/lib/ecom/multilingual-state'
 import ShowcaseClient from './ShowcaseClient'
 
 export const dynamic = 'force-dynamic'
@@ -23,5 +24,6 @@ export default async function ShowcaseSitePage({ params, searchParams }: { param
   if (!site) notFound()
   const initial = await showcaseConsoleState(site)
   const plans = needsKeepOnline(initial) ? await storePlanOffers(owner.id) : null
-  return <ShowcaseClient initial={initial} tenantSlug={tenant.slug} plans={plans} />
+  const multilingual = site.status === 'draft' ? null : await multilingualState(site).catch(() => null)
+  return <ShowcaseClient initial={initial} tenantSlug={tenant.slug} plans={plans} multilingual={multilingual} />
 }

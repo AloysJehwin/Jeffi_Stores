@@ -21,7 +21,7 @@ export async function cutoverAt(): Promise<string | null> {
   return v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null
 }
 
-const CATEGORY: Record<LineKind, WalletCategory> = { showcase_site: 'showcase', ad_free: 'ad_free', messaging_addon: 'messaging_addon', store_plan: 'adjustment' }
+const CATEGORY: Record<LineKind, WalletCategory> = { showcase_site: 'showcase', ad_free: 'ad_free', messaging_addon: 'messaging_addon', store_plan: 'adjustment', showcase_multilingual: 'showcase' }
 const MONTH_MS = 30 * 86_400_000
 
 /** credit = paid × (until − t) / (until − period_start), never below 0 or above what was paid. */

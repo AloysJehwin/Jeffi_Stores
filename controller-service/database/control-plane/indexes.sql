@@ -140,3 +140,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_
 CREATE INDEX IF NOT EXISTS idx_platform_costs_day ON public.platform_costs USING btree (day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_source_day ON public.platform_costs USING btree (source, day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_tenant_day ON public.platform_costs USING btree (tenant_id, day) WHERE (tenant_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_showcase_translation_usage_month ON public.showcase_translation_usage USING btree (month);

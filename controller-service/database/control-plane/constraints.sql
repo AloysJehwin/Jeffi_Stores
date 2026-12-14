@@ -227,7 +227,7 @@ ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptio
 ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptions_amounts_check CHECK (amount_paise >= 0 AND upfront_paise >= 0);
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_kind_check
-    CHECK (kind IN ('store_plan','showcase_site','messaging_addon','ad_free'));
+    CHECK (kind IN ('store_plan','showcase_site','messaging_addon','ad_free','showcase_multilingual'));
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_status_check
     CHECK (status IN ('trial','awaiting_payment','active','ending','legacy_wallet','ended'));
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_amount_check CHECK (amount_paise >= 0 AND (next_amount_paise IS NULL OR next_amount_paise >= 0));
@@ -263,3 +263,7 @@ ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_currency_ch
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_period_check CHECK (period_end IS NULL OR period_end >= day);
 ALTER TABLE ONLY public.platform_cost_syncs ADD CONSTRAINT platform_cost_syncs_pkey PRIMARY KEY (source);
 ALTER TABLE ONLY public.platform_cost_api_calls ADD CONSTRAINT platform_cost_api_calls_pkey PRIMARY KEY (source, day);
+
+ALTER TABLE ONLY public.showcase_translations ADD CONSTRAINT showcase_translations_pkey PRIMARY KEY (site_id, locale);
+ALTER TABLE ONLY public.showcase_translation_usage ADD CONSTRAINT showcase_translation_usage_pkey PRIMARY KEY (site_id, month);
+ALTER TABLE ONLY public.showcase_translation_usage ADD CONSTRAINT showcase_translation_usage_check CHECK (spent_inr >= 0 AND calls >= 0);

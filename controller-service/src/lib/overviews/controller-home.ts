@@ -124,6 +124,7 @@ export const REVENUE_STREAMS = [
   'showcase_site',
   'messaging_addon',
   'ad_free',
+  'showcase_multilingual',
   'other_subscription',
   'messaging',
   'documents',
@@ -140,6 +141,7 @@ export const STREAM_GROUP: Record<RevenueStream, RevenueGroup> = {
   showcase_site: 'subscriptions',
   messaging_addon: 'subscriptions',
   ad_free: 'subscriptions',
+  showcase_multilingual: 'subscriptions',
   other_subscription: 'subscriptions',
   messaging: 'usage',
   documents: 'usage',
@@ -154,6 +156,7 @@ export const STREAM_LABEL: Record<RevenueStream, string> = {
   showcase_site: 'Showcase sites',
   messaging_addon: 'Messaging add-on',
   ad_free: 'Ad-free',
+  showcase_multilingual: 'Showcase Multilingual',
   other_subscription: 'Other charges',
   messaging: 'Messaging',
   documents: 'Documents',
@@ -183,7 +186,7 @@ const WALLET_CATEGORY = `COALESCE(wl.category, wl.entry_type)`
 const WALLET_STREAM_SQL = `CASE ${WALLET_CATEGORY} ${Object.entries(WALLET_STREAM)
   .map(([c, s]) => `WHEN '${c}' THEN '${s}'`)
   .join(' ')} END`
-const SUB_KINDS = ['store_plan', 'showcase_site', 'messaging_addon', 'ad_free']
+const SUB_KINDS = ['store_plan', 'showcase_site', 'messaging_addon', 'ad_free', 'showcase_multilingual']
 
 /** Every revenue row: at, tenant_id, stream, amount (rupees). */
 export const REVENUE_ROWS_SQL = `
