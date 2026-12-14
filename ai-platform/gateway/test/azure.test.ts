@@ -181,7 +181,7 @@ describe('images', () => {
     const calls = mockFetch(() => ({ data: [{ b64_json: PNG_B64 }, { b64_json: PNG_B64 }] }))
     const out = await az().generateImage({ prompt: 'shoe', negativePrompt: 'text', width: 1024, height: 576, n: 2, quality: 'premium' })
     expect(calls[0].url).toBe('https://res.openai.azure.com/openai/deployments/gpt-image-1/images/generations?api-version=2025-04-01-preview')
-    expect(body(calls[0])).toEqual({ prompt: 'shoe\n\nAvoid: text', n: 2, size: '1536x1024', quality: 'high', output_format: 'png' })
+    expect(body(calls[0])).toEqual({ prompt: 'shoe\n\nAvoid: text', n: 2, size: '1536x1024', quality: 'high', output_format: 'png', moderation: 'low' })
     expect(out.model).toBe('gpt-image-1')
     expect(out.images).toHaveLength(2)
     expect(out.images[0]).toMatchObject({ mime: 'image/png', width: 1024, height: 1024 })
