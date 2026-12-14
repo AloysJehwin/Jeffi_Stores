@@ -61,17 +61,18 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
     if (r.ok) onSaved()
   }
 
-  const text = (k: keyof Form, label: string, extra: { required?: boolean; hint?: string; span?: 1 | 2 | 3; type?: string; max?: number } = {}) => (
+  const text = (k: keyof Form, label: string, extra: { required?: boolean; hint?: string; span?: 1 | 2 | 3; type?: string; max?: number; disabled?: boolean } = {}) => (
     <FormField label={label} htmlFor={`wh-${k}`} error={errors[k]} required={extra.required} hint={extra.hint} span={extra.span}>
-      <TextInput id={`wh-${k}`} type={extra.type} maxLength={extra.max} value={f[k] as string} onChange={set(k)} />
+      <TextInput id={`wh-${k}`} type={extra.type} maxLength={extra.max} value={f[k] as string} onChange={set(k)} disabled={extra.disabled} />
     </FormField>
   )
+  const codeLocked = !!warehouse?.code_locked
 
   return (
     <div className="space-y-4 rounded-xl border border-border-default bg-surface-secondary/40 p-4">
       <FormGrid cols={3}>
         {text('name', t('form.name'), { required: true })}
-        {text('code', t('form.code'), { hint: warehouse ? undefined : t('form.codeHint'), max: 20 })}
+        {text('code', t('form.code'), { hint: codeLocked ? t('form.codeLocked') : warehouse ? undefined : t('form.codeHint'), max: 20, disabled: codeLocked })}
         {text('contact_name', t('form.contactName'))}
         {text('address', t('form.address'), { span: 2 })}
         {text('address_line2', t('form.addressLine2'))}

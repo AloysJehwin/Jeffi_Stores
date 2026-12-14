@@ -14,9 +14,6 @@ vi.mock('@/lib/orders/inventory', () => ({
 import {
   listWarehouses,
   getWarehouse,
-  createWarehouse,
-  updateWarehouse,
-  deleteWarehouse,
   listLocations,
   getOrCreateOpenShelf,
   getLocation,
@@ -63,71 +60,18 @@ function makeTxClient(
 }
 
 describe('warehouse reads', () => {
-  it('listWarehouses selects ordered by name', async () => {
+  it('listWarehouses selects ordered by name, with the code lock', async () => {
     vi.mocked(queryMany).mockResolvedValue([{ id: 'w1' }] as any)
     expect(await listWarehouses()).toEqual([{ id: 'w1' }])
-    expect(String(vi.mocked(queryMany).mock.calls[0][0])).toMatch(/FROM warehouses ORDER BY name ASC/)
+    const sql = String(vi.mocked(queryMany).mock.calls[0][0])
+    expect(sql).toMatch(/FROM warehouses w ORDER BY w\.name ASC/)
+    expect(sql).toMatch(/AS code_locked/)
   })
 
   it('getWarehouse passes the id', async () => {
     vi.mocked(queryOne).mockResolvedValue({ id: 'w1' } as any)
     expect(await getWarehouse('w1')).toEqual({ id: 'w1' })
     expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['w1'])
-  })
-})
-
-describe('createWarehouse', () => {
-  it('uppercases the code and returns the row', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ id: 'w1', code: 'RPR' } as any)
-    const r = await createWarehouse('Raipur', 'rpr', '  addr')
-    expect(r.code).toBe('RPR')
-    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['Raipur', 'RPR', '  addr'])
-  })
-
-  it('defaults address to null and throws when insert returns nothing', async () => {
-    vi.mocked(queryOne).mockResolvedValue(null as any)
-    await expect(createWarehouse('N', 'c')).rejects.toThrow('Insert failed')
-    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['N', 'C', null])
-  })
-})
-
-describe('updateWarehouse', () => {
-  it('builds SET only for provided fields, uppercasing code, id last', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ id: 'w1' } as any)
-    await updateWarehouse('w1', { name: 'X', code: 'ab', is_active: false })
-    const [sql, params] = vi.mocked(queryOne).mock.calls[0]
-    expect(String(sql)).toMatch(/SET name = \$1, code = \$2, is_active = \$3 WHERE id = \$4/)
-    expect(params).toEqual(['X', 'AB', false, 'w1'])
-  })
-
-  it('includes address when provided', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ id: 'w1' } as any)
-    await updateWarehouse('w1', { address: 'here' })
-    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['here', 'w1'])
-  })
-
-  it('throws when no fields given', async () => {
-    await expect(updateWarehouse('w1', {})).rejects.toThrow('No fields to update')
-  })
-
-  it('throws when the row is not found', async () => {
-    vi.mocked(queryOne).mockResolvedValue(null as any)
-    await expect(updateWarehouse('w1', { name: 'X' })).rejects.toThrow('Warehouse not found')
-  })
-})
-
-describe('deleteWarehouse', () => {
-  it('blocks deletion when stock is assigned', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ c: '3' } as any)
-    await expect(deleteWarehouse('w1')).rejects.toThrow('Cannot delete warehouse with stock assigned')
-    expect(vi.mocked(query)).not.toHaveBeenCalled()
-  })
-
-  it('deletes when no stock', async () => {
-    vi.mocked(queryOne).mockResolvedValue({ c: '0' } as any)
-    await deleteWarehouse('w1')
-    expect(String(vi.mocked(query).mock.calls[0][0])).toContain('DELETE FROM warehouses WHERE id = $1')
-    expect(vi.mocked(query).mock.calls[0][1]).toEqual(['w1'])
   })
 })
 

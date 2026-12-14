@@ -6615,7 +6615,8 @@
       "name": "Name",
       "namePlaceholder": "Main Store",
       "code": "Code (short ID)",
-      "address": "Address (optional)"
+      "address": "Address (optional)",
+      "codeLocked": "Locked: shelf labels already use this code."
     },
     "saving": "Saving…",
     "locationForm": {

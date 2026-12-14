@@ -63,6 +63,14 @@ describe('WarehousesClient', () => {
     await waitFor(() => expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ name: 'North', pincode: '110001' }))
   })
 
+  it('locks the code once shelf labels use it', async () => {
+    stubFetch({ 'GET /api/admin/warehouses': { warehouses: [warehouse({ code_locked: true })] } })
+    render(<WarehousesClient />)
+    fireEvent.click(await screen.findByText('Edit'))
+    expect((screen.getByLabelText('Code') as HTMLInputElement).disabled).toBe(true)
+    expect(screen.getByText('Locked: shelf labels already use this code.')).toBeTruthy()
+  })
+
   it('asks twice before deleting a non-default warehouse', async () => {
     const calls = stubFetch({ 'GET /api/admin/warehouses': { warehouses: [warehouse({ id: 'w2', is_default: false, code: 'BLR' })] } })
     render(<WarehousesClient />)
