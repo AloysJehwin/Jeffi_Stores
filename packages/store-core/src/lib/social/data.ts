@@ -4,6 +4,7 @@ import { queryMany } from '@/lib/shared/db'
 import { metaOAuthInfo } from '@/lib/integrations/oauth'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { connectionInfo, listAccounts } from './accounts'
+import { isEcomSocialOwner } from './owner'
 import { NETWORK_LABEL, socialRedirectUri } from './oauth'
 import { NETWORKS, networkOf, providerFor } from './providers'
 
@@ -58,7 +59,8 @@ export async function loadInsights(tenantId: string | null, days: number) {
      ORDER BY p.scheduled_at DESC LIMIT 500`,
     [...s.args, days]
   )
-  const revenue = await revenueByCampaign(days + 7)
+  // ecom sells no store orders: its posts have no revenue to attribute.
+  const revenue = isEcomSocialOwner(tenantId) ? new Map<string, { orders: number; revenue: number }>() : await revenueByCampaign(days + 7)
   const n = (v: unknown) => Number(v ?? 0)
   const engagement = (p: any) => n(p.likes) + n(p.comments) + n(p.shares) + n(p.saves)
   const byNetwork = new Map<string, { posts: number; impressions: number; reach: number; engagement: number; clicks: number }>()

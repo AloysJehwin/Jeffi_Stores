@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ap } from '@/lib/shared/admin-path'
+import type { SocialSurface } from '@/lib/social/surface'
 import { ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import { Tabs, api } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit'
@@ -16,10 +16,15 @@ import Accounts from './Accounts'
 import Library from './Library'
 import Catalog from './Catalog'
 import Creators from './Creators'
+import Recurring from './Recurring'
+import { SocialSurfaceProvider, socialPagePath } from './surface-context'
 import { NETWORK_LABEL, type NetworkInfo, type Post } from './shared'
 
-type Tab = 'calendar' | 'compose' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
-const TAB_IDS: Tab[] = ['calendar', 'compose', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
+type Tab = 'calendar' | 'compose' | 'recurring' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
+const TAB_IDS: Tab[] = ['calendar', 'compose', 'recurring', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
+// A store's product catalogue, creators and channel alerts: nothing of ecom's.
+const STORE_ONLY: Tab[] = ['catalog', 'creators', 'alerts']
+const STORE: SocialSurface = { kind: 'store' }
 const ERRORS = ['not_configured', 'invalid_app_id', 'bad_state']
 
 // Same cases as oauthFailureText, in the reader's language.
@@ -35,12 +40,13 @@ function failureText(t: ReturnType<typeof useTranslations>, name: string, error:
   return t('socialPosts.signIn.failedDetail', { name, error: text })
 }
 
-export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: boolean; canApprove: boolean }) {
+export default function SocialPostsClient({ canWrite, canApprove, surface = STORE }: { canWrite: boolean; canApprove: boolean; surface?: SocialSurface }) {
   const t = useTranslations('admin.marketing')
   const router = useRouter()
   const sp = useSearchParams()
+  const ids = surface.kind === 'store' ? TAB_IDS : TAB_IDS.filter(id => !STORE_ONLY.includes(id))
   const tabParam = sp.get('tab') as Tab | null
-  const [tab, setTabState] = useState<Tab>(tabParam && TAB_IDS.includes(tabParam) ? tabParam : 'calendar')
+  const [tab, setTabState] = useState<Tab>(tabParam && ids.includes(tabParam) ? tabParam : 'calendar')
   const [networks, setNetworks] = useState<NetworkInfo[] | null>(null)
   const [allPosts, setAllPosts] = useState<Post[] | null>(null)
   const toast = useActionToast()
@@ -88,7 +94,7 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
     setComposeAt('')
     const params = new URLSearchParams(window.location.search)
     params.set('tab', next)
-    router.push(`${ap('/admin/social-posts')}?${params.toString()}`, { scroll: false })
+    router.push(`${socialPagePath(surface)}?${params.toString()}`, { scroll: false })
   }
 
   // "Add on this day" in the phone calendar: Compose opens with that time filled in.
@@ -103,9 +109,10 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
       .map(p => p.group_id ?? p.id)
   ).size
   const pendingConnections = (networks ?? []).filter(n => n.status === 'pending').length
-  const tabs: { id: Tab; label: string; count?: number }[] = [
+  const allTabs: { id: Tab; label: string; count?: number }[] = [
     { id: 'calendar', label: t('socialPosts.tabs.calendar') },
     ...(canWrite ? [{ id: 'compose' as Tab, label: t('socialPosts.tabs.compose') }] : []),
+    { id: 'recurring', label: t('socialPosts.tabs.recurring') },
     ...(waiting || canApprove ? [{ id: 'approvals' as Tab, label: t('socialPosts.tabs.approvals'), count: waiting }] : []),
     { id: 'inbox', label: t('socialPosts.tabs.inbox') },
     { id: 'insights', label: t('socialPosts.tabs.insights') },
@@ -115,8 +122,10 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
     { id: 'library', label: t('socialPosts.tabs.library') },
     { id: 'alerts', label: t('socialPosts.tabs.alerts') },
   ]
+  const tabs = allTabs.filter(x => ids.includes(x.id))
 
   return (
+    <SocialSurfaceProvider surface={surface}>
     <div className="space-y-4">
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'calendar' && <Calendar reloadKey={reloadKey} onAdd={canWrite ? addOn : undefined} />}
@@ -129,6 +138,7 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
           onCreated={reload}
         />
       )}
+      {tab === 'recurring' && <Recurring networks={networks} canApprove={canApprove} goAccounts={() => setTab('accounts')} />}
       {tab === 'approvals' && <Approvals posts={allPosts} canApprove={canApprove} onChange={reload} />}
       {tab === 'inbox' && <Inbox reloadKey={reloadKey} />}
       {tab === 'insights' && <Insights onSynced={reload} />}
@@ -143,5 +153,6 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
         </div>
       )}
     </div>
+    </SocialSurfaceProvider>
   )
 }

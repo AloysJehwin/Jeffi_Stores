@@ -8,6 +8,23 @@
   },
 
   "social": {
-    "title": "Social posts"
+    "title": "Social posts",
+    "subtitle": "Post about ecom's plans, apps and services from ecom's own social accounts.",
+    "services": {
+      "label": "Plan, app or service",
+      "pick": "Pick a plan, app or service",
+      "kinds": {
+        "plan": "Plans",
+        "app": "Apps",
+        "service": "Services"
+      },
+      "rotateGroup": "Each run, the next",
+      "rotate": {
+        "all": "Any plan, app or service",
+        "plan": "Next plan",
+        "app": "Next app",
+        "service": "Next service"
+      }
+    }
   }
 }

@@ -14,10 +14,13 @@ import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls } from '@/co
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { PLATFORMS, PLATFORM_LABEL, type Platform, type Template } from './shared'
+import { useSocialSurface } from './surface-context'
 
 const lbl = 'block text-xs font-medium text-foreground-secondary mb-1'
 
 export default function Library() {
+  // Auto-post rules react to product changes: a store's only.
+  const store = useSocialSurface().kind === 'store'
   const [templates, setTemplates] = useState<Template[] | null>(null)
   const loadTemplates = useCallback(async () => {
     const r = await api<{ templates: Template[] }>('/api/admin/social/templates')
@@ -30,7 +33,7 @@ export default function Library() {
   return (
     <div className="space-y-4">
       <Templates templates={templates} reload={loadTemplates} />
-      <Rules templates={templates ?? []} />
+      {store && <Rules templates={templates ?? []} />}
     </div>
   )
 }

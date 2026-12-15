@@ -11,6 +11,7 @@ import { Badge, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/com
 import type { NetworkInfo } from './shared'
 import { LoadingSection, LoadingLines } from '@/components/admin/kit/skeleton'
 import OwnAppPanel, { type OwnAppFamily } from '@/components/admin/integrations/OwnAppPanel'
+import { useSocialSurface } from './surface-context'
 
 const STATUS_TONE: Record<string, 'green' | 'amber' | 'red' | 'muted'> = {
   connected: 'green',
@@ -43,6 +44,8 @@ export default function Accounts({
   onChange: () => void
 }) {
   const t = useTranslations('admin.marketing')
+  // ecom signs in through the platform's apps: no own-app panel.
+  const ownApps = useSocialSurface().kind === 'store'
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [picking, setPicking] = useState<string | null>(autoPick)
@@ -184,7 +187,7 @@ export default function Accounts({
                   }}
                 />
               )}
-              {APP_FAMILY[n.network] && (APP_FAMILY[n.network] !== 'google' || n.network === lastGoogle) && (
+              {ownApps && APP_FAMILY[n.network] && (APP_FAMILY[n.network] !== 'google' || n.network === lastGoogle) && (
                 <OwnAppPanel
                   family={APP_FAMILY[n.network]}
                   title={APP_FAMILY[n.network] === 'google' ? t('socialPosts.accounts.googleClient') : undefined}

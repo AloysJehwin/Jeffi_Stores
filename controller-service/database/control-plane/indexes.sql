@@ -59,6 +59,9 @@ CREATE INDEX IF NOT EXISTS idx_scheduled_social_group ON public.scheduled_social
 CREATE UNIQUE INDEX IF NOT EXISTS idx_social_inbox_external ON public.social_inbox USING btree (network, external_id);
 CREATE INDEX IF NOT EXISTS idx_social_inbox_tenant ON public.social_inbox USING btree (tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_social_templates_tenant ON public.social_templates USING btree (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_social_recurring_due ON public.social_recurring_posts USING btree (next_run_at) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_social_recurring_tenant ON public.social_recurring_posts USING btree (tenant_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_social_recurring_runs_once ON public.social_recurring_runs USING btree (recurring_id, run_at);
 CREATE INDEX IF NOT EXISTS idx_tenant_integration_tenant ON public.tenant_integration_credentials USING btree (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_tenant ON public.tenant_admin_certs USING btree (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_active ON public.tenant_admin_certs USING btree (serial) WHERE revoked_at IS NULL;

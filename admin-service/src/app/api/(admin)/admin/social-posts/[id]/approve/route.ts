@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { decideApproval } from '@/lib/social/posts'
+import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,6 +14,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!hasScope(admin.role, admin.scopes, 'social:approve')) return NextResponse.json({ error: 'Approving posts needs approval rights' }, { status: 403 })
   const body = await readJson(request)
   if (typeof body?.approve !== 'boolean') return NextResponse.json({ error: 'approve must be true or false' }, { status: 400 })
-  const n = await decideApproval(await resolveTenantId(), (await params).id, body.approve, admin.email ?? admin.adminId ?? null)
+  const n = await decideApproval(await socialOwner(admin), (await params).id, body.approve, admin.email ?? admin.adminId ?? null)
   return n ? NextResponse.json({ updated: n }) : NextResponse.json({ error: 'Nothing waiting for approval' }, { status: 409 })
 }

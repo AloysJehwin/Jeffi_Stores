@@ -16,6 +16,9 @@ import { productUrl } from '@/lib/social/product-url'
 import { useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import ProductTagPicker, { type ProductTag } from './ProductTagPicker'
+import PostIdeas from './PostIdeas'
+import ServicePicker from './ServicePicker'
+import { useSocialSurface } from './surface-context'
 import { Banner, Section, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
 import {
   PLATFORMS,
@@ -60,6 +63,10 @@ export default function Composer({
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
+  const surface = useSocialSurface()
+  const ecom = surface.kind === 'ecom'
+  const [serviceId, setServiceId] = useState('')
+  const service = surface.kind === 'ecom' ? (surface.services.find(x => x.id === serviceId) ?? null) : null
   const { showToast } = useToast()
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [caption, setCaption] = useState('')
@@ -156,13 +163,13 @@ export default function Composer({
   function applyTemplate(id: string) {
     const tpl = templates.find(x => x.id === id)
     if (!tpl) return
-    const fill = product ? { name: product.name, price: product.base_price, url: productUrl(product.slug) } : null
+    const fill = product ? { name: product.name, price: product.base_price, url: productUrl(product.slug) } : service ? { name: service.name, price: null, url: service.url } : null
     setCaption(fillTemplate(tpl.caption, fill))
     setHashtags(tpl.hashtags ?? '')
   }
 
   async function suggest() {
-    const text = caption.trim() || (product ? `${product.name}. ${product.short_description ?? ''}` : '')
+    const text = caption.trim() || (product ? `${product.name}. ${product.short_description ?? ''}` : service ? `${service.name}. ${service.blurb}` : '')
     setSuggesting(true)
     const r = await api<{ hashtags: string[] }>('/api/admin/social/hashtags', { method: 'POST', json: { text } })
     setSuggesting(false)
@@ -176,6 +183,12 @@ export default function Composer({
   }
 
   const fullText = caption.trim() + (hashtags.trim() ? `\n\n${hashtags.trim()}` : '')
+  // What the post is about, for the AI helpers.
+  const subject = product
+    ? `Product: ${product.name}${product.short_description ? ' - ' + product.short_description : ''}.`
+    : service
+      ? `Service: ${service.name}${service.blurb ? ' - ' + service.blurb : ''}. Page: ${service.url}.`
+      : ''
   const allImages = (product?.product_images || []).map(i => i.image_url).filter(Boolean)
   const visualOnly = platforms.length > 0 && platforms.every(p => p === 'ig_reel' || p === 'youtube')
   const igPlatforms = platforms.filter(p => p === 'ig' || p === 'ig_reel')
@@ -209,6 +222,7 @@ export default function Composer({
     setAdCardUrl('')
     setVideoUrl('')
     setProductTags([])
+    setServiceId('')
     setWhen('asap')
     setAt('')
     setSuggested([])
@@ -229,7 +243,7 @@ export default function Composer({
         caption: caption.trim() || null,
         hashtags: hashtags.trim() || null,
         title: showTitle ? title.trim() || null : null,
-        linkUrl: linkUrl.trim() || null,
+        linkUrl: linkUrl.trim() || service?.url || null,
         imageUrl: imageUrl.trim() || null,
         imageUrls: extra,
         videoUrl: videoUrl.trim() || null,
@@ -293,6 +307,12 @@ export default function Composer({
       <Section title={t('socialPosts.composer.content')}>
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {ecom ? (
+              <div>
+                <label className={lbl}>{t('socialPosts.composer.service')}</label>
+                <ServicePicker services={surface.kind === 'ecom' ? surface.services : []} value={serviceId} onChange={setServiceId} />
+              </div>
+            ) : (
             <div>
               <label className={lbl}>{t('socialPosts.composer.product')}</label>
               <AdminTypeahead
@@ -310,6 +330,7 @@ export default function Composer({
                 inputClassName={inputCls + ' pr-9'}
               />
             </div>
+            )}
             <div>
               <label className={lbl}>{t('socialPosts.library.rules.template')}</label>
               <AdminSelect
@@ -399,7 +420,7 @@ export default function Composer({
                 scope="social:write"
                 maxLength={100}
                 write
-                context={`Title of a YouTube video or Pinterest pin.${product ? ` Product: ${product.name}.` : ''}${caption ? ` Caption: ${caption.slice(0, 300)}` : ''}`}
+                context={`Title of a YouTube video or Pinterest pin.${product ? ` Product: ${product.name}.` : service ? ` Service: ${service.name}.` : ''}${caption ? ` Caption: ${caption.slice(0, 300)}` : ''}`}
               >
                 <input className={`${inputCls} pr-8`} value={title} onChange={e => setTitle(e.target.value)} />
               </AIEnrichButton>
@@ -407,13 +428,22 @@ export default function Composer({
           )}
 
           <div>
-            <label className={lbl}>{t('socialPosts.post.caption')}</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className={lbl + ' mb-0'}>{t('socialPosts.post.caption')}</label>
+              <PostIdeas
+                subject={subject}
+                onUse={idea => {
+                  setCaption(idea.caption)
+                  if (idea.hashtags.length) setHashtags(idea.hashtags.join(' '))
+                }}
+              />
+            </div>
             <AIEnrichButton
               fieldLabel="Social media caption"
               value={caption}
               onChange={setCaption}
               scope="social:write"
-              context={`${product ? `Product: ${product.name}${product.short_description ? ' - ' + product.short_description : ''}. ` : ''}Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}.`}
+              context={`${subject ? `${subject} ` : ''}Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}.`}
               multiline
             >
               <textarea
@@ -432,7 +462,7 @@ export default function Composer({
               <button
                 type="button"
                 className="text-xs text-accent-500 hover:underline inline-flex items-center gap-1 disabled:opacity-50"
-                disabled={suggesting || (!caption.trim() && !product)}
+                disabled={suggesting || (!caption.trim() && !product && !service)}
                 onClick={suggest}
               >
                 <Hash className="w-3 h-3" /> {suggesting ? t('socialPosts.composer.suggesting') : t('socialPosts.composer.suggest')}
@@ -505,9 +535,12 @@ export default function Composer({
                 onChange={setImageUrl}
                 className={inputCls}
                 placeholder={t('socialPosts.composer.urlOrUpload')}
+                // ecom's media stays out of the flagship store's gallery.
+                gallery={ecom ? false : undefined}
                 ai={{
                   feature: 'social_image',
-                  defaultPrompt: product?.name ? `${product.name}, product shot` : caption.slice(0, 160),
+                  saveToGallery: ecom ? false : undefined,
+                  defaultPrompt: product?.name ? `${product.name}, product shot` : service ? `${service.name}: ${service.blurb || 'online store software'}, clean marketing visual` : caption.slice(0, 160),
                   size: platforms.includes('ig_reel')
                     ? ['story', 'portrait', 'square']
                     : ['square', 'portrait', 'landscape', 'story'],
@@ -522,6 +555,7 @@ export default function Composer({
                 onChange={setVideoUrl}
                 className={inputCls}
                 placeholder={t('socialPosts.composer.urlOrUpload')}
+                gallery={!ecom}
                 ai={
                   platforms.some(p => p === 'ig_reel' || p === 'youtube') && {
                     feature: 'social_video',
@@ -538,14 +572,14 @@ export default function Composer({
                 className={inputCls}
                 value={linkUrl}
                 onChange={e => setLinkUrl(e.target.value)}
-                placeholder={productId ? t('socialPosts.composer.linkBlank') : 'https://...'}
+                placeholder={productId ? t('socialPosts.composer.linkBlank') : service ? service.url : 'https://...'}
               />
             </div>
           </div>
         </div>
       </Section>
 
-      {igPlatforms.length > 0 && (
+      {igPlatforms.length > 0 && !ecom && (
         <Section title={t('socialPosts.composer.tagProducts')}>
           <ProductTagPicker
             imageUrl={imageUrl.trim() || undefined}

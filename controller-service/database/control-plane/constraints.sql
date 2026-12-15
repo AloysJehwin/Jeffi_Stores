@@ -39,7 +39,8 @@ ALTER TABLE ONLY public.tenant_migration_runs ADD CONSTRAINT tenant_migration_ru
 
 -- No tenants FK on the tables the flagship writes under the platform id (00000000-…; its tenants row came
 -- later, 2026-12-01_flagship_tenant_row.sql): import_jobs, sheet_product_links, tenant_social_accounts, tenant_integration_credentials,
--- razorpay_subscription_index, ai_provider_identities. purgeTenant deletes a store's rows from them.
+-- razorpay_subscription_index, ai_provider_identities, and none on scheduled_social_posts and social_recurring_posts, which
+-- the ecom owner id (lib/social/owner.ts) writes too. purgeTenant deletes a store's rows from them.
 ALTER TABLE ONLY public.import_jobs ADD CONSTRAINT import_jobs_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.sheet_product_links ADD CONSTRAINT sheet_product_links_pkey PRIMARY KEY (id);
@@ -90,6 +91,16 @@ ALTER TABLE ONLY public.social_autopost_rules ADD CONSTRAINT social_autopost_rul
 ALTER TABLE ONLY public.social_autopost_rules ADD CONSTRAINT social_autopost_rules_trigger_check
     CHECK (trigger IN ('new_product','back_in_stock','price_drop'));
 ALTER TABLE ONLY public.social_autopost_seen ADD CONSTRAINT social_autopost_seen_pkey PRIMARY KEY (tenant_id, product_id);
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_cadence_check
+    CHECK (cadence IN ('daily','weekly','monthly'));
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_mode_check
+    CHECK (content_mode IN ('same','rotate','ai'));
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_status_check
+    CHECK (status IN ('active','paused','ended'));
+ALTER TABLE ONLY public.social_recurring_runs ADD CONSTRAINT social_recurring_runs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.social_recurring_runs ADD CONSTRAINT social_recurring_runs_status_check
+    CHECK (status IN ('queued','skipped','failed'));
 ALTER TABLE ONLY public.tenant_integration_credentials ADD CONSTRAINT tenant_integration_credentials_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_integration_credentials ADD CONSTRAINT tenant_integration_credentials_tenant_provider_key UNIQUE (tenant_id, provider);
 ALTER TABLE ONLY public.tenant_integration_credentials ADD CONSTRAINT tenant_integration_credentials_status_check

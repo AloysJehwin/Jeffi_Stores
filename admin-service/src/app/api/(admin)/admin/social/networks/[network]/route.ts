@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { chooseTarget, disconnectNetwork, pendingToken } from '@/lib/social/accounts'
 import { NETWORKS, providerFor, type Network } from '@/lib/social/providers'
 import { gbpQuotaHint } from '@/lib/social/providers/gbp'
+import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.social.unknownNetwork') }, { status: 404 })
   }
-  const token = await pendingToken(await resolveTenantId(), network)
+  const token = await pendingToken(await socialOwner(admin), network)
   if (!token) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.social.signInFirst') }, { status: 409 })
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.social.chooseTarget') }, { status: 400 })
   }
-  const tenantId = await resolveTenantId()
+  const tenantId = await socialOwner(admin)
   const token = await pendingToken(tenantId, network)
   if (!token) {
     const t = await getTranslations('admin.core')
@@ -86,6 +86,6 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.social.unknownNetwork') }, { status: 404 })
   }
-  await disconnectNetwork(await resolveTenantId(), network)
+  await disconnectNetwork(await socialOwner(admin), network)
   return NextResponse.json({ ok: true })
 }

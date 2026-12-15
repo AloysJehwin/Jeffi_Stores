@@ -7,6 +7,7 @@ import { resolveAiScope, aiDenial } from '@/lib/auth/ai-scope'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { listTemplateVariables } from '@/lib/templates/variables'
 import { enrichField, parseEnrichBody } from '@/lib/ai/enrich-field'
+import { ECOM_SOCIAL_ABOUT } from '@/lib/social/ideas'
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -28,7 +29,9 @@ export async function POST(request: NextRequest) {
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
 
   try {
-    const [store, builtins] = await Promise.all([storeDescriptorForPrompt(), listTemplateVariables().catch(() => undefined)])
+    // A controller member writing ecom's social posts: ecom is the one posting, not the flagship store.
+    const ecom = !!admin.controller && scope === 'social:write'
+    const [store, builtins] = await Promise.all([ecom ? ECOM_SOCIAL_ABOUT : storeDescriptorForPrompt(), listTemplateVariables().catch(() => undefined)])
     const result = await enrichField({ store, builtins, ...parseEnrichBody(body) })
     return NextResponse.json({ result })
   } catch (err: any) {

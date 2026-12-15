@@ -13,7 +13,7 @@ export function parseHashtags(raw: string): string[] {
   return fitHashtags(body, 30).split(' ').filter(Boolean)
 }
 
-export async function suggestHashtags(text: string, count = 15): Promise<string[]> {
+export async function suggestHashtags(text: string, count = 15, about?: string): Promise<string[]> {
   const { currentTenantPlanGate } = await import('@/lib/auth/plan-gate')
   if (!(await currentTenantPlanGate(AI_ADMIN_SCOPE)).allowed) throw Object.assign(new Error('AI suggestions need a plan with AI'), { status: 403 })
   const { storeDescriptorForPrompt } = await import('@/lib/catalog/brand')
@@ -26,7 +26,7 @@ export async function suggestHashtags(text: string, count = 15): Promise<string[
     messages: [
       {
         role: 'system',
-        content: `You suggest social media hashtags for ${await storeDescriptorForPrompt()}, a store in India.
+        content: `You suggest social media hashtags for ${about ?? `${await storeDescriptorForPrompt()}, a store in India`}.
 Return ONLY valid JSON: {"hashtags":["word", ...]}
 RULES:
 - ${count} hashtags, most specific first: product, category, use, then 2-3 broader ones.
