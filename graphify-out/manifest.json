@@ -43130,8 +43130,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/controller-scope-matrix.test.ts": {
-    "mtime": 1797111379.1600583,
-    "ast_hash": "ca607c0122b8a4e824d1755e1e04665a",
+    "mtime": 1797311314.5682237,
+    "ast_hash": "2a6815b348ed8d52a4e4cae3e7c471e5",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/AccountClient.test.tsx": {
@@ -45655,8 +45655,8 @@
     "semantic_hash": ""
   },
   "messaging-service/test/api/wa-meta-template-routes.test.ts": {
-    "mtime": 1796145990.421281,
-    "ast_hash": "27abe96fcbe58a1c0045e0c10078a726",
+    "mtime": 1797311260.6496472,
+    "ast_hash": "934f38c04a42319554bbe3ccca7c98ac",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/chat-app/ChatAppShell.test.tsx": {
@@ -61289,11 +61289,6 @@
     "ast_hash": "400ca552b2c3e6202a57e276cf2cd55f",
     "semantic_hash": ""
   },
-  "controller-service/tests/api/ecom/m/route.test.ts": {
-    "mtime": 1797305354.7105758,
-    "ast_hash": "5f2f0202125f0b9448dc4bca392571f9",
-    "semantic_hash": ""
-  },
   "controller-service/tests/components/controller/marketing/ecom-google-ads.test.tsx": {
     "mtime": 1797304553.529996,
     "ast_hash": "86c2e02053e4b12cbb8b89b527d21a13",
@@ -61507,6 +61502,11 @@
   "docs/MONEY_ENDPOINTS_AUDIT.md": {
     "mtime": 1797302667.072573,
     "ast_hash": "16617c8570ca3ed63e4370a25c5f2c57",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/ecom/m/[action]/[token]/route.test.ts": {
+    "mtime": 1797305354.7105758,
+    "ast_hash": "5f2f0202125f0b9448dc4bca392571f9",
     "semantic_hash": ""
   }
 }
