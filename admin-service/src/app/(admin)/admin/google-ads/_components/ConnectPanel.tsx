@@ -220,7 +220,7 @@ export default function ConnectPanel({
           }}
         >
           <label className="text-sm space-y-1">
-            <span className="text-foreground-secondary">{t('googleAds.connect.customerId')}</span>
+            <span className="block text-foreground-secondary">{t('googleAds.connect.customerId')}</span>
             <input
               className={input}
               placeholder="123-456-7890"
@@ -229,7 +229,7 @@ export default function ConnectPanel({
             />
           </label>
           <label className="text-sm space-y-1">
-            <span className="text-foreground-secondary">{t('googleAds.connect.managerIdOptional')}</span>
+            <span className="block text-foreground-secondary">{t('googleAds.connect.managerIdOptional')}</span>
             <input
               className={input}
               placeholder={t('googleAds.connect.managerPlaceholder')}
@@ -238,7 +238,7 @@ export default function ConnectPanel({
             />
           </label>
           <label className="text-sm space-y-1 sm:col-span-2">
-            <span className="text-foreground-secondary">{t('googleAds.connect.refreshTokenPlatform')}</span>
+            <span className="block text-foreground-secondary">{t('googleAds.connect.refreshTokenPlatform')}</span>
             <input
               className={input}
               type="password"
@@ -284,7 +284,7 @@ export default function ConnectPanel({
             ] as const
           ).map(([k, label, placeholder, secret]) => (
             <label key={k} className="text-sm space-y-1 min-w-0">
-              <span className="text-foreground-secondary">{label}</span>
+              <span className="block text-foreground-secondary">{label}</span>
               <input
                 className={input}
                 type={secret ? 'password' : 'text'}
@@ -466,11 +466,11 @@ function CreateAccount({ status, onDone }: { status: AdsConnectionStatus; onDone
       <p className="text-sm text-foreground-secondary">{t('googleAds.connect.createIntro', { id: formatCid(status.env.managerId) })}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm space-y-1">
-          <span className="text-foreground-secondary">{t('googleAds.connect.accountName')}</span>
+          <span className="block text-foreground-secondary">{t('googleAds.connect.accountName')}</span>
           <input className={input} value={name} onChange={e => setName(e.target.value)} placeholder={t('googleAds.connect.storeNamePlaceholder')} />
         </label>
         <label className="text-sm space-y-1">
-          <span className="text-foreground-secondary">{t('googleAds.connect.emailLabel')}</span>
+          <span className="block text-foreground-secondary">{t('googleAds.connect.emailLabel')}</span>
           {/* i18n-ignore: sample address */}
           <input className={input} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@gmail.com" />
         </label>

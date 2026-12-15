@@ -13,7 +13,8 @@
     "failed": "ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ"
   },
   "select": {
-    "placeholder": "ಆಯ್ಕೆಮಾಡಿ..."
+    "placeholder": "ಆಯ್ಕೆಮಾಡಿ...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count} ಓದದವು",

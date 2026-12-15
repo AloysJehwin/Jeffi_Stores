@@ -60,7 +60,7 @@ export default function SheetOwnCredentials({
 
   const field = (k: keyof typeof EMPTY, label: string, secret = false) => (
     <label className="block text-xs space-y-1">
-      <span className="text-foreground-muted">{label}</span>
+      <span className="block text-foreground-muted">{label}</span>
       <input
         className={inputCls}
         type={secret ? 'password' : 'text'}
@@ -91,7 +91,7 @@ export default function SheetOwnCredentials({
         <>
           <p className="text-xs text-foreground-muted">{t('dataSource.credentials.serviceAccountHelp')}</p>
           <label className="block text-xs space-y-1">
-            <span className="text-foreground-muted">{t('dataSource.credentials.serviceAccountKey')}</span>
+            <span className="block text-foreground-muted">{t('dataSource.credentials.serviceAccountKey')}</span>
             <textarea
               rows={5}
               value={f.serviceAccountJson}

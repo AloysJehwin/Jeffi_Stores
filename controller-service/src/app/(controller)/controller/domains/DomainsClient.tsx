@@ -148,7 +148,7 @@ export default function DomainsClient() {
               <input type="number" min={1} max={30} value={form.renewCutoffDays} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, renewCutoffDays: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>
             <label className="text-sm sm:col-span-3">
-              <span className="text-foreground-secondary">{t('domains.form.tlds')}</span>
+              <span className="block text-foreground-secondary">{t('domains.form.tlds')}</span>
               <input value={form.tlds} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, tlds: e.target.value }))} className={`${inputCls} mt-1 font-mono`} />
             </label>
           </div>

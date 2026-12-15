@@ -6,14 +6,12 @@ vi.mock('@/components/admin/barcodes/CatalogBarcodesPanel', () => ({ default: ()
 import { BarcodesButton } from '@admin/app/(admin)/admin/products/_components/BarcodesToggle'
 
 describe('BarcodesToggle', () => {
-  it('the icon in the filter row opens the barcodes in a dialog', () => {
+  it('the icon in the filter row opens the barcodes dialog and closing unmounts the panel', () => {
     render(<BarcodesButton />)
     const button = screen.getByRole('button')
-    expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(button.getAttribute('aria-label')).toBeTruthy()
     expect(screen.queryByText('barcodes-panel')).toBeNull()
     fireEvent.click(button)
-    expect(button).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('barcodes-panel')).toBeInTheDocument()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })

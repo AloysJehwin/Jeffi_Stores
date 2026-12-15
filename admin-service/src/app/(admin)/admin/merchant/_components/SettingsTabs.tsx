@@ -154,7 +154,7 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
   return (
     <div className="rounded-lg border border-border-default p-3 mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
       <label className="text-xs text-foreground-muted md:col-span-3">
-        {t('merchant.promotionForm.title')}
+        <span className="block">{t('merchant.promotionForm.title')}</span>
         <AIEnrichButton
           fieldLabel="Google promotion title"
           value={f.title}
@@ -168,7 +168,7 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
         </AIEnrichButton>
       </label>
       <label className="text-xs text-foreground-muted">
-        {t('merchant.promotionForm.discount')}
+        <span className="block">{t('merchant.promotionForm.discount')}</span>
         <AdminSelect md
           className="w-full"
           ariaLabel={t('merchant.promotionForm.discount')}
@@ -181,20 +181,20 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
         />
       </label>
       <label className="text-xs text-foreground-muted">
-        {t('merchant.promotionForm.value')}
+        <span className="block">{t('merchant.promotionForm.value')}</span>
         <input className={inputCls} type="number" min={1} value={f.value} onChange={set('value')} />
       </label>
       <label className="text-xs text-foreground-muted">
-        {t('merchant.promotionForm.code')}
-        {/* i18n-ignore */}
+        <span className="block">{t('merchant.promotionForm.code')}
+        {/* i18n-ignore */}</span>
         <input className={inputCls} value={f.code} onChange={set('code')} placeholder="SAVE10" />
       </label>
       <label className="text-xs text-foreground-muted">
-        {t('merchant.promotionForm.minimumOrder')}
+        <span className="block">{t('merchant.promotionForm.minimumOrder')}</span>
         <input className={inputCls} type="number" min={0} value={f.minimumPurchase} onChange={set('minimumPurchase')} />
       </label>
       <label className="text-xs text-foreground-muted">
-        {t('merchant.promotionForm.runsFor')}
+        <span className="block">{t('merchant.promotionForm.runsFor')}</span>
         <input className={inputCls} type="number" min={1} max={183} value={f.days} onChange={set('days')} />
       </label>
       <div className="flex items-end">
@@ -267,17 +267,17 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
           {rows.map((r, i) => (
             <div key={i} className="grid gap-2 grid-cols-2 md:grid-cols-4 xl:grid-cols-8 items-end rounded-lg border border-border-default p-2">
               <label className="text-xs text-foreground-muted md:col-span-2">
-                {t('merchant.shipping.service')}
+                <span className="block">{t('merchant.shipping.service')}</span>
                 <input className={inputCls} value={r.name} disabled={!canEdit} onChange={num(i, 'name')} />
               </label>
               <label className="text-xs text-foreground-muted">
-                {t('merchant.shipping.flatRate')}
+                <span className="block">{t('merchant.shipping.flatRate')}</span>
                 <input className={inputCls} type="number" min={0} value={r.flatRate} disabled={!canEdit} onChange={num(i, 'flatRate')} />
               </label>
               {(['minHandlingDays', 'maxHandlingDays', 'minTransitDays', 'maxTransitDays'] as const).map(k => (
                 <label key={k} className="text-xs text-foreground-muted">
-                  {/* i18n-keys: admin.marketing.merchant.shipping.days.* */}
-                  {t(`merchant.shipping.days.${k}`)}
+                  <span className="block">{/* i18n-keys: admin.marketing.merchant.shipping.days.* */}
+                  {t(`merchant.shipping.days.${k}`)}</span>
                   <input className={inputCls} type="number" min={0} value={r[k]} disabled={!canEdit} onChange={num(i, k)} />
                 </label>
               ))}
@@ -331,16 +331,16 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
         {canEdit && (
           <div className="grid gap-2 grid-cols-1 md:grid-cols-2 xl:grid-cols-5 items-end mt-4 rounded-lg border border-border-default p-3">
             <label className="text-xs text-foreground-muted">
-              {t('merchant.shipping.label')}
+              <span className="block">{t('merchant.shipping.label')}</span>
               <input className={inputCls} value={policy.label} onChange={e => setPolicy(p => ({ ...p, label: e.target.value }))} />
             </label>
             <label className="text-xs text-foreground-muted">
-              {t('merchant.shipping.daysToReturn')}
+              <span className="block">{t('merchant.shipping.daysToReturn')}</span>
               <input className={inputCls} type="number" min={1} value={policy.days} onChange={e => setPolicy(p => ({ ...p, days: e.target.value }))} />
             </label>
             <label className="text-xs text-foreground-muted col-span-full xl:col-span-2">
-              {t('merchant.shipping.returnsUrl')}
-              {/* i18n-ignore */}
+              <span className="block">{t('merchant.shipping.returnsUrl')}
+              {/* i18n-ignore */}</span>
               <input className={inputCls} value={policy.uri} onChange={e => setPolicy(p => ({ ...p, uri: e.target.value }))} placeholder="https://yourstore.in/returns" />
             </label>
             <label className="flex h-control items-center gap-1 text-xs">

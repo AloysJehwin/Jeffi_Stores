@@ -131,7 +131,7 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
         </div>
       )}
       <label className="block">
-        <span className="text-[11px] font-medium text-foreground-secondary">{t('waThread.interactive.message')}</span>
+        <span className="block text-[11px] font-medium text-foreground-secondary">{t('waThread.interactive.message')}</span>
         <textarea value={d.body} maxLength={LIMITS.body} rows={2} onChange={e => set({ body: e.target.value })} placeholder={t('waThread.interactive.ask')} aria-label={t('waThread.interactive.messageText')} className={`${field} resize-none`} />
       </label>
       {d.type === 'button' ? (

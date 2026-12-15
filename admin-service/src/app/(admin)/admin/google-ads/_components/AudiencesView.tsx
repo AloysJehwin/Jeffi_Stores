@@ -293,7 +293,7 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
       ) : (
         <>
           <label className="text-sm block space-y-1">
-            <span className="text-foreground-muted text-xs">{t('googleAds.columns.campaign')}</span>
+            <span className="block text-foreground-muted text-xs">{t('googleAds.columns.campaign')}</span>
             <AdminSelect md
               className="w-full"
               value={campaignId}
@@ -304,7 +304,7 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
           </label>
           {pmax && (
             <label className="text-sm block space-y-1">
-              <span className="text-foreground-muted text-xs">{t('googleAds.audiences.assetGroup')}</span>
+              <span className="block text-foreground-muted text-xs">{t('googleAds.audiences.assetGroup')}</span>
               {groups == null ? (
                 <Sk className="h-control rounded-lg" />
               ) : (

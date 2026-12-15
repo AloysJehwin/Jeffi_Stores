@@ -251,7 +251,7 @@ function ManualCredentials({
       <p className="text-sm">{t('socialPosts.accounts.enterNetworkCredentials', { name: info.label })}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs space-y-1 sm:col-span-2">
-          <span>{t('socialPosts.accounts.accessToken')}</span>
+          <span className="block">{t('socialPosts.accounts.accessToken')}</span>
           <input
             type="password"
             autoComplete="off"
@@ -261,7 +261,7 @@ function ManualCredentials({
           />
         </label>
         <label className="text-xs space-y-1 sm:col-span-2">
-          <span>{t('socialPosts.accounts.refreshToken')}</span>
+          <span className="block">{t('socialPosts.accounts.refreshToken')}</span>
           <input
             type="password"
             autoComplete="off"
@@ -271,11 +271,11 @@ function ManualCredentials({
           />
         </label>
         <label className="text-xs space-y-1">
-          <span>{info.configured ? t('socialPosts.accounts.clientIdOptional') : t('socialPosts.accounts.clientId')}</span>
+          <span className="block">{info.configured ? t('socialPosts.accounts.clientIdOptional') : t('socialPosts.accounts.clientId')}</span>
           <input autoComplete="off" className={inputCls} value={f.clientId} onChange={set('clientId')} />
         </label>
         <label className="text-xs space-y-1">
-          <span>{info.configured ? t('socialPosts.accounts.clientSecretOptional') : t('socialPosts.accounts.clientSecret')}</span>
+          <span className="block">{info.configured ? t('socialPosts.accounts.clientSecretOptional') : t('socialPosts.accounts.clientSecret')}</span>
           <input
             type="password"
             autoComplete="off"
@@ -288,11 +288,11 @@ function ManualCredentials({
           {info.configured ? t('socialPosts.accounts.clientHintConfigured') : t('socialPosts.accounts.clientHintRequired')}
         </p>
         <label className="text-xs space-y-1">
-          <span>{target.label}</span>
+          <span className="block">{target.label}</span>
           <input className={inputCls} placeholder={target.placeholder} value={f.targetId} onChange={set('targetId')} />
         </label>
         <label className="text-xs space-y-1">
-          <span>{t('socialPosts.accounts.displayName')}</span>
+          <span className="block">{t('socialPosts.accounts.displayName')}</span>
           <input className={inputCls} value={f.targetName} onChange={set('targetName')} />
         </label>
       </div>
@@ -406,7 +406,7 @@ function TargetPicker({
       {showManual && (
         <div className="flex gap-2 flex-wrap items-end">
           <label className="text-xs space-y-1">
-            <span>{t('socialPosts.accounts.enterFieldInstead', { field: field.label })}</span>
+            <span className="block">{t('socialPosts.accounts.enterFieldInstead', { field: field.label })}</span>
             <input
               className={inputCls + ' max-w-sm'}
               placeholder={field.placeholder}
@@ -415,7 +415,7 @@ function TargetPicker({
             />
           </label>
           <label className="text-xs space-y-1">
-            <span>{t('socialPosts.accounts.displayName')}</span>
+            <span className="block">{t('socialPosts.accounts.displayName')}</span>
             <input
               className={inputCls + ' max-w-xs'}
               value={manualName}

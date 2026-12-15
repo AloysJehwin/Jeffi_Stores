@@ -162,7 +162,7 @@ export default function BlockFields({ block, canWrite, onChange }: { block: Bloc
         if (f.kind === 'richtext') return (
           <div key={key}>
             <label className="block">
-              <span className={LABEL_CLASS}>{label}</span>
+              <span className={`block ${LABEL_CLASS}`}>{label}</span>
               <textarea className={`${INPUT_CLASS} min-h-28`} disabled={!canWrite} value={String(v ?? '')} onChange={e => set(key, e.target.value)} />
             </label>
             <GoogleDocsActions
@@ -179,7 +179,7 @@ export default function BlockFields({ block, canWrite, onChange }: { block: Bloc
         if (f.kind === 'select') return <Select key={key} label={label} value={String(v ?? '')} options={(f.options ?? []).map(o => ({ ...o, label: words.option(o.label) }))} disabled={!canWrite} onChange={next => set(key, next)} />
         return (
           <label key={key} className="block">
-            <span className={LABEL_CLASS}>{label}</span>
+            <span className={`block ${LABEL_CLASS}`}>{label}</span>
             <input
               className={INPUT_CLASS}
               disabled={!canWrite}

@@ -3375,6 +3375,10 @@
       "openPortal": "<open>Open</open> {portal}",
       "flipkartCreate": "Create campaign in Seller Hub",
       "flipkartWallet": "Flipkart has no campaign API for sellers, so campaigns are created in Seller Hub under Ads > Campaign Manager. They spend from the Flipkart ad wallet: top it up there first, or the campaign will not run.",
+      "noApi": {
+        "myntra_ads": "Myntra has no ads API for sellers, so campaigns are created in the Myntra Ads console. The numbers here come from the reports you import.",
+        "ajio_ads": "AJIO has no ads API for sellers, so campaigns are run from AJIO Seller Central. The numbers here come from the reports you import."
+      },
       "description": "Spend, sales, campaigns and products from the reports you import",
       "tabs": {
         "overview": "Overview",

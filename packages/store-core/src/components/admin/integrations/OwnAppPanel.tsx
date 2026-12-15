@@ -52,7 +52,7 @@ const WRITE_HEADERS = { 'x-requested-with': 'jeffi-admin' }
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block text-xs text-foreground-muted space-y-1">
-      <span className="font-medium">{label}</span>
+      <span className="block font-medium">{label}</span>
       {children}
       {hint && <span className="block text-[11px]">{hint}</span>}
     </label>

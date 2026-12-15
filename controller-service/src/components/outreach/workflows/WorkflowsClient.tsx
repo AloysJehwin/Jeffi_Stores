@@ -250,7 +250,7 @@ export default function WorkflowsClient() {
         ) : creating ? (
           <div className="space-y-3" data-testid="new-workflow">
             <label className="block space-y-1 text-xs text-foreground-muted">
-              {tx('name')}
+              <span className="block">{tx('name')}</span>
               <TextInput aria-label={tx('nameAria')} className="sm:w-96" value={name} onChange={e => setName(e.target.value)} placeholder={tx('namePlaceholder')} />
             </label>
             {templates.length > 0 && (
@@ -375,11 +375,11 @@ export default function WorkflowsClient() {
               {editing === w.id && (
                 <div className="mt-3 space-y-2" data-testid={`labels-${w.id}`}>
                   <label className="block space-y-1 text-xs text-foreground-muted">
-                    {tx('tagsLabel')}
+                    <span className="block">{tx('tagsLabel')}</span>
                     <TextInput aria-label={tx('tagsAria')} value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder={tx('tagsPlaceholder')} />
                   </label>
                   <label className="block space-y-1 text-xs text-foreground-muted">
-                    {tx('folder')}
+                    <span className="block">{tx('folder')}</span>
                     <TextInput aria-label={tx('folderAria')} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder={tx('folderPlaceholder')} />
                   </label>
                   <div className="flex gap-2">

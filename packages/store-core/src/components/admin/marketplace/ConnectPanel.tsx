@@ -145,7 +145,7 @@ export default function ConnectPanel({
       </div>
     ) : (
       <label key={f.key} className="block min-w-0 text-xs text-foreground-muted">
-        {f.label}
+        <span className="block">{f.label}</span>
         <input
           className={`${fieldInputCls} mt-1`}
           type={f.secret ? 'password' : 'text'}

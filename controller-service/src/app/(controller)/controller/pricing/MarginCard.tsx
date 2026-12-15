@@ -52,7 +52,7 @@ export default function MarginCard({ kind, onChange }: { kind: MarginKind; onCha
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-foreground-secondary">{t('pricing.margin.percent')}</span>
+          <span className="block text-xs font-medium text-foreground-secondary">{t('pricing.margin.percent')}</span>
           <input
             className={`${inputCls} !w-32`}
             type="number"

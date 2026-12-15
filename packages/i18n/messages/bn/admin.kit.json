@@ -13,7 +13,8 @@
     "failed": "লোড করা যায়নি"
   },
   "select": {
-    "placeholder": "বাছুন..."
+    "placeholder": "বাছুন...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count}টি না পড়া",

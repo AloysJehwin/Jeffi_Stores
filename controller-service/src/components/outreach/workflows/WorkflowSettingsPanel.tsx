@@ -105,7 +105,7 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
 
   const numField = (label: string, value: string, set: (v: string) => void, min: number, max: number, help?: string) => (
     <label className="block space-y-1 text-xs text-foreground-muted">
-      {label}
+      <span className="block">{label}</span>
       <NumberInput aria-label={label} min={min} max={max} disabled={disabled} placeholder={tw('workflowSettings.platformDefault')} value={value} onChange={e => set(e.target.value)} />
       {help && <span className="block text-[11px]">{help}</span>}
     </label>
@@ -150,7 +150,7 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
       </div>
       <div className="space-y-1 text-xs text-foreground-muted">
         <label className="block space-y-1">
-          {tw('workflowSettings.testNumbers')}
+          <span className="block">{tw('workflowSettings.testNumbers')}</span>
           <textarea aria-label={tw('workflowSettings.testNumbers')} rows={3} className={fieldInputCls} disabled={disabled} placeholder="+919876543210" value={tests} onChange={e => setTests(e.target.value)} />
         </label>
         {testError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{testError}</p>}

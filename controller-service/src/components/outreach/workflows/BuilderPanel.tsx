@@ -118,7 +118,7 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
         </div>
 
         <label className="block space-y-1 text-xs text-foreground-muted">
-          {tw('canvas.builder.name')}
+          <span className="block">{tw('canvas.builder.name')}</span>
           <TextInput aria-label={tw('canvas.builder.name')} disabled={disabled} maxLength={MAX_GROUP_LABEL} placeholder={tw('canvas.builder.untitled')} value={group.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
         </label>
         <label className="block space-y-1 text-xs text-foreground-muted">

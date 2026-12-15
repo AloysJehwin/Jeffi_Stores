@@ -13,7 +13,8 @@
     "failed": "लोड करता आले नाही"
   },
   "select": {
-    "placeholder": "निवडा..."
+    "placeholder": "निवडा...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count} न वाचलेले",

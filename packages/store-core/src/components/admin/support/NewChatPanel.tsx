@@ -48,11 +48,11 @@ export default function NewChatPanel({ onCreated, onClose }: { onCreated: (sessi
       </div>
       <div className="grid grid-cols-2 gap-2 px-3 pt-2">
         <label className="block min-w-0">
-          <span className="text-[11px] text-foreground-muted">{t('support.newChat.phone')}</span>
+          <span className="block text-[11px] text-foreground-muted">{t('support.newChat.phone')}</span>
           <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" placeholder="98765 43210" aria-label={t('support.newChat.phoneLabel')} className="mt-0.5 w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
         </label>
         <label className="block min-w-0">
-          <span className="text-[11px] text-foreground-muted">{t('support.newChat.name')}</span>
+          <span className="block text-[11px] text-foreground-muted">{t('support.newChat.name')}</span>
           <input value={name} onChange={e => setName(e.target.value)} aria-label={t('support.newChat.customerName')} className="mt-0.5 w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
         </label>
       </div>

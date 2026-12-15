@@ -108,7 +108,7 @@ export default function AuthorizeClient({
           <div className="min-w-0 space-y-5 lg:col-span-2">
             <Card title={t('cli.code.title')}>
               <label className="block text-sm">
-                <span className="text-foreground-muted">{t('cli.code.label')}</span>
+                <span className="block text-foreground-muted">{t('cli.code.label')}</span>
                 <input
                   className={`${inputCls} mt-1 max-w-xs font-mono text-lg tracking-widest uppercase`}
                   value={code}

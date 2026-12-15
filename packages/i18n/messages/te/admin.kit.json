@@ -13,7 +13,8 @@
     "failed": "లోడ్ చేయలేకపోయాం"
   },
   "select": {
-    "placeholder": "ఎంచుకోండి..."
+    "placeholder": "ఎంచుకోండి...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count} చదవనివి",

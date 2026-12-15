@@ -46,15 +46,15 @@ export default function SkillPreview({ content, versionId, languages }: { conten
       <h3 className="text-sm font-semibold text-foreground">{tx('outreach.preview.title')}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:items-end">
         <label className="text-xs text-foreground-muted space-y-1">
-          {tx('outreach.preview.channel')}
+          <span className="block">{tx('outreach.preview.channel')}</span>
           <AdminSelect ariaLabel={tx('outreach.preview.channelAria')} className="w-full" value={channel} onChange={v => setChannel(v as typeof channel)} options={Object.keys(CHANNEL_LABEL).map(k => ({ value: k, label: text.channel(k) }))} />
         </label>
         <label className="text-xs text-foreground-muted space-y-1">
-          {tx('outreach.preview.language')}
+          <span className="block">{tx('outreach.preview.language')}</span>
           <AdminSelect ariaLabel={tx('outreach.preview.languageAria')} className="w-full" value={language} onChange={setLanguage} options={[{ value: '', label: tx('outreach.preview.skillDefault') }, ...languages.map(l => ({ value: l, label: LANGUAGE_LABEL[l] ?? l }))]} />
         </label>
         <label className="text-xs text-foreground-muted space-y-1">
-          {tx('outreach.preview.contactId')}
+          <span className="block">{tx('outreach.preview.contactId')}</span>
           <input aria-label={tx('outreach.preview.contactIdAria')} className={fieldInputCls} placeholder={tx('outreach.preview.sampleBusiness')} value={contactId} onChange={e => setContactId(e.target.value)} />
         </label>
         <button type="button" className={btnGhost} disabled={busy} onClick={run}>

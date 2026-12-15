@@ -145,7 +145,7 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
         })}
         {withDue && (
           <label className="text-xs text-foreground-muted space-y-1 block">
-            {tx('outreach.addJobs.startAt')}
+            <span className="block">{tx('outreach.addJobs.startAt')}</span>
             <DateTimePicker value={due} onChange={setDue} />
             <span className="block">{tx('outreach.addJobs.startAtHint')}</span>
           </label>

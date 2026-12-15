@@ -10,6 +10,7 @@ import IconButton from '@/components/ui/IconButton'
 import { Badge, Banner, Section, api, btnGhost, btnPrimary, inputCls, when, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
+import { FileButton } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { ListingStatus } from '@/lib/marketplace/catalog-load'
@@ -652,18 +653,18 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
           </datalist>
           <span className="mt-1 block text-[11px] text-foreground-muted">{t('marketplace.listings.template.categoryHint')}</span>
         </label>
-        <label className="block min-w-0">
+        <div className="block min-w-0">
           <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.blankFile')}</span>
-          <input
-            type="file"
+          <FileButton
+            aria-label={t('marketplace.listings.template.blankFile')}
             accept=".xlsx"
-            onChange={e => {
-              setFile(e.target.files?.[0] ?? null)
+            showName
+            onFile={f => {
+              setFile(f ?? null)
               setInfo(null)
             }}
-            className="block w-full min-w-0 text-sm text-foreground file:mr-3 file:rounded-md file:border file:border-border-default file:bg-surface file:px-3 file:py-1.5 file:text-sm"
           />
-        </label>
+        </div>
       </div>
       {info && current && (
         <div className="mt-5 space-y-4">

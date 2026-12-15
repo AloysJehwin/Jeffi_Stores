@@ -197,6 +197,7 @@ export default function AdminSelect({
           style={{ animation: 'adminSelectFadeIn 0.12s ease-out' }}
         >
               <ul ref={listRef} role="listbox" className="max-h-[280px] overflow-y-auto py-1">
+                {!options.length && <li role="presentation" className="px-4 py-2 text-sm text-foreground-muted">{word('select.empty', 'Nothing to choose yet')}</li>}
                 {options.map((option, index) => {
                   const showGroupHeader = option.group && option.group !== lastGroup
                   if (option.group) lastGroup = option.group

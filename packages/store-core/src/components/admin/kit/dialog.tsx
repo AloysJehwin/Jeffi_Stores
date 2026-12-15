@@ -23,6 +23,8 @@ export function useKitWord() {
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
+const FIELD = 'input:not([type="hidden"]):not([disabled]):not(.sr-only),select:not([disabled]),textarea:not([disabled]),[role="combobox"]:not([disabled])'
+
 let locks = 0
 export function useScrollLock(on: boolean) {
   useEffect(() => {
@@ -37,7 +39,7 @@ export function useScrollLock(on: boolean) {
   }, [on])
 }
 
-/** Keeps Tab inside the panel and focuses it on open unless a child already took focus (autoFocus). */
+/** Keeps Tab inside the panel and focuses its first field (or the panel) on open unless a child already took focus (autoFocus). */
 export function useFocusTrap(open: boolean, panel: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     if (!open) return
@@ -45,7 +47,9 @@ export function useFocusTrap(open: boolean, panel: React.RefObject<HTMLDivElemen
     if (!el) return
     const back = document.activeElement as HTMLElement | null
     const t = setTimeout(() => {
-      if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>(FOCUSABLE) ?? el).focus()
+      // First form control, else the panel itself (never the X); on touch screens the panel, so no keyboard pops up.
+      const fine = typeof window.matchMedia !== 'function' || window.matchMedia('(pointer: fine)').matches
+      if (!el.contains(document.activeElement)) ((fine && el.querySelector<HTMLElement>(FIELD)) || el).focus()
     }, 0)
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return
@@ -139,7 +143,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
               {headerActions}
               {!hideClose && (
-                <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -272,7 +276,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
             </h2>
             {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
             <X className="h-4 w-4" />
           </button>
         </div>
