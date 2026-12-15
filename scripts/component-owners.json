@@ -146,6 +146,7 @@
   "packages/store-core/src/components/admin/channels/ConversionsPreview.tsx": ["admin"],
   "packages/store-core/src/components/admin/channels/FieldMapDialog.tsx": ["admin"],
   "packages/store-core/src/components/admin/channels/FieldMapEditor.tsx": ["admin"],
+  "packages/store-core/src/components/admin/channels/FieldMapRail.tsx": ["admin"],
   "packages/store-core/src/components/admin/channels/PreviewApply.tsx": ["admin"],
   "packages/store-core/src/components/admin/channels/ScopedPushPanel.tsx": ["admin"],
   "packages/store-core/src/components/admin/channels/skeletons.tsx": ["controller","admin"],
