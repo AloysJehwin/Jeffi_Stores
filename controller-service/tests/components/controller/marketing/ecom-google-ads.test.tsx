@@ -36,6 +36,7 @@ beforeEach(() => {
   fetchMock.mockImplementation((url: string) => {
     if (url.includes('tab=overview')) return reply({ data: overview })
     if (url.includes('tab=campaigns')) return reply({ data: [campaign] })
+    if (url.endsWith('/google-ads/connection')) return reply(live)
     return reply({ ok: true })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -65,6 +66,7 @@ describe('EcomGoogleAdsClient', () => {
     render(<EcomGoogleAdsClient initialStatus={status()} canWrite origin="https://ecom.example" />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/controller/marketing/google-ads/callback', expect.objectContaining({ method: 'POST', body: JSON.stringify({ code: 'abc', state: 'st' }) })))
     expect(window.location.hash).toBe('')
+    expect(await screen.findByText('Validate only')).toBeTruthy()
   })
 
   it('shows the live report and that writes are validated only', async () => {
