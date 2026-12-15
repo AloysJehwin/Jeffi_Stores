@@ -210,7 +210,7 @@ export default async function CategoryViewPage({
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                       <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.product')}</th>
                       {/* i18n-ignore */}
-                      <th className={th}>SKU</th>
+                      <th className={`${th} hidden sm:table-cell`}>SKU</th>
                       <th className={`${th} text-right`}>{t('categories.view.price')}</th>
                       <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
                     </tr>
@@ -222,14 +222,15 @@ export default async function CategoryViewPage({
                           <ProductLink productId={p.id} className="font-medium text-accent-500 hover:underline">
                             {p.name}
                           </ProductLink>
+                          {p.sku && <span className="mt-0.5 block font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:hidden">{p.sku}</span>}
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">
+                        <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs text-foreground-muted sm:table-cell">
                           <span className="inline-flex items-center gap-1">
                             {p.sku}
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(p.base_price))}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(p.base_price))}</td>
                         <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(p.is_active)}</td>
                       </tr>
                     ))}

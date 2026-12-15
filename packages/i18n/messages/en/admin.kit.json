@@ -13,7 +13,8 @@
     "failed": "Failed to load"
   },
   "select": {
-    "placeholder": "Select..."
+    "placeholder": "Select...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count} unread",

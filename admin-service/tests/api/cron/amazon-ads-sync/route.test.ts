@@ -6,7 +6,7 @@ vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn(), getClient: vi.fn(), withTransaction: vi.fn(), resolveRequestTenant: vi.fn() }))
 vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: class IntegrationNotConnectedError extends Error {} }))
 vi.mock('@/lib/channels/alerts-engine', () => ({ runChannelAlerts: vi.fn() }))
-vi.mock('@/lib/amazon-ads/client', () => ({ adsAppReady: vi.fn(), adsEnvReady: vi.fn(), readAmazonAdsConfig: vi.fn() }))
+vi.mock('@/lib/amazon-ads/client', () => ({ adsAppReady: vi.fn(), adsEnvReady: vi.fn(), amazonAdsTenantKey: vi.fn(), readAmazonAdsConfig: vi.fn() }))
 vi.mock('@/lib/amazon-ads/sync', () => ({ syncAmazonAds: vi.fn() }))
 vi.mock('@/lib/amazon-ads/alerts', () => ({ AMAZON_ADS_RULES: ['rule'] }))
 
@@ -14,7 +14,7 @@ import { GET } from '@admin/app/api/(internal)/cron/amazon-ads-sync/route'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { ChannelJobBusyError } from '@/lib/channels/sync-run'
 import { runChannelAlerts } from '@/lib/channels/alerts-engine'
-import { adsAppReady, adsEnvReady, readAmazonAdsConfig } from '@/lib/amazon-ads/client'
+import { adsAppReady, adsEnvReady, amazonAdsTenantKey, readAmazonAdsConfig } from '@/lib/amazon-ads/client'
 import { syncAmazonAds } from '@/lib/amazon-ads/sync'
 
 
@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   process.env.CRON_SECRET = 'test-cron-secret'
+  vi.mocked(amazonAdsTenantKey).mockResolvedValue('t-1')
   vi.mocked(readAmazonAdsConfig).mockResolvedValue({ profile_id: '42' } as any)
   vi.mocked(adsAppReady).mockReturnValue(true)
   vi.mocked(adsEnvReady).mockReturnValue(true)

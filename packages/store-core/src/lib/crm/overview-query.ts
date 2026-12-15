@@ -5,7 +5,10 @@ import {
   buildAttention,
   buildCohorts,
   num,
+  toChannels,
   toKpis,
+  toRfm,
+  toSignupMethods,
   toTopCustomers,
   toTrend,
   type CrmOverviewData,
@@ -57,15 +60,24 @@ ro AS (
     FROM orders o JOIN users u ON u.id = o.user_id AND u.is_guest = false
    WHERE ${REALIZED}
 ),
-buckets AS (SELECT generate_series(${SERIES_START[bucket]}, $2::date::timestamp, INTERVAL '1 ${bucket}') AS bucket)
+buckets AS (SELECT generate_series(${SERIES_START[bucket]}, $2::date::timestamp, INTERVAL '1 ${bucket}') AS bucket),
+su AS (
+  SELECT date_trunc('${bucket}', u.created_at AT TIME ZONE 'Asia/Kolkata') AS bucket, COUNT(*) AS n
+    FROM users u CROSS JOIN b
+   WHERE u.is_guest = false AND u.created_at >= b.s AND u.created_at < b.e
+   GROUP BY 1
+)
 SELECT to_char(k.bucket, 'YYYY-MM-DD') AS label,
        COALESCE(SUM(ro.total_amount) FILTER (WHERE ro.rn = 1), 0) AS new_revenue,
        COALESCE(SUM(ro.total_amount) FILTER (WHERE ro.rn > 1), 0) AS returning_revenue,
        COUNT(DISTINCT ro.user_id) FILTER (WHERE ro.rn = 1) AS new_buyers,
-       COUNT(DISTINCT ro.user_id) FILTER (WHERE ro.rn > 1) AS returning_buyers
+       COUNT(DISTINCT ro.user_id) FILTER (WHERE ro.rn > 1) AS returning_buyers,
+       COUNT(ro.user_id) AS orders,
+       COALESCE(MAX(su.n), 0) AS signups
   FROM buckets k CROSS JOIN b
   LEFT JOIN ro ON ro.created_at >= b.s AND ro.created_at < b.e
               AND date_trunc('${bucket}', ro.created_at AT TIME ZONE 'Asia/Kolkata') = k.bucket
+  LEFT JOIN su ON su.bucket = k.bucket
  GROUP BY k.bucket
  ORDER BY k.bucket
 `
@@ -127,19 +139,65 @@ SELECT
       AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)) AS new_leads
 `
 
+// Snapshot as of now. Lapsed (r = 3) and at-risk (r = 2) match the KPI tiles' 90/180-day lines.
+export const RFM_SQL = `
+WITH ro AS (
+  SELECT o.user_id, o.created_at, o.total_amount
+    FROM orders o JOIN users u ON u.id = o.user_id AND u.is_guest = false
+   WHERE ${REALIZED}
+),
+life AS (SELECT user_id, COUNT(*) AS n, SUM(total_amount) AS ltv, MAX(created_at) AS last_at FROM ro GROUP BY user_id),
+cell AS (
+  SELECT CASE WHEN last_at >= NOW() - INTERVAL '30 days' THEN 0
+              WHEN last_at >= NOW() - INTERVAL '90 days' THEN 1
+              WHEN last_at >= NOW() - INTERVAL '180 days' THEN 2 ELSE 3 END AS r,
+         CASE WHEN n = 1 THEN 0 WHEN n = 2 THEN 1 WHEN n <= 4 THEN 2 ELSE 3 END AS f,
+         ltv
+    FROM life
+)
+SELECT r, f, COUNT(*) AS customers, COALESCE(SUM(ltv), 0) AS value FROM cell GROUP BY r, f
+UNION ALL
+SELECT -1, -1, COUNT(*), 0 FROM users u
+ WHERE u.is_guest = false AND NOT EXISTS (SELECT 1 FROM life WHERE life.user_id = u.id)
+`
+
+export const CHANNELS_SQL = `
+WITH ${BOUNDS}
+SELECT COALESCE(NULLIF(o.source, ''), 'online') AS source,
+       COUNT(DISTINCT o.user_id) AS customers, COUNT(*) AS orders, COALESCE(SUM(o.total_amount), 0) AS revenue
+  FROM orders o JOIN users u ON u.id = o.user_id AND u.is_guest = false CROSS JOIN b
+ WHERE ${REALIZED} AND o.created_at >= b.s AND o.created_at < b.e
+ GROUP BY 1
+ ORDER BY revenue DESC
+`
+
+export const SIGNUP_METHODS_SQL = `
+WITH ${BOUNDS}
+SELECT COALESCE(NULLIF(u.auth_provider, ''), 'email') AS method, COUNT(*) AS customers
+  FROM users u CROSS JOIN b
+ WHERE u.is_guest = false AND u.created_at >= b.s AND u.created_at < b.e
+ GROUP BY 1
+ ORDER BY customers DESC
+`
+
 export async function getCrmOverview(period: Period, now = new Date()): Promise<CrmOverviewData> {
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
-  const [cur, prev, trend, cohorts, top, att] = await Promise.all([
+  const [cur, prev, trend, trendPrev, cohorts, top, att, rfmRows, channels, signups] = await Promise.all([
     queryOne(KPI_SQL, [period.from, period.to]),
     queryOne(KPI_SQL, [previous.from, previous.to]),
     queryMany(trendSql(bucket), [period.from, period.to]),
+    queryMany(trendSql(bucket), [previous.from, previous.to]),
     queryMany(COHORT_SQL),
     queryMany(TOP_CUSTOMERS_SQL, [period.from, period.to]),
     queryOne(ATTENTION_SQL),
+    queryMany(RFM_SQL),
+    queryMany(CHANNELS_SQL, [period.from, period.to]),
+    queryMany(SIGNUP_METHODS_SQL, [period.from, period.to]),
   ])
   const current = toKpis(cur)
   const prior = toKpis(prev)
+  const { rfm, leads } = toRfm(rfmRows)
   return {
     period,
     previous,
@@ -147,6 +205,11 @@ export async function getCrmOverview(period: Period, now = new Date()): Promise<
     current,
     prior,
     trend: toTrend(trend),
+    trendPrev: toTrend(trendPrev),
+    rfm,
+    leads,
+    channels: toChannels(channels),
+    signupMethods: toSignupMethods(signups),
     cohorts: buildCohorts(cohorts, istToday(now).slice(0, 7)),
     topCustomers: toTopCustomers(top),
     attention: buildAttention(

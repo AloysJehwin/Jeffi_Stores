@@ -20,7 +20,7 @@ vi.mock('@/components/admin/ImageUrlInput', () => ({ default: () => <div /> }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/admin/media/VideoUrlInput', () => ({ default: () => <div /> }))
 
-import PostGroup from '@admin/app/(admin)/admin/social-posts/PostGroup'
+import PostGroup from '@/components/admin/social/PostGroup'
 
 const post = (o: any = {}) => ({
   id: 'p1', group_id: null, platform: 'ig', caption: 'Hi', hashtags: null, title: null, link_url: null, image_url: null, image_urls: null,

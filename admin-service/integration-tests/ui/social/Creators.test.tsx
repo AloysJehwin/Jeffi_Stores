@@ -23,7 +23,7 @@ vi.mock('@/components/admin/channels/ui', () => ({
     ),
 }))
 
-import Creators from '@admin/app/(admin)/admin/social-posts/Creators'
+import Creators from '@/components/admin/social/Creators'
 
 const section = (o: any = {}) => ({ connected: true, missingScopes: [], posts: [], permissions: [], ...o })
 const overview = (o: any = {}) => ({ instagram: section({ extra: { creators: [] } }), facebook: section(), ...o })

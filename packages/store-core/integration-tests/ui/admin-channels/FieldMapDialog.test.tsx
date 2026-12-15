@@ -36,6 +36,7 @@ const ours = [
 const screenOf = (cat: string | null, over: Record<string, unknown> = {}) => ({
   channel: 'myntra',
   channelCategories: ['Hand Tools'],
+  categorySummaries: [{ name: 'Hand Tools', mapped: 1, total: 2 }],
   channelCategory: cat,
   fields: cat ? [field('Brand', { required: true }), field('Colour', { required: true }), field('Material'), field('SKU', { mode: 'standard' })] : null,
   ours,
@@ -48,6 +49,7 @@ const screenOf = (cat: string | null, over: Record<string, unknown> = {}) => ({
   ...over,
 })
 const ok = (data: unknown) => ({ ok: true, json: async () => data })
+const pickRail = async (name: string) => fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
 const rowButton = (name: string) => screen.getAllByRole('button').find(b => b.hasAttribute('aria-expanded') && b.textContent?.includes(name))!
 
 describe('FieldMapDialog', () => {
@@ -70,7 +72,8 @@ describe('FieldMapDialog', () => {
     render(<FieldMapButton channel="myntra" />)
     fireEvent.click(screen.getByRole('button', { name: 'Field map for Myntra' }))
     expect(await screen.findByText('Pick a category')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Template category'), { target: { value: 'Hand Tools' } })
+    expect(screen.getByRole('navigation', { name: 'Categories' })).toBeInTheDocument()
+    await pickRail('Hand Tools')
     expect(await screen.findByText('1 of 2 required fields mapped')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/channels/myntra/field-maps?channelCategory=Hand+Tools', expect.anything())
     expect(screen.getByText('Template column: brand')).toBeInTheDocument()
@@ -85,7 +88,7 @@ describe('FieldMapDialog', () => {
   it('maps a field from the suggestion, a second source, a fixed value and a translation', async () => {
     render(<FieldMapButton channel="myntra" />)
     fireEvent.click(screen.getByRole('button', { name: 'Field map for Myntra' }))
-    fireEvent.change(await screen.findByLabelText('Template category'), { target: { value: 'Hand Tools' } })
+    await pickRail('Hand Tools')
     await screen.findByText('Suggested: Colour')
     fireEvent.click(rowButton('Suggested: Colour'))
     expect(screen.getByRole('button', { name: '1. Colour' })).toBeInTheDocument()
@@ -127,10 +130,26 @@ describe('FieldMapDialog', () => {
     canWrite = false
     render(<FieldMapButton channel="myntra" />)
     fireEvent.click(screen.getByRole('button', { name: 'Field map for Myntra' }))
-    fireEvent.change(await screen.findByLabelText('Template category'), { target: { value: 'Hand Tools' } })
+    await pickRail('Hand Tools')
     await screen.findByText('Suggested: Colour')
     fireEvent.click(rowButton('Suggested: Colour'))
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Add one of your fields')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a category' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upload template' })).not.toBeInTheDocument()
+  })
+
+  it('offers an upload on an empty channel only with the write scope', async () => {
+    current = screenOf(null, { channelCategories: [], categorySummaries: [] })
+    const { unmount } = render(<FieldMapButton channel="myntra" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Field map for Myntra' }))
+    expect(await screen.findByText('No categories yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload template' })).toBeInTheDocument()
+    unmount()
+    canWrite = false
+    render(<FieldMapButton channel="myntra" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Field map for Myntra' }))
+    expect(await screen.findByText('No categories yet')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upload template' })).not.toBeInTheDocument()
   })
 })

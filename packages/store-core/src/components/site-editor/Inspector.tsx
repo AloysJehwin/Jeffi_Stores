@@ -200,7 +200,7 @@ function AttrField({ label, value, placeholder, disabled, onCommit }: { label: s
   const commit = () => draft.trim() !== value && onCommit(draft.trim())
   return (
     <label className="block space-y-1">
-      <span className="text-xs text-foreground-secondary">{label}</span>
+      <span className="block text-xs text-foreground-secondary">{label}</span>
       <input
         className="w-full rounded-lg border border-border-default bg-surface px-2.5 h-8 text-sm text-foreground focus:border-accent-500 focus:outline-none disabled:opacity-60"
         value={draft}

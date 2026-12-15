@@ -421,7 +421,6 @@
       "skipped": "skipped"
     },
     "page": {
-      "rangeTo": "to",
       "via": {
         "oauth": "Google sign-in",
         "manual": "entered manually",
@@ -458,7 +457,6 @@
       "connectedToast": "Google Ads connected. Run Sync now to pull the last 30 days.",
       "notConnectedNoWrite": "Google Ads is not connected yet. An admin with Google Ads write access can connect it.",
       "syncNow": "Sync now (last 30 days)",
-      "days": "{days}d",
       "noData": "No data synced yet. Use Sync now (next to the tabs) to pull the last 30 days."
     },
     "sections": {
@@ -1395,6 +1393,7 @@
     "tabs": {
       "calendar": "Calendar",
       "compose": "Compose",
+      "recurring": "Recurring",
       "approvals": "Approvals",
       "inbox": "Inbox",
       "insights": "Insights",
@@ -1799,7 +1798,131 @@
       "askApproval": "Ask for approval before it publishes",
       "queuing": "Queuing...",
       "post": "Post",
-      "saveDraft": "Save as draft"
+      "saveDraft": "Save as draft",
+      "service": "Plan, app or service"
+    },
+    "ideas": {
+      "open": "Ideas",
+      "brief": "Angle for the ideas",
+      "briefPlaceholder": "Optional: an angle, offer or occasion",
+      "generate": "Get ideas",
+      "again": "More ideas",
+      "thinking": "Thinking...",
+      "needSubject": "Pick what the post is about, or write an angle.",
+      "none": "No ideas came back. Try a different angle.",
+      "use": "Use",
+      "failed": "Could not get ideas"
+    },
+    "recurring": {
+      "title": "Recurring posts",
+      "intro": "Repeat a post on a schedule: the same post, the next one from a set, or a fresh AI post each time. Each run is queued like any scheduled post, so it shows in the calendar and approvals.",
+      "new": "New recurring post",
+      "newTitle": "New recurring post",
+      "editTitle": "Edit recurring post",
+      "empty": "No recurring posts yet.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Weekly tip",
+      "schedule": "Schedule",
+      "cadence": "Repeats",
+      "cadences": {
+        "daily": "Daily",
+        "weekly": "On weekdays",
+        "monthly": "Monthly"
+      },
+      "weekdays": "Days of the week",
+      "monthDay": "Day of the month",
+      "time": "Time",
+      "hour": "Hour",
+      "minute": "Minute",
+      "timeZone": "Time zone",
+      "startDate": "Starts on",
+      "ends": "Ends",
+      "endsOptions": {
+        "never": "Never",
+        "date": "On a date",
+        "count": "After a number of posts"
+      },
+      "endDate": "End date",
+      "maxRuns": "Number of posts",
+      "preview": "Next posts",
+      "noUpcoming": "No posts fall in this schedule.",
+      "content": "What each post is",
+      "mode": {
+        "same": "Same post",
+        "rotate": "Rotate a set",
+        "ai": "AI post"
+      },
+      "modeHint": {
+        "same": "The same post goes out every time.",
+        "rotate": "Each run posts the next item, then starts over.",
+        "ai": "Each run writes a fresh post with AI from your brief. AI use is charged like any other."
+      },
+      "libraryItem": "Library",
+      "addTemplate": "Add from the library",
+      "addPost": "Add a post",
+      "addPostPlaceholder": "Caption",
+      "add": "Add",
+      "subject": "Feature",
+      "subjects": {
+        "any": "Any product",
+        "category": "A category",
+        "brand": "A brand"
+      },
+      "subjectSearch": "Search",
+      "brief": "Brief",
+      "briefPlaceholder": "What the posts should say, the tone, any offer",
+      "sharedImage": "Image (optional)",
+      "sharedLink": "Link (optional)",
+      "linkAuto": "Blank: the featured item's page",
+      "linkService": "Link to",
+      "requireApproval": "Each post waits for approval",
+      "approvalForced": "Each post waits for someone with approval rights.",
+      "approval": "Needs approval",
+      "create": "Create",
+      "saveChanges": "Save changes",
+      "saved": "Recurring post saved",
+      "saveFailed": "Could not save the recurring post",
+      "deleteTitle": "Delete recurring post?",
+      "deleteMessage": "\"{name}\" stops. Posts it already queued stay in the calendar.",
+      "status": {
+        "active": "Active",
+        "paused": "Paused",
+        "ended": "Ended"
+      },
+      "summary": {
+        "daily": "Daily at {at}",
+        "weekly": "{days} at {at}",
+        "monthly": "Day {day} of each month at {at}"
+      },
+      "nextRun": "Next: {when}",
+      "runs": "{count, plural, one {{count} post} other {{count} posts}}",
+      "upcoming": "Then",
+      "history": "Run history",
+      "noRuns": "No runs yet.",
+      "runStatus": {
+        "queued": "Queued",
+        "skipped": "Skipped",
+        "failed": "Failed"
+      },
+      "pause": "Pause",
+      "resume": "Resume",
+      "edit": "Edit",
+      "delete": "Delete",
+      "problems": {
+        "name": "Name it",
+        "endDate": "Pick an end date"
+      },
+      "errors": {
+        "invalid": "Check the recurring post's settings.",
+        "notFound": "That recurring post no longer exists.",
+        "weekdays": "Pick at least one day",
+        "monthDay": "Pick a day of the month",
+        "endDate": "The end date is before the start",
+        "post": "Write a caption or add an image",
+        "items": "Add at least one post to rotate",
+        "brief": "Write a brief or pick what to feature",
+        "timeZone": "Pick a valid time zone"
+      }
     }
   },
   "messaging": {
@@ -3252,6 +3375,10 @@
       "openPortal": "<open>Open</open> {portal}",
       "flipkartCreate": "Create campaign in Seller Hub",
       "flipkartWallet": "Flipkart has no campaign API for sellers, so campaigns are created in Seller Hub under Ads > Campaign Manager. They spend from the Flipkart ad wallet: top it up there first, or the campaign will not run.",
+      "noApi": {
+        "myntra_ads": "Myntra has no ads API for sellers, so campaigns are created in the Myntra Ads console. The numbers here come from the reports you import.",
+        "ajio_ads": "AJIO has no ads API for sellers, so campaigns are run from AJIO Seller Central. The numbers here come from the reports you import."
+      },
       "description": "Spend, sales, campaigns and products from the reports you import",
       "tabs": {
         "overview": "Overview",

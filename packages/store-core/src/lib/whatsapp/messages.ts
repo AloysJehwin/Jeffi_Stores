@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { markWhatsAppRead } from '@/lib/shared/whatsapp'
+import { chatAudience } from './scope'
 import { listMessages, markReceipts, type ListedMessage } from '@/lib/support/messages'
 import { emitSession, type SessionRow } from '@/lib/support/sessions'
 import { detectLang } from '@/lib/support/translate'
@@ -63,7 +64,7 @@ export async function markChatRead(session: SessionRow): Promise<number> {
     [ids]
   ).catch(() => [])
   const sid = rows.filter(r => r.provider_sid).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0]?.provider_sid
-  if (sid) await markWhatsAppRead(sid, session.wa_audience ?? 'customer').catch(() => {})
+  if (sid) await markWhatsAppRead(sid, chatAudience(session)).catch(() => {})
   if (rows.length || flagged.length) void emitSession(session.id)
   return other + rows.length
 }

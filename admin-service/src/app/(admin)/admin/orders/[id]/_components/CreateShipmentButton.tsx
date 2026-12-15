@@ -142,13 +142,13 @@ export default function CreateShipmentButton({ orderId, awbNumber }: { orderId: 
             <p className="text-sm text-foreground">{t('orders.shipment.registerPrompt')}</p>
             {providers.length > 1 && (
               <label className="block space-y-1 text-xs font-medium text-foreground-secondary">
-                <span>{t('orders.shipment.carrier')}</span>
+                <span className="block">{t('orders.shipment.carrier')}</span>
                 <AdminSelect sm value={provider} options={providers} onChange={changeProvider} />
               </label>
             )}
             {warehouses.length > 1 && (
               <label className="block space-y-1 text-xs font-medium text-foreground-secondary">
-                <span>{t('orders.shipment.pickupWarehouse')}</span>
+                <span className="block">{t('orders.shipment.pickupWarehouse')}</span>
                 <AdminSelect sm value={pickupLocation} options={warehouses} onChange={setPickupLocation} />
               </label>
             )}

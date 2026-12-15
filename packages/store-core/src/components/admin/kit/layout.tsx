@@ -5,6 +5,7 @@ import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
 import { PageActionsTarget } from './core'
+import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
 import PageShare from '../share/PageShare'
 import type { RecordRef } from '@/lib/team-hub/types'
 
@@ -26,9 +27,9 @@ export interface PageHeaderProps {
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
-      <ChevronLeft className="w-3.5 h-3.5" />
-      {label}
+    <Link href={href} title={label} className="relative hit-44 inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
+      <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+      <span className="truncate">{label}</span>
     </Link>
   )
 }
@@ -36,25 +37,27 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 /** Title, one-line description, optional back link, status badges and an action slot. */
 export function PageHeader({ title, description, back, badges, actions, meta, media, share }: PageHeaderProps) {
   return (
-    <header className="space-y-1.5">
-      {back && <BackLink {...back} />}
-      <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
-        <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
-          {media ?? <CurrentPageIcon />}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>
-              {badges}
-            </div>
-            {description && <p className="mt-0.5 break-words text-sm text-foreground-muted">{description}</p>}
-            {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
-          </div>
+    <header className={headerRow}>
+      {back && (
+        <div className={headerBack}>
+          <BackLink {...back} />
         </div>
-        <PageActionsTarget>
-          {actions}
-          {share !== false && <PageShare title={share?.title ?? (typeof title === 'string' ? title : undefined)} record={share?.record} />}
-        </PageActionsTarget>
+      )}
+      <div className={headerTitle(!!back)}>
+        {media ?? <CurrentPageIcon />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <h1 className={headerH1}>{title}</h1>
+            {badges}
+          </div>
+          {description && <p className="mt-0.5 break-words text-sm text-foreground-muted">{description}</p>}
+          {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
+        </div>
       </div>
+      <PageActionsTarget className={headerActions(!!back)}>
+        {actions}
+        {share !== false && <PageShare title={share?.title ?? (typeof title === 'string' ? title : undefined)} record={share?.record} />}
+      </PageActionsTarget>
     </header>
   )
 }

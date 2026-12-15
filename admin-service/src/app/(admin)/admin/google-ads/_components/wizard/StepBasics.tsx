@@ -11,7 +11,7 @@ import { DAYS, INDIA, LANGUAGES, STRATEGIES_FOR, type BidStrategy, type Campaign
 import { money } from '@/lib/google-ads/format'
 import { postJson } from '../ManageContext'
 import type { Draft } from './draft'
-import { Chip, Field, inputCls } from './fields'
+import { Chip, Field, inputCls } from '@/components/admin/google-ads/fields'
 
 type Patch = (p: Partial<Draft>) => void
 

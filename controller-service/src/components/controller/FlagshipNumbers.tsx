@@ -7,19 +7,14 @@ import { Card } from '@/components/admin/kit/layout'
 import { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, type SenderAudience } from '@/lib/messaging/audiences'
 import type { TenantSenderMeta } from '@/lib/messaging/tenant-senders'
 
-// The flagship's three numbers, edited by its administrator. Empty customer-facing = the platform default
-// (the messaging env); empty admin-facing or ecom = the customer-facing number. Admin-facing and ecom can also be
-// bought in one step; customer-facing can't: a bought one would take live shopper messages before WhatsApp approves it.
+// The ecom portal's numbers (store owners on the portal). Jeffi Stores' own customer- and admin-facing numbers are on
+// its store page (Stores > Jeffi Stores > Numbers), like any store's. Empty ecom = the customer-facing number.
 
 type Channel = 'sms' | 'whatsapp'
 
 // i18n-keys: controller.console.numbers.blurbs.*
 // i18n-keys: controller.console.numbers.audiences.*
-const GROUPS: { audience: SenderAudience; blurb: string }[] = [
-  { audience: 'customer', blurb: 'numbers.blurbs.customer' },
-  { audience: 'admin', blurb: 'numbers.blurbs.admin' },
-  { audience: 'ecom', blurb: 'numbers.blurbs.ecom' },
-]
+const GROUPS: { audience: SenderAudience; blurb: string }[] = [{ audience: 'ecom', blurb: 'numbers.blurbs.ecom' }]
 
 export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }: { senders: TenantSenderMeta[]; storeName: string; dltHeaders?: string[] }) {
   const t = useTranslations('controller.console')

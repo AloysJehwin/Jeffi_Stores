@@ -26,6 +26,7 @@ export default function ShelvingDemo() {
           {step === 'map' && (
             <>
               <Head title={t('apps.demos.shelving.newLocation')} right={<Chip>Nova Chennai</Chip>} />
+              <p className="mb-2 text-xs text-foreground-muted">{t('apps.demos.shelving.openShelf', { code: 'NC-OPEN' })}</p>
               <div className="grid grid-cols-2 gap-2">
                 {levels.map((l, i) => (
                   <Show key={l} when={beat > i} y={8}>

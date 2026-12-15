@@ -207,12 +207,12 @@ export default function OpsEmailCard({
             <input className={inputCls} value={extra} onChange={e => setExtra(e.target.value)} placeholder="ops@yourstore.com, owner@yourstore.com" disabled={disabled} />
           </label>
           <label className="block">
-            <span className={fieldLabelCls}>{t('siteControls.dailyEmail.subject')}</span>
+            <span className={`block ${fieldLabelCls}`}>{t('siteControls.dailyEmail.subject')}</span>
             <input className={inputCls} value={cfg.subject} maxLength={150} onChange={e => set({ subject: e.target.value })} disabled={disabled} />
             <span className="mt-1 block text-xs text-foreground-muted">{t('siteControls.dailyEmail.subjectHint', { store: '{store}', date: '{date}', orders: '{orders}', revenue: '{revenue}' })}</span>
           </label>
           <label className="block">
-            <span className={fieldLabelCls}>{t('siteControls.dailyEmail.note')}</span>
+            <span className={`block ${fieldLabelCls}`}>{t('siteControls.dailyEmail.note')}</span>
             <textarea
               className={`w-full py-2 resize-y ${fieldCls}`}
               rows={2}
@@ -321,7 +321,7 @@ export default function OpsEmailCard({
                 disabled={disabled || !cfg.attachments.labels}
               />
               <label className="block">
-                <span className={fieldLabelCls}>{t('siteControls.dailyEmail.maxAttachment')}</span>
+                <span className={`block ${fieldLabelCls}`}>{t('siteControls.dailyEmail.maxAttachment')}</span>
                 <input
                   type="number"
                   min={1}

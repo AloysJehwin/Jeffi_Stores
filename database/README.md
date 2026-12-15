@@ -10,7 +10,7 @@ Only `extensions.sql` lives here. Every table belongs to a service and its SQL s
   foreign-keys.sql       foreign keys (loaded last, once every key they point at exists)
   indexes.sql
   functions.sql, triggers.sql
-  seeds/                 row data
+  seeds/                 row data (local dev); seeds/tenant/: reference rows every new store DB starts with
   migrations/            one-off destructive or data changes (see its README.md)
   platform-only/         tables only the platform uses (flagship DB only, never a store tenant's), same layout
   control-plane/         controller-service only: the control-plane set, same layout
@@ -29,6 +29,7 @@ node scripts/db-files.mjs tenant             # tenant set: a store tenant's own 
 node scripts/db-files.mjs control-plane      # the control-plane tables (flagship only)
 node scripts/db-files.mjs migrations [tenant]   # sorted by basename; tenant leaves out platform-only/migrations
 node scripts/db-files.mjs seeds [owner]
+node scripts/db-files.mjs tenant-seeds       # seeds/tenant/: provisioning loads them into a new store DB after the schema
 ```
 
 **Which set a table belongs in.** A table goes in `tables/` when a store service reads or writes it through the

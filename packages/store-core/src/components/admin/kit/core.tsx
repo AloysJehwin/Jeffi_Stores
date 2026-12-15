@@ -71,7 +71,7 @@ export function Kpi({
       </div>
       <p className={`text-lg font-bold leading-7 tabular-nums [overflow-wrap:anywhere] ${highlight ? 'text-accent-500' : 'text-foreground'}`}>{value}</p>
       {(delta != null || sub) && (
-        <p className="kpi-extra flex min-w-0 items-start gap-1.5 text-xs leading-4 text-foreground-muted">
+        <p className="kpi-extra flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5 text-xs leading-4 text-foreground-muted">
           {delta != null && (
             <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
               {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -80,8 +80,9 @@ export function Kpi({
           )}
           {/* Shortened in a narrow card rather than spilling out of it. */}
           {delta != null && !sub && <span className="min-w-0 truncate">{t('stats.vsPrevious')}</span>}
-          {/* Up to two lines, not cut to one: a narrow card still says what the number is. */}
-          {sub && <span className="min-w-0 line-clamp-2 break-words" title={sub}>{sub}</span>}
+          {/* Up to two lines, not cut to one: a narrow card still says what the number is. With under ~6rem left
+              beside the delta it moves to its own line. */}
+          {sub && <span className="min-w-0 grow basis-24 line-clamp-2 break-words" title={sub}>{sub}</span>}
         </p>
       )}
     </>
@@ -302,9 +303,15 @@ const onCorner = (f: () => void) => {
 const corner = () => corners[corners.length - 1] ?? null
 const cornersChanged = () => cornerSubs.forEach(f => f())
 
-/** The page header's action corner: every TabAction on the page renders here. Phones: at most 60% of the row, wrapping
- * within it, so it stays beside the title. */
-export function PageActionsTarget({ children }: { children?: React.ReactNode }) {
+/** The page header's action corner: every TabAction on the page renders here. PageHeader passes its layout (header-layout.ts);
+ * the default keeps it beside the title, at most 60% of the row on phones. */
+export function PageActionsTarget({
+  children,
+  className = 'flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5',
+}: {
+  children?: React.ReactNode
+  className?: string
+}) {
   const mine = useRef<HTMLElement | null>(null)
   const ref = useCallback((node: HTMLDivElement | null) => {
     const i = mine.current ? corners.indexOf(mine.current) : -1
@@ -314,7 +321,7 @@ export function PageActionsTarget({ children }: { children?: React.ReactNode }) 
     cornersChanged()
   }, [])
   return (
-    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5">
+    <div ref={ref} className={className}>
       {children}
     </div>
   )

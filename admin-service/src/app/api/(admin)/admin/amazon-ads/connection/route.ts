@@ -14,21 +14,22 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await withPlan(await requireAdminScope(request, 'amazon_ads:read'), 'amazon_ads:read', 'Amazon Ads')
   if (admin instanceof NextResponse) return admin
-  const cfg = await readAmazonAdsConfig()
+  const tenantKey = await amazonAdsTenantKey()
+  const cfg = await readAmazonAdsConfig(tenantKey)
   let profiles: Awaited<ReturnType<typeof listProfiles>> = []
   let profileError: string | null = null
   if (cfg && !cfg.profile_id) {
-    profiles = await listProfiles(cfg.refresh_token, adsApp(cfg)).catch(e => {
+    profiles = await listProfiles(cfg.refresh_token, adsApp(cfg, tenantKey)).catch(e => {
       profileError = String(e?.message ?? e)
       return []
     })
   }
   return NextResponse.json({
-    envReady: adsEnvReady(),
-    appReady: adsAppReady(cfg),
+    envReady: adsEnvReady(tenantKey),
+    appReady: adsAppReady(cfg, tenantKey),
     ownApp: !!(cfg?.client_id && cfg.client_secret) && !isPlatformClient(cfg.client_id),
     clientId: cfg?.client_id ?? null,
-    oauth: await storeOAuthInfo('amazon_ads', await amazonAdsTenantKey()),
+    oauth: await storeOAuthInfo('amazon_ads', tenantKey),
     connected: !!cfg?.profile_id,
     pending: !!cfg && !cfg.profile_id,
     profileId: cfg?.profile_id ?? null,
@@ -58,15 +59,15 @@ export async function POST(request: NextRequest) {
   const parsed = Body.safeParse(await readJson(request))
   if (!parsed.success) return NextResponse.json({ error: await adminZod(parsed.error) }, { status: 400 })
   const b = parsed.data
-  const current = await readAmazonAdsConfig()
+  const tenantKey = await amazonAdsTenantKey()
+  const current = await readAmazonAdsConfig(tenantKey)
   const refreshToken = b.refreshToken ?? current?.refresh_token
   if (!refreshToken) return NextResponse.json({ error: 'Sign in with Amazon first, or enter a refresh token.' }, { status: 409 })
   const own = b.clientId && b.clientSecret ? { client_id: b.clientId, client_secret: b.clientSecret } : current?.client_id && current.client_secret ? { client_id: current.client_id, client_secret: current.client_secret } : null
-  if (!own && !adsEnvReady())
+  if (!own && !adsEnvReady(tenantKey))
     return NextResponse.json({ error: 'Amazon Ads sign-in is not set up on this platform: enter the Client ID and Client Secret of your own Amazon Ads app.' }, { status: 400 })
-  const app = adsApp(own)
+  const app = adsApp(own, tenantKey)
   const via = b.refreshToken ? 'manual' : current?.connected_via ?? 'oauth'
-  const tenantKey = await amazonAdsTenantKey()
   try {
     const profiles = await listProfiles(refreshToken, app)
     if (!b.profileId) {

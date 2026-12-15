@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { adminReturnBase } from '@/lib/integrations/oauth'
-import { credentialOwnerId } from '@/lib/integrations/owner'
 import { NETWORK_APP_FAMILY, resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { NETWORKS, providerFor, type Network } from '@/lib/social/providers'
 import { pkceChallenge, pkceVerifier, socialRedirectUri } from '@/lib/social/oauth'
+import { socialCredentialOwner, socialReturn } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,12 +15,12 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest, { params }: { params: Promise<{ network: string }> }) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
-  const base = await adminReturnBase(request)
-  const back = `${base}/social-posts?tab=accounts`
+  const { base, page } = await socialReturn(admin, request)
+  const back = `${page}?tab=accounts`
   const network = (await params).network as Network
   const oauth = (NETWORKS as readonly string[]).includes(network) ? providerFor(network).oauth : undefined
   if (!oauth) return NextResponse.redirect(`${back}&connected=0&network=${encodeURIComponent(network)}&error=unknown_network`)
-  const tenantId = await credentialOwnerId()
+  const tenantId = await socialCredentialOwner(admin)
   const resolved = await resolveOAuthApp(tenantId, NETWORK_APP_FAMILY[network as keyof typeof NETWORK_APP_FAMILY])
   if (!resolved || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}&connected=0&network=${network}&error=not_configured`)
   const nonce = crypto.randomBytes(16).toString('hex')

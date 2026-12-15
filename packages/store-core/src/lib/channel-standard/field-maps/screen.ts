@@ -16,6 +16,8 @@ export interface FieldMapScreen {
   /** Template categories saved by an export (Flipkart, Myntra, AJIO); Amazon picks product types by search. */
   channelCategories: string[]
   channelCategory: string | null
+  /** Per category for the rail: required fields mapped / required (total null when unknown, e.g. Amazon). */
+  categorySummaries: { name: string; mapped: number; total: number | null }[]
   /** Null when the category's fields can't be read (Amazon not connected, no template exported yet). */
   fields: ChannelField[] | null
   ours: OurField[]
@@ -59,9 +61,10 @@ const colText = (src: { field?: string; value?: string }) => (src.value ? `"${sr
 export async function fieldMapScreen(channel: StandardChannel, opts: { channelCategory?: string | null; productId?: string | null } = {}): Promise<FieldMapScreen> {
   const cat = opts.channelCategory?.trim() || null
   const saved = isMarketplaceChannel(channel) ? await savedTemplateMappings(channel) : {}
-  const [keys, rows, ourCategories] = await Promise.all([
+  const [keys, rows, allRows, ourCategories] = await Promise.all([
     catalogueKeys(),
     cat ? loadStoredRows(channel, cat) : Promise.resolve([]),
+    loadStoredRows(channel),
     queryMany<{ id: string; name: string }>(`SELECT id::text, name FROM categories WHERE is_active IS NOT FALSE ORDER BY name LIMIT 1000`),
   ])
   const ours = ourFields(keys)
@@ -93,10 +96,25 @@ export async function fieldMapScreen(channel: StandardChannel, opts: { channelCa
       sample = { productId: f.productId, name: f.name, sku: f.units[0]?.sku ?? f.sku, values: out }
     }
   }
+  // Store-wide rows count as mapped; a template's own column mapping too.
+  const wide = new Map<string, Set<string>>()
+  for (const r of allRows) if (!r.categoryId) wide.set(r.channelCategory, (wide.get(r.channelCategory) ?? new Set()).add(r.field))
+  const categorySummaries: FieldMapScreen['categorySummaries'] =
+    channel === 'amazon'
+      ? [...wide.keys()].sort().map(name => ({ name, mapped: wide.get(name)!.size, total: null }))
+      : Object.keys(saved)
+          .sort()
+          .map(name => {
+            const required = saved[name].required ?? []
+            const done = wide.get(name)
+            const mapped = required.filter(h => done?.has(h) || colText(saved[name].columns[h] ?? {})).length
+            return { name, mapped, total: required.length }
+          })
   return {
     channel,
     channelCategories: Object.keys(saved).sort(),
     channelCategory: cat,
+    categorySummaries,
     // The if-clauses stay on the server: the popup needs only the flags.
     fields: fields?.map(({ when: _when, ...f }) => f) ?? null,
     ours,

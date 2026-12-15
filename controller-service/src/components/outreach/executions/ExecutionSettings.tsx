@@ -70,19 +70,19 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
         <div>
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className={field}>
-              {ts('dailyCap')}
+              <span className="block">{ts('dailyCap')}</span>
               <input type="number" min={0} max={5000} className={fieldInputCls} value={form.daily_cap} disabled={!canWrite} onChange={e => setForm({ ...form, daily_cap: Number(e.target.value) })} />
             </label>
             <label className={field}>
-              {ts('concurrency')}
+              <span className="block">{ts('concurrency')}</span>
               <input type="number" min={1} max={20} className={fieldInputCls} value={form.concurrency} disabled={!canWrite} onChange={e => setForm({ ...form, concurrency: Number(e.target.value) })} />
             </label>
             <label className={field}>
-              {ts('windowStart')}
+              <span className="block">{ts('windowStart')}</span>
               <TimeSelect className="w-full" value={form.window_start} disabled={!canWrite} onChange={v => setForm({ ...form, window_start: v })} ariaLabel={ts('windowStart')} />
             </label>
             <label className={field}>
-              {ts('windowEnd')}
+              <span className="block">{ts('windowEnd')}</span>
               <TimeSelect className="w-full" value={form.window_end} disabled={!canWrite} onChange={v => setForm({ ...form, window_end: v })} ariaLabel={ts('windowEnd')} />
             </label>
           </div>
@@ -101,7 +101,7 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
 
         <div>
           <label className={`${field} block`}>
-            {ts('numbersLabel')}
+            <span className="block">{ts('numbersLabel')}</span>
             <textarea aria-label={ts('numbersAria')} rows={3} className={fieldInputCls} value={form.numbers} disabled={!canWrite} onChange={e => setForm({ ...form, numbers: e.target.value })} />
           </label>
           {numbersError && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{numbersError}</p>}

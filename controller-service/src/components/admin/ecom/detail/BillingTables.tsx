@@ -257,6 +257,7 @@ export const LINE_KIND_LABEL: Record<string, string> = {
   showcase_site: 'Showcase site',
   messaging_addon: 'SMS & WhatsApp add-on',
   ad_free: 'Ad-free store',
+  showcase_multilingual: 'Showcase Multilingual',
   other: 'Unassigned',
 }
 

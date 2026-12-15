@@ -8,7 +8,8 @@ import { decryptToken } from '../cipher.js'
 
 export type SenderChannel = 'sms' | 'whatsapp'
 export type SenderProvider = 'twilio' | 'aws' | 'meta'
-export type SenderAudience = 'customer' | 'admin' | 'ecom'
+// inbox: the store's own Conversations > WhatsApp number, for its chats only; it never stands in for another audience.
+export type SenderAudience = 'customer' | 'admin' | 'ecom' | 'inbox'
 
 export interface SenderOverride {
   /** The number / DLT header to send from. */
@@ -38,7 +39,7 @@ export function invalidateTenantSenders(tenantId?: string) {
 
 export class SenderError extends Error {}
 
-/** The audience's own row, else the customer row; null when neither exists or the table is missing. Throws
+/** The audience's own row, else the customer row (not for inbox); null when neither exists or the table is missing. Throws
  *  SenderError when a row exists but can't be decrypted — the send must fail rather than use another number. */
 export async function tenantSender(tenantId: string, channel: SenderChannel, audience: SenderAudience = 'customer'): Promise<TenantSender | null> {
   if (!tenantId) return null
@@ -49,7 +50,7 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
   try {
     row = (await db.query<NonNullable<typeof row>>(
       `SELECT audience, provider, sender, config_enc FROM tenant_messaging_senders
-        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3,'customer') AND status='active'
+        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, CASE WHEN $3 = 'inbox' THEN $3 ELSE 'customer' END) AND status='active'
         ORDER BY (audience=$3) DESC LIMIT 1`,
       [tenantId, channel, audience]
     )).rows[0]
@@ -65,7 +66,7 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
       throw new SenderError(`This store's ${channel} sender credentials cannot be read (${e?.message ?? e})`)
     }
     if (row.provider !== 'meta') for (const k of ACCOUNT_KEYS) delete config[k]
-    const a = row.audience === 'admin' || row.audience === 'ecom' ? row.audience : 'customer'
+    const a = row.audience === 'admin' || row.audience === 'ecom' || row.audience === 'inbox' ? row.audience : 'customer'
     sender = { tenantId, channel, provider: row.provider, sender: row.sender, config, audience: a }
   }
   cache.set(key, { at: Date.now(), sender })

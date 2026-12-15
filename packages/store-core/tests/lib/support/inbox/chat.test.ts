@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   sendByTemplate: vi.fn(),
   listInboxTemplates: vi.fn(),
   findUserByPhone: vi.fn(),
+  getTenantSender: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: m.queryOne }))
 vi.mock('@/lib/shared/messaging', () => ({ getWhatsAppProvider: m.getWhatsAppProvider }))
@@ -22,6 +23,8 @@ vi.mock('@/lib/support/sessions', () => ({ createSession: m.createSession }))
 vi.mock('@/lib/support/messages', () => ({ postMessage: m.postMessage }))
 vi.mock('@/lib/support/inbox/templates', () => ({ listInboxTemplates: m.listInboxTemplates }))
 vi.mock('@/lib/support/inbox/context', () => ({ findUserByPhone: m.findUserByPhone }))
+vi.mock('@/lib/messaging/tenant-senders', () => ({ getTenantSender: m.getTenantSender }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: async () => 't1' }))
 
 import { findOrCreateWhatsAppChat, sendTemplateToChat, renderTemplate } from '@/lib/support/inbox/chat'
 
@@ -33,6 +36,7 @@ beforeEach(() => {
   m.getWhatsAppProvider.mockResolvedValue({ name: 'meta', configured: true })
   m.listInboxTemplates.mockResolvedValue({ provider: 'meta', templates: [tpl] })
   m.findUserByPhone.mockResolvedValue(null)
+  m.getTenantSender.mockResolvedValue({ provider: 'meta' })
 })
 
 describe('findOrCreateWhatsAppChat', () => {
@@ -44,6 +48,19 @@ describe('findOrCreateWhatsAppChat', () => {
   it('needs WhatsApp set up for the store', async () => {
     m.getWhatsAppProvider.mockResolvedValue({ name: 'twilio', configured: false })
     await expect(findOrCreateWhatsAppChat({ phone: '9876543210' })).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('opens chats on the linked number when the store has one, else on its customer number', async () => {
+    m.queryOne.mockResolvedValue(wa)
+    await findOrCreateWhatsAppChat({ phone: '9876543210' })
+    expect(m.getWhatsAppProvider).toHaveBeenLastCalledWith('inbox')
+    expect(m.queryOne.mock.calls[0][1]).toEqual([null, '9876543210', true])
+    m.getTenantSender.mockResolvedValue(null)
+    await findOrCreateWhatsAppChat({ phone: '9876543210' })
+    expect(m.getWhatsAppProvider).toHaveBeenLastCalledWith('customer')
+    expect(m.queryOne.mock.calls[1][1]).toEqual([null, '9876543210', false])
+    await findOrCreateWhatsAppChat({ phone: '9876543210', via: 'inbox' })
+    expect(m.getWhatsAppProvider).toHaveBeenLastCalledWith('inbox')
   })
 
   it('reuses the open chat for the number', async () => {
@@ -85,7 +102,7 @@ describe('sendTemplateToChat', () => {
     m.sendByTemplate.mockResolvedValue({ status: 'sent', providerSid: 'wamid.1' })
     m.postMessage.mockResolvedValue({ id: 'm1' })
     await sendTemplateToChat(wa, { adminId: 'a1' }, { slug: 'chat/start', variables: { '1': 'Asha', '2': 'your order' } })
-    expect(m.sendByTemplate).toHaveBeenCalledWith({ channel: 'whatsapp', slug: 'chat/start', to: '+919876543210', variables: { '1': 'Asha', '2': 'your order' }, audience: 'customer' })
+    expect(m.sendByTemplate).toHaveBeenCalledWith({ channel: 'whatsapp', slug: 'chat/start', to: '+919876543210', variables: { '1': 'Asha', '2': 'your order' }, audience: 'inbox' })
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'admin', adminId: 'a1', text: 'Hi Asha, about your order', status: 'sent', provider: 'meta', providerSid: 'wamid.1', inbound: true }))
   })
 

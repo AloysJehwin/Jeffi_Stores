@@ -3,6 +3,7 @@ import { claimDueSocialPosts, lookupTenantContextById, updateSocialPost } from '
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { publishScheduledPost } from '@/lib/social/publisher'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
+import { isEcomSocialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,8 +18,9 @@ export async function GET(request: NextRequest) {
   const results: Array<{ id: string; ok: boolean; error?: string }> = []
   for (const post of due) {
     // Due posts span every tenant: product DB, caption plan gate and AI cache must be the post's own.
+    // ecom's own posts (lib/social/owner.ts) run in the platform context, like the flagship's.
     let r: { ok: boolean; error?: string }
-    if (post.tenant_id) {
+    if (post.tenant_id && !isEcomSocialOwner(post.tenant_id)) {
       const ctx = await lookupTenantContextById(post.tenant_id)
       if (!ctx) {
         await updateSocialPost(post.id, { status: 'failed', lastError: 'tenant not active' })

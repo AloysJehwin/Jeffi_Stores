@@ -10,7 +10,7 @@ import { ImagePlaceholderIcon } from './ProductGallery'
 import { ShelfBadges } from './ShelfBadges'
 import { ORANGE, RED, primaryImage, shelfFor, variantSubsShown, type ShelfRow } from './product-view'
 
-const th = 'px-4 py-2.5 text-sm font-semibold uppercase tracking-wide text-foreground'
+const th = 'whitespace-nowrap px-4 py-2.5 text-sm font-semibold uppercase tracking-wide text-foreground'
 const price = (v: unknown) => (v ? formatINR(Number(v)) : '—')
 
 function StatusToggle({
@@ -162,7 +162,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-medium text-foreground">{hasSubs ? <SubVariantHover v={v} subs={subs} shelfStock={shelfStock} /> : v.variant_name}</td>
+                    <td className="min-w-[9rem] px-4 py-3 font-medium text-foreground">{hasSubs ? <SubVariantHover v={v} subs={subs} shelfStock={shelfStock} /> : v.variant_name}</td>
                     <td className="hidden px-4 py-3 font-mono text-xs text-foreground-secondary sm:table-cell">
                       <span className="inline-flex items-center gap-1">
                         {v.sku || '—'}

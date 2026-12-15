@@ -47,8 +47,8 @@ describe('reportMetaAuthError', () => {
   it('marks the store\'s link for reconnecting once and tells each owner', async () => {
     m.getTenantSender.mockResolvedValue(sender({ phone_number_id: '8001' }))
     await reportMetaAuthError(new MetaGraphError('Error validating access token: Session has expired', 401, 190))
-    expect(m.getTenantSender).toHaveBeenCalledWith('store-1', 'whatsapp', 'customer')
-    expect(m.updateSenderMeta).toHaveBeenCalledWith('store-1', 'whatsapp', 'customer', expect.objectContaining({ needs_reconnect: true, reconnect_reason: 'Error validating access token: Session has expired' }))
+    expect(m.getTenantSender).toHaveBeenCalledWith('store-1', 'whatsapp', 'inbox')
+    expect(m.updateSenderMeta).toHaveBeenCalledWith('store-1', 'whatsapp', 'inbox', expect.objectContaining({ needs_reconnect: true, reconnect_reason: 'Error validating access token: Session has expired' }))
     expect(m.notify).toHaveBeenCalledTimes(2)
     expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'wa_token_expired', title: 'Reconnect WhatsApp', link: '/admin/whatsapp', recipientAdminId: 'owner-1', severity: 'critical' }))
   })
@@ -74,7 +74,7 @@ describe('sweepTokenExpiry', () => {
   it('warns the owners once a week ahead, then once when it lapses', async () => {
     m.getTenantSender.mockResolvedValue(sender({ token_expires_at: at(5) }))
     expect(await sweepTokenExpiry(NOW)).toBe('soon')
-    expect(m.updateSenderMeta).toHaveBeenCalledWith('store-1', 'whatsapp', 'customer', { token_alert_soon: new Date(NOW).toISOString() })
+    expect(m.updateSenderMeta).toHaveBeenCalledWith('store-1', 'whatsapp', 'inbox', { token_alert_soon: new Date(NOW).toISOString() })
     expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'wa_token_expiring', severity: 'warning' }))
     m.getTenantSender.mockResolvedValue(sender({ token_expires_at: at(5), token_alert_soon: 'x' }))
     expect(await sweepTokenExpiry(NOW)).toBe('none')

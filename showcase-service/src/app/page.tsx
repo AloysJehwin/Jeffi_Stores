@@ -10,6 +10,8 @@ import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { currentSite, liveView, siteOrigin } from '@showcase/lib/site'
 import { localBusinessJsonLd, siteMetadata } from '@showcase/lib/seo'
+import { multilingualFor } from '@showcase/lib/multilingual'
+import MultilingualFooter from './MultilingualFooter'
 import Paused from './Paused'
 import SiteSections, { siteSectionNodes } from './SiteSections'
 import Tracker from './Tracker'
@@ -39,10 +41,13 @@ function LeadNotice({ state, why }: { state?: string; why?: string }) {
 }
 
 export default async function ShowcasePage({ searchParams }: { searchParams: Promise<{ lead?: string; why?: string }> }) {
-  const site = await currentSite()
-  if (!site || site.status === 'draft') notFound()
-  if (site.status === 'paused' || site.workspaceSuspended) return <Paused site={site} />
-  if (!site.page) notFound()
+  const original = await currentSite()
+  if (!original || original.status === 'draft') notFound()
+  if (original.status === 'paused' || original.workspaceSuspended) return <Paused site={original} />
+  if (!original.page) notFound()
+  // The Multilingual add-on (paid): the page's own words in the visitor's language, and a footer to change it.
+  const ml = await multilingualFor(original)
+  const site = ml.translated ? { ...original, ...ml.translated, page: ml.translated.page ?? original.page } : original
 
   const { lead, why } = await searchParams
   const origin = await siteOrigin()
@@ -53,8 +58,10 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
   // Crawlers get every section in the HTML; visitors the first, and the rest as they scroll near them.
   async function loadSections(ids: string[]) {
     'use server'
-    const live = await currentSite()
-    if (!live?.page || live.status === 'draft' || live.status === 'paused' || live.workspaceSuspended) return {}
+    const current = await currentSite()
+    if (!current?.page || current.status === 'draft' || current.status === 'paused' || current.workspaceSuspended) return {}
+    const translated = (await multilingualFor(current)).translated
+    const live = translated ? { ...current, ...translated, page: translated.page ?? current.page } : current
     const liveData = showcaseSiteData(liveView(live))
     return runWithSiteData(liveData, () => siteSectionNodes(ids, normalizeDoc(live.page), liveData))
   }
@@ -72,6 +79,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
         <LeadNotice state={lead} why={why} />
         <main>{body}</main>
         <PhotoCredits credits={[...pictureCredits(site.content.pictures), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
+        {ml.active && <MultilingualFooter name={site.business.name} />}
       </div>
       <Tracker />
     </>

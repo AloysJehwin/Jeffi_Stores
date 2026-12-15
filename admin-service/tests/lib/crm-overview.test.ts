@@ -11,7 +11,7 @@ import {
   previousPeriod,
   spanDays,
 } from '@admin/app/(admin)/admin/crm/_lib/period'
-import { buildAttention, buildCohorts, toKpis, toTopCustomers, toTrend } from '@admin/app/(admin)/admin/crm/_lib/overview'
+import { buildAttention, buildCohorts, toKpis, toRfm, toTopCustomers, toTrend } from '@admin/app/(admin)/admin/crm/_lib/overview'
 
 describe('crm overview period helpers', () => {
   const today = '2026-10-16'
@@ -76,8 +76,8 @@ describe('crm overview builders', () => {
   })
 
   it('maps trend rows', () => {
-    expect(toTrend([{ label: '2026-10-01', new_revenue: '10', returning_revenue: 5, new_buyers: 1, returning_buyers: '2' }])).toEqual([
-      { label: '2026-10-01', newRevenue: 10, returningRevenue: 5, newBuyers: 1, returningBuyers: 2 },
+    expect(toTrend([{ label: '2026-10-01', new_revenue: '10', returning_revenue: 5, new_buyers: 1, returning_buyers: '2', orders: '4' }])).toEqual([
+      { label: '2026-10-01', newRevenue: 10, returningRevenue: 5, newBuyers: 1, returningBuyers: 2, orders: 4, signups: 0 },
     ])
   })
 
@@ -90,6 +90,15 @@ describe('crm overview builders', () => {
     const out = buildCohorts(rows, '2026-10')
     expect(out[0]).toEqual({ cohort: '2026-07', size: 4, retention: [0.5, 0, 0.25, null, null, null] })
     expect(out[1]).toEqual({ cohort: '2026-09', size: 2, retention: [0, null, null, null, null, null] })
+  })
+
+  it('splits the RFM grid from the lead count', () => {
+    const { rfm, leads } = toRfm([
+      { r: 0, f: 1, customers: '3', value: '900' },
+      { r: -1, f: -1, customers: 7, value: 0 },
+    ])
+    expect(rfm).toEqual([{ r: 0, f: 1, customers: 3, value: 900 }])
+    expect(leads).toBe(7)
   })
 
   it('names top customers', () => {
@@ -110,6 +119,7 @@ describe('crm overview builders', () => {
     expect(items.map(i => i.key)).toEqual(['high_value_quiet', 'no_second_order', 'active_drop', 'repeat_drop', 'new_leads'])
     expect(items[0].href).toBe('/admin/customers?segment=at_risk')
     expect(items[2].label).toContain('50%')
+    expect(items[2].params).toEqual({ pct: 50, now: 5, before: 10 })
     expect(buildAttention({ highValueQuiet: 0, highValueQuietLtv: 0, noSecondOrder: 0, criticalNoTask: 0, newLeads: 0 }, cur, cur)).toEqual([])
   })
 })

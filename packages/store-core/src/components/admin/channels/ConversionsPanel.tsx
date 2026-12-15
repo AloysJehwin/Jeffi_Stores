@@ -126,14 +126,14 @@ function RuleForm({ channel, scope, initial, defaults, saving, onSave, onCancel,
         />
         <div className="space-y-1">
           <label className="block space-y-1">
-            <span className="text-sm font-medium text-foreground">{channel === 'amazon' ? t('channels.conversions.field.productType') : t('channels.conversions.field.channelCategory', { channel: NAME[channel] })}</span>
+            <span className="block text-sm font-medium text-foreground">{channel === 'amazon' ? t('channels.conversions.field.productType') : t('channels.conversions.field.channelCategory', { channel: NAME[channel] })}</span>
             <input value={d.channelCategory} onChange={e => set('channelCategory')(e.target.value)} className={inputCls} placeholder={channel === 'amazon' ? 'SCREWDRIVER' : ''} />
           </label>
           <p className="text-xs text-foreground-muted">{channel === 'amazon' ? t('channels.conversions.field.productTypeHint') : t('channels.conversions.field.channelCategoryHint')}</p>
         </div>
         <div className="space-y-1">
           <label className="block space-y-1">
-            <span className="text-sm font-medium text-foreground">{t('channels.conversions.field.title')}</span>
+            <span className="block text-sm font-medium text-foreground">{t('channels.conversions.field.title')}</span>
             <input value={d.title} onChange={e => set('title')(e.target.value)} className={inputCls} placeholder={defaults.title} />
           </label>
           <p className="text-xs text-foreground-muted">{t('channels.conversions.field.titleHint')}</p>

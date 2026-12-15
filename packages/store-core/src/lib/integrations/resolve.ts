@@ -2,7 +2,8 @@ import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { createSign } from 'crypto'
 import { resolveTenant, resolveTenantId, billingTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { centralDelhivery, centralRazorpay, centralShiprocket } from '@/lib/integrations/central'
-import { clientSecretFor } from '@/lib/integrations/platform-clients'
+import { clientSecretFor, isPlatformClient } from '@/lib/integrations/platform-clients'
+import { platformAppAllowed } from '@/lib/integrations/own-apps'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
@@ -260,6 +261,10 @@ export async function resolveAmazonCreds(): Promise<AmazonCreds> {
   const tenant = await resolveTenant()
   const cfg = await tenantConfig('amazon_seller')
   if (cfg?.refresh_token && cfg?.client_id) {
+    // A store's connection made on the platform app is not usable: stores bring their own.
+    if (isPlatformClient(cfg.client_id) && !platformAppAllowed(tenant?.tenantId ?? PLATFORM_TENANT_ID, 'amazon_seller')) {
+      throw new IntegrationNotConnectedError('amazon_seller', tenant?.tenantId ?? PLATFORM_TENANT_ID)
+    }
     return {
       clientId: cfg.client_id,
       clientSecret: clientSecretFor(cfg.client_id, cfg.client_secret),
@@ -461,8 +466,17 @@ const marketplaceTenant = async (tenantId?: string) => tenantId ?? (await resolv
 
 /** The store's marketplace credentials, or null when it has not connected the marketplace. */
 export async function resolveMarketplaceCreds(channel: MarketplaceChannel, tenantId?: string): Promise<MarketplaceCreds | null> {
-  const cfg = await tenantConfigFor(await marketplaceTenant(tenantId), MARKETPLACE_PROVIDER[channel])
-  return cfg ? toMarketplaceCreds(cfg) : null
+  const tenant = await marketplaceTenant(tenantId)
+  const cfg = await tenantConfigFor(tenant, MARKETPLACE_PROVIDER[channel])
+  if (!cfg) return null
+  const creds = toMarketplaceCreds(cfg)
+  // A store's Flipkart sign-in on the platform app (none saved, or a platform client id) is not connected: stores bring their own.
+  const f = creds.fields
+  if (channel === 'flipkart' && f.refresh_token && (!f.client_id || isPlatformClient(f.client_id)) && !platformAppAllowed(tenant, 'flipkart')) {
+    const { refresh_token: _t, client_id: _i, client_secret: _s, ...rest } = f
+    creds.fields = rest
+  }
+  return creds
 }
 
 export async function saveMarketplaceCreds(channel: MarketplaceChannel, creds: MarketplaceCreds, tenantId?: string): Promise<void> {

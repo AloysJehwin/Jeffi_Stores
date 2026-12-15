@@ -63,12 +63,12 @@ export default function MessagePricingClient() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-foreground-secondary">{t('pricing.message.margin')}</span>
+          <span className="block text-xs font-medium text-foreground-secondary">{t('pricing.message.margin')}</span>
           <input className={inputCls} type="number" min={0} max={500} step="1" value={sheet.marginPct} disabled={!canWrite} onChange={e => setSheet({ ...sheet, marginPct: num(e.target.value) })} />
         </label>
         <LiveUsdInr fx={view.fx} />
         <label className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-foreground-secondary">{t('pricing.message.mediaFee')}</span>
+          <span className="block text-xs font-medium text-foreground-secondary">{t('pricing.message.mediaFee')}</span>
           <input className={inputCls} type="number" min={0} step="0.01" value={sheet.mediaInr} disabled={!canWrite} onChange={e => setSheet({ ...sheet, mediaInr: num(e.target.value) })} />
         </label>
       </div>

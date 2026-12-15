@@ -29,7 +29,7 @@ vi.mock('@/components/admin/channels/ui', () => ({
   ),
 }))
 
-import Catalog from '@admin/app/(admin)/admin/social-posts/Catalog'
+import Catalog from '@/components/admin/social/Catalog'
 
 const ready = {
   state: 'ready',

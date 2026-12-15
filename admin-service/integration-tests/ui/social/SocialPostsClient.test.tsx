@@ -26,8 +26,8 @@ vi.mock('@/components/admin/channels/ui', () => ({
     </div>
   ),
 }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Calendar', () => ({ default: () => <div>calendar-tab</div> }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Composer', () => ({
+vi.mock('@/components/admin/social/Calendar', () => ({ default: () => <div>calendar-tab</div> }))
+vi.mock('@/components/admin/social/Composer', () => ({
   default: ({ networks, goAccounts, onCreated }: any) => (
     <div>
       composer-tab:{networks?.length ?? 'null'}
@@ -36,13 +36,16 @@ vi.mock('@admin/app/(admin)/admin/social-posts/Composer', () => ({
     </div>
   ),
 }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Approvals', () => ({ default: ({ posts }: any) => <div>approvals-tab:{posts?.length}</div> }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Inbox', () => ({ default: () => <div>inbox-tab</div> }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Insights', () => ({ default: () => <div>insights-tab</div> }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Accounts', () => ({ default: ({ autoPick }: any) => <div>accounts-tab:{autoPick ?? '-'}</div> }))
-vi.mock('@admin/app/(admin)/admin/social-posts/Library', () => ({ default: () => <div>library-tab</div> }))
+vi.mock('@/components/admin/social/Approvals', () => ({ default: ({ posts }: any) => <div>approvals-tab:{posts?.length}</div> }))
+vi.mock('@/components/admin/social/Inbox', () => ({ default: () => <div>inbox-tab</div> }))
+vi.mock('@/components/admin/social/Insights', () => ({ default: () => <div>insights-tab</div> }))
+vi.mock('@/components/admin/social/Accounts', () => ({ default: ({ autoPick }: any) => <div>accounts-tab:{autoPick ?? '-'}</div> }))
+vi.mock('@/components/admin/social/Library', () => ({ default: () => <div>library-tab</div> }))
+vi.mock('@/components/admin/social/Recurring', () => ({ default: () => <div>recurring-tab</div> }))
+vi.mock('@/components/admin/social/Catalog', () => ({ default: () => <div>catalog-tab</div> }))
+vi.mock('@/components/admin/social/Creators', () => ({ default: () => <div>creators-tab</div> }))
 
-import SocialPostsClient from '@admin/app/(admin)/admin/social-posts/SocialPostsClient'
+import SocialPostsClient from '@/components/admin/social/SocialPostsClient'
 
 const networks = [
   { network: 'facebook', status: 'pending' },
@@ -106,6 +109,20 @@ describe('SocialPostsClient', () => {
     await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(2))
     fireEvent.click(screen.getByText('created'))
     await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(4))
+  })
+
+  it('shows the Recurring tab', async () => {
+    render(<SocialPostsClient canWrite canApprove />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Recurring' }))
+    expect(screen.getByText('recurring-tab')).toBeInTheDocument()
+  })
+
+  it('on ecom drops the catalog, creators and alerts tabs and pushes the controller path', async () => {
+    render(<SocialPostsClient canWrite canApprove surface={{ kind: 'ecom', services: [] }} />)
+    await waitFor(() => expect(apiMock).toHaveBeenCalled())
+    for (const name of ['Catalog', 'Creators', 'Alerts and history']) expect(screen.queryByRole('tab', { name })).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('tab', { name: 'Recurring' }))
+    expect(push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/marketing\/social\?/), { scroll: false })
   })
 
   it('renders the alerts tab with channel panels', async () => {

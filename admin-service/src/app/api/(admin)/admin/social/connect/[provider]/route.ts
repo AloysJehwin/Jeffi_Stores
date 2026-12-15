@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { credentialOwnerId } from '@/lib/integrations/owner'
 import { buildOAuthUrl, findMetaConfig, platformMetaAppIdInvalid } from '@/lib/catalog/meta'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { adminReturnBase, oauthRedirectUri } from '@/lib/integrations/oauth'
+import { oauthRedirectUri } from '@/lib/integrations/oauth'
+import { socialCredentialOwner, socialReturn } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
-  const tenantId = await credentialOwnerId()
+  const tenantId = await socialCredentialOwner(admin)
 
   const { provider } = await params
   if (provider !== 'facebook' && provider !== 'instagram') {
@@ -23,9 +23,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: t('api.social.unknownProvider') }, { status: 400 })
   }
   const cfg = await findMetaConfig(tenantId)
-  const base = await adminReturnBase(request)
+  const { base, page } = await socialReturn(admin, request)
   if (!cfg || !process.env.CRON_SECRET) {
-    return NextResponse.redirect(`${base}/social-posts?connected=0&provider=meta&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
+    return NextResponse.redirect(`${page}?connected=0&provider=meta&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
   }
 
   const state = signAdminState({ tenantId, provider, nonce: crypto.randomBytes(8).toString('hex'), returnBase: base, metaApp: cfg.source })

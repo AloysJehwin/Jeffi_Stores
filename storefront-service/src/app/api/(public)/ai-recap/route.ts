@@ -1,7 +1,7 @@
 export const maxDuration = 120
 
 import { NextRequest, NextResponse } from 'next/server'
-import { storefrontAiGate, storefrontAiField } from '@/lib/shared/storefront-ai'
+import { storefrontAiGate, storefrontAiField, cartPromptLines } from '@/lib/shared/storefront-ai'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 
 export const dynamic = 'force-dynamic'
@@ -25,18 +25,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  const cart = Array.isArray(body.cart) ? body.cart.slice(0, 12) : []
-  if (cart.length === 0) return NextResponse.json({ error: 'cart required' }, { status: 400 })
-
-  const cartLines = cart
-    .map(it => {
-      const meta = [it.brand, it.category].filter(Boolean).join(', ')
-      return `- ${it.qty ?? 1}x ${String(it.name || '').trim()}${meta ? ` (${meta})` : ''}`
-    })
-    .join('\n')
+  const cartLines = cartPromptLines(body.cart)
+  if (!cartLines) return NextResponse.json({ error: 'cart required' }, { status: 400 })
   const summary = [
-    body.itemCount != null ? `${body.itemCount} items` : null,
-    body.total != null ? `total Rs.${Number(body.total).toFixed(2)}` : null,
+    Number(body.itemCount) > 0 ? `${Math.min(999, Math.floor(Number(body.itemCount)))} items` : null,
+    Number.isFinite(Number(body.total)) && body.total != null ? `total Rs.${Number(body.total).toFixed(2)}` : null,
   ]
     .filter(Boolean)
     .join(', ')

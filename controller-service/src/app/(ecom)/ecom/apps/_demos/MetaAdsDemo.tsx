@@ -3,14 +3,14 @@
 import { useTranslations } from 'next-intl'
 import clsx from 'clsx'
 import { Link2, ImagePlus, BarChart3, Send } from 'lucide-react'
-import { type DemoStep } from './kit'
-import { CARD, Chip, Film, Mini, Num, Press, Rise, Typed, useFilm } from './motion-b'
+import { rs, type DemoStep } from './kit'
+import { CARD, Chip, Film, Mini, Num, Press, Rise, Row, Typed, useFilm } from './motion-b'
 
 export default function MetaAdsDemo() {
   const t = useTranslations('controller.ecom')
   const STEPS: DemoStep[] = [
     { id: 'connect', label: t('apps.demos.metaAds.stepConnect'), icon: Link2 },
-    { id: 'ad', label: t('apps.demos.metaAds.stepAd'), icon: ImagePlus },
+    { id: 'ad', label: t('apps.demos.metaAds.stepCampaign'), icon: ImagePlus },
     { id: 'results', label: t('apps.demos.metaAds.stepResults'), icon: BarChart3 },
     { id: 'capi', label: t('apps.demos.metaAds.stepCapi'), icon: Send },
   ]
@@ -38,21 +38,17 @@ export default function MetaAdsDemo() {
       {film.step === 'ad' && (
         <>
           <Rise show={b >= 1} className={clsx(CARD, 'space-y-1')}>
-            <p className="text-[11px] text-foreground-muted">{t('apps.demos.metaAds.product')}</p>
-            <p className="text-sm font-semibold">Wireless Headphones</p>
-            <p className="text-xs text-foreground-muted">{t('apps.demos.metaAds.fills')}</p>
+            <Row label={t('apps.demos.metaAds.objective')} value={t('apps.demos.metaAds.sales')} />
+            <Row label={t('apps.demos.metaAds.budget')} value={t('apps.demos.metaAds.perDay', { amount: rs(500) })} />
+            <Row label={t('apps.demos.metaAds.audience')} value="Chennai · 18–45" />
           </Rise>
           <div className={CARD}>
             <p className="text-[11px] text-foreground-muted">{t('apps.demos.metaAds.headline')}</p>
             <p className="break-words text-sm font-bold"><Typed text={t('apps.demos.metaAds.headlineText')} on={b >= 2} /></p>
           </div>
-          <div className={CARD}>
-            <p className="text-[11px] text-foreground-muted">{t('apps.demos.metaAds.primaryText')}</p>
-            <p className="min-h-10 break-words text-sm"><Typed text={t('apps.demos.metaAds.primaryTextValue')} on={b >= 3} /></p>
-          </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Press pressed={b >= 3} done={b >= 4} label={t('apps.demos.metaAds.createAd')} doneLabel={t('apps.demos.metaAds.createdPaused')} onClick={film.finish} />
-            <Rise show={b >= 3} y={6}><Chip tone="neutral">{t('apps.demos.metaAds.shopNow')}</Chip></Rise>
+            <Press pressed={b >= 3} done={b >= 4} label={t('apps.demos.metaAds.createCampaign')} doneLabel={t('apps.demos.metaAds.createdPaused')} onClick={film.finish} />
+            <Rise show={b >= 3} y={6}><Chip tone="ok">{t('apps.demos.metaAds.checked')}</Chip></Rise>
           </div>
         </>
       )}

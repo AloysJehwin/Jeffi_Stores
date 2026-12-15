@@ -81,7 +81,9 @@ describe('WhatsApp Meta template routes', () => {
     const res = await app.inject({ method: 'GET', url: '/wa/inbox-templates', headers: auth() })
     expect(res.statusCode).toBe(200)
     expect(res.json()).toEqual({ provider: 'meta', templates: [{ slug: 'order/shipped', approved: true }] })
-    expect(meta.inboxTemplates).toHaveBeenCalledWith('t1')
+    expect(meta.inboxTemplates).toHaveBeenCalledWith('t1', 'customer')
+    await app.inject({ method: 'GET', url: '/wa/inbox-templates?audience=inbox', headers: auth() })
+    expect(meta.inboxTemplates).toHaveBeenLastCalledWith('t1', 'inbox')
   })
 
   it('GET /wa/inbox-templates returns 500 when the lookup fails', async () => {

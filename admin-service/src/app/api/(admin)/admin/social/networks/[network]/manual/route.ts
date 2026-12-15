@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { saveNetworkAccount, type StoredTokens } from '@/lib/social/accounts'
 import { NETWORKS, providerFor, type Network } from '@/lib/social/providers'
 import { gbpQuotaHint } from '@/lib/social/providers/gbp'
+import { socialOwner } from '@/lib/social/owner'
+import { NETWORK_APP_FAMILY, platformAppAllowed } from '@/lib/integrations/own-apps'
 
 export const dynamic = 'force-dynamic'
 
@@ -74,7 +75,8 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     warnings.push(`${tk('api.social.savedUnchecked', { network: label, reason: msg })}${hint ? ` ${hint}` : ''}`)
   }
 
-  const canRefresh = !!refreshToken && (!!clientId || oauth.env.every(k => !!process.env[k]))
+  const owner = await socialOwner(admin)
+  const canRefresh = !!refreshToken && (!!clientId || (oauth.env.every(k => !!process.env[k]) && platformAppAllowed(owner, NETWORK_APP_FAMILY[network as keyof typeof NETWORK_APP_FAMILY])))
   if (refreshToken && !canRefresh) {
     const tk = await getTranslations('admin.core')
     warnings.push(tk('api.social.cannotRefresh'))
@@ -90,6 +92,6 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   }
   // The id stands in for a missing name so an earlier target's name is not kept.
   const target = { id: targetId, name: name ?? targetId }
-  await saveNetworkAccount(await resolveTenantId(), network, tokens, target)
+  await saveNetworkAccount(owner, network, tokens, target)
   return NextResponse.json({ ok: true, target, ...(warnings.length ? { warning: warnings.join(' ') } : {}) })
 }

@@ -51,7 +51,7 @@ describe('shareToChat', () => {
   it('sends a location through sendWhatsAppDirect and records it as delivered', async () => {
     const msg = await shareToChat(session(), loc, agent)
     const arg = m.send.mock.calls[0][0]
-    expect(arg).toMatchObject({ phone: '+919810000000', kind: 'support_reply', audience: 'customer' })
+    expect(arg).toMatchObject({ phone: '+919810000000', kind: 'support_reply', audience: 'inbox' })
     expect(arg.cloud).toEqual({ type: 'location', location: { latitude: 12.97, longitude: 77.59, name: 'Shop', address: 'MG Road' } })
     expect(arg.cloud).not.toHaveProperty('to')
     expect(arg.cloud).not.toHaveProperty('messaging_product')
@@ -70,7 +70,7 @@ describe('shareToChat', () => {
   it('sends contact cards', async () => {
     await shareToChat(session({ wa_audience: 'ecom' }), contacts, agent)
     const arg = m.send.mock.calls[0][0]
-    expect(arg.audience).toBe('ecom')
+    expect(arg.audience).toBe('inbox')
     expect(arg.cloud.type).toBe('contacts')
     expect(arg.cloud.contacts[0].name.formatted_name).toBe('Asha Rao')
     expect(arg.cloud.contacts[0].phones).toHaveLength(2)

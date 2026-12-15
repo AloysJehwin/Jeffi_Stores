@@ -54,7 +54,8 @@ export const canManageWhatsApp = (v: Viewer) => isPlatformOwner(v.role) && hasSc
 export async function whatsappConnection(tenantId: string, viewer: Viewer): Promise<WhatsAppConnection> {
   const env = await metaWhatsAppEnv()
   const senders = await listTenantSenders(tenantId)
-  const row = senders.find(s => s.channel === 'whatsapp' && s.audience === 'customer' && s.status !== 'disabled')
+  const row = senders.find(s => s.channel === 'whatsapp' && s.audience === 'inbox' && s.status !== 'disabled')
+  const app = senders.find(s => s.channel === 'whatsapp' && s.audience === 'customer' && s.status === 'active')
   const meta = (row?.meta ?? {}) as Record<string, any>
   const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
 
@@ -87,7 +88,8 @@ export async function whatsappConnection(tenantId: string, viewer: Viewer): Prom
     configId: env.configured ? env.configId : null,
     graphVersion: env.graphVersion,
     connected,
-    otherProvider: row && row.provider !== 'meta' ? { provider: row.provider, number: row.sender } : null,
+    // The number the store's own messages (orders, codes, campaigns) go out from: linking here doesn't change it.
+    otherProvider: app && app.provider !== 'meta' ? { provider: app.provider, number: app.sender } : null,
     canManage: canManageWhatsApp(viewer),
   }
 }
@@ -146,7 +148,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
   // import or template submission, and the link keeps its date and sync state.
   let old: Record<string, any> | null = null
   try {
-    const existing = await getTenantSender(i.tenantId, 'whatsapp', 'customer')
+    const existing = await getTenantSender(i.tenantId, 'whatsapp', 'inbox')
     if (existing?.provider === 'meta') old = (existing.meta ?? {}) as Record<string, any>
   } catch {
     /* nothing linked yet */
@@ -171,7 +173,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
     await saveTenantSender({
       tenantId: i.tenantId,
       channel: 'whatsapp',
-      audience: 'customer',
+      audience: 'inbox',
       provider: 'meta',
       sender: `+${display}`,
       config: { access_token: token, phone_number_id: phoneNumberId, waba_id: wabaId, mode: i.mode },
@@ -211,7 +213,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
           sync[key] = `failed: ${e instanceof Error ? e.message : 'error'}`.slice(0, 200)
         }
       }
-      await updateSenderMeta(i.tenantId, 'whatsapp', 'customer', sync).catch(() => {})
+      await updateSenderMeta(i.tenantId, 'whatsapp', 'inbox', sync).catch(() => {})
     }
 
     // Submitting the inbox templates to Meta takes a while; the page shows their counts as they come in.
@@ -225,7 +227,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
 
 /** Re-reads the number's name, quality, status, photo and about from Meta (best effort on the profile). */
 export async function refreshProfile(tenantId: string): Promise<void> {
-  const sender = await getTenantSender(tenantId, 'whatsapp', 'customer')
+  const sender = await getTenantSender(tenantId, 'whatsapp', 'inbox')
   if (sender?.provider !== 'meta') throw new WhatsAppConnectError('No WhatsApp number is connected.', 404)
   const { access_token: token, phone_number_id: phoneId } = sender.config
   if (!token || !phoneId) throw new WhatsAppConnectError('No WhatsApp number is connected.', 404)
@@ -234,7 +236,7 @@ export async function refreshProfile(tenantId: string): Promise<void> {
       getPhoneNumber(phoneId, token),
       getBusinessProfile(phoneId, token).catch(() => ({} as Awaited<ReturnType<typeof getBusinessProfile>>)),
     ])
-    await updateSenderMeta(tenantId, 'whatsapp', 'customer', {
+    await updateSenderMeta(tenantId, 'whatsapp', 'inbox', {
       verified_name: number.verified_name ?? null,
       quality: number.quality_rating ?? null,
       status: number.status ?? null,
@@ -249,11 +251,11 @@ export async function refreshProfile(tenantId: string): Promise<void> {
 
 /** Removes the store's own Meta number only; the number itself stays with the store on WhatsApp. */
 export async function disconnectWhatsApp(tenantId: string): Promise<void> {
-  const sender = await getTenantSender(tenantId, 'whatsapp', 'customer')
+  const sender = await getTenantSender(tenantId, 'whatsapp', 'inbox')
   if (sender?.provider !== 'meta') throw new WhatsAppConnectError('No WhatsApp number is connected.', 404)
   const { access_token: token, waba_id: wabaId } = sender.config
   if (token && wabaId) await unsubscribeApp(wabaId, token).catch(() => {})
-  await deleteTenantSender(tenantId, 'whatsapp', 'customer')
+  await deleteTenantSender(tenantId, 'whatsapp', 'inbox')
 }
 
 /** Asks messaging-service to submit (or refresh) the inbox template set on the store's own WABA. */

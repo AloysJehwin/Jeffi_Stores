@@ -59,6 +59,9 @@ CREATE INDEX IF NOT EXISTS idx_scheduled_social_group ON public.scheduled_social
 CREATE UNIQUE INDEX IF NOT EXISTS idx_social_inbox_external ON public.social_inbox USING btree (network, external_id);
 CREATE INDEX IF NOT EXISTS idx_social_inbox_tenant ON public.social_inbox USING btree (tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_social_templates_tenant ON public.social_templates USING btree (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_social_recurring_due ON public.social_recurring_posts USING btree (next_run_at) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_social_recurring_tenant ON public.social_recurring_posts USING btree (tenant_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_social_recurring_runs_once ON public.social_recurring_runs USING btree (recurring_id, run_at);
 CREATE INDEX IF NOT EXISTS idx_tenant_integration_tenant ON public.tenant_integration_credentials USING btree (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_tenant ON public.tenant_admin_certs USING btree (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_active ON public.tenant_admin_certs USING btree (serial) WHERE revoked_at IS NULL;
@@ -128,6 +131,7 @@ CREATE INDEX IF NOT EXISTS idx_tcd_showcase_site ON public.tenant_custom_domains
 CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tenant_domain_orders USING btree (showcase_site_id) WHERE (showcase_site_id IS NOT NULL);
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
+CREATE INDEX IF NOT EXISTS idx_ecom_ads_change_log_created ON public.ecom_ads_change_log USING btree (created_at DESC);
 -- Owner inbox: the list by status and recency, an owner's or store's conversations, matching a contact, and webhook retries.
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_status ON public.owner_support_conversations USING btree (status, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_owner ON public.owner_support_conversations USING btree (owner_id, last_message_at DESC) WHERE (owner_id IS NOT NULL);
@@ -140,3 +144,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_
 CREATE INDEX IF NOT EXISTS idx_platform_costs_day ON public.platform_costs USING btree (day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_source_day ON public.platform_costs USING btree (source, day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_tenant_day ON public.platform_costs USING btree (tenant_id, day) WHERE (tenant_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_showcase_translation_usage_month ON public.showcase_translation_usage USING btree (month);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaign_contacts_email ON public.ecom_campaign_contacts USING btree (lower((email)::text)) WHERE (email IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaign_contacts_phone ON public.ecom_campaign_contacts USING btree (phone) WHERE (phone IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaign_contacts_tags ON public.ecom_campaign_contacts USING gin (tags);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaigns_due ON public.ecom_campaigns USING btree (status, start_at) WHERE (status IN ('scheduled','running'));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ecom_campaign_recipients_send ON public.ecom_campaign_recipients USING btree (campaign_id, contact_id, step, channel) WHERE (contact_id IS NOT NULL AND test = false);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_campaign ON public.ecom_campaign_recipients USING btree (campaign_id, sent_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_contact ON public.ecom_campaign_recipients USING btree (contact_id) WHERE (contact_id IS NOT NULL);

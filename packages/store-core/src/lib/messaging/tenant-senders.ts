@@ -11,7 +11,8 @@ export { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, 
 // one row per (tenant, channel, audience). Twilio and AWS senders use the platform's accounts; only a Meta number
 // the store connected itself holds a token. Audiences:
 // customer (shoppers), admin (store staff: the admin agent, staff OTP), ecom (flagship only: store owners on the
-// ecom portal). A missing audience falls back to the customer row; the platform tenant with no row sends from
+// ecom portal), inbox (the store's own Conversations > WhatsApp number, its chats only). A missing audience falls back
+// to the customer row (inbox never does); the platform tenant with no row sends from
 // the platform env. The config blob is AES-GCM encrypted (token-cipher, SOCIAL_TOKEN_ENC_KEY); `meta` keeps
 // masked hints for the UI. messaging-service reads the same rows (src/providers/senders.ts).
 
@@ -125,7 +126,7 @@ function decrypt(channel: MessagingChannel, row: Row): TenantSender | null {
   }
 }
 
-/** The tenant's active sender for a channel and audience, decrypted: the audience's own row, else the customer row.
+/** The tenant's active sender for a channel and audience, decrypted: the audience's own row, else the customer row (not for inbox).
  *  null when neither exists (the platform then sends from its env) or the table is missing. Throws when a row
  *  exists but can't be decrypted (SOCIAL_TOKEN_ENC_KEY): never silently send a store's messages from another number. */
 export async function getTenantSender(
@@ -141,7 +142,7 @@ export async function getTenantSender(
   try {
     row = (await controlPlanePool().query<Row>(
       `SELECT audience, provider, sender, config_enc, meta FROM tenant_messaging_senders
-        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3,'customer') AND status='active'
+        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, CASE WHEN $3 = 'inbox' THEN $3 ELSE 'customer' END) AND status='active'
         ORDER BY (audience=$3) DESC LIMIT 1`,
       [tenantId, channel, audience]
     )).rows[0]
@@ -259,7 +260,7 @@ export async function saveTenantSender(i: {
   const audience = i.audience ?? 'customer'
   if (!i.tenantId) throw new Error('tenant is required')
   if (!isChannel(i.channel)) throw new Error('channel must be sms or whatsapp')
-  if (!isSenderAudience(audience) || !audiencesFor(i.tenantId).includes(audience)) throw new Error(`audience ${audience} is not available for this store`)
+  if (!isSenderAudience(audience) || (audience === 'inbox' ? i.provider !== 'meta' : !audiencesFor(i.tenantId).includes(audience))) throw new Error(`audience ${audience} is not available for this store`)
   if (!AUDIENCE_CHANNELS[audience].includes(i.channel)) throw new Error(`the ${audience} audience has no ${i.channel === 'sms' ? 'SMS' : 'WhatsApp'} number`)
   if (!isProvider(i.provider)) throw new Error('provider must be twilio, aws or meta')
   const sender = (i.sender ?? '').trim()

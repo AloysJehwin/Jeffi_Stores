@@ -68,11 +68,13 @@
         "paused": "Paused",
         "done": "Done",
         "failed": "Failed"
-      }
+      },
+      "title": "Last sync with Amazon",
+      "none": "No sync run yet."
     },
     "report": {
       "units": "Units",
-      "safe": "Safe",
+      "safe": "Matched",
       "review": "To review",
       "notFound": "Not found",
       "errors": "Errors"
@@ -83,7 +85,8 @@
       "trust": "Trust",
       "reject": "Reject",
       "trusted": "Prefix trusted. The next run saves those barcodes.",
-      "rejected": "Prefix rejected."
+      "rejected": "Prefix rejected.",
+      "none": "No prefixes waiting for a decision."
     },
     "sheet": {
       "title": "Brand EAN sheet",
@@ -97,7 +100,25 @@
       "counts": "{total} rows: {matched} match, {invalid} invalid codes, {duplicates} duplicates, {taken} already used, {ambiguous} ambiguous, {notFound} not found.",
       "apply": "Save {n} barcodes",
       "applied": "{applied} barcodes saved, {skipped} skipped."
-    }
+    },
+    "retry": "Try again",
+    "tab": {
+      "overview": "Overview",
+      "prefixes": "Prefixes",
+      "sheet": "Brand sheet"
+    },
+    "kpi": {
+      "units": "Units in catalogue",
+      "withGtin": "With barcode",
+      "withAsin": "With ASIN",
+      "missing": "Missing barcode"
+    },
+    "brands": {
+      "title": "By brand",
+      "search": "Search brands",
+      "units": "{n} units, {asin} with ASIN"
+    },
+    "description": "Barcode coverage and Amazon matching across the catalogue."
   },
   "productForm": {
     "tabs": {
@@ -3864,7 +3885,6 @@
         "tomorrow": "Arriving Tomorrow",
         "delayed": "Delayed"
       },
-      "title": "Order #{number}",
       "paymentStatus": "Payment: {status}",
       "replacementFor": "Replacement for <link>#{number}</link>",
       "placed": "Placed",

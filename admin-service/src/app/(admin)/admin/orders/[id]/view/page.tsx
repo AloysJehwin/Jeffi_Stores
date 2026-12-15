@@ -54,7 +54,7 @@ import DigitalAccessCard, {
   type DigitalAccessLine,
 } from '@admin/app/(admin)/admin/orders/[id]/_components/DigitalAccessCard'
 import { Download, Eye, FileText, ImageIcon, Package, Printer, Truck } from 'lucide-react'
-import { Badge, Card, DetailHeader, EntityPage, Field, Fields, StatusBadge } from '@/components/admin/kit'
+import { Badge, Card, CopyValue, DetailHeader, EntityPage, Field, Fields, StatusBadge } from '@/components/admin/kit'
 import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { ChangeLog, OrderStatusHistory } from '@/components/admin/change-log'
 import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from '../../_components/status-maps'
@@ -305,10 +305,19 @@ export default async function OrderDetailsPage({
       order.status === 'delivered' ||
       order.status === 'granted')
 
+  const orderNo = String(order.order_number || order.id.slice(0, 8))
   const header = (
     <DetailHeader
       back={{ href: ap(backUrl, host), label: t('orders.page.title') }}
-      title={t('orders.view.title', { number: String(order.order_number || order.id.slice(0, 8)) })}
+      title={
+        <span className="flex min-w-0 flex-col">
+          <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('orders.columns.orderId')}</span>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 font-mono text-lg font-semibold tabular-nums [overflow-wrap:anywhere] md:text-2xl">{orderNo}</span>
+            <CopyValue value={orderNo} />
+          </span>
+        </span>
+      }
       status={
         <>
           <StatusBadge status={order.status} map={orderStatuses} />

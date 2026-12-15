@@ -239,7 +239,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                 <ProductSearchBox placeholder={t('waApp.quote.add')} onPick={addLine} />
               </div>
               <label className="block text-[11px] text-foreground-muted">
-                {t('waApp.quote.notes')}
+                <span className="block">{t('waApp.quote.notes')}</span>
                 <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder={t('waApp.quote.notesPlaceholder')} className="mt-0.5 w-full rounded-lg border border-border-default bg-surface px-2.5 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
               </label>
               <div className="flex items-center justify-between text-xs">

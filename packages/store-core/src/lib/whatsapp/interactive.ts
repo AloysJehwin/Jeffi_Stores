@@ -87,7 +87,7 @@ export function interactiveText(input: InteractiveInput): string {
 }
 
 /** The Meta sender for the current store (its own number, else the platform's env on the flagship). */
-async function metaSender(audience: 'admin' | 'customer'): Promise<{ token: string; phoneId: string }> {
+async function metaSender(audience: 'admin' | 'inbox'): Promise<{ token: string; phoneId: string }> {
   const tid = await billingTenantId()
   const own = await getTenantSender(tid, 'whatsapp', audience)
   const c = own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
@@ -102,7 +102,7 @@ export async function sendInteractiveToChat(session: SessionRow, input: Interact
   const phone = await chatPhone(session)
   if (!phone) throw new InboxError('This chat has no WhatsApp number.', 400)
   const body = cloudInteractive(phone, input)
-  const { token, phoneId } = await metaSender('customer')
+  const { token, phoneId } = await metaSender('inbox')
   let sid: string
   try {
     sid = await sendCloudMessage(phoneId, token, body)

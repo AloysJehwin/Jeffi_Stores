@@ -45,7 +45,7 @@ export const SendMessageRequest = z
     provider_ref: z.string().max(80).optional(), // WhatsApp: a Twilio content SID when not using a stored template
     dlt_template_id: z.string().max(40).optional(), // SMS to India: DLT content template id, overrides the template's own
     // sms/whatsapp: which of the store's numbers sends it (customer default; admin = staff; ecom = flagship owner portal)
-    audience: z.enum(['customer', 'admin', 'ecom']).optional(),
+    audience: z.enum(['customer', 'admin', 'ecom', 'inbox']).optional(),
     reference: z.string().max(120).optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
     brand: z.string().max(120).optional(),

@@ -152,6 +152,10 @@ async function hasPublishedSitePage(page: PageKey, ua: string | null): Promise<b
 // The host branches below rewrite unknown paths into /ecom, /forms, /business, etc., which would
 // turn /screenshots/foo.png into /ecom/screenshots/foo.png (404). The matcher already skips the
 // _next and well-known icon paths; this catches everything else in public/ by file extension.
+// Controller OAuth returns: Google comes back cross-site without the SameSite=Strict cookie, so these GETs only check
+// the signed state and hand the code to the member's tab; the POST that finishes each one is gated as usual.
+const CONTROLLER_OAUTH_RETURNS = new Set(['/api/controller/team-hub/google/callback', '/api/controller/marketing/google-ads/callback'])
+
 const STATIC_ASSET_RE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|pdf)$/i
 
 // On a vault host these must reach the authenticated vault branch, never the static passthrough.
@@ -460,7 +464,7 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
       }
       // Google returns cross-site without the SameSite=Strict cookie: this GET only checks the signed state and hands the
       // code to the member's tab in the URL fragment; the POST that finishes the sign-in is gated as usual.
-      if (pathname === '/api/controller/team-hub/google/callback' && request.method === 'GET') return addSecurityHeaders(passThrough())
+      if (CONTROLLER_OAUTH_RETURNS.has(pathname) && request.method === 'GET') return addSecurityHeaders(passThrough())
       if (pathname.startsWith('/api/controller/')) {
         const s = await controllerSession()
         if (!s) return addSecurityHeaders(NextResponse.json({ error: 'Sign in to the controller.' }, { status: 401 }))

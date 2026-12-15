@@ -299,7 +299,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                   <fieldset disabled={!canEdit} className="min-w-0">
                   {!selected.id && (
                     <label className="block mb-4">
-                      <span className="text-xs text-foreground-muted">{t('messaging.slugLabel')}</span>
+                      <span className="block text-xs text-foreground-muted">{t('messaging.slugLabel')}</span>
                       <input className={`mt-1 w-full bg-surface px-3 py-2 text-sm ${fieldCls}`} value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} />
                     </label>
                   )}

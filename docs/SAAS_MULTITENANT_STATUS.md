@@ -259,14 +259,14 @@ classified retryable (backoff, stays `pending`) or terminal (fail + auto-rollbac
 | 2 | `create_param_group` | PG16 param group with `max_connections=50` (100 OOM'd a t4g.micro previously) |
 | 3 | `create_db_instance` | Creates the tenant's `db.t4g.micro`. Returns immediately; not yet available |
 | 4 | `wait_db_available` | Polls for the endpoint. **25-min deadline**, then fails → rollback (catches stuck / incompatible-parameters) |
-| 5 | `load_schema` | Applies desired-state schema **only — 0 rows**. A fresh tenant store is intentionally empty |
+| 5 | `load_schema` | Applies desired-state schema, then the tenant reference seeds (`<owner>/database/seeds/tenant/*.sql`, e.g. the packing box catalogue; `node scripts/db-files.mjs tenant-seeds`). No catalogue or orders: a fresh store is otherwise empty |
 | 6 | `restore_data` | No-op unless the job carries `restoreFromKey` (churned owner re-onboarding from an S3 backup) |
 | 7 | `seed_data` | No-op unless the job carries `seedProfile`; skipped entirely if the store was restored. Seam exists, **no profiles implemented** |
 | 8 | `create_bucket` | Creates + locks down `jeffi-tenant-{slug}` (public-access-block on) |
 | 9 | `write_infra` | Persists `rds_endpoint` + `s3_bucket` into `tenant_infra` |
 | 10 | `generate_legals` | Templated terms/privacy/refund pages from business details + logo into the bucket. **Non-fatal** — a failure records `legalsError` and continues |
 | 11 | `ensure_compute` | Basic → shared pool EC2; growth/pro/enterprise → **dedicated EC2**. If no `TENANT_APP_AMI_ID`/`POOL_INSTANCE_ID`, falls back to the shared `TENANT_APP_TARGET_IP`. Serving IP persisted to `tenant_infra.ec2_target` |
-| 12 | `setup_delhivery` | Registers the pickup/client warehouse from onboarding config. **Non-fatal** — shipments just can't be created until fixed |
+| 12 | `setup_delhivery` | Registers the pickup/client warehouse from onboarding config, and makes it the store's default warehouse (`seed-warehouse.ts`: open shelf `<CODE>-OPEN`, Delhivery link when registered; skipped when the DB already has a warehouse, e.g. restored). **Non-fatal** — shipments just can't be created until fixed |
 | 13 | `configure_dns` | Route53 A-records for the plan's hostnames, pointed at the resolved serving IP |
 | 14 | `verify_serving` | HTTPS-probes `https://{slug}.jeffistores.in`; any HTTP response proves the app tier answers. 6 attempts, then fail. **Skipped under the stub provider** (no real infra to serve) |
 | 15 | `activate` | Guarded: refuses if `rds_endpoint` isn't persisted (else `getPool` would silently fall back to the platform DB). Sets tenant `active`, job `done` |

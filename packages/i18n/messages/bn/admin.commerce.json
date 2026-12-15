@@ -3701,7 +3701,6 @@
         "tomorrow": "আগামীকাল পৌঁছাবে",
         "delayed": "দেরি হয়েছে"
       },
-      "title": "অর্ডার #{number}",
       "paymentStatus": "পেমেন্ট: {status}",
       "replacementFor": "<link>#{number}</link>-এর প্রতিস্থাপন",
       "placed": "অর্ডার করা হয়েছে",

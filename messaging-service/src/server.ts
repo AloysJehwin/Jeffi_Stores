@@ -486,7 +486,10 @@ app.post('/wa/meta/templates/sync', async req => {
   return { templates: await m.syncStoreTemplates(req.claims.tenantId) }
 })
 app.get('/wa/meta/templates', async req => ({ templates: await (await import('./wa-meta.js')).listStoreTemplates(req.claims.tenantId) }))
-app.get('/wa/inbox-templates', async req => (await import('./wa-meta.js')).inboxTemplates(req.claims.tenantId))
+app.get('/wa/inbox-templates', async req => {
+  const a = (req.query as { audience?: string }).audience
+  return (await import('./wa-meta.js')).inboxTemplates(req.claims.tenantId, a === 'inbox' || a === 'ecom' ? a : 'customer')
+})
 
 // The WhatsApp template library (seed/library): browse it, add picks to the store's own templates and its Meta queue, or
 // take queued ones out. The store admin and the controller only (internal, store space).

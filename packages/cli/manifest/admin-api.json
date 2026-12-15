@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a8f5e7eda14ade99af5f68499142c373d1b30bd199067d3eee559ab0f348768d",
+ "manifestHash": "7608d5dbf6fc0bf1f37effbfea35ec69d0e7431e12f056512e2bc5a3ae03bb87",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -7829,6 +7829,87 @@
    "body": null,
    "summary": "The marketplace categories, and for ?channelCategory= its fields, the store's rows, defaults and suggestions; ?productId= adds what each field would get for that product.",
    "command": "channels field-maps"
+  },
+  {
+   "id": "admin POST /api/admin/channels/{channel}/field-maps",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/channels/{channel}/field-maps",
+   "gatewayPath": "/v1/admin/channels/{channel}/field-maps",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/field-maps/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string"
+     },
+     "mapping": {
+      "type": "object",
+      "properties": {
+       "sheet": {
+        "type": "string"
+       },
+       "headerRow": {
+        "type": "number"
+       },
+       "dataStartRow": {
+        "type": "number"
+       },
+       "columns": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "field": {
+           "type": "string"
+          },
+          "value": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "headers": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The sheet's headers and those it marks mandatory, kept when saved (field maps read them)."
+       },
+       "required": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "sheet",
+       "headerRow",
+       "dataStartRow",
+       "columns"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Adds a template category from a blank portal template already read through the export's ?action=inspect ({ category, mapping }: the sheet, header row and the suggested columns, with headers / required kept).",
+   "command": "channels field-maps-create"
   },
   {
    "id": "admin PUT /api/admin/channels/{channel}/field-maps",
@@ -19242,6 +19323,15 @@
          "useStoreLogo": {
           "type": "boolean",
           "default": true
+         },
+         "searchThemes": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          },
+          "maxItems": 25
          }
         },
         "required": [
@@ -45798,7 +45888,8 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "inbox"
       ],
       "default": "customer"
      }
@@ -45840,7 +45931,8 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "inbox"
       ],
       "default": "customer"
      }
@@ -46012,7 +46104,8 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "inbox"
       ],
       "default": "customer"
      }
@@ -50865,6 +50958,42 @@
    "command": "social hashtags"
   },
   {
+   "id": "admin POST /api/admin/social/ideas",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/ideas",
+   "gatewayPath": "/v1/admin/social/ideas",
+   "file": "admin-service/src/app/api/(admin)/admin/social/ideas/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "subject": {
+      "type": "string"
+     },
+     "brief": {
+      "type": "string"
+     },
+     "count": {
+      "type": "number"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "AI post ideas for the composer: captions with hashtags about a subject (a product, or an ecom service) and a brief.",
+   "command": "social ideas"
+  },
+  {
    "id": "admin GET /api/admin/social/inbox",
    "host": "admin",
    "method": "GET",
@@ -51491,6 +51620,1038 @@
    "bodyContentType": "application/json",
    "summary": "Delete product tags (social)",
    "command": "social product-tags-delete"
+  },
+  {
+   "id": "admin GET /api/admin/social/recurring",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/recurring",
+   "gatewayPath": "/v1/admin/social/recurring",
+   "file": "admin-service/src/app/api/(admin)/admin/social/recurring/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Recurring posts of the store (or, for a controller member, ecom's).",
+   "command": "social-recurring list"
+  },
+  {
+   "id": "admin POST /api/admin/social/recurring",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/recurring",
+   "gatewayPath": "/v1/admin/social/recurring",
+   "file": "admin-service/src/app/api/(admin)/admin/social/recurring/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:approve",
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "cadence": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "weekly",
+       "monthly"
+      ]
+     },
+     "weekdays": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 6
+        },
+        "maxItems": 7
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "monthDay": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 31
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "timeOfDay": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+     },
+     "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "startDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "endDate": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "maxRuns": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "platforms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 8
+     },
+     "contentMode": {
+      "type": "string",
+      "enum": [
+       "same",
+       "rotate",
+       "ai"
+      ]
+     },
+     "content": {
+      "type": "object",
+      "properties": {
+       "post": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "caption": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 63000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "hashtags": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "title": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 200
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "linkUrl": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "imageUrl": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "imageUrls": {
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "type": "string",
+               "format": "uri",
+               "maxLength": 2000
+              },
+              "maxItems": 10
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "videoUrl": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "productId": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uuid"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "items": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "templateId": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "label": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "required": [
+              "templateId"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "post": {
+               "type": "object",
+               "properties": {
+                "caption": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "maxLength": 63000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "hashtags": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "title": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "maxLength": 200
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "linkUrl": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uri",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "imageUrl": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uri",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "imageUrls": {
+                 "anyOf": [
+                  {
+                   "type": "array",
+                   "items": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000
+                   },
+                   "maxItems": 10
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "videoUrl": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uri",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "productId": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uuid"
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                }
+               }
+              }
+             },
+             "required": [
+              "post"
+             ]
+            }
+           ]
+          },
+          "maxItems": 50
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "brief": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "subject": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "type": "string",
+            "enum": [
+             "any",
+             "category",
+             "brand",
+             "service"
+            ]
+           },
+           "id": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 120
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "label": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 200
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "kind"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "imageUrl": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "linkUrl": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     },
+     "requireApproval": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "cadence",
+     "timeOfDay",
+     "timeZone",
+     "startDate",
+     "platforms",
+     "contentMode",
+     "content"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit recurring (social)",
+   "command": "social-recurring create"
+  },
+  {
+   "id": "admin PATCH /api/admin/social/recurring/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/social/recurring/{id}",
+   "gatewayPath": "/v1/admin/social/recurring/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/social/recurring/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:approve",
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "cadence": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "weekly",
+       "monthly"
+      ]
+     },
+     "weekdays": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 6
+        },
+        "maxItems": 7
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "monthDay": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 31
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "timeOfDay": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+     },
+     "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "startDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "endDate": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "maxRuns": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "platforms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 8
+     },
+     "contentMode": {
+      "type": "string",
+      "enum": [
+       "same",
+       "rotate",
+       "ai"
+      ]
+     },
+     "content": {
+      "type": "object",
+      "properties": {
+       "post": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "caption": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 63000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "hashtags": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "title": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 200
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "linkUrl": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "imageUrl": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "imageUrls": {
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "type": "string",
+               "format": "uri",
+               "maxLength": 2000
+              },
+              "maxItems": 10
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "videoUrl": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "productId": {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "uuid"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "items": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "templateId": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "label": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "required": [
+              "templateId"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "post": {
+               "type": "object",
+               "properties": {
+                "caption": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "maxLength": 63000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "hashtags": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "title": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "maxLength": 200
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "linkUrl": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uri",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "imageUrl": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uri",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "imageUrls": {
+                 "anyOf": [
+                  {
+                   "type": "array",
+                   "items": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000
+                   },
+                   "maxItems": 10
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "videoUrl": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uri",
+                   "maxLength": 2000
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                },
+                "productId": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "format": "uuid"
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                }
+               }
+              }
+             },
+             "required": [
+              "post"
+             ]
+            }
+           ]
+          },
+          "maxItems": 50
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "brief": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "subject": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "type": "string",
+            "enum": [
+             "any",
+             "category",
+             "brand",
+             "service"
+            ]
+           },
+           "id": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 120
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "label": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 200
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "kind"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "imageUrl": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "linkUrl": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     },
+     "requireApproval": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "cadence",
+     "timeOfDay",
+     "timeZone",
+     "startDate",
+     "platforms",
+     "contentMode",
+     "content"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "{status} alone pauses or resumes; anything else replaces the rule.",
+   "command": "social-recurring update"
+  },
+  {
+   "id": "admin DELETE /api/admin/social/recurring/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/social/recurring/{id}",
+   "gatewayPath": "/v1/admin/social/recurring/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/social/recurring/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a recurring (social)",
+   "command": "social-recurring delete"
+  },
+  {
+   "id": "admin GET /api/admin/social/recurring/{id}/runs",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/recurring/{id}/runs",
+   "gatewayPath": "/v1/admin/social/recurring/{id}/runs",
+   "file": "admin-service/src/app/api/(admin)/admin/social/recurring/[id]/runs/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "A recurring post's run history, with the posts each run queued.",
+   "command": "social-recurring runs"
   },
   {
    "id": "admin POST /api/admin/social/sync",
@@ -61818,7 +62979,8 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "inbox"
       ],
       "default": "customer"
      }
@@ -61863,7 +63025,8 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "inbox"
       ],
       "default": "customer"
      }
@@ -62038,7 +63201,8 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "inbox"
       ],
       "default": "customer"
      }

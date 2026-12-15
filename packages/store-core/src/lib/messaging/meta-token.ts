@@ -72,10 +72,10 @@ export async function reportMetaAuthError(err: unknown): Promise<void> {
   if (!isMetaAuthError(err)) return
   try {
     const tenantId = await tenantOf()
-    const row = await getTenantSender(tenantId, 'whatsapp', 'customer')
+    const row = await getTenantSender(tenantId, 'whatsapp', 'inbox')
     if (row?.provider !== 'meta' || row.meta?.needs_reconnect === true) return
     const now = new Date().toISOString()
-    await updateSenderMeta(tenantId, 'whatsapp', 'customer', {
+    await updateSenderMeta(tenantId, 'whatsapp', 'inbox', {
       needs_reconnect: true,
       reconnect_reason: (err as Error).message.slice(0, 300),
       reconnect_flagged_at: now,
@@ -90,18 +90,18 @@ export async function reportMetaAuthError(err: unknown): Promise<void> {
 /** Per store, from the every-minute sweep: one bell WARN_DAYS before the expiry and one once it has lapsed. */
 export async function sweepTokenExpiry(now = Date.now()): Promise<'none' | 'soon' | 'expired'> {
   const tenantId = await tenantOf()
-  const row = await getTenantSender(tenantId, 'whatsapp', 'customer').catch(() => null)
+  const row = await getTenantSender(tenantId, 'whatsapp', 'inbox').catch(() => null)
   if (row?.provider !== 'meta') return 'none'
   const meta = row.meta ?? {}
   const s = tokenState(meta, now)
   const stamp = new Date(now).toISOString()
   if (s.needsReconnect && !meta.token_alert_expired) {
-    await updateSenderMeta(tenantId, 'whatsapp', 'customer', { token_alert_expired: stamp })
+    await updateSenderMeta(tenantId, 'whatsapp', 'inbox', { token_alert_expired: stamp })
     await notifyOwners('expired', EXPIRED_TEXT)
     return 'expired'
   }
   if (s.expiringSoon && !meta.token_alert_soon && s.expiresAt) {
-    await updateSenderMeta(tenantId, 'whatsapp', 'customer', { token_alert_soon: stamp })
+    await updateSenderMeta(tenantId, 'whatsapp', 'inbox', { token_alert_soon: stamp })
     await notifyOwners('soon', `Your WhatsApp link expires on ${day(s.expiresAt)} (Meta renews it every ${TOKEN_DAYS} days). Open WhatsApp and press Reconnect before then so messages keep flowing.`)
     return 'soon'
   }

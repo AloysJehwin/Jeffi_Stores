@@ -136,6 +136,8 @@ export interface ShowcaseLeadInput {
 export const SHOWCASE_PAGE_KEY = 'showcase:home'
 export const SHOWCASE_HOST_PREFIX = 'site-'
 export const SHOWCASE_PRICE_INR = 200
+/** The per-site Multilingual add-on: a showcase_multilingual line (ref = the site) on the workspace's subscription. */
+export const SHOWCASE_MULTILINGUAL_PRICE_INR = 99
 /** Free from the first publish; then a showcase_site line on the workspace's subscription. */
 export const SHOWCASE_TRIAL_DAYS = 7
 /** @deprecated SHOWCASE_TRIAL_DAYS. */

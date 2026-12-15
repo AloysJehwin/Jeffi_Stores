@@ -204,7 +204,11 @@ export default function ComputePricingClient() {
 
 function UsdCell({ value, editable, onSave }: { value: number; editable: boolean; onSave: (v: number) => void }) {
   const [v, setV] = useState(String(value))
-  useEffect(() => setV(String(value)), [value])
+  const [seen, setSeen] = useState(value)
+  if (seen !== value) {
+    setSeen(value)
+    setV(String(value))
+  }
   if (!editable) return <span className="tabular-nums">${value}</span>
   const commit = () => {
     const n = Number(v)
@@ -228,7 +232,11 @@ function UsdCell({ value, editable, onSave }: { value: number; editable: boolean
 function FeeCell({ value, editable, onSave }: { value: number; editable: boolean; onSave: (v: number) => void }) {
   const t = useTranslations('controller.console')
   const [v, setV] = useState(String(value))
-  useEffect(() => setV(String(value)), [value])
+  const [seen, setSeen] = useState(value)
+  if (seen !== value) {
+    setSeen(value)
+    setV(String(value))
+  }
   if (!editable) return <span className="tabular-nums">{inr(value)}</span>
   const commit = () => {
     const n = Number(v)
@@ -260,12 +268,16 @@ const fromPct = (v: string) => (v.trim() === '' ? null : Number(v) / 100)
  */
 function MarginsSection({ view, editable, save }: { view: View; editable: boolean; save: (json: unknown) => void }) {
   const t = useTranslations('controller.console')
+  const draftsOf = (v: View) => Object.fromEntries(v.plans.map(p => [p.slug, { infra: toPct(p.infraMargin), rds: toPct(p.rdsMargin) }]))
   const [globalPct, setGlobalPct] = useState(toPct(view.settings.margin))
-  const [drafts, setDrafts] = useState<Record<string, { infra: string; rds: string }>>({})
-  useEffect(() => {
+  const [drafts, setDrafts] = useState<Record<string, { infra: string; rds: string }>>(() => draftsOf(view))
+  // Reset to a new view while rendering, not in an effect: an effect after mount overwrote an edit made before it ran.
+  const [seen, setSeen] = useState(view)
+  if (seen !== view) {
+    setSeen(view)
     setGlobalPct(toPct(view.settings.margin))
-    setDrafts(Object.fromEntries(view.plans.map(p => [p.slug, { infra: toPct(p.infraMargin), rds: toPct(p.rdsMargin) }])))
-  }, [view])
+    setDrafts(draftsOf(view))
+  }
 
   const catalog: Catalog = { prices: view.prices, settings: { ...view.settings, margin: fromPct(globalPct) ?? view.settings.margin } }
   const priceOf = (spec: ComputeSpec, margins: { infraMargin?: number; rdsMargin?: number | null }, fee: number) => {

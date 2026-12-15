@@ -8,5 +8,5 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   const admin = await adminFor(request, 'whatsapp:write')
   if (admin instanceof NextResponse) return admin
-  return startChat(request, { admin })
+  return startChat(request, { admin }, 'inbox')
 }

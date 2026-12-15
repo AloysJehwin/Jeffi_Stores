@@ -46,6 +46,8 @@ export interface ImageUrlAi {
   defaultPrompt?: string
   referenceImageUrl?: string
   usageRef?: string
+  /** Keep a generated image out of the media gallery (default: it goes in). */
+  saveToGallery?: boolean
 }
 
 const sideBtn =
@@ -148,6 +150,7 @@ export default function ImageUrlInput({
             defaultPrompt={ai.defaultPrompt}
             referenceImageUrl={ai.referenceImageUrl}
             usageRef={ai.usageRef}
+            saveToGallery={ai.saveToGallery}
             triggerClassName={sideBtn}
             onPick={img => onChange(img.url)}
           />

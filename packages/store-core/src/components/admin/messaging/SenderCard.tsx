@@ -33,7 +33,7 @@ interface FieldDef {
 }
 
 export const CHANNEL_LABEL: Record<Channel, string> = { sms: 'SMS', whatsapp: 'WhatsApp' }
-export const AUDIENCE_LABEL: Record<SenderAudience, string> = { customer: 'Customer-facing', admin: 'Admin-facing', ecom: 'Ecom portal' }
+export const AUDIENCE_LABEL: Record<SenderAudience, string> = { customer: 'Customer-facing', admin: 'Admin-facing', ecom: 'Ecom portal', inbox: 'WhatsApp inbox' }
 const PROVIDERS = [
   { value: 'twilio', label: 'Twilio' },
   { value: 'aws', label: 'AWS' },
