@@ -25,11 +25,23 @@ const muted = (s: string) => <p className="py-8 text-center text-xs text-foregro
 /** The period's spend for every store, what no store explains, and how each amount is known. */
 export function SpendHero({ totals }: { totals: Totals }) {
   const t = useTranslations('controller.console')
+  const series: SeriesDef[] = [
+    { key: 'total', label: t('spend.kpi.total'), color: SERIES_COLORS[0], kind: 'area', axis: 'money', on: true },
+    { key: 'stores', label: t('spend.hero.stores'), color: SERIES_COLORS[1], kind: 'line', axis: 'money', on: true },
+    { key: 'shared', label: t('spend.hero.shared'), color: SERIES_COLORS[2], kind: 'line', axis: 'money', on: true },
+  ]
   return (
     <EcomHero
       label={t('spend.hero.label')}
       value={inr(totals.total.cur)}
       note={t('spend.hero.note', { prev: inr(totals.total.prev) })}
+      chart={
+        totals.total.cur === 0 ? (
+          muted(t('spend.noSpendPeriod'))
+        ) : (
+          <TrendChart height={200} bucket={totals.bucket} series={series} ariaLabel={t('spend.trendAria')} points={totals.series.map(({ bucket, ...rest }) => ({ label: bucket, ...rest }))} />
+        )
+      }
       tiles={[
         { value: inr(totals.stores.cur), label: t('spend.hero.stores') },
         { value: totals.withSpend, label: t('spend.hero.withSpend') },
