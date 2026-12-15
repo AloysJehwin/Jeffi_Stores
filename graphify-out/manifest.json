@@ -22705,8 +22705,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/EcomUI.tsx": {
-    "mtime": 1796655286.699619,
-    "ast_hash": "ae34f972581f64a4674ae83665db25d1",
+    "mtime": 1797330778.0331433,
+    "ast_hash": "b83c582018c92aa6815a6e2e52c43a3e",
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/ProvisioningLogsClient.tsx": {
@@ -60645,13 +60645,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/spend/[id]/page.tsx": {
-    "mtime": 1797305198.4155455,
-    "ast_hash": "d44b53bfce029e6050cdd4ef7dc68bd6",
+    "mtime": 1797330759.4204075,
+    "ast_hash": "74e0ccd531332fe3c06532dab251e4b6",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/spend/_components/SpendCards.tsx": {
-    "mtime": 1797305198.4159803,
-    "ast_hash": "01965ec51f7d76e9c4020423a0982a7d",
+    "mtime": 1797330778.0340166,
+    "ast_hash": "cf6660b9c4a0027dc6605cb8fdae9121",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/spend/_components/SpendFilters.tsx": {
@@ -60990,8 +60990,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/overviews/tenant-spend-view.ts": {
-    "mtime": 1797305198.420468,
-    "ast_hash": "1acd7fe441f7be64b24881545a3be245",
+    "mtime": 1797330768.143321,
+    "ast_hash": "90232e0324293caa4e15f1f049d34860",
     "semantic_hash": ""
   },
   "controller-service/src/lib/overviews/tenant-spend.ts": {
