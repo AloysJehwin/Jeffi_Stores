@@ -66,6 +66,10 @@ describe('TIER pattern matching', () => {
     ['/api/forms/contact', 10],
     ['/api/support/ticket', 15],
     ['/api/webhooks/razorpay', 200],
+    ['/api/ai-pitch', 60],
+    ['/api/reviews/generate', 10],
+    ['/api/customer-agent/chat', 20],
+    ['/api/webhooks/outreach-workflows/chat/abc', 30],
     ['/api/misc/other', 60],
   ]
 
@@ -145,6 +149,19 @@ describe('Redis path — over limit returns 429', () => {
     const req = makeRequest('/api/admin/login') // max=5
     const res = await applyRateLimit(req)
     expect(res!.headers.get('X-RateLimit-Limit')).toBe('5')
+  })
+
+  it.each([
+    ['/api/ai-recap', 60],
+    ['/api/reviews/generate', 10],
+    ['/api/customer-agent/chat', 20],
+    ['/api/webhooks/outreach-workflows/form/x', 30],
+  ])('limits the billed AI route %s to %i a minute, ahead of the generic tiers', async (path, max) => {
+    vi.stubGlobal('fetch', makeRedisFetch(max + 1))
+    const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+    const res = await applyRateLimit(makeRequest(path))
+    expect(res!.status).toBe(429)
+    expect(res!.headers.get('X-RateLimit-Limit')).toBe(String(max))
   })
 
   it('returns 429 with X-RateLimit-Remaining: 0', async () => {

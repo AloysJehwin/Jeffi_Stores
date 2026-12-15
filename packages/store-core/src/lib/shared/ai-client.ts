@@ -226,26 +226,43 @@ async function gatewayContext(cacheNamespace: string | undefined) {
   }
 }
 
-/** Refuses (AiWalletError, 402) before a billed call when the payer's wallet can't cover its estimated price. */
-async function walletGate(capability: 'text' | 'embed' | 'vision' | 'audio', units: { type: 'token_1k_in' | 'token_1k_out' | 'call' | 'audio_minute' | 'tts_1k_chars'; qty: number }[]): Promise<void> {
-  const { ensureWalletCanPay } = await import('@/lib/ai/billing')
-  await ensureWalletCanPay(capability, units)
-}
+type HoldUnit = { type: 'token_1k_in' | 'token_1k_out' | 'call' | 'audio_minute' | 'tts_1k_chars'; qty: number }
+type HoldResult = import('@/lib/ai/call-hold').CallResult
 
-const chatGate = (req: AiChatRequest) =>
-  walletGate('text', [
-    { type: 'token_1k_in', qty: estTokens(req.messages.map(m => m.content || '').join('\n')) / 1000 },
-    { type: 'token_1k_out', qty: (req.maxTokens ?? 1000) / 1000 },
-  ])
+/** Holds a billed call's estimate on the payer's wallet before the gateway is called (lib/ai/call-hold.ts): AiWalletError
+ *  (402) when it can't cover it. The hold is settled to the real price, or released when the call delivers nothing. */
+async function holdCall(feature: string, capability: 'text' | 'embed' | 'vision' | 'audio', units: HoldUnit[]): Promise<string> {
+  return (await import('@/lib/ai/call-hold')).holdCall(feature, capability, units)
+}
+const settleHold = async (usageId: string, r: HoldResult, note?: string) => (await import('@/lib/ai/call-hold')).settleCall(usageId, r, note)
+const releaseHold = async (usageId: string, why: unknown) => (await import('@/lib/ai/call-hold')).releaseCall(usageId, why)
+
+const chatEstimate = (req: AiChatRequest): HoldUnit[] => [
+  { type: 'token_1k_in', qty: estTokens(req.messages.map(m => m.content || '').join('\n')) / 1000 },
+  { type: 'token_1k_out', qty: (req.maxTokens ?? 1000) / 1000 },
+]
+const chatHold = (req: AiChatRequest) => (req.billing === false ? Promise.resolve(null) : holdCall(req.feature ?? 'text', 'text', chatEstimate(req)))
+const chatResult = (req: AiChatRequest, res: AiChatResponse): HoldResult => ({
+  provider: res.provider || 'ollama',
+  model: res.model || '',
+  units: chatUnits(req, res),
+  costInr: Number(res.usage?.costInr ?? 0),
+  latencyMs: res.latencyMs,
+  cache: res.cache ?? null,
+})
 
 export async function aiChat(req: AiChatRequest): Promise<AiChatResponse> {
-  if (req.billing !== false) await chatGate(req)
-  const ctx = await gatewayContext(req.cacheNamespace)
-  const res = (await gatewayPost('/v1/chat', { ...req, ...ctx }, '', true)) as AiChatResponse
-  meterAiCost(res.usage?.costInr)
-  if (req.billing !== false) {
-    void logChatUsage(req, res).catch(err => console.warn('[ai-client] usage log failed:', (err as Error).message))
+  const hold = await chatHold(req)
+  let res: AiChatResponse
+  try {
+    const ctx = await gatewayContext(req.cacheNamespace)
+    res = (await gatewayPost('/v1/chat', { ...req, ...ctx }, '', true)) as AiChatResponse
+  } catch (err) {
+    if (hold) await releaseHold(hold, err)
+    throw err
   }
+  meterAiCost(res.usage?.costInr)
+  if (hold) await settleHold(hold, chatResult(req, res))
   return res
 }
 
@@ -259,28 +276,35 @@ export async function aiChatStream(
   opts: { onEvent?: (e: AiChatStreamEvent) => void; signal?: AbortSignal } = {}
 ): Promise<AiChatResponse> {
   let emitted = false
+  let streamed = ''
   let res: AiChatResponse | null = null
   if (!(await gatewayReachable())) throw new AiClientError(`AI gateway ${GATEWAY_URL} unreachable`, 'gateway')
-  if (req.billing !== false) await chatGate(req)
+  const hold = await chatHold(req)
   try {
     res = await gatewayStream(req, e => {
       emitted = true
+      if (e.type === 'text') streamed += e.text
       opts.onEvent?.(e)
     }, opts.signal)
   } catch (err) {
-    if (emitted || opts.signal?.aborted) throw err
+    if (emitted || opts.signal?.aborted) {
+      // What streamed before the failure or abort was delivered: charged as its tokens; nothing streamed, nothing charged.
+      if (hold && emitted) await settleHold(hold, { units: estimatedUnits(req, streamed) }, 'stream ended early')
+      else if (hold) await releaseHold(hold, err)
+      throw err
+    }
     console.error(`[ai-client] gateway stream failed (${(err as Error).message.slice(0, 300)}); retrying without streaming`)
   }
   if (!res) {
+    // The plain call holds its own estimate.
+    if (hold) await releaseHold(hold, 'stream failed; retried without streaming')
     const r = await aiChat(req)
     if (r.toolCalls?.length) for (const tc of r.toolCalls) opts.onEvent?.({ type: 'tool_call', id: tc.id, name: tc.name })
     if (r.content) opts.onEvent?.({ type: 'text', text: r.content })
     return r
   }
   meterAiCost(res.usage?.costInr)
-  if (req.billing !== false) {
-    void logChatUsage(req, res).catch(err => console.warn('[ai-client] usage log failed:', (err as Error).message))
-  }
+  if (hold) await settleHold(hold, chatResult(req, res))
   return res
 }
 
@@ -360,31 +384,6 @@ export async function activeTextProvider(cacheNamespace?: string): Promise<'anth
   }
 }
 
-/** Fire-and-forget: record and charge for a completed chat call. Text charging runs AFTER the
- *  call because the token counts are only known then; a shortfall still returns the result and
- *  logs the row with status 'unpaid'. Opt out with `billing: false`. */
-async function logChatUsage(req: AiChatRequest, res: AiChatResponse): Promise<void> {
-  const { recordUsage } = await import('@/lib/ai/billing')
-  const costInr = Number(res.usage?.costInr ?? 0)
-  try {
-    await recordUsage({
-      feature: req.feature ?? 'text',
-      capability: 'text',
-      provider: res.provider || 'ollama',
-      model: res.model || '',
-      units: chatUnits(req, res),
-      costInr,
-      latencyMs: res.latencyMs,
-      cache: res.cache ?? null,
-    })
-  } catch (err) {
-    // AiWalletError already left an 'unpaid' row; the call succeeded, so swallow.
-    const { AiWalletError } = await import('@/lib/ai/billing')
-    if (!(err instanceof AiWalletError)) throw err
-    console.warn('[ai-client] text call succeeded but wallet could not pay; usage marked unpaid')
-  }
-}
-
 function chatUnits(req: Pick<AiChatRequest, 'messages'>, res: Pick<AiChatResponse, 'usage' | 'cache' | 'content'>) {
   const { billedIn, ct } = chatBillableTokens(req, res)
   return [
@@ -393,7 +392,13 @@ function chatUnits(req: Pick<AiChatRequest, 'messages'>, res: Pick<AiChatRespons
   ]
 }
 
-/** The payer's wallet debit for a chat response (what logChatUsage charges, rounded like the ledger); 0 when unbilled. */
+/** Tokens of a chat that reported no usage (~4 characters a token). */
+const estimatedUnits = (req: Pick<AiChatRequest, 'messages'>, out: string) => [
+  { type: 'token_1k_in' as const, qty: estTokens(req.messages.map(m => m.content || '').join('\n')) / 1000 },
+  { type: 'token_1k_out' as const, qty: estTokens(out) / 1000 },
+]
+
+/** The payer's wallet debit for a chat response (what settle charges, rounded like the ledger); 0 when unbilled. */
 export async function chatPriceInr(req: AiChatRequest, res: AiChatResponse): Promise<number> {
   if (req.billing === false) return 0
   const { aiChargeInr } = await import('@/lib/ai/billing')
@@ -433,34 +438,32 @@ export async function aiEmbedWithModel(
   let usedModel = model || ''
   let usedProvider = ''
   const started = Date.now()
-  if (opts.billing !== false) {
-    const chars = (Array.isArray(input) ? input : [input]).reduce((n, t) => n + String(t).length, 0)
-    await walletGate('embed', [{ type: 'token_1k_in', qty: Math.ceil(chars / 4) / 1000 }])
+  const chars = (Array.isArray(input) ? input : [input]).reduce((n, t) => n + String(t).length, 0)
+  const hold = opts.billing === false ? null : await holdCall(opts.feature ?? 'embed', 'embed', [{ type: 'token_1k_in', qty: Math.ceil(chars / 4) / 1000 }])
+  let r: any
+  let provider: string | undefined
+  try {
+    const routing = await routingFor(undefined)
+    provider = routing.embed
+    const embedModel = provider ? routing.models?.embed?.[provider] : undefined
+    r = await gatewayPost('/v1/embed', { input, model: embedModel ?? model, ...(provider ? { provider } : {}) }, 'embed ', false)
+  } catch (err) {
+    if (hold) await releaseHold(hold, err)
+    throw err
   }
-  const routing = await routingFor(undefined)
-  const provider = routing.embed
-  const embedModel = provider ? routing.models?.embed?.[provider] : undefined
-  const r = await gatewayPost('/v1/embed', { input, model: embedModel ?? model, ...(provider ? { provider } : {}) }, 'embed ', false)
   const usage: AiChatResponse['usage'] = r.usage
   const out = r.embeddings as number[][]
   usedModel = r.model || usedModel
   usedProvider = r.provider || provider || ''
   meterAiCost(usage?.costInr)
-  if (opts.billing !== false) {
-    void (async () => {
-      const { recordUsage, AiWalletError } = await import('@/lib/ai/billing')
-      await recordUsage({
-        feature: opts.feature ?? 'embed',
-        capability: 'embed',
-        provider: usedProvider === 'azure' ? 'azure' : 'ollama',
-        model: usedModel,
-        units: [{ type: 'token_1k_in', qty: Number(usage?.promptTokens ?? 0) / 1000 }],
-        costInr: Number(usage?.costInr ?? 0),
-        latencyMs: Date.now() - started,
-      }).catch(err => {
-        if (!(err instanceof AiWalletError)) throw err
-      })
-    })().catch(err => console.warn('[ai-client] embed usage log failed:', (err as Error).message))
+  if (hold) {
+    await settleHold(hold, {
+      provider: usedProvider === 'azure' ? 'azure' : 'ollama',
+      model: usedModel,
+      units: [{ type: 'token_1k_in', qty: Number(usage?.promptTokens ?? 0) / 1000 }],
+      costInr: Number(usage?.costInr ?? 0),
+      latencyMs: Date.now() - started,
+    })
   }
   return {
     vectors: out,
@@ -493,30 +496,6 @@ export interface AiSpeakResult {
   model: string
 }
 
-async function logAudioUsage(
-  feature: string,
-  r: { provider: string; model: string; usage?: AiChatUsage },
-  unit: { type: 'audio_minute' | 'tts_1k_chars'; qty: number },
-  latencyMs: number
-): Promise<void> {
-  try {
-    const { recordUsage, AiWalletError } = await import('@/lib/ai/billing')
-    await recordUsage({
-      feature,
-      capability: 'audio',
-      provider: r.provider,
-      model: r.model || '',
-      units: [unit],
-      costInr: Number(r.usage?.costInr ?? 0),
-      latencyMs,
-    }).catch(err => {
-      if (!(err instanceof AiWalletError)) throw err
-    })
-  } catch (err) {
-    console.warn('[ai-client] audio usage log failed:', (err as Error).message)
-  }
-}
-
 /** Speech to text through the gateway (`/v1/audio/transcribe`), in the store's speech order. Metered under
  *  capability 'audio' by the minute. Throws when the gateway or every provider fails. */
 export async function aiTranscribe(opts: {
@@ -529,20 +508,26 @@ export async function aiTranscribe(opts: {
 }): Promise<AiTranscribeResult> {
   const started = Date.now()
   // ~16 kB of audio a second is a safe over-estimate for compressed speech.
-  if (opts.billing !== false) await walletGate('audio', [{ type: 'audio_minute', qty: Math.max(1, opts.audio.length / (16_000 * 60)) }])
-  const routing = await routingFor(opts.cacheNamespace)
-  const r = await gatewayPost(
-    '/v1/audio/transcribe',
-    {
-      audioBase64: opts.audio.toString('base64'),
-      mimeType: opts.mimeType,
-      ...(opts.language ? { language: opts.language } : {}),
-      ...(routing.stt?.length ? { providers: routing.stt } : {}),
-      ...(routing.models?.stt ? { models: routing.models.stt } : {}),
-    },
-    'transcribe ',
-    true
-  )
+  const hold = opts.billing === false ? null : await holdCall(opts.feature, 'audio', [{ type: 'audio_minute', qty: Math.max(1, opts.audio.length / (16_000 * 60)) }])
+  let r: any
+  try {
+    const routing = await routingFor(opts.cacheNamespace)
+    r = await gatewayPost(
+      '/v1/audio/transcribe',
+      {
+        audioBase64: opts.audio.toString('base64'),
+        mimeType: opts.mimeType,
+        ...(opts.language ? { language: opts.language } : {}),
+        ...(routing.stt?.length ? { providers: routing.stt } : {}),
+        ...(routing.models?.stt ? { models: routing.models.stt } : {}),
+      },
+      'transcribe ',
+      true
+    )
+  } catch (err) {
+    if (hold) await releaseHold(hold, err)
+    throw err
+  }
   const res: AiTranscribeResult = {
     text: String(r.text ?? ''),
     language: String(r.language ?? opts.language ?? ''),
@@ -551,9 +536,7 @@ export async function aiTranscribe(opts: {
     model: String(r.model ?? ''),
   }
   meterAiCost(r.usage?.costInr)
-  if (opts.billing !== false) {
-    void logAudioUsage(opts.feature, { ...res, usage: r.usage }, { type: 'audio_minute', qty: res.durationSeconds / 60 }, Date.now() - started)
-  }
+  if (hold) await settleHold(hold, { provider: res.provider, model: res.model, units: [{ type: 'audio_minute', qty: res.durationSeconds / 60 }], costInr: Number(r.usage?.costInr ?? 0), latencyMs: Date.now() - started })
   return res
 }
 
@@ -569,22 +552,28 @@ export async function aiSpeak(opts: {
   cacheNamespace?: string
 }): Promise<AiSpeakResult> {
   const started = Date.now()
-  if (opts.billing !== false) await walletGate('audio', [{ type: 'tts_1k_chars', qty: opts.text.length / 1000 }])
-  const routing = await routingFor(opts.cacheNamespace)
-  const r = await gatewayPost(
-    '/v1/audio/speak',
-    {
-      text: opts.text,
-      language: opts.language,
-      ...(opts.voice ? { voice: opts.voice } : {}),
-      ...(opts.format ? { format: opts.format } : {}),
-      ...(routing.tts?.length ? { providers: routing.tts } : {}),
-      ...(routing.models?.tts ? { models: routing.models.tts } : {}),
-    },
-    'speak ',
-    true
-  )
-  if (typeof r.audioBase64 !== 'string') throw new AiClientError('AI gateway speak returned no audio', 'gateway')
+  const hold = opts.billing === false ? null : await holdCall(opts.feature, 'audio', [{ type: 'tts_1k_chars', qty: opts.text.length / 1000 }])
+  let r: any
+  try {
+    const routing = await routingFor(opts.cacheNamespace)
+    r = await gatewayPost(
+      '/v1/audio/speak',
+      {
+        text: opts.text,
+        language: opts.language,
+        ...(opts.voice ? { voice: opts.voice } : {}),
+        ...(opts.format ? { format: opts.format } : {}),
+        ...(routing.tts?.length ? { providers: routing.tts } : {}),
+        ...(routing.models?.tts ? { models: routing.models.tts } : {}),
+      },
+      'speak ',
+      true
+    )
+    if (typeof r.audioBase64 !== 'string') throw new AiClientError('AI gateway speak returned no audio', 'gateway')
+  } catch (err) {
+    if (hold) await releaseHold(hold, err)
+    throw err
+  }
   const res: AiSpeakResult = {
     audio: Buffer.from(r.audioBase64, 'base64'),
     mimeType: String(r.mimeType ?? 'audio/mpeg'),
@@ -592,9 +581,9 @@ export async function aiSpeak(opts: {
     model: String(r.model ?? ''),
   }
   meterAiCost(r.usage?.costInr)
-  if (opts.billing !== false) {
+  if (hold) {
     const chars = Number(r.characters ?? opts.text.length)
-    void logAudioUsage(opts.feature, { ...res, usage: r.usage }, { type: 'tts_1k_chars', qty: chars / 1000 }, Date.now() - started)
+    await settleHold(hold, { provider: res.provider, model: res.model, units: [{ type: 'tts_1k_chars', qty: chars / 1000 }], costInr: Number(r.usage?.costInr ?? 0), latencyMs: Date.now() - started })
   }
   return res
 }
@@ -626,12 +615,16 @@ export interface AiOcrResult {
  *  With `feature`, the read is billed to the store as one vision call (an empty wallet reads as not ok). */
 export async function aiOcr(data: string, mimeType: string, opts: { feature?: string } = {}): Promise<AiOcrResult> {
   const started = Date.now()
+  let hold: string | null = null
   try {
-    if (opts.feature) await walletGate('vision', [{ type: 'call', qty: 1 }])
+    if (opts.feature) hold = await holdCall(opts.feature, 'vision', [{ type: 'call', qty: 1 }])
     const r = (await gatewayPost('/v1/ocr', { data, mime_type: mimeType }, 'ocr ', true)) as AiOcrResult
-    if (opts.feature && r?.ok) void logVisionUsage({ ok: true, text: '', model: 'paddleocr', provider: 'ollama' }, opts.feature, Date.now() - started)
-    return r?.ok && typeof r.text === 'string' ? r : { ok: false, text: '', error: r?.error || 'OCR returned nothing' }
+    const read = r?.ok && typeof r.text === 'string'
+    if (hold && read) await settleHold(hold, visionResult({ ok: true, text: '', model: 'paddleocr', provider: 'ollama' }, Date.now() - started))
+    else if (hold) await releaseHold(hold, r?.error || 'OCR returned nothing')
+    return read ? r : { ok: false, text: '', error: r?.error || 'OCR returned nothing' }
   } catch (err) {
+    if (hold) await releaseHold(hold, err)
     return { ok: false, text: '', error: err instanceof Error ? err.message : 'OCR request failed' }
   }
 }
@@ -693,11 +686,13 @@ export async function aiVision(
 ): Promise<AiVisionResult> {
   const started = Date.now()
   let r: AiVisionResult
+  let hold: string | null = null
   try {
-    if (opts.billing !== false) await walletGate('vision', [{ type: 'token_1k_in', qty: 4 }, { type: 'token_1k_out', qty: 1 }, { type: 'call', qty: 1 }])
+    if (opts.billing !== false) hold = await holdCall(opts.feature ?? 'vision', 'vision', [{ type: 'token_1k_in', qty: 4 }, { type: 'token_1k_out', qty: 1 }, { type: 'call', qty: 1 }])
     const ctx = await gatewayContext(opts.cacheNamespace)
     r = (await gatewayPost('/v1/vision', { images, prompt, model, ...ctx }, 'vision ', false)) as AiVisionResult
   } catch (err) {
+    if (hold) await releaseHold(hold, err)
     return {
       ok: false,
       text: '',
@@ -706,33 +701,24 @@ export async function aiVision(
     }
   }
   if (r.ok) meterAiCost(r.usage?.costInr)
-  if (r.ok && opts.billing !== false) void logVisionUsage(r, opts.feature ?? 'vision', Date.now() - started)
+  if (hold && r.ok) await settleHold(hold, visionResult(r, Date.now() - started))
+  else if (hold) await releaseHold(hold, r.error || 'vision returned nothing')
   return r
 }
 
-async function logVisionUsage(r: AiVisionResult, feature: string, latencyMs: number): Promise<void> {
-  try {
-    const { recordUsage, AiWalletError } = await import('@/lib/ai/billing')
-    // Claude and Azure report tokens; the Razer box (priced as ollama) is one call.
-    const tokens = r.provider === 'anthropic' || r.provider === 'azure'
-    const units = tokens
+/** What a vision call is charged for: Claude and Azure report tokens; the Razer box (priced as ollama) is one call. */
+function visionResult(r: AiVisionResult, latencyMs: number): HoldResult {
+  const tokens = r.provider === 'anthropic' || r.provider === 'azure'
+  return {
+    provider: tokens ? r.provider! : 'ollama',
+    model: r.model || '',
+    units: tokens
       ? [
-          { type: 'token_1k_in' as const, qty: Number(r.usage?.billedPromptTokens ?? r.usage?.promptTokens ?? 0) / 1000 },
-          { type: 'token_1k_out' as const, qty: Number(r.usage?.completionTokens ?? 0) / 1000 },
+          { type: 'token_1k_in', qty: Number(r.usage?.billedPromptTokens ?? r.usage?.promptTokens ?? 0) / 1000 },
+          { type: 'token_1k_out', qty: Number(r.usage?.completionTokens ?? 0) / 1000 },
         ]
-      : [{ type: 'call' as const, qty: 1 }]
-    await recordUsage({
-      feature,
-      capability: 'vision',
-      provider: tokens ? r.provider! : 'ollama',
-      model: r.model || '',
-      units,
-      costInr: Number(r.usage?.costInr ?? 0),
-      latencyMs,
-    }).catch(err => {
-      if (!(err instanceof AiWalletError)) throw err
-    })
-  } catch (err) {
-    console.warn('[ai-client] vision usage log failed:', (err as Error).message)
+      : [{ type: 'call', qty: 1 }],
+    costInr: Number(r.usage?.costInr ?? 0),
+    latencyMs,
   }
 }

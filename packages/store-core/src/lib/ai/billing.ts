@@ -4,15 +4,15 @@
 // Contract: docs/plans/AI_MEDIA_PLATFORM_PLAN.md ("App billing"). The payer is billingTenantId() (or the
 // runBilledTo tenant): every tenant, Jeffi Stores included, is debited on preauthorize and trued-up on
 // settle, keyed idempotently by external_ref = 'ai:' || usage.id; an unlimited wallet never blocks but
-// still records. Insufficient balance throws AiWalletError before any provider call (ensureWalletCanPay
-// for text, vision, embeddings and speech, which are charged after the call).
+// still records. Every billed call holds its estimate before the provider is called (text, vision, embeddings
+// and speech too, priced by their result), so insufficient balance throws AiWalletError first and concurrent
+// calls can't overdraw the wallet.
 
 import { AsyncLocalStorage } from 'async_hooks'
 import { query, queryOne } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { debit, trueUp } from '@jeffi/wallet'
-import { walletCanPay } from '@/lib/payments/wallet'
 import { aiFeatureLabel } from './feature-labels'
 import { meterAiCost } from './cost-meter'
 import { loadMargins, marginFactor } from '@/lib/billing/margins'
@@ -163,7 +163,7 @@ async function priceUnits(capability: Capability, provider: string, model: strin
   return round4(cost * marginFactor('ai'))
 }
 
-/** What recordUsage charges the wallet for a call (0 inside a paid generation); writes nothing. */
+/** What settle charges the wallet for a call (0 inside a paid generation); writes nothing. */
 export async function aiChargeInr(capability: Capability, provider: string, model: string, units: UsageUnits[], costInr = 0): Promise<number> {
   return funded.getStore()?.walletRef ? 0 : priceUnits(capability, provider, model, units, costInr)
 }
@@ -215,9 +215,17 @@ export async function preauthorize(
  *  negative delta), updates ai_usage status, latency, cache and error. */
 export async function settle(
   usageId: string,
-  input: Pick<UsageInput, 'units' | 'costInr' | 'latencyMs' | 'cache'> & { status: 'ok' | 'failed'; error?: string }
+  input: Pick<UsageInput, 'units' | 'costInr' | 'latencyMs' | 'cache'> & {
+    status: 'ok' | 'failed'
+    error?: string
+    /** The provider and model that served the call, when the hold was taken before routing ('auto'). */
+    provider?: string
+    model?: string
+    /** The caller already fed this cost to the meter (ai-client meters as each answer arrives). */
+    costMetered?: boolean
+  }
 ): Promise<void> {
-  meterAiCost(input.costInr)
+  if (!input.costMetered) meterAiCost(input.costInr)
   if (!usageId) return
   const current = await queryOne<{ feature: string; capability: Capability; provider: string; model: string; wallet_ref: string | null }>(
     `SELECT feature, capability, provider, model, wallet_ref FROM ai_usage WHERE id = $1`,
@@ -225,15 +233,17 @@ export async function settle(
   )
   if (!current) return
 
+  const provider = input.provider || current.provider
+  const model = input.model ?? current.model
   const isFailed = input.status === 'failed'
-  const finalPrice = isFailed ? 0 : await priceUnits(current.capability, current.provider, current.model, input.units, input.costInr)
+  const finalPrice = isFailed ? 0 : await priceUnits(current.capability, provider, model, input.units, input.costInr)
   const walletRef = current.wallet_ref ?? `ai:${usageId}`
   const f = funded.getStore()
 
   await query(
     `UPDATE ai_usage SET units = $2::jsonb, cost_inr = $3, price_inr = $4, latency_ms = $5, cache = $6,
-       status = $7, error = $8 WHERE id = $1`,
-    [usageId, JSON.stringify(input.units), round4(input.costInr || 0), round4(f?.walletRef ? 0 : finalPrice), input.latencyMs ?? null, input.cache ?? null, input.status, input.error ?? null]
+       status = $7, error = $8, provider = $9, model = $10 WHERE id = $1`,
+    [usageId, JSON.stringify(input.units), round4(input.costInr || 0), round4(f?.walletRef ? 0 : finalPrice), input.latencyMs ?? null, input.cache ?? null, input.status, input.error ?? null, provider, model]
   ).catch(() => {})
 
   if (f) {
@@ -242,12 +252,12 @@ export async function settle(
   }
   const ownerId = await billingOwner()
   const note = `AI: ${aiFeatureLabel(current.feature)}`
-  // A zero estimate wrote no ledger row, so there is nothing to true up: charge the real price now.
+  // A zero estimate wrote no ledger row, so there is nothing to true up: charge the real price now. The call was
+  // served, so the charge is taken even below the floor; the next hold is refused until the wallet is topped up.
   if (!current.wallet_ref && finalPrice > 0) {
     try {
-      const result = await debit({ tenantId: ownerId, amountInr: finalPrice, category: 'ai', externalRef: walletRef, note })
-      if (!result.ok) await query(`UPDATE ai_usage SET status = 'unpaid', error = $2 WHERE id = $1`, [usageId, 'insufficient_balance']).catch(() => {})
-      else if (result.charged) await query(`UPDATE ai_usage SET wallet_ref = $2 WHERE id = $1`, [usageId, walletRef]).catch(() => {})
+      const result = await debit({ tenantId: ownerId, amountInr: finalPrice, category: 'ai', externalRef: walletRef, note, force: true })
+      if (result.ok && result.charged) await query(`UPDATE ai_usage SET wallet_ref = $2 WHERE id = $1`, [usageId, walletRef]).catch(() => {})
     } catch (err) {
       console.warn('[ai-billing] settle debit failed', (err as Error).message)
     }
@@ -256,81 +266,4 @@ export async function settle(
   await trueUp({ tenantId: ownerId, amountInr: finalPrice, externalRef: walletRef, note }).catch(err => {
     console.warn('[ai-billing] trueUp failed', (err as Error).message)
   })
-}
-
-/** One-shot write for callers that know units up front and charge AFTER the call (text).
- *  Inserts the ai_usage row, debits the wallet keyed to 'ai:' || id. If the wallet can't pay,
- *  marks the row 'unpaid' and throws AiWalletError (the caller already has the result and
- *  decides what to do). */
-export async function recordUsage(input: UsageInput): Promise<{ usageId: string; priceInr: number }> {
-  const f = funded.getStore()
-  const ownerId = f ? '' : await billingOwner()
-  const price = f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.units, input.costInr)
-  const row = await queryOne<{ id: string }>(
-    `INSERT INTO ai_usage (feature, capability, provider, model, units, cost_inr, price_inr, wallet_ref, status, ref, actor, latency_ms, cache)
-     VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,NULL,'pending',$8,$9,$10,$11)
-     RETURNING id`,
-    [
-      input.feature,
-      input.capability,
-      input.provider,
-      input.model,
-      JSON.stringify(input.units),
-      round4(input.costInr || 0),
-      round4(price),
-      billedRef(input.ref),
-      input.actor ?? null,
-      input.latencyMs ?? null,
-      input.cache ?? null,
-    ]
-  )
-  const usageId = row!.id
-  const walletRef = `ai:${usageId}`
-
-  if (f?.walletRef) {
-    await query(`UPDATE ai_usage SET status = 'ok', wallet_ref = $2 WHERE id = $1`, [usageId, f.walletRef]).catch(() => {})
-    return { usageId, priceInr: 0 }
-  }
-  if (price <= 0) {
-    await query(`UPDATE ai_usage SET status = 'ok' WHERE id = $1`, [usageId]).catch(() => {})
-    return { usageId, priceInr: 0 }
-  }
-  if (f) {
-    f.spentInr += price
-    await query(`UPDATE ai_usage SET status = 'ok', wallet_ref = $2 WHERE id = $1`, [usageId, `platform:${f.label}`]).catch(() => {})
-    return { usageId, priceInr: price }
-  }
-
-  const result = await debit({
-    tenantId: ownerId,
-    amountInr: price,
-    category: 'ai',
-    externalRef: walletRef,
-    note: `AI: ${aiFeatureLabel(input.feature)}`,
-  })
-  if (!result.ok) {
-    await query(`UPDATE ai_usage SET status = 'unpaid', error = $2 WHERE id = $1`, [usageId, 'insufficient_balance']).catch(() => {})
-    const balance = result.balance
-    const needed = (result as { needed?: number }).needed ?? Math.max(0, price - balance)
-    throw new AiWalletError('Insufficient wallet balance for AI call', balance, needed)
-  }
-  await query(`UPDATE ai_usage SET status = 'ok', wallet_ref = $2 WHERE id = $1`, [usageId, walletRef]).catch(() => {})
-  return { usageId, priceInr: price }
-}
-
-const maxUnitCost = async (capability: Capability, unitType: UnitType) =>
-  Math.max(0, ...(await loadPrices(capability, unitType)).map(r => r.cost_inr))
-
-/** Before a call that is charged after it (text, vision, embeddings, speech): refuses with AiWalletError when the
- *  payer's wallet can't cover the estimate (the dearest price row of each unit, the call's likely size). An unlimited
- *  wallet always passes; platform-funded runs don't touch the wallet. Throws when the wallet or price list is unreadable. */
-export async function ensureWalletCanPay(capability: Capability, estimateUnits: UsageUnits[]): Promise<void> {
-  if (funded.getStore()) return
-  const ownerId = await billingOwner()
-  await loadMargins()
-  let cost = 0
-  for (const u of estimateUnits) cost += (await maxUnitCost(capability, u.type)) * (u.qty || 0)
-  const price = round4(cost * marginFactor('ai'))
-  const w = await walletCanPay(ownerId, price)
-  if (!w.ok) throw new AiWalletError('Insufficient wallet balance for AI call', w.balance, w.shortInr)
 }

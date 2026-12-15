@@ -50,6 +50,12 @@ describe('store sends are charged cost plus the 40% margin', () => {
     await debitEmailCost('ses-1')
     expect(debitWallet).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't1', amountInr: 0.07, externalRef: 'mail:ses-1' }))
   })
+
+  it('charges a sent email even below the floor, so a short wallet never sends free', async () => {
+    billingTenantId.mockResolvedValue('t1')
+    await debitEmailCost('ses-2')
+    expect(debitWallet).toHaveBeenCalledWith(expect.objectContaining({ externalRef: 'mail:ses-2', allowNegative: true }))
+  })
 })
 
 describe('debitMessageCost', () => {

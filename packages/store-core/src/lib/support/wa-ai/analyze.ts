@@ -218,7 +218,7 @@ async function readMedia(m: SupportMessage): Promise<Media> {
         if (out.docText) continue
         const bytes = await fileBytes(a)
         if (!bytes) continue
-        const r = await aiOcr(bytes.toString('base64'), 'application/pdf')
+        const r = await aiOcr(bytes.toString('base64'), 'application/pdf', { feature: 'wa_inbox_vision' })
         if (!r.ok || !r.text.trim()) out.problems.push('The document could not be read.')
         else out.docText = r.text.trim().slice(0, 4000)
       } else if (a.kind === 'doc' && /^(text\/(plain|csv)|application\/csv)$/.test(mime)) {

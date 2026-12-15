@@ -3,7 +3,11 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const storefrontAiGate = vi.hoisted(() => vi.fn())
 const storefrontAiField = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiGate, storefrontAiField }))
+vi.mock('@/lib/shared/storefront-ai', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/shared/storefront-ai')>()),
+  storefrontAiGate,
+  storefrontAiField,
+}))
 
 import { POST } from '@storefront/app/api/(public)/ai-pitch/route'
 
@@ -42,6 +46,12 @@ describe('POST /api/ai-pitch', () => {
     expect(field).toBe('pitch')
     expect(feature).toBe('storefront_pitch')
     expect(prompt).toContain('Product: Drill, Bosch')
+  })
+
+  it('clips what the page sends, since the prompt is billed to the store', async () => {
+    await post({ productName: 'D'.repeat(5000), brand: 'B'.repeat(900), category: 'C'.repeat(900) })
+    const [prompt] = storefrontAiField.mock.calls.at(-1)!
+    expect(prompt).toContain(`Product: ${'D'.repeat(120)}, ${'B'.repeat(60)}, ${'C'.repeat(60)}\n`)
   })
 
   it('passes an AI failure response through', async () => {
