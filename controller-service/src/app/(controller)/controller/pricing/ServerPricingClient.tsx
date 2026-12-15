@@ -68,7 +68,7 @@ export default function ComputePricingClient() {
       <MarginsSection view={view} editable={canWrite} save={save} />
 
       <section className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
               <th className="px-4 py-3 text-left font-medium">{t('pricing.server.size')}</th>
