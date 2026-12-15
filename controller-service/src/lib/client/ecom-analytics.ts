@@ -1,5 +1,6 @@
 // GA4 events for the ecom.jeffistores.in sign-up funnel. The ecom host loads the flagship Google tag, so
-// these land in the same property as the store; filter by hostname to report the two apart.
+// these land in the same property as the store (filter by hostname), and ecom's GTM container (ECOM_GTM_ID)
+// reads the same dataLayer.
 
 type Gtag = (...args: unknown[]) => void
 
