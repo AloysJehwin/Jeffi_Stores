@@ -5291,5 +5291,320 @@
         "teal": "டீல்"
       }
     }
+  },
+  "crmBoard": {
+    "now": "Now",
+    "hero": {
+      "active": "Active customers",
+      "before": "{n} in the previous period",
+      "summary": "{orders} orders · {revenue} revenue · {first} first-time buyers",
+      "base": "Your customer base",
+      "baseTotal": "{n} registered",
+      "buyers": "Buyers",
+      "per": {
+        "day": "Per day",
+        "week": "Per week",
+        "month": "Per month"
+      },
+      "firstTime": "First-time",
+      "returning": "Returning",
+      "orders": "Orders",
+      "signups": "Sign-ups",
+      "noBuyers": "No one bought in this period.",
+      "buyersLabel": "Buyers in {n} intervals, first-time and returning. Use the arrow keys to read each one."
+    },
+    "stage": {
+      "lead": "Never ordered",
+      "first": "First order",
+      "returning": "Returning",
+      "loyal": "Loyal",
+      "atRisk": "Slipping",
+      "lapsed": "Lapsed"
+    },
+    "stageHint": {
+      "lead": "Signed up but has not ordered yet",
+      "first": "One order, placed in the last 90 days",
+      "returning": "Two to four orders, ordered in the last 90 days",
+      "loyal": "Five or more orders, ordered in the last 90 days",
+      "atRisk": "Last order 91 to 180 days ago",
+      "lapsed": "No order for more than 180 days"
+    },
+    "kpi": {
+      "customers": "Customers",
+      "customersSub": "{n} never ordered",
+      "signups": "New sign-ups",
+      "firstBuyers": "First-time buyers",
+      "repeatRate": "Repeat rate",
+      "repeatSub": "{n} came back",
+      "perCustomer": "Revenue per customer",
+      "aov": "Average order",
+      "clv": "Average lifetime value",
+      "clvSub": "{n} buyers to date",
+      "risk": "Slipping or lapsed",
+      "riskSub": "{atRisk} slipping · {lapsed} lapsed",
+      "trend": "{label} over the period"
+    },
+    "sections": {
+      "act": "Act now",
+      "actHint": "What needs you today",
+      "growth": "Growth and retention",
+      "value": "Customers and value",
+      "sources": "Where they come from",
+      "engagement": "Reach, intent and service",
+      "segments": "Segments and activity"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "hint": "Trends that slipped and people waiting on you",
+      "mine": "My tasks",
+      "overdue": "Overdue",
+      "open": "Open tasks",
+      "less": "Show less",
+      "trend": {
+        "high_value_quiet": {
+          "title": "{count, plural, one {{n} high-value customer has} other {{n} high-value customers have}} gone quiet",
+          "sub": "{amount} lifetime value, no order in 90 to 180 days"
+        },
+        "critical_no_task": {
+          "title": "{count, plural, one {{n} customer} other {{n} customers}} in critical health with no open task",
+          "sub": "Health score below 40; assign a follow-up"
+        },
+        "no_second_order": {
+          "title": "{count, plural, one {{n} first-time buyer has} other {{n} first-time buyers have}} not ordered again",
+          "sub": "First order 30 to 90 days ago"
+        },
+        "active_drop": {
+          "title": "Active customers down {pct}% on the previous period",
+          "sub": "{now} ordered this period against {before} before; consider a win-back campaign"
+        },
+        "repeat_drop": {
+          "title": "Repeat purchase rate fell to {pct}%",
+          "sub": "From {before}% in the previous period"
+        },
+        "new_leads": {
+          "title": "{count, plural, one {{n} new sign-up has} other {{n} new sign-ups have}} not ordered yet",
+          "sub": "Joined in the last 14 days"
+        }
+      },
+      "kind": {
+        "vip_churn": "VIP at risk",
+        "unanswered_chat": "Chat",
+        "unanswered_message": "Message",
+        "low_review": "Low review",
+        "address_change": "Address",
+        "return_request": "Return",
+        "overdue_task": "Overdue task"
+      }
+    },
+    "watch": {
+      "title": "Win-back watchlist",
+      "hint": "Valuable customers drifting away",
+      "tab": {
+        "slipping": "Slipping",
+        "lapsed": "Lapsed",
+        "critical": "Critical health",
+        "falling": "Falling fast"
+      },
+      "empty": {
+        "slipping": "No valuable customer has gone quiet for 90 days.",
+        "lapsed": "No valuable customer has been away for 180 days.",
+        "critical": "No customer is in critical health.",
+        "falling": "No health score fell sharply this week."
+      },
+      "lastOrder": "Last order {ago}",
+      "quietFor": "{n} days without an order · {ltv} lifetime",
+      "scoreNow": "Health now {score}",
+      "message": "Message them",
+      "seeAll": "See all"
+    },
+    "growth": {
+      "revenue": "Revenue from customers",
+      "revenueHint": "This period against the one before",
+      "before": "{amount} in the previous period",
+      "thisPeriod": "This period",
+      "previous": "Previous period",
+      "mix": "Who bought",
+      "mixHint": "First-time against returning buyers",
+      "buyers": "buyers",
+      "repeatRate": "Repeat rate",
+      "toSecond": "Median days to a second order",
+      "between": "Average days between orders",
+      "days": "{count, plural, one {{n} day} other {{n} days}}",
+      "returningShare": "Revenue from returning buyers"
+    },
+    "window": {
+      "note": "Order gaps cover {range}.",
+      "today": "today",
+      "7d": "the last 7 days",
+      "30d": "the last 30 days",
+      "90d": "the last 90 days",
+      "month": "this month",
+      "year": "the last 12 months",
+      "covers": "Covers {range}"
+    },
+    "cohorts": {
+      "title": "Cohort retention",
+      "hint": "Share of each first-order month that ordered again",
+      "empty": "Cohorts appear once customers have placed first orders.",
+      "first": "First order",
+      "size": "Size",
+      "month": "M{n}",
+      "cell": "{pct}% ordered again in month {n}",
+      "notYet": "This month has not happened yet",
+      "average": "Average"
+    },
+    "rfm": {
+      "title": "Recency and frequency",
+      "hint": "Everyone who has ordered, by last order and order count",
+      "empty": "No one has ordered yet.",
+      "r": {
+        "0": "≤ 30 days",
+        "1": "31–90 days",
+        "2": "91–180 days",
+        "3": "180+ days"
+      },
+      "f": {
+        "0": "1 order",
+        "1": "2 orders",
+        "2": "3–4",
+        "3": "5+"
+      },
+      "axis": "Orders placed",
+      "cell": "{n} customers · {value} lifetime · last order {r} · {f}",
+      "focus": "{n} customers, {share}% of buyers",
+      "read": "Top right are your regulars; bottom left have drifted away."
+    },
+    "top": {
+      "title": "Top customers",
+      "hint": "Biggest spenders this period",
+      "empty": "No customer ordered in this period.",
+      "customer": "Customer",
+      "spent": "Spent",
+      "lifetime": "Lifetime",
+      "health": "Health",
+      "orders": "{count, plural, one {{n} order} other {{n} orders}} this period"
+    },
+    "health": {
+      "title": "Customer health",
+      "hint": "{n} scored customers by health score",
+      "empty": "No customer has a health score yet.",
+      "unscored": "{n} not scored yet",
+      "drivers": "Average of each factor",
+      "factor": {
+        "recency": "Recency",
+        "frequency": "Frequency",
+        "monetary": "Spend",
+        "engagement": "Engagement",
+        "satisfaction": "Satisfaction"
+      }
+    },
+    "spread": {
+      "title": "Lifetime value spread",
+      "hint": "Buyers by how much they have spent in total",
+      "empty": "No paid orders yet.",
+      "band": {
+        "0": "Under ₹1k",
+        "1": "₹1k–5k",
+        "2": "₹5k–25k",
+        "3": "₹25k–1L",
+        "4": "₹1L and above"
+      },
+      "summary": "The top 10% of buyers hold {share}% of the {total} spent in total."
+    },
+    "sources": {
+      "channels": "Sales channels",
+      "channelsHint": "Revenue from registered customers by where they ordered",
+      "revenue": "revenue",
+      "noOrders": "No orders from registered customers in this period.",
+      "channelLine": "{customers} customers · {orders} orders",
+      "channel": {
+        "online": "Online store",
+        "offline": "In store",
+        "business": "Business",
+        "cash_sale": "Cash sale",
+        "pos": "Point of sale",
+        "marketplace": "Marketplace",
+        "app": "App"
+      },
+      "signups": "How they signed up",
+      "signupsHint": "{n} new accounts this period",
+      "noSignups": "No one signed up in this period.",
+      "method": {
+        "email": "Email",
+        "google": "Google",
+        "phone": "Phone",
+        "apple": "Apple",
+        "facebook": "Facebook",
+        "whatsapp": "WhatsApp"
+      },
+      "geography": "Where they live",
+      "states": "States",
+      "cities": "Cities",
+      "noPlaces": "No addresses to place customers yet."
+    },
+    "reach": {
+      "title": "Messages sent",
+      "channel": {
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS"
+      },
+      "failed": "{n} failed",
+      "reachable": "How many of {n} customers you can reach",
+      "can": {
+        "hasEmail": "Have an email",
+        "hasPhone": "Have a phone",
+        "optIn": "Opted in to offers"
+      }
+    },
+    "intent": {
+      "title": "Buying intent",
+      "carts": "Abandoned carts",
+      "wishlist": "Wishlist items",
+      "inStock": "{n} in stock",
+      "saved": "Saved for later",
+      "age": {
+        "0": "1 to 3 days",
+        "1": "3 to 7 days",
+        "2": "Over 7 days"
+      },
+      "searches": "Top searches",
+      "noSearches": "No searches recorded."
+    },
+    "service": {
+      "title": "Service",
+      "firstReply": "Median first reply",
+      "resolution": "Median resolution",
+      "waiting": "Waiting on a reply",
+      "waitingNote": "{chats} chats · {messages} messages",
+      "rating": "Average rating",
+      "reviews": "{n} reviews · {low} low",
+      "tickets": "{closed} of {opened} tickets closed",
+      "min": "{n} min",
+      "hours": "{n} h",
+      "days": "{count, plural, one {{n} day} other {{n} days}}"
+    },
+    "b2b": {
+      "title": "Business customers",
+      "hint": "Approvals, quotes and credit",
+      "approvals": "Awaiting approval",
+      "rfqs": "Open RFQs",
+      "converted": "{pct}% converted",
+      "quotes": "Open quotes",
+      "credit": "Credit used",
+      "creditOf": "of {limit} across {n}"
+    },
+    "segments": {
+      "hint": "Segments overlap; open one to see its customers and message them",
+      "tags": "Most used tags"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "hint": "{n} sign-ups this week",
+      "empty": "No notes, tags or sign-ups yet.",
+      "note": "{admin} noted on {name}",
+      "tag": "{name} tagged {tag}",
+      "signup": "{name} signed up"
+    }
   }
 }

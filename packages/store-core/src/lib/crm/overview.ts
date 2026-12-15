@@ -25,6 +25,8 @@ export interface TrendRow {
   returningRevenue: number
   newBuyers: number
   returningBuyers: number
+  orders: number
+  signups: number
 }
 
 export interface CohortRow {
@@ -54,6 +56,28 @@ export interface OverviewAttention {
   label: string
   sub: string
   href: string
+  /** Numbers behind label/sub, so the page can word them in the reader's language. */
+  params?: Record<string, number>
+}
+
+/** Customers by recency (r: 0 within 30 days, 1 within 90, 2 within 180, 3 older) and order count (f: 0 one, 1 two, 2 three or four, 3 five or more). */
+export interface RfmCell {
+  r: number
+  f: number
+  customers: number
+  value: number
+}
+
+export interface ChannelRow {
+  source: string
+  customers: number
+  orders: number
+  revenue: number
+}
+
+export interface SignupMethodRow {
+  method: string
+  customers: number
 }
 
 export interface CrmOverviewData {
@@ -63,9 +87,16 @@ export interface CrmOverviewData {
   current: CrmKpis
   prior: CrmKpis
   trend: TrendRow[]
+  /** The previous period, bucket for bucket. */
+  trendPrev: TrendRow[]
   cohorts: CohortRow[]
   topCustomers: TopCustomer[]
   attention: OverviewAttention[]
+  rfm: RfmCell[]
+  /** Registered customers with no realized order yet. */
+  leads: number
+  channels: ChannelRow[]
+  signupMethods: SignupMethodRow[]
 }
 
 type Row = Record<string, unknown>
@@ -105,7 +136,29 @@ export function toTrend(rows: Row[]): TrendRow[] {
     returningRevenue: num(r.returning_revenue),
     newBuyers: num(r.new_buyers),
     returningBuyers: num(r.returning_buyers),
+    orders: num(r.orders),
+    signups: num(r.signups),
   }))
+}
+
+/** RFM rows plus the lead count, which the query sends as r = -1. */
+export function toRfm(rows: Row[]): { rfm: RfmCell[]; leads: number } {
+  let leads = 0
+  const rfm: RfmCell[] = []
+  for (const r of rows) {
+    const rr = num(r.r)
+    if (rr < 0) leads += num(r.customers)
+    else rfm.push({ r: rr, f: num(r.f), customers: num(r.customers), value: num(r.value) })
+  }
+  return { rfm, leads }
+}
+
+export function toChannels(rows: Row[]): ChannelRow[] {
+  return rows.map(r => ({ source: String(r.source ?? 'online'), customers: num(r.customers), orders: num(r.orders), revenue: num(r.revenue) }))
+}
+
+export function toSignupMethods(rows: Row[]): SignupMethodRow[] {
+  return rows.map(r => ({ method: String(r.method ?? 'email'), customers: num(r.customers) }))
 }
 
 const monthIndex = (ym: string) => +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1)
@@ -177,6 +230,7 @@ export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis):
       label: `${plural(c.highValueQuiet, 'high-value customer has', 'high-value customers have')} gone quiet`,
       sub: `${rs(c.highValueQuietLtv)} lifetime value, no order in 90 to 180 days`,
       href: '/admin/customers?segment=at_risk',
+      params: { n: c.highValueQuiet, amount: Math.round(c.highValueQuietLtv) },
     })
   if (c.criticalNoTask > 0)
     out.push({
@@ -185,6 +239,7 @@ export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis):
       label: `${plural(c.criticalNoTask, 'customer', 'customers')} in critical health with no open task`,
       sub: 'Health score below 40; assign a follow-up',
       href: '/admin/customers?health=critical',
+      params: { n: c.criticalNoTask },
     })
   if (c.noSecondOrder > 0)
     out.push({
@@ -193,6 +248,7 @@ export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis):
       label: `${plural(c.noSecondOrder, 'first-time buyer has', 'first-time buyers have')} not ordered again`,
       sub: 'First order 30 to 90 days ago',
       href: '/admin/customers?segment=one_time',
+      params: { n: c.noSecondOrder },
     })
   if (prev.activeCustomers >= 5 && cur.activeCustomers < prev.activeCustomers * 0.8)
     out.push({
@@ -201,6 +257,7 @@ export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis):
       label: `Active customers down ${Math.round((1 - cur.activeCustomers / prev.activeCustomers) * 100)}% vs previous period`,
       sub: `${cur.activeCustomers} ordered this period against ${prev.activeCustomers} before; consider a win-back campaign`,
       href: '/admin/campaigns',
+      params: { pct: Math.round((1 - cur.activeCustomers / prev.activeCustomers) * 100), now: cur.activeCustomers, before: prev.activeCustomers },
     })
   if (prev.repeatRate != null && cur.repeatRate != null && prev.activeCustomers >= 5 && cur.repeatRate < prev.repeatRate - 0.1)
     out.push({
@@ -209,6 +266,7 @@ export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis):
       label: `Repeat purchase rate fell to ${Math.round(cur.repeatRate * 100)}%`,
       sub: `From ${Math.round(prev.repeatRate * 100)}% in the previous period`,
       href: '/admin/customers?segment=one_time',
+      params: { pct: Math.round(cur.repeatRate * 100), before: Math.round(prev.repeatRate * 100) },
     })
   if (c.newLeads > 0)
     out.push({
@@ -217,6 +275,7 @@ export function buildAttention(c: AttentionCounts, cur: CrmKpis, prev: CrmKpis):
       label: `${plural(c.newLeads, 'new sign-up has', 'new sign-ups have')} not ordered yet`,
       sub: 'Joined in the last 14 days',
       href: '/admin/customers?segment=lead',
+      params: { n: c.newLeads },
     })
   return out.sort((a, b) => RANK[a.severity] - RANK[b.severity])
 }
