@@ -479,6 +479,34 @@ CREATE TABLE IF NOT EXISTS public.scheduled_social_posts (
 );
 
 --
+-- social_post_promotions: a social post boosted as a Meta ad (the paused campaign it created and its latest results).
+-- tenant_id as on scheduled_social_posts (NULL = flagship, the ecom owner id = ecom.jeffistores.in).
+--
+CREATE TABLE IF NOT EXISTS public.social_post_promotions (
+    id            uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    tenant_id     uuid,
+    post_id       uuid NOT NULL,
+    platform      character varying(20) NOT NULL,          -- 'fb' | 'ig' | 'ig_reel'
+    source_ref    character varying(120) NOT NULL,         -- the Meta post / media id the ad promotes
+    ad_account_id character varying(64) NOT NULL,
+    campaign_id   character varying(64) NOT NULL,
+    adset_id      character varying(64),
+    ad_id         character varying(64),
+    creative_id   character varying(64),
+    objective     character varying(40) NOT NULL,
+    status        character varying(20) NOT NULL DEFAULT 'paused',
+    created_by    character varying(255),
+    created_at    timestamp with time zone DEFAULT now() NOT NULL,
+    spend         numeric(14,2),
+    impressions   bigint,
+    reach         bigint,
+    clicks        bigint,
+    results       bigint,
+    result_type   character varying(60),
+    metrics_at    timestamp with time zone
+);
+
+--
 -- social_post_insights: latest metrics per published post (refreshed every 6 hours for 30 days).
 --
 CREATE TABLE IF NOT EXISTS public.social_post_insights (

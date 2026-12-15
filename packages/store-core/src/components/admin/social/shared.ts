@@ -99,6 +99,23 @@ export interface Post {
   video_views?: number | null
 }
 
+/** A Meta campaign that promotes a published post (GET /api/admin/social-posts/promotions). */
+export interface PostPromotion {
+  id: string
+  postId: string
+  platform: string
+  campaignId: string
+  objective: string | null
+  status: string
+  spend: number
+  impressions: number
+  reach: number
+  clicks: number
+  results: number
+  resultType: string | null
+  metricsAt: string | null
+}
+
 export interface Template {
   id: string
   name: string

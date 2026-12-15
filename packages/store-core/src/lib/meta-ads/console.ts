@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
-import { metaAdsGraph, toMinor } from './client'
+import { metaAdsGraph, metaAdsTenantKey, toMinor } from './client'
+import { sourcePostsFor } from './promotions'
 
 // Read side of the Meta Ads console and changes. Meta validates a change without applying it
 // (execution_options validate_only), so the preview asks Meta first.
@@ -119,8 +120,10 @@ export async function loadEntities(tab: 'campaigns' | 'adsets' | 'ads', r: Range
      ORDER BY COALESCE(m.spend, 0) DESC, e.name LIMIT 2000`,
     [r.from, r.to]
   )
+  const sources = tab === 'campaigns' ? await sourcePostsFor(await metaAdsTenantKey(), rows.map(e => String(e.campaign_id))).catch(() => ({})) : {}
   return {
     rows: rows.map(e => ({
+      ...(tab === 'campaigns' ? { sourcePost: (sources as Record<string, unknown>)[String(e.campaign_id)] ?? null } : {}),
       id: e[spec.id],
       name: e.name,
       status: e.status,

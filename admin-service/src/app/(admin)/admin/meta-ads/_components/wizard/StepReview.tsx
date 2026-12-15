@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { CheckCircle2 } from 'lucide-react'
 import { goalOf, scheduleDays, type MadsWizardBootstrap } from '@/lib/meta-ads/campaign-spec'
-import { toYmd, type Spec } from './draft'
+import { toYmd, type Creative, type Spec } from './draft'
 
 export interface Outcome {
   ok: boolean
@@ -31,7 +31,7 @@ export function Problems({ title, items }: { title: string; items: string[] }) {
 export default function StepReview({ spec, b, problems, outcome }: { spec: Spec; b: MadsWizardBootstrap; problems: string[]; outcome: Outcome | null }) {
   const t = useTranslations('admin.marketing')
   const a = spec.audience
-  const c = spec.creative
+  const c = spec.creative as Creative
   const goal = goalOf({ objective: spec.objective, goal: spec.goal ?? null })
   const bud = spec.budget
   const days = bud.type === 'lifetime' ? scheduleDays({ start: spec.schedule.start ?? null, end: spec.schedule.end ?? null }) : null

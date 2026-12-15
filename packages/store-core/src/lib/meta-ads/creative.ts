@@ -2,6 +2,7 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { listAccounts } from '@/lib/social/accounts'
+import { ECOM_SOCIAL_OWNER } from '@/lib/social/owner-id'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { metaAdsGraph, type MetaGraph } from './client'
@@ -16,21 +17,25 @@ import { resilientFetch } from '@jeffi/resilience'
 const VALIDATE = { execution_options: ['validate_only'] }
 const MAX_IMAGE_BYTES = 30 * 1024 * 1024
 
+const isEcomSocialOwner = (o: string | null | undefined) => o === ECOM_SOCIAL_OWNER
+
 export interface MetaPage {
   pageId: string
   pageName: string | null
   igUserId: string | null
 }
 
-/** The Facebook Page (and linked Instagram account) the store connected under Social. */
-export async function metaPageForAds(): Promise<MetaPage | null> {
-  const tenantId = await resolveTenantId()
+/** The Facebook Page (and linked Instagram account) connected under Social; ecom's own, never the META_JEFFI_* env. */
+export async function metaPageForAds(owner?: string): Promise<MetaPage | null> {
+  const ecom = isEcomSocialOwner(owner)
+  const tenantId = ecom ? ECOM_SOCIAL_OWNER : await resolveTenantId()
   const rows = await listAccounts(tenantId).catch(() => [])
   const fb = rows.find(r => r.provider === 'facebook')
   const ig = rows.find(r => r.provider === 'instagram')
-  const pageId = fb?.page_id ?? ig?.page_id ?? (!tenantId ? process.env.META_JEFFI_PAGE_ID : null) ?? null
+  const flagship = !ecom && !tenantId
+  const pageId = fb?.page_id ?? ig?.page_id ?? (flagship ? process.env.META_JEFFI_PAGE_ID : null) ?? null
   if (!pageId) return null
-  const igUserId = ig?.ig_user_id ?? fb?.ig_user_id ?? (!tenantId ? process.env.META_JEFFI_IG_USER_ID : null) ?? null
+  const igUserId = ig?.ig_user_id ?? fb?.ig_user_id ?? (flagship ? process.env.META_JEFFI_IG_USER_ID : null) ?? null
   return { pageId, pageName: fb?.page_name ?? ig?.page_name ?? null, igUserId }
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarClock, ExternalLink, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react'
+import { CalendarClock, ExternalLink, Megaphone, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import DateTimePicker from '@/components/ui/DateTimePicker'
@@ -10,18 +10,27 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import VideoUrlInput from '@/components/admin/media/VideoUrlInput'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import PromoteDialog from './PromoteDialog'
+import { usePromotions } from './promotions-context'
+import { metaAdsPagePath, useSocialSurface } from './surface-context'
 import { Badge, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import { APPROVAL_TONE, EDITABLE, STATUS_TONE, TITLE_PLATFORMS, fromLocalInput, label, metricsLine, statusLabel, toLocalInput, type Post } from './shared'
 
 const BASE = '/api/admin/social-posts'
 // Stored as the post's last_error by the server.
 const IG_REMOVED_NOTE = 'Deleted from Instagram'
+const PROMOTABLE = ['fb', 'ig', 'ig_reel']
+const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`
 
 /** One compose (all its networks) with per-post actions. */
 export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange: () => void }) {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
+  const canPromote = useCanWrite('meta_ads_campaigns') && canWrite
+  const surface = useSocialSurface()
+  const { byPost, reload: reloadPromotions } = usePromotions()
+  const [promoting, setPromoting] = useState<string | null>(null)
   const { showToast } = useToast()
   const [busy, setBusy] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -99,6 +108,9 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                   {p.permalink && (
                     <IconButton icon={ExternalLink} size="sm" label={t('socialPosts.post.viewPost')} href={p.permalink} target="_blank" />
                   )}
+                  {canPromote && p.status === 'posted' && p.posted_id && PROMOTABLE.includes(p.platform) && (
+                    <IconButton icon={Megaphone} size="sm" label={t('socialPosts.post.promote')} onClick={() => setPromoting(p.id)} />
+                  )}
                   {canWrite && p.status === 'posted' && p.posted_id && (p.platform === 'ig' || p.platform === 'ig_reel') && (
                     <IconButton icon={Trash2} size="sm" variant="danger" label={t('socialPosts.post.deleteFromInstagram')} onClick={() => setConfirmDelete(c => (c === p.id ? null : p.id))} />
                   )}
@@ -137,6 +149,24 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
               {notice[p.id] && <p className="text-xs text-red-500 break-words">{notice[p.id]}</p>}
               {p.status === 'cancelled' && p.last_error === IG_REMOVED_NOTE && <p className="text-xs text-foreground-muted">{t('socialPosts.post.deletedFromInstagram')}</p>}
               {metrics && <p className="text-xs text-foreground-muted tabular-nums">{metrics}</p>}
+              {/* i18n-keys: admin.marketing.socialPosts.post.resultType.* */}
+              {(byPost[p.id] ?? []).map(pr => (
+                <p key={pr.id} className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted tabular-nums">
+                  <Badge tone="blue">{t('socialPosts.post.promoted')}</Badge>
+                  <span>{t('socialPosts.post.promotedLine', { spend: money(pr.spend), results: pr.results.toLocaleString('en-IN'), type: pr.resultType ? t(`socialPosts.post.resultType.${pr.resultType}`) : '' })}</span>
+                  <a className="underline" href={metaAdsPagePath(surface)}>{t('socialPosts.post.viewCampaign')}</a>
+                </p>
+              ))}
+              {promoting === p.id && (
+                <PromoteDialog
+                  post={p}
+                  onClose={() => setPromoting(null)}
+                  onDone={() => {
+                    reloadPromotions()
+                    onChange()
+                  }}
+                />
+              )}
               {p.last_error && (p.status === 'failed' || (p.status === 'pending' && p.attempts > 0)) && (
                 <p className="text-xs text-red-500 break-words">
                   {p.last_error}

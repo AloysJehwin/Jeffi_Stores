@@ -9150,13 +9150,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/client.ts": {
-    "mtime": 1797245147.281588,
-    "ast_hash": "464d8d7c1150c1bfe1353fc01d1fc121",
+    "mtime": 1797338703.4486365,
+    "ast_hash": "16c5d9ffb7e5187f112ec20427b1f204",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/console.ts": {
-    "mtime": 1797268108.0103605,
-    "ast_hash": "94c4314c2df2a822f0f752405b637bfc",
+    "mtime": 1797338728.9536126,
+    "ast_hash": "b197e6a7dedd9f7c71f1ab75c14c504d",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/creative-spec.ts": {
@@ -9165,8 +9165,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/creative.ts": {
-    "mtime": 1797245147.2821755,
-    "ast_hash": "83c3757bf95598535d603f62187db3f2",
+    "mtime": 1797338676.534603,
+    "ast_hash": "d5f799a9a12f4bedf65ac9d288a4dcb9",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/sync.ts": {
@@ -12410,8 +12410,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/MetaAdsConsole.tsx": {
-    "mtime": 1797317292.2170126,
-    "ast_hash": "0ff4342c8a8238a3029dcc6b1b13a6e8",
+    "mtime": 1797338834.248486,
+    "ast_hash": "59e6f72de5026b7255701c40ac132ced",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/page.tsx": {
@@ -14775,8 +14775,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/integrations/meta-ads/callback/route.ts": {
-    "mtime": 1796366850.973344,
-    "ast_hash": "d5ea298dfabfa6b52e66750c6cb079eb",
+    "mtime": 1797338745.2868419,
+    "ast_hash": "0faa65414fbbf3762f3bfa4bf16a4d81",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/integrations/meta-ads/connect/route.ts": {
@@ -19945,8 +19945,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/lib/admin-client-write-gate.test.ts": {
-    "mtime": 1797318643.1245384,
-    "ast_hash": "4608c841e19de5781e287e8ad6aabf16",
+    "mtime": 1797340203.1893032,
+    "ast_hash": "b9573165c6b871aff37af06c54a096f1",
     "semantic_hash": ""
   },
   "admin-service/tests/lib/admin-page-scope-coverage.test.ts": {
@@ -23575,8 +23575,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797322453.9738414,
-    "ast_hash": "72e1ce6ddf1e228eeb6c70280ac84127",
+    "mtime": 1797339399.2842407,
+    "ast_hash": "ab5cd0331de786db158d7cb9d816fb94",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -26555,23 +26555,23 @@
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/constraints.sql": {
-    "mtime": 1797305387.392758,
-    "ast_hash": "8c2ab2cd0c040966ab77f438103da8f9",
+    "mtime": 1797338662.3201663,
+    "ast_hash": "cb4c882eb8cc9e43082bb9f6ff63eef2",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/foreign-keys.sql": {
-    "mtime": 1797305354.5847137,
-    "ast_hash": "237142d83c47757b7e0e84b5987ecf48",
+    "mtime": 1797338662.3216517,
+    "ast_hash": "08be5eaa18e322a9cba124c7974bffb8",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/indexes.sql": {
-    "mtime": 1797305388.5138175,
-    "ast_hash": "364bb827c6fff01adca02d7c87da3eb8",
+    "mtime": 1797338662.32096,
+    "ast_hash": "d96cf886fa0b51baa9824b984f716385",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/tables/control-plane.sql": {
-    "mtime": 1797302631.1390681,
-    "ast_hash": "31a82dbda8c812e21c628e0358fbf732",
+    "mtime": 1797338662.3223026,
+    "ast_hash": "dd435175e46674d6cd55cf5bbf5e1218",
     "semantic_hash": ""
   },
   "controller-service/database/foreign-keys.sql": {
@@ -26785,8 +26785,8 @@
     "semantic_hash": ""
   },
   "docs/DATABASE_OWNERSHIP.md": {
-    "mtime": 1797302631.1430519,
-    "ast_hash": "a9a9f2b461050ede0338440b34f98a0f",
+    "mtime": 1797338668.5547655,
+    "ast_hash": "3c25b1e1437db937b85d20f713ea8351",
     "semantic_hash": ""
   },
   "document-service/database/migrations/README.md": {
@@ -33045,8 +33045,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/social/SocialPostsClient.test.tsx": {
-    "mtime": 1797302631.1186836,
-    "ast_hash": "c86770e439d9d7c57a875ef44ef27473",
+    "mtime": 1797340514.7301292,
+    "ast_hash": "24dc866ef2f491d6bedd63dc8400ab71",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/suppliers/EditSupplierClient.test.tsx": {
@@ -38145,8 +38145,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797322480.5164187,
-    "ast_hash": "798690ff023cd0db7134a7034f0f6334",
+    "mtime": 1797340522.3490925,
+    "ast_hash": "d260376723f911b5b091ff8a77069be7",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -43080,8 +43080,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/controller-nav.ts": {
-    "mtime": 1797305198.419558,
-    "ast_hash": "c032ac76e155a640cd4ade528709c23d",
+    "mtime": 1797338790.236158,
+    "ast_hash": "a0681acf4ac75e90a3dadfdd9d823bac",
     "semantic_hash": ""
   },
   "controller-service/src/lib/search/entities.ts": {
@@ -46900,8 +46900,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/social/PostGroup.test.tsx": {
-    "mtime": 1797302631.1169465,
-    "ast_hash": "d8d3a6fa26d8445c8fc144341ff0d011",
+    "mtime": 1797338917.894086,
+    "ast_hash": "c96512c0e70ca7a3084ba3a8df47b8c5",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/social-posts/[id]/instagram/route.ts": {
@@ -51505,8 +51505,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.marketing.json": {
-    "mtime": 1797317368.311237,
-    "ast_hash": "8beb63459f0e345bd9ce2463bed854d5",
+    "mtime": 1797338828.472299,
+    "ast_hash": "788cd344888196bc574e1d9580d95f28",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/auth.json": {
@@ -51530,8 +51530,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.console.json": {
-    "mtime": 1797305198.6213195,
-    "ast_hash": "07e900988744f75693c733cdafbf3b37",
+    "mtime": 1797338790.2369943,
+    "ast_hash": "7ad6024b1528b119878fb8c52110f5c3",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.ecom.json": {
@@ -59610,8 +59610,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/CampaignWizard.tsx": {
-    "mtime": 1797245147.072616,
-    "ast_hash": "89ec25217671c7bac50925cb8ebc8889",
+    "mtime": 1797339376.2003627,
+    "ast_hash": "9d890e7eaecc0955ba0361b3a36b5362",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/ManageControls.tsx": {
@@ -59625,8 +59625,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAd.tsx": {
-    "mtime": 1797245147.0735137,
-    "ast_hash": "a7dba7d7af446fe06f23ac28f71170b3",
+    "mtime": 1797339345.1681755,
+    "ast_hash": "515f617e4f15ce7fa4214fb9d990978c",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAudience.tsx": {
@@ -59635,18 +59635,18 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepCampaign.tsx": {
-    "mtime": 1797245147.0739205,
-    "ast_hash": "9f3fd2cf9c1d0fd55826296c510270b5",
+    "mtime": 1797338654.1975515,
+    "ast_hash": "8fe9f79ab24aa453233f588aa786cff1",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepReview.tsx": {
-    "mtime": 1797245147.0740755,
-    "ast_hash": "a15bf176fb256d6db6feaa962d989973",
+    "mtime": 1797339348.683439,
+    "ast_hash": "d42af2cf3da4c4967887a9b09da96312",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/draft.ts": {
-    "mtime": 1797245147.0742202,
-    "ast_hash": "b64e9908ab9a8e84f1005101c631b46d",
+    "mtime": 1797339345.1624107,
+    "ast_hash": "5b5ffe8b0ae4c5f8804772478e9629b0",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/meta-ads/campaign-drafts/[id]/route.ts": {
@@ -59710,13 +59710,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/campaign-spec.ts": {
-    "mtime": 1797245147.281248,
-    "ast_hash": "71291e0391136bb595cb6e09331e351a",
+    "mtime": 1797338642.0337484,
+    "ast_hash": "2e3c318724d426e6ae4c270a28cdc274",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/campaigns.ts": {
-    "mtime": 1797268108.0067246,
-    "ast_hash": "7a25a4b2da53aea98dbd9e4efc544c8e",
+    "mtime": 1797338690.3918848,
+    "ast_hash": "e41f55b36f512f212a79e6315b98db53",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/meta-ads/manage.ts": {
@@ -59725,8 +59725,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/meta-ads/campaigns.test.ts": {
-    "mtime": 1797268108.0188782,
-    "ast_hash": "e4654bcbf95d85ee228b84d6e17c8ec4",
+    "mtime": 1797339473.7705343,
+    "ast_hash": "e3b7e82f037a2ffe8f3aa14b81f7f446",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/share/page-link.ts": {
@@ -60210,13 +60210,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/social/page.tsx": {
-    "mtime": 1797302631.1398642,
-    "ast_hash": "23498daea8a65ce2c8576ea9fe8ddb0c",
+    "mtime": 1797338834.2491221,
+    "ast_hash": "b28b5371de6433dd6a24118435702e94",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.marketing.json": {
-    "mtime": 1797305355.6337135,
-    "ast_hash": "bb6b3e718ac9266a7f186affbb7dc1b8",
+    "mtime": 1797339028.0308814,
+    "ast_hash": "489bbb195f18c8d14db3ec6d068b3f30",
     "semantic_hash": ""
   },
   "admin-service/database/seeds/tenant/packaging-standard.sql": {
@@ -60460,8 +60460,8 @@
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/tables/ecom-ads.sql": {
-    "mtime": 1797302650.0272136,
-    "ast_hash": "b00eca615ace20893d69b332d3819265",
+    "mtime": 1797338662.3184288,
+    "ast_hash": "e8b3df202598686125baaa5a583aa856",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/tables/ecom-campaigns.sql": {
@@ -61195,8 +61195,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/PostGroup.tsx": {
-    "mtime": 1797302631.3098176,
-    "ast_hash": "4e3b5be6b16486c6b8eee065723a871e",
+    "mtime": 1797338834.247652,
+    "ast_hash": "959d3a88a322ce50eb1fefe9603e8281",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/PostIdeas.tsx": {
@@ -61225,8 +61225,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/SocialPostsClient.tsx": {
-    "mtime": 1797302631.311178,
-    "ast_hash": "bff32eaed6fe9915f1e93a605e5f9116",
+    "mtime": 1797338778.7113442,
+    "ast_hash": "261f72bf25b5c97041c76bbdd81df031",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/loading-parts.tsx": {
@@ -61235,13 +61235,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/shared.ts": {
-    "mtime": 1797302631.3115528,
-    "ast_hash": "a1c37c90727ae00fecbef7cae8c7565a",
+    "mtime": 1797338775.3865435,
+    "ast_hash": "a6290f2ef12e3afc150d349490b66b08",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/surface-context.tsx": {
-    "mtime": 1797302631.3116772,
-    "ast_hash": "174a4bff3c37323e1d14f9a2152cd7fc",
+    "mtime": 1797338775.3872008,
+    "ast_hash": "bad9466dd8c8fee5f45b14189e1cb02c",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/call-hold.ts": {
@@ -61507,6 +61507,216 @@
   "reports/tabline-check/products-period-menu-1440.png": {
     "mtime": 1796667986.8640661,
     "ast_hash": "17cba6b06c3b5727a9d8c18c60801e50",
+    "semantic_hash": ""
+  },
+  "admin-service/integration-tests/ui/social/PromoteDialog.test.tsx": {
+    "mtime": 1797338917.905218,
+    "ast_hash": "48d8ddf90c37e836c9be36a0c945129f",
+    "semantic_hash": ""
+  },
+  "admin-service/integration-tests/ui/social/promotions-context.test.tsx": {
+    "mtime": 1797339321.9142478,
+    "ast_hash": "05a284d034c5c92d0a2e3323d54087b9",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/social-posts/[id]/promote/route.ts": {
+    "mtime": 1797338744.3330624,
+    "ast_hash": "f866f95830ecb93a9f23fee2a2f3a000",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/social-posts/promotions/route.ts": {
+    "mtime": 1797338756.2662716,
+    "ast_hash": "cef7d8e81290e1b7fc07e162e79a08c7",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/integrations/meta-ads/callback/route.test.ts": {
+    "mtime": 1797338745.3060153,
+    "ast_hash": "eacf3540802d87b5970f9446d033ce5a",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/social-posts/[id]/promote/route.test.ts": {
+    "mtime": 1797338893.2673674,
+    "ast_hash": "f621c195ff726e512ff05d8c023a2ca7",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/social-posts/promotions/route.test.ts": {
+    "mtime": 1797338896.646241,
+    "ast_hash": "df57538e2ad605a7944380a6d8acff97",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/meta-ads/EcomMetaAdsClient.tsx": {
+    "mtime": 1797338980.89718,
+    "ast_hash": "6250198181376386da40999f1681c8e9",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx": {
+    "mtime": 1797339271.6527412,
+    "ast_hash": "35d413d97b6e4137747734b2c300eefd",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ConnectionPanel.tsx": {
+    "mtime": 1797338980.87437,
+    "ast_hash": "9f8779a00a9040c8628339184c913f4f",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/GeoSearch.tsx": {
+    "mtime": 1797339008.161944,
+    "ast_hash": "6b6fcfd51150a0f019ce4ceb989bdfc7",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx": {
+    "mtime": 1797339345.1336982,
+    "ast_hash": "e6a8016c7be03eb9a04c17146217177f",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/marketing/meta-ads/page.tsx": {
+    "mtime": 1797338980.8858602,
+    "ast_hash": "f5219e9b3d0d8092f1c065b606365641",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/campaigns/[id]/route.ts": {
+    "mtime": 1797338897.0207949,
+    "ast_hash": "7cdfedd7b7f925865860a6449d75a0f2",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/campaigns/route.ts": {
+    "mtime": 1797338902.9877992,
+    "ast_hash": "3d6a3d364cd121b140e95cb50c90de0b",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/changes/route.ts": {
+    "mtime": 1797338897.0289364,
+    "ast_hash": "8df86f49609efd4af2e59002f4f5a5b2",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/connect/route.ts": {
+    "mtime": 1797338897.0025992,
+    "ast_hash": "fa8c0b99e44e604150310ee9d673f5f3",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/connection/route.ts": {
+    "mtime": 1797338897.0073037,
+    "ast_hash": "b3791c93a2b469f21b01a380b9f9e2e3",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/geo/route.ts": {
+    "mtime": 1797338897.0248747,
+    "ast_hash": "b364036a8f391ab28d851dd327370c47",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/meta-ads/report/route.ts": {
+    "mtime": 1797338897.0113795,
+    "ast_hash": "ccb1ac6d07de5fa56880688cf0262f18",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/meta-ads/account.ts": {
+    "mtime": 1797338814.8236341,
+    "ast_hash": "06aef72c1f532c7ff848c70723d360ba",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/meta-ads/api.ts": {
+    "mtime": 1797338814.838451,
+    "ast_hash": "4954b923454240bc6f74a7b198e516d8",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/meta-ads/campaigns.ts": {
+    "mtime": 1797338896.9953685,
+    "ast_hash": "05720a68fdea755bd0ec6b409cd965bf",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/meta-ads/change-log.ts": {
+    "mtime": 1797338814.8315253,
+    "ast_hash": "0758c313e185593dac4f53b45bd952d3",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/meta-ads/manage.ts": {
+    "mtime": 1797338865.350374,
+    "ast_hash": "aaf2492cf68551e97664166808f38d96",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/meta-ads/report.ts": {
+    "mtime": 1797338954.9438913,
+    "ast_hash": "04c268bb0882f2dd9478703590c453dc",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/campaigns/[id]/route.test.ts": {
+    "mtime": 1797339080.2990844,
+    "ast_hash": "9dcc9a611a45bf9b1cf937df9f1db21c",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/campaigns/route.test.ts": {
+    "mtime": 1797339080.2986898,
+    "ast_hash": "12cd363bc6d20307dc387090a331bb05",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/changes/route.test.ts": {
+    "mtime": 1797339069.2239401,
+    "ast_hash": "68620fd116022af52ebc502d93f91922",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/connect/route.test.ts": {
+    "mtime": 1797339069.1803796,
+    "ast_hash": "c0714e0cb4c3e4d67dd54a38fde0a05a",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/connection/route.test.ts": {
+    "mtime": 1797339069.1896915,
+    "ast_hash": "315b7b33034c7749652fe2c391c29c84",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/geo/route.test.ts": {
+    "mtime": 1797339069.2190368,
+    "ast_hash": "686bdd8d23bc5e2cc702a168e2101267",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/meta-ads/report/route.test.ts": {
+    "mtime": 1797339069.1969528,
+    "ast_hash": "e63f6867e5e0763c91a6c61e3ea446b5",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/components/controller/marketing/ecom-meta-ads.test.tsx": {
+    "mtime": 1797339103.5060408,
+    "ast_hash": "1450a88805065db13c8f844c7464995f",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/social/PromoteDialog.tsx": {
+    "mtime": 1797338813.1755147,
+    "ast_hash": "94a65c2a997a4c624e0b3e383accf39f",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/social/promotions-context.tsx": {
+    "mtime": 1797338804.5738096,
+    "ast_hash": "4796ecff4da5200dc46e86314fb5713e",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/owner.ts": {
+    "mtime": 1797338707.415541,
+    "ast_hash": "534ff7905e2faa45eedb7056fef3d962",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/post-creative.ts": {
+    "mtime": 1797338703.8294585,
+    "ast_hash": "7056e99592c3fb1d57145fa4888becf8",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/meta-ads/promotions.ts": {
+    "mtime": 1797338929.2015357,
+    "ast_hash": "bc26296eed8cddaffeb356f3ba11bb05",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/meta-ads/owner.test.ts": {
+    "mtime": 1797338722.9170105,
+    "ast_hash": "5094d9c05d86066b4c38c3f620498d75",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/meta-ads/post-creative.test.ts": {
+    "mtime": 1797338870.8270452,
+    "ast_hash": "ec43ea955406bfdd2471032db0d51ff6",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/meta-ads/promotions.test.ts": {
+    "mtime": 1797338870.8361819,
+    "ast_hash": "840376bbcfa7a787a1768d31e6709cd5",
     "semantic_hash": ""
   }
 }

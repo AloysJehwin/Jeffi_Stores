@@ -19,7 +19,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | --- | ---: | ---: |
 | admin-service | 216 | 0 |
 | business-service | 3 | 0 |
-| controller-service | 9 | 50 |
+| controller-service | 9 | 52 |
 | document-service | 27 | 0 |
 | messaging-service | 27 | 0 |
 | showcase-service | 2 | 0 |
@@ -140,6 +140,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `document_addons` | `tables/document-addons.sql` | new 2026-12-13: standalone add-on charges for quotations, invoices and cash sales |
 | `draft_locks` | `tables/editor-sessions.sql` | writes: admin 16 |
 | `draft_presence` | `tables/editor-sessions.sql` | writes: admin 4 |
+| `ecom_meta_ads_change_log` | `control-plane/tables/ecom-ads.sql` | control-plane set |
 | `editor_sessions` | `tables/editor-sessions.sql` | writes: admin 11 |
 | `email_campaign_logs` | `tables/marketing.sql` | writes: admin 8, messaging 1 |
 | `email_campaigns` | `tables/marketing.sql` | writes: admin 15 |
@@ -316,6 +317,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `social_autopost_seen` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_inbox` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_post_insights` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `social_post_promotions` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_recurring_posts` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_recurring_runs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_templates` | `control-plane/tables/control-plane.sql` | control-plane set |

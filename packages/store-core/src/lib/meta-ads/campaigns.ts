@@ -1,16 +1,18 @@
 import { queryOne } from '@/lib/shared/db'
-import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
+import type { ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { errorText } from '@/lib/channels/sync-run'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { savedCatalog } from '@/lib/social/catalog'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
-import { MetaApiError, actOf, metaAdsGraph, toMinor, type MetaGraph } from './client'
+import { MetaApiError, actOf, metaAdsGraph, metaAdsTenantKey, toMinor, type MetaGraph } from './client'
 import { createAd, createAdCreative, fetchImageBytes, metaPageForAds, objectStorySpec, uploadAdImage, type MetaPage } from './creative'
 import { utmLink, utmTags } from './creative-spec'
 import { AGE, GEO_TYPES, goalOf, specProblems, type GeoTarget, type MadsCampaignSpec, type MadsWizardBootstrap } from './campaign-spec'
 import { mirrorCampaign, refreshCampaign } from './sync'
+import { isEcomMetaAds, metaChangeRunner, socialOwnerOfMetaAds } from './owner'
+import { loadPromotablePost, postCreativeParams, postEligibility, postLabel } from './post-creative'
 
 // New campaigns from the console: campaign -> ad set -> creative -> ad through the Marketing API,
 // every object PAUSED (Launch in manage.ts sets them running). The preview asks Meta to validate the
@@ -50,11 +52,13 @@ export function campaignParams(s: MadsCampaignSpec, ctx: { catalogId?: string | 
     special_ad_categories: [],
     ...(cbo ? { [budgetKey(s)]: String(toMinor(s.budget.amount)), bid_strategy: s.bidStrategy } : { is_adset_budget_sharing_enabled: false }),
     ...(s.creative.kind === 'catalog' && ctx.catalogId ? { promoted_object: { product_catalog_id: ctx.catalogId } } : {}),
+    ...(s.creative.kind === 'post' ? { adlabels: [{ name: postLabel(s.creative.postId) }] } : {}),
   }
 }
 
-export function adSetParams(s: MadsCampaignSpec, campaignId: string, ctx: { pixelId?: string | null } = {}): Record<string, unknown> {
+export function adSetParams(s: MadsCampaignSpec, campaignId: string, ctx: { pixelId?: string | null; pageId?: string | null } = {}): Record<string, unknown> {
   const cbo = s.budget.level === 'campaign'
+  const engagement = s.objective === 'OUTCOME_ENGAGEMENT'
   const sales = s.objective === 'OUTCOME_SALES'
   return {
     name: s.adSetName || `${s.name} - ad set`,
@@ -62,12 +66,13 @@ export function adSetParams(s: MadsCampaignSpec, campaignId: string, ctx: { pixe
     status: 'PAUSED',
     billing_event: 'IMPRESSIONS',
     optimization_goal: goalOf(s),
-    destination_type: 'WEBSITE',
+    destination_type: engagement ? 'ON_POST' : 'WEBSITE',
     targeting: targetingOf(s),
     ...(cbo ? {} : { [budgetKey(s)]: String(toMinor(s.budget.amount)), bid_strategy: s.bidStrategy }),
     ...(s.bidStrategy === 'COST_CAP' && s.costCap ? { bid_amount: String(toMinor(s.costCap)) } : {}),
     ...(s.schedule.start ? { start_time: s.schedule.start } : {}),
     ...(s.schedule.end ? { end_time: s.schedule.end } : {}),
+    ...(engagement && ctx.pageId ? { promoted_object: { page_id: ctx.pageId } } : {}),
     ...(sales && ctx.pixelId
       ? {
           promoted_object: {
@@ -102,11 +107,12 @@ export function catalogCreativeParams(s: MadsCampaignSpec, page: MetaPage, adset
   }
 }
 
+const socialOwnerFor = (owner: string) => socialOwnerOfMetaAds(owner)
 const adName = (s: MadsCampaignSpec) => s.adName || `${s.name} - ad`
 
 /** Audience size Meta expects for the targeting; a 400 means the targeting itself is wrong. */
-export async function audienceEstimate(graph: MetaGraph, account: string, s: MadsCampaignSpec, pixelId: string | null): Promise<{ lower: number; upper: number } | null> {
-  const p = adSetParams(s, '0', { pixelId })
+export async function audienceEstimate(graph: MetaGraph, account: string, s: MadsCampaignSpec, pixelId: string | null, pageId?: string | null): Promise<{ lower: number; upper: number } | null> {
+  const p = adSetParams(s, '0', { pixelId, pageId })
   try {
     const res = await graph.get<any>(`${account}/delivery_estimate`, {
       optimization_goal: String(p.optimization_goal),
@@ -150,19 +156,34 @@ function describe(s: MadsCampaignSpec, page: MetaPage | null) {
     locations: a.locations.map(l => l.name),
     audience: a.advantage ? `Advantage+ audience, ${Math.min(a.ageMin, AGE.advantageMinCap)}+` : `${a.ageMin}-${a.ageMax}, ${a.gender}`,
     placements: s.placements.automatic ? 'automatic' : s.placements.platforms.join(', '),
-    ad: s.creative.kind === 'catalog' ? `catalogue (product set ${s.creative.productSetId})` : s.creative.headline,
+    ad: s.creative.kind === 'catalog' ? `catalogue (product set ${s.creative.productSetId})` : s.creative.kind === 'post' ? 'your existing post' : s.creative.headline,
     page: page?.pageName ?? page?.pageId ?? null,
     status: 'PAUSED',
     estimate: null as { lower: number; upper: number } | null,
   }
 }
 
-export async function createMetaCampaign(s: MadsCampaignSpec, actor: ChangeActor, preview: boolean): Promise<ChangeOutcome<CreatedCampaign>> {
-  const { graph, cfg } = await metaAdsGraph()
+export async function createMetaCampaign(
+  s: MadsCampaignSpec,
+  actor: ChangeActor,
+  preview: boolean,
+  opts: { owner?: string } = {}
+): Promise<ChangeOutcome<CreatedCampaign>> {
+  const owner = opts.owner ?? (await metaAdsTenantKey())
+  const ecom = isEcomMetaAds(owner)
+  const { graph, cfg } = await metaAdsGraph(owner)
   const account = actOf(cfg.ad_account_id)
-  const pixelId = cfg.pixel_id ?? null
-  const [page, catalog] = await Promise.all([metaPageForAds(), s.creative.kind === 'catalog' ? savedCatalog().catch(() => null) : null])
+  // Ecom has no store catalogue or pixel, and its campaigns are not mirrored (mads_* live in the flagship DB).
+  const pixelId = ecom ? null : (cfg.pixel_id ?? null)
+  const [page, catalog] = await Promise.all([metaPageForAds(owner), !ecom && s.creative.kind === 'catalog' ? savedCatalog().catch(() => null) : null])
   const after = describe(s, page)
+  const postId = s.creative.kind === 'post' ? s.creative.postId : null
+  const loadedPost = () => loadPromotablePost(socialOwnerFor(owner), postId!)
+  const postParams = async (adsetId: string) => {
+    const c = s.creative
+    if (c.kind !== 'post') throw new Error('Not a post ad')
+    return postCreativeParams(owner, await loadedPost(), page!, { cta: c.cta, link: c.link, adsetId })
+  }
 
   async function imageHash(): Promise<string> {
     if (s.creative.kind !== 'image') throw new Error('Not an image ad')
@@ -174,7 +195,7 @@ export async function createMetaCampaign(s: MadsCampaignSpec, actor: ChangeActor
     return objectStorySpec({ pageId: page!.pageId, igUserId: page!.igUserId, imageHash: hash, link: utmLink(c.link, adsetId), message: c.message, headline: c.headline, description: c.description, cta: c.cta })
   }
 
-  return runChange<CreatedCampaign>(
+  return metaChangeRunner(owner)<CreatedCampaign>(
     {
       channel: 'meta_ads',
       action: 'campaign.create',
@@ -184,13 +205,20 @@ export async function createMetaCampaign(s: MadsCampaignSpec, actor: ChangeActor
       before: null,
       after,
       validate: async () => {
-        const p = specProblems(s, { pixelId, hasPage: !!page, hasInstagram: !!page?.igUserId, hasCatalog: s.creative.kind === 'catalog' ? !!catalog : undefined })
-        const brand = await brandProblem(s)
+        const p = specProblems(s, { pixelId: ecom ? undefined : pixelId, hasPage: !!page, hasInstagram: !!page?.igUserId, hasCatalog: s.creative.kind === 'catalog' ? !!catalog : undefined })
+        const brand = ecom ? null : await brandProblem(s)
         if (brand) p.push(brand)
+        if (postId && page) {
+          const post = await loadedPost()
+          const e = await postEligibility(socialOwnerFor(owner), post)
+          if (!e.eligible) p.push(e.reason ?? 'Meta does not allow this post to be promoted.')
+        }
         if (p.length) return p
         await graph.post(`${account}/campaigns`, { ...campaignParams(s, { catalogId: catalog?.id }), ...VALIDATE })
-        after.estimate = await audienceEstimate(graph, account, s, pixelId)
-        if (s.creative.kind === 'image') {
+        after.estimate = await audienceEstimate(graph, account, s, pixelId, page?.pageId)
+        if (s.creative.kind === 'post') {
+          await graph.post(`${account}/adcreatives`, { name: `${adName(s)} creative`, ...(await postParams('0')), ...VALIDATE })
+        } else if (s.creative.kind === 'image') {
           await createAdCreative(graph, account, `${adName(s)} creative`, imageSpec(await imageHash(), '0'), true)
         } else {
           await graph.post(`${account}/adcreatives`, { name: `${adName(s)} creative`, ...catalogCreativeParams(s, page!, '0'), ...VALIDATE })
@@ -202,16 +230,19 @@ export async function createMetaCampaign(s: MadsCampaignSpec, actor: ChangeActor
         const campaignId = made?.id ? String(made.id) : null
         if (!campaignId) throw new Error('Meta did not return a campaign id.')
         try {
-          const set = await graph.post<{ id?: string }>(`${account}/adsets`, adSetParams(s, campaignId, { pixelId }))
+          const set = await graph.post<{ id?: string }>(`${account}/adsets`, adSetParams(s, campaignId, { pixelId, pageId: page?.pageId }))
           const adsetId = set?.id ? String(set.id) : null
           if (!adsetId) throw new Error('Meta did not return an ad set id.')
           const creativeId =
-            s.creative.kind === 'image'
+            s.creative.kind === 'post'
+              ? ((await graph.post<{ id?: string }>(`${account}/adcreatives`, { name: `${adName(s)} creative`, ...(await postParams(adsetId)) }))?.id ?? null)
+              : s.creative.kind === 'image'
               ? await createAdCreative(graph, account, `${adName(s)} creative`, imageSpec(await imageHash(), adsetId))
               : ((await graph.post<{ id?: string }>(`${account}/adcreatives`, { name: `${adName(s)} creative`, ...catalogCreativeParams(s, page!, adsetId) }))?.id ?? null)
           if (!creativeId) throw new Error('Meta did not return a creative id.')
           const adId = await createAd(graph, account, { name: adName(s), adsetId, creative: { creative_id: String(creativeId) }, status: 'PAUSED' })
           if (!adId) throw new Error('Meta did not return an ad id.')
+          if (ecom) return { campaignId, adsetId, creativeId: String(creativeId), adId }
           await refreshCampaign(graph, campaignId).catch(async e => {
             // Meta often throttles reads right after writes: mirror what was just made so it can be managed before the next sync.
             console.error('[meta-ads] read-back after create failed', e)
@@ -236,9 +267,11 @@ export async function createMetaCampaign(s: MadsCampaignSpec, actor: ChangeActor
 
 // ---- Wizard data ----
 
-export async function loadWizardBootstrap(): Promise<MadsWizardBootstrap> {
-  const { graph, cfg } = await metaAdsGraph()
-  const [page, catalog, storeUrl] = await Promise.all([metaPageForAds(), savedCatalog().catch(() => null), catalogBaseUrl().catch(() => '')])
+export async function loadWizardBootstrap(owner?: string): Promise<MadsWizardBootstrap> {
+  const key = owner ?? (await metaAdsTenantKey())
+  const ecom = isEcomMetaAds(key)
+  const { graph, cfg } = await metaAdsGraph(key)
+  const [page, catalog, storeUrl] = await Promise.all([metaPageForAds(key), ecom ? null : savedCatalog().catch(() => null), catalogBaseUrl().catch(() => '')])
   let productSets: MadsWizardBootstrap['productSets'] = []
   let productSetsError: string | null = null
   if (catalog) {
@@ -252,7 +285,7 @@ export async function loadWizardBootstrap(): Promise<MadsWizardBootstrap> {
   return {
     currency: cfg.currency ?? 'INR',
     adAccountId: cfg.ad_account_id,
-    pixelId: cfg.pixel_id ?? null,
+    pixelId: ecom ? null : (cfg.pixel_id ?? null),
     page: page ? { id: page.pageId, name: page.pageName, instagram: !!page.igUserId } : null,
     catalog: catalog ? { id: catalog.id, name: catalog.name } : null,
     productSets,
@@ -263,8 +296,8 @@ export async function loadWizardBootstrap(): Promise<MadsWizardBootstrap> {
 }
 
 /** Countries, regions and cities matching the search (Meta's ad location search). */
-export async function searchGeo(q: string): Promise<GeoTarget[]> {
-  const { graph } = await metaAdsGraph()
+export async function searchGeo(q: string, owner?: string): Promise<GeoTarget[]> {
+  const { graph } = await metaAdsGraph(owner)
   const res = await graph.get<{ data?: any[] }>('search', {
     type: 'adgeolocation',
     q,

@@ -163,6 +163,13 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConnectionPanel.tsx',
   'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConversionsView.tsx',
   'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ReportViews.tsx',
+  // Marketing > Meta Ads: same as Google Ads (canWrite from hasControllerScope(me, 'marketing:write')); every route checks it.
+  'controller-service/src/app/(controller)/controller/marketing/meta-ads/EcomMetaAdsClient.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ConnectionPanel.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx',
+  // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.
+  'packages/store-core/src/components/admin/social/PromoteDialog.tsx',
 ])
 
 function mutatingClientComponents(): string[] {

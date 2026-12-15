@@ -44,7 +44,7 @@ function Suggestions({ title, items, onPick }: { title: string; items: string[];
 export default function StepAd({ spec, patch, b, product, setProduct, canAi }: Props) {
   const t = useTranslations('admin.marketing')
   const toast = useActionToast()
-  const c = spec.creative
+  const c = spec.creative as Creative
   const [copy, setCopy] = useState<MadsCopyResult | null>(null)
   const [writing, setWriting] = useState(false)
   // i18n-keys: admin.marketing.metaAds.cta.*

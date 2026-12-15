@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7608d5dbf6fc0bf1f37effbfea35ec69d0e7431e12f056512e2bc5a3ae03bb87",
+ "manifestHash": "4b5d84dbbe7b6a875f52791d2f9baf004959e3306b50317265f4accdc72713c8",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -30412,7 +30412,8 @@
         "type": "string",
         "enum": [
          "OUTCOME_SALES",
-         "OUTCOME_TRAFFIC"
+         "OUTCOME_TRAFFIC",
+         "OUTCOME_ENGAGEMENT"
         ]
        },
        "goal": {
@@ -30423,7 +30424,8 @@
            "OFFSITE_CONVERSIONS",
            "LANDING_PAGE_VIEWS",
            "LINK_CLICKS",
-           "REACH"
+           "REACH",
+           "POST_ENGAGEMENT"
           ]
          },
          {
@@ -30722,6 +30724,41 @@
            "message",
            "cta"
           ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "const": "post",
+            "type": "string"
+           },
+           "postId": {
+            "type": "string",
+            "format": "uuid"
+           },
+           "cta": {
+            "type": "string",
+            "enum": [
+             "SHOP_NOW",
+             "LEARN_MORE",
+             "BUY_NOW",
+             "ORDER_NOW",
+             "GET_OFFER",
+             "SIGN_UP",
+             "SUBSCRIBE",
+             "CONTACT_US"
+            ]
+           },
+           "link": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000
+           }
+          },
+          "required": [
+           "kind",
+           "postId"
+          ]
          }
         ]
        },
@@ -30808,7 +30845,8 @@
         "type": "string",
         "enum": [
          "OUTCOME_SALES",
-         "OUTCOME_TRAFFIC"
+         "OUTCOME_TRAFFIC",
+         "OUTCOME_ENGAGEMENT"
         ],
         "default": "OUTCOME_SALES"
        },
@@ -50328,6 +50366,318 @@
    "command": "social-posts instagram"
   },
   {
+   "id": "admin GET /api/admin/social-posts/{id}/promote",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social-posts/{id}/promote",
+   "gatewayPath": "/v1/admin/social-posts/{id}/promote",
+   "file": "admin-service/src/app/api/(admin)/admin/social-posts/[id]/promote/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads_campaigns:write",
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET: what the Promote dialog needs (the post, whether Meta allows promoting it, the ad account).",
+   "command": "social-posts promote"
+  },
+  {
+   "id": "admin POST /api/admin/social-posts/{id}/promote",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social-posts/{id}/promote",
+   "gatewayPath": "/v1/admin/social-posts/{id}/promote",
+   "file": "admin-service/src/app/api/(admin)/admin/social-posts/[id]/promote/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads_campaigns:write",
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "spec": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "objective": {
+        "type": "string",
+        "enum": [
+         "OUTCOME_SALES",
+         "OUTCOME_TRAFFIC",
+         "OUTCOME_ENGAGEMENT"
+        ]
+       },
+       "goal": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "OFFSITE_CONVERSIONS",
+           "LANDING_PAGE_VIEWS",
+           "LINK_CLICKS",
+           "REACH",
+           "POST_ENGAGEMENT"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "bidStrategy": {
+        "type": "string",
+        "enum": [
+         "LOWEST_COST_WITHOUT_CAP",
+         "COST_CAP"
+        ],
+        "default": "LOWEST_COST_WITHOUT_CAP"
+       },
+       "costCap": {
+        "anyOf": [
+         {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "budget": {
+        "type": "object",
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "campaign",
+           "adset"
+          ]
+         },
+         "type": {
+          "type": "string",
+          "enum": [
+           "daily",
+           "lifetime"
+          ]
+         },
+         "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+         }
+        },
+        "required": [
+         "level",
+         "type",
+         "amount"
+        ]
+       },
+       "schedule": {
+        "type": "object",
+        "properties": {
+         "start": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "date-time"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "end": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "date-time"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       },
+       "audience": {
+        "type": "object",
+        "properties": {
+         "locations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 40
+            },
+            "name": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 200
+            },
+            "type": {
+             "type": "string",
+             "enum": [
+              "country",
+              "region",
+              "city"
+             ]
+            },
+            "countryCode": {
+             "anyOf": [
+              {
+               "type": "string",
+               "maxLength": 4
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "key",
+            "name",
+            "type"
+           ]
+          },
+          "minItems": 1,
+          "maxItems": 50
+         },
+         "ageMin": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 65
+         },
+         "ageMax": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 65
+         },
+         "gender": {
+          "type": "string",
+          "enum": [
+           "all",
+           "male",
+           "female"
+          ],
+          "default": "all"
+         },
+         "advantage": {
+          "type": "boolean",
+          "default": true
+         }
+        },
+        "required": [
+         "locations",
+         "ageMin",
+         "ageMax"
+        ]
+       },
+       "placements": {
+        "type": "object",
+        "properties": {
+         "automatic": {
+          "type": "boolean",
+          "default": true
+         },
+         "platforms": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "facebook",
+            "instagram"
+           ]
+          },
+          "maxItems": 2
+         }
+        }
+       },
+       "adSetName": {
+        "type": "string",
+        "maxLength": 200,
+        "default": ""
+       },
+       "adName": {
+        "type": "string",
+        "maxLength": 200,
+        "default": ""
+       },
+       "creative": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "const": "post"
+         },
+         "cta": {
+          "type": "string"
+         },
+         "link": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind"
+        ]
+       }
+      },
+      "required": [
+       "name",
+       "objective",
+       "budget",
+       "schedule",
+       "audience",
+       "placements"
+      ]
+     },
+     "preview": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST { spec, preview }: check with Meta, or create the paused campaign that promotes the post.",
+   "command": "social-posts promote-create"
+  },
+  {
    "id": "admin POST /api/admin/social-posts/{id}/publish",
    "host": "admin",
    "method": "POST",
@@ -50382,6 +50732,28 @@
    "noBody": true,
    "summary": "Retry a social post",
    "command": "social-posts retry"
+  },
+  {
+   "id": "admin GET /api/admin/social-posts/promotions",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social-posts/promotions",
+   "gatewayPath": "/v1/admin/social-posts/promotions",
+   "file": "admin-service/src/app/api/(admin)/admin/social-posts/promotions/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "meta_ads:read",
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET: the owner's post promotions; live spend and results only for callers who can read Meta Ads.",
+   "command": "social-posts promotions"
   },
   {
    "id": "admin POST /api/admin/social/accounts",

@@ -56,6 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_social_fb_user ON public.tenant_social_acc
 CREATE INDEX IF NOT EXISTS idx_scheduled_social_due ON public.scheduled_social_posts USING btree (scheduled_at) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS idx_scheduled_social_tenant ON public.scheduled_social_posts USING btree (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_scheduled_social_group ON public.scheduled_social_posts USING btree (group_id);
+CREATE INDEX IF NOT EXISTS idx_social_post_promotions_post ON public.social_post_promotions USING btree (tenant_id, post_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_social_inbox_external ON public.social_inbox USING btree (network, external_id);
 CREATE INDEX IF NOT EXISTS idx_social_inbox_tenant ON public.social_inbox USING btree (tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_social_templates_tenant ON public.social_templates USING btree (tenant_id);
@@ -132,6 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tena
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
 CREATE INDEX IF NOT EXISTS idx_ecom_ads_change_log_created ON public.ecom_ads_change_log USING btree (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ecom_meta_ads_change_log_created ON public.ecom_meta_ads_change_log USING btree (created_at DESC);
 -- Owner inbox: the list by status and recency, an owner's or store's conversations, matching a contact, and webhook retries.
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_status ON public.owner_support_conversations USING btree (status, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_owner ON public.owner_support_conversations USING btree (owner_id, last_message_at DESC) WHERE (owner_id IS NOT NULL);

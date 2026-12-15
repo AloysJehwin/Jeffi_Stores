@@ -27,13 +27,16 @@ export interface MetaAdsConfig {
   connected_via: 'oauth' | 'manual'
   /** App-scoped Facebook user who signed in (for Meta's deauthorize and data-deletion callbacks). */
   fb_user_id?: string
+  /** Permissions the user granted at sign-in. */
+  granted?: string[]
 }
 
 export class MetaApiError extends Error {
   constructor(
     public httpStatus: number,
     message: string,
-    public code?: number
+    public code?: number,
+    public fbtraceId?: string
   ) {
     super(message)
     this.name = 'MetaApiError'
@@ -127,16 +130,16 @@ export class MetaGraph {
     const json: any = await res.json().catch(() => ({}))
     if (!res.ok || json?.error) {
       const e = json?.error ?? {}
-      throw new MetaApiError(res.status, `Meta: ${e.error_user_msg || e.message || `HTTP ${res.status}`}`, e.code)
+      throw new MetaApiError(res.status, `Meta: ${e.error_user_msg || e.message || `HTTP ${res.status}`}`, e.code, e.fbtrace_id)
     }
     return json as T
   }
 }
 
-export async function metaAdsGraph(): Promise<{ graph: MetaGraph; cfg: MetaAdsConfig & { ad_account_id: string } }> {
-  const cfg = await readMetaAdsConfig()
-  if (!cfg?.access_token || !cfg.ad_account_id)
-    throw new IntegrationNotConnectedError(META_ADS_PROVIDER, await metaAdsTenantKey())
+export async function metaAdsGraph(tenantKey?: string): Promise<{ graph: MetaGraph; cfg: MetaAdsConfig & { ad_account_id: string } }> {
+  const key = tenantKey ?? (await metaAdsTenantKey())
+  const cfg = await readMetaAdsConfig(key)
+  if (!cfg?.access_token || !cfg.ad_account_id) throw new IntegrationNotConnectedError(META_ADS_PROVIDER, key)
   return { graph: new MetaGraph(cfg.access_token), cfg: cfg as MetaAdsConfig & { ad_account_id: string } }
 }
 

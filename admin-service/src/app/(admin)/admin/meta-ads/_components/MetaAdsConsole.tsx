@@ -559,6 +559,26 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                 label: t('metaAds.cols.status'),
                 render: (r: any) => <Badge tone={statusTone(r.effective ?? r.status)}>{r.effective ?? r.status}</Badge>,
               },
+              ...(level === 'campaign'
+                ? [
+                    {
+                      key: 'sourcePost',
+                      label: t('metaAds.cols.sourcePost'),
+                      render: (r: any) =>
+                        r.sourcePost ? (
+                          r.sourcePost.permalink ? (
+                            <a className="underline text-xs" href={r.sourcePost.permalink} target="_blank" rel="noreferrer" title={r.sourcePost.caption ?? undefined}>
+                              {r.sourcePost.platform === 'fb' ? 'Facebook' : 'Instagram'}
+                            </a>
+                          ) : (
+                            <span className="text-xs">{r.sourcePost.platform === 'fb' ? 'Facebook' : 'Instagram'}</span>
+                          )
+                        ) : (
+                          '-'
+                        ),
+                    },
+                  ]
+                : []),
               ...(level !== 'ad'
                 ? [{ key: 'budget', label: t('metaAds.cols.dailyBudget'), num: true, render: (r: any) => money(r.dailyBudget) }]
                 : []),

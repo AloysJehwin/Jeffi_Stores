@@ -5,15 +5,16 @@ import { CTA_TYPES, TEXT_LIMITS } from './creative-spec'
 // changes the console makes to existing campaigns, ad sets and ads. Everything is created PAUSED;
 // only Launch sets it running.
 
-export const OBJECTIVES = ['OUTCOME_SALES', 'OUTCOME_TRAFFIC'] as const
+export const OBJECTIVES = ['OUTCOME_SALES', 'OUTCOME_TRAFFIC', 'OUTCOME_ENGAGEMENT'] as const
 export type Objective = (typeof OBJECTIVES)[number]
 
 /** Optimisation goals per objective; the first is the default. */
 export const GOALS = {
   OUTCOME_SALES: ['OFFSITE_CONVERSIONS', 'LANDING_PAGE_VIEWS', 'LINK_CLICKS'],
   OUTCOME_TRAFFIC: ['LANDING_PAGE_VIEWS', 'LINK_CLICKS', 'REACH'],
+  OUTCOME_ENGAGEMENT: ['POST_ENGAGEMENT', 'REACH'],
 } as const satisfies Record<Objective, readonly string[]>
-export const ALL_GOALS = ['OFFSITE_CONVERSIONS', 'LANDING_PAGE_VIEWS', 'LINK_CLICKS', 'REACH'] as const
+export const ALL_GOALS = ['OFFSITE_CONVERSIONS', 'LANDING_PAGE_VIEWS', 'LINK_CLICKS', 'REACH', 'POST_ENGAGEMENT'] as const
 export type Goal = (typeof ALL_GOALS)[number]
 
 export const BID_STRATEGIES = ['LOWEST_COST_WITHOUT_CAP', 'COST_CAP'] as const
@@ -62,6 +63,14 @@ const CatalogCreative = z.object({
   cta: z.enum(CTA_TYPES),
 })
 
+/** An existing published Facebook or Instagram post used as the ad (loaded server-side from the caller's own posts). */
+const PostCreative = z.object({
+  kind: z.literal('post'),
+  postId: z.string().uuid(),
+  cta: z.enum(CTA_TYPES).optional(),
+  link: httpsUrl.optional(),
+})
+
 export const MadsCampaignSpecSchema = z.object({
   name: z.string().trim().min(1, 'Name the campaign').max(200),
   objective: z.enum(OBJECTIVES),
@@ -78,7 +87,7 @@ export const MadsCampaignSpecSchema = z.object({
     advantage: z.boolean().default(true),
   }),
   placements: z.object({ automatic: z.boolean().default(true), platforms: z.array(z.enum(PLATFORMS)).max(2).default([]) }),
-  creative: z.discriminatedUnion('kind', [ImageCreative, CatalogCreative]),
+  creative: z.discriminatedUnion('kind', [ImageCreative, CatalogCreative, PostCreative]),
   adSetName: z.string().trim().max(200).default(''),
   adName: z.string().trim().max(200).default(''),
 })
@@ -145,8 +154,15 @@ export function specProblems(s: MadsCampaignSpec, ctx: SpecContext = {}): string
   if (!s.placements.automatic && !s.placements.platforms.length) out.push('Pick Facebook, Instagram or both.')
   if (!s.placements.automatic && s.placements.platforms.includes('instagram') && ctx.hasInstagram === false)
     out.push('Connect an Instagram account under Social to run on Instagram, or use automatic placements.')
-  if (s.objective === 'OUTCOME_SALES' && ctx.pixelId === null) out.push('Sales campaigns need the store pixel: set it on the Conversions API tab.')
-  if (goalOf(s) === 'LANDING_PAGE_VIEWS' && ctx.pixelId === null) out.push('Landing page views need the store pixel; optimise for link clicks instead.')
+  const c = s.creative
+  const post = c.kind === 'post'
+  if (c.kind === 'post') {
+    if (s.objective === 'OUTCOME_SALES') out.push('A post ad runs in an Engagement or Traffic campaign.')
+    if (s.objective === 'OUTCOME_TRAFFIC' && !c.link) out.push('Add the link the post sends people to.')
+  }
+  if (!post && s.objective === 'OUTCOME_ENGAGEMENT') out.push('Engagement campaigns promote an existing post.')
+  if (!post && s.objective === 'OUTCOME_SALES' && ctx.pixelId === null) out.push('Sales campaigns need the store pixel: set it on the Conversions API tab.')
+  if (!post && goalOf(s) === 'LANDING_PAGE_VIEWS' && ctx.pixelId === null) out.push('Landing page views need the store pixel; optimise for link clicks instead.')
   if (ctx.hasPage === false) out.push('Connect a Facebook Page under Social first; Meta ads run from a Page.')
   if (s.creative.kind === 'catalog') {
     if (s.objective !== 'OUTCOME_SALES') out.push('Catalogue ads run in Sales campaigns.')
