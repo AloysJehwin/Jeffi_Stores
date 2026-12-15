@@ -31,7 +31,7 @@ export default async function EcomSocialPage() {
   ])
 
   // The shell's 'administrator' role passes every scope check; the console reads the member's marketing access instead.
-  const scopes = canWrite ? ['social:write', 'social:approve', 'catalog_enrichment:write', 'meta_ads:read', 'meta_ads_campaigns:write'] : ['social:read']
+  const scopes = canWrite ? ['social:write', 'social:approve', 'catalog_enrichment:write', 'meta_ads:read', 'meta_ads_campaigns:write', 'google_ads_campaigns:write'] : ['social:read']
 
   return (
     <IntlProvider namespaces={['controller.console', 'controller.marketing', 'admin.marketing', 'admin.customers.ai', 'admin.core.integrations']}>

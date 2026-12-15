@@ -12,7 +12,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PromoteDialog from './PromoteDialog'
 import { usePromotions } from './promotions-context'
-import { metaAdsPagePath, useSocialSurface } from './surface-context'
+import { googleAdsPagePath, metaAdsPagePath, useSocialSurface } from './surface-context'
 import { Badge, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import { APPROVAL_TONE, EDITABLE, STATUS_TONE, TITLE_PLATFORMS, fromLocalInput, label, metricsLine, statusLabel, toLocalInput, type Post } from './shared'
 
@@ -28,6 +28,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const canPromote = useCanWrite('meta_ads_campaigns') && canWrite
+  const canPromoteVideo = useCanWrite('google_ads_campaigns') && canWrite
   const surface = useSocialSurface()
   const { byPost, reload: reloadPromotions } = usePromotions()
   const [promoting, setPromoting] = useState<string | null>(null)
@@ -110,6 +111,9 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                   )}
                   {canPromote && p.status === 'posted' && p.posted_id && PROMOTABLE.includes(p.platform) && (
                     <IconButton icon={Megaphone} size="sm" label={t('socialPosts.post.promote')} onClick={() => setPromoting(p.id)} />
+                  )}
+                  {canPromoteVideo && p.status === 'posted' && p.posted_id && p.platform === 'youtube' && (
+                    <IconButton icon={Megaphone} size="sm" label={t('socialPosts.post.promoteYouTube')} href={`${googleAdsPagePath(surface)}?youtubeVideo=${encodeURIComponent(p.posted_id)}`} />
                   )}
                   {canWrite && p.status === 'posted' && p.posted_id && (p.platform === 'ig' || p.platform === 'ig_reel') && (
                     <IconButton icon={Trash2} size="sm" variant="danger" label={t('socialPosts.post.deleteFromInstagram')} onClick={() => setConfirmDelete(c => (c === p.id ? null : p.id))} />

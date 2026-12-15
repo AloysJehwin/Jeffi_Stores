@@ -37,7 +37,7 @@ export const AiRequestSchema = z.discriminatedUnion('task', [
   z.object({ task: z.literal('themes'), theme: z.string().trim().min(2).max(300) }),
   z.object({
     task: z.literal('budget'),
-    type: z.enum(['SEARCH', 'PERFORMANCE_MAX']),
+    type: z.enum(['SEARCH', 'PERFORMANCE_MAX', 'DEMAND_GEN']),
     goal: z.string().trim().max(300).default(''),
     keywords: z.array(z.object({ text: z.string().max(80), avgMonthlySearches: z.number().nullable().optional(), highCpc: z.number().nullable().optional() })).max(50).default([]),
   }),
@@ -105,7 +105,7 @@ Return ONLY JSON: {"searchThemes":["..."],"audiences":[{"name":"...","descriptio
 }
 
 export async function ecomBudgetAi(
-  input: { type: 'SEARCH' | 'PERFORMANCE_MAX'; goal: string; keywords: { text: string; avgMonthlySearches?: number | null; highCpc?: number | null }[] },
+  input: { type: 'SEARCH' | 'PERFORMANCE_MAX' | 'DEMAND_GEN'; goal: string; keywords: { text: string; avgMonthlySearches?: number | null; highCpc?: number | null }[] },
   ai: Ai = aiChat
 ) {
   const raw = await askJson<{ dailyBudget?: unknown; low?: unknown; high?: unknown; reason?: unknown }>(
@@ -113,7 +113,8 @@ export async function ecomBudgetAi(
     `${SYSTEM_BASE()}
 Return ONLY JSON: {"dailyBudget":number,"low":number,"high":number,"reason":"..."}
 - amounts are INR per day for one new campaign that is still learning; reason is two short sentences
-- Performance Max needs enough budget to learn; Search needs about ten clicks a day at the keywords' cost per click`,
+- Performance Max needs enough budget to learn; Search needs about ten clicks a day at the keywords' cost per click
+- DEMAND_GEN is a YouTube video ad: at least 500 a day (Google's minimum), enough for a few thousand views`,
     `Campaign type: ${input.type}\nGoal: ${input.goal || 'merchant sign-ups'}\n${
       input.keywords.length
         ? `Keywords (monthly searches, top-of-page CPC INR):\n${input.keywords.slice(0, 30).map(k => `- ${k.text}: ${k.avgMonthlySearches ?? '?'} / ${k.highCpc ?? '?'}`).join('\n')}`

@@ -18,3 +18,6 @@ export const socialPagePath = (s: SocialSurface) => (s.kind === 'ecom' ? ECOM_SO
 
 /** The Meta Ads console a Promoted badge links to. */
 export const metaAdsPagePath = (s: SocialSurface) => (s.kind === 'ecom' ? '/marketing/meta-ads' : ap('/admin/meta-ads'))
+
+/** The Google Ads console a YouTube post is promoted from (Demand Gen video ad). */
+export const googleAdsPagePath = (s: SocialSurface) => (s.kind === 'ecom' ? '/marketing/google-ads' : ap('/admin/google-ads'))

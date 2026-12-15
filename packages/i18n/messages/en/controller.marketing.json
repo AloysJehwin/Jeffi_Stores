@@ -643,7 +643,8 @@
       "presets": "Start from a preset",
       "type": {
         "SEARCH": "Search",
-        "PERFORMANCE_MAX": "Performance Max"
+        "PERFORMANCE_MAX": "Performance Max",
+        "DEMAND_GEN": "YouTube video"
       },
       "name": "Campaign name",
       "dailyBudget": "Daily budget (INR)",
@@ -654,7 +655,8 @@
       "strategies": {
         "MAXIMIZE_CONVERSIONS": "Maximise conversions",
         "MAXIMIZE_CONVERSION_VALUE": "Maximise conversion value",
-        "MANUAL_CPC": "Manual CPC"
+        "MANUAL_CPC": "Manual CPC",
+        "MAXIMIZE_CLICKS": "Maximise clicks"
       },
       "targetCpa": "Target cost per sign-up (optional)",
       "cpc": "Max CPC (INR)",
@@ -698,6 +700,16 @@
       "imageUrlsHint": "https links to images of the ecom site or dashboards; each is fitted to landscape and square.",
       "imagePlaceholder": "https://…",
       "logoUrl": "Logo link",
+      "logoRequiredHint": "Google needs a square logo for a video ad. Paste an https link to it.",
+      "longHeadline": "Long headline",
+      "buttonText": "Button text",
+      "buttonAuto": "Automatic",
+      "whereShown": "Where it is shown",
+      "channels": {
+        "YOUTUBE_ONLY": "YouTube only",
+        "ALL_OWNED_AND_OPERATED_CHANNELS": "YouTube, Discover and Gmail",
+        "ALL_CHANNELS": "All Google channels"
+      },
       "searchThemes": "Search themes",
       "aiThemes": "Suggest themes",
       "audiences": "Audience ideas",

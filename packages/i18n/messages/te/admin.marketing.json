@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network లోని వెబ్‌సైట్‌లు, యాప్‌లలో రెస్పాన్సివ్ ఇమేజ్ యాడ్‌లు."
           }
         },
-        "video": {
-          "title": "వీడియో (YouTube)",
-          "hint": "Google API వీడియో క్యాంపెయిన్‌లను సృష్టించలేదు. దాన్ని Google Ads లో సృష్టించండి; తర్వాత అది ఇక్కడ క్యాంపెయిన్‌లు, రిపోర్ట్‌లలో కనిపిస్తుంది.",
-          "link": "Google Ads లో సృష్టించండి"
-        },
         "campaignName": "క్యాంపెయిన్ పేరు",
         "campaignNamePlaceholder": "ఉదా. Power tools - Search",
         "dailyBudget": "రోజువారీ బడ్జెట్ (₹)",

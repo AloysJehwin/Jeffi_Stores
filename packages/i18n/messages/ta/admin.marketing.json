@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network-இல் உள்ள இணையதளங்கள், ஆப்களில் ரெஸ்பான்சிவ் பட விளம்பரங்கள்."
           }
         },
-        "video": {
-          "title": "வீடியோ (YouTube)",
-          "hint": "Google-இன் API வீடியோ கேம்பெய்ன்களை உருவாக்க முடியாது. Google Ads-இல் உருவாக்குங்கள்; பிறகு அது இங்கே கேம்பெய்ன்களிலும் அறிக்கைகளிலும் தெரியும்.",
-          "link": "Google Ads-இல் உருவாக்கு"
-        },
         "campaignName": "கேம்பெய்ன் பெயர்",
         "campaignNamePlaceholder": "எ.கா. Power tools - Search",
         "dailyBudget": "தினசரி பட்ஜெட் (₹)",

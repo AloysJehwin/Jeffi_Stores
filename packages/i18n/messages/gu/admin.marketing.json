@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network ની વેબસાઇટ અને ઍપ પર રિસ્પોન્સિવ ઇમેજ જાહેરાતો."
           }
         },
-        "video": {
-          "title": "વિડિયો (YouTube)",
-          "hint": "Google નું API વિડિયો કેમ્પેઇન બનાવી શકતું નથી. તે Google Ads માં બનાવો; પછી તે અહીં કેમ્પેઇન અને રિપોર્ટમાં દેખાશે.",
-          "link": "Google Ads માં બનાવો"
-        },
         "campaignName": "કેમ્પેઇનનું નામ",
         "campaignNamePlaceholder": "દા.ત. Power tools - Search",
         "dailyBudget": "દૈનિક બજેટ (₹)",

@@ -322,6 +322,22 @@
     "broughtIn": "Text brought in. Save the form to keep it."
   },
   "googleAds": {
+    "video": {
+      "title": "YouTube videos ({count} of {max})",
+      "paste": "YouTube link",
+      "pastePlaceholder": "Paste a YouTube link or video id",
+      "add": "Add video",
+      "badLink": "That is not a YouTube video link.",
+      "publicNote": "Videos must be public or unlisted on YouTube. Google reviews each video before the ad runs.",
+      "loading": "Loading your channel's videos…",
+      "loadFailed": "Could not load the channel's videos.",
+      "notConnected": "Connect YouTube on Social posts to pick from your channel, or paste a link above.",
+      "channelFailed": "Could not read the YouTube channel: {error}",
+      "noVideos": "No videos on the connected channel yet.",
+      "fromChannel": "From {channel}",
+      "private": "Private",
+      "watch": "Watch on YouTube"
+    },
     "tabs": {
       "overview": "Overview",
       "campaigns": "Campaigns",
@@ -1060,12 +1076,11 @@
           "display": {
             "label": "Display",
             "hint": "Responsive image ads on websites and apps in the Google Display Network."
+          },
+          "youtubeVideo": {
+            "label": "YouTube video",
+            "hint": "Video ads on YouTube in-stream, in-feed and Shorts, from your channel's videos."
           }
-        },
-        "video": {
-          "title": "Video (YouTube)",
-          "hint": "Google's API cannot create Video campaigns. Create it in Google Ads; it then shows in Campaigns and the reports here.",
-          "link": "Create in Google Ads"
         },
         "campaignName": "Campaign name",
         "campaignNamePlaceholder": "e.g. Power tools - Search",
@@ -1229,7 +1244,8 @@
       "imageAd": {
         "channels": {
           "all": "All channels: YouTube, Discover, Gmail and Display (recommended)",
-          "owned": "Google-owned channels only: YouTube, Discover, Gmail, Maps"
+          "owned": "Google-owned channels only: YouTube, Discover, Gmail, Maps",
+          "youtube": "YouTube only (in-stream, in-feed, Shorts)"
         },
         "adGroupName": "Ad group name (optional)",
         "buttonText": "Button text",
@@ -1333,6 +1349,7 @@
         "productGroups": "Products: {count} {dimension, select, brand {brand} margin {margin} velocity {velocity} stock {stock} other {category}} group(s)",
         "ad": "Ad: {headlines} headlines, {descriptions} descriptions, {images} product images",
         "adWithAudiences": "Ad: {headlines} headlines, {descriptions} descriptions, {images} product images, {audiences} audience(s)",
+        "adVideo": "YouTube video ad: {headlines} headlines, {descriptions} descriptions, {videos} video(s), {audiences} audience(s)",
         "assets": "Assets: {sitelinks} sitelinks, {callouts} callouts, {promotions} promotions, {prices} price lists, {snippets} snippets",
         "createdPaused": "Created paused: enable it from the Campaigns tab when ready.",
         "createdEnabled": "Created enabled: it starts serving once Google approves the ads.",
@@ -1527,6 +1544,7 @@
     },
     "post": {
       "promote": "Promote",
+      "promoteYouTube": "Promote as a YouTube ad (Google Ads)",
       "promoted": "Promoted",
       "promotedLine": "Spend {spend}, {results} {type}",
       "viewCampaign": "View campaign",

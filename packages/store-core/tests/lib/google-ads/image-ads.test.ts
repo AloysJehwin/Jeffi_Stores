@@ -224,3 +224,38 @@ describe('live Demand Gen helpers', () => {
     expect(await demandGenMinimumDaily({ searchStream: vi.fn(async () => Promise.reject(new Error('x'))) } as any, 'INR')).toBeNull()
   })
 })
+
+describe('Demand Gen video ad', () => {
+  const VID = 'dQw4w9WgXcQ'
+  const video = (over: Record<string, unknown> = {}) =>
+    spec('DEMAND_GEN', { imageAd: { ...spec('DEMAND_GEN').imageAd, imageIds: [], audiences: [], format: 'video', videos: [VID], channels: 'YOUTUBE_ONLY', ...over } })
+
+  it('limits the ad group to YouTube and builds the video responsive ad from YouTube, logo and CTA assets', () => {
+    const ops = buildCampaign(video(), { customerId: CID, images: { landscape: [], square: [], logo: 'LOGO64' }, stamp: 't1' }).ops.operations
+    const group = ops.map(created).find((c: any) => c?.demandGenAdGroupSettings)
+    expect(group.demandGenAdGroupSettings.channelControls).toEqual({
+      selectedChannels: { youtubeInStream: true, youtubeInFeed: true, youtubeShorts: true, discover: false, gmail: false, display: false, maps: false },
+    })
+    const assets = ops.filter((o: any) => opKey(o) === 'assetOperation').map(created)
+    expect(assets.find((a: any) => a.youtubeVideoAsset)).toMatchObject({ type: 'YOUTUBE_VIDEO', youtubeVideoAsset: { youtubeVideoId: VID } })
+    expect(assets.find((a: any) => a.callToActionAsset)).toMatchObject({ callToActionAsset: { callToAction: 'SHOP_NOW' } })
+    expect(assets.some((a: any) => a.imageAsset && a.name.includes('Landscape'))).toBe(false)
+    const ad = created(ops[ops.length - 1]).ad
+    expect(ad.demandGenMultiAssetAd).toBeUndefined()
+    expect(ad.demandGenVideoResponsiveAd).toMatchObject({
+      longHeadlines: [{ text: 'Professional power tools delivered across India' }],
+      businessName: { text: 'Acme Tools' },
+    })
+    expect(ad.demandGenVideoResponsiveAd.videos).toHaveLength(1)
+    expect(ad.demandGenVideoResponsiveAd.logoImages).toHaveLength(1)
+    expect(ad.demandGenVideoResponsiveAd.callToActions).toHaveLength(1)
+  })
+
+  it('needs a video and a long headline but no product images, and keeps YouTube only for video', () => {
+    expect(specProblems(video())).toEqual([])
+    expect(specProblems(video({ videos: [] }))).toContain('Pick at least one YouTube video')
+    expect(specProblems(video({ longHeadline: '' }))).toContain('Add a long headline')
+    expect(specProblems(spec('DEMAND_GEN', { imageAd: { ...spec('DEMAND_GEN').imageAd, channels: 'YOUTUBE_ONLY' } }))).toContain('YouTube only is for video ads')
+    expect(specProblems(spec('DISPLAY', { imageAd: { ...spec('DISPLAY').imageAd, format: 'video', videos: [VID] } }))).toContain('Video ads run in Demand Gen campaigns')
+  })
+})

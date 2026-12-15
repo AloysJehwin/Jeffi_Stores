@@ -14,8 +14,9 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import type { WizardBootstrap } from '@/lib/google-ads/manage-data'
 import { FEED_TYPES, IMAGE_AD_TYPES, specProblems } from '@/lib/google-ads/campaign-spec'
+import { parseYouTubeId } from '@/lib/google-ads/video'
 import { postJson, errorText } from './ManageContext'
-import { draftFromPreset, newDraft, toSpec, type Draft } from './wizard/draft'
+import { draftFromPreset, newDraft, toSpec, videoDraft, type Draft } from './wizard/draft'
 import EcomPresets from './wizard/EcomPresets'
 import { Modal, btnGhost, btnPrimary } from '@/components/admin/google-ads/fields'
 import { StepCampaign, StepTargeting } from './wizard/StepBasics'
@@ -35,30 +36,34 @@ interface Problem {
   where?: string
 }
 
-/** `resume`: a draft to reopen (from the Drafts tab); `onResumeClosed` clears it. */
+/** `resume`: a draft to reopen (from the Drafts tab); `youtubeVideo`: a video id to start a YouTube video campaign with (Social posts link). `onResumeClosed` clears either. */
 export function NewCampaignButton({
   onCreated,
   resume,
+  youtubeVideo,
   onResumeClosed,
 }: {
   onCreated: () => void
   resume?: string | null
+  youtubeVideo?: string | null
   onResumeClosed?: () => void
 }) {
   const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('google_ads_campaigns')
   const [open, setOpen] = useState(false)
+  const video = youtubeVideo ? parseYouTubeId(youtubeVideo) : null
   if (!canManage) return null
   return (
     <>
       <IconButton icon={Megaphone} label={t('googleAds.wizard.newCampaign')} variant="accent" onClick={() => setOpen(true)} />
-      {(open || resume) && (
+      {(open || resume || video) && (
         <CampaignWizard
-          key={resume ?? 'new'}
+          key={resume ?? (video ? `yt-${video}` : 'new')}
           draftId={resume ?? null}
+          youtubeVideo={resume ? null : video}
           onClose={() => {
             setOpen(false)
-            if (resume) onResumeClosed?.()
+            if (resume || video) onResumeClosed?.()
           }}
           onCreated={onCreated}
         />
@@ -69,10 +74,12 @@ export function NewCampaignButton({
 
 export default function CampaignWizard({
   draftId: initialDraftId,
+  youtubeVideo,
   onClose,
   onCreated,
 }: {
   draftId?: string | null
+  youtubeVideo?: string | null
   onClose: () => void
   onCreated: () => void
 }) {
@@ -138,7 +145,8 @@ export default function CampaignWizard({
         skipSaveRef.current = true
         setB(data)
         // New fields added to the wizard since the draft was saved keep their defaults.
-        setD({ ...newDraft(data), ...(saved?.draft ?? {}) })
+        const base = newDraft(data)
+        setD({ ...base, ...(saved?.draft ?? {}), imageAd: { ...base.imageAd, ...(saved?.draft?.imageAd ?? {}) }, ...(!saved && youtubeVideo ? videoDraft(base, youtubeVideo) : {}) })
         if (saved?.ext) setExt(saved.ext)
         if (typeof saved?.step === 'number') setStep(Math.min(STEPS.length - 1, Math.max(0, saved.step)))
       } catch (e) {
@@ -453,12 +461,19 @@ export default function CampaignWizard({
                 )}
                 {spec.imageAd && (
                   <li>
-                    {t(spec.imageAd.audiences.length ? 'googleAds.wizard.review.adWithAudiences' : 'googleAds.wizard.review.ad', {
-                      headlines: spec.imageAd.headlines.length,
-                      descriptions: spec.imageAd.descriptions.length,
-                      images: spec.imageAd.imageIds.length,
-                      audiences: spec.imageAd.audiences.length,
-                    })}
+                    {spec.imageAd.format === 'video'
+                      ? t('googleAds.wizard.review.adVideo', {
+                          headlines: spec.imageAd.headlines.length,
+                          descriptions: spec.imageAd.descriptions.length,
+                          videos: spec.imageAd.videos.length,
+                          audiences: spec.imageAd.audiences.length,
+                        })
+                      : t(spec.imageAd.audiences.length ? 'googleAds.wizard.review.adWithAudiences' : 'googleAds.wizard.review.ad', {
+                          headlines: spec.imageAd.headlines.length,
+                          descriptions: spec.imageAd.descriptions.length,
+                          images: spec.imageAd.imageIds.length,
+                          audiences: spec.imageAd.audiences.length,
+                        })}
                   </li>
                 )}
                 {spec.extensions && (

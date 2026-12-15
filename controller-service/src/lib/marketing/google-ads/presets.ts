@@ -3,10 +3,10 @@ import { cleanKeyword } from '@/lib/google-ads/limits'
 import { utmUrl } from '@/lib/google-ads/ecom-presets'
 
 // Ready-made campaigns for ecom's own account: Search for merchant intent (store builder, marketplaces, GST billing,
-// apps, plans) and one Performance Max for sign-ups. Client-safe; the server passes the ecom origin and brand in.
+// apps, plans), one Performance Max for sign-ups and one YouTube video ad (Demand Gen). Client-safe; the server passes the ecom origin and brand in.
 // Every preset is created paused and edited before it is sent.
 
-export type EcomPresetKind = 'SEARCH' | 'PERFORMANCE_MAX'
+export type EcomPresetKind = 'SEARCH' | 'PERFORMANCE_MAX' | 'DEMAND_GEN'
 
 export interface EcomAdsPreset {
   id: string
@@ -227,5 +227,38 @@ export function buildEcomAdsPresets(origin: string, brand: string): EcomAdsPrese
       },
     },
   }
-  return [...search, pmax]
+  const video: EcomAdsPreset = {
+    id: 'ecom_youtube_video',
+    kind: 'DEMAND_GEN',
+    label: 'YouTube video ad',
+    blurb: 'Your YouTube videos as ads on YouTube in-stream, in-feed and Shorts. Pick a video and add the logo link.',
+    spec: {
+      type: 'DEMAND_GEN',
+      name: 'Ecom - YouTube video',
+      dailyBudget: 500,
+      bidding: { strategy: 'MAXIMIZE_CONVERSIONS', targetCpa: null, targetRoas: null },
+      status: 'PAUSED',
+      startDate: null,
+      endDate: null,
+      locations: [INDIA],
+      excludedLocations: [],
+      languages: [EN, HI],
+      schedule: null,
+      imageAd: {
+        adGroupName: 'YouTube video',
+        finalUrl: utmUrl(origin, '/signup', 'ecom_youtube_video'),
+        headlines: ['Start Your Online Store', 'Sell on Amazon and Flipkart', 'GST Billing Built In', brand],
+        longHeadline: `Your own online store, GST billing and marketplace sync with ${brand}`,
+        descriptions: ['Store, billing and marketplaces in one place.', 'Launch your store with payments, delivery and GST invoices. Start a free trial.'],
+        businessName: brand.slice(0, 25),
+        callToAction: 'Sign up',
+        imageIds: [],
+        channels: 'YOUTUBE_ONLY',
+        audiences: [],
+        format: 'video',
+        videos: [],
+      },
+    },
+  }
+  return [...search, pmax, video]
 }

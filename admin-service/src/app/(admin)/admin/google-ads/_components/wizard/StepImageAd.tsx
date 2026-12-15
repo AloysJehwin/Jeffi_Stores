@@ -9,6 +9,7 @@ import { COUNTS, LIMITS } from '@/lib/google-ads/limits'
 import { postJson, errorText } from '../ManageContext'
 import type { Draft } from './draft'
 import { AiAssetImage } from './AiAssetImage'
+import { YouTubeVideoPicker } from '@/components/admin/google-ads/YouTubeVideoPicker'
 import { AiButton, Field, LimitedInput, TextList, inputCls } from '@/components/admin/google-ads/fields'
 
 // The Demand Gen multi-asset ad / Display responsive display ad: copy, catalogue images, logo,
@@ -27,6 +28,7 @@ export interface CampaignOptions {
 const CHANNELS: { value: ImageAdSpec['channels']; key: string }[] = [
   { value: 'ALL_CHANNELS', key: 'all' },
   { value: 'ALL_OWNED_AND_OPERATED_CHANNELS', key: 'owned' },
+  { value: 'YOUTUBE_ONLY', key: 'youtube' },
 ]
 
 export function ImageAdEditor({
@@ -45,6 +47,7 @@ export function ImageAdEditor({
   const t = useTranslations('admin.marketing')
   const a = d.imageAd
   const dg = d.type === 'DEMAND_GEN'
+  const video = dg && a.format === 'video'
   const [aiBusy, setAiBusy] = useState(false)
   const [aiNote, setAiNote] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
@@ -88,7 +91,7 @@ export function ImageAdEditor({
         maxItems={headCount[1]}
         action={canAi ? <AiButton busy={aiBusy} onClick={write} /> : undefined}
       />
-      {!dg && (
+      {(!dg || video) && (
         <Field label={t('googleAds.wizard.copy.longHeadline')}>
           <LimitedInput value={a.longHeadline} max={LIMITS.longHeadline} onChange={v => upd({ longHeadline: v })} />
         </Field>
@@ -112,6 +115,9 @@ export function ImageAdEditor({
           {t(dg ? 'googleAds.wizard.imageAd.logoRequired' : 'googleAds.wizard.imageAd.logoMissing')}
         </p>
       )}
+      {video ? (
+        <YouTubeVideoPicker endpoint="/api/admin/google-ads/youtube-videos" value={a.videos} onChange={v => upd({ videos: v })} />
+      ) : (
       <div className="space-y-2">
         <span className="text-xs font-medium text-foreground-secondary">
           {t(dg ? 'googleAds.wizard.imageAd.imagesPortrait' : 'googleAds.wizard.imageAd.images', { count: a.imageIds.length, max: maxImages })}
@@ -147,13 +153,14 @@ export function ImageAdEditor({
           })}
         </div>
       </div>
+      )}
       {dg && (
         <>
           {/* i18n-keys: admin.marketing.googleAds.wizard.imageAd.channels.* */}
           <AdminSelect
             label={t('googleAds.wizard.imageAd.whereShown')}
             value={a.channels}
-            options={CHANNELS.map(c => ({ value: c.value, label: t(`googleAds.wizard.imageAd.channels.${c.key}`) }))}
+            options={CHANNELS.filter(c => video || c.value !== 'YOUTUBE_ONLY').map(c => ({ value: c.value, label: t(`googleAds.wizard.imageAd.channels.${c.key}`) }))}
             onChange={v => upd({ channels: v as ImageAdSpec['channels'] })}
           />
           <div className="space-y-1">

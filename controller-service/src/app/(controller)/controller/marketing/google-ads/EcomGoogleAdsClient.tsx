@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, RefreshCw, Unplug } from 'lucide-react'
 import { Badge, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/kit/core'
@@ -36,7 +36,7 @@ function readFragment(): { code: string; state: string } | { error: string } | n
 
 // Marketing > Google Ads: ecom's own account. Reports are read live from Google; every write is validated by Google,
 // and only applied in live mode; campaigns are created paused.
-export default function EcomGoogleAdsClient({ initialStatus, canWrite }: { initialStatus: EcomAdsStatus; canWrite: boolean }) {
+export default function EcomGoogleAdsClient({ initialStatus, canWrite, youtubeVideo = null }: { initialStatus: EcomAdsStatus; canWrite: boolean; youtubeVideo?: string | null }) {
   const t = useTranslations('controller.marketing')
   const toast = useActionToast()
   const confirm = useConfirm()
@@ -51,6 +51,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite }: { initi
   const [reload, setReload] = useState(0)
   const [presets, setPresets] = useState<EcomAdsPreset[] | null>(null)
   const [building, setBuilding] = useState(false)
+  const [initial, setInitial] = useState<{ presetId: string; videos?: string[] } | undefined>()
   const connected = status.connected && !status.needsAccount
 
   useEffect(() => {
@@ -88,15 +89,24 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite }: { initi
   )
   useEffect(() => load(), [load, reload])
 
-  const openBuilder = async () => {
+  const openBuilder = useCallback(async (start?: { presetId: string; videos?: string[] }) => {
     if (!presets) {
       const r = await api<{ presets: EcomAdsPreset[] }>(`${API}/campaigns`)
       if (!r.ok) return toast.error(r.data.error ?? '')
       setPresets(r.data.presets)
     }
+    setInitial(start)
     setTab('campaigns')
     setBuilding(true)
-  }
+  }, [presets, toast])
+
+  // Deep link from a Social post: open the video ad builder on that video, once.
+  const deepLinked = useRef(false)
+  useEffect(() => {
+    if (!youtubeVideo || !connected || !canWrite || deepLinked.current) return
+    deepLinked.current = true
+    openBuilder({ presetId: 'ecom_youtube_video', videos: [youtubeVideo] })
+  }, [youtubeVideo, connected, canWrite, openBuilder])
 
   const disconnect = async () => {
     const ok = await confirm({ title: t('googleAds.account.disconnect'), message: t('googleAds.account.disconnectConfirm'), confirmLabel: t('googleAds.account.disconnect'), variant: 'danger' })
@@ -134,7 +144,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite }: { initi
             onChange={setTab}
             actions={
               <>
-                {canWrite && <IconButton icon={Plus} label={t('googleAds.builder.new')} onClick={openBuilder} />}
+                {canWrite && <IconButton icon={Plus} label={t('googleAds.builder.new')} onClick={() => openBuilder()} />}
                 <IconButton icon={RefreshCw} label={t('googleAds.range.refresh')} busy={loading} onClick={() => load(true)} />
               </>
             }
@@ -154,6 +164,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite }: { initi
             {tab === 'campaigns' && building && presets && (
               <CampaignBuilder
                 presets={presets}
+                initial={initial}
                 onClose={() => setBuilding(false)}
                 onCreated={message => {
                   toast.success(message)

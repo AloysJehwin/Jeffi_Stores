@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network मधील वेबसाइट आणि अ‍ॅपवर रिस्पॉन्सिव्ह इमेज जाहिराती."
           }
         },
-        "video": {
-          "title": "व्हिडिओ (YouTube)",
-          "hint": "Google चे API व्हिडिओ कॅम्पेन तयार करू शकत नाही. ते Google Ads मध्ये तयार करा; मग ते इथे कॅम्पेन आणि रिपोर्टमध्ये दिसेल.",
-          "link": "Google Ads मध्ये तयार करा"
-        },
         "campaignName": "कॅम्पेनचे नाव",
         "campaignNamePlaceholder": "उदा. Power tools - Search",
         "dailyBudget": "दैनिक बजेट (₹)",
