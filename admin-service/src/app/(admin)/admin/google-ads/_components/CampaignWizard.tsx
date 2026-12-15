@@ -17,7 +17,7 @@ import { FEED_TYPES, IMAGE_AD_TYPES, specProblems } from '@/lib/google-ads/campa
 import { postJson, errorText } from './ManageContext'
 import { draftFromPreset, newDraft, toSpec, type Draft } from './wizard/draft'
 import EcomPresets from './wizard/EcomPresets'
-import { Modal, btnGhost, btnPrimary } from './wizard/fields'
+import { Modal, btnGhost, btnPrimary } from '@/components/admin/google-ads/fields'
 import { StepCampaign, StepTargeting } from './wizard/StepBasics'
 import { AssetGroupEditor, MerchantLink, ProductGroups, SearchAds, type LinkState } from './wizard/StepAds'
 import { ImageAdEditor, type CampaignOptions } from './wizard/StepImageAd'

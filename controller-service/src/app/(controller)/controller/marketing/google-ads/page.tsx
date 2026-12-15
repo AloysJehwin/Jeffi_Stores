@@ -1,11 +1,14 @@
-import { getTranslations } from 'next-intl/server'
 import { controllerPageArea } from '@/lib/controller-auth/page'
+import { hasControllerScope } from '@/lib/controller-auth/roles'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { ecomAdsStatus } from '@controller/lib/marketing/google-ads/account'
+import EcomGoogleAdsClient from './EcomGoogleAdsClient'
 
 export const dynamic = 'force-dynamic'
 
-// Placeholder until the section lands.
+// Marketing > Google Ads: ecom's own account (ecom.jeffistores.in), apart from Jeffi Stores' account in its admin.
 export default async function Page() {
-  await controllerPageArea('marketing')
-  const t = await getTranslations('controller.marketing')
-  return <h1 className="text-xl font-semibold text-foreground">{t('googleAds.title')}</h1>
+  const me = await controllerPageArea('marketing')
+  const status = await ecomAdsStatus()
+  return <EcomGoogleAdsClient initialStatus={status} canWrite={hasControllerScope(me, 'marketing:write')} origin={ecomOrigin()} />
 }

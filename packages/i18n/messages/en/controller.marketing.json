@@ -4,7 +4,228 @@
   },
 
   "googleAds": {
-    "title": "Google Ads"
+    "title": "Google Ads",
+    "intro": "Ads for ecom ({origin}): plans, apps and sign-ups. Jeffi Stores' own Google Ads account stays in its admin panel.",
+    "account": {
+      "testAccount": "Test account",
+      "live": "Live writes",
+      "validate": "Validate only",
+      "liveHint": "Changes are sent to Google Ads. New campaigns are still created paused.",
+      "validateHint": "Google checks every change, but nothing is saved in the account. Set ECOM_GOOGLE_ADS_WRITES=live (or connect a test account) to apply changes.",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect ecom's Google Ads account? Campaigns keep running in Google Ads."
+    },
+    "connect": {
+      "title": "Connect ecom's Google Ads account",
+      "intro": "Use the Google Ads account made for ecom, not Jeffi Stores' store account.",
+      "notConfigured": "Google Ads is not configured on this platform.",
+      "missing": "Missing: {keys}",
+      "google": "Sign in with Google",
+      "googleHint": "Sign in with a Google user that can open ecom's Google Ads account.",
+      "redirectHint": "Google must allow this return address: {uri}",
+      "pick": "Pick ecom's account",
+      "pickHint": "Accounts this Google sign-in can open.",
+      "loadingAccounts": "Reading your Google Ads accounts…",
+      "noAccounts": "This Google user cannot open any Google Ads account.",
+      "use": "Use",
+      "manager": "Or use the platform manager account",
+      "managerHint": "For an account already linked under manager {manager}. No invitation is sent from here.",
+      "customerId": "Customer id",
+      "link": "Use the manager account",
+      "finishing": "Finishing the Google sign-in…",
+      "errors": {
+        "bad_state": "That sign-in expired. Try again.",
+        "not_configured": "Google sign-in is not configured.",
+        "access_denied": "Google sign-in was cancelled.",
+        "missing_params": "Google returned no code. Try again.",
+        "generic": "Google sign-in failed: {error}"
+      }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "campaigns": "Campaigns",
+      "keywords": "Keywords",
+      "conversions": "Conversions",
+      "changes": "Changes"
+    },
+    "range": {
+      "to": "to",
+      "refresh": "Read again from Google"
+    },
+    "kpi": {
+      "spend": "Spend",
+      "clicks": "Clicks",
+      "ctr": "CTR",
+      "avgCpc": "Avg. CPC",
+      "signups": "Sign-ups",
+      "costPerSignup": "Cost per sign-up",
+      "paid": "Paid plans",
+      "conversions": "Conversions"
+    },
+    "overview": {
+      "trend": "Spend, clicks and conversions",
+      "trendAria": "Daily spend, clicks and conversions",
+      "byAction": "Conversions by action",
+      "action": "Action",
+      "noData": "No traffic in this period yet.",
+      "insights": "AI insights",
+      "insightsButton": "Read the report with AI",
+      "insightsEmpty": "No insights yet."
+    },
+    "campaigns": {
+      "empty": "No campaigns yet. Start one with New campaign.",
+      "cols": {
+        "name": "Campaign",
+        "status": "Status",
+        "type": "Type",
+        "budget": "Daily budget",
+        "cost": "Spend",
+        "clicks": "Clicks",
+        "signups": "Sign-ups",
+        "costPerSignup": "Cost / sign-up",
+        "actions": "Actions"
+      },
+      "pause": "Pause",
+      "enable": "Enable",
+      "budget": "Budget",
+      "saveBudget": "Save budget",
+      "cancel": "Cancel",
+      "confirmEnable": "Enable \"{name}\" at {budget} a day? It starts spending money as soon as Google approves the ads.",
+      "confirm": "Enable and spend {budget} a day",
+      "validatedOnly": "Google accepted the change, but nothing was applied (validate only).",
+      "done": "Done."
+    },
+    "keywords": {
+      "keywords": "Keywords",
+      "searchTerms": "Search terms",
+      "empty": "Nothing in this period.",
+      "cols": {
+        "keyword": "Keyword",
+        "match": "Match",
+        "term": "Search term",
+        "keywordFor": "Matched keyword",
+        "quality": "Quality",
+        "cost": "Spend",
+        "clicks": "Clicks",
+        "conversions": "Conv."
+      }
+    },
+    "conversions": {
+      "intro": "Sign-ups, Showcase publishes and paid plans from people who came from an ad are uploaded to ecom's account as offline conversions.",
+      "queue": "Upload queue",
+      "cols": {
+        "action": "Action",
+        "pending": "Waiting",
+        "uploaded": "Uploaded",
+        "failed": "Failed",
+        "lastUpload": "Last upload",
+        "lastError": "Last error"
+      },
+      "actions": "Conversion actions in Google Ads",
+      "present": "Set up",
+      "missing": "Missing",
+      "primary": "Steers bidding",
+      "setUp": "Create the missing actions",
+      "setUpDone": "Created: {list}",
+      "setUpValidated": "Google accepts {list}, but nothing was created (validate only).",
+      "nothingMissing": "All three actions are set up.",
+      "notConnected": "Connect ecom's account to see its conversion actions.",
+      "dataManagerMissing": "The Google sign-in did not grant conversion uploads (Data Manager). Sign in with Google again and allow it.",
+      "validateQueue": "While ecom's account takes validate-only writes, the queue waits; nothing is uploaded.",
+      "names": {
+        "ecom_signup": "Sign-up",
+        "showcase_published": "Showcase published",
+        "subscription_paid": "Paid plan"
+      }
+    },
+    "changes": {
+      "empty": "No changes yet.",
+      "cols": {
+        "when": "When",
+        "who": "By",
+        "what": "Change",
+        "status": "Result"
+      },
+      "status": {
+        "applied": "Applied",
+        "failed": "Failed",
+        "rejected": "Rejected",
+        "validated": "Validated only"
+      }
+    },
+    "builder": {
+      "new": "New campaign",
+      "title": "New campaign for ecom",
+      "close": "Close",
+      "pausedNote": "Campaigns are created paused. Enabling one is a separate step that shows its daily budget.",
+      "presets": "Start from a preset",
+      "type": {
+        "SEARCH": "Search",
+        "PERFORMANCE_MAX": "Performance Max"
+      },
+      "name": "Campaign name",
+      "dailyBudget": "Daily budget (INR)",
+      "aiBudget": "Suggest a budget",
+      "budgetSuggestion": "Suggested {budget} a day ({low} to {high}). {reason}",
+      "apply": "Use it",
+      "bidding": "Bidding",
+      "strategies": {
+        "MAXIMIZE_CONVERSIONS": "Maximise conversions",
+        "MAXIMIZE_CONVERSION_VALUE": "Maximise conversion value",
+        "MANUAL_CPC": "Manual CPC"
+      },
+      "targetCpa": "Target cost per sign-up (optional)",
+      "cpc": "Max CPC (INR)",
+      "locations": "Locations",
+      "adGroup": "Ad group name",
+      "keywords": "Keywords",
+      "negatives": "Negative keywords",
+      "keywordPlaceholder": "Add a keyword",
+      "addKeyword": "Add",
+      "matchTypes": {
+        "EXACT": "Exact",
+        "PHRASE": "Phrase",
+        "BROAD": "Broad"
+      },
+      "aiKeywords": "Suggest keywords",
+      "ideas": "Keyword Planner ideas",
+      "ideasButton": "Get ideas from Google",
+      "ideasEmpty": "No ideas for these keywords.",
+      "ideasCols": {
+        "keyword": "Keyword",
+        "searches": "Monthly searches",
+        "competition": "Competition",
+        "bid": "Top-of-page bid"
+      },
+      "add": "Add",
+      "finalUrl": "Landing page",
+      "path1": "Display path 1",
+      "path2": "Display path 2",
+      "headlines": "Headlines",
+      "longHeadlines": "Long headlines",
+      "descriptions": "Descriptions",
+      "callouts": "Callouts",
+      "sitelinks": "Sitelinks",
+      "sitelinkText": "Link text",
+      "sitelinkDesc1": "Description line 1",
+      "sitelinkDesc2": "Description line 2",
+      "sitelinkUrl": "Link",
+      "assetGroup": "Asset group name",
+      "businessName": "Business name",
+      "imageUrls": "Image links",
+      "imageUrlsHint": "https links to images of the ecom site or dashboards; each is fitted to landscape and square.",
+      "imagePlaceholder": "https://…",
+      "logoUrl": "Logo link",
+      "searchThemes": "Search themes",
+      "aiThemes": "Suggest themes",
+      "audiences": "Audience ideas",
+      "check": "Check with Google",
+      "create": "Create paused",
+      "checked": "Google accepts it: {count} operations.",
+      "created": "Created paused. Enable it from the campaign list when you are ready.",
+      "validated": "Google accepts it, but nothing was created (validate only).",
+      "problems": "Fix these first"
+    }
   },
 
   "social": {

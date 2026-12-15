@@ -279,6 +279,7 @@ const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
   ['/api/controller/providers', 'providers'],
   ['/api/controller/support', 'support'],
   ['/api/controller/infrastructure', 'infrastructure'],
+  ['/api/controller/marketing', 'marketing'],
 ]
 
 /** Controller APIs any active member may call (their own profile and session, and search). */

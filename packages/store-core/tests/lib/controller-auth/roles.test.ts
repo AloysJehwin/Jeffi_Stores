@@ -71,6 +71,7 @@ describe('controller roles', () => {
     expect(apiArea('/api/admin/settings/providers')).toBe('providers')
     expect(apiArea('/api/admin/setup-guide/platform')).toBe('providers')
     expect(apiArea('/api/controller/team/members')).toBe('team')
+    expect(apiArea('/api/controller/marketing/google-ads/campaigns')).toBe('marketing')
     expect(apiArea('/api/controller/profile/passkeys')).toBeNull()
     expect(apiArea('/api/controller/search')).toBeNull()
     expect(apiArea('/api/admin/anything-else')).toBe('platform')

@@ -131,6 +131,7 @@ CREATE INDEX IF NOT EXISTS idx_tcd_showcase_site ON public.tenant_custom_domains
 CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tenant_domain_orders USING btree (showcase_site_id) WHERE (showcase_site_id IS NOT NULL);
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
+CREATE INDEX IF NOT EXISTS idx_ecom_ads_change_log_created ON public.ecom_ads_change_log USING btree (created_at DESC);
 -- Owner inbox: the list by status and recency, an owner's or store's conversations, matching a contact, and webhook retries.
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_status ON public.owner_support_conversations USING btree (status, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_owner ON public.owner_support_conversations USING btree (owner_id, last_message_at DESC) WHERE (owner_id IS NOT NULL);

@@ -240,6 +240,15 @@ export async function listAdsChanges(limit = 100): Promise<AdsChangeRow[]> {
   ).catch(() => [])
 }
 
+/** Where a write is recorded. Default: the store's ads_change_log and ads_* mirror. An account with no
+ * mirror (ecom's, in the controller) passes its own log and refresh: null. */
+export interface AdsChangeSink {
+  log: (meta: ChangeMeta, actor: ChangeActor, status: ChangeStatus, result: unknown, error: AdsMutationError | null) => Promise<number | null>
+  refresh: ((ads: GoogleAdsClient, target: RefreshTarget) => Promise<Record<string, number>>) | null
+}
+
+const DEFAULT_SINK: AdsChangeSink = { log: logAdsChange, refresh: refreshMirror }
+
 export interface MutationPlan extends ChangeMeta {
   operations: MutateOperation[]
   /** Per-operation labels for readable errors ("Ad group Drills: keyword 3"). */
@@ -264,16 +273,17 @@ const noRetry = (c: GoogleAdsClient) => (typeof (c as any).withRetryDelays === '
 export async function runMutation(
   plan: MutationPlan,
   actor: ChangeActor,
-  opts: { client?: GoogleAdsClient; preview?: boolean } = {}
+  opts: { client?: GoogleAdsClient; preview?: boolean; sink?: AdsChangeSink } = {}
 ): Promise<MutationOutcome> {
   if (!plan.operations.length) throw new AdsMutationError('Nothing to change', 'validate', [], 400)
   const ads = opts.client ?? (await googleAdsClientFor())
+  const sink = opts.sink ?? DEFAULT_SINK
   const body = { mutateOperations: plan.operations, partialFailure: false }
   try {
     await ads.post('/googleAds:mutate', { ...body, validateOnly: true })
   } catch (e) {
     const err = explainAdsError(e, 'validate', plan.labels)
-    if (!opts.preview) await logAdsChange(plan, actor, 'rejected', null, err)
+    if (!opts.preview) await sink.log(plan, actor, 'rejected', null, err)
     throw err
   }
   if (opts.preview) return { committed: false, resourceNames: [], logId: null, refreshed: null, refreshError: null }
@@ -283,17 +293,17 @@ export async function runMutation(
     res = await noRetry(ads).post('/googleAds:mutate', body)
   } catch (e) {
     const err = explainAdsError(e, 'commit', plan.labels)
-    await logAdsChange(plan, actor, 'failed', null, err)
+    await sink.log(plan, actor, 'failed', null, err)
     throw err
   }
   const resourceNames = resultNames(res)
-  const logId = await logAdsChange(plan, actor, 'applied', { resourceNames }, null)
+  const logId = await sink.log(plan, actor, 'applied', { resourceNames }, null)
   let refreshed: Record<string, number> | null = null
   let refreshError: string | null = null
-  if (plan.refresh) {
+  if (plan.refresh && sink.refresh) {
     try {
       const target = typeof plan.refresh === 'function' ? plan.refresh(resourceNames) : plan.refresh
-      refreshed = await refreshMirror(ads, target)
+      refreshed = await sink.refresh(ads, target)
     } catch (e) {
       refreshError = String((e as any)?.message ?? e).slice(0, 300)
     }
@@ -309,22 +319,23 @@ export async function runLoggedCall<T>(
   meta: ChangeMeta,
   actor: ChangeActor,
   call: () => Promise<T>,
-  opts: { refresh?: (r: T) => RefreshTarget | null; client?: GoogleAdsClient; result?: (r: T) => unknown } = {}
+  opts: { refresh?: (r: T) => RefreshTarget | null; client?: GoogleAdsClient; result?: (r: T) => unknown; sink?: AdsChangeSink } = {}
 ): Promise<{ value: T; logId: number | null; refreshError: string | null }> {
+  const sink = opts.sink ?? DEFAULT_SINK
   let value: T
   try {
     value = await call()
   } catch (e) {
     const err = explainAdsError(e, 'call')
-    await logAdsChange(meta, actor, 'failed', null, err)
+    await sink.log(meta, actor, 'failed', null, err)
     throw err
   }
-  const logId = await logAdsChange(meta, actor, 'applied', opts.result ? opts.result(value) : value, null)
+  const logId = await sink.log(meta, actor, 'applied', opts.result ? opts.result(value) : value, null)
   let refreshError: string | null = null
   const target = opts.refresh?.(value)
-  if (target) {
+  if (target && sink.refresh) {
     try {
-      await refreshMirror(opts.client ?? (await googleAdsClientFor()), target)
+      await sink.refresh(opts.client ?? (await googleAdsClientFor()), target)
     } catch (e) {
       refreshError = String((e as any)?.message ?? e).slice(0, 300)
     }

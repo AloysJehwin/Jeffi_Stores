@@ -15,6 +15,8 @@ import {
 // Offline conversions for the platform's own Google Ads account: an ecom owner who arrived from an ad (a click id saved
 // in owner_attribution) is owed one conversion per action. Hooks only queue a row (owner_conversion_uploads, unique per
 // owner and action) and never throw; the ecom_conversions cron sends the pending rows through the Data Manager API.
+// The account is ecom's own (controller Marketing > Google Ads) once one is connected, else the flagship's; while ecom's
+// account takes validate-only writes the rows wait.
 
 export const ECOM_CONVERSION_ACTIONS = ['ecom_signup', 'showcase_published', 'subscription_paid'] as const
 export type EcomConversionAction = (typeof ECOM_CONVERSION_ACTIONS)[number]
@@ -79,6 +81,22 @@ export interface EcomActionRef {
   created: boolean
 }
 
+/** The create operations for import actions (UPLOAD_CLICKS) that are missing. */
+export function conversionActionCreates(missing: EcomConversionAction[]) {
+  return missing.map(name => ({
+    create: {
+      name,
+      type: 'UPLOAD_CLICKS',
+      category: ACTION_DEFS[name].category,
+      status: 'ENABLED',
+      countingType: 'ONE_PER_CLICK',
+      clickThroughLookbackWindowDays: 90,
+      primaryForGoal: ACTION_DEFS[name].primary,
+      valueSettings: { defaultValue: 0, defaultCurrencyCode: 'INR', alwaysUseDefaultValue: false },
+    },
+  }))
+}
+
 /** Find or create the three import actions (UPLOAD_CLICKS) in the account's conversion customer. */
 export async function ensureEcomConversionActions(ads: GoogleAdsClient): Promise<Record<EcomConversionAction, EcomActionRef>> {
   const settings = await readTrackingSettings(ads).catch(() => null)
@@ -94,20 +112,7 @@ export async function ensureEcomConversionActions(ads: GoogleAdsClient): Promise
   }
   if (missing.length) {
     try {
-      await target.post('/conversionActions:mutate', {
-        operations: missing.map(name => ({
-          create: {
-            name,
-            type: 'UPLOAD_CLICKS',
-            category: ACTION_DEFS[name].category,
-            status: 'ENABLED',
-            countingType: 'ONE_PER_CLICK',
-            clickThroughLookbackWindowDays: 90,
-            primaryForGoal: ACTION_DEFS[name].primary,
-            valueSettings: { defaultValue: 0, defaultCurrencyCode: 'INR', alwaysUseDefaultValue: false },
-          },
-        })),
-      })
+      await target.post('/conversionActions:mutate', { operations: conversionActionCreates(missing) })
     } catch (e) {
       // A retried create that already went through reports a duplicate name; read them back below.
       if (!(e instanceof GoogleAdsApiError && e.codes.includes('DUPLICATE_NAME'))) throw e
@@ -123,7 +128,7 @@ export async function ensureEcomConversionActions(ads: GoogleAdsClient): Promise
 }
 
 export interface UploadSummary {
-  skipped?: 'not_connected' | 'nothing_pending' | 'actions_unavailable'
+  skipped?: 'not_connected' | 'nothing_pending' | 'actions_unavailable' | 'validate_only'
   picked: number
   uploaded: number
   failed: number
@@ -137,6 +142,17 @@ export interface UploadDeps {
   dm?: DataManagerClient
   now?: Date
   maxAttempts?: number
+  /** Ecom's own account: its credentials, 'validate' while it takes no live writes, or null when not connected. */
+  ecom?: () => Promise<GoogleAdsCreds | 'validate' | null>
+}
+
+async function ecomTarget(): Promise<GoogleAdsCreds | 'validate' | null> {
+  try {
+    const { ecomUploadCreds } = await import('@controller/lib/marketing/google-ads/account')
+    return await ecomUploadCreds()
+  } catch {
+    return null
+  }
 }
 
 interface PendingRow {
@@ -187,6 +203,11 @@ export async function uploadPendingConversions(deps: UploadDeps = {}): Promise<U
   summary.picked = rows.length
 
   let creds = deps.creds
+  if (!creds) {
+    const ecom = await (deps.ecom ?? ecomTarget)()
+    if (ecom === 'validate') return { ...summary, skipped: 'validate_only' }
+    if (ecom) creds = ecom
+  }
   if (!creds) {
     try {
       creds = await resolveGoogleAdsCreds(PLATFORM_TENANT_ID)

@@ -43,6 +43,7 @@ const LABELS: Record<string, string> = {
   support_agent: 'Support assistant',
   support_translate: 'Support translation',
   owner_support_draft: 'Owner support reply draft',
+  ecom_ads_ai: 'Ecom Google Ads AI',
   reply_reader: 'Customer reply reading',
   campaign_scenario: 'Campaign scenario',
   form_fill: 'AI form fill',

@@ -255,6 +255,11 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
 ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion_uploads_status_check
     CHECK (status IN ('pending','uploaded','failed'));
 
+-- Ecom's Google Ads change log (tables/ecom-ads.sql).
+ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_status_check
+    CHECK (status IN ('applied','failed','rejected','validated'));
+
 -- Owner inbox (tables/owner-support.sql).
 ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_reply_token_key UNIQUE (reply_token);

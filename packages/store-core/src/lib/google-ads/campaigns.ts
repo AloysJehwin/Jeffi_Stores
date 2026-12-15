@@ -13,6 +13,7 @@ import {
   runMutation,
   startDateTime,
   toMicros,
+  type AdsChangeSink,
   type ChangeActor,
   type MutationOutcome,
   type OperationKey,
@@ -59,6 +60,9 @@ export interface BuildContext {
   listing?: ListingTree | null
   /** Makes budget and image asset names unique. */
   stamp?: string
+  /** Performance Max without a Merchant Center feed (an advertiser with sign-ups, not products): no shopping
+   * setting, no product groups. */
+  feedless?: boolean
 }
 
 export interface CampaignBuild {
@@ -85,7 +89,8 @@ export function buildCampaign(spec: CampaignSpec, ctx: BuildContext): CampaignBu
   const campaign = rn.campaign(cid, campaignTempId)
   const manual = spec.bidding.strategy === 'MANUAL_CPC'
   const feed = { merchantId: ctx.merchantId ?? undefined, feedLabel: ctx.feedLabel ?? 'IN' }
-  if (FEED_TYPES.includes(spec.type) && !ctx.merchantId) throw new AdsMutationError('Link a Merchant Center account first', 'validate', [], 400)
+  const feedless = !!ctx.feedless && spec.type === 'PERFORMANCE_MAX'
+  if (FEED_TYPES.includes(spec.type) && !ctx.merchantId && !feedless) throw new AdsMutationError('Link a Merchant Center account first', 'validate', [], 400)
 
   ops.create(
     'campaignBudgetOperation',
@@ -115,7 +120,7 @@ export function buildCampaign(spec: CampaignSpec, ctx: BuildContext): CampaignBu
             shoppingSetting: { ...feed, campaignPriority: 0, enableLocal: false },
           }
         : spec.type === 'PERFORMANCE_MAX'
-          ? { shoppingSetting: feed, brandGuidelinesEnabled: true }
+          ? { ...(feedless ? {} : { shoppingSetting: feed }), brandGuidelinesEnabled: true }
           : {}
   const demandGen = spec.type === 'DEMAND_GEN'
 
@@ -218,8 +223,10 @@ export function buildCampaign(spec: CampaignSpec, ctx: BuildContext): CampaignBu
   } else if (spec.type === 'PERFORMANCE_MAX' && spec.assetGroup) {
     const before = ops.operations.length
     const { assetGroupTempId } = assetGroupOps(cid, campaign, spec.assetGroup, { ids, ops, images: ctx.images, stamp })
-    parentOpIndex = ops.operations.findIndex((o, i) => i >= before && !!o.assetGroupOperation)
-    if (listing.dimension === 'ALL') {
+    parentOpIndex = feedless ? null : ops.operations.findIndex((o, i) => i >= before && !!o.assetGroupOperation)
+    if (feedless) {
+      // No feed, so no product groups.
+    } else if (listing.dimension === 'ALL') {
       const root = pmaxTreeOps(cid, String(assetGroupTempId), listing)
       root.operations.forEach((o, i) => ops.add(Object.keys(o)[0] as OperationKey, Object.values(o)[0]!, root.labels[i]))
     } else tree = listing
@@ -349,9 +356,10 @@ export async function createCampaign(
   spec: CampaignSpec,
   ctx: BuildContext,
   actor: ChangeActor,
-  opts: { client?: GoogleAdsClient; preview?: boolean } = {}
+  opts: { client?: GoogleAdsClient; preview?: boolean; sink?: AdsChangeSink } = {}
 ): Promise<CreatePreview | CreateResult> {
   const ads = opts.client ?? (await googleAdsClientFor())
+  const sink = opts.sink
   const build = buildCampaign(spec, { ...ctx, customerId: ads.customerId || ctx.customerId })
   const cid = ads.customerId || ctx.customerId
   const followUps = [
@@ -369,11 +377,11 @@ export async function createCampaign(
     refresh: (names: string[]) => ({ campaignChildren: [idFrom(names.find(n => n.includes('/campaigns/')))] }),
   }
   if (opts.preview) {
-    await runMutation(plan, actor, { client: ads, preview: true })
+    await runMutation(plan, actor, { client: ads, preview: true, sink })
     return { operations: build.ops.counts(), followUps }
   }
 
-  const created: MutationOutcome = await runMutation(plan, actor, { client: ads })
+  const created: MutationOutcome = await runMutation(plan, actor, { client: ads, sink })
   const campaignId = idFrom(created.resourceNames.find(n => n.includes('/campaigns/')))
   const steps: CreateResult['steps'] = [{ action: 'campaign.create', ok: true }]
   try {
@@ -399,7 +407,7 @@ export async function createCampaign(
           request: { dimension: build.tree.dimension, values: build.tree.values.length },
         },
         actor,
-        { client: ads }
+        { client: ads, sink }
       )
       steps.push({ action: 'campaign.listing_groups', ok: true })
     }
@@ -438,7 +446,7 @@ export async function createCampaign(
         refresh: { campaignIds: [campaignId] },
       },
       actor,
-      { client: ads }
+      { client: ads, sink }
     ).catch(() => {})
     err.message = `Google rejected the follow-up step (${err.message}), so the new campaign was removed again.`
     throw err
