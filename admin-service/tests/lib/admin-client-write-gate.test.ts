@@ -148,6 +148,19 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/app/(controller)/controller/team/dev-credentials/DevCredentialsClient.tsx',
   // Gated on the stricter isSuperAdmin, which no tenant :write scope expresses.
   'packages/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
+  // Marketing > Campaigns: the clients pass canWrite from useCanWrite('marketing'). The lists and conversions take it as a
+  // prop, TestSendPanel renders only with it, and StepEditor's AI buttons hide when the editor is read-only.
+  'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/DatasetList.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/StepEditor.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/TestSendPanel.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/campaigns/_components/UnsubscribeList.tsx',
+  // Marketing > Google Ads: the page passes canWrite from hasControllerScope(me, 'marketing:write'); the builder opens
+  // only from a button shown with it. Every route checks marketing:write again.
+  'controller-service/src/app/(controller)/controller/marketing/google-ads/EcomGoogleAdsClient.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConnectionPanel.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConversionsView.tsx',
+  'controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ReportViews.tsx',
 ])
 
 function mutatingClientComponents(): string[] {

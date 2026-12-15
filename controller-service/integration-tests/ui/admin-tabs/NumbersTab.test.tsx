@@ -22,11 +22,11 @@ import NumbersTab from '@controller/components/admin/ecom/tabs/NumbersTab'
 describe('NumbersTab (server component)', () => {
   beforeEach(() => {
     getMessagingAddon.mockResolvedValue({ status: 'active' })
-    listTenantSenders.mockResolvedValue([{ id: 's1' }, { id: 's2' }])
+    listTenantSenders.mockResolvedValue([{ id: 's1', audience: 'customer' }, { id: 's2', audience: 'admin' }, { id: 's3', audience: 'inbox' }])
     messagingEntitlement.mockResolvedValue({ allowed: true })
   })
 
-  it('loads add-on, senders and a fresh entitlement and hands them to the senders panel', async () => {
+  it('loads add-on, customer and admin senders (not the inbox number) and a fresh entitlement for the senders panel', async () => {
     render(await NumbersTab({ tenantId: 'acme', storeName: 'Acme Store' }))
     expect(screen.getByText('SMS & WhatsApp numbers')).toBeInTheDocument()
     expect(screen.getByTestId('senders')).toHaveTextContent('acme|Acme Store|2|allowed')

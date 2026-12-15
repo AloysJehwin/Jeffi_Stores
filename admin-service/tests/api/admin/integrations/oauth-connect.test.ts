@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({
+  currentBrandName: () => 'Acme',
   currentAdminBaseUrlAsync: vi.fn(async () => 'https://admin-acme.jeffistores.in'),
   currentAdminBaseUrl: () => 'https://admin.jeffistores.in',
   platformAdminUrl: () => 'https://admin.jeffistores.in',
