@@ -60215,8 +60215,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.marketing.json": {
-    "mtime": 1797342508.376242,
-    "ast_hash": "c58f0001f71e24b34f72ac35bf71c113",
+    "mtime": 1797357188.4756756,
+    "ast_hash": "66e9629ea8b21bde8f0f95f5e44cb8cd",
     "semantic_hash": ""
   },
   "admin-service/database/seeds/tenant/packaging-standard.sql": {
@@ -60615,13 +60615,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/EcomGoogleAdsClient.tsx": {
-    "mtime": 1797342533.8016534,
-    "ast_hash": "3c1baa032c35b0bbbcf6044b79132e73",
+    "mtime": 1797357105.046063,
+    "ast_hash": "fbe1b3ff54431ad501eb6aceec2588fe",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx": {
-    "mtime": 1797342649.3073041,
-    "ast_hash": "e9038b4240759aab9934aba21c3fae61",
+    "mtime": 1797357105.0442529,
+    "ast_hash": "b06a19c3c84522456a5eb51404a2ea67",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConnectionPanel.tsx": {
@@ -61090,8 +61090,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/controller/marketing/ecom-google-ads.test.tsx": {
-    "mtime": 1797328746.0993934,
-    "ast_hash": "231f5fef23131901a89d50191c8b847a",
+    "mtime": 1797357197.5828867,
+    "ast_hash": "6d0dadb4a832e226e6af84c079bbcc48",
     "semantic_hash": ""
   },
   "controller-service/tests/components/marketing/campaigns.test.tsx": {
@@ -61545,13 +61545,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/meta-ads/EcomMetaAdsClient.tsx": {
-    "mtime": 1797338980.89718,
-    "ast_hash": "6250198181376386da40999f1681c8e9",
+    "mtime": 1797357105.0465686,
+    "ast_hash": "9d813d6307cc402bbe5c0ffa1165b65a",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx": {
-    "mtime": 1797339271.6527412,
-    "ast_hash": "35d413d97b6e4137747734b2c300eefd",
+    "mtime": 1797357105.0454848,
+    "ast_hash": "e406c18272bf92070412d82d18612c8d",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ConnectionPanel.tsx": {
@@ -61675,8 +61675,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/components/controller/marketing/ecom-meta-ads.test.tsx": {
-    "mtime": 1797339103.5060408,
-    "ast_hash": "1450a88805065db13c8f844c7464995f",
+    "mtime": 1797357188.4799542,
+    "ast_hash": "ce4496abd984ea873ece0d45875f141a",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/PromoteDialog.tsx": {
