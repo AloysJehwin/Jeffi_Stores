@@ -3701,7 +3701,6 @@
         "tomorrow": "நாளை வந்துசேரும்",
         "delayed": "தாமதம்"
       },
-      "title": "ஆர்டர் #{number}",
       "paymentStatus": "பணம் செலுத்தல்: {status}",
       "replacementFor": "<link>#{number}</link> க்கான மாற்று",
       "placed": "ஆர்டர் செய்த நேரம்",

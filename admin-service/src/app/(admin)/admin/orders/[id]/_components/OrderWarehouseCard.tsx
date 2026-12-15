@@ -101,9 +101,9 @@ export default function OrderWarehouseCard({ orderId }: { orderId: string }) {
             <thead>
               <tr className="border-b border-border-default text-left text-foreground-secondary">
                 <th className="py-2 pr-3 font-medium">{t('card.col.item')}</th>
-                <th className="py-2 pr-3 font-medium">{t('card.col.qty')}</th>
-                <th className="py-2 pr-3 font-medium">{t('card.col.holders')}</th>
-                <th className="py-2 font-medium">{t('card.col.shipsFrom')}</th>
+                <th className="whitespace-nowrap py-2 pr-3 font-medium">{t('card.col.qty')}</th>
+                <th className="whitespace-nowrap py-2 pr-3 font-medium">{t('card.col.holders')}</th>
+                <th className="whitespace-nowrap py-2 font-medium">{t('card.col.shipsFrom')}</th>
               </tr>
             </thead>
             <tbody>

@@ -421,7 +421,6 @@
       "skipped": "skipped"
     },
     "page": {
-      "rangeTo": "to",
       "via": {
         "oauth": "Google sign-in",
         "manual": "entered manually",
@@ -458,7 +457,6 @@
       "connectedToast": "Google Ads connected. Run Sync now to pull the last 30 days.",
       "notConnectedNoWrite": "Google Ads is not connected yet. An admin with Google Ads write access can connect it.",
       "syncNow": "Sync now (last 30 days)",
-      "days": "{days}d",
       "noData": "No data synced yet. Use Sync now (next to the tabs) to pull the last 30 days."
     },
     "sections": {

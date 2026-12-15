@@ -2,16 +2,18 @@
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
+import { headerActions, headerH1, headerRow, headerTitle } from '@/components/admin/kit/header-layout'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
-import { btnGhost, TabActionsHost, TabActionsPortal, Tabs } from '@/components/admin/channels/ui'
+import { btnGhost, TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
-import DatePicker from '@/components/ui/DatePicker'
+import { PeriodBar } from '@/components/admin/kit/period'
+import { presetRange } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -44,15 +46,7 @@ type PageTab = AdsTab | 'drafts'
 
 const TAB_IDS: PageTab[] = ['overview', 'campaigns', 'adgroups', 'keywords', 'products', 'locations', 'recommendations', 'changes', 'conversions', 'experiments', 'audiences', 'sync', 'drafts']
 
-const PRESETS = [7, 14, 30, 90]
 
-const iso = (d: Date) => d.toISOString().slice(0, 10)
-function lastDays(n: number) {
-  const to = new Date()
-  const from = new Date()
-  from.setDate(from.getDate() - (n - 1))
-  return { from: iso(from), to: iso(to) }
-}
 
 const ERRORS: Record<string, string> = {
   not_configured: 'notConfigured',
@@ -79,7 +73,7 @@ export default function GoogleAdsClient({
   const resumeDraft = searchParams.get('draft')
   const [tab, setTabState] = useState<PageTab>(tabParam && TAB_IDS.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState(initialStatus)
-  const [range, setRange] = useState(() => lastDays(30))
+  const [range, setRange] = useState(() => presetRange('30d'))
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(initialStatus.connected)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -201,18 +195,18 @@ export default function GoogleAdsClient({
   }))
   return (
     <div className="p-4 sm:p-6 space-y-5">
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className={headerRow}>
+        <div className={headerTitle(false)}>
           <CurrentPageIcon />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
           {/* i18n-ignore: brand name */}
-          <h1 className="text-2xl font-bold text-foreground">Google Ads</h1>
+          <h1 className={headerH1}>Google Ads</h1>
           <p className="text-sm text-foreground-muted mt-0.5 break-words line-clamp-2" title={accountLine}>
             {accountLine}
           </p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className={headerActions(false)}>
           <ShareMenu title="Google Ads" />
           <ConnectionsGear
             title={t('googleAds.page.connectionTitle')}
@@ -330,31 +324,7 @@ export default function GoogleAdsClient({
             </PageDrafts>
           ) : (
             <>
-            <TabActionsPortal>
-            <div className="flex items-center gap-2">
-              <div className="flex w-fit h-control shrink-0 gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
-                {PRESETS.map(n => {
-                  const r = lastDays(n)
-                  const active = r.from === range.from && r.to === range.to
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setRange(r)}
-                      className={`flex shrink-0 items-center whitespace-nowrap px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
-                    >
-                      {t('googleAds.page.days', { days: n })}
-                    </button>
-                  )
-                })}
-              </div>
-              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-foreground-muted">
-                <DatePicker value={range.from} max={range.to} onChange={v => v && setRange(r => ({ ...r, from: v }))} />
-                {t('googleAds.page.rangeTo')}
-                <DatePicker value={range.to} min={range.from} onChange={v => v && setRange(r => ({ ...r, to: v }))} />
-              </div>
-            </div>
-            </TabActionsPortal>
+            <PeriodBar value={range} onChange={setRange} compare={false} />
 
             {!hasData && !data && (
               <p className="text-sm text-foreground-muted">{t('googleAds.page.noData')}</p>

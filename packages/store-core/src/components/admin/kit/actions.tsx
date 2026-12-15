@@ -10,6 +10,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
+import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -107,42 +108,42 @@ export interface DetailHeaderProps {
 /** Header for [id]/view pages: title, status, identifiers and the action row. */
 export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions }: DetailHeaderProps) {
   return (
-    <header className="space-y-1.5">
+    <header className={headerRow}>
       {back && (
-        <Link href={back.href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
-          <ChevronLeft aria-hidden className="w-3.5 h-3.5" />
-          {back.label}
-        </Link>
-      )}
-      <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
-        <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
-          {media ?? <CurrentPageIcon />}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>
-              {status}
-            </div>
-            {subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
-            {identifiers && identifiers.length > 0 && (
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
-                {identifiers.map(id => (
-                  <span key={id.label} className="inline-flex min-w-0 items-center gap-1">
-                    {id.label} <span className="font-mono text-foreground [overflow-wrap:anywhere]">{id.value}</span>
-                    {id.copy && <CopyValue value={id.value} />}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className={headerBack}>
+          <Link href={back.href} title={back.label} className="relative hit-44 inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
+            <ChevronLeft aria-hidden className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{back.label}</span>
+          </Link>
         </div>
-        {(primary || secondary?.length || actions) && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-md:max-w-[60%] max-md:gap-1.5">
-            {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
-            {actions}
-            {primary && <ActionButton action={primary} variant="primary" />}
+      )}
+      <div className={headerTitle(!!back)}>
+        {media ?? <CurrentPageIcon />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <h1 className={headerH1}>{title}</h1>
+            {status}
           </div>
-        )}
+          {subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
+          {identifiers && identifiers.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
+              {identifiers.map(id => (
+                <span key={id.label} className="inline-flex min-w-0 max-w-full items-center gap-1">
+                  <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]">{id.value}</span>
+                  {id.copy && <CopyValue value={id.value} />}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+      {(primary || secondary?.length || actions) && (
+        <div className={headerActions(!!back)}>
+          {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
+          {actions}
+          {primary && <ActionButton action={primary} variant="primary" />}
+        </div>
+      )}
     </header>
   )
 }

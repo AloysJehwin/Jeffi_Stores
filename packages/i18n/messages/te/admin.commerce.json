@@ -3701,7 +3701,6 @@
         "tomorrow": "రేపు వస్తుంది",
         "delayed": "ఆలస్యమైంది"
       },
-      "title": "ఆర్డర్ #{number}",
       "paymentStatus": "చెల్లింపు: {status}",
       "replacementFor": "<link>#{number}</link> కు మార్పిడి",
       "placed": "ఆర్డర్ చేసిన సమయం",

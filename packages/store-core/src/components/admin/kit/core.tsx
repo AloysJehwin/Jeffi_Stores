@@ -302,9 +302,15 @@ const onCorner = (f: () => void) => {
 const corner = () => corners[corners.length - 1] ?? null
 const cornersChanged = () => cornerSubs.forEach(f => f())
 
-/** The page header's action corner: every TabAction on the page renders here. Phones: at most 60% of the row, wrapping
- * within it, so it stays beside the title. */
-export function PageActionsTarget({ children }: { children?: React.ReactNode }) {
+/** The page header's action corner: every TabAction on the page renders here. PageHeader passes its layout (header-layout.ts);
+ * the default keeps it beside the title, at most 60% of the row on phones. */
+export function PageActionsTarget({
+  children,
+  className = 'flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5',
+}: {
+  children?: React.ReactNode
+  className?: string
+}) {
   const mine = useRef<HTMLElement | null>(null)
   const ref = useCallback((node: HTMLDivElement | null) => {
     const i = mine.current ? corners.indexOf(mine.current) : -1
@@ -314,7 +320,7 @@ export function PageActionsTarget({ children }: { children?: React.ReactNode }) 
     cornersChanged()
   }, [])
   return (
-    <div ref={ref} className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5">
+    <div ref={ref} className={className}>
       {children}
     </div>
   )

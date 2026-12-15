@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft } from 'lucide-react'
 import { CurrentPageIcon } from './page-icon'
+import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
 import { kitWordId } from './word-id'
 
 // Page-shaped loading screens. Each page's loading.tsx composes these with its own real text (title,
@@ -42,29 +43,29 @@ export function PageLoading({
   const busyLabel = id ? all(id, { title: title ?? '' }) : title ? `Loading ${title}` : 'Loading'
   return (
     <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={busyLabel}>
-      <header className="space-y-1.5">
+      <header className={headerRow}>
         {back && (
-          <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
-            <ChevronLeft className="h-3.5 w-3.5" />
-            {back}
-          </span>
-        )}
-        <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap">
-          <div className="flex min-w-0 items-center gap-3 max-md:flex-1">
-            {media ?? <CurrentPageIcon />}
-            <div className="min-w-0">
-              {title ? <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1> : <Sk className="my-1 h-7 w-56" />}
-              {description && <p className="mt-0.5 text-sm text-foreground-muted">{description}</p>}
-            </div>
+          <div className={headerBack}>
+            <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-foreground-muted">
+              <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{back}</span>
+            </span>
           </div>
-          {actions > 0 && (
-            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
-              {Array.from({ length: actions }).map((_, i) => (
-                <Sk key={i} className={`h-control rounded-lg max-md:w-8 ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
-              ))}
-            </div>
-          )}
+        )}
+        <div className={headerTitle(!!back)}>
+          {media ?? <CurrentPageIcon />}
+          <div className="min-w-0 flex-1">
+            {title ? <h1 className={headerH1}>{title}</h1> : <Sk className="my-1 h-7 w-56 max-w-full" />}
+            {description && <p className="mt-0.5 text-sm text-foreground-muted">{description}</p>}
+          </div>
         </div>
+        {actions > 0 && (
+          <div className={headerActions(!!back)}>
+            {Array.from({ length: actions }).map((_, i) => (
+              <Sk key={i} className={`h-control rounded-lg max-md:w-8 ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
+            ))}
+          </div>
+        )}
       </header>
       {children}
     </div>
