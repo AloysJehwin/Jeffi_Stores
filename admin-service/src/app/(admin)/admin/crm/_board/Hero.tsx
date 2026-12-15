@@ -67,7 +67,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
             />
           ))}
       </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-5 gap-y-0.5 sm:grid-cols-3 lg:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-1 gap-x-5 gap-y-0.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2">
         {STAGES.map(s => (
           <li
             key={s}

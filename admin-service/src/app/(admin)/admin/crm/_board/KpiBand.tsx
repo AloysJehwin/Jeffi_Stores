@@ -104,15 +104,14 @@ function KpiTile({ tile }: { tile: Tile }) {
   const t = useTranslations('admin.customers')
   const body = (
     <>
-      <p className="truncate text-xs font-medium text-foreground-muted" title={tile.label}>{tile.label}</p>
+      {/* Two lines kept for every tile at md–xl, where four tiles share a row, so the figures stay level. */}
+      <p className="line-clamp-2 text-xs font-medium leading-4 text-foreground-muted md:max-xl:min-h-8" title={tile.label}>{tile.label}</p>
       <p className="mt-1 text-[22px] font-semibold leading-8 tracking-tight tabular-nums text-foreground sm:text-[26px] [overflow-wrap:anywhere]">{tile.value}</p>
-      <div className="mt-1.5 flex items-end justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
-          <DeltaChip value={tile.delta} invert={tile.invert} />
-          {tile.sub && <span className="min-w-0 truncate" title={tile.sub}>{tile.sub}</span>}
-        </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <DeltaChip value={tile.delta} invert={tile.invert} />
         {tile.spark && tile.spark.length > 1 && <Sparkline values={tile.spark} width={64} height={24} ariaLabel={t('crmBoard.kpi.trend', { label: tile.label })} className="hidden shrink-0 sm:block" />}
       </div>
+      {tile.sub && <p className="mt-1 line-clamp-2 text-[11px] text-foreground-muted" title={tile.sub}>{tile.sub}</p>}
     </>
   )
   return tile.href ? (
