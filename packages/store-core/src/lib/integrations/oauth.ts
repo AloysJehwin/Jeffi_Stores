@@ -4,7 +4,7 @@ import { getTenant } from '@/lib/tenant-registry'
 import { safeReturnBase, type AdminOAuthState } from '@/lib/shared/oauth-state'
 import { isCustomAdminHost, isTenantAdminHost } from '@/lib/tenancy/admin-host'
 import { readOwnMetaApp } from '@/lib/catalog/meta'
-import { PLATFORM_APP_ENV, readOwnApp, type OwnAppFamily } from './own-apps'
+import { PLATFORM_APP_ENV, platformAppAllowed, readOwnApp, type OwnAppFamily } from './own-apps'
 
 // Store-admin OAuth connect flows. Every provider redirects to ONE fixed platform host (one URI
 // registered per provider covers every tenant); the signed state carries the tenant, and the
@@ -63,13 +63,15 @@ const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {
 }
 
 /** Sign-in for a store on any provider with an own-app family: enabled when the store saved its own
- * app or the platform keys are set (Meta has metaOAuthInfo). */
+ * app or the platform keys are set and it may use them (Meta has metaOAuthInfo). */
 export async function storeOAuthInfo(provider: OAuthProvider, tenantId: string | null | undefined, ownKeys: string[] = []): Promise<OAuthProviderInfo & { ownApp: boolean }> {
   const family = PROVIDER_FAMILY[provider]
   // The store's own app satisfies the app keys.
   const ownApp = family && tenantId ? !!(await readOwnApp(tenantId, family)) : false
   const appKeys = family && ownApp ? [PLATFORM_APP_ENV[family].clientId, PLATFORM_APP_ENV[family].clientSecret, PLATFORM_APP_ENV[family].applicationId ?? ''] : []
-  return { ...oauthProviderInfo(provider, [...ownKeys, ...appKeys]), ownApp }
+  const info = oauthProviderInfo(provider, [...ownKeys, ...appKeys])
+  const appOk = ownApp || !family || platformAppAllowed(tenantId, family)
+  return { ...info, enabled: info.enabled && appOk, ownApp }
 }
 
 /** Meta sign-in for a store: enabled when it has its own Meta app or the platform keys are set.

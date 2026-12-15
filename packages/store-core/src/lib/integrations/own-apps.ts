@@ -46,6 +46,14 @@ export const NETWORK_APP_FAMILY: Record<'gbp' | 'youtube' | 'pinterest' | 'linke
 const providerKey = (family: OwnAppFamily) => `oauth_app:${family}`
 const clean = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/^["']+|["']+$/g, '').trim() : '')
 
+// Families whose platform app serves the platform owner only: Amazon approved it as a direct advertiser,
+// not a partner, so each store signs in with its own app.
+const STORE_APP_ONLY: readonly OwnAppFamily[] = ['amazon_ads']
+
+/** Whether this owner may sign in with the platform app of a family. */
+export const platformAppAllowed = (tenantId: string | null | undefined, family: OwnAppFamily) =>
+  !STORE_APP_ONLY.includes(family) || tenantId === PLATFORM_TENANT_ID
+
 /** The env app, or null when its keys are not all set. */
 export function platformApp(family: OwnAppFamily): OAuthApp | null {
   const env = PLATFORM_APP_ENV[family]
@@ -95,14 +103,14 @@ export async function resolveOAuthApp(
 ): Promise<{ app: OAuthApp; source: AppSource } | null> {
   const own = tenantId ? await readOwnApp(tenantId, family) : null
   if (own) return { app: own, source: 'own' }
-  const platform = platformApp(family)
+  const platform = platformAppAllowed(tenantId, family) ? platformApp(family) : null
   return platform ? { app: platform, source: 'platform' } : null
 }
 
 /** The app recorded in an OAuth state (the one that opened the consent screen), for the code exchange. */
 export async function appForSource(tenantId: string | null | undefined, family: OwnAppFamily, source: AppSource | undefined): Promise<OAuthApp | null> {
   if (source === 'own') return tenantId ? readOwnApp(tenantId, family) : null
-  return platformApp(family)
+  return platformAppAllowed(tenantId, family) ? platformApp(family) : null
 }
 
 /** The fields to store with a connection's tokens so refresh uses the app that issued them: a store's own

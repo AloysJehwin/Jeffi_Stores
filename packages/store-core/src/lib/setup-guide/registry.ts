@@ -562,7 +562,7 @@ export const STEPS: SetupStep[] = [
     connect: '/admin/amazon-ads?connect=1',
     optional: true,
     ownCredentials: {
-      summary: 'Sign in with Amazon uses the platform app. To use your own, create a Login with Amazon security profile, get Amazon Ads API access for it, and sign in through it.',
+      summary: 'Each store signs in with its own Amazon Ads app: create a Login with Amazon security profile, get Amazon Ads API access for it as a direct advertiser, and sign in through it.',
       consoles: [
         { label: 'Login with Amazon console', url: 'https://developer.amazon.com/loginwithamazon/console/site/lwa/overview.html' },
         { label: 'Amazon Ads API onboarding', url: 'https://advertising.amazon.com/API/docs/en-us/guides/onboarding/overview' },
@@ -1047,12 +1047,12 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   {
     id: 'amazon-ads-access',
     title: 'Amazon Ads API access',
-    why: 'Lets stores sign in to Amazon Ads through the platform app.',
+    why: 'Lets the platform owner sign in to Amazon Ads. Stores bring their own app: the platform has direct-advertiser access, not partner access.',
     env: ['AMAZON_ADS_CLIENT_ID', 'AMAZON_ADS_CLIENT_SECRET'],
     consoles: [{ label: 'Amazon Ads API onboarding', url: 'https://advertising.amazon.com/API/docs/en-us/guides/onboarding/overview' }],
     steps: [
       'Login with Amazon console → create the platform security profile with the privacy policy URL and a logo, and add the return URL below under Web Settings.',
-      'Apply for Amazon Ads API access as a partner (tool provider) with the company details and use case.',
+      'Apply for Amazon Ads API access as a direct advertiser (the Partner Network does not accept sole proprietorships).',
       'When approved, open the link in the email and assign API access to the platform security profile. This is permanent.',
       'Set AMAZON_ADS_CLIENT_ID and AMAZON_ADS_CLIENT_SECRET.',
     ],

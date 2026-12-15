@@ -18,6 +18,7 @@ vi.mock('@/lib/crypto/token-cipher', () => ({
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/amazon-ads/connection/route'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 
 const PLATFORM = '00000000-0000-0000-0000-000000000000'
@@ -85,13 +86,21 @@ describe('Amazon Ads manual connection with the owner app', () => {
     expect(saved().profile_id).toBeUndefined()
   })
 
-  it('keeps the client id and secret optional when the platform app is set', async () => {
+  it('keeps the client id and secret optional for the flagship when the platform app is set', async () => {
+    process.env.AMAZON_ADS_CLIENT_ID = 'env-client'
+    process.env.AMAZON_ADS_CLIENT_SECRET = 'env-secret'
+    const r = await POST(post({ refreshToken: RT, profileId: '42' }))
+    expect(r.status).toBe(200)
+    expect(vi.mocked(saveIntegrationCredential).mock.calls[0][0].tenantId).toBe(PLATFORM_TENANT_ID)
+    expect(saved().client_id).toBeUndefined()
+  })
+
+  it('requires a store to bring its own app even when the platform app is set', async () => {
     process.env.AMAZON_ADS_CLIENT_ID = 'env-client'
     process.env.AMAZON_ADS_CLIENT_SECRET = 'env-secret'
     vi.mocked(resolveTenantId).mockResolvedValue('t-acme')
     const r = await POST(post({ refreshToken: RT, profileId: '42' }))
-    expect(r.status).toBe(200)
-    expect(vi.mocked(saveIntegrationCredential).mock.calls[0][0].tenantId).toBe('t-acme')
-    expect(saved().client_id).toBeUndefined()
+    expect(r.status).toBe(400)
+    expect(saveIntegrationCredential).not.toHaveBeenCalled()
   })
 })

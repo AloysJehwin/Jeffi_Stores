@@ -2,13 +2,14 @@ import { getIntegrationCredential, saveIntegrationCredential, deleteIntegrationC
 import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { clientSecretFor } from '@/lib/integrations/platform-clients'
+import { platformAppAllowed } from '@/lib/integrations/own-apps'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
 
 // Amazon Ads API (Sponsored Products v3, Reporting v3). Its own Login with Amazon app, separate
 // from the Selling Partner app: the owner's own app (client_id/client_secret in the stored config)
-// or the platform's AMAZON_ADS_CLIENT_ID / AMAZON_ADS_CLIENT_SECRET. India profiles are
+// or, for the flagship only, the platform's AMAZON_ADS_CLIENT_ID / AMAZON_ADS_CLIENT_SECRET. India profiles are
 // served by the EU endpoint. Credentials are a tenant_integration_credentials row 'amazon_ads';
 // the flagship is keyed to the platform tenant like Google Ads.
 
@@ -20,7 +21,7 @@ export const LWA_TOKEN = process.env.AMAZON_ADS_TOKEN_URL || 'https://api.amazon
 
 export interface AmazonAdsConfig {
   refresh_token: string
-  /** The owner's own LWA app; the platform app env is used when absent. */
+  /** The owner's own LWA app; the flagship uses the platform app env when absent. */
   client_id?: string
   client_secret?: string
   profile_id?: string
@@ -40,23 +41,26 @@ export class AmazonAdsApiError extends Error {
   }
 }
 
-export const adsEnvReady = () => !!(process.env.AMAZON_ADS_CLIENT_ID && process.env.AMAZON_ADS_CLIENT_SECRET)
+/** Whether this owner can sign in with the platform app: the flagship only, with the env set. */
+export const adsEnvReady = (tenantKey: string) =>
+  platformAppAllowed(tenantKey, 'amazon_ads') && !!(process.env.AMAZON_ADS_CLIENT_ID && process.env.AMAZON_ADS_CLIENT_SECRET)
 
 export interface AdsApp {
   clientId: string
   clientSecret: string
 }
 
-/** The LWA app for a config: its own when stored, else the platform env. */
-export function adsApp(cfg?: Pick<AmazonAdsConfig, 'client_id' | 'client_secret'> | null): AdsApp {
+/** The LWA app for a config: its own when stored, else the platform env where the owner may use it. */
+export function adsApp(cfg: Pick<AmazonAdsConfig, 'client_id' | 'client_secret'> | null | undefined, tenantKey: string): AdsApp {
   const saved = cfg?.client_id ? clientSecretFor(cfg.client_id, cfg.client_secret) : ''
   if (saved) return { clientId: cfg!.client_id!, clientSecret: saved }
+  if (!platformAppAllowed(tenantKey, 'amazon_ads')) return { clientId: '', clientSecret: '' }
   return { clientId: process.env.AMAZON_ADS_CLIENT_ID ?? '', clientSecret: process.env.AMAZON_ADS_CLIENT_SECRET ?? '' }
 }
 
-/** True when API calls can be made for this owner: its own app or the platform app. */
-export const adsAppReady = (cfg?: Pick<AmazonAdsConfig, 'client_id' | 'client_secret'> | null) =>
-  !!(cfg?.client_id && clientSecretFor(cfg.client_id, cfg.client_secret)) || adsEnvReady()
+/** True when API calls can be made for this owner: its own app or, for the flagship, the platform app. */
+export const adsAppReady = (cfg: Pick<AmazonAdsConfig, 'client_id' | 'client_secret'> | null | undefined, tenantKey: string) =>
+  !!(cfg?.client_id && clientSecretFor(cfg.client_id, cfg.client_secret)) || adsEnvReady(tenantKey)
 
 export async function amazonAdsTenantKey(): Promise<string> {
   return (await resolveTenantId()) ?? PLATFORM_TENANT_ID
@@ -88,7 +92,7 @@ export async function disconnectAmazonAds(tenantKey: string): Promise<void> {
 
 const tokens = new Map<string, { token: string; expiresAt: number }>()
 
-export async function lwaAccessToken(refreshToken: string, app: AdsApp = adsApp()): Promise<string> {
+export async function lwaAccessToken(refreshToken: string, app: AdsApp): Promise<string> {
   const key = `${app.clientId}:${refreshToken}`
   const hit = tokens.get(key)
   if (hit && hit.expiresAt > Date.now() + 60_000) return hit.token
@@ -120,7 +124,7 @@ export class AmazonAdsClient {
   constructor(
     private refreshToken: string,
     public profileId: string | null,
-    private app: AdsApp = adsApp()
+    private app: AdsApp
   ) {}
 
   async request<T = any>(method: string, path: string, opts: AdsRequest = {}): Promise<T> {
@@ -163,9 +167,10 @@ export class AmazonAdsClient {
 
 /** The store's connected client; throws when not connected or no profile is chosen yet. */
 export async function amazonAdsClient(): Promise<AmazonAdsClient> {
-  const cfg = await readAmazonAdsConfig()
-  if (!cfg?.refresh_token || !cfg.profile_id) throw new IntegrationNotConnectedError(AMAZON_ADS_PROVIDER, await amazonAdsTenantKey())
-  return new AmazonAdsClient(cfg.refresh_token, cfg.profile_id, adsApp(cfg))
+  const key = await amazonAdsTenantKey()
+  const cfg = await readAmazonAdsConfig(key)
+  if (!cfg?.refresh_token || !cfg.profile_id || !adsAppReady(cfg, key)) throw new IntegrationNotConnectedError(AMAZON_ADS_PROVIDER, key)
+  return new AmazonAdsClient(cfg.refresh_token, cfg.profile_id, adsApp(cfg, key))
 }
 
 export interface AdsProfile {
@@ -176,7 +181,7 @@ export interface AdsProfile {
   type: string
 }
 
-export async function listProfiles(refreshToken: string, app: AdsApp = adsApp()): Promise<AdsProfile[]> {
+export async function listProfiles(refreshToken: string, app: AdsApp): Promise<AdsProfile[]> {
   const c = new AmazonAdsClient(refreshToken, null, app)
   const rows = await c.request<any[]>('GET', '/v2/profiles', { profile: false })
   return (rows ?? []).map(p => ({
