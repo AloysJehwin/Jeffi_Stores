@@ -18,7 +18,6 @@ import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
 import { DataTable, badgeCls, useActionToast, type DataCol, type LoadPage } from '@/components/admin/kit'
-import { BarcodesPanel } from './_components/BarcodesToggle'
 
 interface Props {
   products: any[]
@@ -300,7 +299,6 @@ export default function ProductsTableClient({
 
   return (
     <>
-      <BarcodesPanel />
       <DataTable<any>
         mode="server"
         loadPage={loadPage}

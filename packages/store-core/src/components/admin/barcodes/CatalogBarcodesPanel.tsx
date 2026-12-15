@@ -77,7 +77,7 @@ export default function CatalogBarcodesPanel() {
   const run = data.run
   const n = (v: number) => formatNumber(v)
   return (
-    <div className="space-y-5 rounded-xl border border-border-default bg-surface-elevated p-4">
+    <div className="space-y-5">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
