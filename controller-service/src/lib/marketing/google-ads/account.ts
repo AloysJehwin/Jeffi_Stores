@@ -33,7 +33,8 @@ export const ECOM_ADS_KEY = PLATFORM_TENANT_ID
 const LABEL = 'Google Ads (ecom)'
 const STATE_OWNER = 'controller'
 const STATE_PROVIDER = 'ctl_ecom_google_ads'
-export const ECOM_ADS_PAGE = '/controller/marketing/google-ads'
+// The public path: middleware serves controller.<root>/x from /controller/x, so a /controller prefix here 404s.
+export const ECOM_ADS_PAGE = '/marketing/google-ads'
 export const ECOM_ADS_CALLBACK = '/api/controller/marketing/google-ads/callback'
 
 export const ecomAdsRedirectUri = () => `${controllerBaseUrl()}${ECOM_ADS_CALLBACK}`
