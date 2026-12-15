@@ -39,6 +39,8 @@ export const COUNTS = {
   displayDescriptions: [1, 5],
   /** Product images per image ad (each becomes 2-3 sized images; Google caps Display at 15, Demand Gen at 20). */
   imageAdImages: [1, 5],
+  /** YouTube videos per Demand Gen video ad. */
+  videoAdVideos: [1, 5],
 } as const
 
 // Google counts CJK and other full-width characters as two.

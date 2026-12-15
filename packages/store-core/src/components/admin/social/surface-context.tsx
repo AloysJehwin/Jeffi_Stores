@@ -15,3 +15,9 @@ export const useSocialSurface = () => useContext(Ctx)
 
 /** The console's page path, for tab links. */
 export const socialPagePath = (s: SocialSurface) => (s.kind === 'ecom' ? ECOM_SOCIAL_PATH : ap('/admin/social-posts'))
+
+/** The Meta Ads console a Promoted badge links to. */
+export const metaAdsPagePath = (s: SocialSurface) => (s.kind === 'ecom' ? '/marketing/meta-ads' : ap('/admin/meta-ads'))
+
+/** The Google Ads console a YouTube post is promoted from (Demand Gen video ad). */
+export const googleAdsPagePath = (s: SocialSurface) => (s.kind === 'ecom' ? '/marketing/google-ads' : ap('/admin/google-ads'))

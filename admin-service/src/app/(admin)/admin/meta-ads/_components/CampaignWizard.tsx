@@ -16,7 +16,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { api, btnGhost, btnPrimary } from '@/components/admin/channels/ui'
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import { GOALS, MadsCampaignSpecSchema, specProblems, type MadsDraftFields, type MadsWizardBootstrap, type Objective } from '@/lib/meta-ads/campaign-spec'
-import { STEPS, newSpec, withKind, type PickedProduct, type Spec } from './wizard/draft'
+import { STEPS, newSpec, withKind, type Creative, type PickedProduct, type Spec } from './wizard/draft'
 import StepCampaign from './wizard/StepCampaign'
 import StepAudience from './wizard/StepAudience'
 import StepAd from './wizard/StepAd'
@@ -188,7 +188,7 @@ export default function CampaignWizard({ draftId: initialDraftId, onClose, onCre
     setSpec(cur => (cur ? { ...cur, ...p } : cur))
   }
   const setObjective = (o: Objective) =>
-    setSpec(cur => (cur && b ? { ...cur, objective: o, goal: GOALS[o][0], creative: o === 'OUTCOME_SALES' ? cur.creative : withKind(cur.creative, 'image', b) } : cur))
+    setSpec(cur => (cur && b ? { ...cur, objective: o, goal: GOALS[o][0], creative: o === 'OUTCOME_SALES' ? cur.creative : withKind(cur.creative as Creative, 'image', b) } : cur))
 
   const parsed = useMemo(() => (spec ? MadsCampaignSpecSchema.safeParse(spec) : null), [spec])
   const problems = useMemo(() => {

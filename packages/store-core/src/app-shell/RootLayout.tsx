@@ -21,7 +21,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
-import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
+import { resolveGoogleTag, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
 import NavigationProgress from '@/components/visitor/NavigationProgress'
@@ -190,7 +190,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const siteThemeCss = siteTheme
     ? `${cssVarsRule('body.site-theme.site-theme', themeCssVars(siteTheme))}body.site-theme{font-family:var(--font-body),system-ui,sans-serif}`
     : null
-  const consentBootstrap = hasGoogleTag ? googleTag! : showAds ? { tagIds: [], conversionSendTo: null } : null
+  const ecomGtm = isEcomSubdomain ? ECOM_GTM_ID : null
+  const consentBootstrap = hasGoogleTag ? googleTag! : showAds || ecomGtm ? { tagIds: [], conversionSendTo: null } : null
   const initialStoreConfig: StoreConfig = {
     slug: storeSlug,
     identity: {
@@ -267,6 +268,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             strategy="afterInteractive"
           />
         )}
+        {ecomGtm && <Script id="ecom-gtm" src={`https://www.googletagmanager.com/gtm.js?id=${ecomGtm}`} strategy="afterInteractive" />}
         {/* After hydration: loaded from <head> it inserts its own script there first, React's head no longer
             matches the server's, and every page was thrown away and redrawn blank on the client. The
             google-adsense-account meta tag above is what site verification reads. */}

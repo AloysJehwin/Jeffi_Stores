@@ -643,7 +643,8 @@
       "presets": "Start from a preset",
       "type": {
         "SEARCH": "Search",
-        "PERFORMANCE_MAX": "Performance Max"
+        "PERFORMANCE_MAX": "Performance Max",
+        "DEMAND_GEN": "YouTube video"
       },
       "name": "Campaign name",
       "dailyBudget": "Daily budget (INR)",
@@ -654,7 +655,8 @@
       "strategies": {
         "MAXIMIZE_CONVERSIONS": "Maximise conversions",
         "MAXIMIZE_CONVERSION_VALUE": "Maximise conversion value",
-        "MANUAL_CPC": "Manual CPC"
+        "MANUAL_CPC": "Manual CPC",
+        "MAXIMIZE_CLICKS": "Maximise clicks"
       },
       "targetCpa": "Target cost per sign-up (optional)",
       "cpc": "Max CPC (INR)",
@@ -698,6 +700,16 @@
       "imageUrlsHint": "https links to images of the ecom site or dashboards; each is fitted to landscape and square.",
       "imagePlaceholder": "https://…",
       "logoUrl": "Logo link",
+      "logoRequiredHint": "Google needs a square logo for a video ad. Paste an https link to it.",
+      "longHeadline": "Long headline",
+      "buttonText": "Button text",
+      "buttonAuto": "Automatic",
+      "whereShown": "Where it is shown",
+      "channels": {
+        "YOUTUBE_ONLY": "YouTube only",
+        "ALL_OWNED_AND_OPERATED_CHANNELS": "YouTube, Discover and Gmail",
+        "ALL_CHANNELS": "All Google channels"
+      },
       "searchThemes": "Search themes",
       "aiThemes": "Suggest themes",
       "audiences": "Audience ideas",
@@ -710,6 +722,160 @@
     }
   },
 
+  "metaAds": {
+    "title": "Meta Ads",
+    "intro": "Ecom's own Meta ad account, for advertising {origin}. Apart from Jeffi Stores' account in its admin.",
+    "account": {
+      "live": "Live writes",
+      "validate": "Validate only",
+      "liveHint": "Changes are sent to Meta. New campaigns are still created paused, and Launch is the only step that spends.",
+      "validateHint": "Meta checks every change, but nothing is saved in the ad account. Set ECOM_META_ADS_WRITES=live to apply changes.",
+      "noPage": "No Facebook Page is connected for ecom under Social posts, so ads cannot be created yet.",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect ecom's Meta ad account? Campaigns keep running in Meta."
+    },
+    "connect": {
+      "title": "Connect ecom's Meta ad account",
+      "intro": "Use the ad account made for ecom, not Jeffi Stores' store account.",
+      "notConfigured": "The platform Meta app is not configured.",
+      "invalidAppId": "META_APP_ID is not a valid Meta app id.",
+      "facebook": "Continue with Facebook",
+      "facebookHint": "Sign in with a Facebook user that can manage ecom's ad account.",
+      "redirectHint": "Meta must allow this return address: {uri}",
+      "pick": "Pick ecom's ad account",
+      "pickHint": "Ad accounts this sign-in can manage.",
+      "loadingAccounts": "Reading your ad accounts…",
+      "noAccounts": "This Facebook user cannot manage any ad account.",
+      "use": "Use",
+      "errors": {
+        "not_configured": "Meta sign-in is not configured.",
+        "invalid_app_id": "The platform Meta app id is invalid.",
+        "bad_state": "That sign-in expired. Try again.",
+        "access_denied": "Meta sign-in was cancelled.",
+        "missing_params": "Meta returned no code. Try again.",
+        "generic": "Meta sign-in failed: {error}"
+      }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "campaigns": "Campaigns",
+      "ads": "Ads",
+      "changes": "Changes"
+    },
+    "range": {
+      "to": "to",
+      "refresh": "Read again from Meta"
+    },
+    "kpi": {
+      "spend": "Spend",
+      "reach": "Reach",
+      "impressions": "Impressions",
+      "linkClicks": "Link clicks",
+      "ctr": "CTR",
+      "cpc": "Cost per link click",
+      "cpm": "CPM",
+      "engagements": "Post engagements"
+    },
+    "overview": {
+      "trend": "Spend and clicks",
+      "trendAria": "Daily spend, link clicks and impressions",
+      "noData": "No ad activity in this period."
+    },
+    "campaigns": {
+      "empty": "No campaigns yet.",
+      "validatedOnly": "Checked by Meta and logged. Nothing was changed.",
+      "done": "Done.",
+      "noBudget": "This campaign has no daily budget to confirm.",
+      "pause": "Pause",
+      "launch": "Launch",
+      "resume": "Resume",
+      "budget": "Budget",
+      "archive": "Archive",
+      "saveBudget": "Save budget",
+      "cancel": "Cancel",
+      "confirmDays": "Start \"{name}\"? It will spend up to {budget} a day for {days} days, {total} in all.",
+      "confirmOpen": "Start \"{name}\"? It will spend up to {budget} a day until you pause it.",
+      "confirmArchive": "Archive \"{name}\" with its ad sets and ads? It stops and leaves the active lists.",
+      "openPost": "Open post",
+      "cols": {
+        "name": "Campaign",
+        "status": "Status",
+        "fromPost": "From post",
+        "objective": "Objective",
+        "budget": "Daily budget",
+        "spend": "Spend",
+        "linkClicks": "Link clicks",
+        "engagements": "Engagements",
+        "actions": "Actions"
+      }
+    },
+    "ads": {
+      "empty": "No ads yet.",
+      "cols": {
+        "ad": "Ad",
+        "status": "Status",
+        "spend": "Spend",
+        "impressions": "Impressions",
+        "linkClicks": "Link clicks",
+        "ctr": "CTR"
+      }
+    },
+    "changes": {
+      "empty": "No changes yet.",
+      "cols": {
+        "when": "When",
+        "who": "By",
+        "what": "Change",
+        "status": "Result"
+      },
+      "status": {
+        "applied": "Applied",
+        "failed": "Failed",
+        "rejected": "Rejected",
+        "validated": "Validated only"
+      }
+    },
+    "builder": {
+      "new": "New campaign",
+      "title": "New campaign",
+      "hint": "Created paused. Launch it from the campaigns list when you are ready to spend.",
+      "name": "Campaign name",
+      "objective": "Objective",
+      "traffic": "Traffic",
+      "engagement": "Engagement",
+      "trafficHint": "Sends people to a page on ecom.",
+      "engagementHint": "Engagement promotes an existing post; use Promote on Social posts for that.",
+      "budget": "Daily budget",
+      "budgetHint": "At least {min} a day.",
+      "schedule": "Schedule",
+      "scheduleHint": "Leave the start empty to begin when launched.",
+      "start": "Start",
+      "end": "End",
+      "locations": "Locations",
+      "locationSearch": "Search a country, state or city",
+      "noPlaces": "No places found.",
+      "removePlace": "Remove {name}",
+      "geoType": {
+        "country": "Country",
+        "region": "State",
+        "city": "City"
+      },
+      "imageUrl": "Image link",
+      "imageHint": "An image from ecom's own media (our storage or CDN).",
+      "link": "Link",
+      "linkHint": "A page on {origin}.",
+      "message": "Primary text",
+      "headline": "Headline",
+      "cta": "Button",
+      "preview": "Check",
+      "create": "Create (paused)",
+      "close": "Close",
+      "previewLive": "Meta accepts this. Create will make it paused.",
+      "previewValidate": "Meta accepts this. In validate mode Create only checks and logs it.",
+      "created": "Campaign created (paused).",
+      "validatedOnly": "Checked by Meta and logged. Nothing was created."
+    }
+  },
   "social": {
     "title": "Social posts",
     "subtitle": "Post about ecom's plans, apps and services from ecom's own social accounts.",

@@ -5,6 +5,8 @@ vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn(), sav
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null) }))
 vi.mock('@/lib/social/accounts', () => ({ listAccounts: vi.fn(async () => []) }))
 vi.mock('@/lib/social/catalog', () => ({ savedCatalog: vi.fn() }))
+vi.mock('@/lib/social/posts', () => ({ getScopedPost: vi.fn() }))
+vi.mock('@/lib/meta-ads/owner', () => ({ isEcomMetaAds: () => false, metaChangeRunner: vi.fn(), socialOwnerOfMetaAds: () => null }))
 
 import { MadsCampaignSpecSchema, specProblems, type MadsCampaignInput } from '@/lib/meta-ads/campaign-spec'
 import { adSetParams, campaignParams, catalogCreativeParams, targetingOf } from '@/lib/meta-ads/campaigns'
@@ -117,5 +119,30 @@ describe('AI ad copy', () => {
     expect(out.headlines.every(h => h.length <= 40)).toBe(true)
     expect(out.descriptions).toHaveLength(3)
     expect(out.dropped).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('post ads', () => {
+  const POST = '2d1c1b1e-6a7e-4c0f-9a0e-3f3b1f6f2a11'
+  const post = (o: Partial<MadsCampaignInput> = {}) =>
+    spec({ objective: 'OUTCOME_ENGAGEMENT', creative: { kind: 'post', postId: POST }, audience: { locations: [{ type: 'country', key: 'IN', name: 'India' }], ageMin: 30, ageMax: 65, gender: 'all', advantage: false }, ...o })
+
+  it('runs engagement ads on the post with the post engagement goal and a label', () => {
+    const s = post()
+    expect(campaignParams(s)).toMatchObject({ objective: 'OUTCOME_ENGAGEMENT', adlabels: [{ name: `jeffi_post_${POST}` }] })
+    expect(adSetParams(s, '9', { pageId: 'pg' })).toMatchObject({ destination_type: 'ON_POST', optimization_goal: 'POST_ENGAGEMENT', promoted_object: { page_id: 'pg' } })
+    expect(adSetParams(spec(), '9').destination_type).toBe('WEBSITE')
+  })
+
+  it('needs engagement or traffic, and a link for traffic, but no pixel', () => {
+    const ok = { now: NOW, pixelId: null, hasPage: true }
+    expect(specProblems(post(), ok)).toEqual([])
+    expect(specProblems(post({ objective: 'OUTCOME_SALES' }), ok)).toContain('A post ad runs in an Engagement or Traffic campaign.')
+    expect(specProblems(post({ objective: 'OUTCOME_TRAFFIC' }), ok)).toContain('Add the link the post sends people to.')
+    expect(specProblems(post({ objective: 'OUTCOME_TRAFFIC', creative: { kind: 'post', postId: POST, link: 'https://s.in/p' } }), { ...ok, hasInstagram: true })).toEqual([])
+  })
+
+  it('keeps engagement for posts only', () => {
+    expect(specProblems(spec({ objective: 'OUTCOME_ENGAGEMENT' }), { now: NOW, hasPage: true })).toContain('Engagement campaigns promote an existing post.')
   })
 })

@@ -71,6 +71,7 @@ export default function GoogleAdsClient({
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab') as PageTab | null
   const resumeDraft = searchParams.get('draft')
+  const youtubeVideo = searchParams.get('youtubeVideo')
   const [tab, setTabState] = useState<PageTab>(tabParam && TAB_IDS.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState(initialStatus)
   const [range, setRange] = useState(() => presetRange('30d'))
@@ -290,9 +291,11 @@ export default function GoogleAdsClient({
                 <NewCampaignButton
                   onCreated={reload}
                   resume={resumeDraft}
+                  youtubeVideo={youtubeVideo}
                   onResumeClosed={() => {
                     const params = new URLSearchParams(searchParams.toString())
                     params.delete('draft')
+                    params.delete('youtubeVideo')
                     router.replace(`${ap('/admin/google-ads')}?${params.toString()}`, { scroll: false })
                     setReloadKey(k => k + 1)
                   }}

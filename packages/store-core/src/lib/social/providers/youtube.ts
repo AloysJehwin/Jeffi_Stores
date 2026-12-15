@@ -1,7 +1,8 @@
 // YouTube Shorts: resumable video upload, statistics as metrics, comment threads as the inbox.
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
 import { GOOGLE_ENV, googleAuthorizeUrl, googleError, googleExchange, googleJson, googleRefresh } from './gbp'
-import { SocialApiError, fitText, type InboxItem, type PostMetrics, type SocialProvider } from './types'
+import { SocialApiError, fitText, type InboxItem, type PostMetrics, type SocialAuth, type SocialProvider } from './types'
+import type { ChannelVideo } from '@/lib/google-ads/video'
 
 const LABEL = 'YouTube Shorts'
 const API = 'https://www.googleapis.com/youtube/v3'
@@ -135,4 +136,30 @@ export const youtubeProvider: SocialProvider = {
       body: JSON.stringify({ snippet: { parentId: item.externalId, textOriginal: text } }),
     })
   },
+}
+
+/** The channel's latest uploads (uploads playlist, newest first). */
+export async function listChannelVideos(auth: SocialAuth, max = 25): Promise<ChannelVideo[]> {
+  const ch = await yt<{ items?: { contentDetails?: { relatedPlaylists?: { uploads?: string } } }[] }>(
+    `${API}/channels?part=contentDetails&id=${encodeURIComponent(auth.targetId)}`,
+    auth.accessToken
+  )
+  const uploads = ch.items?.[0]?.contentDetails?.relatedPlaylists?.uploads
+  if (!uploads) return []
+  const list = await yt<{
+    items?: {
+      snippet?: { title?: string; publishedAt?: string; thumbnails?: Record<string, { url?: string }> }
+      contentDetails?: { videoId?: string; videoPublishedAt?: string }
+      status?: { privacyStatus?: string }
+    }[]
+  }>(`${API}/playlistItems?part=snippet,contentDetails,status&maxResults=${Math.min(50, Math.max(1, max))}&playlistId=${encodeURIComponent(uploads)}`, auth.accessToken)
+  return (list.items ?? [])
+    .filter(i => i.contentDetails?.videoId)
+    .map(i => ({
+      id: i.contentDetails!.videoId!,
+      title: i.snippet?.title ?? '',
+      thumbnail: i.snippet?.thumbnails?.medium?.url ?? i.snippet?.thumbnails?.default?.url ?? null,
+      publishedAt: i.contentDetails?.videoPublishedAt ?? i.snippet?.publishedAt ?? null,
+      privacy: i.status?.privacyStatus ?? null,
+    }))
 }

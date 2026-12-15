@@ -84,6 +84,10 @@ ALTER TABLE ONLY public.scheduled_social_posts ADD CONSTRAINT scheduled_social_p
     CHECK (status IN ('draft','pending','publishing','posted','failed','cancelled'));
 ALTER TABLE ONLY public.scheduled_social_posts ADD CONSTRAINT scheduled_social_posts_approval_check
     CHECK (approval_status IN ('none','pending','approved','rejected'));
+ALTER TABLE ONLY public.social_post_promotions ADD CONSTRAINT social_post_promotions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.social_post_promotions ADD CONSTRAINT social_post_promotions_campaign_key UNIQUE (campaign_id);
+ALTER TABLE ONLY public.social_post_promotions ADD CONSTRAINT social_post_promotions_platform_check
+    CHECK (platform IN ('fb','ig','ig_reel'));
 ALTER TABLE ONLY public.social_post_insights ADD CONSTRAINT social_post_insights_pkey PRIMARY KEY (post_id);
 ALTER TABLE ONLY public.social_inbox ADD CONSTRAINT social_inbox_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.social_templates ADD CONSTRAINT social_templates_pkey PRIMARY KEY (id);
@@ -258,6 +262,9 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
 -- Ecom's Google Ads change log (tables/ecom-ads.sql).
 ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_status_check
+    CHECK (status IN ('applied','failed','rejected','validated'));
+ALTER TABLE ONLY public.ecom_meta_ads_change_log ADD CONSTRAINT ecom_meta_ads_change_log_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_meta_ads_change_log ADD CONSTRAINT ecom_meta_ads_change_log_status_check
     CHECK (status IN ('applied','failed','rejected','validated'));
 
 -- Owner inbox (tables/owner-support.sql).

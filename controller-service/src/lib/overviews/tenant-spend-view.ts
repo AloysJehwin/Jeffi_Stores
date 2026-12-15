@@ -50,7 +50,15 @@ export function spendTotals(s: TenantSpend) {
   const stores = slice('stores', s.items)
   const shared = slice('shared', s.shared)
   const all = [...s.items, ...s.shared]
+  const sumAt = (list: SpendItem[], b: string) => round2(list.reduce((n, i) => n + (i.buckets[b] ?? 0), 0))
+  const series = s.buckets.map(b => {
+    const st = sumAt(s.items, b)
+    const sh = sumAt(s.shared, b)
+    return { bucket: b, total: round2(st + sh), stores: st, shared: sh }
+  })
   return {
+    bucket: s.bucket,
+    series,
     total: slice('total', all),
     stores,
     shared,

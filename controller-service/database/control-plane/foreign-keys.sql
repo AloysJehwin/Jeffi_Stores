@@ -37,6 +37,8 @@ ALTER TABLE ONLY public.tenant_kyc ADD CONSTRAINT tenant_kyc_owner_id_fkey
     FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.social_post_insights ADD CONSTRAINT social_post_insights_post_fkey
     FOREIGN KEY (post_id) REFERENCES public.scheduled_social_posts(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.social_post_promotions ADD CONSTRAINT social_post_promotions_post_fkey
+    FOREIGN KEY (post_id) REFERENCES public.scheduled_social_posts(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.social_recurring_runs ADD CONSTRAINT social_recurring_runs_recurring_fkey
     FOREIGN KEY (recurring_id) REFERENCES public.social_recurring_posts(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.tenant_ca ADD CONSTRAINT tenant_ca_tenant_id_fkey

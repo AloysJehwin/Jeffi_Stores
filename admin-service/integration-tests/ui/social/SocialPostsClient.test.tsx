@@ -44,6 +44,7 @@ vi.mock('@/components/admin/social/Library', () => ({ default: () => <div>librar
 vi.mock('@/components/admin/social/Recurring', () => ({ default: () => <div>recurring-tab</div> }))
 vi.mock('@/components/admin/social/Catalog', () => ({ default: () => <div>catalog-tab</div> }))
 vi.mock('@/components/admin/social/Creators', () => ({ default: () => <div>creators-tab</div> }))
+vi.mock('@/components/admin/social/promotions-context', () => ({ PromotionsProvider: ({ children }: any) => <>{children}</>, usePromotions: () => ({ byPost: {}, reload: () => {} }) }))
 
 import SocialPostsClient from '@/components/admin/social/SocialPostsClient'
 

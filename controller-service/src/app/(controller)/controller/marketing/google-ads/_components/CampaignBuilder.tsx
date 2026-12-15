@@ -8,14 +8,15 @@ import { api } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { AiButton, Chip, Field, LimitedInput, TextList, inputCls } from '@/components/admin/google-ads/fields'
+import { YouTubeVideoPicker } from '@/components/admin/google-ads/YouTubeVideoPicker'
 import { COUNTS, LIMITS } from '@/lib/google-ads/limits'
-import { MATCH_TYPES, type CampaignSpec, type KeywordSpec, type MatchType } from '@/lib/google-ads/campaign-spec'
+import { CALL_TO_ACTIONS, MATCH_TYPES, type CampaignSpec, type ImageAdSpec, type KeywordSpec, type MatchType } from '@/lib/google-ads/campaign-spec'
 import { money } from '@/lib/google-ads/format'
 import type { KeywordIdea } from '@/lib/google-ads/keywords'
 import type { EcomAdsPreset } from '@controller/lib/marketing/google-ads/presets'
 import { API } from './ConnectionPanel'
 
-type Kind = 'SEARCH' | 'PERFORMANCE_MAX'
+type Kind = 'SEARCH' | 'PERFORMANCE_MAX' | 'DEMAND_GEN'
 type Group = NonNullable<CampaignSpec['adGroups']>[number]
 type Assets = NonNullable<CampaignSpec['assetGroup']>
 interface Budget {
@@ -28,7 +29,9 @@ interface Budget {
 const STRATEGIES: Record<Kind, string[]> = {
   SEARCH: ['MAXIMIZE_CONVERSIONS', 'MANUAL_CPC'],
   PERFORMANCE_MAX: ['MAXIMIZE_CONVERSIONS', 'MAXIMIZE_CONVERSION_VALUE'],
+  DEMAND_GEN: ['MAXIMIZE_CONVERSIONS', 'MAXIMIZE_CLICKS'],
 }
+const CHANNELS: ImageAdSpec['channels'][] = ['YOUTUBE_ONLY', 'ALL_OWNED_AND_OPERATED_CHANNELS', 'ALL_CHANNELS']
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 const keyOf = (k: KeywordSpec) => `${k.matchType}:${k.text.toLowerCase()}`
@@ -89,13 +92,18 @@ function KeywordField({ label, items, onChange, action }: { label: string; items
 }
 
 /**
- * New Search or Performance Max campaign for ecom, inline on the Campaigns tab. Starts from a preset; every field can be
+ * New Search, Performance Max or YouTube video (Demand Gen) campaign for ecom, inline on the Campaigns tab. Starts from a preset; every field can be
  * changed, with AI for copy, keywords, search themes and the budget. Google checks it before it is created, paused.
  */
-export default function CampaignBuilder({ presets, onClose, onCreated }: { presets: EcomAdsPreset[]; onClose: () => void; onCreated: (message: string) => void }) {
+export default function CampaignBuilder({ presets, initial, onClose, onCreated }: { presets: EcomAdsPreset[]; initial?: { presetId: string; videos?: string[] }; onClose: () => void; onCreated: (message: string) => void }) {
   const t = useTranslations('controller.marketing')
-  const [presetId, setPresetId] = useState(presets[0]?.id ?? '')
-  const [spec, setSpec] = useState<CampaignSpec>(() => clone(presets[0].spec))
+  const start = presets.find(p => p.id === initial?.presetId) ?? presets[0]
+  const [presetId, setPresetId] = useState(start?.id ?? '')
+  const [spec, setSpec] = useState<CampaignSpec>(() => {
+    const c = clone(start.spec)
+    if (c.imageAd && initial?.videos?.length) c.imageAd.videos = initial.videos.slice(0, COUNTS.videoAdVideos[1])
+    return c
+  })
   const [imageUrls, setImageUrls] = useState<string[]>([''])
   const [logoUrl, setLogoUrl] = useState('')
   const [ideas, setIdeas] = useState<KeywordIdea[] | null>(null)
@@ -109,7 +117,8 @@ export default function CampaignBuilder({ presets, onClose, onCreated }: { prese
   const kind = spec.type as Kind
   const group: Group | null = spec.adGroups?.[0] ?? null
   const assets: Assets | null = spec.assetGroup ?? null
-  const finalUrl = kind === 'SEARCH' ? group?.ad.finalUrl ?? '' : assets?.finalUrl ?? ''
+  const video: ImageAdSpec | null = spec.imageAd ?? null
+  const finalUrl = kind === 'SEARCH' ? group?.ad.finalUrl ?? '' : kind === 'DEMAND_GEN' ? video?.finalUrl ?? '' : assets?.finalUrl ?? ''
 
   useEffect(() => setChecked(null), [spec, imageUrls, logoUrl])
 
@@ -126,6 +135,7 @@ export default function CampaignBuilder({ presets, onClose, onCreated }: { prese
   }
   const ofKind = (k: Kind) => presets.filter(p => p.spec.type === k)
   const setGroup = (fn: (g: Group) => Group) => setSpec(s => ({ ...s, adGroups: (s.adGroups ?? []).map((g, i) => (i === 0 ? fn(clone(g)) : g)) }))
+  const setVideo = (fn: (a: ImageAdSpec) => ImageAdSpec) => setSpec(s => (s.imageAd ? { ...s, imageAd: fn(clone(s.imageAd)) } : s))
   const setAssets = (fn: (a: Assets) => Assets) => setSpec(s => (s.assetGroup ? { ...s, assetGroup: fn(clone(s.assetGroup)) } : s))
 
   const ai = async <T,>(key: string, json: Record<string, unknown>): Promise<T | null> => {
@@ -153,6 +163,10 @@ export default function CampaignBuilder({ presets, onClose, onCreated }: { prese
       context: { keywords: (assets?.searchThemes ?? []).slice(0, 20), finalUrl, notes: spec.name },
     })
     if (r) setAssets(a => ({ ...a, headlines: r.headlines, longHeadlines: r.longHeadlines, descriptions: r.descriptions }))
+  }
+  const copyVideo = async () => {
+    const r = await ai<{ headlines: string[]; longHeadlines: string[]; descriptions: string[] }>('copy', { task: 'copy', kind: 'pmax', context: { keywords: [], finalUrl, notes: spec.name } })
+    if (r) setVideo(a => ({ ...a, headlines: r.headlines.slice(0, 5), longHeadline: r.longHeadlines[0] ?? a.longHeadline, descriptions: r.descriptions.slice(0, 5) }))
   }
   const copyCallouts = async () => {
     const r = await ai<{ callouts: string[] }>('callouts', { task: 'copy', kind: 'callouts', context: { finalUrl, notes: spec.name } })
@@ -247,7 +261,7 @@ export default function CampaignBuilder({ presets, onClose, onCreated }: { prese
           ariaLabel={t('googleAds.builder.presets')}
           value={kind}
           onChange={k => pick(ofKind(k)[0]?.id ?? presetId)}
-          options={(['SEARCH', 'PERFORMANCE_MAX'] as Kind[]).filter(k => ofKind(k).length).map(k => ({ value: k, label: t(`googleAds.builder.type.${k}`) }))}
+          options={(['SEARCH', 'PERFORMANCE_MAX', 'DEMAND_GEN'] as Kind[]).filter(k => ofKind(k).length).map(k => ({ value: k, label: t(`googleAds.builder.type.${k}`) }))}
         />
         <Field label={t('googleAds.builder.presets')} className="min-w-64 flex-1">
           <AdminSelect sm value={presetId} options={ofKind(kind).map(p => ({ value: p.id, label: p.label }))} onChange={pick} />
@@ -449,6 +463,60 @@ export default function CampaignBuilder({ presets, onClose, onCreated }: { prese
         </div>
       )}
 
+      {kind === 'DEMAND_GEN' && video && (
+        <div className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-3">
+            <Field label={t('googleAds.builder.adGroup')}>
+              <input className={inputCls} value={video.adGroupName} onChange={e => setVideo(a => ({ ...a, adGroupName: e.target.value }))} />
+            </Field>
+            <Field label={t('googleAds.builder.finalUrl')}>
+              <input className={inputCls} value={video.finalUrl} onChange={e => setVideo(a => ({ ...a, finalUrl: e.target.value }))} />
+            </Field>
+            <Field label={t('googleAds.builder.businessName')}>
+              <LimitedInput value={video.businessName} max={LIMITS.businessName} onChange={v => setVideo(a => ({ ...a, businessName: v }))} />
+            </Field>
+          </div>
+          <YouTubeVideoPicker endpoint={`${API}/youtube-videos`} value={video.videos} onChange={ids => setVideo(a => ({ ...a, videos: ids }))} />
+          <TextList
+            label={t('googleAds.builder.headlines')}
+            items={video.headlines}
+            onChange={v => setVideo(a => ({ ...a, headlines: v }))}
+            max={LIMITS.headline}
+            min={COUNTS.demandGenHeadlines[0]}
+            maxItems={COUNTS.demandGenHeadlines[1]}
+            action={<AiButton busy={busy === 'copy'} onClick={copyVideo} />}
+          />
+          <Field label={t('googleAds.builder.longHeadline')}>
+            <LimitedInput value={video.longHeadline} max={LIMITS.longHeadline} onChange={v => setVideo(a => ({ ...a, longHeadline: v }))} />
+          </Field>
+          <TextList
+            label={t('googleAds.builder.descriptions')}
+            items={video.descriptions}
+            onChange={v => setVideo(a => ({ ...a, descriptions: v }))}
+            max={LIMITS.description}
+            min={COUNTS.demandGenDescriptions[0]}
+            maxItems={COUNTS.demandGenDescriptions[1]}
+          />
+          <div className="grid gap-3 md:grid-cols-3">
+            <Field label={t('googleAds.builder.buttonText')}>
+              <AdminSelect
+                sm
+                value={video.callToAction ?? ''}
+                options={[{ value: '', label: t('googleAds.builder.buttonAuto') }, ...CALL_TO_ACTIONS.map(c => ({ value: c, label: c }))]}
+                onChange={v => setVideo(a => ({ ...a, callToAction: v ? (v as (typeof CALL_TO_ACTIONS)[number]) : null }))}
+              />
+            </Field>
+            <Field label={t('googleAds.builder.whereShown')}>
+              <AdminSelect sm value={video.channels} options={CHANNELS.map(c => ({ value: c, label: t(`googleAds.builder.channels.${c}`) }))} onChange={v => setVideo(a => ({ ...a, channels: v as ImageAdSpec['channels'] }))} />
+            </Field>
+            <Field label={t('googleAds.builder.logoUrl')} hint={t('googleAds.builder.logoRequiredHint')}>
+              <input className={inputCls} placeholder={t('googleAds.builder.imagePlaceholder')} value={logoUrl} onChange={e => setLogoUrl(e.target.value)} />
+            </Field>
+          </div>
+        </div>
+      )}
+
+      {kind !== 'DEMAND_GEN' && (
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.builder.ideas')}</span>
@@ -496,6 +564,7 @@ export default function CampaignBuilder({ presets, onClose, onCreated }: { prese
           </div>
         )}
       </div>
+      )}
 
       {(error || problems.length > 0) && (
         <div role="alert" className="space-y-1 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-2 text-xs text-red-700">

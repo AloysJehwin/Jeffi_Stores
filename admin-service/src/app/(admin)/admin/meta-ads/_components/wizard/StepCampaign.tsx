@@ -32,7 +32,7 @@ export default function StepCampaign({ spec, patch, b, setObjective }: StepProps
           ariaLabel={t('metaAds.wizard.campaign.objective')}
           value={spec.objective}
           onChange={setObjective}
-          options={OBJECTIVES.map(o => ({ value: o, label: t(`metaAds.wizard.objective.${o}`) }))}
+          options={OBJECTIVES.filter(o => o !== 'OUTCOME_ENGAGEMENT').map(o => ({ value: o, label: t(`metaAds.wizard.objective.${o}`) }))}
         />
       </FormField>
       {spec.objective === 'OUTCOME_SALES' && !b.pixelId && (

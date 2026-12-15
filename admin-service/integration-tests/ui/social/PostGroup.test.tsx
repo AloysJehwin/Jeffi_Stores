@@ -4,7 +4,20 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let canWrite = true
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+let canAds = true
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: (s: string) => (s === 'meta_ads_campaigns' ? canAds : canWrite) }))
+let promos: Record<string, any[]> = {}
+const reloadPromotions = vi.fn()
+vi.mock('@/components/admin/social/promotions-context', () => ({ usePromotions: () => ({ byPost: promos, reload: reloadPromotions }) }))
+vi.mock('@/components/admin/social/PromoteDialog', () => ({
+  default: ({ post, onClose, onDone }: any) => (
+    <div role="dialog">
+      promote-{post.id}
+      <button onClick={onDone}>done</button>
+      <button onClick={onClose}>close-dialog</button>
+    </div>
+  ),
+}))
 const apiMock = vi.fn()
 vi.mock('@/components/admin/channels/ui', () => ({
   api: (...a: any[]) => apiMock(...a),
@@ -31,6 +44,8 @@ const post = (o: any = {}) => ({
 beforeEach(() => {
   vi.resetAllMocks()
   canWrite = true
+  canAds = true
+  promos = {}
 })
 
 describe('PostGroup delete from Instagram', () => {
@@ -81,5 +96,47 @@ describe('PostGroup delete from Instagram', () => {
   it('notes a removed post', () => {
     render(<PostGroup posts={[post({ status: 'cancelled', last_error: 'Deleted from Instagram' })]} onChange={vi.fn()} />)
     expect(screen.getByText('Deleted from Instagram')).toBeTruthy()
+  })
+})
+
+describe('PostGroup promote', () => {
+  it('offers Promote on published Facebook and Instagram posts for writers with Meta Ads access', () => {
+    const { rerender } = render(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    expect(screen.getByText('Promote')).toBeTruthy()
+    rerender(<PostGroup posts={[post({ platform: 'fb', posted_id: '1_2' })]} onChange={vi.fn()} />)
+    expect(screen.getByText('Promote')).toBeTruthy()
+    rerender(<PostGroup posts={[post({ platform: 'youtube' })]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Promote')).toBeNull()
+    rerender(<PostGroup posts={[post({ status: 'pending' })]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Promote')).toBeNull()
+    rerender(<PostGroup posts={[post({ posted_id: null })]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Promote')).toBeNull()
+    canAds = false
+    rerender(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Promote')).toBeNull()
+    canAds = true
+    canWrite = false
+    rerender(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Promote')).toBeNull()
+  })
+
+  it('opens the dialog and refreshes promotions and posts when it finishes', () => {
+    const onChange = vi.fn()
+    render(<PostGroup posts={[post()]} onChange={onChange} />)
+    fireEvent.click(screen.getByText('Promote'))
+    expect(screen.getByRole('dialog').textContent).toContain('promote-p1')
+    fireEvent.click(screen.getByText('done'))
+    expect(reloadPromotions).toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalled()
+    fireEvent.click(screen.getByText('close-dialog'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows a Promoted badge with spend, results and a link to the campaign', () => {
+    promos = { p1: [{ id: 'r1', postId: 'p1', campaignId: 'c1', spend: 1250, results: 42, resultType: 'engagements' }] }
+    render(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    expect(screen.getByText('Promoted')).toBeTruthy()
+    expect(screen.getByText(/Spend ₹1,250, 42 engagements/)).toBeTruthy()
+    expect(screen.getByText('View campaign').getAttribute('href')).toMatch(/meta-ads$/)
   })
 })

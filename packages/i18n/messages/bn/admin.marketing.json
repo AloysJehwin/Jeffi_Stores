@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network-এর ওয়েবসাইট ও অ্যাপে রেসপন্সিভ ছবির বিজ্ঞাপন।"
           }
         },
-        "video": {
-          "title": "ভিডিও (YouTube)",
-          "hint": "Google-এর API ভিডিও ক্যাম্পেইন তৈরি করতে পারে না। Google Ads-এ তৈরি করুন; তারপর সেটি এখানে ক্যাম্পেইন ও রিপোর্টে দেখা যাবে।",
-          "link": "Google Ads-এ তৈরি করুন"
-        },
         "campaignName": "ক্যাম্পেইনের নাম",
         "campaignNamePlaceholder": "যেমন Power tools - Search",
         "dailyBudget": "দৈনিক বাজেট (₹)",

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { TabLinks } from '@/components/admin/channels/ui'
@@ -13,12 +14,15 @@ export function EcomHero({
   value,
   tiles,
   note,
+  chart,
 }: {
   label: string
   value: string
   tiles: { value: string | number; label: string }[]
   /** Small muted line under the value (e.g. why a figure is unavailable). */
   note?: string
+  /** Drawn between the headline and the tiles. */
+  chart?: ReactNode
 }) {
   return (
     <div className="bg-surface-elevated rounded-xl border border-accent-500/50 p-4 sm:p-5 flex flex-col justify-between lg:min-h-[14rem] min-w-0">
@@ -27,6 +31,7 @@ export function EcomHero({
         <p className="text-2xl sm:text-3xl font-bold text-accent-500 tabular-nums mt-1 break-words">{value}</p>
         {note && <p className="text-xs text-foreground-muted mt-1">{note}</p>}
       </div>
+      {chart && <div className="mt-4 min-w-0">{chart}</div>}
       <div className={`grid ${tileCols(tiles.length)} gap-2 sm:gap-3 mt-4`}>
         {tiles.map((t, i) => (
           <div key={i} className="rounded-lg bg-surface-secondary px-2.5 py-2 sm:px-3 sm:py-2.5 min-w-0">

@@ -50,10 +50,15 @@ export default async function StoreSpendPage({ params, searchParams }: { params:
         }
         actions={<SpendLinks id={id} />}
       />
-      <TabLinks tabs={tabs} value={tab} />
-      <Suspense fallback={null}>
-        <OverviewPeriodBar />
-      </Suspense>
+      <TabLinks
+        tabs={tabs}
+        value={tab}
+        actions={
+          <Suspense fallback={null}>
+            <OverviewPeriodBar />
+          </Suspense>
+        }
+      />
       <Suspense key={`${period.from}:${period.to}:${tab}`} fallback={<StoreSpendLoading />}>
         <StoreSpendSection period={period} id={id} category={isSpendCategory(tab) ? tab : null} ownCourier={!!(tenant.own_delhivery || tenant.own_shiprocket)} />
       </Suspense>

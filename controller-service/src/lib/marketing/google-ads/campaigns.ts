@@ -8,12 +8,13 @@ import { fetchPublic } from '@/lib/shared/safe-fetch'
 import { ecomAdsClient, type WriteMode } from './account'
 import { ecomChangeSink, logEcomChange } from './change-log'
 
-// Campaigns in ecom's account: Search, and Performance Max without a product feed (images by URL, search themes as the
-// audience signal). Every campaign is created paused, whatever the request says; enabling one is its own action and
+// Campaigns in ecom's account: Search, Performance Max without a product feed (images by URL, search themes as the
+// audience signal) and YouTube video ads (Demand Gen with a video ad, logo by URL). Every campaign is created paused,
+// whatever the request says; enabling one is its own action and
 // must name the daily budget the server reads back. In validate mode nothing reaches the account (validateOnly).
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
-const ALLOWED_TYPES = ['SEARCH', 'PERFORMANCE_MAX'] as const
+const ALLOWED_TYPES = ['SEARCH', 'PERFORMANCE_MAX', 'DEMAND_GEN'] as const
 
 export const EcomCreateSchema = z.object({
   spec: CampaignSpecSchema,
@@ -44,11 +45,15 @@ const publicFetch = (async (input: RequestInfo | URL) => {
 
 /** The spec as it may be sent: paused, and for Performance Max with no feed or store images. */
 export function ecomSpec(input: CampaignSpec): CampaignSpec {
-  if (!(ALLOWED_TYPES as readonly string[]).includes(input.type)) throw new EcomAdsInputError('Only Search and Performance Max campaigns are available here.')
+  if (!(ALLOWED_TYPES as readonly string[]).includes(input.type)) throw new EcomAdsInputError('Only Search, Performance Max and YouTube video campaigns are available here.')
   const spec: CampaignSpec = { ...input, status: 'PAUSED', listing: undefined }
   if (spec.type === 'PERFORMANCE_MAX') {
     if (!spec.assetGroup) throw new EcomAdsInputError('Set up the asset group')
     spec.assetGroup = { ...spec.assetGroup, feedOnly: false, imageIds: [], useStoreLogo: false }
+  }
+  if (spec.type === 'DEMAND_GEN') {
+    if (spec.imageAd?.format !== 'video') throw new EcomAdsInputError('Demand Gen is only available here as a YouTube video ad.')
+    spec.imageAd = { ...spec.imageAd, imageIds: [], audiences: [] }
   }
   return spec
 }
@@ -59,6 +64,7 @@ export function ecomSpecProblems(spec: CampaignSpec, imageUrls: string[], logoUr
     if (!imageUrls.length) out.push('Add at least one image link')
     if (!logoUrl) out.push('Add the logo link')
   }
+  if (spec.type === 'DEMAND_GEN' && !logoUrl) out.push('Add the logo link')
   return out
 }
 
@@ -68,6 +74,11 @@ type CreateOutcome =
   | ({ kind: 'created' } & CreateResult)
 
 async function images(spec: CampaignSpec, input: EcomCreateInput): Promise<PreparedImages | null> {
+  if (spec.type === 'DEMAND_GEN') {
+    const logo = await prepareImagesFromUrls([], input.logoUrl ?? null, publicFetch)
+    if (!logo.logo) throw new EcomAdsInputError('The logo link could not be used.')
+    return logo
+  }
   if (spec.type !== 'PERFORMANCE_MAX') return null
   const prepared = await prepareImagesFromUrls(input.imageUrls, input.logoUrl ?? null, publicFetch)
   if (!prepared.landscape.length) throw new EcomAdsInputError('None of the image links could be used.')

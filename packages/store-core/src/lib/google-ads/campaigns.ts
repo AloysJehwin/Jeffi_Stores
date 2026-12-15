@@ -261,7 +261,14 @@ export function summarizeSpec(spec: CampaignSpec, listing?: ListingTree | null):
       ? { feedOnly: spec.assetGroup.feedOnly, headlines: filled(spec.assetGroup.headlines).length, images: spec.assetGroup.imageIds.length }
       : undefined,
     imageAd: spec.imageAd
-      ? { headlines: filled(spec.imageAd.headlines).length, images: spec.imageAd.imageIds.length, audiences: spec.imageAd.audiences.length, channels: spec.imageAd.channels }
+      ? {
+          format: spec.imageAd.format,
+          headlines: filled(spec.imageAd.headlines).length,
+          images: spec.imageAd.imageIds.length,
+          videos: spec.imageAd.videos.length,
+          audiences: spec.imageAd.audiences.length,
+          channels: spec.imageAd.channels,
+        }
       : undefined,
     extensions: spec.extensions
       ? {

@@ -1,13 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, RefreshCw, Unplug } from 'lucide-react'
 import { Badge, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/kit/core'
-import { FormButton } from '@/components/admin/kit/form'
 import { ListSkeleton } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { formatCid } from '@/lib/google-ads/format'
 import type { EcomAdsStatus } from '@controller/lib/marketing/google-ads/account'
@@ -36,9 +36,10 @@ function readFragment(): { code: string; state: string } | { error: string } | n
 
 // Marketing > Google Ads: ecom's own account. Reports are read live from Google; every write is validated by Google,
 // and only applied in live mode; campaigns are created paused.
-export default function EcomGoogleAdsClient({ initialStatus, canWrite, origin }: { initialStatus: EcomAdsStatus; canWrite: boolean; origin: string }) {
+export default function EcomGoogleAdsClient({ initialStatus, canWrite, youtubeVideo = null }: { initialStatus: EcomAdsStatus; canWrite: boolean; youtubeVideo?: string | null }) {
   const t = useTranslations('controller.marketing')
   const toast = useActionToast()
+  const confirm = useConfirm()
   const [status, setStatus] = useState(initialStatus)
   const [oauthError, setOauthError] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
@@ -50,7 +51,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, origin }:
   const [reload, setReload] = useState(0)
   const [presets, setPresets] = useState<EcomAdsPreset[] | null>(null)
   const [building, setBuilding] = useState(false)
-  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  const [initial, setInitial] = useState<{ presetId: string; videos?: string[] } | undefined>()
   const connected = status.connected && !status.needsAccount
 
   useEffect(() => {
@@ -88,19 +89,29 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, origin }:
   )
   useEffect(() => load(), [load, reload])
 
-  const openBuilder = async () => {
+  const openBuilder = useCallback(async (start?: { presetId: string; videos?: string[] }) => {
     if (!presets) {
       const r = await api<{ presets: EcomAdsPreset[] }>(`${API}/campaigns`)
       if (!r.ok) return toast.error(r.data.error ?? '')
       setPresets(r.data.presets)
     }
+    setInitial(start)
     setTab('campaigns')
     setBuilding(true)
-  }
+  }, [presets, toast])
+
+  // Deep link from a Social post: open the video ad builder on that video, once.
+  const deepLinked = useRef(false)
+  useEffect(() => {
+    if (!youtubeVideo || !connected || !canWrite || deepLinked.current) return
+    deepLinked.current = true
+    openBuilder({ presetId: 'ecom_youtube_video', videos: [youtubeVideo] })
+  }, [youtubeVideo, connected, canWrite, openBuilder])
 
   const disconnect = async () => {
+    const ok = await confirm({ title: t('googleAds.account.disconnect'), message: t('googleAds.account.disconnectConfirm'), confirmLabel: t('googleAds.account.disconnect'), variant: 'danger' })
+    if (!ok) return
     const r = await api<EcomAdsStatus>(`${API}/connection`, { method: 'DELETE' })
-    setConfirmDisconnect(false)
     if (r.ok) setStatus(r.data)
     else toast.error(r.data.error ?? '')
   }
@@ -109,35 +120,17 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, origin }:
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-foreground">{t('googleAds.title')}</h1>
-          <p className="text-sm text-foreground-muted">{t('googleAds.intro', { origin })}</p>
-        </div>
-        {connected && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-secondary">
-            <span className="font-medium text-foreground">{status.accountName || formatCid(status.customerId)}</span>
-            <span>{formatCid(status.customerId)}</span>
-            {status.testAccount && <Badge tone="blue">{t('googleAds.account.testAccount')}</Badge>}
-            <Badge tone={status.writeMode === 'live' ? 'green' : 'amber'}>{status.writeMode === 'live' ? t('googleAds.account.live') : t('googleAds.account.validate')}</Badge>
-            {canWrite && <IconButton icon={Unplug} label={t('googleAds.account.disconnect')} onClick={() => setConfirmDisconnect(true)} />}
-          </div>
-        )}
-      </div>
-
-      {connected && <p className="text-xs text-foreground-muted">{status.writeMode === 'live' ? t('googleAds.account.liveHint') : t('googleAds.account.validateHint')}</p>}
-
-      {confirmDisconnect && (
-        <div role="alertdialog" aria-label={t('googleAds.account.disconnect')} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
-          <p className="text-sm text-foreground">{t('googleAds.account.disconnectConfirm')}</p>
-          <FormButton type="button" onClick={disconnect}>
-            {t('googleAds.account.disconnect')}
-          </FormButton>
-          <FormButton type="button" variant="secondary" onClick={() => setConfirmDisconnect(false)}>
-            {t('googleAds.campaigns.cancel')}
-          </FormButton>
+      {connected && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-secondary">
+          <span className="font-medium text-foreground">{status.accountName || formatCid(status.customerId)}</span>
+          <span>{formatCid(status.customerId)}</span>
+          {status.testAccount && <Badge tone="blue">{t('googleAds.account.testAccount')}</Badge>}
+          <Badge tone={status.writeMode === 'live' ? 'green' : 'amber'}>{status.writeMode === 'live' ? t('googleAds.account.live') : t('googleAds.account.validate')}</Badge>
+          {canWrite && <IconButton icon={Unplug} label={t('googleAds.account.disconnect')} onClick={disconnect} />}
         </div>
       )}
+
+      {connected && <p className="text-xs text-foreground-muted">{status.writeMode === 'live' ? t('googleAds.account.liveHint') : t('googleAds.account.validateHint')}</p>}
 
       {finishing && <p className="text-sm text-foreground-muted">{t('googleAds.connect.finishing')}</p>}
 
@@ -151,7 +144,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, origin }:
             onChange={setTab}
             actions={
               <>
-                {canWrite && <IconButton icon={Plus} label={t('googleAds.builder.new')} onClick={openBuilder} />}
+                {canWrite && <IconButton icon={Plus} label={t('googleAds.builder.new')} onClick={() => openBuilder()} />}
                 <IconButton icon={RefreshCw} label={t('googleAds.range.refresh')} busy={loading} onClick={() => load(true)} />
               </>
             }
@@ -171,6 +164,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, origin }:
             {tab === 'campaigns' && building && presets && (
               <CampaignBuilder
                 presets={presets}
+                initial={initial}
                 onClose={() => setBuilding(false)}
                 onCreated={message => {
                   toast.success(message)

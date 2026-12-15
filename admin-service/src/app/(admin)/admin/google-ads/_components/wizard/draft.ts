@@ -4,6 +4,7 @@ import {
   FEED_TYPES,
   IMAGE_AD_TYPES,
   INDIA,
+  STRATEGIES_FOR,
   filled,
   type ImageAdSpec,
   type BidStrategy,
@@ -82,6 +83,8 @@ export interface Draft {
     imageIds: string[]
     channels: ImageAdSpec['channels']
     audiences: string[]
+    format: ImageAdSpec['format']
+    videos: string[]
   }
 }
 
@@ -147,7 +150,20 @@ export function newDraft(b: WizardBootstrap): Draft {
       imageIds: [],
       channels: 'ALL_CHANNELS',
       audiences: [],
+      format: 'image',
+      videos: [],
     },
+  }
+}
+
+/** A fresh YouTube video draft (Demand Gen, YouTube only) with one video picked. */
+export function videoDraft(base: Draft, videoId: string): Partial<Draft> {
+  const day = new Date().toISOString().slice(0, 10)
+  return {
+    type: 'DEMAND_GEN',
+    name: `YouTube video - ${day}`,
+    strategy: STRATEGIES_FOR.DEMAND_GEN.includes(base.strategy) ? base.strategy : STRATEGIES_FOR.DEMAND_GEN[0],
+    imageAd: { ...base.imageAd, format: 'video', channels: 'YOUTUBE_ONLY', videos: [videoId] },
   }
 }
 
@@ -247,6 +263,7 @@ export function toSpec(d: Draft, ext: ExtDraft | null): CampaignSpec {
           adGroupName: d.imageAd.adGroupName.trim(),
           headlines: filled(d.imageAd.headlines),
           longHeadline: d.imageAd.longHeadline.trim(),
+          videos: d.imageAd.format === 'video' ? [...new Set(d.imageAd.videos.map(v => v.trim()).filter(Boolean))] : [],
           descriptions: filled(d.imageAd.descriptions),
           callToAction: (d.imageAd.callToAction || null) as ImageAdSpec['callToAction'],
           audiences: d.type === 'DEMAND_GEN' ? d.imageAd.audiences : [],

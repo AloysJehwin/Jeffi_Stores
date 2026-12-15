@@ -18,6 +18,7 @@ import Catalog from './Catalog'
 import Creators from './Creators'
 import Recurring from './Recurring'
 import { SocialSurfaceProvider, socialPagePath } from './surface-context'
+import { PromotionsProvider } from './promotions-context'
 import { NETWORK_LABEL, type NetworkInfo, type Post } from './shared'
 
 type Tab = 'calendar' | 'compose' | 'recurring' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
@@ -126,6 +127,7 @@ export default function SocialPostsClient({ canWrite, canApprove, surface = STOR
 
   return (
     <SocialSurfaceProvider surface={surface}>
+    <PromotionsProvider>
     <div className="space-y-4">
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'calendar' && <Calendar reloadKey={reloadKey} onAdd={canWrite ? addOn : undefined} />}
@@ -153,6 +155,7 @@ export default function SocialPostsClient({ canWrite, canApprove, surface = STOR
         </div>
       )}
     </div>
+    </PromotionsProvider>
     </SocialSurfaceProvider>
   )
 }

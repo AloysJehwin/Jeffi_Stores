@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { COUNTS, LIMITS, adTextLength, keywordProblem, textListProblems } from './limits'
+import { YOUTUBE_ID } from './video'
 
 // What the campaign wizard sends. Client-safe (types, schema and the cross-field checks the wizard
 // runs before calling the server, which runs them again).
@@ -12,8 +13,10 @@ export const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SA
 export const LISTING_DIMENSIONS = ['ALL', 'BRAND', 'MARGIN', 'VELOCITY', 'STOCK', 'CATEGORY'] as const
 export const PRICE_TYPES = ['PRODUCT_CATEGORIES', 'PRODUCT_TIERS', 'BRANDS'] as const
 export const SNIPPET_HEADERS = ['Brands', 'Types', 'Styles', 'Models', 'Service catalog'] as const
-/** Demand Gen channel strategy: every channel, or Google-owned ones only (no third-party Display). */
-export const DEMAND_GEN_CHANNELS = ['ALL_CHANNELS', 'ALL_OWNED_AND_OPERATED_CHANNELS'] as const
+/** Demand Gen channels: every channel, Google-owned ones only (no third-party Display), or YouTube only (video ads). */
+export const DEMAND_GEN_CHANNELS = ['ALL_CHANNELS', 'ALL_OWNED_AND_OPERATED_CHANNELS', 'YOUTUBE_ONLY'] as const
+/** Demand Gen ad format: multi-asset image ad, or video responsive ad from YouTube videos. */
+export const IMAGE_AD_FORMATS = ['image', 'video'] as const
 /** Button texts offered for image ads; empty lets Google choose. */
 export const CALL_TO_ACTIONS = ['Shop now', 'Learn more', 'Sign up', 'Contact us'] as const
 /** Types built from the Merchant Center feed. */
@@ -181,6 +184,9 @@ export const CampaignSpecSchema = z.object({
       imageIds: z.array(z.string().regex(UUID)).max(10).default([]),
       channels: z.enum(DEMAND_GEN_CHANNELS).default('ALL_CHANNELS'),
       audiences: z.array(z.string().regex(/^customers\/\d+\/audiences\/\d+$/)).max(10).default([]),
+      format: z.enum(IMAGE_AD_FORMATS).default('image'),
+      /** YouTube video ids (public or unlisted) for a video ad. */
+      videos: z.array(z.string().regex(YOUTUBE_ID)).max(COUNTS.videoAdVideos[1]).default([]),
     })
     .optional(),
   extensions: ExtensionsSchema.optional(),
@@ -319,17 +325,25 @@ export function imageAdProblems(spec: CampaignSpec, demandGenMinimum?: number | 
   const a = spec.imageAd
   if (spec.bidding.strategy === 'MANUAL_CPC' && !spec.defaultCpc) out.push('Set a max CPC for manual bidding')
   if (!a) return [...out, 'Set up the ad']
+  const video = a.format === 'video'
+  if (video && !dg) out.push('Video ads run in Demand Gen campaigns')
+  if (!video && a.channels === 'YOUTUBE_ONLY') out.push('YouTube only is for video ads')
   const counts = dg ? COUNTS.demandGenHeadlines : COUNTS.displayHeadlines
   out.push(...textListProblems('Headline', filled(a.headlines), LIMITS.headline, counts))
   out.push(...textListProblems('Description', filled(a.descriptions), LIMITS.description, dg ? COUNTS.demandGenDescriptions : COUNTS.displayDescriptions))
-  if (!dg) {
+  if (!dg || video) {
     if (!a.longHeadline.trim()) out.push('Add a long headline')
     else if (adTextLength(a.longHeadline.trim()) > LIMITS.longHeadline) out.push(`The long headline is limited to ${LIMITS.longHeadline} characters`)
   }
   if (!a.businessName.trim()) out.push('Add the business name')
   else if (adTextLength(a.businessName.trim()) > LIMITS.businessName) out.push(`Business name is limited to ${LIMITS.businessName} characters`)
-  if (!a.imageIds.length) out.push('Pick at least one product image')
-  if (a.imageIds.length > COUNTS.imageAdImages[1]) out.push(`Use at most ${COUNTS.imageAdImages[1]} product images`)
+  if (video) {
+    if (!a.videos.length) out.push('Pick at least one YouTube video')
+    if (new Set(a.videos).size !== a.videos.length) out.push('The same video is picked twice')
+  } else {
+    if (!a.imageIds.length) out.push('Pick at least one product image')
+    if (a.imageIds.length > COUNTS.imageAdImages[1]) out.push(`Use at most ${COUNTS.imageAdImages[1]} product images`)
+  }
   if (!dg && a.audiences.length) out.push('Audiences are only added to Demand Gen campaigns here')
   return out
 }

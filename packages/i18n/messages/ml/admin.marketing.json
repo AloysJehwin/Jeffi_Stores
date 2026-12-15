@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network-ലെ വെബ്സൈറ്റുകളിലും ആപ്പുകളിലും റെസ്പോൺസീവ് ചിത്ര പരസ്യങ്ങൾ."
           }
         },
-        "video": {
-          "title": "വീഡിയോ (YouTube)",
-          "hint": "Google-ന്റെ API-ക്ക് വീഡിയോ ക്യാമ്പെയ്‌നുകൾ സൃഷ്ടിക്കാനാകില്ല. Google Ads-ൽ സൃഷ്ടിക്കുക; തുടർന്ന് അത് ഇവിടെ ക്യാമ്പെയ്‌നുകളിലും റിപ്പോർട്ടുകളിലും കാണാം.",
-          "link": "Google Ads-ൽ സൃഷ്ടിക്കുക"
-        },
         "campaignName": "ക്യാമ്പെയ്ൻ പേര്",
         "campaignNamePlaceholder": "ഉദാ. Power tools - Search",
         "dailyBudget": "പ്രതിദിന ബജറ്റ് (₹)",

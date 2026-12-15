@@ -70,9 +70,10 @@ export async function POST(request: NextRequest) {
     if (IMAGE_AD_TYPES.includes(spec.type) && ad) {
       const { getSiteControls } = await import('@/lib/catalog/site-controls')
       const logo = (await getSiteControls()).identity.logoUrl || null
-      images = await prepareImages(ad.imageIds, logo, undefined, { portrait: spec.type === 'DEMAND_GEN' })
+      const video = spec.type === 'DEMAND_GEN' && ad.format === 'video'
+      images = video ? await prepareImages([], logo) : await prepareImages(ad.imageIds, logo, undefined, { portrait: spec.type === 'DEMAND_GEN' })
       if (spec.type === 'DEMAND_GEN' && !images.logo) return NextResponse.json({ error: await adminApi('demandGenAdsNeedALogoAdd') }, { status: 400 })
-      if (!images.landscape.length) return NextResponse.json({ error: 'None of the chosen product images could be used.' }, { status: 400 })
+      if (!video && !images.landscape.length) return NextResponse.json({ error: 'None of the chosen product images could be used.' }, { status: 400 })
     }
     const result = await createCampaign(
       spec,

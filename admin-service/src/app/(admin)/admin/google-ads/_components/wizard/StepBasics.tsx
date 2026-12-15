@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Loader2, MapPin } from 'lucide-react'
+import { Loader2, MapPin } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import Popover from '@/components/ui/Popover'
@@ -15,16 +15,15 @@ import { Chip, Field, inputCls } from '@/components/admin/google-ads/fields'
 
 type Patch = (p: Partial<Draft>) => void
 
-const TYPES: { id: CampaignType; key: string }[] = [
+// YouTube video ads are Demand Gen campaigns with a video ad limited to YouTube.
+const TYPES: { id: CampaignType; key: string; video?: boolean }[] = [
   { id: 'SEARCH', key: 'search' },
   { id: 'SHOPPING', key: 'shopping' },
   { id: 'PERFORMANCE_MAX', key: 'performanceMax' },
   { id: 'DEMAND_GEN', key: 'demandGen' },
+  { id: 'DEMAND_GEN', key: 'youtubeVideo', video: true },
   { id: 'DISPLAY', key: 'display' },
 ]
-
-/** Google Ads opens the account picker when the account isn't the one in session. */
-export const adsUiUrl = (path: string) => `https://ads.google.com/aw/${path}`
 
 const STRATEGY_KEY: Record<BidStrategy, string> = {
   MAXIMIZE_CONVERSIONS: 'maximizeConversions',
@@ -55,27 +54,31 @@ export function StepCampaign({ d, set, b, demandGenMinimum }: { d: Draft; set: P
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-3">
         {/* i18n-keys: admin.marketing.googleAds.wizard.basics.types.* */}
-        {TYPES.map(c => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={d.type === c.id}
-            onClick={() => set({ type: c.id, strategy: STRATEGIES_FOR[c.id].includes(d.strategy) ? d.strategy : STRATEGIES_FOR[c.id][0] })}
-            className={`rounded-lg border p-3 text-left ${d.type === c.id ? 'border-accent-500 bg-accent-500/5' : 'border-border-default hover:bg-surface-secondary'}`}
-          >
-            <p className="text-sm font-medium text-foreground">{t(`googleAds.wizard.basics.types.${c.key}.label`)}</p>
-            <p className="text-xs text-foreground-muted mt-1">{t(`googleAds.wizard.basics.types.${c.key}.hint`)}</p>
-          </button>
-        ))}
-        <div className="rounded-lg border border-dashed border-border-default p-3 text-left">
-          <p className="text-sm font-medium text-foreground">{t('googleAds.wizard.basics.video.title')}</p>
-          <p className="text-xs text-foreground-muted mt-1">
-            {t('googleAds.wizard.basics.video.hint')}
-          </p>
-          <a href={adsUiUrl('campaigns/new')} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-accent-600">
-            {t('googleAds.wizard.basics.video.link')} <ExternalLink className="w-3 h-3" />
-          </a>
-        </div>
+        {TYPES.map(c => {
+          const on = d.type === c.id && (c.id !== 'DEMAND_GEN' || (d.imageAd.format === 'video') === !!c.video)
+          return (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() =>
+                set({
+                  type: c.id,
+                  strategy: STRATEGIES_FOR[c.id].includes(d.strategy) ? d.strategy : STRATEGIES_FOR[c.id][0],
+                  imageAd: {
+                    ...d.imageAd,
+                    format: c.video ? 'video' : 'image',
+                    channels: c.video ? 'YOUTUBE_ONLY' : d.imageAd.channels === 'YOUTUBE_ONLY' ? 'ALL_CHANNELS' : d.imageAd.channels,
+                  },
+                })
+              }
+              className={`rounded-lg border p-3 text-left ${on ? 'border-accent-500 bg-accent-500/5' : 'border-border-default hover:bg-surface-secondary'}`}
+            >
+              <p className="text-sm font-medium text-foreground">{t(`googleAds.wizard.basics.types.${c.key}.label`)}</p>
+              <p className="text-xs text-foreground-muted mt-1">{t(`googleAds.wizard.basics.types.${c.key}.hint`)}</p>
+            </button>
+          )
+        })}
       </div>
       <Field label={t('googleAds.wizard.basics.campaignName')}>
         <input className={inputCls} value={d.name} onChange={e => set({ name: e.target.value })} placeholder={t('googleAds.wizard.basics.campaignNamePlaceholder')} />

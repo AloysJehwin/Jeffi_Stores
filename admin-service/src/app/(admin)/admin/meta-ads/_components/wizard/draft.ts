@@ -1,7 +1,8 @@
 import { AGE, GOALS, type MadsCampaignInput, type MadsDraftFields, type MadsWizardBootstrap, type Objective } from '@/lib/meta-ads/campaign-spec'
 
 export type Spec = MadsCampaignInput
-export type Creative = Spec['creative']
+// The wizard builds image and catalogue ads; post creatives come from Promote on Social posts.
+export type Creative = Exclude<Spec['creative'], { kind: 'post' }>
 export type PickedProduct = NonNullable<MadsDraftFields['product']>
 export const STEPS = ['campaign', 'audience', 'ad', 'review'] as const
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react'
 import { Wa, chat, json } from './fixtures'
 
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
@@ -127,7 +127,7 @@ describe('WhatsApp alerts', () => {
   it('puts the unread count in the tab title and restores it on unmount', async () => {
     const { unmount } = mount(null)
     await screen.findByText('Ravi')
-    expect(document.title).toBe('(3) WhatsApp')
+    await waitFor(() => expect(document.title).toBe('(3) WhatsApp'))
     unmount()
     expect(document.title).toBe('WhatsApp')
   })

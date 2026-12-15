@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { gbpProvider, starRating } from '@/lib/social/providers/gbp'
-import { youtubeProvider, shortsTitle, shortsDescription } from '@/lib/social/providers/youtube'
+import { youtubeProvider, shortsTitle, shortsDescription, listChannelVideos } from '@/lib/social/providers/youtube'
 import { pinterestProvider, pinMetrics } from '@/lib/social/providers/pinterest'
 import { linkedinProvider, escapeLinkedIn } from '@/lib/social/providers/linkedin'
 import { xProvider, xText } from '@/lib/social/providers/x'
@@ -186,6 +186,23 @@ describe('YouTube Shorts', () => {
   it('lists channels', async () => {
     on('https://www.googleapis.com/youtube/v3/channels', () => json({ items: [{ id: 'UC1', snippet: { title: 'Jeffi' } }] }))
     expect(await youtubeProvider.oauth!.listTargets('tok')).toEqual([{ id: 'UC1', name: 'Jeffi' }])
+  })
+
+  it('lists the channel uploads for video ads', async () => {
+    on('https://www.googleapis.com/youtube/v3/channels', () => json({ items: [{ contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] }))
+    on('https://www.googleapis.com/youtube/v3/playlistItems', () =>
+      json({
+        items: [
+          { snippet: { title: 'Demo', thumbnails: { medium: { url: 'https://i/1.jpg' } } }, contentDetails: { videoId: 'abcdefghijk', videoPublishedAt: '2026-12-01T00:00:00Z' }, status: { privacyStatus: 'public' } },
+          { snippet: { title: 'No id' }, contentDetails: {} },
+        ],
+      })
+    )
+    expect(await listChannelVideos(auth('UC1'))).toEqual([
+      { id: 'abcdefghijk', title: 'Demo', thumbnail: 'https://i/1.jpg', publishedAt: '2026-12-01T00:00:00Z', privacy: 'public' },
+    ])
+    expect(calls[0].url).toContain('id=UC1')
+    expect(calls[1].url).toContain('playlistId=UU1')
   })
 
   it('uploads with a resumable session', async () => {

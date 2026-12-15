@@ -1062,11 +1062,6 @@
             "hint": "Google Display Network ನಲ್ಲಿರುವ ವೆಬ್‌ಸೈಟ್‌ಗಳು ಮತ್ತು ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ರೆಸ್ಪಾನ್ಸಿವ್ ಚಿತ್ರ ಜಾಹೀರಾತುಗಳು."
           }
         },
-        "video": {
-          "title": "ವೀಡಿಯೊ (YouTube)",
-          "hint": "Google ನ API ವೀಡಿಯೊ ಕ್ಯಾಂಪೇನ್‌ಗಳನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. Google Ads ನಲ್ಲಿ ರಚಿಸಿ; ನಂತರ ಅದು ಇಲ್ಲಿ ಕ್ಯಾಂಪೇನ್‌ಗಳು ಮತ್ತು ವರದಿಗಳಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
-          "link": "Google Ads ನಲ್ಲಿ ರಚಿಸಿ"
-        },
         "campaignName": "ಕ್ಯಾಂಪೇನ್ ಹೆಸರು",
         "campaignNamePlaceholder": "ಉದಾ. Power tools - Search",
         "dailyBudget": "ದೈನಂದಿನ ಬಜೆಟ್ (₹)",

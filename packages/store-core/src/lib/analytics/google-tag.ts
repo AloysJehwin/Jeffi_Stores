@@ -5,6 +5,8 @@ import { FLAGSHIP_GOOGLE_TAG_ID } from '@jeffi/api-contracts'
 
 export { FLAGSHIP_GOOGLE_TAG_ID }
 export const CONSENT_COOKIE = 'jeffi_consent'
+/** ecom.<root>'s Tag Manager container (its own Google Ads account), loaded on top of the bootstrap. */
+export const ECOM_GTM_ID = 'GTM-WQP6SN4R'
 
 export const GOOGLE_TAG_SETTING_KEYS = [
   'google_tag_id',
