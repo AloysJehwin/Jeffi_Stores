@@ -4850,8 +4850,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/app-shell/RootLayout.tsx": {
-    "mtime": 1797271857.9360979,
-    "ast_hash": "5200e17da316e595b7cc807e0506604c",
+    "mtime": 1797335087.946236,
+    "ast_hash": "74c48608c9a732b62925aecea7f8360a",
     "semantic_hash": ""
   },
   "packages/store-core/src/app-shell/manifest.ts": {
@@ -7445,8 +7445,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/analytics/google-tag.ts": {
-    "mtime": 1794518175.5102983,
-    "ast_hash": "36e1d8d10219e3c5282f41ce5ec62393",
+    "mtime": 1797335087.837019,
+    "ast_hash": "1dde608b1150a8fd76cc84bb2f0e1748",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/analytics/traffic-sources.ts": {
@@ -22830,8 +22830,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/client/ecom-analytics.ts": {
-    "mtime": 1796036247.3141663,
-    "ast_hash": "7b7480f7b00f55e38bb730be7ea2d6bd",
+    "mtime": 1797335091.2969468,
+    "ast_hash": "09e18b9862bf5610e57bfccf9937f68e",
     "semantic_hash": ""
   },
   "controller-service/src/lib/compute/catalog.ts": {
@@ -60940,8 +60940,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/account.ts": {
-    "mtime": 1797302650.033271,
-    "ast_hash": "6f5151cb09f2a5ff722094af8c8eeedd",
+    "mtime": 1797335062.2880795,
+    "ast_hash": "d00c33835c75f6b0785ce2c6b0d7e693",
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/ai.ts": {
