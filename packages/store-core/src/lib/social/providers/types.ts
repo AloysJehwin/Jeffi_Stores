@@ -1,7 +1,7 @@
 // One interface per social network. Publishing, metrics and the inbox go through it, so the
 // publisher, insights and inbox jobs do not know which network they talk to.
 
-import { clientSecretFor } from '@/lib/integrations/platform-clients'
+import { clientSecretFor, isPlatformClient } from '@/lib/integrations/platform-clients'
 
 export const NETWORKS = ['facebook', 'instagram', 'gbp', 'youtube', 'pinterest', 'linkedin', 'x'] as const
 export type Network = (typeof NETWORKS)[number]
@@ -112,6 +112,22 @@ export function ownApp(auth: Pick<SocialAuth, 'extra'>): { clientId: string; cli
   const clientId = auth.extra?.clientId
   const clientSecret = clientId ? clientSecretFor(clientId, auth.extra?.clientSecret) : ''
   return clientId && clientSecret ? { clientId, clientSecret } : null
+}
+
+/** The app to refresh a connection with: its saved one, else the platform's (null) where this store may use it.
+ * A store whose connection is on the platform app must reconnect with its own. */
+export async function refreshApp(network: Network, auth: Pick<SocialAuth, 'extra'>): Promise<{ clientId: string; clientSecret: string } | null> {
+  const app = ownApp(auth)
+  if (app && !isPlatformClient(app.clientId)) return app
+  const [{ resolveTenantId }, { platformAppAllowed }, { PLATFORM_TENANT_ID }] = await Promise.all([
+    import('@/lib/tenancy/tenant-context'),
+    import('@/lib/integrations/own-apps'),
+    import('@/lib/import/jobs'),
+  ])
+  if (!platformAppAllowed((await resolveTenantId()) ?? PLATFORM_TENANT_ID, network as 'pinterest' | 'linkedin' | 'x')) {
+    throw new SocialApiError(network, 401, `Reconnect ${network} with your own app: stores do not use the platform's`)
+  }
+  return app
 }
 
 export class SocialApiError extends Error {

@@ -9,7 +9,7 @@ import { SOCIAL_CALLBACK_PATH } from '@/lib/social/oauth'
 import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
 import { amazonLoginUri } from '@/lib/amazon/authorize'
 import { readJson } from '@/lib/channels/route'
-import { deleteOwnApp, isOwnAppFamily, OWN_APP_LABEL, platformApp, readOwnApp, saveOwnApp, type OwnAppFamily } from '@/lib/integrations/own-apps'
+import { deleteOwnApp, isOwnAppFamily, OWN_APP_LABEL, platformApp, platformAppAllowed, readOwnApp, saveOwnApp, type OwnAppFamily } from '@/lib/integrations/own-apps'
 import { isPlatformOwner } from '@/lib/integrations/owner'
 
 export const dynamic = 'force-dynamic'
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     own: !!own,
     clientId: own?.clientId ?? null,
     applicationId: own?.applicationId ?? null,
-    platformReady: !!platformApp(g.family),
+    platformReady: platformAppAllowed(g.tenantId, g.family) && !!platformApp(g.family),
     isPlatform: isPlatformOwner(g.tenantId),
     redirectUris: redirectUris(g.family),
     // SP-API apps also register a Log-in URI, which Amazon calls during sign-in.

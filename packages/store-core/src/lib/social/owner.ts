@@ -7,10 +7,11 @@ import { controllerBaseUrl } from '@/lib/controller-auth/emails'
 import { adminReturnBase, tenantAdminBase } from '@/lib/integrations/oauth'
 import type { AdminOAuthState } from '@/lib/shared/oauth-state'
 import { ECOM_SOCIAL_PATH } from './surface'
+import { ECOM_SOCIAL_OWNER } from './owner-id'
 
 // ecom.jeffistores.in's own accounts, posts, library, insights and inbox: a fixed owner id that is no tenant,
 // passed wherever a store passes its tenant id. Only a controller member acts for it.
-export const ECOM_SOCIAL_OWNER = '00000000-0000-0000-0000-0000000000e1'
+export { ECOM_SOCIAL_OWNER }
 export const isEcomSocialOwner = (id: string | null | undefined) => id === ECOM_SOCIAL_OWNER
 
 type Caller = Pick<AdminJWTPayload, 'controller'>

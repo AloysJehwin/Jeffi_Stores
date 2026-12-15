@@ -1,4 +1,4 @@
-import { NETWORK_APP_FAMILY, readOwnApp } from '@/lib/integrations/own-apps'
+import { NETWORK_APP_FAMILY, platformAppAllowed, readOwnApp } from '@/lib/integrations/own-apps'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { queryMany } from '@/lib/shared/db'
 import { metaOAuthInfo } from '@/lib/integrations/oauth'
@@ -131,7 +131,7 @@ export async function listConnections(tenantId: string | null) {
   return NETWORKS.map(network => {
     const p = providerFor(network)
     const row = rows.find(a => a.provider === network)
-    const platformReady = network === 'facebook' || network === 'instagram' ? meta.enabled : (p.oauth?.env ?? []).every(k => !!process.env[k])
+    const platformReady = network === 'facebook' || network === 'instagram' ? meta.enabled : (p.oauth?.env ?? []).every(k => !!process.env[k]) && platformAppAllowed(owner, NETWORK_APP_FAMILY[network as keyof typeof NETWORK_APP_FAMILY])
     const isMeta = network === 'facebook' || network === 'instagram'
     const platformEnv = !tenantId && !row && isMeta && !!process.env.META_JEFFI_PAGE_TOKEN
     const info = row && !isMeta ? connectionInfo(row) : null

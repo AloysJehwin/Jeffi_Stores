@@ -403,7 +403,7 @@ export const STEPS: SetupStep[] = [
     connect: '/admin/amazon?connect=1',
     optional: true,
     ownCredentials: {
-      summary: 'For your own seller account you do not need a public app: register as a private developer and self-authorise a private SP-API app. It has no login or redirect URI.',
+      summary: 'Each store connects with its own Selling Partner app: register as a private developer and self-authorise a private SP-API app, which needs no login or redirect URI. Or save your own public app in the connect panel.',
       consoles: [
         { label: 'Seller Central (India)', url: 'https://sellercentral.amazon.in/' },
         { label: 'Solution Provider Portal', url: 'https://solutionproviderportal.amazon.com/' },
@@ -495,7 +495,7 @@ export const STEPS: SetupStep[] = [
     connect: '/admin/flipkart?connect=1',
     optional: true,
     ownCredentials: {
-      summary: 'Sign in with your Flipkart Seller Hub account. A self-access application is only for your own software.',
+      summary: 'Each store brings its own Flipkart app: sign in through your own Flipkart partner app (the Flipkart partner app panel), or enter your self-access Application ID, Application Secret and Location ID.',
       consoles: [{ label: 'Flipkart Seller Hub', url: 'https://seller.flipkart.com/' }, { label: 'Seller API docs', url: 'https://seller.flipkart.com/api-docs/FMSAPI.html' }],
       create: ['Nothing to create: you approve access on Flipkart. Keep your warehouse Location ID (LOC…) handy.'],
       steps: [
@@ -768,7 +768,7 @@ export const STEPS: SetupStep[] = [
     href: '/admin/social-posts?tab=accounts',
     optional: true,
     ownCredentials: {
-      summary: 'Sign in with Pinterest uses the platform app. Your own app starts on Trial access, where Pins are visible only to you; Standard access makes them public.',
+      summary: 'Each store signs in with its own Pinterest app. Your own app starts on Trial access, where Pins are visible only to you; Standard access makes them public.',
       consoles: [{ label: 'Pinterest developer apps', url: 'https://developers.pinterest.com/apps/' }, { label: 'Access tiers', url: 'https://developers.pinterest.com/docs/key-concepts/access-tiers/' }],
       create: ['A Pinterest business account', 'A developer app (Trial access)'],
       steps: [
@@ -798,7 +798,7 @@ export const STEPS: SetupStep[] = [
     href: '/admin/social-posts?tab=accounts',
     optional: true,
     ownCredentials: {
-      summary: 'Sign in with LinkedIn uses the platform app. Posting as a Page needs the Community Management API, which LinkedIn grants on a new, dedicated app.',
+      summary: 'Each store signs in with its own LinkedIn app. Posting as a Page needs the Community Management API, which LinkedIn grants on a new, dedicated app.',
       consoles: [{ label: 'LinkedIn developer apps', url: 'https://www.linkedin.com/developers/apps' }, { label: 'Increasing access', url: 'https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access' }],
       create: ['A new LinkedIn app linked to your company Page, with no other products on it', 'Community Management API access (Development tier, then Standard)'],
       steps: [
@@ -830,7 +830,7 @@ export const STEPS: SetupStep[] = [
     href: '/admin/social-posts?tab=accounts',
     optional: true,
     ownCredentials: {
-      summary: 'Sign in with X uses the platform app. X has no free tier now: your own app is pay-per-use, from credits you buy in the X developer console.',
+      summary: 'Each store signs in with its own X app. X has no free tier now: your app is pay-per-use, from credits you buy in the X developer console.',
       consoles: [{ label: 'X developer console', url: 'https://console.x.com/' }],
       create: ['A project and app in the X developer console', 'Credits for pay-per-use', 'OAuth 2.0 user authentication (Web App)'],
       steps: [
@@ -1028,7 +1028,7 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   {
     id: 'amazon-sp-public',
     title: 'Amazon SP-API public app',
-    why: 'Lets stores connect Amazon Seller with one click instead of a private app.',
+    why: 'Lets the platform owner connect Amazon Seller with one click. Stores bring their own app.',
     env: ['AMAZON_SP_APP_ID', 'AMAZON_LWA_APP_CLIENT_ID', 'AMAZON_LWA_APP_CLIENT_SECRET'],
     consoles: [{ label: 'Solution Provider Portal', url: 'https://solutionproviderportal.amazon.com/' }],
     steps: [
@@ -1062,14 +1062,14 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   {
     id: 'flipkart-partner',
     title: 'Flipkart partner app',
-    why: 'Lets stores sign in to their Flipkart seller account; sellers may not share their own app keys with the platform.',
+    why: 'Lets the platform owner sign in to its Flipkart seller account. Stores bring their own app: sellers may not share app keys with the platform.',
     env: ['FLIPKART_APP_ID', 'FLIPKART_APP_SECRET'],
     consoles: [{ label: 'Flipkart Partner Dashboard', url: 'https://partners.flipkart.com/landing/home-page?redirect_url=/' }],
     steps: [
       'Partner Dashboard → register as an API Partner with the company details; Flipkart verifies it within about 72 hours.',
       'Profile → Manage API Access → Create Application, with the redirect URI below.',
       'Set FLIPKART_APP_ID and FLIPKART_APP_SECRET (or save the app in the platform admin under Flipkart → connect panel).',
-      'Sign in with one seller account and run a test pack and dispatch before offering it to stores.',
+      'Sign in with one seller account and run a test pack and dispatch.',
     ],
     register: [{ label: 'Redirect URI', value: { kind: 'oauth', provider: 'flipkart_seller' } }],
     approval: [{ step: 'API Partner verification', wait: 'about 3 days' }],
@@ -1077,7 +1077,7 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   {
     id: 'pinterest-standard',
     title: 'Pinterest Standard access',
-    why: 'On Trial access, Pins stores create are visible only to them.',
+    why: 'On Trial access, Pins the platform owner creates are visible only to it. Stores bring their own app.',
     env: ['PINTEREST_APP_ID', 'PINTEREST_APP_SECRET'],
     consoles: [{ label: 'Pinterest apps', url: 'https://developers.pinterest.com/apps/' }],
     steps: [
@@ -1091,7 +1091,7 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   {
     id: 'linkedin-community',
     title: 'LinkedIn Community Management API',
-    why: 'Posting as a company Page for stores.',
+    why: 'Posting as the platform company Page. Stores bring their own app.',
     env: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
     consoles: [{ label: 'LinkedIn developer apps', url: 'https://www.linkedin.com/developers/apps' }],
     steps: [
@@ -1106,7 +1106,7 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   {
     id: 'x-api',
     title: 'X API (pay-per-use credits)',
-    why: 'Stores posting through the platform X app draw on its credits.',
+    why: 'The platform owner posts through the platform X app and draws on its credits. Stores bring their own app.',
     env: ['X_CLIENT_ID', 'X_CLIENT_SECRET'],
     doneWhenKeys: true,
     consoles: [{ label: 'X developer console', url: 'https://console.x.com/' }],

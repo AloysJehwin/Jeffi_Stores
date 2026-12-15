@@ -56,6 +56,7 @@ import {
 import { listMetaPages, exchangeCodeForToken } from '@/lib/catalog/meta'
 import { signAdminState } from '@/lib/shared/oauth-state'
 
+const FLAGSHIP = '00000000-0000-0000-0000-000000000000'
 const fetchMock = vi.fn()
 vi.stubGlobal('fetch', fetchMock)
 
@@ -87,12 +88,20 @@ beforeEach(() => {
 })
 
 describe('Amazon SP-API connect', () => {
+  beforeEach(() => vi.mocked(resolveTenant).mockResolvedValue({ tenantId: FLAGSHIP, slug: 'acme' } as any))
+
   it('hands over to the platform Log-in URI with a signed tenant state', async () => {
     const res = await amazonConnect(get('https://admin-acme.jeffistores.in/api/admin/integrations/amazon/connect'))
     const url = location(res)
     expect(url.origin + url.pathname).toBe('https://admin.jeffistores.in/api/admin/integrations/amazon/login')
     const state = JSON.parse(Buffer.from(url.searchParams.get('state')!.split('.')[0], 'base64url').toString())
-    expect(state).toMatchObject({ tenantId: 't-acme', provider: 'amazon_seller' })
+    expect(state).toMatchObject({ tenantId: FLAGSHIP, provider: 'amazon_seller' })
+  })
+
+  it('refuses the platform app to a store: it brings its own', async () => {
+    vi.mocked(resolveTenant).mockResolvedValue({ tenantId: 't-acme', slug: 'acme' } as any)
+    const res = await amazonConnect(get('https://x/api/admin/integrations/amazon/connect'))
+    expect(location(res).searchParams.get('error')).toBe('not_configured')
   })
 
   it('returns the admin to the Amazon console with not_configured when the platform app is missing', async () => {
@@ -112,7 +121,7 @@ describe('Amazon SP-API connect', () => {
 describe('Amazon SP-API Log-in URI', () => {
   const login = (q: string, cookie?: string) =>
     new NextRequest(`https://admin.jeffistores.in/api/admin/integrations/amazon/login?${q}`, cookie ? { headers: { cookie } } : undefined)
-  const signed = () => signAdminState({ tenantId: 't-acme', provider: 'amazon_seller', nonce: 'n' })
+  const signed = () => signAdminState({ tenantId: FLAGSHIP, provider: 'amazon_seller', nonce: 'n' })
 
   it('opens Seller Central consent with the SP app id and remembers the state', async () => {
     const state = signed()
@@ -153,17 +162,17 @@ describe('Amazon SP-API Log-in URI', () => {
 describe('Amazon SP-API callback', () => {
   const cb = (q: string) => get(`https://admin.jeffistores.in/api/admin/integrations/amazon/callback?${q}`)
 
-  it('exchanges the code with the redirect URI, stores the refresh token on the state tenant and returns to that tenant admin', async () => {
+  it('exchanges the code with the redirect URI, stores the refresh token on the state tenant and returns to its admin (the flagship: stores bring their own app)', async () => {
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ refresh_token: 'Atzr|new' }) })
-    const state = signAdminState({ tenantId: 't-acme', provider: 'amazon_seller', nonce: 'n' })
+    const state = signAdminState({ tenantId: FLAGSHIP, provider: 'amazon_seller', nonce: 'n' })
     const res = await amazonCallback(cb(`state=${state}&spapi_oauth_code=code1&selling_partner_id=A1SELLER`))
     const back = await landing(res)
-    expect(back.toString()).toBe('https://admin-acme.jeffistores.in/amazon?connected=amazon')
+    expect(back.toString()).toBe('https://admin.jeffistores.in/amazon?connected=amazon')
     const body = String(fetchMock.mock.calls[0][1].body)
     expect(body).toContain('grant_type=authorization_code')
     expect(body).toContain(encodeURIComponent('https://admin.jeffistores.in/api/admin/integrations/amazon/callback'))
     const saved = vi.mocked(saveIntegrationCredential).mock.calls[0][0]
-    expect(saved.tenantId).toBe('t-acme')
+    expect(saved.tenantId).toBe(FLAGSHIP)
     expect(JSON.parse(saved.configEnc.replace(/^enc:/, ''))).toEqual({
       client_id: ENV.AMAZON_LWA_APP_CLIENT_ID,
       refresh_token: 'Atzr|new',
@@ -178,7 +187,7 @@ describe('Amazon SP-API callback', () => {
       config_enc: JSON.stringify({ marketplace_id: 'A1PA6795UKMFR9' }),
     } as any)
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ refresh_token: 'Atzr|new' }) })
-    const state = signAdminState({ tenantId: 't-acme', provider: 'amazon_seller', nonce: 'n' })
+    const state = signAdminState({ tenantId: FLAGSHIP, provider: 'amazon_seller', nonce: 'n' })
     await amazonCallback(cb(`state=${state}&spapi_oauth_code=c&selling_partner_id=A1`))
     expect(vi.mocked(saveIntegrationCredential).mock.calls[0]![0].meta?.marketplace_id).toBe('A1PA6795UKMFR9')
   })
@@ -195,17 +204,17 @@ describe('Amazon SP-API callback', () => {
       ok: false,
       json: async () => ({ error: 'invalid_grant', error_description: 'code expired' }),
     })
-    const state = signAdminState({ tenantId: 't-acme', provider: 'amazon_seller', nonce: 'n' })
+    const state = signAdminState({ tenantId: FLAGSHIP, provider: 'amazon_seller', nonce: 'n' })
     const back = await landing(await amazonCallback(cb(`state=${state}&spapi_oauth_code=c`)))
-    expect(back.host).toBe('admin-acme.jeffistores.in')
+    expect(back.host).toBe('admin.jeffistores.in')
     expect(back.searchParams.get('error')).toBe('code expired')
     expect(saveIntegrationCredential).not.toHaveBeenCalled()
   })
 
-  it('passes a provider denial back to the tenant admin', async () => {
-    const state = signAdminState({ tenantId: 't-acme', provider: 'amazon_seller', nonce: 'n' })
+  it('passes a provider denial back to the admin', async () => {
+    const state = signAdminState({ tenantId: FLAGSHIP, provider: 'amazon_seller', nonce: 'n' })
     const back = await landing(await amazonCallback(cb(`state=${state}&error=access_denied`)))
-    expect(back.host).toBe('admin-acme.jeffistores.in')
+    expect(back.host).toBe('admin.jeffistores.in')
     expect(back.searchParams.get('error')).toBe('access_denied')
   })
 })

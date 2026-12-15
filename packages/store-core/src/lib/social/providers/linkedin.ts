@@ -1,7 +1,7 @@
 // LinkedIn company pages (Community Management API): posts with an image or article, social
 // actions as metrics. No inbox.
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
-import { SocialApiError, fitText, ownApp, type PostMetrics, type SocialProvider, type TokenSet } from './types'
+import { SocialApiError, fitText, refreshApp, type PostMetrics, type SocialProvider, type TokenSet } from './types'
 
 const LABEL = 'LinkedIn'
 const REST = 'https://api.linkedin.com/rest'
@@ -96,7 +96,7 @@ export const linkedinProvider: SocialProvider = {
     exchange: (code, redirectUri, _verifier, app) => token({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }, app),
     async refresh(auth) {
       if (!auth.refreshToken) throw new SocialApiError('linkedin', 401, `${LABEL}: no refresh token, sign in again`)
-      return token({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, ownApp(auth))
+      return token({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, await refreshApp('linkedin', auth))
     },
     async listTargets(t) {
       const res = await li(`${REST}/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED`, t)

@@ -236,6 +236,15 @@ describe('integrations/resolve', () => {
       expect(creds.sellerId).toBe('')
     })
 
+    it('THROWS for a store whose saved client is the platform app: stores bring their own', async () => {
+      process.env.AMAZON_LWA_APP_CLIENT_ID = 'platform-cid'
+      ctx.getCurrentTenant.mockReturnValue({ tenantId: 't-1' })
+      registry.getIntegrationCredential.mockResolvedValue(credRow({ client_id: 'platform-cid', refresh_token: 'tenant-rtok' }))
+      const { resolveAmazonCreds } = await import('@/lib/integrations/resolve')
+      await expect(resolveAmazonCreds()).rejects.toThrow(/not connected/i)
+      delete process.env.AMAZON_LWA_APP_CLIENT_ID
+    })
+
     it('THROWS when the tenant has no amazon_seller row — never falls back to platform env', async () => {
       ctx.getCurrentTenant.mockReturnValue({ tenantId: 't-1' })
       registry.getIntegrationCredential.mockResolvedValue(null)
