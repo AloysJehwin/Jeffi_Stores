@@ -19,6 +19,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/support', label: 'Support', group: 'Stores' },
   { href: '/google-ads', label: 'Google Ads accounts', group: 'Stores', requiresManagedAds: true },
   { href: '/billing', label: 'Billing', group: 'Billing & pricing' },
+  { href: '/spend', label: 'Spend', group: 'Billing & pricing' },
   { href: '/pricing', label: 'Pricing', group: 'Billing & pricing' },
   { href: '/domains', label: 'Domains', group: 'Billing & pricing' },
   { href: '/workflows', label: 'Workflows', group: 'Workflows & messaging' },

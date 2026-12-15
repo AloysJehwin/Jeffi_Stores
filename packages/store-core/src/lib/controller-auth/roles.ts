@@ -183,6 +183,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
   ['/google-ads', 'tenants'],
   ['/approvals', 'tenants'],
   ['/billing', 'billing'],
+  ['/spend', 'billing'],
   ['/pricing', 'pricing'],
   ['/domains', 'pricing'],
   ['/numbers', 'numbers'],

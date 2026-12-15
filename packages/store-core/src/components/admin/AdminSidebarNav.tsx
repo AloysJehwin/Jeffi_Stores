@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Activity, ClipboardCheck, Cloud, Globe, KeyRound, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ScanBarcode, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog, Workflow } from 'lucide-react'
+import { Activity, ClipboardCheck, Cloud, Globe, KeyRound, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ReceiptIndianRupee, ScanBarcode, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog, Workflow } from 'lucide-react'
 import { groupShortLabel } from '@/lib/admin/nav'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
@@ -35,6 +35,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
   'Google Ads accounts': <Megaphone className="w-4 h-4" strokeWidth={1.8} />,
   Approvals: <ClipboardCheck className="w-4 h-4" strokeWidth={1.8} />,
   Pricing: <Tags className="w-4 h-4" strokeWidth={1.8} />,
+  Spend: <ReceiptIndianRupee className="w-4 h-4" strokeWidth={1.8} />,
   Numbers: <Phone className="w-4 h-4" strokeWidth={1.8} />,
   Providers: <Plug className="w-4 h-4" strokeWidth={1.8} />,
   'Central providers': <Landmark className="w-4 h-4" strokeWidth={1.8} />,
