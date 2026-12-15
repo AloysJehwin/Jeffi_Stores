@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn(async () => true) }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
 import EcomGoogleAdsClient from '@controller/app/(controller)/controller/marketing/google-ads/EcomGoogleAdsClient'
@@ -49,35 +50,35 @@ afterEach(() => {
 
 describe('EcomGoogleAdsClient', () => {
   it('offers the Google sign-in when ecom is not connected', () => {
-    render(<EcomGoogleAdsClient initialStatus={status()} canWrite origin="https://ecom.example" />)
+    render(<EcomGoogleAdsClient initialStatus={status()} canWrite />)
     expect(screen.getByRole('link', { name: /Sign in with Google/ }).getAttribute('href')).toBe('/api/controller/marketing/google-ads/connect')
     expect(screen.getByText(/controller\.example\/api\/controller\/marketing\/google-ads\/callback/)).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('says what is missing when Google Ads is not configured', () => {
-    render(<EcomGoogleAdsClient initialStatus={status({ env: { developerToken: false, oauthClient: true, manager: false, ready: false, missing: ['GOOGLE_ADS_DEVELOPER_TOKEN'] } } as any)} canWrite origin="https://ecom.example" />)
+    render(<EcomGoogleAdsClient initialStatus={status({ env: { developerToken: false, oauthClient: true, manager: false, ready: false, missing: ['GOOGLE_ADS_DEVELOPER_TOKEN'] } } as any)} canWrite />)
     expect(screen.getByText('Google Ads is not configured on this platform.')).toBeTruthy()
     expect(screen.getByText(/GOOGLE_ADS_DEVELOPER_TOKEN/)).toBeTruthy()
   })
 
   it('finishes a Google sign-in handed back in the fragment', async () => {
     window.history.replaceState(null, '', '/marketing/google-ads#ads_code=abc&ads_state=st')
-    render(<EcomGoogleAdsClient initialStatus={status()} canWrite origin="https://ecom.example" />)
+    render(<EcomGoogleAdsClient initialStatus={status()} canWrite />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/controller/marketing/google-ads/callback', expect.objectContaining({ method: 'POST', body: JSON.stringify({ code: 'abc', state: 'st' }) })))
     expect(window.location.hash).toBe('')
     expect(await screen.findByText('Validate only')).toBeTruthy()
   })
 
   it('shows the live report and that writes are validated only', async () => {
-    render(<EcomGoogleAdsClient initialStatus={live} canWrite origin="https://ecom.example" />)
+    render(<EcomGoogleAdsClient initialStatus={live} canWrite />)
     expect(screen.getByText('Validate only')).toBeTruthy()
     expect(await screen.findByText('Cost per sign-up')).toBeTruthy()
     expect(fetchMock.mock.calls[0][0]).toContain('/api/controller/marketing/google-ads/report?tab=overview')
   })
 
   it('enables a paused campaign only after confirming its daily budget', async () => {
-    render(<EcomGoogleAdsClient initialStatus={live} canWrite origin="https://ecom.example" />)
+    render(<EcomGoogleAdsClient initialStatus={live} canWrite />)
     fireEvent.click(screen.getByRole('tab', { name: 'Campaigns' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Enable' }))
     const confirm = screen.getByRole('button', { name: /Enable and spend .*500 a day/ })
@@ -88,7 +89,7 @@ describe('EcomGoogleAdsClient', () => {
   })
 
   it('hides write controls from a read-only member', async () => {
-    render(<EcomGoogleAdsClient initialStatus={live} canWrite={false} origin="https://ecom.example" />)
+    render(<EcomGoogleAdsClient initialStatus={live} canWrite={false} />)
     expect(screen.queryByRole('button', { name: 'New campaign' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Campaigns' }))
