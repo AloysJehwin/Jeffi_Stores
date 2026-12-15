@@ -11,7 +11,7 @@ import { CARD, Chip, Film, Press, Rise, useFilm } from './motion-b'
 /** A phone outline the film plays inside. */
 function Phone({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex h-full w-full max-w-[15rem] min-w-0 flex-col gap-2 overflow-hidden rounded-[1.75rem] border-4 border-border-default bg-surface px-2.5 pb-3 pt-2">
+    <div className="mx-auto flex h-full w-full max-w-[16.5rem] min-w-0 flex-col gap-2 overflow-hidden rounded-[1.75rem] border-4 border-border-default bg-surface px-2.5 pb-3 pt-2">
       <span aria-hidden className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-surface-elevated" />
       {children}
     </div>
