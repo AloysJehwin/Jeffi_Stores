@@ -67,5 +67,8 @@ export function assetGroupOps(
   )
   for (const l of links) ops.create('assetGroupAssetOperation', { assetGroup, asset: l.asset, fieldType: l.fieldType }, `${l.label} (link)`)
   for (const b of brand) ops.create('campaignAssetOperation', { campaign, asset: b.asset, fieldType: b.fieldType }, `${b.label} (link)`)
+  for (const [i, theme] of (group.searchThemes ?? []).entries()) {
+    ops.create('assetGroupSignalOperation', { assetGroup, searchTheme: { text: theme } }, `Search theme ${i + 1}`)
+  }
   return { assetGroupTempId }
 }

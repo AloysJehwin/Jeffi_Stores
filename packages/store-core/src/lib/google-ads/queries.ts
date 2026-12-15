@@ -10,12 +10,12 @@ export interface DateRange {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-function during(range: DateRange): string {
+export function during(range: DateRange): string {
   if (!DATE_RE.test(range.from) || !DATE_RE.test(range.to)) throw new Error('Invalid date range')
   return `segments.date BETWEEN '${range.from}' AND '${range.to}'`
 }
 
-const METRICS = [
+export const METRICS = [
   'metrics.impressions',
   'metrics.clicks',
   'metrics.cost_micros',

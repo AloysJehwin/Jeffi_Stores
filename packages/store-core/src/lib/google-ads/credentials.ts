@@ -94,7 +94,12 @@ export async function adsTenantKey(tenantId?: string | null): Promise<string> {
 export const adsProvider = (review?: boolean) => slotProvider(GOOGLE_ADS_PROVIDER, review)
 
 export async function readAdsConfig(tenantKey: string, review?: boolean): Promise<GoogleAdsConfig | null> {
-  const row = await getIntegrationCredential(tenantKey, await adsProvider(review))
+  return readAdsConfigRow(tenantKey, await adsProvider(review))
+}
+
+/** A stored Ads connection under any provider key (the controller keeps ecom's account as 'google_ads_ecom'). */
+export async function readAdsConfigRow(tenantKey: string, provider: string): Promise<GoogleAdsConfig | null> {
+  const row = await getIntegrationCredential(tenantKey, provider)
   if (!row || row.status !== 'connected') return null
   try {
     return JSON.parse(decryptToken(row.config_enc)) as GoogleAdsConfig
@@ -108,6 +113,17 @@ export async function saveAdsConfig(
   cfg: GoogleAdsConfig,
   meta: Record<string, any> = {},
   review?: boolean
+): Promise<void> {
+  const label = (review ?? (await isReviewRequest())) ? 'Google Ads (app review)' : 'Google Ads'
+  await saveAdsConfigRow(tenantKey, await adsProvider(review), label, cfg, meta)
+}
+
+export async function saveAdsConfigRow(
+  tenantKey: string,
+  provider: string,
+  label: string,
+  cfg: GoogleAdsConfig,
+  meta: Record<string, any> = {}
 ): Promise<void> {
   const customerId = normalizeCustomerId(cfg.customer_id)
   const loginCustomerId = normalizeCustomerId(cfg.login_customer_id)
@@ -124,8 +140,8 @@ export async function saveAdsConfig(
   }
   await saveIntegrationCredential({
     tenantId: tenantKey,
-    provider: await adsProvider(review),
-    label: (review ?? (await isReviewRequest())) ? 'Google Ads (app review)' : 'Google Ads',
+    provider,
+    label,
     configEnc: encryptToken(JSON.stringify(clean)),
     meta: {
       connected_via: clean.connected_via,

@@ -144,6 +144,16 @@ export async function prepareImages(
       )
     : []
   const urls = imageIds.map(id => rows.find(r => r.id === id)?.image_url).filter((u): u is string => !!u)
+  return prepareImagesFromUrls(urls, logoUrl, fetchImpl, opts)
+}
+
+/** The same crops from image URLs (an advertiser with no product images, such as ecom). */
+export async function prepareImagesFromUrls(
+  urls: string[],
+  logoUrl: string | null,
+  fetchImpl: typeof fetch = fetch,
+  opts: { portrait?: boolean } = {}
+): Promise<PreparedImages> {
   const out: PreparedImages = { landscape: [], square: [], logo: null, ...(opts.portrait ? { portrait: [] } : {}) }
   for (const u of urls) {
     const buf = await fetchImage(u, fetchImpl)

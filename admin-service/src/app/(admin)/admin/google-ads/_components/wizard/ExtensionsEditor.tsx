@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react'
 import { LIMITS } from '@/lib/google-ads/limits'
 import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpec } from '@/lib/google-ads/campaign-spec'
 import { postJson, errorText } from '../ManageContext'
-import { AiButton, LimitedInput, inputCls } from './fields'
+import { AiButton, LimitedInput, inputCls } from '@/components/admin/google-ads/fields'
 
 // Suggested campaign assets from the store's data, each one edited and ticked by the admin before
 // it is added. Used by the wizard and by "Add assets" on an existing campaign.

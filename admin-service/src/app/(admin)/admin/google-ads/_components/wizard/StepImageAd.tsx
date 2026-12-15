@@ -9,7 +9,7 @@ import { COUNTS, LIMITS } from '@/lib/google-ads/limits'
 import { postJson, errorText } from '../ManageContext'
 import type { Draft } from './draft'
 import { AiAssetImage } from './AiAssetImage'
-import { AiButton, Field, LimitedInput, TextList, inputCls } from './fields'
+import { AiButton, Field, LimitedInput, TextList, inputCls } from '@/components/admin/google-ads/fields'
 
 // The Demand Gen multi-asset ad / Display responsive display ad: copy, catalogue images, logo,
 // button text, and (Demand Gen) channels and audiences.
