@@ -24,6 +24,7 @@ import { localizeForStaff } from '@/lib/i18n/content/staff'
 import { STAFF_PRODUCT_LIST } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
 import ProductsTableClient from './ProductsTableClient'
+import { BarcodesButton, BarcodesProvider } from './_components/BarcodesToggle'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
@@ -365,7 +366,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           </Suspense>
         </PageDrafts>
       ) : (
-        <>
+        <BarcodesProvider>
           <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('products.stats.inventoryValue'), t('products.stats.total'), tc('status.active'), t('products.stats.featured'), t('products.stats.categories'), tc('status.inactive')]} />}>
             <ProductsStats q={q} />
           </Suspense>
@@ -377,10 +378,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             noun={t('products.page.title')}
             tab="list"
             exportable
-          />
+          >
+            <BarcodesButton />
+          </ListFilters>
 
           <ProductsListSection searchParams={searchParams} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />
-        </>
+        </BarcodesProvider>
       )}
       </TabActionsHost>
     </PageBody>

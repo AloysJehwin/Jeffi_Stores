@@ -17,8 +17,8 @@ import ProductsMobileList from './_components/ProductsMobileList'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
-import { DataTable, FormButton, badgeCls, useActionToast, type DataCol, type LoadPage } from '@/components/admin/kit'
-import CatalogBarcodesPanel from '@/components/admin/barcodes/CatalogBarcodesPanel'
+import { DataTable, badgeCls, useActionToast, type DataCol, type LoadPage } from '@/components/admin/kit'
+import { BarcodesPanel } from './_components/BarcodesToggle'
 
 interface Props {
   products: any[]
@@ -149,7 +149,6 @@ export default function ProductsTableClient({
     backUrl: string
   } | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [barcodesOpen, setBarcodesOpen] = useState(false)
 
   async function handleToggleActive(productId: string, currentActive: boolean) {
     const next = !currentActive
@@ -301,13 +300,8 @@ export default function ProductsTableClient({
 
   return (
     <>
-      {barcodesOpen && <CatalogBarcodesPanel />}
+      <BarcodesPanel />
       <DataTable<any>
-        toolbar={
-          <FormButton type="button" variant="secondary" aria-expanded={barcodesOpen} onClick={() => setBarcodesOpen(o => !o)}>
-            {t('barcodes.title')}
-          </FormButton>
-        }
         mode="server"
         loadPage={loadPage}
         rows={products}
