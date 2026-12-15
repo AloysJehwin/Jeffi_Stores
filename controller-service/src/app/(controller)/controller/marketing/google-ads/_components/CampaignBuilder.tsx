@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
-import { AiButton, Chip, Field, LimitedInput, TextList, inputCls } from '@/components/admin/google-ads/fields'
+import { AiButton, Chip, Field, LimitedInput, Modal, TextList, inputCls } from '@/components/admin/google-ads/fields'
 import { YouTubeVideoPicker } from '@/components/admin/google-ads/YouTubeVideoPicker'
 import { COUNTS, LIMITS } from '@/lib/google-ads/limits'
 import { CALL_TO_ACTIONS, MATCH_TYPES, type CampaignSpec, type ImageAdSpec, type KeywordSpec, type MatchType } from '@/lib/google-ads/campaign-spec'
@@ -245,16 +244,22 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
     setSpec(s => ({ ...s, extensions: { ...ext, sitelinks: ext.sitelinks.map((l, j) => (j === i ? { ...l, ...patch } : l)) } }))
 
   return (
-    <section className="rounded-lg border border-border-default bg-surface p-4 space-y-5" aria-label={t('googleAds.builder.title')}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-foreground">{t('googleAds.builder.title')}</h2>
-          <p className="text-xs text-foreground-muted">{t('googleAds.builder.pausedNote')}</p>
-        </div>
-        <button type="button" aria-label={t('googleAds.builder.close')} onClick={onClose} className="text-foreground-muted hover:text-foreground">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+    <Modal
+      title={t('googleAds.builder.title')}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <FormButton type="button" variant="secondary" pending={busy === 'preview'} disabled={!!busy} onClick={() => submit('preview')}>
+            {t('googleAds.builder.check')}
+          </FormButton>
+          <FormButton type="button" pending={busy === 'create'} disabled={!!busy} onClick={() => submit('create')}>
+            {t('googleAds.builder.create')}
+          </FormButton>
+        </>
+      }
+    >
+      <p className="text-xs text-foreground-muted">{t('googleAds.builder.pausedNote')}</p>
 
       <div className="flex flex-wrap items-end gap-3">
         <SegmentedControl<Kind>
@@ -583,14 +588,6 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
         </div>
       )}
       {checked && <p className="text-xs text-green-700">{checked}</p>}
-      <div className="flex flex-wrap gap-2">
-        <FormButton type="button" variant="secondary" pending={busy === 'preview'} disabled={!!busy} onClick={() => submit('preview')}>
-          {t('googleAds.builder.check')}
-        </FormButton>
-        <FormButton type="button" pending={busy === 'create'} disabled={!!busy} onClick={() => submit('create')}>
-          {t('googleAds.builder.create')}
-        </FormButton>
-      </div>
-    </section>
+    </Modal>
   )
 }

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn(async () => true) }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
 import EcomGoogleAdsClient from '@controller/app/(controller)/controller/marketing/google-ads/EcomGoogleAdsClient'
 import type { EcomAdsStatus } from '@controller/lib/marketing/google-ads/account'
+import { buildEcomAdsPresets } from '@controller/lib/marketing/google-ads/presets'
 
 const status = (over: Partial<EcomAdsStatus> = {}): EcomAdsStatus =>
   ({
@@ -49,6 +50,20 @@ afterEach(() => {
 })
 
 describe('EcomGoogleAdsClient', () => {
+  it('opens New campaign in a popup with its buttons in the footer', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/google-ads/campaigns')) return reply({ presets: buildEcomAdsPresets('https://ecom.example', 'Jeffi Commerce') })
+      if (url.includes('tab=')) return reply({ data: url.includes('tab=overview') ? overview : [campaign] })
+      return reply({ ok: true })
+    })
+    render(<EcomGoogleAdsClient initialStatus={live} canWrite />)
+    fireEvent.click(screen.getByRole('button', { name: 'New campaign' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New campaign for ecom' })
+    expect(within(dialog).getByRole('button', { name: 'Create paused' })).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('offers the Google sign-in when ecom is not connected', () => {
     render(<EcomGoogleAdsClient initialStatus={status()} canWrite />)
     expect(screen.getByRole('link', { name: /Sign in with Google/ }).getAttribute('href')).toBe('/api/controller/marketing/google-ads/connect')

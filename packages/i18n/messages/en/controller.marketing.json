@@ -638,7 +638,6 @@
     "builder": {
       "new": "New campaign",
       "title": "New campaign for ecom",
-      "close": "Close",
       "pausedNote": "Campaigns are created paused. Enabling one is a separate step that shows its daily budget.",
       "presets": "Start from a preset",
       "type": {
@@ -837,7 +836,7 @@
     },
     "builder": {
       "new": "New campaign",
-      "title": "New campaign",
+      "title": "New campaign for ecom",
       "hint": "Created paused. Launch it from the campaigns list when you are ready to spend.",
       "name": "Campaign name",
       "objective": "Objective",

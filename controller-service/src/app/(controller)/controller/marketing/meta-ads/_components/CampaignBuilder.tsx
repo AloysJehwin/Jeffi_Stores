@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { FormButton, FormField, FormGrid, MoneyInput, TextArea, TextInput } from '@/components/admin/kit/form'
-import { Card } from '@/components/admin/kit/layout'
+import { Dialog } from '@/components/admin/kit/dialog'
 import DatePicker from '@/components/ui/DatePicker'
 import { CTA_LABELS, CTA_TYPES, TEXT_LIMITS, type CtaType } from '@/lib/meta-ads/creative-spec'
 import { MIN_DAILY, type GeoTarget, type MadsCampaignInput, type MadsWizardBootstrap } from '@/lib/meta-ads/campaign-spec'
@@ -92,7 +92,27 @@ export default function CampaignBuilder({
   const ready = !!name.trim() && Number(budget) >= MIN_DAILY && locations.length > 0 && !!imageUrl.trim() && !!link.trim() && !!message.trim() && !!headline.trim()
 
   return (
-    <Card title={t('metaAds.builder.title')} hint={t('metaAds.builder.hint')}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('metaAds.builder.title')}
+      description={t('metaAds.builder.hint')}
+      size="xl"
+      dismissible={false}
+      footer={
+        <>
+          <FormButton type="button" variant="secondary" onClick={onClose}>
+            {t('metaAds.builder.close')}
+          </FormButton>
+          <FormButton type="button" variant="secondary" pending={busy === 'preview'} disabled={!ready || !!busy} onClick={() => send('preview')}>
+            {t('metaAds.builder.preview')}
+          </FormButton>
+          <FormButton type="button" pending={busy === 'create'} disabled={!checked || !!busy} onClick={() => send('create')}>
+            {t('metaAds.builder.create')}
+          </FormButton>
+        </>
+      }
+    >
       <div className="space-y-4">
         <FormGrid>
           <FormField label={t('metaAds.builder.name')} htmlFor="mads-name" required>
@@ -146,19 +166,7 @@ export default function CampaignBuilder({
             {outcome.ok && <p className="text-xs text-foreground-muted">{t(writeMode === 'live' ? 'metaAds.builder.previewLive' : 'metaAds.builder.previewValidate')}</p>}
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          <FormButton type="button" variant="secondary" pending={busy === 'preview'} disabled={!ready || !!busy} onClick={() => send('preview')}>
-            {t('metaAds.builder.preview')}
-          </FormButton>
-          <FormButton type="button" pending={busy === 'create'} disabled={!checked || !!busy} onClick={() => send('create')}>
-            {t('metaAds.builder.create')}
-          </FormButton>
-          <FormButton type="button" variant="secondary" onClick={onClose}>
-            {t('metaAds.builder.close')}
-          </FormButton>
-        </div>
       </div>
-    </Card>
+    </Dialog>
   )
 }
