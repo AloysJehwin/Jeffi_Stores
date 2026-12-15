@@ -76,11 +76,12 @@ export function bindingGate(request: NextRequest, hostname: string, hostApp: str
   })
 }
 
+// reload(), not replace(href): with a #fragment in the URL (Meta adds #_=_) replace only scrolls and the gate never lets go.
 function rebindPage(need: string): string {
   const types: Record<string, string> = { c: 'customer', b: 'business', a: 'admin', o: 'owner', v: 'vault' }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loading</title><style>html,body{height:100%;margin:0;background:#fff}</style></head><body><script>setTimeout(function(){document.cookie=${JSON.stringify(RETRY_MARKER)}+'=cbao; Max-Age=${MARKER_TTL_TRANSIENT_S}; Path=/; SameSite=Lax';location.replace(location.href)},20000)</script><script>(function(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loading</title><style>html,body{height:100%;margin:0;background:#fff}</style></head><body><script>setTimeout(function(){document.cookie=${JSON.stringify(RETRY_MARKER)}+'=cbao; Max-Age=${MARKER_TTL_TRANSIENT_S}; Path=/; SameSite=Lax';location.reload()},20000)</script><script>(function(){
 var E=${JSON.stringify(BIND_ENDPOINT)},H=${JSON.stringify(PROOF_HEADER)},NEED=${JSON.stringify(need)},T=${JSON.stringify(types)},M=${JSON.stringify(RETRY_MARKER)},fired=false;
-function leave(failed,ttl){if(fired)return;fired=true;var cur=(document.cookie.match(new RegExp('(?:^|; )'+M+'=([^;]*)'))||[])[1]||'',next='';for(var i=0;i<cur.length;i++)if(NEED.indexOf(cur[i])<0)next+=cur[i];next+=failed;document.cookie=M+'='+next+'; Max-Age='+(next?ttl:0)+'; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');location.replace(location.href)}
+function leave(failed,ttl){if(fired)return;fired=true;var cur=(document.cookie.match(new RegExp('(?:^|; )'+M+'=([^;]*)'))||[])[1]||'',next='';for(var i=0;i<cur.length;i++)if(NEED.indexOf(cur[i])<0)next+=cur[i];next+=failed;document.cookie=M+'='+next+'; Max-Age='+(next?ttl:0)+'; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');location.reload()}
 function b64(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function attempt(k,jwk,off,retry,tries){var ts=Date.now()+off,n=b64(crypto.getRandomValues(new Uint8Array(12)));
