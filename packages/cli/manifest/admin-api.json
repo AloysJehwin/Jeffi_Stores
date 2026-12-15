@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "1376a0623aa1bcc9c3e750ca2f5d34c69c4acb2f3ba6af4dc754e8f30fe08e74",
+ "manifestHash": "7608d5dbf6fc0bf1f37effbfea35ec69d0e7431e12f056512e2bc5a3ae03bb87",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -7829,6 +7829,87 @@
    "body": null,
    "summary": "The marketplace categories, and for ?channelCategory= its fields, the store's rows, defaults and suggestions; ?productId= adds what each field would get for that product.",
    "command": "channels field-maps"
+  },
+  {
+   "id": "admin POST /api/admin/channels/{channel}/field-maps",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/channels/{channel}/field-maps",
+   "gatewayPath": "/v1/admin/channels/{channel}/field-maps",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/field-maps/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string"
+     },
+     "mapping": {
+      "type": "object",
+      "properties": {
+       "sheet": {
+        "type": "string"
+       },
+       "headerRow": {
+        "type": "number"
+       },
+       "dataStartRow": {
+        "type": "number"
+       },
+       "columns": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "field": {
+           "type": "string"
+          },
+          "value": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "headers": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The sheet's headers and those it marks mandatory, kept when saved (field maps read them)."
+       },
+       "required": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "sheet",
+       "headerRow",
+       "dataStartRow",
+       "columns"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Adds a template category from a blank portal template already read through the export's ?action=inspect ({ category, mapping }: the sheet, header row and the suggested columns, with headers / required kept).",
+   "command": "channels field-maps-create"
   },
   {
    "id": "admin PUT /api/admin/channels/{channel}/field-maps",
