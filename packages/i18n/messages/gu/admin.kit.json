@@ -13,7 +13,8 @@
     "failed": "લોડ થઈ શક્યું નહીં"
   },
   "select": {
-    "placeholder": "પસંદ કરો..."
+    "placeholder": "પસંદ કરો...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count} ન વાંચેલા",

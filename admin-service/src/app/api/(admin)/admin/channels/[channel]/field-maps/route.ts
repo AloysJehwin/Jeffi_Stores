@@ -6,6 +6,8 @@ import { channelAdmin, actorOf, channelError } from '@/lib/channels/route'
 import { runChange } from '@/lib/channels/change-log'
 import { fieldMapScreen } from '@/lib/channel-standard/field-maps/screen'
 import { deleteMapRow, readRowInput, saveMapRow } from '@/lib/channel-standard/field-maps/store'
+import { saveTemplateMapping, validMapping } from '@/lib/marketplace/catalog-export'
+import { isMarketplaceChannel } from '@/lib/marketplace/types'
 import { isStandardChannel, type StandardChannel } from '@/lib/channel-standard/types'
 
 export const dynamic = 'force-dynamic'
@@ -54,6 +56,38 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   } catch (e) {
     return channelError(e)
   }
+}
+
+/** Adds a template category from a blank portal template already read through the export's ?action=inspect
+ * ({ category, mapping }: the sheet, header row and the suggested columns, with headers / required kept). */
+export async function POST(request: NextRequest, { params }: { params: Promise<{ channel: string }> }) {
+  const { channel } = await params
+  if (!isStandardChannel(channel) || !isMarketplaceChannel(channel)) return notFound()
+  const admin = await writer(request, channel)
+  if (admin instanceof NextResponse) return admin
+  const body = await request.json().catch(() => ({}))
+  const category = typeof body?.category === 'string' ? body.category.trim().slice(0, 100) : ''
+  if (!category) return NextResponse.json({ error: 'Name the category this template is for.' }, { status: 400 })
+  if (!validMapping(body?.mapping)) return NextResponse.json({ error: 'The column mapping is not valid.' }, { status: 400 })
+  const mapping = body.mapping
+  const out = await runChange(
+    {
+      channel,
+      action: 'field_map_template',
+      entityType: 'field_map',
+      entityId: null,
+      summary: `${CHANNEL_INFO[channel].label} ${category}: added from the blank template`.slice(0, 300),
+      after: { category, sheet: mapping.sheet, columns: mapping.headers?.length ?? Object.keys(mapping.columns).length },
+      apply: async () => {
+        await saveTemplateMapping(channel, category, mapping)
+        return true
+      },
+    },
+    actorOf(admin),
+    false
+  )
+  if (!out.ok) return NextResponse.json({ error: out.problems.join(' ') || 'Could not save', problems: out.problems }, { status: 400 })
+  return NextResponse.json({ ok: true, category })
 }
 
 /** Saves one field's row ({ channelCategory, categoryId?, field, sources, fixed?, translations? }). */

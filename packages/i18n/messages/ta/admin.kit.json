@@ -13,7 +13,8 @@
     "failed": "ஏற்ற முடியவில்லை"
   },
   "select": {
-    "placeholder": "தேர்ந்தெடுக்கவும்..."
+    "placeholder": "தேர்ந்தெடுக்கவும்...",
+    "empty": "Nothing to choose yet"
   },
   "nav": {
     "unread": "{count} படிக்காதவை",

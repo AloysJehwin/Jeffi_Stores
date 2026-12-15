@@ -65,7 +65,7 @@ describe('Dialog', () => {
     vi.useRealTimers()
     const close = screen.getByRole('button', { name: 'Close' })
     const last = screen.getByRole('button', { name: 'Last' })
-    expect(close).toHaveFocus()
+    expect(screen.getByLabelText('field')).toHaveFocus()
     const panel = screen.getByRole('dialog').querySelector('[tabindex="-1"]') as HTMLElement
     last.focus()
     fireEvent.keyDown(panel, { key: 'Tab' })
