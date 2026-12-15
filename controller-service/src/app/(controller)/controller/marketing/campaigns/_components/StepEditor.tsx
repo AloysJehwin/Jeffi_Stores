@@ -1,0 +1,251 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Mail, MessageCircle, MessageSquare, Sparkles, Trash2 } from 'lucide-react'
+import { useToast } from '@/contexts/ToastContext'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { Card, FormButton, FormField, NumberInput, TextArea, TextInput, api } from '@/components/admin/kit'
+import { bodyHtml, ctaButton, MERGE_FIELDS, mergeVars, renderMerge, type MergeContact } from '@controller/lib/ecom-campaigns/render'
+import type { CampaignTemplate } from '@controller/lib/ecom-campaigns/templates'
+import { STEP_CONDITIONS, type Channel, type Step, type TemplateContent } from '@controller/lib/ecom-campaigns/types'
+import { API } from './shared'
+
+export interface Brief {
+  goal: string
+  audience: string
+  tone: string
+  offer: string
+}
+
+export type Templates = Partial<Record<'whatsapp' | 'sms', CampaignTemplate[]>>
+
+const ICONS = { email: Mail, whatsapp: MessageCircle, sms: MessageSquare }
+
+// i18n-keys: controller.marketing.campaigns.step.when.*
+export default function StepEditor(p: {
+  step: Step
+  index: number
+  brief: Brief
+  templates: Templates
+  sample: MergeContact
+  disabled?: boolean
+  onChange: (s: Step) => void
+  onRemove?: () => void
+  onNeedTemplates: (c: 'whatsapp' | 'sms') => void
+}) {
+  const t = useTranslations('controller.marketing')
+  const { showToast } = useToast()
+  const { step, index } = p
+  const [busy, setBusy] = useState<string | null>(null)
+  const [subjects, setSubjects] = useState<string[]>([])
+  const body = useRef<HTMLTextAreaElement>(null)
+  const set = (patch: Partial<Step>) => p.onChange({ ...step, ...patch })
+
+  function toggle(c: Channel) {
+    if (step[c]) return set({ [c]: undefined } as Partial<Step>)
+    if (c === 'email') return set({ email: { subject: '', body: '' } })
+    p.onNeedTemplates(c)
+    set({ [c]: { slug: '', vars: {} } } as Partial<Step>)
+  }
+
+  async function ai(task: string, extra: Record<string, unknown>) {
+    setBusy(task)
+    const r = await api(`${API}/ai`, { method: 'POST', json: { task, ...p.brief, ...extra } })
+    setBusy(null)
+    if (!r.ok) showToast(r.data.error || t('campaigns.ai.failed'), 'error')
+    return r.ok ? r.data.result : null
+  }
+
+  async function writeCopy() {
+    const r = await ai('copy', { current: step.email?.body })
+    if (r) set({ email: { ...step.email!, subject: r.subject, preheader: r.preheader || step.email?.preheader, body: r.body, ctaLabel: r.ctaLabel || step.email?.ctaLabel } })
+  }
+
+  async function suggestSubjects() {
+    const r = await ai('subjects', { body: step.email?.body })
+    if (r) setSubjects(r.subjects ?? [])
+  }
+
+  async function fillSlots(c: 'whatsapp' | 'sms', tmpl: CampaignTemplate) {
+    const r = await ai('template_vars', { body: tmpl.body, slots: tmpl.slots })
+    if (r?.vars) set({ [c]: { ...step[c]!, vars: { ...step[c]!.vars, ...r.vars } } } as Partial<Step>)
+  }
+
+  function insert(field: string) {
+    const el = body.current
+    const token = `{${field}}`
+    const text = step.email?.body ?? ''
+    const at = el ? el.selectionStart : text.length
+    set({ email: { ...step.email!, body: text.slice(0, at) + token + text.slice(at) } })
+  }
+
+  const email = step.email
+  const sampleVars = mergeVars(p.sample, { ctaUrl: email?.ctaUrl || '', unsubscribeUrl: '#' })
+  const preview = email ? renderMerge(bodyHtml(email.body), sampleVars, true) + (email.ctaLabel && email.ctaUrl ? ctaButton(renderMerge(email.ctaLabel, sampleVars, false), email.ctaUrl) : '') : ''
+
+  function templateBlock(c: 'whatsapp' | 'sms', content: TemplateContent) {
+    const list = p.templates[c]
+    const tmpl = list?.find(x => x.slug === content.slug)
+    const text = tmpl ? tmpl.body.replace(/\{\{\s*(\d{1,2})\s*\}\}/g, (_m, n: string) => renderMerge(content.vars[n] ?? '', sampleVars, false) || `{{${n}}}`) : ''
+    return (
+      <div className="space-y-3">
+        <FormField label={t('campaigns.step.template')} hint={tmpl && !tmpl.approved ? t('campaigns.step.notApproved') : c === 'whatsapp' ? t('campaigns.step.waHint') : undefined}>
+          <AdminSelect
+            value={content.slug}
+            disabled={p.disabled || !list}
+            placeholder={list ? t('campaigns.step.pickTemplate') : t('campaigns.common.loading')}
+            onChange={slug => {
+              const next = list?.find(x => x.slug === slug)
+              set({ [c]: { slug, vars: Object.fromEntries((next?.slots ?? []).map(s => [s, content.vars[s] ?? ''])), buttonUrl: content.buttonUrl } } as Partial<Step>)
+            }}
+            options={(list ?? []).map(x => ({ value: x.slug, label: x.approved ? x.name : `${x.name} (${t('campaigns.step.unapproved')})`, hint: x.category ?? undefined }))}
+          />
+        </FormField>
+        {tmpl && tmpl.slots.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {tmpl.slots.map(s => (
+              <FormField key={s} label={`{{${s}}}`}>
+                <TextInput value={content.vars[s] ?? ''} disabled={p.disabled} onChange={e => set({ [c]: { ...content, vars: { ...content.vars, [s]: e.target.value } } } as Partial<Step>)} />
+              </FormField>
+            ))}
+          </div>
+        )}
+        {tmpl && c === 'whatsapp' && tmpl.hasButton && (
+          <FormField label={t('campaigns.step.buttonUrl')} hint={t('campaigns.step.buttonUrlHint')}>
+            <TextInput value={content.buttonUrl ?? ''} disabled={p.disabled} placeholder={"https://"} onChange={e => set({ [c]: { ...content, buttonUrl: e.target.value } } as Partial<Step>)} />
+          </FormField>
+        )}
+        {tmpl && (
+          <div className="flex flex-wrap items-start gap-3">
+            <p className="min-w-0 flex-1 whitespace-pre-wrap rounded-lg bg-surface-secondary p-3 text-sm text-foreground">{text}</p>
+            {tmpl.slots.length > 0 && !p.disabled && (
+              <FormButton type="button" variant="secondary" icon={Sparkles} pending={busy === 'template_vars'} onClick={() => fillSlots(c, tmpl)}>
+                {t('campaigns.ai.fillSlots')}
+              </FormButton>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <Card
+      title={t('campaigns.step.title', { n: index + 1 })}
+      action={p.onRemove && !p.disabled ? (
+        <button type="button" onClick={p.onRemove} aria-label={t('campaigns.step.remove')} title={t('campaigns.step.remove')} className="text-foreground-muted hover:text-red-600">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      ) : undefined}
+    >
+      <div className="space-y-4">
+        {index > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label={t('campaigns.step.delay')} hint={t('campaigns.step.delayHint')}>
+              <NumberInput min={0} max={2160} value={step.delayHours} disabled={p.disabled} onChange={e => set({ delayHours: Math.max(0, Number(e.target.value) || 0) })} />
+            </FormField>
+            <FormField label={t('campaigns.step.whenLabel')}>
+              <AdminSelect value={step.when} disabled={p.disabled} onChange={v => set({ when: v as Step['when'] })} options={STEP_CONDITIONS.map(w => ({ value: w, label: t(`campaigns.step.when.${w}`) }))} />
+            </FormField>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('campaigns.step.channels')}>
+          {(['email', 'whatsapp', 'sms'] as const).map(c => {
+            const Icon = ICONS[c]
+            const on = !!step[c]
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                disabled={p.disabled}
+                onClick={() => toggle(c)}
+                className={`inline-flex h-control items-center gap-1.5 rounded-lg border px-3 text-sm ${on ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+              >
+                <Icon className="h-4 w-4" />
+                {t(`campaigns.channels.${c}`)}
+              </button>
+            )
+          })}
+        </div>
+
+        {email && (
+          <section className="space-y-3 rounded-lg border border-border-default p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <FormField label={t('campaigns.step.subject')}>
+                  <TextInput value={email.subject} disabled={p.disabled} onChange={e => set({ email: { ...email, subject: e.target.value } })} />
+                </FormField>
+              </div>
+              {!p.disabled && (
+                <FormButton type="button" variant="secondary" icon={Sparkles} pending={busy === 'subjects'} onClick={suggestSubjects}>
+                  {t('campaigns.ai.subjects')}
+                </FormButton>
+              )}
+            </div>
+            {subjects.length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label={t('campaigns.ai.subjectsList')}>
+                {subjects.map(s => (
+                  <li key={s}>
+                    <button type="button" onClick={() => (set({ email: { ...email, subject: s } }), setSubjects([]))} className="rounded-full border border-border-default px-3 py-1 text-xs text-foreground hover:border-accent-500">
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <FormField label={t('campaigns.step.preheader')} hint={t('campaigns.step.preheaderHint')}>
+              <TextInput value={email.preheader ?? ''} disabled={p.disabled} onChange={e => set({ email: { ...email, preheader: e.target.value } })} />
+            </FormField>
+            <FormField label={t('campaigns.step.body')} hint={t('campaigns.step.bodyHint')}>
+              <TextArea ref={body} rows={10} value={email.body} disabled={p.disabled} onChange={e => set({ email: { ...email, body: e.target.value } })} />
+            </FormField>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-foreground-muted">{t('campaigns.step.insert')}</span>
+              {MERGE_FIELDS.filter(f => f !== 'unsubscribeUrl').map(f => (
+                <button key={f} type="button" disabled={p.disabled} onClick={() => insert(f)} className="rounded border border-border-default px-1.5 py-0.5 font-mono text-xs text-foreground-muted hover:text-foreground">
+                  {`{${f}}`}
+                </button>
+              ))}
+              {!p.disabled && (
+                <span className="ml-auto">
+                  <FormButton type="button" variant="secondary" icon={Sparkles} pending={busy === 'copy'} onClick={writeCopy}>
+                    {email.body.trim() ? t('campaigns.ai.improve') : t('campaigns.ai.write')}
+                  </FormButton>
+                </span>
+              )}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label={t('campaigns.step.ctaLabel')}>
+                <TextInput value={email.ctaLabel ?? ''} disabled={p.disabled} onChange={e => set({ email: { ...email, ctaLabel: e.target.value } })} />
+              </FormField>
+              <FormField label={t('campaigns.step.ctaUrl')} hint={t('campaigns.step.ctaUrlHint')}>
+                <TextInput value={email.ctaUrl ?? ''} disabled={p.disabled} placeholder={"https://"} onChange={e => set({ email: { ...email, ctaUrl: e.target.value } })} />
+              </FormField>
+            </div>
+            {email.body.trim() && (
+              <div>
+                <p className="mb-1 text-xs font-medium text-foreground-muted">{t('campaigns.step.preview')}</p>
+                <iframe title={t('campaigns.step.preview')} sandbox="" srcDoc={`<div style="font-family:system-ui,sans-serif;font-size:15px;color:#111827;padding:12px">${preview}</div>`} className="h-72 w-full rounded-lg border border-border-default bg-white" />
+              </div>
+            )}
+          </section>
+        )}
+
+        {step.whatsapp && (
+          <section className="space-y-2 rounded-lg border border-border-default p-3">
+            <h4 className="text-sm font-medium text-foreground">{t('campaigns.channels.whatsapp')}</h4>
+            {templateBlock('whatsapp', step.whatsapp)}
+          </section>
+        )}
+        {step.sms && (
+          <section className="space-y-2 rounded-lg border border-border-default p-3">
+            <h4 className="text-sm font-medium text-foreground">{t('campaigns.channels.sms')}</h4>
+            {templateBlock('sms', step.sms)}
+          </section>
+        )}
+      </div>
+    </Card>
+  )
+}

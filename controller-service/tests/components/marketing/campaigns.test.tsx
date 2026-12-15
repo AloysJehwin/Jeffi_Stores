@@ -1,0 +1,159 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { field, stubApi } from './helpers'
+
+const h = vi.hoisted(() => ({ push: vi.fn(), canWrite: true, showToast: vi.fn(), showConfirm: vi.fn(async () => true) }))
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<any>()),
+  useRouter: () => ({ push: h.push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/marketing/campaigns',
+}))
+vi.mock('@/contexts/ToastContext', async importOriginal => ({ ...(await importOriginal<any>()), useToast: () => ({ showToast: h.showToast, showConfirm: h.showConfirm }) }))
+vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({ ...(await importOriginal<any>()), useCanWrite: () => h.canWrite }))
+vi.mock('@/components/admin/AdminSelect', async () => ({ default: (await import('./helpers')).SelectMock }))
+vi.mock('@/components/ui/DateTimePicker', async () => ({ default: (await import('./helpers')).DateMock }))
+
+import CampaignsHomeClient from '@controller/app/(controller)/controller/marketing/campaigns/CampaignsHomeClient'
+import CampaignEditorClient from '@controller/app/(controller)/controller/marketing/campaigns/CampaignEditorClient'
+import CampaignViewClient from '@controller/app/(controller)/controller/marketing/campaigns/CampaignViewClient'
+
+const API = '/api/controller/marketing/campaigns'
+const campaign = (over: Record<string, unknown> = {}) => ({
+  id: 'c1', name: 'Spring trial', kind: 'broadcast', status: 'draft', segment_id: 's1', start_at: null, quiet_start: 21, quiet_end: 9,
+  rate_per_minute: 60, require_consent: false, last_error: null, last_run_at: null, started_at: null,
+  steps: [{ id: 'a', delayHours: 0, when: 'all', email: { subject: 'Hi', body: 'Try ecom' } }], ...over,
+})
+const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0 }
+
+beforeEach(() => {
+  h.canWrite = true
+  h.push.mockReset()
+  h.showToast.mockReset()
+  h.showConfirm.mockReset().mockResolvedValue(true)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('CampaignsHomeClient', () => {
+  it('lists campaigns with links and offers a new one to writers', async () => {
+    stubApi(c => (c.url === API ? { json: { campaigns: [{ ...campaign(), segment_name: 'SMB', sent: 10, opened: 4, clicked: 1 }] } } : undefined))
+    render(<CampaignsHomeClient tab="campaigns" />)
+    const name = (await screen.findAllByText('Spring trial'))[0]
+    expect(name.closest('a')?.getAttribute('href')).toBe('/marketing/campaigns/c1')
+    expect(screen.getAllByText('40.0%').length).toBeGreaterThan(0)
+    expect(document.querySelector('a[href="/marketing/campaigns/new"]')).toBeTruthy()
+  })
+
+  it('hides the create action from read-only members', async () => {
+    h.canWrite = false
+    stubApi(c => (c.url.startsWith(`${API}/datasets`) ? { json: { datasets: [], platform: { kinds: {}, lists: [] }, sheet: { connected: true, serviceAccountEmail: null } } } : undefined))
+    render(<CampaignsHomeClient tab="data" />)
+    expect(await screen.findByText('No datasets yet')).toBeTruthy()
+    expect(document.querySelector('a[href="/marketing/campaigns/data/new"]')).toBeNull()
+  })
+
+  it('adds addresses to the unsubscribe list', async () => {
+    const calls = stubApi(c => {
+      if (c.url.startsWith(`${API}/suppressions`) && c.method === 'GET') return { json: { rows: [], total: 0 } }
+      if (c.method === 'POST') return { json: { added: 2, invalid: [] } }
+    })
+    render(<CampaignsHomeClient tab="unsubscribes" />)
+    await screen.findByText('Nobody has unsubscribed yet.')
+    fireEvent.change(field('Emails or phone numbers'), { target: { value: 'a@x.co\nb@x.co' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(h.showToast).toHaveBeenCalledWith('Added 2. 0 not valid.', 'success'))
+    expect(calls.find(c => c.method === 'POST')?.body).toEqual({ values: 'a@x.co\nb@x.co', reason: 'manual' })
+  })
+})
+
+describe('CampaignEditorClient', () => {
+  it('creates a broadcast for a segment and opens it', async () => {
+    const calls = stubApi(c => {
+      if (c.url.startsWith(`${API}/segments`)) return { json: { segments: [{ id: 's1', name: 'SMB owners' }], catalog: {} } }
+      if (c.url === API && c.method === 'POST') return { status: 201, json: { campaign: { id: 'c9' } } }
+    })
+    render(<CampaignEditorClient />)
+    await screen.findByText('SMB owners')
+    fireEvent.change(field('Name'), { target: { value: 'Trial push' } })
+    fireEvent.change(field('Segment'), { target: { value: 's1' } })
+    fireEvent.change(field('Subject'), { target: { value: 'Hello {firstName}' } })
+    fireEvent.change(field('Message'), { target: { value: 'Try ecom free for 14 days.' } })
+    expect(screen.getByTitle('Preview')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Save campaign' }))
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/marketing/campaigns/c9'))
+    const body = calls.find(c => c.method === 'POST')!.body
+    expect(body).toMatchObject({ name: 'Trial push', kind: 'broadcast', segment_id: 's1', start_at: null, quiet_start: 21, quiet_end: 9 })
+    expect(body.steps[0].email).toEqual({ subject: 'Hello {firstName}', body: 'Try ecom free for 14 days.' })
+  })
+
+  it('writes copy with AI and picks an approved WhatsApp template', async () => {
+    const calls = stubApi(c => {
+      if (c.url.startsWith(`${API}/segments`)) return { json: { segments: [] } }
+      if (c.url === `${API}/ai`) return { json: { result: { subject: 'Grow online', body: 'Hello there', preheader: 'Free trial' } } }
+      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'trial_offer', name: 'Trial offer', category: 'MARKETING', body: 'Hi {{1}}, try ecom', slots: ['1'], approved: true, hasButton: false }] } }
+    })
+    render(<CampaignEditorClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Write with AI' }))
+    await waitFor(() => expect(field('Subject').value).toBe('Grow online'))
+    expect(calls.find(c => c.url === `${API}/ai`)?.body).toMatchObject({ task: 'copy' })
+    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }))
+    await screen.findByText('Trial offer')
+    fireEvent.change(field('Approved template'), { target: { value: 'trial_offer' } })
+    fireEvent.change(field('{{1}}'), { target: { value: '{firstName}' } })
+    expect(screen.getByText('Asha, try ecom', { exact: false })).toBeTruthy()
+  })
+
+  it('is read-only while the campaign is sending', async () => {
+    stubApi(c => (c.url === `${API}/c1` ? { json: { campaign: campaign({ status: 'running' }), readiness: { problems: [], blocked: {} } } } : { json: { segments: [] } }))
+    render(<CampaignEditorClient id="c1" />)
+    expect(await screen.findByText('Pause the campaign to edit it.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Save campaign' })).toBeNull()
+  })
+})
+
+describe('CampaignViewClient', () => {
+  const answer = (status = 'draft', problems: string[] = []) => (c: { url: string; method: string }) => {
+    if (c.url.startsWith(`${API}/c1?`)) return { json: { campaign: campaign({ status }), readiness: { problems, blocked: {} } } }
+    if (c.url.startsWith(`${API}/c1/insights`)) return { json: { insights: { totals: { ...zero, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [] } } }
+    if (c.url === `${API}/c1/action`) return { json: { campaign: campaign({ status: 'scheduled' }) } }
+    if (c.url === `${API}/c1/dry-run`) {
+      return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
+    }
+  }
+
+  it('lists what blocks sending and sends now after confirming', async () => {
+    const calls = stubApi(answer('draft', ['Pick a segment for the campaign']))
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('Pick a segment for the campaign')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }))
+    await waitFor(() => expect(h.showToast).toHaveBeenCalledWith('Sending started.', 'success'))
+    expect(h.showConfirm).toHaveBeenCalled()
+    expect(calls.find(c => c.url === `${API}/c1/action`)?.body).toEqual({ action: 'send_now' })
+  })
+
+  it('does nothing when the confirm is declined, and offers no actions to readers', async () => {
+    h.showConfirm.mockResolvedValue(false)
+    const calls = stubApi(answer())
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel campaign' }))
+    await waitFor(() => expect(h.showConfirm).toHaveBeenCalled())
+    expect(calls.some(c => c.method === 'POST')).toBe(false)
+    cleanup()
+    h.canWrite = false
+    render(<CampaignViewClient id="c1" />)
+    await screen.findByText('Insights')
+    expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull()
+  })
+
+  it('runs a dry run from the Test tab', async () => {
+    stubApi(answer())
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Test' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run dry run' }))
+    expect(await screen.findByText("At the campaign's rate this takes about 1 min.", { exact: false })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send test' })).toBeTruthy()
+  })
+})

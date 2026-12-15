@@ -1,34 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { aiChat, AiClientError } from '@/lib/shared/ai-client'
+import { generateAiJson } from '@/lib/campaigns/ai-json'
 import { aiDenial } from '@/lib/auth/ai-scope'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const MAX_ATTEMPTS = 3
-
-// Parse the model's JSON, tolerating markdown fences and leading prose. Returns
-// the object, or null if nothing parseable was found.
-function tryParse(
-  text: string
-): { name?: string; kind?: string; subject_template?: string; body_template?: string } | null {
-  try {
-    return JSON.parse(text)
-  } catch {
-    const match = text
-      .replace(/^```[\w]*\n?/, '')
-      .replace(/\n?```$/, '')
-      .match(/\{[\s\S]*\}/)
-    if (!match) return null
-    try {
-      return JSON.parse(match[0])
-    } catch {
-      return null
-    }
-  }
-}
+type Copy = { name?: string; kind?: string; subject_template?: string; body_template?: string }
 
 export async function POST(req: NextRequest) {
   const admin = await authenticateAdmin(req)
@@ -89,44 +68,14 @@ Match tone to the trigger context given by the user (cart abandon = warm urgency
 
   const userPrompt = contextLines.join('\n')
 
-  // The fast model (gemma3:4b) is reliable with this condensed prompt but
-  // occasionally returns an empty {} — which fails fast (~0.5s), so retry it a
-  // couple of times. Transport errors (unreachable/timeout) are NOT retried.
-  let parsed: { name?: string; kind?: string; subject_template?: string; body_template?: string } | null = null
-  let lastError = 'AI response missing required fields'
-
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    let text = ''
-    try {
-      const r = await aiChat({
-        feature: 'email_copy',
-        modelHint: 'fast',
-        jsonMode: true,
-        temperature: 0.6,
-        maxTokens: 2000,
-        noCache: true,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-      })
-      text = r.content
-    } catch (err) {
-      const message = err instanceof AiClientError ? err.message : 'AI request failed'
-      return NextResponse.json({ error: message }, { status: 502 })
-    }
-
-    const candidate = tryParse(text)
-    if (candidate?.subject_template && candidate?.body_template) {
-      parsed = candidate
-      break
-    }
-    lastError = candidate ? 'AI response missing required fields' : 'Failed to parse AI response'
-  }
-
-  if (!parsed) {
-    return NextResponse.json({ error: lastError }, { status: 502 })
-  }
+  const r = await generateAiJson<Copy>({
+    system: systemPrompt,
+    user: userPrompt,
+    feature: 'email_copy',
+    accept: c => !!(c?.subject_template && c?.body_template),
+  })
+  if (!r.ok) return NextResponse.json({ error: r.error }, { status: 502 })
+  const parsed = r.value
 
   const kind = (parsed.kind || '')
     .toLowerCase()

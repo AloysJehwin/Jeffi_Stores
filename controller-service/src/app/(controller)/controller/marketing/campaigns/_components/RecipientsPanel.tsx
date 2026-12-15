@@ -1,0 +1,72 @@
+'use client'
+
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { Card, ErrorState, FormButton, StatusBadge, Table, TableSkeleton, TextInput, count, when, type Col } from '@/components/admin/kit'
+import type { RecipientRow } from '@controller/lib/ecom-campaigns/insights'
+import { API, recipientStatusMap, useLoad } from './shared'
+
+const PAGE = 50
+// i18n-keys: controller.marketing.campaigns.recipients.filter.*
+const FILTERS = ['', 'sent', 'failed', 'skipped', 'suppressed', 'opened', 'clicked', 'unsubscribed'] as const
+
+export default function RecipientsPanel({ id, refresh }: { id: string; refresh: number }) {
+  const t = useTranslations('controller.marketing')
+  const [status, setStatus] = useState('')
+  const [channel, setChannel] = useState('')
+  const [q, setQ] = useState('')
+  const [tests, setTests] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const qs = new URLSearchParams({ status, channel, q, limit: String(PAGE), offset: String(offset), r: String(refresh), ...(tests ? { tests: '1' } : {}) })
+  const { data, error, loading } = useLoad<{ rows: RecipientRow[]; total: number }>(`${API}/${id}/recipients?${qs}`)
+  const map = recipientStatusMap(t)
+  const reset = <V,>(f: (v: V) => void) => (v: V) => (f(v), setOffset(0))
+
+  const cols: Col<RecipientRow>[] = [
+    { key: 'to', label: t('campaigns.recipients.to'), render: r => (
+      <span>
+        <span className="block font-mono text-xs text-foreground">{r.destination}</span>
+        {r.name && <span className="block text-xs text-foreground-muted">{r.name}</span>}
+      </span>
+    ) },
+    { key: 'channel', label: t('campaigns.recipients.channel'), render: r => t(`campaigns.channels.${r.channel}`), hideUnder: 'sm' },
+    { key: 'step', label: t('campaigns.recipients.step'), render: r => r.step + 1, num: true, hideUnder: 'md' },
+    { key: 'status', label: t('campaigns.recipients.status'), render: r => <StatusBadge status={r.status} map={map} title={r.reason} /> },
+    { key: 'reason', label: t('campaigns.recipients.reason'), render: r => r.reason ?? '', wrap: true, hideUnder: 'lg' },
+    { key: 'sent', label: t('campaigns.recipients.sentAt'), render: r => when(r.sent_at), hideUnder: 'md' },
+    { key: 'engaged', label: t('campaigns.recipients.engaged'), render: r => r.unsubscribed_at ? t('campaigns.recipients.unsubscribed') : r.clicked_at ? t('campaigns.recipients.clicked') : r.opened_at ? t('campaigns.recipients.opened') : '-' },
+  ]
+  const total = data?.total ?? 0
+
+  return (
+    <Card title={t('campaigns.recipients.title')} hint={t('campaigns.recipients.hint')}>
+      <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_10rem_10rem_auto] sm:items-center">
+        <TextInput placeholder={t('campaigns.recipients.search')} aria-label={t('campaigns.recipients.search')} value={q} onChange={e => reset(setQ)(e.target.value)} />
+        <AdminSelect ariaLabel={t('campaigns.recipients.status')} value={status} onChange={reset(setStatus)} options={FILTERS.map(f => ({ value: f, label: t(`campaigns.recipients.filter.${f || 'all'}`) }))} />
+        <AdminSelect
+          ariaLabel={t('campaigns.recipients.channel')}
+          value={channel}
+          onChange={reset(setChannel)}
+          options={[{ value: '', label: t('campaigns.recipients.filter.allChannels') }, ...(['email', 'whatsapp', 'sms'] as const).map(c => ({ value: c, label: t(`campaigns.channels.${c}`) }))]}
+        />
+        <label className="flex items-center gap-2 text-xs text-foreground-muted">
+          <input type="checkbox" checked={tests} onChange={e => reset(setTests)(e.target.checked)} />
+          {t('campaigns.recipients.showTests')}
+        </label>
+      </div>
+      {loading && !data ? <TableSkeleton rows={5} cols={5} /> : error ? <ErrorState body={error} bare /> : (
+        <>
+          <Table rows={data?.rows ?? []} cols={cols} rowKey={r => r.id} pageSize={PAGE} empty={t('campaigns.recipients.empty')} noun={t('campaigns.recipients.noun')} />
+          {total > PAGE && (
+            <div className="mt-2 flex items-center justify-end gap-2 text-xs text-foreground-muted">
+              <span>{t('campaigns.common.range', { from: offset + 1, to: Math.min(offset + PAGE, total), total: count(total) })}</span>
+              <FormButton type="button" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t('campaigns.common.prev')}</FormButton>
+              <FormButton type="button" variant="secondary" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t('campaigns.common.next')}</FormButton>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  )
+}

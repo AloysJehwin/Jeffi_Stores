@@ -1112,6 +1112,7 @@
   "packages/store-core/src/lib/cache/scope.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/cache/serialize.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/cache/write-hook.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/campaigns/ai-json.ts": ["controller","admin"],
   "packages/store-core/src/lib/campaigns/birthday-stats.ts": ["admin"],
   "packages/store-core/src/lib/campaigns/channels.ts": ["admin"],
   "packages/store-core/src/lib/campaigns/custom-runner.ts": ["admin"],
