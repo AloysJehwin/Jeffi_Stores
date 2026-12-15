@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
 import { DmError, loadDmThread, loadDmThreads, sendDm } from '@/lib/social/instagram-dm'
+import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +20,7 @@ const fail = async (e: unknown) => {
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:read')
   if (admin instanceof NextResponse) return admin
-  const tenantId = await resolveTenantId()
+  const tenantId = await socialOwner(admin)
   const thread = request.nextUrl.searchParams.get('thread')
   try {
     if (thread) {
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.social.writeMessage') }, { status: 400 })
   }
   try {
-    return NextResponse.json({ ok: true, ...(await sendDm(await resolveTenantId(), threadId, text)) })
+    return NextResponse.json({ ok: true, ...(await sendDm(await socialOwner(admin), threadId, text)) })
   } catch (e) {
     return fail(e)
   }

@@ -89,7 +89,7 @@ describe('message body', () => {
 describe('sendInteractiveToChat', () => {
   it('sends from the store number and records an admin message with the provider sid, skipping the relay', async () => {
     await sendInteractiveToChat(session(), buttons, agent)
-    expect(m.getTenantSender).toHaveBeenCalledWith('t1', 'whatsapp', 'customer')
+    expect(m.getTenantSender).toHaveBeenCalledWith('t1', 'whatsapp', 'inbox')
     expect(m.send).toHaveBeenCalledWith('pn1', 'tok', expect.objectContaining({ type: 'interactive' }))
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'admin', adminId: 'a1', provider: 'meta', providerSid: 'wamid.X', inbound: true, text: 'Shall we go ahead?\n▫ Confirm\n▫ Cancel' }))
   })

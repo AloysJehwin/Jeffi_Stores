@@ -3701,7 +3701,6 @@
         "tomorrow": "ನಾಳೆ ಬರಲಿದೆ",
         "delayed": "ವಿಳಂಬವಾಗಿದೆ"
       },
-      "title": "ಆರ್ಡರ್ #{number}",
       "paymentStatus": "ಪಾವತಿ: {status}",
       "replacementFor": "<link>#{number}</link> ಗೆ ಬದಲಿ",
       "placed": "ಆರ್ಡರ್ ಮಾಡಿದ್ದು",

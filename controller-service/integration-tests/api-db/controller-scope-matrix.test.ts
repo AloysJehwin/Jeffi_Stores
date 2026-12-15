@@ -291,10 +291,12 @@ describe.skipIf(!API_DB_ENABLED)('controller scope matrix (real handlers, real c
   })
 
   describe('every scope has a case', () => {
-    // Areas with no controller-service API route are proven through the gate on a path they own.
+    // Areas with no route in GROUPS are proven through the gate on a path they own. Marketing's routes each check
+    // their own scope and have their own route tests.
     const SEAM_PATHS: Partial<Record<ControllerArea, string>> = {
       audit: '/api/admin/filters/platform.audit/values',
       providers: '/api/admin/settings/providers',
+      marketing: '/api/controller/marketing/campaigns',
     }
 
     it('apiArea + scopeFor give each route the scope the matrix granted', () => {

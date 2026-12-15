@@ -112,7 +112,7 @@ export async function enqueueSocialPost(p: {
   linkUrl?: string | null
   status?: 'draft' | 'pending'
   approvalStatus?: 'none' | 'pending'
-  source?: 'manual' | 'autopost'
+  source?: 'manual' | 'autopost' | 'recurring'
   autopostRuleId?: string | null
   createdBy?: string | null
   productTags?: unknown[] | null

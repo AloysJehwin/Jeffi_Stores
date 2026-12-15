@@ -134,22 +134,22 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
             {retry && (
               <div className="space-y-2">
                 <label className="block space-y-1">
-                  {tw('inspector.settings.tries')}
+                  <span className="block">{tw('inspector.settings.tries')}</span>
                   <NumberInput aria-label={tw('inspector.settings.tries')} min={2} max={10} disabled={disabled} value={retry.maxAttempts} onChange={e => setRetry({ ...retry, maxAttempts: clamp(e.target.value, 2, 10, 3) })} />
                 </label>
                 <label className="block space-y-1">
-                  {tw('inspector.settings.delay')}
+                  <span className="block">{tw('inspector.settings.delay')}</span>
                   <NumberInput aria-label={tw('inspector.settings.delay')} min={1} max={86400} disabled={disabled} value={retry.delaySeconds} onChange={e => setRetry({ ...retry, delaySeconds: clamp(e.target.value, 1, 86400, 60) })} />
                 </label>
                 <label className="block space-y-1">
-                  {tw('inspector.settings.backoff')}
+                  <span className="block">{tw('inspector.settings.backoff')}</span>
                   <AdminSelect ariaLabel={tw('inspector.settings.backoff')} disabled={disabled} value={retry.backoff} onChange={v => setRetry({ ...retry, backoff: v === 'exponential' ? 'exponential' : 'fixed' })} options={[{ value: 'fixed', label: tw('inspector.settings.backoffFixed') }, { value: 'exponential', label: tw('inspector.settings.backoffDouble') }]} />
                 </label>
               </div>
             )}
           </div>
           <label className="block space-y-1">
-            {tw('inspector.settings.timeLimit')}
+            <span className="block">{tw('inspector.settings.timeLimit')}</span>
             <NumberInput aria-label={tw('inspector.settings.timeLimit')} min={1} max={600} disabled={disabled} placeholder={tw('inspector.settings.timeLimitNone')} value={node.settings?.timeoutSeconds ?? ''} onChange={e => setTimeoutS(e.target.value)} />
             <span className="block text-[11px]">{tw('inspector.settings.timeLimitHelp')}</span>
           </label>
@@ -333,7 +333,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
       )}
       {!itemsRun && !spec.subNode && <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />}
       <label className="block space-y-1 text-xs text-foreground-muted">
-        {tw('inspector.nameOnCanvas')}
+        <span className="block">{tw('inspector.nameOnCanvas')}</span>
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
       {modelFills && <p className="rounded-lg border border-dashed border-border-default px-2.5 py-1.5 text-[11px] text-foreground-muted" data-testid="tool-note">{tw('inspector.tool.note')}</p>}

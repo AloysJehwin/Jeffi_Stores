@@ -16,7 +16,7 @@ import type { ExperimentView } from '@/lib/google-ads/experiments-read'
 import { money } from '@/lib/google-ads/format'
 import { Empty, Section } from './ReportViews'
 import { errorText, postJson } from './ManageContext'
-import { Field, btnGhost, btnPrimary, inputCls } from './wizard/fields'
+import { Field, btnGhost, btnPrimary, inputCls } from '@/components/admin/google-ads/fields'
 
 // Campaign experiments: a trial copy of a Search or Display campaign with another bid strategy or
 // target on a share of its traffic, results per arm as Google reports them, and end / promote /

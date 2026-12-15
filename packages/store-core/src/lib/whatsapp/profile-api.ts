@@ -18,7 +18,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 async function link() {
   const tenantId = await billingTenantId()
-  const sender = await getTenantSender(tenantId, 'whatsapp', 'customer')
+  const sender = await getTenantSender(tenantId, 'whatsapp', 'inbox')
   const c = sender?.provider === 'meta' ? sender.config : null
   if (!c?.access_token || !c.phone_number_id) throw new WhatsAppConnectError('No WhatsApp number is connected.', 404)
   return { tenantId, token: String(c.access_token), phoneId: String(c.phone_number_id), wabaId: c.waba_id ? String(c.waba_id) : null }

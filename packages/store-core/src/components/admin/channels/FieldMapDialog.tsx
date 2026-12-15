@@ -16,7 +16,8 @@ import type { FieldMapScreen } from '@/lib/channel-standard/field-maps/screen'
 import type { ChannelField } from '@/lib/channel-standard/field-maps/maps'
 import type { StandardChannel } from '@/lib/channel-standard/types'
 import { ProductSearch, type PickedProduct } from './ConversionsPreview'
-import FieldMapEditor, { SearchPick, labelOf, type PickOption } from './FieldMapEditor'
+import FieldMapEditor, { labelOf, type PickOption } from './FieldMapEditor'
+import FieldMapRail, { AddCategory } from './FieldMapRail'
 
 const NAME: Record<StandardChannel, string> = { amazon: 'Amazon', flipkart: 'Flipkart', myntra: 'Myntra', ajio: 'AJIO' }
 const WRITE_SCOPE: Record<StandardChannel, string> = { amazon: 'amazon:write', flipkart: 'flipkart:write', myntra: 'myntra:write', ajio: 'ajio:write' }
@@ -86,48 +87,38 @@ export default function FieldMapDialog({ channel, onClose }: { channel: Standard
   const needed = (data?.fields ?? []).filter(f => f.mode === 'map' && f.required)
   const covered = needed.filter(f => rows.find(r => r.f.name === f.name && r.origin !== 'none')).length
   const standard = (data?.fields ?? []).filter(f => f.mode === 'standard').length
+  const noCategories = !!data && channel !== 'amazon' && !data.categorySummaries.length
+  const pickCategory = (name: string) => (setCat(name), setEditing(null))
   const ours = data?.ours ?? []
   const catOptions = (data?.ourCategories ?? []).map(c => ({ value: c.id, label: c.name }))
 
-  const picker =
-    channel === 'amazon' ? (
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchPick remote={searchTypes} onPick={o => (setCat(o.value), setEditing(null))} placeholder={t('channels.fieldMap.pickProductType')} className="w-full sm:w-72" />
-        {cat && <Badge tone="blue">{cat}</Badge>}
-      </div>
-    ) : (
-      <AdminSelect
-        ariaLabel={t('channels.fieldMap.pickTemplate')}
-        className="sm:w-72"
-        value={cat ?? ''}
-        placeholder={t('channels.fieldMap.pickTemplate')}
-        options={(data?.channelCategories ?? []).map(c => ({ value: c, label: c }))}
-        onChange={v => (setCat(v || null), setEditing(null))}
-      />
-    )
-
   return (
     <Dialog open onClose={onClose} size="full" title={t('channels.fieldMap.title', { channel: NAME[channel] })} description={t('channels.fieldMap.description', { channel: NAME[channel] })}>
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {picker}
-          {cat && <AdminSelect ariaLabel={t('channels.fieldMap.scope')} className="sm:w-64" value={scope} options={[{ value: '', label: t('channels.fieldMap.scopeAll') }, ...catOptions]} onChange={v => (setScope(v), setEditing(null))} />}
-          {cat && (sample ? (
-            <span className="inline-flex items-center gap-1.5 text-sm text-foreground-secondary">
-              {t('channels.fieldMap.sampleOf', { name: sample.name })}
-              <button type="button" className="text-xs text-accent-500 hover:underline" onClick={() => setSample(null)}>{t('channels.fieldMap.clearSample')}</button>
-            </span>
-          ) : (
-            <ProductSearch channel={channel} onPick={setSample} placeholder={t('channels.fieldMap.pickSample')} />
-          ))}
-        </div>
+      <div className="flex h-full min-h-0 flex-col md:flex-row">
+        {!noCategories && <FieldMapRail channel={channel} data={data} selected={cat} onPick={pickCategory} searchTypes={searchTypes} onAdded={pickCategory} canWrite={canWrite} />}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
+        {cat && (
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminSelect ariaLabel={t('channels.fieldMap.scope')} className="sm:w-64" value={scope} options={[{ value: '', label: t('channels.fieldMap.scopeAll') }, ...catOptions]} onChange={v => (setScope(v), setEditing(null))} />
+            {sample ? (
+              <span className="inline-flex items-center gap-1.5 text-sm text-foreground-secondary">
+                {t('channels.fieldMap.sampleOf', { name: sample.name })}
+                <button type="button" className="text-xs text-accent-500 hover:underline" onClick={() => setSample(null)}>{t('channels.fieldMap.clearSample')}</button>
+              </span>
+            ) : (
+              <ProductSearch channel={channel} onPick={setSample} placeholder={t('channels.fieldMap.pickSample')} />
+            )}
+          </div>
+        )}
 
         {error ? (
           <ErrorState body={error} />
         ) : !data ? (
           <LoadingLines lines={6} />
+        ) : noCategories ? (
+          <EmptyState bare title={t('channels.fieldMap.rail.emptyTitle')} body={t('channels.fieldMap.rail.emptyBody', { channel: NAME[channel] })} actionNode={canWrite ? <AddCategory primary channel={channel} onAdded={pickCategory} /> : undefined} />
         ) : !cat ? (
-          <EmptyState bare title={t('channels.fieldMap.pickFirst')} body={channel === 'amazon' ? t('channels.fieldMap.pickFirstAmazon') : data.channelCategories.length ? t('channels.fieldMap.pickFirstTemplate') : t('channels.fieldMap.noTemplates', { channel: NAME[channel] })} />
+          <EmptyState bare title={t('channels.fieldMap.pickFirst')} body={channel === 'amazon' ? t('channels.fieldMap.pickFirstAmazon') : t('channels.fieldMap.pickFirstTemplate')} />
         ) : !data.fields ? (
           <EmptyState bare title={t('channels.fieldMap.noFields')} body={channel === 'amazon' ? t('channels.fieldMap.noFieldsAmazon') : t('channels.fieldMap.noFieldsTemplate')} />
         ) : (
@@ -192,6 +183,7 @@ export default function FieldMapDialog({ channel, onClose }: { channel: Standard
             </ul>
           </>
         )}
+        </div>
       </div>
     </Dialog>
   )

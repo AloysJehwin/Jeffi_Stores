@@ -155,7 +155,7 @@ export function BillForm({ period, stores, tenant, onCancel, onSaved }: { period
         />
       </div>
       <label className="block">
-        <span className={label}>{t('profitability.billForm.service')}</span>
+        <span className={`block ${label}`}>{t('profitability.billForm.service')}</span>
         <input value={service} onChange={e => setService(e.target.value)} placeholder={t('profitability.billForm.servicePlaceholder')} className={inputCls} />
       </label>
       <div>
@@ -181,11 +181,11 @@ export function BillForm({ period, stores, tenant, onCancel, onSaved }: { period
         </div>
       </div>
       <label className="block">
-        <span className={label}>{t('profitability.billForm.invoiceNo')}</span>
+        <span className={`block ${label}`}>{t('profitability.billForm.invoiceNo')}</span>
         <input value={ref} onChange={e => setRef(e.target.value)} className={inputCls} />
       </label>
       <label className="block sm:col-span-2 xl:col-span-3">
-        <span className={label}>{t('profitability.billForm.note')}</span>
+        <span className={`block ${label}`}>{t('profitability.billForm.note')}</span>
         <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('profitability.billForm.notePlaceholder')} className={inputCls} />
       </label>
       <div className="flex flex-wrap items-end gap-2">

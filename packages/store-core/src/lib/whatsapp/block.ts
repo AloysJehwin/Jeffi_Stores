@@ -12,7 +12,7 @@ import { emitSession, type SessionRow } from '@/lib/support/sessions'
 
 async function metaSender(): Promise<{ token: string; phoneId: string }> {
   const tid = await billingTenantId()
-  const own = await getTenantSender(tid, 'whatsapp', 'customer')
+  const own = await getTenantSender(tid, 'whatsapp', 'inbox')
   const c = own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
   if (!c?.token || !c.phoneId) throw new InboxError('This store has no WhatsApp number connected through Meta.', 409, 'no_meta_sender')
   return { token: c.token, phoneId: c.phoneId }

@@ -13,6 +13,7 @@ vi.mock('@/lib/integrations/own-apps', () => ({
   isOwnAppFamily: vi.fn((f: string) => ['google', 'amazon_seller', 'amazon_ads', 'pinterest'].includes(f)),
   OWN_APP_LABEL: { google: 'Google', amazon_seller: 'Amazon Seller', amazon_ads: 'Amazon Ads', pinterest: 'Pinterest' },
   platformApp: vi.fn(),
+  platformAppAllowed: vi.fn((tenantId: string, family: string) => family === 'google' || tenantId === 'platform'),
   readOwnApp: vi.fn(),
   saveOwnApp: vi.fn(),
 }))
@@ -59,6 +60,11 @@ describe('integrations/oauth-app/[family]', () => {
     expect(j).toMatchObject({ family: 'google', label: 'Google', own: true, clientId: 'cid', platformReady: true, isPlatform: false })
     expect(j.redirectUris).toEqual(['https://app/cb/google_merchant', 'https://platform/social/cb'])
     expect(JSON.stringify(j)).not.toContain('topsecret')
+  })
+
+  it('GET never offers the platform app of a non-Google family to a store', async () => {
+    vi.mocked(platformApp).mockReturnValue({ clientId: 'p' } as any)
+    expect((await (await GET(req('GET'), ctx('pinterest'))).json()).platformReady).toBe(false)
   })
 
   it('GET reports platform env readiness for the platform owner', async () => {

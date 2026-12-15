@@ -3701,7 +3701,6 @@
         "tomorrow": "നാളെ എത്തും",
         "delayed": "വൈകി"
       },
-      "title": "ഓർഡർ #{number}",
       "paymentStatus": "പേയ്‌മെന്റ്: {status}",
       "replacementFor": "<link>#{number}</link>-നുള്ള പകരം",
       "placed": "ഓർഡർ ചെയ്തത്",

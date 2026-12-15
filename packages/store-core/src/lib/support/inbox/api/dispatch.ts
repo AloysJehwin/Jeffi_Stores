@@ -13,10 +13,10 @@ import type { AdminCtx, ChatCtx } from './ctx'
 
 // Post-gate bodies of the routes that send something to a customer (templates, products, documents, payment asks).
 
-// WhatsApp templates this store can send from the inbox, with their approval state.
-export async function templateList() {
+// WhatsApp templates this store can send from the inbox, with their approval state. inbox: the WhatsApp page's number.
+export async function templateList(via: 'customer' | 'inbox' = 'customer') {
   try {
-    return NextResponse.json(await listInboxTemplates())
+    return NextResponse.json(await listInboxTemplates(via))
   } catch (err) {
     const known = inboxErrorResponse(err)
     if (known) return known
@@ -52,11 +52,11 @@ const newChatSchema = z.object({
 })
 
 // Start a WhatsApp conversation with a number: its open chat (or a new one) gets an approved template.
-export async function startChat(request: NextRequest, { admin }: AdminCtx) {
+export async function startChat(request: NextRequest, { admin }: AdminCtx, via: 'customer' | 'inbox' = 'customer') {
   try {
     const parsed = parseBody(newChatSchema, await request.json().catch(() => ({})))
     if (!parsed.ok) return parsed.response
-    const { session } = await findOrCreateWhatsAppChat({ phone: parsed.data.phone, name: parsed.data.name })
+    const { session } = await findOrCreateWhatsAppChat({ phone: parsed.data.phone, name: parsed.data.name, via })
     await sendTemplateToChat(session, { adminId: admin.adminId }, { slug: parsed.data.slug, variables: parsed.data.variables })
     return NextResponse.json({ sessionId: session.id })
   } catch (err) {

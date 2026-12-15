@@ -14,6 +14,8 @@ vi.mock('@/lib/crypto/token-cipher', () => ({
 
 import { adsApp, adsAppReady, amazonAdsClient, listProfiles } from '@/lib/amazon-ads/client'
 import { getIntegrationCredential } from '@/lib/tenant-registry'
+import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 
 const fetchMock = vi.fn()
 vi.stubGlobal('fetch', fetchMock)
@@ -36,17 +38,19 @@ beforeEach(() => {
 })
 
 describe('Amazon Ads app credentials', () => {
-  it('uses the owner app when stored, else the platform env', () => {
-    expect(adsApp({ client_id: 'own', client_secret: 'own-s' })).toEqual({ clientId: 'own', clientSecret: 'own-s' })
-    expect(adsApp({ client_id: 'own' })).toEqual({ clientId: 'env-client', clientSecret: 'env-secret' })
-    expect(adsApp(null)).toEqual({ clientId: 'env-client', clientSecret: 'env-secret' })
+  it('uses the owner app when stored, else the platform env for the flagship only', () => {
+    expect(adsApp({ client_id: 'own', client_secret: 'own-s' }, 't-acme')).toEqual({ clientId: 'own', clientSecret: 'own-s' })
+    expect(adsApp({ client_id: 'own' }, PLATFORM_TENANT_ID)).toEqual({ clientId: 'env-client', clientSecret: 'env-secret' })
+    expect(adsApp(null, PLATFORM_TENANT_ID)).toEqual({ clientId: 'env-client', clientSecret: 'env-secret' })
+    expect(adsApp(null, 't-acme')).toEqual({ clientId: '', clientSecret: '' })
+    expect(adsAppReady(null, 't-acme')).toBe(false)
   })
 
   it('is ready with an own app even when the platform env is missing', () => {
     delete process.env.AMAZON_ADS_CLIENT_ID
     delete process.env.AMAZON_ADS_CLIENT_SECRET
-    expect(adsAppReady(null)).toBe(false)
-    expect(adsAppReady({ client_id: 'own', client_secret: 'own-s' })).toBe(true)
+    expect(adsAppReady(null, PLATFORM_TENANT_ID)).toBe(false)
+    expect(adsAppReady({ client_id: 'own', client_secret: 'own-s' }, 't-acme')).toBe(true)
   })
 
   it('refreshes and calls the API with the stored app', async () => {
@@ -61,7 +65,14 @@ describe('Amazon Ads app credentials', () => {
     expect(apiHeaders()['Amazon-Advertising-API-ClientId']).toBe('own-client')
   })
 
-  it('falls back to the env app and never reuses another owner token', async () => {
+  it('a store without its own app is not connected', async () => {
+    vi.mocked(getIntegrationCredential).mockResolvedValue(row({ refresh_token: 'rt-env-app', profile_id: '42', connected_via: 'oauth' }))
+    await expect(amazonAdsClient()).rejects.toThrow()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the env app for the flagship and never reuses another owner token', async () => {
+    vi.mocked(resolveTenantId).mockResolvedValueOnce(null)
     vi.mocked(getIntegrationCredential).mockResolvedValue(row({ refresh_token: 'rt-env-app', profile_id: '42', connected_via: 'oauth' }))
     const c = await amazonAdsClient()
     await c.request('GET', '/v2/profiles', { profile: false })

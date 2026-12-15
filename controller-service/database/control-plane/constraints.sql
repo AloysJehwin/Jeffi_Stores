@@ -39,7 +39,8 @@ ALTER TABLE ONLY public.tenant_migration_runs ADD CONSTRAINT tenant_migration_ru
 
 -- No tenants FK on the tables the flagship writes under the platform id (00000000-…; its tenants row came
 -- later, 2026-12-01_flagship_tenant_row.sql): import_jobs, sheet_product_links, tenant_social_accounts, tenant_integration_credentials,
--- razorpay_subscription_index, ai_provider_identities. purgeTenant deletes a store's rows from them.
+-- razorpay_subscription_index, ai_provider_identities, and none on scheduled_social_posts and social_recurring_posts, which
+-- the ecom owner id (lib/social/owner.ts) writes too. purgeTenant deletes a store's rows from them.
 ALTER TABLE ONLY public.import_jobs ADD CONSTRAINT import_jobs_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.sheet_product_links ADD CONSTRAINT sheet_product_links_pkey PRIMARY KEY (id);
@@ -90,6 +91,16 @@ ALTER TABLE ONLY public.social_autopost_rules ADD CONSTRAINT social_autopost_rul
 ALTER TABLE ONLY public.social_autopost_rules ADD CONSTRAINT social_autopost_rules_trigger_check
     CHECK (trigger IN ('new_product','back_in_stock','price_drop'));
 ALTER TABLE ONLY public.social_autopost_seen ADD CONSTRAINT social_autopost_seen_pkey PRIMARY KEY (tenant_id, product_id);
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_cadence_check
+    CHECK (cadence IN ('daily','weekly','monthly'));
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_mode_check
+    CHECK (content_mode IN ('same','rotate','ai'));
+ALTER TABLE ONLY public.social_recurring_posts ADD CONSTRAINT social_recurring_posts_status_check
+    CHECK (status IN ('active','paused','ended'));
+ALTER TABLE ONLY public.social_recurring_runs ADD CONSTRAINT social_recurring_runs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.social_recurring_runs ADD CONSTRAINT social_recurring_runs_status_check
+    CHECK (status IN ('queued','skipped','failed'));
 ALTER TABLE ONLY public.tenant_integration_credentials ADD CONSTRAINT tenant_integration_credentials_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_integration_credentials ADD CONSTRAINT tenant_integration_credentials_tenant_provider_key UNIQUE (tenant_id, provider);
 ALTER TABLE ONLY public.tenant_integration_credentials ADD CONSTRAINT tenant_integration_credentials_status_check
@@ -166,8 +177,11 @@ ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_tenant_channel_audience_key UNIQUE (tenant_id, channel, audience);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_channel_check
     CHECK (channel IN ('sms','whatsapp'));
+-- inbox: the store's own WhatsApp linked in Conversations > WhatsApp (Meta), used only by its chats.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_check
-    CHECK (audience IN ('customer','admin','ecom'));
+    CHECK (audience IN ('customer','admin','ecom','inbox'));
+ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_inbox_check
+    CHECK (audience <> 'inbox' OR (channel = 'whatsapp' AND provider = 'meta'));
 -- Staff are reached on WhatsApp only: no admin-facing SMS sender.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_channel_check
     CHECK (audience <> 'admin' OR channel = 'whatsapp');
@@ -224,7 +238,7 @@ ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptio
 ALTER TABLE ONLY public.billing_subscriptions ADD CONSTRAINT billing_subscriptions_amounts_check CHECK (amount_paise >= 0 AND upfront_paise >= 0);
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_kind_check
-    CHECK (kind IN ('store_plan','showcase_site','messaging_addon','ad_free'));
+    CHECK (kind IN ('store_plan','showcase_site','messaging_addon','ad_free','showcase_multilingual'));
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_status_check
     CHECK (status IN ('trial','awaiting_payment','active','ending','legacy_wallet','ended'));
 ALTER TABLE ONLY public.billing_lines ADD CONSTRAINT billing_lines_amount_check CHECK (amount_paise >= 0 AND (next_amount_paise IS NULL OR next_amount_paise >= 0));
@@ -240,6 +254,11 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
     CHECK (action IN ('ecom_signup','showcase_published','subscription_paid'));
 ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion_uploads_status_check
     CHECK (status IN ('pending','uploaded','failed'));
+
+-- Ecom's Google Ads change log (tables/ecom-ads.sql).
+ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_status_check
+    CHECK (status IN ('applied','failed','rejected','validated'));
 
 -- Owner inbox (tables/owner-support.sql).
 ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_pkey PRIMARY KEY (id);
@@ -260,3 +279,27 @@ ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_currency_ch
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_period_check CHECK (period_end IS NULL OR period_end >= day);
 ALTER TABLE ONLY public.platform_cost_syncs ADD CONSTRAINT platform_cost_syncs_pkey PRIMARY KEY (source);
 ALTER TABLE ONLY public.platform_cost_api_calls ADD CONSTRAINT platform_cost_api_calls_pkey PRIMARY KEY (source, day);
+
+ALTER TABLE ONLY public.showcase_translations ADD CONSTRAINT showcase_translations_pkey PRIMARY KEY (site_id, locale);
+ALTER TABLE ONLY public.showcase_translation_usage ADD CONSTRAINT showcase_translation_usage_pkey PRIMARY KEY (site_id, month);
+ALTER TABLE ONLY public.showcase_translation_usage ADD CONSTRAINT showcase_translation_usage_check CHECK (spent_inr >= 0 AND calls >= 0);
+ALTER TABLE ONLY public.ecom_campaign_datasets ADD CONSTRAINT ecom_campaign_datasets_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_campaign_datasets ADD CONSTRAINT ecom_campaign_datasets_source_check CHECK (source IN ('upload','google_sheet','manual','platform'));
+ALTER TABLE ONLY public.ecom_campaign_datasets ADD CONSTRAINT ecom_campaign_datasets_consent_check CHECK (default_consent IN ('opted_in','unknown'));
+ALTER TABLE ONLY public.ecom_campaign_contacts ADD CONSTRAINT ecom_campaign_contacts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_campaign_contacts ADD CONSTRAINT ecom_campaign_contacts_dataset_row_key UNIQUE (dataset_id, row_key);
+ALTER TABLE ONLY public.ecom_campaign_contacts ADD CONSTRAINT ecom_campaign_contacts_consent_check CHECK (consent IN ('opted_in','unknown','opted_out'));
+ALTER TABLE ONLY public.ecom_marketing_suppressions ADD CONSTRAINT ecom_marketing_suppressions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_marketing_suppressions ADD CONSTRAINT ecom_marketing_suppressions_value_key UNIQUE (channel, value);
+ALTER TABLE ONLY public.ecom_marketing_suppressions ADD CONSTRAINT ecom_marketing_suppressions_channel_check CHECK (channel IN ('email','phone'));
+ALTER TABLE ONLY public.ecom_marketing_suppressions ADD CONSTRAINT ecom_marketing_suppressions_reason_check CHECK (reason IN ('unsubscribed','bounced','complaint','manual'));
+ALTER TABLE ONLY public.ecom_campaign_segments ADD CONSTRAINT ecom_campaign_segments_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_kind_check CHECK (kind IN ('broadcast','drip','follow_up','reengagement'));
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_status_check CHECK (status IN ('draft','scheduled','running','paused','completed','cancelled'));
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_quiet_check CHECK (quiet_start BETWEEN 0 AND 23 AND quiet_end BETWEEN 0 AND 23);
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_rate_check CHECK (rate_per_minute BETWEEN 1 AND 600);
+ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_token_key UNIQUE (token);
+ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_channel_check CHECK (channel IN ('email','whatsapp','sms'));
+ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_status_check CHECK (status IN ('sending','sent','failed','skipped','suppressed'));

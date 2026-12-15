@@ -56,7 +56,7 @@ export const NOT_PLATFORM = `t.id <> '${PLATFORM_TENANT_ID}'`
 
 // ── Workspace subscriptions (lib/billing): one Razorpay subscription per workspace ──────
 
-export const BILLING_KINDS: readonly LineKind[] = ['store_plan', 'showcase_site', 'messaging_addon', 'ad_free']
+export const BILLING_KINDS: readonly LineKind[] = ['store_plan', 'showcase_site', 'messaging_addon', 'ad_free', 'showcase_multilingual']
 
 /** Billing subscription statuses a workspace is paying on. */
 export const BILLING_PAYING_SQL = `('authenticated', 'active', 'pending')`

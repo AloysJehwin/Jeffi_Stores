@@ -443,7 +443,8 @@ CREATE TABLE IF NOT EXISTS public.tenant_social_accounts (
 );
 
 --
--- scheduled_social_posts: the auto-posting queue. tenant_id NULL = Jeffi's own platform post.
+-- scheduled_social_posts: the auto-posting queue. tenant_id NULL = Jeffi's own platform post; the ecom owner id
+-- (lib/social/owner.ts) = ecom.jeffistores.in's, so no tenants FK.
 -- The publisher (src/lib/social/publisher.ts) is driven by the publish-social-posts cron tick.
 --
 CREATE TABLE IF NOT EXISTS public.scheduled_social_posts (
@@ -471,7 +472,7 @@ CREATE TABLE IF NOT EXISTS public.scheduled_social_posts (
     approved_by   text,
     approved_at   timestamp with time zone,
     permalink     text,
-    source        character varying(16) NOT NULL DEFAULT 'manual', -- manual|autopost
+    source        character varying(16) NOT NULL DEFAULT 'manual', -- manual|autopost|recurring
     autopost_rule_id uuid,
     created_by    text,
     product_tags  jsonb                                    -- Instagram product tags: [{productId,name,imageUrl,x,y,slide}]
@@ -540,6 +541,48 @@ CREATE TABLE IF NOT EXISTS public.social_autopost_seen (
     in_stock      boolean,
     price         numeric(12,2),
     seen_at       timestamp with time zone NOT NULL DEFAULT now()
+);
+
+--
+-- social_recurring_posts: a post repeated on a schedule (daily, chosen weekdays or monthly, at a time in a zone).
+-- The social-recurring cron queues each run's scheduled_social_posts ahead of time (source 'recurring');
+-- social_recurring_runs is the run history. tenant_id as on scheduled_social_posts.
+--
+CREATE TABLE IF NOT EXISTS public.social_recurring_posts (
+    id            uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    tenant_id     uuid,
+    name          character varying(120) NOT NULL,
+    cadence       character varying(16) NOT NULL,           -- daily|weekly|monthly
+    weekdays      smallint[],                               -- weekly: 0 = Sunday .. 6 = Saturday
+    month_day     smallint,                                 -- monthly: 1-31, the month's last day when shorter
+    time_of_day   character varying(5) NOT NULL,            -- HH:MM in time_zone
+    time_zone     character varying(64) NOT NULL DEFAULT 'Asia/Kolkata',
+    start_date    date NOT NULL,
+    end_date      date,
+    max_runs      integer,
+    platforms     text[] NOT NULL,
+    content_mode  character varying(16) NOT NULL,           -- same|rotate|ai
+    content       jsonb NOT NULL DEFAULT '{}'::jsonb,       -- same: {post}; rotate: {items}; ai: {brief, subject}
+    rotation_index integer NOT NULL DEFAULT 0,
+    require_approval boolean NOT NULL DEFAULT false,
+    status        character varying(16) NOT NULL DEFAULT 'active', -- active|paused|ended
+    next_run_at   timestamp with time zone,
+    runs_count    integer NOT NULL DEFAULT 0,
+    last_run_at   timestamp with time zone,
+    last_error    text,
+    created_by    text,
+    created_at    timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at    timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.social_recurring_runs (
+    id            uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    recurring_id  uuid NOT NULL,
+    tenant_id     uuid,
+    run_at        timestamp with time zone NOT NULL,        -- the occurrence
+    group_id      uuid,                                     -- the scheduled_social_posts it queued
+    status        character varying(16) NOT NULL,           -- queued|skipped|failed
+    error         text,
+    created_at    timestamp with time zone NOT NULL DEFAULT now()
 );
 
 --

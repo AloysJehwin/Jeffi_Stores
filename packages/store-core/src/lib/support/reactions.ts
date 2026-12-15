@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
+import { chatAudience } from '@/lib/whatsapp/scope'
 import { normalizeWhatsAppPhone } from '@/lib/shared/whatsapp'
 import { getSessionRow } from './sessions'
 import { customerPhone } from './whatsapp'
@@ -32,7 +33,7 @@ export async function reactToMessage(sessionId: string, messageId: string, emoji
   const phone = normalizeWhatsAppPhone(await customerPhone(session))
   if (!phone) throw new ReactionError('No WhatsApp number for this customer')
 
-  const provider = await getWhatsAppProvider(session.wa_audience ?? 'customer')
+  const provider = await getWhatsAppProvider(chatAudience(session))
   if (!provider.configured || !provider.sendReaction) throw new ReactionError("This WhatsApp number can't send reactions")
   try {
     await provider.sendReaction(phone, msg.provider_sid, emoji.trim())

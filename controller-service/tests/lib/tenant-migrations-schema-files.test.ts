@@ -4,7 +4,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 import { buildTenantSchemaSql, tenantSchemaFiles } from '@controller/lib/tenant-migrations-schema'
-import { databaseDirs, migrationFiles, schemaFiles, PLATFORM_ONLY } from '@controller/lib/db-files'
+import { databaseDirs, migrationFiles, schemaFiles, tenantSeedFiles, PLATFORM_ONLY } from '@controller/lib/db-files'
 
 const root = process.cwd()
 const manifest = (...args: string[]) =>
@@ -19,6 +19,18 @@ describe('schema file manifest', () => {
     expect(schemaFiles('control-plane')).toEqual(manifest('control-plane'))
     expect(migrationFiles()).toEqual(manifest('migrations'))
     expect(migrationFiles('tenant')).toEqual(manifest('migrations', 'tenant'))
+    expect(tenantSeedFiles()).toEqual(manifest('tenant-seeds'))
+  })
+  it('seeds new store DBs only into tables a store DB has', () => {
+    const sql = tenantSchemaFiles().map(f => fs.readFileSync(f, 'utf8')).join('\n')
+    const created = new Set([...sql.matchAll(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(?:public\.)?"?(\w+)/gi)].map(m => m[1]))
+    const seeds = tenantSeedFiles()
+    expect(seeds.length).toBeGreaterThan(0)
+    for (const f of seeds) {
+      const body = fs.readFileSync(f, 'utf8').replace(/--[^\n]*/g, '')
+      const targets = [...body.matchAll(/\bINSERT INTO\s+(?:public\.)?"?(\w+)/gi)].map(m => m[1])
+      expect(targets.filter(t => !created.has(t))).toEqual([])
+    }
   })
   it('gives tenant DBs every store schema file and no platform-only one', () => {
     const tenant = tenantSchemaFiles()

@@ -18,6 +18,28 @@ async function languageRule(): Promise<string> {
   return `\n\nWrite the text in ${language}, in ${language} script; product and brand names stay as written.`
 }
 
+/** Shopper-sent text cut to a bounded length: the prompt is billed to the store, so its size is ours to set. */
+export function clipField(v: unknown, max = 120): string {
+  return typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max) : ''
+}
+
+/** A cart sent by the page as prompt lines: at most 12, names and labels clipped, lines without a name dropped. */
+export function cartPromptLines(cart: unknown): string {
+  if (!Array.isArray(cart)) return ''
+  return cart
+    .slice(0, 12)
+    .map(raw => {
+      const it = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+      const name = clipField(it.name)
+      if (!name) return ''
+      const qty = Math.min(99, Math.max(1, Math.floor(Number(it.qty)) || 1))
+      const meta = [clipField(it.brand, 60), clipField(it.category, 60)].filter(Boolean).join(', ')
+      return `- ${qty}x ${name}${meta ? ` (${meta})` : ''}`
+    })
+    .filter(Boolean)
+    .join('\n')
+}
+
 /** Whether the current store's plan includes storefront AI. */
 export async function storefrontAiAllowed(): Promise<boolean> {
   const { currentTenantPlanGate } = await import('@/lib/auth/plan-gate')

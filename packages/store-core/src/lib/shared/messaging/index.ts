@@ -23,7 +23,8 @@ async function ownSender(channel: MessagingChannel, audience: SenderAudience): P
     return 'broken'
   }
   try {
-    return (await getTenantSender(tid, channel, audience)) ?? (tid === PLATFORM_TENANT_ID ? 'platform' : 'none')
+    // The inbox number is the store's own; with none linked its chats have nothing to send from.
+    return (await getTenantSender(tid, channel, audience)) ?? (tid === PLATFORM_TENANT_ID && audience !== 'inbox' ? 'platform' : 'none')
   } catch (e) {
     console.warn(`[messaging] ${channel} sender unavailable: ${(e as Error)?.message}`)
     return 'broken'
@@ -54,6 +55,10 @@ export async function getSmsProvider(audience: SenderAudience = 'customer'): Pro
   if (own === 'broken') return unavailable('twilio', 'SMS sender credentials unavailable')
   if (own === 'none') return unavailable('twilio', 'This store has no SMS number yet')
   if (own !== 'platform') return own.provider === 'aws' ? awsSmsProviderFor(own) : twilioSmsProviderFor(own)
+  return platformSms()
+}
+
+async function platformSms(): Promise<SmsProvider> {
   try {
     const aws = (await getProviderPolicy()).smsProvider === 'aws'
     return withFallback('sms', aws ? awsSmsProvider : twilioSmsProvider, aws ? twilioSmsProvider : awsSmsProvider)
@@ -67,6 +72,10 @@ export async function getWhatsAppProvider(audience: SenderAudience = 'customer')
   if (own === 'broken') return unavailable('twilio', 'WhatsApp sender credentials unavailable')
   if (own === 'none') return unavailable('twilio', 'This store has no WhatsApp number yet')
   if (own !== 'platform') return own.provider === 'meta' ? metaWhatsAppProviderFor(own) : own.provider === 'aws' ? awsWhatsAppProviderFor(own) : twilioWhatsAppProviderFor(own)
+  return platformWhatsApp()
+}
+
+async function platformWhatsApp(): Promise<WhatsAppProvider> {
   try {
     const chosen = (await getProviderPolicy()).whatsappProvider
     if (chosen === 'meta') return withFallback('whatsapp', metaWhatsAppProvider, twilioWhatsAppProvider)
@@ -78,6 +87,13 @@ export async function getWhatsAppProvider(audience: SenderAudience = 'customer')
 }
 
 /** Whether each platform provider can actually send (AWS stays unavailable until onboarding completes). */
+/** What the flagship sends from when it has no number saved for an audience: the platform's providers (the env). */
+export async function platformDefaultSenders(): Promise<Record<MessagingChannel, { provider: ProviderName; from: string } | null>> {
+  const [sms, wa] = await Promise.all([platformSms(), platformWhatsApp()])
+  const of = (p: SmsProvider | WhatsAppProvider) => (p.configured && p.from ? { provider: p.name, from: p.from.replace(/^whatsapp:/i, '') } : null)
+  return { sms: of(sms), whatsapp: of(wa) }
+}
+
 export function messagingProviderReadiness(): { sms: Record<'twilio' | 'aws', boolean>; whatsapp: Record<'twilio' | 'aws' | 'meta', boolean> } {
   return {
     sms: { twilio: twilioSmsProvider.configured, aws: awsSmsProvider.configured },

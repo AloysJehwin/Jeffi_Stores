@@ -3701,7 +3701,6 @@
         "tomorrow": "આવતીકાલે પહોંચશે",
         "delayed": "મોડું થયું"
       },
-      "title": "ઓર્ડર #{number}",
       "paymentStatus": "ચુકવણી: {status}",
       "replacementFor": "<link>#{number}</link> ની બદલી",
       "placed": "ઓર્ડર કર્યો",

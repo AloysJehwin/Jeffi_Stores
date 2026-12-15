@@ -144,7 +144,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
             <div className="grid gap-2 sm:grid-cols-2">
               {tokens.map((tok, i) => (
                 <label key={tok} className="block min-w-0">
-                  <span className="text-[11px] text-foreground-muted">{/^\d+$/.test(keys[i]) ? `{{${tok}}}` : humanise(keys[i])}</span>
+                  <span className="block text-[11px] text-foreground-muted">{/^\d+$/.test(keys[i]) ? `{{${tok}}}` : humanise(keys[i])}</span>
                   <input
                     value={values[tok] ?? ''}
                     onChange={e => setValues(v => ({ ...v, [tok]: e.target.value }))}

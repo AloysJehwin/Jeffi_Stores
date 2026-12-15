@@ -1929,6 +1929,129 @@ spec:
 apiVersion: batch/v1
 kind: CronJob
 metadata:
+  name: cron-social-recurring
+  namespace: jeffi
+  labels: { app.kubernetes.io/part-of: jeffi-cron }
+spec:
+  schedule: '*/5 * * * *'
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 285
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels: { app.kubernetes.io/part-of: jeffi-cron }
+        spec:
+          restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+          nodeSelector: { jeffi.io/role: core }
+          imagePullSecrets: [{ name: regcred }]
+          containers:
+            - name: run
+              image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
+              # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
+              command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs social_recurring POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
+              resources:
+                requests: { cpu: 10m, memory: 48Mi }
+                limits: { memory: 128Mi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-ecom-social-recurring
+  namespace: jeffi
+  labels: { app.kubernetes.io/part-of: jeffi-cron }
+spec:
+  schedule: '*/5 * * * *'
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 285
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels: { app.kubernetes.io/part-of: jeffi-cron }
+        spec:
+          restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+          nodeSelector: { jeffi.io/role: core }
+          imagePullSecrets: [{ name: regcred }]
+          containers:
+            - name: run
+              image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
+              # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
+              command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ecom_social_recurring GET /api/cron/ecom-social-recurring']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
+              resources:
+                requests: { cpu: 10m, memory: 48Mi }
+                limits: { memory: 128Mi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-ecom-social-sync
+  namespace: jeffi
+  labels: { app.kubernetes.io/part-of: jeffi-cron }
+spec:
+  schedule: '10 * * * *'
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3000
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels: { app.kubernetes.io/part-of: jeffi-cron }
+        spec:
+          restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+          nodeSelector: { jeffi.io/role: core }
+          imagePullSecrets: [{ name: regcred }]
+          containers:
+            - name: run
+              image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
+              # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
+              command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ecom_social_sync GET /api/cron/ecom-social-sync']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
+              resources:
+                requests: { cpu: 10m, memory: 48Mi }
+                limits: { memory: 128Mi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
   name: cron-meta-capi
   namespace: jeffi
   labels: { app.kubernetes.io/part-of: jeffi-cron }
@@ -2738,6 +2861,47 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs workflow_worker GET /api/internal/workflows/worker']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
+              resources:
+                requests: { cpu: 10m, memory: 48Mi }
+                limits: { memory: 128Mi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-ecom-campaigns
+  namespace: jeffi
+  labels: { app.kubernetes.io/part-of: jeffi-cron }
+spec:
+  schedule: '* * * * *'
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 55
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels: { app.kubernetes.io/part-of: jeffi-cron }
+        spec:
+          restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+          nodeSelector: { jeffi.io/role: core }
+          imagePullSecrets: [{ name: regcred }]
+          containers:
+            - name: run
+              image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
+              # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
+              command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ecom_campaigns GET /api/cron/ecom-campaigns']
               securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET

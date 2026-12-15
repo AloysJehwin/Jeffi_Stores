@@ -44,11 +44,11 @@ export default function SettingsTab({ settings, disabled, onChange, children }: 
       {s.retry && (
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1 text-xs text-foreground-muted">
-            {IT.maxTries}
+            <span className="block">{IT.maxTries}</span>
             <NumberInput aria-label={IT.maxTries} min={2} max={10} disabled={disabled} value={s.retry.maxAttempts} onChange={e => put({ retry: { ...s.retry!, maxAttempts: clamp(e.target.value, 2, 10, 3) } })} />
           </label>
           <label className="block space-y-1 text-xs text-foreground-muted">
-            {IT.waitBetween}
+            <span className="block">{IT.waitBetween}</span>
             <NumberInput aria-label={IT.waitBetween} min={1} max={86400} disabled={disabled} value={s.retry.delaySeconds} onChange={e => put({ retry: { ...s.retry!, delaySeconds: clamp(e.target.value, 1, 86400, 1) } })} />
           </label>
         </div>
@@ -65,7 +65,7 @@ export default function SettingsTab({ settings, disabled, onChange, children }: 
         />
       </div>
       <label className="block space-y-1.5 text-xs font-medium text-foreground">
-        {IT.timeout}
+        <span className="block">{IT.timeout}</span>
         <NumberInput aria-label={IT.timeout} min={1} max={600} disabled={disabled} placeholder="0" value={s.timeoutSeconds ?? ''} onChange={e => put({ timeoutSeconds: e.target.value.trim() === '' ? undefined : clamp(e.target.value, 1, 600, 1) })} />
         <span className="block text-[11px] font-normal text-foreground-muted">{IT.timeoutHelp}</span>
       </label>

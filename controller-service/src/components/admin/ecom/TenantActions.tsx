@@ -110,9 +110,9 @@ export default function TenantActions({
         </>
       )}
 
-      {locked && <span className="w-full text-xs text-foreground-muted">{locked}</span>}
+      {locked && <span className="w-full text-right text-xs text-foreground-muted [contain:inline-size]">{locked}</span>}
 
-      {isTest && stopped && <span className="w-full text-xs text-amber-600 dark:text-amber-400">{t('tenantDetail.actions.instanceStopped')}</span>}
+      {isTest && stopped && <span className="w-full text-right text-xs text-amber-600 dark:text-amber-400 [contain:inline-size]">{t('tenantDetail.actions.instanceStopped')}</span>}
     </>
   )
 }

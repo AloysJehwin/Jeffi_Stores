@@ -17,6 +17,8 @@ import { hostingText, showcaseDay, showcasePrice } from '../hosting-text'
 import StatusChip from '../StatusChip'
 import Truncate from '../Truncate'
 import { Reveal } from '../../../_ui/motion'
+import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
+import MultilingualCard from './MultilingualCard'
 import SiteHero from './SiteHero'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
@@ -139,7 +141,7 @@ function HostingAction({
 }
 
 /** One Showcase site's console page: its address, whether it is online, and its hosting. */
-export default function ShowcaseClient({ initial, tenantSlug, plans }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null }) {
+export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const { showToast } = useToast()
@@ -314,6 +316,12 @@ export default function ShowcaseClient({ initial, tenantSlug, plans }: { initial
           )}
 
           <div className="min-w-0 space-y-6">
+            {multilingual && (
+              <Reveal delay={0.05}>
+                <MultilingualCard siteId={s.id} tenantSlug={tenantSlug} initial={multilingual} />
+              </Reveal>
+            )}
+
             <Reveal delay={0.07}>
               <Card title={t('showcase.actions.enquiries')}>
                 <div className="flex flex-wrap items-center gap-4">

@@ -38,6 +38,12 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/staff\//, config: { windowSecs: 10, max: 30 } },
   { pattern: /^\/api\/admin\/session\//, config: { windowSecs: 60, max: 30 } },
   { pattern: /^\/api\/support\//, config: { windowSecs: 10, max: 15 } },
+  // Anonymous AI a shopper's page asks for, billed to the store's wallet.
+  { pattern: /^\/api\/(ai-pitch|ai-cart-insight|ai-recap|ai-affirmation)(\/|$)/, config: { windowSecs: 60, max: 60 } },
+  { pattern: /^\/api\/reviews\/generate(\/|$)/, config: { windowSecs: 60, max: 10 } },
+  { pattern: /^\/api\/customer-agent\//, config: { windowSecs: 60, max: 20 } },
+  // Public workflow chat and form triggers run the platform's AI.
+  { pattern: /^\/api\/webhooks\/outreach-workflows\/(chat|form)\//, config: { windowSecs: 60, max: 30 } },
   // Marketplace order pushes arrive in bursts from a few IPs; a token guards them.
   { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
   { pattern: /^\/api\/webhooks\//, config: { windowSecs: 10, max: 200 } },

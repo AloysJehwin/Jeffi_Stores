@@ -28,7 +28,10 @@ export default function MessagingSenders({
   senders,
   entitlement: initial,
   dltHeaders = [],
+  platformDefault,
 }: {
+  /** Jeffi Stores only: what its customer-facing messages go out from with no number saved (the platform's env). */
+  platformDefault?: Partial<Record<Channel, { provider: string; from: string } | null>>
   /** The platform's registered DLT headers, for an India SMS (DLT) sender. */
   dltHeaders?: string[]
   tenantId: string
@@ -80,13 +83,16 @@ export default function MessagingSenders({
                 initial={find(ch, g.audience)}
                 onChange={d => d.entitlement && setEntitlement(e => ({ ...e, [ch]: d.entitlement as EntitlementState }))}
                 empty={
-                  g.audience === 'customer'
+                  g.audience === 'customer' && platformDefault?.[ch]
+                    ? t('tenantDetail.messaging.platformDefault', { channel: CHANNEL_LABEL[ch], number: platformDefault[ch]!.from })
+                    : g.audience === 'customer'
                     ? t('tenantDetail.messaging.noNumberAssigned', { channel: CHANNEL_LABEL[ch] })
                     : t('tenantDetail.messaging.notSet', { channel: CHANNEL_LABEL[ch] })
                 }
                 badge={sender => {
                   const state = entitlement[ch]
                   if (state === 'addon') return sender ? { tone: 'amber', label: t('tenantDetail.messaging.addonMissing') } : { tone: 'muted', label: t('tenantDetail.messaging.noNumber') }
+                  if (!sender && g.audience === 'customer' && platformDefault?.[ch]) return { tone: 'green', label: t('tenantDetail.messaging.platformDefaultBadge') }
                   if (!sender) return g.audience === 'customer' ? { tone: 'muted', label: t('tenantDetail.messaging.noNumber') } : { tone: 'muted', label: t('tenantDetail.messaging.usesCustomer') }
                   if (sender.status === 'pending') return { tone: 'amber', label: t('tenantDetail.messaging.waitingWhatsApp') }
                   return { tone: 'green', label: t('tenantDetail.messaging.live') }

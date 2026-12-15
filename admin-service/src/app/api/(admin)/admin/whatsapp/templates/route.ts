@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await adminFor(request, 'whatsapp:read')
   if (admin instanceof NextResponse) return admin
-  return templateList()
+  return templateList('inbox')
 }
 
 // Resubmit the templates to the store's own WhatsApp account (rejected or missing ones). Store owner only.

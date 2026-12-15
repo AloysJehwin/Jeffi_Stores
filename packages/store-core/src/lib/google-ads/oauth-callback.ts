@@ -28,24 +28,9 @@ export async function completeGoogleAdsOAuth(params: URLSearchParams, state: Adm
   if (!app) return fail('not_configured')
 
   try {
-    const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: app.clientId,
-        client_secret: app.clientSecret,
-        redirect_uri: oauthRedirectUri('google_ads'),
-        grant_type: 'authorization_code',
-      }),
-    })
-    const data = await res.json().catch(() => null)
-    if (!res.ok || !data?.refresh_token) {
-      return fail(errorParam(data?.error_description || data?.error || 'no_refresh_token'))
-    }
-    if (typeof data.scope === 'string' && !data.scope.includes('auth/adwords')) return fail('scope_not_granted')
-    // Granular consent can drop the Data Manager scope; Google Ads still works, uploads ask again.
-    const scopes = typeof data.scope === 'string' ? data.scope.split(/\s+/).filter(Boolean) : undefined
+    const got = await exchangeAdsCode(code, app, oauthRedirectUri('google_ads'))
+    if ('error' in got) return fail(got.error)
+    const { refreshToken, scopes } = got
     // The token belongs to the client that signed in: the store's own app is stored with it, any other
     // client is dropped. The store's own developer token is kept only where the platform has none
     // (that is what enabled sign-in).
@@ -53,7 +38,7 @@ export async function completeGoogleAdsOAuth(params: URLSearchParams, state: Adm
       ? undefined
       : (await readAdsConfig(state.tenantId, review).catch(() => null))?.developer_token
     const base: GoogleAdsConfig = {
-      oauth_refresh_token: data.refresh_token,
+      oauth_refresh_token: refreshToken,
       connected_via: 'oauth',
       ...(scopes ? { scopes } : {}),
       ...(ownToken ? { developer_token: ownToken } : {}),
@@ -93,4 +78,29 @@ async function keepAccount(tenantKey: string, base: GoogleAdsConfig, review: boo
   } catch {
     return false
   }
+}
+
+/** Trade a Google sign-in code for an Ads refresh token. The error is already an error param. */
+export async function exchangeAdsCode(
+  code: string,
+  app: { clientId: string; clientSecret: string },
+  redirectUri: string
+): Promise<{ refreshToken: string; scopes: string[] | undefined } | { error: string }> {
+  const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: app.clientId,
+      client_secret: app.clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }),
+  })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data?.refresh_token) return { error: errorParam(data?.error_description || data?.error || 'no_refresh_token') }
+  if (typeof data.scope === 'string' && !data.scope.includes('auth/adwords')) return { error: 'scope_not_granted' }
+  // Granular consent can drop the Data Manager scope; Google Ads still works, uploads ask again.
+  const scopes = typeof data.scope === 'string' ? data.scope.split(/\s+/).filter(Boolean) : undefined
+  return { refreshToken: data.refresh_token, scopes }
 }

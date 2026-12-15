@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { hasScope } from '@/lib/auth/scopes'
-import SocialPostsClient from './SocialPostsClient'
+import SocialPostsClient from '@/components/admin/social/SocialPostsClient'
 import { PageBody, PageHeader } from '@/components/admin/kit'
 import AdminIntegrationsPopup from '@/components/admin/AdminIntegrationsPopup'
 import { credentialOwnerId } from '@/lib/integrations/owner'

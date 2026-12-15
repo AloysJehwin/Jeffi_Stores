@@ -329,7 +329,7 @@ function ConnectPanel({
             </p>
             <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-2">
               <label className="text-xs text-foreground-muted">
-                {needApp ? t('amazonAds.connect.clientId') : t('amazonAds.connect.clientIdOptional')}
+                <span className="block">{needApp ? t('amazonAds.connect.clientId') : t('amazonAds.connect.clientIdOptional')}</span>
                 <input
                   className={inputCls}
                   // i18n-ignore
@@ -339,7 +339,7 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                {needApp ? t('amazonAds.connect.clientSecret') : t('amazonAds.connect.clientSecretOptional')}
+                <span className="block">{needApp ? t('amazonAds.connect.clientSecret') : t('amazonAds.connect.clientSecretOptional')}</span>
                 <input
                   className={inputCls}
                   type="password"
@@ -349,7 +349,7 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                {t('amazonAds.connect.refreshToken')}
+                <span className="block">{t('amazonAds.connect.refreshToken')}</span>
                 <input
                   className={inputCls}
                   type="password"
@@ -359,7 +359,7 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                {t('amazonAds.connect.profileId')}
+                <span className="block">{t('amazonAds.connect.profileId')}</span>
                 <input
                   className={inputCls}
                   value={manual.profileId}

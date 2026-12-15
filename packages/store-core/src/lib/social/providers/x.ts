@@ -1,7 +1,7 @@
 // X (API v2): posts with an optional image, public metrics. OAuth 2.0 with PKCE; X rotates
 // the refresh token on every refresh. No inbox.
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
-import { SocialApiError, fitText, ownApp, type PostMetrics, type SocialProvider, type TokenSet } from './types'
+import { SocialApiError, fitText, refreshApp, type PostMetrics, type SocialProvider, type TokenSet } from './types'
 
 const LABEL = 'X'
 const API = 'https://api.x.com/2'
@@ -99,7 +99,7 @@ export const xProvider: SocialProvider = {
       token({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: verifier }, app),
     async refresh(auth) {
       if (!auth.refreshToken) throw new SocialApiError('x', 401, `${LABEL}: no refresh token, sign in again`)
-      return token({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, ownApp(auth))
+      return token({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, await refreshApp('x', auth))
     },
     async listTargets(t) {
       const res = await x<{ data: { id: string; username: string } }>(`${API}/users/me`, t)

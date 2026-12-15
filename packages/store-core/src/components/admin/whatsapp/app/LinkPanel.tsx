@@ -80,7 +80,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
           <div className="mt-6">
             {connection.otherProvider && (
               <div className="mb-4">
-                <Banner ok={false}>
+                <Banner ok>
                   {t('waApp.link.otherProvider', { number: connection.otherProvider.number })}
                 </Banner>
               </div>

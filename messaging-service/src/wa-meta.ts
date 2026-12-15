@@ -91,7 +91,7 @@ async function sampleJpeg(): Promise<Buffer> {
 }
 
 async function metaSender(tenantId: string): Promise<TenantSender> {
-  const s = await tenantSender(tenantId, 'whatsapp', 'customer')
+  const s = await tenantSender(tenantId, 'whatsapp', 'inbox')
   if (!s || s.provider !== 'meta') throw err(409, 'no_meta_sender', 'Connect your WhatsApp number (Meta Cloud API) first')
   return s
 }
@@ -261,8 +261,8 @@ const sendable = (slug: string, category?: string | null, tags?: string[] | null
   !slug.startsWith('otp/') && !slug.startsWith('outreach/') && !tags?.includes('outreach') && String(category ?? '').toUpperCase() !== 'MARKETING'
 
 /** The WhatsApp templates staff can send from the inbox for the provider that carries the store's WhatsApp. */
-export async function inboxTemplates(tenantId: string): Promise<{ provider: string; templates: TemplateOption[] }> {
-  const sender = await tenantSender(tenantId, 'whatsapp', 'customer').catch(() => null)
+export async function inboxTemplates(tenantId: string, audience: 'customer' | 'ecom' | 'inbox' = 'customer'): Promise<{ provider: string; templates: TemplateOption[] }> {
+  const sender = await tenantSender(tenantId, 'whatsapp', audience).catch(() => null)
   const provider = sender?.provider ?? (await messagingProvider(tenantId, 'whatsapp'))
   const bySlug = new Map(CATALOG.filter(t => t.channel === 'whatsapp').map(t => [t.slug, t]))
   if (provider === 'meta') {

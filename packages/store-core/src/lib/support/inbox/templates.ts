@@ -12,12 +12,12 @@ export interface InboxTemplates {
   templates: TemplateOption[]
 }
 
-/** The WhatsApp templates this store can send from the inbox, with their approval state (messaging-service). */
-export async function listInboxTemplates(): Promise<InboxTemplates> {
+/** The WhatsApp templates this store can send from a chat on that audience's number, with their approval state (messaging-service). */
+export async function listInboxTemplates(audience: 'customer' | 'ecom' | 'inbox' = 'customer'): Promise<InboxTemplates> {
   const tenant = await messagingTenant()
   let res: Response
   try {
-    res = await resilientFetch('messaging', `${MESSAGING_URL}/wa/inbox-templates`, {
+    res = await resilientFetch('messaging', `${MESSAGING_URL}/wa/inbox-templates?audience=${audience}`, {
       headers: { authorization: `Bearer ${serviceToken(tenant.tenantId, tenant.slug)}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),

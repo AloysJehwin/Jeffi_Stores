@@ -1,0 +1,69 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { Card, ErrorState, Kpi, KpiGrid, Table, TrendChart, count, type Col } from '@/components/admin/kit'
+import type { Counts, Insights } from '@controller/lib/ecom-campaigns/insights'
+import { API, rate, useLoad } from './shared'
+
+type ByChannel = Insights['byChannel'][number]
+type ByStep = Insights['bySteps'][number]
+
+export default function InsightsPanel({ id, refresh }: { id: string; refresh: number }) {
+  const t = useTranslations('controller.marketing')
+  const { data, error } = useLoad<{ insights: Insights }>(`${API}/${id}/insights?r=${refresh}`)
+  if (error) return <ErrorState body={error} />
+  const i = data?.insights
+  const tot: Counts & { tests: number } = i?.totals ?? { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0, tests: 0 }
+  const common = (label: (r: any) => string): Col<any>[] => [
+    { key: 'what', label: '', render: label },
+    { key: 'sent', label: t('campaigns.insights.sent'), render: (r: Counts) => count(r.sent), num: true },
+    { key: 'failed', label: t('campaigns.insights.failed'), render: (r: Counts) => count(r.failed), num: true },
+    { key: 'skipped', label: t('campaigns.insights.skipped'), render: (r: Counts) => count(r.skipped + r.suppressed), num: true, hideUnder: 'sm' },
+    { key: 'open', label: t('campaigns.insights.openRate'), render: (r: Counts) => rate(r.opened, r.sent), num: true },
+    { key: 'click', label: t('campaigns.insights.clickRate'), render: (r: Counts) => rate(r.clicked, r.sent), num: true },
+  ]
+  return (
+    <div className="space-y-4">
+      <KpiGrid>
+        <Kpi label={t('campaigns.insights.sent')} value={count(tot.sent)} sub={tot.sending ? t('campaigns.insights.inFlight', { n: tot.sending }) : undefined} />
+        <Kpi label={t('campaigns.insights.openRate')} value={rate(tot.opened, tot.sent)} sub={t('campaigns.insights.opens', { n: tot.opened })} />
+        <Kpi label={t('campaigns.insights.clickRate')} value={rate(tot.clicked, tot.sent)} sub={t('campaigns.insights.clicks', { n: tot.clicked })} />
+        <Kpi label={t('campaigns.insights.failed')} value={count(tot.failed)} sub={t('campaigns.insights.skippedN', { n: tot.skipped + tot.suppressed })} />
+        <Kpi label={t('campaigns.insights.unsubscribed')} value={count(tot.unsubscribed)} sub={rate(tot.unsubscribed, tot.sent)} />
+      </KpiGrid>
+      <Card title={t('campaigns.insights.daily')} hint={t('campaigns.insights.dailyHint')}>
+        <TrendChart
+          ariaLabel={t('campaigns.insights.daily')}
+          points={(i?.daily ?? []).map(d => ({ label: d.day, sent: d.sent, opened: d.opened, clicked: d.clicked }))}
+          bucket="day"
+          series={[
+            { key: 'sent', label: t('campaigns.insights.sent'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+            { key: 'opened', label: t('campaigns.insights.opened'), color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: true },
+            { key: 'clicked', label: t('campaigns.insights.clicked'), color: 'rgb(224 123 63)', kind: 'line', axis: 'count', on: true },
+          ]}
+        />
+      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title={t('campaigns.insights.byChannel')} flush>
+          <Table<ByChannel> rows={i?.byChannel ?? []} cols={common(r => t(`campaigns.channels.${r.channel}`))} rowKey={r => r.channel} empty={t('campaigns.insights.none')} />
+        </Card>
+        <Card title={t('campaigns.insights.bySteps')} flush>
+          <Table<ByStep> rows={i?.bySteps ?? []} cols={common(r => t('campaigns.step.title', { n: r.step + 1 }))} rowKey={r => String(r.step)} empty={t('campaigns.insights.none')} />
+        </Card>
+      </div>
+      {!!i?.reasons.length && (
+        <Card title={t('campaigns.insights.reasons')}>
+          <ul className="space-y-1 text-sm">
+            {i.reasons.map(r => (
+              <li key={r.reason} className="flex justify-between gap-3">
+                <span className="text-foreground [overflow-wrap:anywhere]">{r.reason}</span>
+                <span className="tabular-nums text-foreground-muted">{count(r.n)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {tot.tests > 0 && <p className="text-xs text-foreground-muted">{t('campaigns.insights.tests', { n: tot.tests })}</p>}
+    </div>
+  )
+}

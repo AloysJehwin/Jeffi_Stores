@@ -72,7 +72,7 @@ export default function ComposedEditor({
   walkTree(tree, (node, path) => rows.push({ path, node }))
   const field = (path: string, label: string, key: string, value: string, multiline = false) => (
     <label key={`${path}:${key}`} className="block space-y-1">
-      <span className="text-xs text-foreground-muted">{label}</span>
+      <span className="block text-xs text-foreground-muted">{label}</span>
       {multiline ? (
         <textarea className={`${INPUT_CLASS} min-h-20`} disabled={!canWrite} value={value} onChange={e => set(path, { [key]: e.target.value })} />
       ) : (
@@ -123,7 +123,7 @@ export default function ComposedEditor({
             case 'marquee':
               return (
                 <label key={path} className="block space-y-1">
-                  <span className="text-xs text-foreground-muted">{t('siteBuilder.composed.scrollingText')}</span>
+                  <span className="block text-xs text-foreground-muted">{t('siteBuilder.composed.scrollingText')}</span>
                   <textarea className={`${INPUT_CLASS} min-h-20`} disabled={!canWrite} value={n.items.join('\n')} onChange={e => set(path, { items: e.target.value.split('\n').filter(Boolean).slice(0, 12) })} />
                 </label>
               )

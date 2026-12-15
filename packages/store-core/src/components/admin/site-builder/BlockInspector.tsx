@@ -164,7 +164,7 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
           <div className="px-3 pb-3 space-y-2">
             {SLIDE_FIELDS.map(f => (
               <label key={f.key} className="block">
-                <span className={LABEL_CLASS}>{labels[f.key]}</span>
+                <span className={`block ${LABEL_CLASS}`}>{labels[f.key]}</span>
                 <input
                   className={INPUT_CLASS}
                   disabled={!canWrite}

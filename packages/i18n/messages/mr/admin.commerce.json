@@ -3701,7 +3701,6 @@
         "tomorrow": "उद्या पोहोचेल",
         "delayed": "उशीर झाला"
       },
-      "title": "ऑर्डर #{number}",
       "paymentStatus": "पेमेंट: {status}",
       "replacementFor": "<link>#{number}</link> च्या बदल्यात",
       "placed": "ऑर्डर दिल्याची वेळ",

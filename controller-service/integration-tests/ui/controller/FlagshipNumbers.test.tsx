@@ -15,25 +15,27 @@ vi.mock('@/components/admin/messaging/NumberBuyPanel', () => ({ default: (p: any
 import FlagshipNumbers from '@controller/components/controller/FlagshipNumbers'
 
 describe('FlagshipNumbers', () => {
-  it('shows a group per audience; buy panel only for admin and ecom', () => {
+  it("shows only the ecom portal's numbers, with its buy panel", () => {
     render(<FlagshipNumbers senders={[]} storeName="Jeffi" />)
-    expect(screen.getByText('Customer-facing')).toBeInTheDocument()
-    expect(screen.getByText('Admin-facing')).toBeInTheDocument()
     expect(screen.getByText('Ecom portal')).toBeInTheDocument()
-    expect(screen.queryByTestId('buy-customer')).toBeNull()
-    expect(screen.getByTestId('buy-admin')).toHaveTextContent('Jeffi')
-    expect(screen.getByTestId('buy-ecom')).toBeInTheDocument()
-    expect(screen.getByTestId('card-customer-sms')).toHaveTextContent('Platform default')
+    expect(screen.queryByText('Customer-facing')).toBeNull()
+    expect(screen.queryByText('Admin-facing')).toBeNull()
+    expect(screen.getByTestId('buy-ecom')).toHaveTextContent('Jeffi')
+    expect(screen.queryByTestId('buy-admin')).toBeNull()
     expect(screen.getByTestId('card-ecom-whatsapp')).toHaveTextContent('Uses customer number')
+    expect(screen.getByTestId('card-ecom-sms')).toBeInTheDocument()
+    expect(screen.queryByTestId('card-customer-sms')).toBeNull()
   })
 
-  it('badges configured and pending senders', () => {
+  it('badges configured and pending senders, ignoring other audiences', () => {
     const senders: any[] = [
-      { channel: 'whatsapp', audience: 'customer', status: 'pending', updatedAt: '1' },
-      { channel: 'sms', audience: 'customer', status: 'active', updatedAt: '2' },
+      { channel: 'whatsapp', audience: 'ecom', status: 'pending', updatedAt: '1' },
+      { channel: 'sms', audience: 'ecom', status: 'active', updatedAt: '2' },
+      { channel: 'whatsapp', audience: 'customer', status: 'active', updatedAt: '3' },
     ]
     render(<FlagshipNumbers senders={senders} storeName="Jeffi" />)
-    expect(screen.getByTestId('card-customer-whatsapp')).toHaveTextContent('Waiting for WhatsApp')
-    expect(screen.getByTestId('card-customer-sms')).toHaveTextContent('Own number')
+    expect(screen.getByTestId('card-ecom-whatsapp')).toHaveTextContent('Waiting for WhatsApp')
+    expect(screen.getByTestId('card-ecom-sms')).toHaveTextContent('Own number')
+    expect(screen.queryByTestId('card-customer-whatsapp')).toBeNull()
   })
 })

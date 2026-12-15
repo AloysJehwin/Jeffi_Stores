@@ -1,6 +1,6 @@
 // Pinterest API v5: image pins to a board, pin analytics as metrics. No inbox.
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
-import { SocialApiError, fitText, ownApp, type PostMetrics, type SocialProvider, type TokenSet } from './types'
+import { SocialApiError, fitText, refreshApp, type PostMetrics, type SocialProvider, type TokenSet } from './types'
 
 const LABEL = 'Pinterest'
 const API = 'https://api.pinterest.com/v5'
@@ -86,7 +86,7 @@ export const pinterestProvider: SocialProvider = {
     exchange: (code, redirectUri, _verifier, app) => token({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }, app),
     async refresh(auth) {
       if (!auth.refreshToken) throw new SocialApiError('pinterest', 401, `${LABEL}: no refresh token, sign in again`)
-      return token({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, ownApp(auth))
+      return token({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, await refreshApp('pinterest', auth))
     },
     async listTargets(t) {
       const res = await pin<{ items?: { id: string; name: string }[] }>(`${API}/boards?page_size=100`, t)

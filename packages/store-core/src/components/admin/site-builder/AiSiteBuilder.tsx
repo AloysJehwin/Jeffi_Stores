@@ -253,7 +253,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
           </fieldset>
           {design !== 'keep' && (
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-foreground-secondary">{t('siteBuilder.redesign.reference')}</span>
+              <span className="block text-xs font-medium text-foreground-secondary">{t('siteBuilder.redesign.reference')}</span>
               <input type="url" className={input} placeholder="https://" value={reference} maxLength={500} onChange={e => setReference(e.target.value)} />
             </label>
           )}

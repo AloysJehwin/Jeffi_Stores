@@ -164,6 +164,8 @@ export const CampaignSpecSchema = z.object({
       businessName: z.string().trim().max(60).default(''),
       imageIds: z.array(z.string().regex(UUID)).max(10).default([]),
       useStoreLogo: z.boolean().default(true),
+      /** Audience signal: words people search for, as Performance Max search themes. */
+      searchThemes: z.array(z.string().trim().min(1).max(80)).max(25).optional(),
     })
     .optional(),
   /** Demand Gen multi-asset ad or Display responsive display ad, with its single ad group. */
@@ -249,7 +251,7 @@ export function rsaProblems(label: string, ad: AdGroupSpec['ad']): string[] {
 export function specProblems(
   spec: CampaignSpec,
   today = new Date().toISOString().slice(0, 10),
-  opts: { demandGenMinimum?: number | null } = {}
+  opts: { demandGenMinimum?: number | null; feedless?: boolean } = {}
 ): string[] {
   const out: string[] = []
   if (!STRATEGIES_FOR[spec.type].includes(spec.bidding.strategy)) out.push('That bid strategy is not available for this campaign type')
@@ -296,7 +298,7 @@ export function specProblems(
       }
       if (!a.businessName.trim()) out.push('Add the business name')
       else if (adTextLength(a.businessName.trim()) > LIMITS.businessName) out.push(`Business name is limited to ${LIMITS.businessName} characters`)
-      if (!a.imageIds.length) out.push('Pick at least one product image')
+      if (!a.imageIds.length && !opts.feedless) out.push('Pick at least one product image')
     }
   }
 

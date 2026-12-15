@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('setContactBlocked', () => {
   it('blocks on Meta with the store sender, records it and refreshes open pages', async () => {
     await setContactBlocked(session(), true, 'admin-1')
-    expect(m.getTenantSender).toHaveBeenCalledWith('t1', 'whatsapp', 'customer')
+    expect(m.getTenantSender).toHaveBeenCalledWith('t1', 'whatsapp', 'inbox')
     expect(m.blockUsers).toHaveBeenCalledWith('pn1', 'tok', ['+919810000000'], true)
     const [sql, params] = m.query.mock.calls[0]
     expect(sql).toContain('INSERT INTO wa_contacts')

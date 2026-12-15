@@ -1,11 +1,11 @@
 import '@/styles/globals.css'
 import type { ReactNode } from 'react'
 import IntlProvider from '@/components/i18n/IntlProvider'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { isLocale, localeDir } from '@jeffi/i18n'
 import { scriptFontCss } from '@/app-shell/script-fonts'
 import { requestLocale } from '@/lib/i18n/server'
 import { currentSite } from '@showcase/lib/site'
+import { multilingualFor } from '@showcase/lib/multilingual'
 
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
@@ -13,7 +13,10 @@ export const viewport = { width: 'device-width', initialScale: 1, viewportFit: '
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const visitor = await requestLocale()
   // The page is written in the site's language (an Indic one for many leads), so its script font follows that, not the visitor's locale.
-  const lang = (await currentSite().catch(() => null))?.business.language
+  const site = await currentSite().catch(() => null)
+  // With the Multilingual add-on the page is in the language the visitor chose.
+  const ml = site && site.status !== 'draft' ? await multilingualFor(site).catch(() => null) : null
+  const lang = ml?.active ? ml.locale : site?.business.language
   const locale = isLocale(lang) ? lang : visitor.locale
   const dir = isLocale(lang) ? localeDir(lang) : visitor.dir
   const fontCss = scriptFontCss(locale)
@@ -27,10 +30,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="antialiased m-0 p-0 bg-surface text-foreground">
         <IntlProvider>
           <div data-app-root style={{ display: 'contents' }}>{children}</div>
-          {/* Below the page: it translates the built-in words, not what the business wrote. */}
-          <div className="flex justify-center px-4 py-3">
-            <LanguageSwitcher />
-          </div>
         </IntlProvider>
       </body>
     </html>

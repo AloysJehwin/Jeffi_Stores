@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, FileSpreadsheet, Plus, Upload, X } from 'lucide-react'
+import { ExternalLink, FileSpreadsheet, Info, Plus, Upload, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
@@ -102,9 +102,11 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           )
         }
       />
-      {channel === 'flipkart_ads' && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm">{t('marketplace.adsConsole.flipkartWallet')}</p>
-      )}
+      {/* None of these marketplaces has an ads API for sellers: say so on every page. */}
+      <div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
+        <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+        <p className="min-w-0">{channel === 'flipkart_ads' ? t('marketplace.adsConsole.flipkartWallet') : t(`marketplace.adsConsole.noApi.${channel}`)}</p>
+      </div>
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
       <Tabs tabs={TAB_IDS.map(id => ({ id, label: t(`marketplace.adsConsole.tabs.${id}`) }))} value={tab} onChange={setTab} />
       {DATA_TABS.has(tab) && (

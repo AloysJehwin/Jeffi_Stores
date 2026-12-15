@@ -42,8 +42,15 @@ const SHAPES: Record<CopyKind, string> = {
 - 8 callouts, each at most ${LIMITS.callout} characters, short facts about the store (no full sentences)`,
 }
 
-function systemPrompt(kind: CopyKind, store: string): string {
-  return `You write Google Ads copy for ${store}, for shoppers in India, in English.
+/** Who the ads are for, when it is not a store selling to shoppers (ecom selling its platform to merchants). */
+export interface CopyVoice {
+  advertiser: string
+  audience: string
+  angles?: string
+}
+
+function systemPrompt(kind: CopyKind, store: string, voice?: CopyVoice): string {
+  return `You write Google Ads copy for ${voice?.advertiser ?? store}, for ${voice?.audience ?? 'shoppers in India'}, in English.
 Return ONLY valid JSON in this shape:
 ${SHAPES[kind]}
 
@@ -51,7 +58,7 @@ RULES:
 - Count characters, including spaces. Never exceed a limit; shorter is fine.
 - No exclamation marks in headlines or callouts. No emojis. No words in ALL CAPS.
 - Only use prices, discounts, delivery or return terms that are given to you. Never invent claims, awards or ratings.
-- Vary the angle: product, benefit, range, trust (delivery, payment), call to action.
+- Vary the angle: ${voice?.angles ?? 'product, benefit, range, trust (delivery, payment), call to action'}.
 - Do not repeat the same line with small changes.`
 }
 
@@ -109,16 +116,18 @@ export function enforceCopy(kind: CopyKind, raw: Record<string, any> | null, lin
 export async function writeAdCopy(
   kind: CopyKind,
   ctx: CopyContext,
-  ai: (req: AiChatRequest) => Promise<AiChatResponse> = aiChat
+  ai: (req: AiChatRequest) => Promise<AiChatResponse> = aiChat,
+  opts: { voice?: CopyVoice; request?: Pick<AiChatRequest, 'feature' | 'cacheNamespace'> } = {}
 ): Promise<CopyResult> {
-  const { storeDescriptorForPrompt } = await import('@/lib/catalog/brand')
+  const store = opts.voice ? '' : await (await import('@/lib/catalog/brand')).storeDescriptorForPrompt()
   const res = await ai({
+    ...opts.request,
     modelHint: 'copy',
     jsonMode: true,
     temperature: 0.7,
     maxTokens: 900,
     messages: [
-      { role: 'system', content: systemPrompt(kind, await storeDescriptorForPrompt()) },
+      { role: 'system', content: systemPrompt(kind, store, opts.voice) },
       { role: 'user', content: userPrompt({ ...ctx, notes: ctx.notes ? cleanAdText(ctx.notes) : null }) },
     ],
   })

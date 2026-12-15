@@ -171,7 +171,8 @@ export function isMarketingKind(kind: string): boolean {
 }
 
 // Email has no delivery callback, so it is charged a fixed estimate synchronously on send success,
-// idempotent on the SES message id.
+// idempotent on the SES message id. The mail is already out, so it is charged even below the floor (like SMS and
+// WhatsApp); the low balance then stops marketing sends.
 export async function debitEmailCost(messageId: string | null | undefined): Promise<void> {
   await loadMessagePricing()
   if (!messageId) return
@@ -186,6 +187,7 @@ export async function debitEmailCost(messageId: string | null | undefined): Prom
       externalRef: ref,
       note: `email ${messageId}`,
       floorInr: MESSAGING_FLOOR_INR,
+      allowNegative: true,
     })
   } catch (e) {
     logBillingFailure('email debit', tenantId, ref, e)

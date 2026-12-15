@@ -202,7 +202,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         }
       >
         <label className="block text-sm font-medium text-foreground-secondary">
-          {t('financial.bankProofs.reasonLabel')}
+          <span className="block">{t('financial.bankProofs.reasonLabel')}</span>
           <textarea
             value={reason}
             onChange={e => setReason(e.target.value)}

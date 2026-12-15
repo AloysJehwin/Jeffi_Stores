@@ -404,11 +404,10 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
   if (hit && Date.now() - hit.at < 30_000) return hit.locks
   const locks: Locks = {}
   try {
-    const row = (await db.query<{ messaging_addon: string | null; messaging_addon_until: string | Date | null; senders: string[] | null; meta_wa: boolean; central: boolean }>(
-      `SELECT t.messaging_addon, t.messaging_addon_until, t.kind = 'flagship' AS central, array_remove(array_agg(s.channel), NULL) AS senders,
-              COALESCE(bool_or(s.channel = 'whatsapp' AND s.provider = 'meta'), false) AS meta_wa
+    const row = (await db.query<{ messaging_addon: string | null; messaging_addon_until: string | Date | null; senders: string[] | null; central: boolean }>(
+      `SELECT t.messaging_addon, t.messaging_addon_until, t.kind = 'flagship' AS central, array_remove(array_agg(s.channel), NULL) AS senders
          FROM tenants t
-         LEFT JOIN tenant_messaging_senders s ON s.tenant_id = t.id AND s.status = 'active'
+         LEFT JOIN tenant_messaging_senders s ON s.tenant_id = t.id AND s.status = 'active' AND s.audience <> 'inbox'
         WHERE t.id = $1::uuid
         GROUP BY t.id, t.messaging_addon, t.messaging_addon_until, t.kind`,
       [tenantId])).rows[0]
@@ -420,8 +419,6 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
       const active = tier !== 'none' && (!row.messaging_addon_until || new Date(row.messaging_addon_until).getTime() > Date.now())
       const senders = new Set(row.senders ?? [])
       for (const ch of ['sms', 'whatsapp'] as const) {
-        // A store on its own Meta number pays Meta directly: no add-on needed for WhatsApp.
-        if (ch === 'whatsapp' && row.meta_wa) continue
         if (!active || (tier !== 'both' && tier !== ch)) locks[ch] = 'addon'
         // The central accounts' owner (Jeffi Stores) falls back to the platform's providers.
         else if (!senders.has(ch) && !row.central) locks[ch] = 'number'
@@ -435,10 +432,11 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
   return locks
 }
 
-export async function assertChannelOn(tenantId: string, channel: string, space: tpl.Space = 'store') {
+export async function assertChannelOn(tenantId: string, channel: string, space: tpl.Space = 'store', audience?: SenderAudience) {
   if (channel === 'email' || space === 'api') return
   const label = channel === 'sms' ? 'SMS' : 'WhatsApp'
-  const lock = (await channelLocks(tenantId))[channel as 'sms' | 'whatsapp']
+  // The store's own inbox number pays Meta directly: its chats need no add-on. The app's messages always do.
+  const lock = audience === 'inbox' ? undefined : (await channelLocks(tenantId))[channel as 'sms' | 'whatsapp']
   if (lock) throw new SendError(409, 'channel_locked', `${label} is not enabled for this store — ${lock === 'addon' ? 'add the SMS & WhatsApp add-on in the ecom portal' : 'waiting for your number to be assigned'}`)
   if ((await channelsOff(tenantId)).has(channel)) throw new SendError(409, 'channel_disabled', `${label} is turned off in Site Controls`)
 }
@@ -449,6 +447,12 @@ export async function assertChannelOn(tenantId: string, channel: string, space: 
 // messages, /v1) with no number of its own goes out from the ecom portal's number, not from the flagship store's
 // shopper number in the env.
 async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: SenderAudience) {
+  // A chat on the store's own WhatsApp answers from that number or not at all, never from the platform's.
+  if (audience === 'inbox') {
+    const inbox = await tenantSender(ctx.tenantId, channel, 'inbox')
+    if (!inbox) throw new SendError(409, 'no_inbox_number', 'Link your WhatsApp number in Conversations > WhatsApp first')
+    return inbox
+  }
   if (ctx.senderTenant && ctx.senderTenant !== ctx.tenantId) {
     const store = await tenantSender(ctx.senderTenant, channel, audience).catch(e => {
       console.warn(`store ${ctx.senderTenant} ${channel} sender unavailable, sending from the platform's: ${e?.message ?? e}`)
@@ -463,7 +467,7 @@ async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: S
 
 // A retry checks the switches again and looks the sender up afresh: credentials are never stored with the job.
 async function jobSender(job: SendJob) {
-  await assertChannelOn(job.tenantId, job.channel, job.space)
+  await assertChannelOn(job.tenantId, job.channel, job.space, job.audience)
   return job.channel === 'email' ? null : outboundSender({ tenantId: job.tenantId, space: job.space }, job.channel, job.audience)
 }
 export const startSendRetryWorker = (track?: Track) => startRetryWorker(jobSender, track)
@@ -491,7 +495,7 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
 }
 
 async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, claim: Claim | null, retry: boolean): Promise<MessageRow> {
-  await assertChannelOn(ctx.tenantId, req.channel, ctx.space)
+  await assertChannelOn(ctx.tenantId, req.channel, ctx.space, req.audience)
   await ensurePricing()
   const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom } = await compose(ctx, req)
   if (req.channel === 'email' && !subject) throw new SendError(422, 'subject_required', 'Email needs a subject')

@@ -1,9 +1,10 @@
-import { NETWORK_APP_FAMILY, readOwnApp } from '@/lib/integrations/own-apps'
+import { NETWORK_APP_FAMILY, platformAppAllowed, readOwnApp } from '@/lib/integrations/own-apps'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { queryMany } from '@/lib/shared/db'
 import { metaOAuthInfo } from '@/lib/integrations/oauth'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { connectionInfo, listAccounts } from './accounts'
+import { isEcomSocialOwner } from './owner'
 import { NETWORK_LABEL, socialRedirectUri } from './oauth'
 import { NETWORKS, networkOf, providerFor } from './providers'
 
@@ -58,7 +59,8 @@ export async function loadInsights(tenantId: string | null, days: number) {
      ORDER BY p.scheduled_at DESC LIMIT 500`,
     [...s.args, days]
   )
-  const revenue = await revenueByCampaign(days + 7)
+  // ecom sells no store orders: its posts have no revenue to attribute.
+  const revenue = isEcomSocialOwner(tenantId) ? new Map<string, { orders: number; revenue: number }>() : await revenueByCampaign(days + 7)
   const n = (v: unknown) => Number(v ?? 0)
   const engagement = (p: any) => n(p.likes) + n(p.comments) + n(p.shares) + n(p.saves)
   const byNetwork = new Map<string, { posts: number; impressions: number; reach: number; engagement: number; clicks: number }>()
@@ -129,7 +131,7 @@ export async function listConnections(tenantId: string | null) {
   return NETWORKS.map(network => {
     const p = providerFor(network)
     const row = rows.find(a => a.provider === network)
-    const platformReady = network === 'facebook' || network === 'instagram' ? meta.enabled : (p.oauth?.env ?? []).every(k => !!process.env[k])
+    const platformReady = network === 'facebook' || network === 'instagram' ? meta.enabled : (p.oauth?.env ?? []).every(k => !!process.env[k]) && platformAppAllowed(owner, NETWORK_APP_FAMILY[network as keyof typeof NETWORK_APP_FAMILY])
     const isMeta = network === 'facebook' || network === 'instagram'
     const platformEnv = !tenantId && !row && isMeta && !!process.env.META_JEFFI_PAGE_TOKEN
     const info = row && !isMeta ? connectionInfo(row) : null

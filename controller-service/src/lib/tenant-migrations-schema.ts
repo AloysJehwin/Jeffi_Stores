@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { repoRoot } from '@/lib/shared/paths'
-import { schemaFiles, type SchemaSet } from '@controller/lib/db-files'
+import { schemaFiles, tenantSeedFiles, type SchemaSet } from '@controller/lib/db-files'
 
 // Shared desired-state schema builder — used by BOTH the migration fan-out
 // (tenant-migrations.ts) and the AWS provisioning provider's loadSchema.
@@ -32,6 +32,14 @@ export function buildTenantSchemaSql(): string {
     `\n\n-- ==== template spaces ====\nALTER TABLE IF EXISTS public.template_family DROP CONSTRAINT IF EXISTS template_family_tenant_slug_key;` +
     // Phone-channel campaign logs have no email; the fan-out never relaxes NOT NULL by itself.
     `\n\n-- ==== campaign log channels ====\nALTER TABLE IF EXISTS public.email_campaign_logs ALTER COLUMN email DROP NOT NULL;`
+}
+
+/** A new store DB's reference rows (seeds/tenant/, each idempotent): provisioning runs this after the schema; the fan-out never does. */
+export function buildTenantSeedSql(): string {
+  const root = repoRoot()
+  return tenantSeedFiles()
+    .map(p => `-- ==== ${path.relative(root, p)} ====\n${stripPsqlMetaCommands(fs.readFileSync(p, 'utf8'))}`)
+    .join('\n\n')
 }
 
 export interface DesiredColumn {

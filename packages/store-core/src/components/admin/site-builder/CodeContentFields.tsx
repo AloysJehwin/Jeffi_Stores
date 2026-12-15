@@ -40,7 +40,7 @@ function Field({
   const long = literal.kind === 'text' && literal.value.length > 70
   return (
     <label className="block min-w-0">
-      {label}
+      <span className="block">{label}</span>
       {literal.kind === 'image' && draft && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={draft} alt="" className="mb-1.5 h-16 w-24 rounded-md border border-border-default object-cover" />

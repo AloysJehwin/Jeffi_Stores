@@ -10,7 +10,7 @@ vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: planGate }))
 // English catalogs as everywhere, with the request's language under the test's control.
 vi.mock('next-intl/server', async () => ({ ...(await import('../../helpers/next-intl')).server, getLocale: async () => reader.locale }))
 
-import { storefrontAiField, storefrontAiGate } from '@/lib/shared/storefront-ai'
+import { storefrontAiField, storefrontAiGate, clipField, cartPromptLines } from '@/lib/shared/storefront-ai'
 
 const sentPrompt = () => aiChat.mock.calls[0][0].messages[0].content as string
 
@@ -51,5 +51,29 @@ describe('storefront AI lines', () => {
     const res = await storefrontAiGate()
     expect(res?.status).toBe(403)
     expect(await res!.json()).toEqual({ error: "AI is not included in this store's plan", upgradeRequired: true })
+  })
+})
+
+describe('shopper input bounds (the prompt is billed to the store)', () => {
+  it('clips text, collapses whitespace and drops non-text', () => {
+    expect(clipField('  a\n\n b  ')).toBe('a b')
+    expect(clipField('x'.repeat(5000))).toHaveLength(120)
+    expect(clipField('x'.repeat(500), 60)).toHaveLength(60)
+    expect(clipField({ toString: () => 'x' })).toBe('')
+    expect(clipField(7)).toBe('7')
+  })
+
+  it('turns at most 12 cart lines into bounded prompt lines', () => {
+    const cart = Array.from({ length: 50 }, (_, i) => ({ name: `Item ${i} ${'z'.repeat(1000)}`, brand: 'b'.repeat(500), category: 'Tools', qty: '9'.repeat(400) }))
+    const lines = cartPromptLines(cart).split('\n')
+    expect(lines).toHaveLength(12)
+    expect(lines[0]).toMatch(/^- 99x Item 0 z+ \(b{60}, Tools\)$/)
+    expect(lines.every(l => l.length < 260)).toBe(true)
+  })
+
+  it('drops lines without a name and reads anything else as no cart', () => {
+    expect(cartPromptLines([{ name: '' }, null, 'x', { name: 'Drill', qty: 2 }])).toBe('- 2x Drill')
+    expect(cartPromptLines({ name: 'Drill' })).toBe('')
+    expect(cartPromptLines([{ name: '  ' }])).toBe('')
   })
 })

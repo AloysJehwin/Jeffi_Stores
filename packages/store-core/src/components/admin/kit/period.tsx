@@ -36,8 +36,8 @@ const INLINE: PeriodPreset[] = ['today', 'yesterday', '7d', '30d', 'last_month']
 type Choice = PeriodPreset | 'all'
 
 /** `actions` sit at the right of the bar, before Refresh (e.g. the page's insights button). */
-export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode }) {
-  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare />
+export function PeriodBar({ value, onChange, onRefresh, busy, actions, compare = true }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode; compare?: boolean }) {
+  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare={compare} />
 }
 
 export type PeriodBasis = { id: string; label: string }

@@ -3701,7 +3701,6 @@
         "tomorrow": "कल पहुँचेगा",
         "delayed": "देरी हुई"
       },
-      "title": "ऑर्डर #{number}",
       "paymentStatus": "भुगतान: {status}",
       "replacementFor": "<link>#{number}</link> के बदले",
       "placed": "ऑर्डर दिया गया",

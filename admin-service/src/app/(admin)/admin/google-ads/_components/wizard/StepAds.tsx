@@ -11,7 +11,7 @@ import { MATCH_TYPES, filled, type ListingDimension, type MatchType } from '@/li
 import { postJson, errorText } from '../ManageContext'
 import { newAdGroup, parseKeywordLines, type Draft, type DraftAdGroup } from './draft'
 import { AiAssetImage } from './AiAssetImage'
-import { AiButton, Chip, Field, LimitedInput, TextList, btnGhost, inputCls } from './fields'
+import { AiButton, Chip, Field, LimitedInput, TextList, btnGhost, inputCls } from '@/components/admin/google-ads/fields'
 
 type Patch = (p: Partial<Draft>) => void
 

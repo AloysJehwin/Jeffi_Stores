@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { credentialOwnerId } from '@/lib/integrations/owner'
 import { readJson } from '@/lib/channels/route'
 import { listMetaPages } from '@/lib/catalog/meta'
 import { clearPendingPagePick, readPendingPagePick, saveMetaPage } from '@/lib/social/meta-connect'
+import { socialCredentialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 async function gate(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return { error: admin }
-  return { tenantId: await credentialOwnerId() }
+  return { tenantId: await socialCredentialOwner(admin) }
 }
 
 export async function GET(request: NextRequest) {

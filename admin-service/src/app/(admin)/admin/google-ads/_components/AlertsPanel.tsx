@@ -8,7 +8,7 @@ import { BellRing, Mail, RefreshCw, Settings2, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { AlertConfig, AlertRow, NotifySettings } from '@/lib/google-ads/alerts'
-import { inputCls, btnGhost, btnPrimary } from './wizard/fields'
+import { inputCls, btnGhost, btnPrimary } from '@/components/admin/google-ads/fields'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { DATE_TIME } from './skeletons'
 

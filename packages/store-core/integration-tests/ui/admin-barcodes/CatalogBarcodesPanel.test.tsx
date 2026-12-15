@@ -40,7 +40,8 @@ describe('CatalogBarcodesPanel', () => {
 
   it('shows coverage per brand and starts a dry run for the chosen brand', async () => {
     render(<CatalogBarcodesPanel />)
-    expect(await screen.findByRole('cell', { name: 'Taparia' })).toBeInTheDocument()
+    expect((await screen.findAllByText('Taparia')).length).toBeGreaterThan(0)
+    expect(screen.getByText('(25%)')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Brand'), { target: { value: 'b1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Dry run' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST' && JSON.parse(c[1].body).mode === 'dry_run' && JSON.parse(c[1].body).brandId === 'b1')).toBe(true))
@@ -57,6 +58,7 @@ describe('CatalogBarcodesPanel', () => {
 
   it('records a prefix decision', async () => {
     render(<CatalogBarcodesPanel />)
+    fireEvent.click(await screen.findByRole('button', { name: /Prefixes/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Trust' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'PUT' && JSON.parse(c[1].body).status === 'trusted')).toBe(true))
   })
@@ -64,7 +66,7 @@ describe('CatalogBarcodesPanel', () => {
   it('is read-only without products:write', async () => {
     canWrite = false
     render(<CatalogBarcodesPanel />)
-    await screen.findByText('Taparia')
+    await screen.findAllByText('Taparia')
     expect(screen.queryByRole('button', { name: 'Dry run' })).not.toBeInTheDocument()
     expect(screen.queryByText('sheet stub')).not.toBeInTheDocument()
   })

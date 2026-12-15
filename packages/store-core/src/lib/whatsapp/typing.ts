@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
 import { sendWhatsAppTyping } from '@/lib/shared/whatsapp'
+import { chatAudience } from './scope'
 import { isWhatsAppChat, windowOf } from '@/lib/support/inbox/common'
 import type { SessionRow } from '@/lib/support/sessions'
 
@@ -15,7 +16,7 @@ export async function sendTyping(session: SessionRow): Promise<boolean> {
       [session.id]
     )
     if (!row?.provider_sid) return false
-    return await sendWhatsAppTyping(row.provider_sid, session.wa_audience ?? 'customer')
+    return await sendWhatsAppTyping(row.provider_sid, chatAudience(session))
   } catch (err) {
     console.error('[whatsapp] typing', err)
     return false

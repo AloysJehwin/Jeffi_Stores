@@ -104,7 +104,7 @@ describe('POST typing', () => {
     vi.mocked(queryOne).mockResolvedValue({ provider_sid: 'wamid.C1' } as any)
     const res = await typing.POST(chatReq('POST', '/typing'), PARAMS)
     expect(await res.json()).toEqual({ ok: true, sent: true })
-    expect(m.sendTyping).toHaveBeenCalledWith('wamid.C1', 'customer')
+    expect(m.sendTyping).toHaveBeenCalledWith('wamid.C1', 'inbox')
     expect(vi.mocked(authenticateAdmin).mock.calls[0][1]).toEqual({ passive: true })
   })
 

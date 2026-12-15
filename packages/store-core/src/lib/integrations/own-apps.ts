@@ -2,10 +2,11 @@ import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry/integrations'
 import { PLATFORM_APP_ENV, isPlatformClient } from './platform-clients'
+import { ECOM_SOCIAL_OWNER } from '@/lib/social/owner-id'
 
 // OAuth apps per integration family (Meta keeps its own in lib/catalog/meta). A store signs in with
-// its own app saved in its admin portal; without one, with the platform's, which comes from env (the
-// secret stores) only. The platform owner saves none. Tokens stay per store either way; only the app
+// its own app saved in its admin portal; for Google only, without one, with the platform's, which comes
+// from env (the secret stores) only. The platform owner saves none. Tokens stay per store either way; only the app
 // that shows the consent screen changes. The app that signed a store in is recorded in the OAuth
 // state, and a store's own app is stored with its tokens, so code exchange and refresh use it.
 
@@ -45,6 +46,15 @@ export const NETWORK_APP_FAMILY: Record<'gbp' | 'youtube' | 'pinterest' | 'linke
 
 const providerKey = (family: OwnAppFamily) => `oauth_app:${family}`
 const clean = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/^["']+|["']+$/g, '').trim() : '')
+
+// Only Google (and Meta, in lib/catalog/meta) are shared platform apps that stores sign in through. Every
+// other vendor is store-own: a store connects with its own app, and the platform's app serves the flagship only.
+// The ecom social owner (lib/social/owner) acts for the platform owner.
+const SHARED_PLATFORM_APPS: readonly OwnAppFamily[] = ['google']
+
+/** Whether this owner may sign in with the platform app of a family. */
+export const platformAppAllowed = (tenantId: string | null | undefined, family: OwnAppFamily) =>
+  SHARED_PLATFORM_APPS.includes(family) || tenantId === PLATFORM_TENANT_ID || tenantId === ECOM_SOCIAL_OWNER
 
 /** The env app, or null when its keys are not all set. */
 export function platformApp(family: OwnAppFamily): OAuthApp | null {
@@ -95,14 +105,14 @@ export async function resolveOAuthApp(
 ): Promise<{ app: OAuthApp; source: AppSource } | null> {
   const own = tenantId ? await readOwnApp(tenantId, family) : null
   if (own) return { app: own, source: 'own' }
-  const platform = platformApp(family)
+  const platform = platformAppAllowed(tenantId, family) ? platformApp(family) : null
   return platform ? { app: platform, source: 'platform' } : null
 }
 
 /** The app recorded in an OAuth state (the one that opened the consent screen), for the code exchange. */
 export async function appForSource(tenantId: string | null | undefined, family: OwnAppFamily, source: AppSource | undefined): Promise<OAuthApp | null> {
   if (source === 'own') return tenantId ? readOwnApp(tenantId, family) : null
-  return platformApp(family)
+  return platformAppAllowed(tenantId, family) ? platformApp(family) : null
 }
 
 /** The fields to store with a connection's tokens so refresh uses the app that issued them: a store's own

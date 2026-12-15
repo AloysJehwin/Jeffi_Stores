@@ -42,6 +42,10 @@ const ROWS: Record<string, string> = {
   'Meta Ads': 'metaAds',
   'Marketplace ads': 'marketplaceAds',
   'Team hub: chat, shared records & meetings': 'teamHub',
+  'Marketplace field maps & brand approvals': 'fieldMaps',
+  'Barcodes & GTIN sync from Amazon': 'gtinSync',
+  'Shiprocket as a second carrier': 'shiprocket',
+  'Meta Ads campaign management': 'metaAdsCampaigns',
 }
 
 // i18n-keys: controller.ecom.pricing.groups.*

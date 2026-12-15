@@ -108,7 +108,7 @@ export default function AssistantPanel({ workflowId, graph, selected, disabled, 
         <FormButton type="button" variant={scope === 'workflow' || !selected ? 'primary' : 'secondary'} onClick={() => setScope('workflow')}>{tw('assistant.scopeWorkflow')}</FormButton>
       </div>
       <label className="block space-y-1 text-xs text-foreground-muted">
-        {tw('assistant.requestLabel')}
+        <span className="block">{tw('assistant.requestLabel')}</span>
         <textarea
           className="w-full rounded-lg border border-border-default bg-surface-primary p-2 text-sm text-foreground"
           rows={4}

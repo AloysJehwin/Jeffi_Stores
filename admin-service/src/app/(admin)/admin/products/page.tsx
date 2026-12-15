@@ -24,6 +24,7 @@ import { localizeForStaff } from '@/lib/i18n/content/staff'
 import { STAFF_PRODUCT_LIST } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
 import ProductsTableClient from './ProductsTableClient'
+import { BarcodesButton } from './_components/BarcodesToggle'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
@@ -377,7 +378,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             noun={t('products.page.title')}
             tab="list"
             exportable
-          />
+          >
+            <BarcodesButton />
+          </ListFilters>
 
           <ProductsListSection searchParams={searchParams} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />
         </>

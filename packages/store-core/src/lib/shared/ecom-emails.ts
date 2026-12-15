@@ -544,3 +544,29 @@ export const sendComplianceEmail = sendDomainEmail
 
 /** A notice about the workspace's subscription (payment due, halted, trial ending, the switch from the wallet). Lines and rows are HTML. */
 export const sendBillingEmail = sendDomainEmail
+
+/**
+ * A marketing mail from ecom's own sender (controller Marketing -> Campaigns). `content` is the rendered HTML body;
+ * the footer carries the unsubscribe link and the List-Unsubscribe headers allow one-click unsubscribe. Throws when SES
+ * refuses, so the campaign records the failure.
+ */
+export async function sendEcomMarketingEmail(mail: { to: string; subject: string; content: string; preheader?: string; unsubscribeUrl: string; campaignId: string }): Promise<{ messageId?: string }> {
+  const html = mailShell({
+    brand: PLATFORM_BRAND,
+    content: mail.content,
+    preheader: mail.preheader,
+    footerLines: [SITE_LINE, `<a href="${escHtml(mail.unsubscribeUrl)}" style="color:#666;">Unsubscribe</a> from these emails.`],
+  })
+  return sendAuditedMail({
+    kind: 'ecom_campaign',
+    entityType: 'ecom_campaign',
+    entityId: mail.campaignId,
+    from: PLATFORM_FROM,
+    replyTo: PLATFORM_ADDRESS,
+    to: mail.to,
+    subject: mail.subject,
+    html,
+    text: toText(html),
+    headers: { 'List-Unsubscribe': `<${mail.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  })
+}
