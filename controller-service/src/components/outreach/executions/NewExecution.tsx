@@ -183,7 +183,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1 text-xs text-foreground-muted">
-            {tc('workflow')}
+            <span className="block">{tc('workflow')}</span>
             <AdminSelect
               ariaLabel={tc('workflow')}
               className="w-full"
@@ -253,7 +253,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
             {kind === 'list' ? (
               <div className="space-y-3 text-xs text-foreground-muted">
                 <label className="block space-y-1">
-                  {tc('list')}
+                  <span className="block">{tc('list')}</span>
                   <AdminSelect
                     ariaLabel={tc('list')}
                     className="w-full sm:w-96"
@@ -286,13 +286,13 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               </div>
               {later && (
                 <label className="block space-y-1 text-xs text-foreground-muted">
-                  {tc('dateTime')}
+                  <span className="block">{tc('dateTime')}</span>
                   <DateTimePicker placeholder={tc('startAtAria')} value={at} onChange={setAt} />
                 </label>
               )}
               {!test && (
                 <label className="block space-y-1 text-xs text-foreground-muted">
-                  {tc('repeat')}
+                  <span className="block">{tc('repeat')}</span>
                   <AdminSelect ariaLabel={tc('repeat')} className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: words.repeat(r) }))} />
                 </label>
               )}

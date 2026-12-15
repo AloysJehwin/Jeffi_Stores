@@ -14,7 +14,7 @@ export { inputCls, btnPrimary, btnGhost }
 export function Field({ label, hint, children, className = '' }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={`block space-y-1 ${className}`}>
-      <span className="text-xs font-medium text-foreground-secondary">{label}</span>
+      <span className="block text-xs font-medium text-foreground-secondary">{label}</span>
       {children}
       {hint && <span className="block text-xs text-foreground-muted">{hint}</span>}
     </label>

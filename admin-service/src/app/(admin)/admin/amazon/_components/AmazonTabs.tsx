@@ -277,11 +277,11 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
         {canPrice && (
           <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 items-end mt-4 rounded-lg border border-border-default p-3">
             <label className="text-xs text-foreground-muted">
-              {t('amazon.repricer.formSku')}
+              <span className="block">{t('amazon.repricer.formSku')}</span>
               <input className={inputCls} value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
             </label>
             <label className="text-xs text-foreground-muted">
-              {t('amazon.cols.strategy')}
+              <span className="block">{t('amazon.cols.strategy')}</span>
               <AdminSelect md
                 className="w-full"
                 value={form.strategy}
@@ -291,19 +291,19 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
               />
             </label>
             <label className="text-xs text-foreground-muted">
-              {t('amazon.repricer.formBeatBy')}
+              <span className="block">{t('amazon.repricer.formBeatBy')}</span>
               <input className={inputCls} type="number" min={0} value={form.beatBy} disabled={form.strategy !== 'beat_buybox'} onChange={e => setForm(f => ({ ...f, beatBy: e.target.value }))} />
             </label>
             <label className="text-xs text-foreground-muted">
-              {t('amazon.repricer.formMinPrice')}
+              <span className="block">{t('amazon.repricer.formMinPrice')}</span>
               <input className={inputCls} type="number" min={0} value={form.minPrice} onChange={e => setForm(f => ({ ...f, minPrice: e.target.value }))} />
             </label>
             <label className="text-xs text-foreground-muted">
-              {t('amazon.repricer.formMaxPrice')}
+              <span className="block">{t('amazon.repricer.formMaxPrice')}</span>
               <input className={inputCls} type="number" min={0} value={form.maxPrice} onChange={e => setForm(f => ({ ...f, maxPrice: e.target.value }))} />
             </label>
             <label className="text-xs text-foreground-muted">
-              {t('amazon.repricer.formMinMargin')}
+              <span className="block">{t('amazon.repricer.formMinMargin')}</span>
               <input className={inputCls} type="number" min={0} max={90} value={form.minMarginPct} onChange={e => setForm(f => ({ ...f, minMarginPct: e.target.value }))} />
             </label>
             <label className="flex h-control items-center gap-1 text-xs">

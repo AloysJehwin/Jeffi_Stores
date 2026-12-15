@@ -340,11 +340,11 @@ export default function OutreachListsClient() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="text-xs text-foreground-muted space-y-1 block">
-              {t('outreach.lists.agent')}
+              <span className="block">{t('outreach.lists.agent')}</span>
               <AdminSelect ariaLabel={t('outreach.lists.agentForNew')} className="w-full" value={agentId} disabled={!canWrite} onChange={setAgentId} options={agentOptions} />
             </label>
             <label className="text-xs text-foreground-muted space-y-1 block">
-              {t('outreach.lists.listName')}
+              <span className="block">{t('outreach.lists.listName')}</span>
               <input aria-label={t('outreach.lists.listName')} className={fieldInputCls} placeholder={t('outreach.lists.listName')} value={name} disabled={!canWrite} onChange={e => setName(e.target.value)} />
             </label>
           </div>

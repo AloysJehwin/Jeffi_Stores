@@ -126,7 +126,7 @@ function ProviderCard({
 
   const field = (k: keyof typeof EMPTY, label: string, secret = false, placeholder = '') => (
     <label className="block text-sm space-y-1 min-w-0">
-      <span className="text-foreground-secondary">{label}</span>
+      <span className="block text-foreground-secondary">{label}</span>
       <input
         className={inputCls}
         type={secret ? 'password' : 'text'}

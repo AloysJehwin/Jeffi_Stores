@@ -391,7 +391,7 @@ function ConnectPanel({
           <div className="space-y-2">
             <div className="grid grid-cols-1 gap-2 md:grid-cols-3 items-end">
               <label className="text-xs text-foreground-muted md:col-span-2">
-                {t('metaAds.connect.tokenLabel')}
+                <span className="block">{t('metaAds.connect.tokenLabel')}</span>
                 <input
                   className={inputCls}
                   type="password"
@@ -401,7 +401,7 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                {t('metaAds.connect.accountId')}
+                <span className="block">{t('metaAds.connect.accountId')}</span>
                 <input
                   className={inputCls}
                   // i18n-ignore
@@ -669,11 +669,11 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
         {canWrite ? (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3 items-end">
             <label className="text-xs text-foreground-muted">
-              {t('metaAds.capi.pixelId')}
+              <span className="block">{t('metaAds.capi.pixelId')}</span>
               <input className={inputCls} value={pixel} onChange={e => setPixel(e.target.value.trim())} />
             </label>
             <label className="text-xs text-foreground-muted">
-              {status.capiToken ? t('metaAds.capi.tokenSet') : t('metaAds.capi.tokenOptional')}
+              <span className="block">{status.capiToken ? t('metaAds.capi.tokenSet') : t('metaAds.capi.tokenOptional')}</span>
               <input className={inputCls} type="password" value={token} onChange={e => setToken(e.target.value)} />
             </label>
             <button

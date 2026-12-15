@@ -65,11 +65,11 @@ function Form({ tenantId, s, onClose }: { tenantId: string; s: ShipmentRow; onCl
           {billed ? t('tenantTabs.shipments.correctNote') : t('tenantTabs.shipments.setNote')}
         </p>
         <label className="block space-y-1">
-          <span className="text-xs text-foreground-muted">{t('tenantTabs.shipments.actualBilled')}</span>
+          <span className="block text-xs text-foreground-muted">{t('tenantTabs.shipments.actualBilled')}</span>
           <input className={field} inputMode="decimal" autoFocus value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs text-foreground-muted">{t('tenantTabs.shipments.proof')}</span>
+          <span className="block text-xs text-foreground-muted">{t('tenantTabs.shipments.proof')}</span>
           <input className={field} placeholder={t('tenantTabs.shipments.proofPlaceholder')} value={note} onChange={e => setNote(e.target.value)} />
         </label>
         {err && <p className="break-words text-xs text-red-600 dark:text-red-400">{err}</p>}

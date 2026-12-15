@@ -68,11 +68,11 @@ export default function WalletCredit({ tenantId }: { tenantId: string }) {
       >
         <form id={`credit-${tenantId}`} onSubmit={submit} className="space-y-3">
           <label className="block space-y-1">
-            <span className="text-xs text-foreground-muted">{t('walletAdmin.credit.amount')}</span>
+            <span className="block text-xs text-foreground-muted">{t('walletAdmin.credit.amount')}</span>
             <input className={field} inputMode="decimal" autoFocus value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-foreground-muted">{t('walletAdmin.credit.reason')}</span>
+            <span className="block text-xs text-foreground-muted">{t('walletAdmin.credit.reason')}</span>
             <input className={field} maxLength={300} placeholder={t('walletAdmin.credit.reasonPlaceholder')} value={note} onChange={e => setNote(e.target.value)} />
           </label>
           {err && <p className="break-words text-xs text-red-600 dark:text-red-400">{err}</p>}
