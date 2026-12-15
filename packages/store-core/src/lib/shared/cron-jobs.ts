@@ -791,6 +791,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     k8sOnly: true,
   },
   {
+    // Platform job: ecom's own campaigns (controller lib/ecom-campaigns): due steps within quiet hours and rate limits, then due Google Sheet syncs. k8s only, so no dev process sends.
+    id: 'ecom_campaigns',
+    name: 'Ecom marketing campaigns',
+    path: '/api/cron/ecom-campaigns',
+    method: 'GET',
+    intervalMs: MIN,
+    intervalLabel: 'every min',
+    startDelayMs: 410 * SEC,
+    lockTtlMs: MIN - 5 * SEC,
+    tenantScope: null,
+    k8sOnly: true,
+  },
+  {
     // Platform job: nightly sum of every tenant's S3 bucket, drives the storage.s3Gb cap guard.
     id: 's3_usage',
     name: 'Tenant S3 bucket usage',

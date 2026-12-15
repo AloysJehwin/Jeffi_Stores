@@ -115,3 +115,11 @@ ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_suppor
     FOREIGN KEY (created_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ecom_campaign_contacts ADD CONSTRAINT ecom_campaign_contacts_dataset_id_fkey
+    FOREIGN KEY (dataset_id) REFERENCES public.ecom_campaign_datasets(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ecom_campaigns ADD CONSTRAINT ecom_campaigns_segment_id_fkey
+    FOREIGN KEY (segment_id) REFERENCES public.ecom_campaign_segments(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_campaign_id_fkey
+    FOREIGN KEY (campaign_id) REFERENCES public.ecom_campaigns(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_contact_id_fkey
+    FOREIGN KEY (contact_id) REFERENCES public.ecom_campaign_contacts(id) ON DELETE SET NULL;
