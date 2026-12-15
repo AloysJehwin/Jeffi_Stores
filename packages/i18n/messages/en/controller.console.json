@@ -40,6 +40,7 @@
     "support": "Support",
     "googleAds": "Google Ads accounts",
     "billing": "Billing",
+    "spend": "Spend",
     "pricing": "Pricing",
     "domains": "Domains",
     "workflows": "Workflows",
@@ -3857,6 +3858,143 @@
       "save": "Save bill",
       "deleteLabel": "Delete {label}",
       "deleteConfirm": "Delete the bill \"{label}\"?"
+    }
+  },
+  "spend": {
+    "description": "What the platform pays out for each store, Jeffi Stores included: AI, cloud, messages, couriers and other services.",
+    "loadingAria": "Loading spend",
+    "flagship": "Flagship",
+    "noSpend": "No spend recorded in this period or the one before.",
+    "noSpendPeriod": "No spend recorded in this period.",
+    "trendAria": "Spend over time",
+    "footnote": "Billed: the provider's own bill (synced, or entered by hand under Profitability); a bill that names the store replaces the estimate. Recorded: the AI gateway's cost per call, sends at the provider's price, domain costs. Estimated: servers at each plan's infra margin, messages less the {messaging}% message margin, courier charges less the {shipping}% shipping margin.",
+    "storeDbs": "AI calls read from {read, plural, one {{read} store's own database} other {{read} stores' own databases}}.",
+    "storeDbsFailed": "Could not read: {list}.",
+    "gapNote": "{category} is only partly counted.",
+    "ownCourier": "This store ships on its own courier account, which bills it directly.",
+    "hero": {
+      "label": "Spend this period",
+      "note": "{prev} the period before",
+      "stores": "Stores",
+      "withSpend": "Stores with spend",
+      "shared": "Not tied to a store"
+    },
+    "categories": {
+      "ai": "AI",
+      "cloud": "Cloud",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "push": "Push",
+      "apis": "Google & APIs",
+      "delivery": "Delivery",
+      "other": "Other"
+    },
+    "capabilities": {
+      "text": "Text",
+      "vision": "Vision",
+      "image": "Images",
+      "video": "Video",
+      "audio": "Speech",
+      "embed": "Embeddings"
+    },
+    "services": {
+      "courier": "Courier",
+      "domains": "Domains"
+    },
+    "lines": {
+      "servers": "Store servers (AWS)",
+      "courier": "Courier (platform account)",
+      "domains": "Domain registrations",
+      "ai": "{provider} · {capability}",
+      "messages": "{channel} (wallet)",
+      "sends": "{channel} sends",
+      "calls": "Outreach calls ({provider})",
+      "otherServices": "{biller} · other services"
+    },
+    "hints": {
+      "servers": "server debits at the plan margin",
+      "courier": "shipment charges net of corrections, less the {pct}% shipping margin",
+      "messages": "the charge less the {pct}% margin",
+      "sends": "sends no wallet paid for, at the provider's price or the sheet's cost",
+      "billShared": "the provider's bill, shared by calls",
+      "domainsShared": "the domains bill, shared by registrations",
+      "calls": "telephony at the provider's price per call",
+      "fees": "payment gateway fees",
+      "replaced": "replaced by the bill"
+    },
+    "filters": {
+      "category": "Category",
+      "allCategories": "All categories",
+      "searchPlaceholder": "Store name or slug"
+    },
+    "table": {
+      "total": "Total",
+      "change": "Change",
+      "units": "Units",
+      "empty": "No store matches these filters.",
+      "none": "No spend"
+    },
+    "cards": {
+      "mix": "Where it goes",
+      "mixHint": "stores' spend by category",
+      "shared": "Not tied to a store",
+      "gaps": "Not counted yet",
+      "trend": "Spend over time",
+      "byCategory": "By category",
+      "byService": "By service",
+      "splitHint": "this period, against the last",
+      "services": "Who is paid",
+      "servicesHint": "largest first",
+      "items": "Every expense",
+      "capability": "AI by capability",
+      "features": "AI by feature",
+      "selfHosted": "Self-hosted AI"
+    },
+    "shared": {
+      "hint": "bills that name no store and that no store's usage explains",
+      "none": "Every bill this period is tied to a store."
+    },
+    "gaps": {
+      "hint": "no per-store record yet",
+      "cloud": "Shared cluster pods, S3 storage and Azure carry no store tag. Only daily server debits and AWS bill lines tagged with the store count here.",
+      "push": "Push goes out through FCM and Expo, which charge nothing; the send log carries no cost.",
+      "apis": "Google Maps and Places (the address form) are billed to the platform's Google Cloud account with no record of which store's customers used them. Google Ads and Merchant Center APIs are free.",
+      "delivery": "Only the platform courier account is counted. Stores on their own Delhivery or Shiprocket account pay the courier directly, and the wallet does not say which carrier shipped.",
+      "billsTitle": "Bills without usage",
+      "bills": "Replicate and Sarvam have no billing API (their per-call price is used), and fixed charges such as numbers and DLT are entered by hand under Profitability."
+    },
+    "kpi": {
+      "total": "Spend",
+      "share": "Share of the store's spend",
+      "ofStore": "of {total}",
+      "units": "Calls, sends, shipments",
+      "unitsSub": "this period",
+      "top": "Largest service",
+      "none": "no spend",
+      "billedSub": "from providers' bills",
+      "recordedSub": "per call or send",
+      "estimatedSub": "from wallet debits"
+    },
+    "ai": {
+      "capabilitySub": "{cost} · {calls} calls",
+      "capabilityHint": "what the calls did",
+      "noCalls": "No paid AI calls this period.",
+      "selfHostedHint": "price-list cost, no bill: not in the totals",
+      "selfHostedRow": "{calls} calls · {cost}"
+    },
+    "tabs": {
+      "overview": "Overview"
+    },
+    "object": {
+      "description": "What the platform paid out for this store, by category and service.",
+      "store": "Store",
+      "billing": "Billing"
+    },
+    "empty": {
+      "title": "No {category} spend this period",
+      "body": "Pick a longer period, or another tab.",
+      "gapBody": "Some of this category has no per-store record yet; see the note above."
     }
   },
   "pricing": {
