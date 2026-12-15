@@ -5755,8 +5755,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/core.tsx": {
-    "mtime": 1797301267.6609366,
-    "ast_hash": "30339c4f132bd29f5d7ab05eab7346f4",
+    "mtime": 1797308987.5085878,
+    "ast_hash": "75c6356bb07b8203baf7b9bb8a11bff7",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/data-table.tsx": {
