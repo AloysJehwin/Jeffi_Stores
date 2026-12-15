@@ -981,6 +981,7 @@
   "packages/store-core/src/lib/admin/wallet-entry-text.ts": ["admin"],
   "packages/store-core/src/lib/admin/wallet-ledger.ts": ["admin"],
   "packages/store-core/src/lib/ai/billing.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/ai/call-hold.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/ai/cost-meter.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/ai/enrich-field.ts": ["controller","admin"],
   "packages/store-core/src/lib/ai/feature-labels.ts": ["controller","storefront","admin","business","showcase"],

@@ -1,7 +1,7 @@
 export const maxDuration = 120
 
 import { NextRequest, NextResponse } from 'next/server'
-import { storefrontAiGate, storefrontAiField } from '@/lib/shared/storefront-ai'
+import { storefrontAiGate, storefrontAiField, clipField } from '@/lib/shared/storefront-ai'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'productName required' }, { status: 400 })
   }
 
-  const context = [productName.trim(), brand, category].filter(Boolean).join(', ')
+  const context = [clipField(productName), clipField(brand, 60), clipField(category, 60)].filter(Boolean).join(', ')
   const prompt = `Write exactly one sentence (max 20 words) describing what this product is and who it is best for. Be specific about the use case. No prices, no marketing fluff.\n\nProduct: ${context}\n\nReturn JSON: {"pitch":"<one sentence>"}`
 
   return storefrontAiField(prompt, 'pitch', 'storefront_pitch')

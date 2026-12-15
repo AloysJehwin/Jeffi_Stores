@@ -4,11 +4,12 @@ const mockFetch = vi.fn()
 global.fetch = mockFetch
 
 vi.mock('@/lib/providers/policy', () => ({ getAiRouting: vi.fn(async () => ({})) }))
-const recordUsage = vi.hoisted(() => vi.fn(async (_input: any) => ({ usageId: 'u1', priceInr: 0 })))
+const holdCall = vi.hoisted(() => vi.fn(async (..._a: any[]) => 'u1'))
+const settleCall = vi.hoisted(() => vi.fn(async (..._a: any[]) => {}))
+const releaseCall = vi.hoisted(() => vi.fn(async (..._a: any[]) => {}))
+vi.mock('@/lib/ai/call-hold', () => ({ holdCall, settleCall, releaseCall }))
 const billedTenantId = vi.hoisted(() => vi.fn((): string | null => null))
 vi.mock('@/lib/ai/billing', () => ({
-  recordUsage,
-  ensureWalletCanPay: vi.fn(async () => {}),
   billedTenantId,
   AiWalletError: class AiWalletError extends Error {},
 }))
@@ -40,7 +41,9 @@ function sentBody(callIndex = 0) {
 
 beforeEach(() => {
   mockFetch.mockReset()
-  recordUsage.mockClear()
+  holdCall.mockClear()
+  settleCall.mockClear()
+  releaseCall.mockClear()
   vi.mocked(getAiRouting).mockResolvedValue({})
   __resetAiClientState()
   vi.mocked(resolveTenantId).mockResolvedValue(null)
@@ -75,7 +78,6 @@ describe('aiChat (gateway client)', () => {
     mockFetch.mockResolvedValueOnce(okJson(GATEWAY_REPLY))
     await aiChat({ messages: [{ role: 'user', content: 'hi' }] })
     expect(sentBody()).toMatchObject({ providers: ['anthropic', 'razer'], models: { anthropic: 'claude-sonnet-5-5', razer: 'llama3.1:8b' } })
-    await new Promise(r => setTimeout(r, 20)) // let the first call's background usage log finish its imports
     vi.mocked(getAiRouting).mockResolvedValue({ text: ['anthropic'] })
     mockFetch.mockClear()
     mockFetch.mockResolvedValueOnce(okJson(GATEWAY_REPLY))
@@ -164,6 +166,74 @@ describe('aiChat (gateway client)', () => {
   })
 })
 
+describe('wallet hold around a billed call', () => {
+  it('holds the estimate before the gateway is called and settles it to the answer', async () => {
+    mockFetch.mockResolvedValueOnce(okJson({ ...GATEWAY_REPLY, usage: { promptTokens: 1200, completionTokens: 300, costInr: 0.5 } }))
+    await aiChat({ feature: 'product_copy', maxTokens: 500, messages: [{ role: 'user', content: 'x'.repeat(4000) }] })
+    expect(holdCall).toHaveBeenCalledWith('product_copy', 'text', [{ type: 'token_1k_in', qty: 1 }, { type: 'token_1k_out', qty: 0.5 }])
+    expect(holdCall.mock.invocationCallOrder[0]).toBeLessThan(mockFetch.mock.invocationCallOrder[0])
+    expect(settleCall.mock.calls[0][0]).toBe('u1')
+    expect(settleCall.mock.calls[0][1]).toEqual({
+      provider: 'ollama',
+      model: 'gemma3:4b',
+      units: [{ type: 'token_1k_in', qty: 1.2 }, { type: 'token_1k_out', qty: 0.3 }],
+      costInr: 0.5,
+      latencyMs: 12,
+      cache: null,
+    })
+  })
+
+  it('never calls the gateway when the wallet refuses the hold', async () => {
+    holdCall.mockRejectedValueOnce(new Error('Insufficient wallet balance for AI call'))
+    await expect(aiChat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow('Insufficient wallet balance')
+    expect(mockFetch).not.toHaveBeenCalled()
+    holdCall.mockRejectedValueOnce(new Error('Insufficient wallet balance for AI call'))
+    expect(await aiVision(['x'], 'read')).toMatchObject({ ok: false, error: 'Insufficient wallet balance for AI call' })
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('takes no hold when billing is off', async () => {
+    mockFetch.mockResolvedValueOnce(okJson(GATEWAY_REPLY))
+    await aiChat({ billing: false, messages: [{ role: 'user', content: 'hi' }] })
+    expect(holdCall).not.toHaveBeenCalled()
+    expect(settleCall).not.toHaveBeenCalled()
+  })
+
+  it('releases a vision hold when the gateway reads nothing and settles a read by tokens', async () => {
+    mockFetch.mockResolvedValueOnce(okJson({ ok: false, text: '', model: 'm', error: 'unreadable' }))
+    await aiVision(['x'], 'read', undefined, { feature: 'quotation_ocr' })
+    expect(holdCall).toHaveBeenCalledWith('quotation_ocr', 'vision', [{ type: 'token_1k_in', qty: 4 }, { type: 'token_1k_out', qty: 1 }, { type: 'call', qty: 1 }])
+    expect(releaseCall).toHaveBeenCalledWith('u1', 'unreadable')
+    mockFetch.mockResolvedValueOnce(okJson({ ok: true, text: 't', model: 'claude-haiku-5-5', provider: 'anthropic', usage: { promptTokens: 2000, completionTokens: 100 } }))
+    await aiVision(['x'], 'read')
+    expect(settleCall.mock.calls[0][1]).toMatchObject({ provider: 'anthropic', units: [{ type: 'token_1k_in', qty: 2 }, { type: 'token_1k_out', qty: 0.1 }] })
+  })
+
+  it('charges a stream that fails after output for what it streamed', async () => {
+    const ndjson = '{"type":"text","text":"abcdefgh"}\n{"type":"error","error":"provider dropped"}\n'
+    mockFetch.mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/healthz')) return okJson({ ok: true })
+      return { ok: true, status: 200, body: new Response(ndjson).body, text: async () => ndjson }
+    })
+    await expect(aiChatStream({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow('provider dropped')
+    expect(settleCall).toHaveBeenCalledWith('u1', { units: [{ type: 'token_1k_in', qty: 0.001 }, { type: 'token_1k_out', qty: 0.002 }] }, 'stream ended early')
+    expect(releaseCall).not.toHaveBeenCalled()
+  })
+
+  it('swaps the stream hold for the plain call when it retries without streaming', async () => {
+    mockFetch.mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/healthz')) return okJson({ ok: true })
+      if (String(url).endsWith('/v1/chat/stream')) return { ok: false, status: 502, text: async () => 'boom', json: async () => ({}) }
+      return okJson(GATEWAY_REPLY)
+    })
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    await aiChatStream({ messages: [{ role: 'user', content: 'hi' }] })
+    expect(holdCall).toHaveBeenCalledTimes(2)
+    expect(releaseCall).toHaveBeenCalledTimes(1)
+    expect(settleCall).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('aiEmbed (gateway client)', () => {
   it('returns the gateway embeddings', async () => {
     mockFetch.mockResolvedValueOnce(okJson({ embeddings: [[0.1, 0.2]] }))
@@ -184,8 +254,8 @@ describe('aiEmbedWithModel and the embeddings provider', () => {
     mockFetch.mockResolvedValueOnce(okJson({ embeddings: [[1, 2]], model: 'nomic-embed-text', provider: 'razer', usage: { promptTokens: 2000 } }))
     const r = await aiEmbedWithModel(['a'], undefined, { feature: 'embed_sync' })
     expect(r).toEqual({ vectors: [[1, 2]], model: 'nomic-embed-text', provider: 'razer' })
-    await vi.waitFor(() => expect(recordUsage).toHaveBeenCalled())
-    expect(recordUsage.mock.calls[0][0]).toMatchObject({ feature: 'embed_sync', capability: 'embed', provider: 'ollama', units: [{ type: 'token_1k_in', qty: 2 }] })
+    expect(holdCall).toHaveBeenCalledWith('embed_sync', 'embed', [{ type: 'token_1k_in', qty: 0.001 }])
+    expect(settleCall.mock.calls[0][1]).toMatchObject({ provider: 'ollama', units: [{ type: 'token_1k_in', qty: 2 }] })
   })
 
   it('sends the policy embed provider and meters Azure under azure', async () => {
@@ -195,8 +265,8 @@ describe('aiEmbedWithModel and the embeddings provider', () => {
     expect(sentBody()).toMatchObject({ input: 'x', provider: 'azure' })
     expect(r).toMatchObject({ model: 'text-embedding-3-small@768', provider: 'azure' })
     expect(await aiEmbed('y').catch(() => null)).toBeNull()
-    await vi.waitFor(() => expect(recordUsage).toHaveBeenCalled())
-    expect(recordUsage.mock.calls[0][0]).toMatchObject({ provider: 'azure' })
+    expect(settleCall.mock.calls[0][1]).toMatchObject({ provider: 'azure' })
+    expect(releaseCall).toHaveBeenCalledTimes(1)
   })
 
   it('sends the embed model chosen for the provider', async () => {
@@ -225,8 +295,8 @@ describe('aiTranscribe', () => {
     expect(mockFetch.mock.calls[0][0]).toMatch(/\/v1\/audio\/transcribe$/)
     expect(sentBody()).toEqual({ audioBase64: Buffer.from('abc').toString('base64'), mimeType: 'audio/ogg', language: 'hi-IN', providers: ['azure'], models: { azure: 'gpt-4o-transcribe' } })
     expect(r).toEqual({ text: 'namaste', language: 'hi-IN', durationSeconds: 90, provider: 'azure', model: 'gpt-4o-transcribe' })
-    await vi.waitFor(() => expect(recordUsage).toHaveBeenCalled())
-    expect(recordUsage.mock.calls[0][0]).toMatchObject({ feature: 'staff_voice_memo', capability: 'audio', provider: 'azure', model: 'gpt-4o-transcribe', units: [{ type: 'audio_minute', qty: 1.5 }] })
+    expect(holdCall).toHaveBeenCalledWith('staff_voice_memo', 'audio', [{ type: 'audio_minute', qty: 1 }])
+    expect(settleCall.mock.calls[0][1]).toMatchObject({ provider: 'azure', model: 'gpt-4o-transcribe', units: [{ type: 'audio_minute', qty: 1.5 }] })
   })
 
   it('omits language and providers when unset, skips billing when asked, and throws on a gateway error', async () => {
@@ -234,9 +304,11 @@ describe('aiTranscribe', () => {
     const r = await aiTranscribe({ audio: Buffer.from('a'), mimeType: 'audio/mpeg', feature: 'f', billing: false })
     expect(sentBody()).toEqual({ audioBase64: 'YQ==', mimeType: 'audio/mpeg' })
     expect(r.language).toBe('')
-    expect(recordUsage).not.toHaveBeenCalled()
+    expect(holdCall).not.toHaveBeenCalled()
     mockFetch.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}), text: async () => 'all providers failed' })
     await expect(aiTranscribe({ audio: Buffer.from('a'), mimeType: 'audio/mpeg', feature: 'f' })).rejects.toThrow('AI gateway transcribe HTTP 502: all providers failed')
+    expect(releaseCall).toHaveBeenCalledTimes(1)
+    expect(settleCall).not.toHaveBeenCalled()
   })
 })
 
@@ -249,18 +321,18 @@ describe('aiSpeak', () => {
     expect(sentBody()).toEqual({ text: 'namaste', language: 'hi-IN', voice: 'hi-IN-SwaraNeural', format: 'mp3', providers: ['sarvam'], models: { sarvam: 'bulbul:v3' } })
     expect(r.audio.toString()).toBe('mp3bytes')
     expect(r).toMatchObject({ mimeType: 'audio/mpeg', provider: 'azure', model: 'hi-IN-SwaraNeural' })
-    await vi.waitFor(() => expect(recordUsage).toHaveBeenCalled())
-    expect(recordUsage.mock.calls[0][0]).toMatchObject({ capability: 'audio', units: [{ type: 'tts_1k_chars', qty: 0.5 }] })
+    expect(holdCall).toHaveBeenCalledWith('voice_reply', 'audio', [{ type: 'tts_1k_chars', qty: 0.007 }])
+    expect(settleCall.mock.calls[0][1]).toMatchObject({ units: [{ type: 'tts_1k_chars', qty: 0.5 }] })
   })
 
   it('falls back to the text length for metering and rejects a reply without audio', async () => {
     mockFetch.mockResolvedValueOnce(okJson({ audioBase64: 'YQ==', provider: 'azure', model: 'm' }))
     const r = await aiSpeak({ text: 'x'.repeat(2000), language: 'en-IN', feature: 'f' })
     expect(r.mimeType).toBe('audio/mpeg')
-    await vi.waitFor(() => expect(recordUsage).toHaveBeenCalled())
-    expect(recordUsage.mock.calls[0][0].units).toEqual([{ type: 'tts_1k_chars', qty: 2 }])
+    expect(settleCall.mock.calls[0][1].units).toEqual([{ type: 'tts_1k_chars', qty: 2 }])
     mockFetch.mockResolvedValueOnce(okJson({ provider: 'azure' }))
     await expect(aiSpeak({ text: 'hi', language: 'en-IN', feature: 'f' })).rejects.toThrow('returned no audio')
+    expect(releaseCall).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -318,7 +390,8 @@ describe('gateway only: no direct provider path', () => {
     expect(err.message).toBe('AI gateway HTTP 503: {"error":"all text providers failed"}')
     expect(mockFetch).toHaveBeenCalledTimes(1)
     onlyGateway()
-    expect(recordUsage).not.toHaveBeenCalled()
+    expect(releaseCall).toHaveBeenCalledWith('u1', expect.any(AiClientError))
+    expect(settleCall).not.toHaveBeenCalled()
   })
 
   it('surfaces a network failure as AiClientError', async () => {

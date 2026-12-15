@@ -1,7 +1,7 @@
 export const maxDuration = 120
 
 import { NextRequest, NextResponse } from 'next/server'
-import { storefrontAiGate, storefrontAiField } from '@/lib/shared/storefront-ai'
+import { storefrontAiGate, storefrontAiField, cartPromptLines } from '@/lib/shared/storefront-ai'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 
 export const dynamic = 'force-dynamic'
@@ -25,15 +25,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  const cart = Array.isArray(body.cart) ? body.cart.slice(0, 12) : []
-  if (cart.length === 0) return NextResponse.json({ error: 'cart required' }, { status: 400 })
-
-  const cartLines = cart
-    .map(it => {
-      const meta = [it.brand, it.category].filter(Boolean).join(', ')
-      return `- ${it.qty ?? 1}x ${String(it.name || '').trim()}${meta ? ` (${meta})` : ''}`
-    })
-    .join('\n')
+  const cartLines = cartPromptLines(body.cart)
+  if (!cartLines) return NextResponse.json({ error: 'cart required' }, { status: 400 })
 
   const prompt =
     `You are a friendly shopping assistant for ${await storeDescriptorForPrompt()}. ` +

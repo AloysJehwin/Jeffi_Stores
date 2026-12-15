@@ -1,7 +1,7 @@
 export const maxDuration = 120
 
 import { NextRequest, NextResponse } from 'next/server'
-import { storefrontAiGate, storefrontAiField } from '@/lib/shared/storefront-ai'
+import { storefrontAiGate, storefrontAiField, clipField } from '@/lib/shared/storefront-ai'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
 
   const items = Array.isArray(body.itemNames)
     ? body.itemNames
-        .map(n => String(n || '').trim())
+        .map(n => clipField(n))
         .filter(Boolean)
         .slice(0, 5)
     : []

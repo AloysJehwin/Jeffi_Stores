@@ -7,13 +7,13 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn() }))
 vi.mock('@/lib/billing/margins', () => ({ loadMargins: async () => ({ ai: (margin.ai - 1) * 100, shipping: 40 }), marginFactor: (kind: string) => (kind === 'ai' ? margin.ai : 1.4) }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@jeffi/wallet', () => ({ debit: vi.fn(), trueUp: vi.fn() }))
-vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: vi.fn() }))
+vi.mock('@/lib/ai/cost-meter', () => ({ meterAiCost: vi.fn() }))
 
-import { preauthorize, settle, recordUsage, ensureWalletCanPay, aiChargeInr, runPlatformFunded, runBilledTo, billedTenantId, AiWalletError, __resetAiBillingCache } from '@/lib/ai/billing'
+import { preauthorize, settle, aiChargeInr, runPlatformFunded, runBilledTo, billedTenantId, AiWalletError, __resetAiBillingCache } from '@/lib/ai/billing'
 import { query, queryOne } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
-import { walletCanPay } from '@/lib/payments/wallet'
 import { debit, trueUp } from '@jeffi/wallet'
+import { meterAiCost } from '@/lib/ai/cost-meter'
 
 const TENANT = '11111111-1111-1111-1111-111111111111'
 const FLAGSHIP = '00000000-0000-0000-0000-000000000000'
@@ -37,7 +37,6 @@ beforeEach(() => {
   margin.ai = 3
   cpQuery.mockImplementation(async (_sql: string, [cap, unit]: string[]) => ({ rows: PRICES[`${cap}:${unit}`] ?? [] }))
   vi.mocked(billingTenantId).mockResolvedValue(TENANT)
-  vi.mocked(walletCanPay).mockResolvedValue({ ok: true, balance: 100, floor: 0, unlimited: false, shortInr: 0 })
   vi.mocked(queryOne).mockImplementation(async (sql: string) => {
     if (/INSERT INTO ai_usage/.test(sql)) return { id: USAGE }
     if (/SELECT feature, capability/.test(sql))
@@ -121,7 +120,19 @@ describe('settle', () => {
     await settle(USAGE, { units: [{ type: 'image', qty: 3 }], costInr: 9.9, latencyMs: 1200, cache: null, status: 'ok' })
     expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 29.7, externalRef: `ai:${USAGE}` }))
     const upd = vi.mocked(query).mock.calls.find(c => /UPDATE ai_usage SET units/.test(c[0]))!
-    expect(upd[1]).toEqual([USAGE, JSON.stringify([{ type: 'image', qty: 3 }]), 9.9, 29.7, 1200, null, 'ok', null])
+    expect(upd[1]).toEqual([USAGE, JSON.stringify([{ type: 'image', qty: 3 }]), 9.9, 29.7, 1200, null, 'ok', null, 'google', 'gemini-3.1-flash-image'])
+    expect(meterAiCost).toHaveBeenCalledWith(9.9)
+  })
+
+  it('prices a hold taken before routing by the provider that answered, and leaves metering to the caller', async () => {
+    vi.mocked(queryOne).mockImplementation(async (sql: string) =>
+      /SELECT feature, capability/.test(sql) ? ({ feature: 'social_image', capability: 'image', provider: 'auto', model: 'auto', wallet_ref: `ai:${USAGE}` } as any) : null
+    )
+    await settle(USAGE, { provider: 'razer', model: 'sdxl', units: [{ type: 'image', qty: 1 }], costInr: 0, status: 'ok', costMetered: true })
+    expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ amountInr: 0.9 }))
+    const upd = vi.mocked(query).mock.calls.find(c => /UPDATE ai_usage SET units/.test(c[0]))!
+    expect((upd[1] as unknown[]).slice(-2)).toEqual(['razer', 'sdxl'])
+    expect(meterAiCost).not.toHaveBeenCalled()
   })
 
   it('refunds to 0 on a failed call', async () => {
@@ -141,17 +152,9 @@ describe('settle', () => {
     )
     await settle(USAGE, { units: [{ type: 'image', qty: 2 }], costInr: 6.6, status: 'ok' })
     expect(trueUp).not.toHaveBeenCalled()
-    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 19.8, externalRef: `ai:${USAGE}` }))
+    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 19.8, externalRef: `ai:${USAGE}`, force: true }))
     expect(vi.mocked(query).mock.calls.some(c => /SET wallet_ref/.test(c[0]))).toBe(true)
-  })
-
-  it('marks the row unpaid when the late charge cannot be covered', async () => {
-    vi.mocked(queryOne).mockImplementation(async (sql: string) =>
-      /SELECT feature, capability/.test(sql) ? ({ feature: 'social_image', capability: 'image', provider: 'google', model: 'gemini-3.1-flash-image', wallet_ref: null } as any) : null
-    )
-    vi.mocked(debit).mockResolvedValue({ ok: false, error: 'insufficient_balance', balance: 0, needed: 19.8 } as any)
-    await settle(USAGE, { units: [{ type: 'image', qty: 2 }], costInr: 6.6, status: 'ok' })
-    expect(vi.mocked(query).mock.calls.some(c => /status = 'unpaid'/.test(c[0]))).toBe(true)
+    expect(vi.mocked(query).mock.calls.some(c => /'unpaid'/.test(c[0]))).toBe(false)
   })
 
   it('preauthorize then settle nets to the exact charge', async () => {
@@ -163,65 +166,42 @@ describe('settle', () => {
   })
 })
 
-describe('recordUsage', () => {
-  const text = {
-    feature: 'social_caption',
-    capability: 'text' as const,
-    provider: 'ollama',
-    model: 'gemma3:4b',
-    units: [
-      { type: 'token_1k_in' as const, qty: 2 },
-      { type: 'token_1k_out' as const, qty: 0.5 },
-    ],
-    costInr: 0.05,
-  }
-
-  it('debits the gateway cost × margin once', async () => {
-    const r = await recordUsage(text)
-    expect(r.priceInr).toBeCloseTo(0.15, 4)
-    expect(debit).toHaveBeenCalledTimes(1)
-    expect(trueUp).not.toHaveBeenCalled()
-  })
-
-  it('marks the row unpaid and throws when the wallet cannot pay', async () => {
-    vi.mocked(debit).mockResolvedValue({ ok: false, error: 'insufficient_balance', balance: 0, needed: 0.15 } as any)
-    await expect(recordUsage(text)).rejects.toBeInstanceOf(AiWalletError)
-    expect(vi.mocked(query).mock.calls.some(c => /status = 'unpaid'/.test(c[0]))).toBe(true)
-  })
-
-  it('debits the flagship like any tenant', async () => {
-    vi.mocked(billingTenantId).mockResolvedValue(FLAGSHIP)
-    const r = await recordUsage(text)
-    expect(r.priceInr).toBeCloseTo(0.15, 4)
-    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP }))
-  })
-})
-
-describe('recordUsage cost basis', () => {
-  const img = { ...imageInput, units: [{ type: 'image' as const, qty: 1 }] }
-  const insertParams = () => vi.mocked(queryOne).mock.calls.find(c => /INSERT INTO ai_usage/.test(c[0]))![1] as unknown[]
+describe('settle cost basis', () => {
+  const lastUpdate = () => vi.mocked(query).mock.calls.filter(c => /UPDATE ai_usage SET units/.test(c[0])).at(-1)![1] as unknown[]
 
   it('charges the gateway costInr × 3, storing cost_inr = costInr and price_inr = cost × 3', async () => {
-    const r = await recordUsage({ ...img, costInr: 1 })
-    expect(r.priceInr).toBe(3)
-    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 3 }))
-    expect(insertParams().slice(5, 7)).toEqual([1, 3])
+    await settle(USAGE, { units: [{ type: 'image', qty: 1 }], costInr: 1, status: 'ok' })
+    expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 3 }))
+    expect(lastUpdate().slice(2, 4)).toEqual([1, 3])
   })
 
   it('with costInr 0 (a cache hit) charges the price list cost × units × 3', async () => {
-    const r = await recordUsage({ ...img, units: [{ type: 'image', qty: 2 }], costInr: 0 })
-    expect(r.priceInr).toBe(19.8)
-    expect(insertParams().slice(5, 7)).toEqual([0, 19.8])
+    await settle(USAGE, { units: [{ type: 'image', qty: 2 }], costInr: 0, status: 'ok' })
+    expect(lastUpdate().slice(2, 4)).toEqual([0, 19.8])
   })
 
   it('a missing row prices at the dearest row, whatever order the list comes back in', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const unknown = { ...img, provider: 'newvendor', model: 'x', costInr: 0 }
-    expect((await recordUsage(unknown)).priceInr).toBe(9.9)
+    const unknown = { units: [{ type: 'image' as const, qty: 1 }], costInr: 0, status: 'ok' as const, provider: 'newvendor', model: 'x' }
+    await settle(USAGE, unknown)
+    expect(lastUpdate()[3]).toBe(9.9)
     __resetAiBillingCache()
     cpQuery.mockImplementation(async (_sql: string, [cap, unit]: string[]) => ({ rows: [...(PRICES[`${cap}:${unit}`] ?? [])].reverse() }))
-    expect((await recordUsage(unknown)).priceInr).toBe(9.9)
+    await settle(USAGE, unknown)
+    expect(lastUpdate()[3]).toBe(9.9)
     warn.mockRestore()
+  })
+
+  it("holds at the dearest row for provider 'auto', without warning", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect((await preauthorize({ ...imageInput, provider: 'auto', model: 'auto', estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(9.9)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('takes no wallet hold inside a platform-funded run', async () => {
+    await runPlatformFunded('x', 10, () => preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] }))
+    expect(debit).not.toHaveBeenCalled()
   })
 })
 
@@ -239,43 +219,13 @@ describe('aiChargeInr', () => {
   })
 })
 
-describe('ensureWalletCanPay', () => {
-  const units = [{ type: 'token_1k_in' as const, qty: 2 }, { type: 'token_1k_out' as const, qty: 1 }]
-
-  it('checks the billing tenant against the estimated price', async () => {
-    await ensureWalletCanPay('text', units)
-    expect(walletCanPay).toHaveBeenCalledWith(TENANT, expect.closeTo(0.18, 4))
-  })
-
-  it('refuses with the amount to add when the wallet is short', async () => {
-    vi.mocked(walletCanPay).mockResolvedValue({ ok: false, balance: 0.05, floor: 0, unlimited: false, shortInr: 0.13 })
-    const err = await ensureWalletCanPay('text', units).catch(e => e)
-    expect(err).toBeInstanceOf(AiWalletError)
-    expect(err.status).toBe(402)
-    expect(err.neededInr).toBe(0.13)
-  })
-
-  it('lets an unlimited wallet through and fails closed on an unreadable one', async () => {
-    vi.mocked(walletCanPay).mockResolvedValue({ ok: true, balance: -50, floor: 0, unlimited: true, shortInr: 0 })
-    await expect(ensureWalletCanPay('text', units)).resolves.toBeUndefined()
-    vi.mocked(walletCanPay).mockRejectedValue(new Error('wallet unreadable'))
-    await expect(ensureWalletCanPay('text', units)).rejects.toThrow('wallet unreadable')
-  })
-
-  it('does nothing inside a platform-funded run', async () => {
-    const { runPlatformFunded } = await import('@/lib/ai/billing')
-    await runPlatformFunded('x', 10, () => ensureWalletCanPay('text', units))
-    expect(walletCanPay).not.toHaveBeenCalled()
-  })
-})
-
 describe('runBilledTo (store work outside its own request scope)', () => {
-  const text = { feature: 'enrichment', capability: 'text' as const, provider: 'ollama', model: 'm', units: [{ type: 'token_1k_in' as const, qty: 1 }], costInr: 0 }
+  const text = { feature: 'enrichment', capability: 'text' as const, provider: 'ollama', model: 'm', estimateUnits: [{ type: 'token_1k_in' as const, qty: 1 }] }
   const OTHER = '33333333-3333-4333-8333-333333333333'
 
   it('charges the named store even when the request resolves to the flagship', async () => {
     vi.mocked(billingTenantId).mockResolvedValue(FLAGSHIP)
-    const r = await runBilledTo(OTHER, () => recordUsage(text))
+    const r = await runBilledTo(OTHER, () => preauthorize(text))
     expect(r.priceInr).toBeCloseTo(0.06, 4)
     expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: OTHER, amountInr: 0.06 }))
     const insert = vi.mocked(queryOne).mock.calls.find(c => /INSERT INTO ai_usage/.test(c[0]))!
