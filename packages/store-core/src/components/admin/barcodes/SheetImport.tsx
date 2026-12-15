@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { FormButton, api, useActionToast } from '@/components/admin/kit'
+import { FileButton, FormButton, api, useActionToast } from '@/components/admin/kit'
 import type { SheetPreview } from '@/lib/gtin-sync/sheet'
 
 interface Upload {
@@ -56,7 +56,7 @@ export default function SheetImport({ onApplied }: { onApplied: () => void }) {
     <div className="space-y-3">
       <h3 className="text-sm font-semibold text-foreground">{t('barcodes.sheet.title')}</h3>
       <p className="text-xs text-foreground-muted">{t('barcodes.sheet.hint')}</p>
-      <input type="file" accept=".xlsx,.xls,.csv" aria-label={t('barcodes.sheet.file')} disabled={busy} onChange={e => e.target.files?.[0] && upload(e.target.files[0])} className="text-sm" />
+      <FileButton accept=".xlsx,.xls,.csv" aria-label={t('barcodes.sheet.file')} disabled={busy} showName onFile={f => f && upload(f)} />
       {up && (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

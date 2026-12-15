@@ -3,29 +3,18 @@ import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('@/components/admin/barcodes/CatalogBarcodesPanel', () => ({ default: () => <div>barcodes-panel</div> }))
 
-import { BarcodesButton, BarcodesPanel, BarcodesProvider } from '@admin/app/(admin)/admin/products/_components/BarcodesToggle'
+import { BarcodesButton } from '@admin/app/(admin)/admin/products/_components/BarcodesToggle'
 
 describe('BarcodesToggle', () => {
-  it('the icon in the filter row opens and closes the panel above the table', () => {
-    render(
-      <BarcodesProvider>
-        <BarcodesButton />
-        <BarcodesPanel />
-      </BarcodesProvider>,
-    )
+  it('the icon in the filter row opens the barcodes dialog and closing unmounts the panel', () => {
+    render(<BarcodesButton />)
     const button = screen.getByRole('button')
-    expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(button.getAttribute('aria-label')).toBeTruthy()
     expect(screen.queryByText('barcodes-panel')).toBeNull()
     fireEvent.click(button)
-    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('barcodes-panel')).toBeInTheDocument()
-    fireEvent.click(button)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByText('barcodes-panel')).toBeNull()
-  })
-
-  it('renders nothing outside the products list', () => {
-    const { container } = render(<><BarcodesButton /><BarcodesPanel /></>)
-    expect(container).toBeEmptyDOMElement()
   })
 })
