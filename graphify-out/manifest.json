@@ -8710,13 +8710,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/campaign-spec.ts": {
-    "mtime": 1797302650.196463,
-    "ast_hash": "6b29cbb64d02b14703d1a43d22cc6d6f",
+    "mtime": 1797342301.7085807,
+    "ast_hash": "2cffd08acf73a76d460d4d1ae4d939d8",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/campaigns.ts": {
-    "mtime": 1797302650.1969018,
-    "ast_hash": "6d7a0fbc16155e1eec166ddc830b48f5",
+    "mtime": 1797342324.361866,
+    "ast_hash": "51dd436d5a2f7ddbb64dbd888842af06",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/client.ts": {
@@ -8830,8 +8830,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/image-ads.ts": {
-    "mtime": 1794518175.6535876,
-    "ast_hash": "65ed3d6545035ff647a62912500d3cc3",
+    "mtime": 1797342316.7942452,
+    "ast_hash": "6567654d26ee1ab1fbcaf68c99b3a04f",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/keywords.ts": {
@@ -8840,8 +8840,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/limits.ts": {
-    "mtime": 1794518175.6543682,
-    "ast_hash": "7283caa1956c3ff4396910e534fcd748",
+    "mtime": 1797342301.7080808,
+    "ast_hash": "d6a4cfc6ec22734408b35cd7125a9c6a",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-ads/listing.ts": {
@@ -10475,8 +10475,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/social/providers/youtube.ts": {
-    "mtime": 1795335381.5067503,
-    "ast_hash": "06254688c58fbe531ccb52f703af690f",
+    "mtime": 1797342373.802779,
+    "ast_hash": "6e5583716874d8a538ada141568dd19d",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/social/publisher.ts": {
@@ -12025,8 +12025,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/GoogleAdsClient.tsx": {
-    "mtime": 1797285788.897334,
-    "ast_hash": "89a0a7ee00773916354adc8fcc87787a",
+    "mtime": 1797342544.053813,
+    "ast_hash": "5b325436360b2edaedbecbd523a7496b",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/AlertsPanel.tsx": {
@@ -12040,8 +12040,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/CampaignWizard.tsx": {
-    "mtime": 1797302650.0229151,
-    "ast_hash": "cfac2251c26a5da2012c78cf82a37a70",
+    "mtime": 1797342558.4208438,
+    "ast_hash": "41fc86070419ca9aac54d8758d635905",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/ConnectPanel.tsx": {
@@ -12095,18 +12095,18 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepBasics.tsx": {
-    "mtime": 1797302650.0256858,
-    "ast_hash": "dbc17dff422226273d8259a55d570035",
+    "mtime": 1797342521.1233706,
+    "ast_hash": "2a07e1677308f5cc639d0fb0697c3425",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepImageAd.tsx": {
-    "mtime": 1797302650.0261178,
-    "ast_hash": "38dc4ad76bf24d9ab41d58ec5f3a38f1",
+    "mtime": 1797342527.6648657,
+    "ast_hash": "bee010f06944c5831e1a297a2c4dc902",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/draft.ts": {
-    "mtime": 1795571734.650918,
-    "ast_hash": "891b6bdd20329907dd85f9660780e166",
+    "mtime": 1797342544.0531962,
+    "ast_hash": "e24648473a850a14f13424dbfc991f59",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/loading.tsx": {
@@ -14590,8 +14590,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/google-ads/manage/campaigns/route.ts": {
-    "mtime": 1796568186.2593772,
-    "ast_hash": "f17bee48a32fee641af5d6c019b1f9d7",
+    "mtime": 1797342558.4543931,
+    "ast_hash": "5fa8e3c18b008c9582f62cd9eaec94c5",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/google-ads/manage/change-log/route.ts": {
@@ -21055,8 +21055,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/google-ads/image-ads.test.ts": {
-    "mtime": 1794518176.0967386,
-    "ast_hash": "52df5bbe9865c6abf583785be6844e77",
+    "mtime": 1797342519.9154308,
+    "ast_hash": "8e9d92bb49bc9484c001fff6a09848fd",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/google-ads/images.test.ts": {
@@ -21800,8 +21800,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/social/providers.test.ts": {
-    "mtime": 1795335381.5185916,
-    "ast_hash": "1a4057fb4fb69be7989c7ed6cd75bac7",
+    "mtime": 1797342531.0907905,
+    "ast_hash": "48907d9886ac0ced7defce500a9297cb",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/social/publisher.test.ts": {
@@ -23575,8 +23575,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797339399.2842407,
-    "ast_hash": "ab5cd0331de786db158d7cb9d816fb94",
+    "mtime": 1797342733.0688272,
+    "ast_hash": "a100185c60318c700ae78b61fbdf6dba",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -38145,8 +38145,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797340522.3490925,
-    "ast_hash": "d260376723f911b5b091ff8a77069be7",
+    "mtime": 1797342698.901219,
+    "ast_hash": "0d813dbbb8e9cd69922dce0e70c6e542",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -50240,8 +50240,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-alerts.test.tsx": {
-    "mtime": 1796367524.7546854,
-    "ast_hash": "864508c3a65af7629b88afdf05274382",
+    "mtime": 1797344100.548331,
+    "ast_hash": "50b4358c0017d8da9d908f2983a3a906",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-composer-parity.test.tsx": {
@@ -51385,8 +51385,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/admin.marketing.json": {
-    "mtime": 1797301323.7107935,
-    "ast_hash": "8e2af9a1638343e716235e7547542e24",
+    "mtime": 1797342719.4155872,
+    "ast_hash": "e98aa7752253224b004c6af8880025f7",
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/auth.json": {
@@ -51505,8 +51505,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.marketing.json": {
-    "mtime": 1797338828.472299,
-    "ast_hash": "788cd344888196bc574e1d9580d95f28",
+    "mtime": 1797342591.0884385,
+    "ast_hash": "141fe140300a7f28e47c3fa064c4f34b",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/auth.json": {
@@ -51625,8 +51625,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/admin.marketing.json": {
-    "mtime": 1797301323.6780882,
-    "ast_hash": "32defe345bb0173c293f25423b331e21",
+    "mtime": 1797342719.4182918,
+    "ast_hash": "9be968fc5b06fee5fd1f47eabb8787e1",
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/auth.json": {
@@ -51745,8 +51745,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/admin.marketing.json": {
-    "mtime": 1797301323.7188485,
-    "ast_hash": "5a4371dc320095353d6aa7a8d523b53f",
+    "mtime": 1797342719.4210432,
+    "ast_hash": "4c5b59d8ffbcdd7091dbf0534c7b0b48",
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/auth.json": {
@@ -51865,8 +51865,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/admin.marketing.json": {
-    "mtime": 1797301323.7021036,
-    "ast_hash": "f0e3f38d89ed80c50a64a3432e497d65",
+    "mtime": 1797342719.4237661,
+    "ast_hash": "cef1248ef907bc5772ac662a747b8f66",
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/auth.json": {
@@ -51985,8 +51985,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/admin.marketing.json": {
-    "mtime": 1797301323.6937401,
-    "ast_hash": "02aae4a25191ee6d2a14172852c8786a",
+    "mtime": 1797342719.4263892,
+    "ast_hash": "5a8902078d3642fdd7026c076fb893f4",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/auth.json": {
@@ -52105,8 +52105,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/admin.marketing.json": {
-    "mtime": 1797301323.6692836,
-    "ast_hash": "d1dfd4216475d32b683d618e6725f494",
+    "mtime": 1797342719.4292443,
+    "ast_hash": "f023ab2fdd764ec9841a77d304748f20",
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/auth.json": {
@@ -52225,8 +52225,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/admin.marketing.json": {
-    "mtime": 1797301323.7340782,
-    "ast_hash": "faf5ad76dbd3526e232fb7bc5f457617",
+    "mtime": 1797342719.4324615,
+    "ast_hash": "4b6a2a833d4d1709d5a0aa0b8533dd00",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/auth.json": {
@@ -52345,8 +52345,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/admin.marketing.json": {
-    "mtime": 1797301323.683958,
-    "ast_hash": "1500de54075223f35c222a1dea0964b3",
+    "mtime": 1797342719.435232,
+    "ast_hash": "00082dcb11a5d8304327ad8b34933013",
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/auth.json": {
@@ -52445,43 +52445,43 @@
     "semantic_hash": ""
   },
   "packages/i18n/review/bn.json": {
-    "mtime": 1797301324.0522056,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.6726022,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/gu.json": {
-    "mtime": 1797301324.4203587,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.6906006,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/hi.json": {
-    "mtime": 1797301324.486636,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.7066188,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/kn.json": {
-    "mtime": 1797301324.3591049,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.7226446,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/ml.json": {
-    "mtime": 1797301324.2884953,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.7393417,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/mr.json": {
-    "mtime": 1797301323.9632711,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.7563004,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/ta.json": {
-    "mtime": 1797301324.1984055,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.7738733,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/review/te.json": {
-    "mtime": 1797301324.5447383,
-    "ast_hash": "20b64903493d344b5fc12b212330720f",
+    "mtime": 1797342726.7906313,
+    "ast_hash": "916a319bf8c1c747eb2756b3cc380995",
     "semantic_hash": ""
   },
   "packages/i18n/src/config.ts": {
@@ -60195,8 +60195,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/page.tsx": {
-    "mtime": 1797328746.0989573,
-    "ast_hash": "8c07ba3c4b9dbcd9966dccb9534ce121",
+    "mtime": 1797342533.8008943,
+    "ast_hash": "69d9fc8a8f15cf12a68483753cff6217",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/layout.tsx": {
@@ -60210,13 +60210,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/social/page.tsx": {
-    "mtime": 1797338834.2491221,
-    "ast_hash": "b28b5371de6433dd6a24118435702e94",
+    "mtime": 1797342505.1411448,
+    "ast_hash": "149541021ceaa5749a7dd240493f6c2c",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/controller.marketing.json": {
-    "mtime": 1797339028.0308814,
-    "ast_hash": "489bbb195f18c8d14db3ec6d068b3f30",
+    "mtime": 1797342508.376242,
+    "ast_hash": "c58f0001f71e24b34f72ac35bf71c113",
     "semantic_hash": ""
   },
   "admin-service/database/seeds/tenant/packaging-standard.sql": {
@@ -60615,13 +60615,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/EcomGoogleAdsClient.tsx": {
-    "mtime": 1797328746.0984545,
-    "ast_hash": "ae2b3e7c20fc6a389ae64379e109d58c",
+    "mtime": 1797342533.8016534,
+    "ast_hash": "3c1baa032c35b0bbbcf6044b79132e73",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx": {
-    "mtime": 1797302650.028039,
-    "ast_hash": "7a22d571f4b92ec9f46840c6011d0e70",
+    "mtime": 1797342649.3073041,
+    "ast_hash": "e9038b4240759aab9934aba21c3fae61",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConnectionPanel.tsx": {
@@ -60945,8 +60945,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/ai.ts": {
-    "mtime": 1797302650.0335581,
-    "ast_hash": "2864dea32409f858f0fda4637a3fbb34",
+    "mtime": 1797342585.2661114,
+    "ast_hash": "adc2d9299187bf6d14ba052dfab4da92",
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/api.ts": {
@@ -60955,8 +60955,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/campaigns.ts": {
-    "mtime": 1797302650.0340257,
-    "ast_hash": "80dd2fcf63fe67ca3dba842c81bffef3",
+    "mtime": 1797342601.5460236,
+    "ast_hash": "3ffccbc65e68b78121fe86c806d486c3",
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/change-log.ts": {
@@ -60970,8 +60970,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/presets.ts": {
-    "mtime": 1797302650.0346706,
-    "ast_hash": "64893583981eddd85d10efad78a12e01",
+    "mtime": 1797342517.7864358,
+    "ast_hash": "c6c231f56588c97e5feade74d28ee2ec",
     "semantic_hash": ""
   },
   "controller-service/src/lib/marketing/google-ads/report.ts": {
@@ -61195,8 +61195,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/PostGroup.tsx": {
-    "mtime": 1797338834.247652,
-    "ast_hash": "959d3a88a322ce50eb1fefe9603e8281",
+    "mtime": 1797342501.3677793,
+    "ast_hash": "fc3003962e313ef4dacb77f350f32f70",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/PostIdeas.tsx": {
@@ -61240,8 +61240,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/surface-context.tsx": {
-    "mtime": 1797338775.3872008,
-    "ast_hash": "bad9466dd8c8fee5f45b14189e1cb02c",
+    "mtime": 1797342501.3672645,
+    "ast_hash": "3c880fc6ed9c1646cdc982498fb9379f",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/call-hold.ts": {
@@ -61717,6 +61717,51 @@
   "packages/store-core/tests/lib/meta-ads/promotions.test.ts": {
     "mtime": 1797338870.8361819,
     "ast_hash": "840376bbcfa7a787a1768d31e6709cd5",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/google-ads/youtube-videos/route.ts": {
+    "mtime": 1797342558.4672873,
+    "ast_hash": "14d633d9e8bf9139560bde15aebbb09c",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/google-ads/youtube-videos/route.test.ts": {
+    "mtime": 1797342558.4766774,
+    "ast_hash": "0ec5a498a85a9b398cdaa9e08e111aae",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/google-ads/youtube-videos/route.ts": {
+    "mtime": 1797342525.9267368,
+    "ast_hash": "0d42881395a701fd7d70edb8f16cf7b3",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/google-ads/youtube-videos/route.test.ts": {
+    "mtime": 1797342525.933333,
+    "ast_hash": "e0254f69ef47da02eb404a1a470430ec",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/google-ads/YouTubeVideoPicker.tsx": {
+    "mtime": 1797342373.809961,
+    "ast_hash": "a4144e26edaf089026d2a2079af56660",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/google-ads/video.ts": {
+    "mtime": 1797342373.76725,
+    "ast_hash": "b991f318b06e4bc15211a5607667b504",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/google-ads/youtube-videos.ts": {
+    "mtime": 1797342373.802957,
+    "ast_hash": "3956d892f74082d04dab8dc3a5fcf85b",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/admin/google-ads/YouTubeVideoPicker.test.tsx": {
+    "mtime": 1797342569.2352886,
+    "ast_hash": "a1e95c4eb4f730542ca4b424b3cd5998",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/google-ads/video.test.ts": {
+    "mtime": 1797342519.9248567,
+    "ast_hash": "e9034f29c1d8afab6e7b39824b401ba2",
     "semantic_hash": ""
   }
 }
