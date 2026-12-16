@@ -162,7 +162,8 @@ export interface MotionHeroSlide {
   /** Absent from older servers: treat as 'none'. */
   fgFrame?: 'rounded' | 'fade' | 'none'
   eyebrow: string | null
-  headline: string
+  /** Null when the slide has none (older servers always sent one). */
+  headline: string | null
   sub: string | null
   ctaLabel: string | null
   url: string | null
