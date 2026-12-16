@@ -7700,8 +7700,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/scenario-drafts.ts": {
-    "mtime": 1794518175.5476837,
-    "ast_hash": "7e5374b8ca3440952c0c281a39b36232",
+    "mtime": 1797404232.987352,
+    "ast_hash": "a2e7a773fc50e4b103991aae67b8c3f7",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/campaigns/scenarios/_TEMPLATE.ts": {
@@ -11300,8 +11300,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient.tsx": {
-    "mtime": 1796655289.6961632,
-    "ast_hash": "772182e0b30ac27c1e206ad996543f16",
+    "mtime": 1797404459.6960056,
+    "ast_hash": "3792160961c78f0ce23f82dc253c90b2",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/campaigns/scenarios/new/loading.tsx": {
@@ -23575,8 +23575,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797403469.7213466,
-    "ast_hash": "280a9de8ca4c5edbad3ecf2d0cc78af2",
+    "mtime": 1797404675.4754384,
+    "ast_hash": "613af344940f385683789fa1256f6580",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -32855,8 +32855,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/campaigns/NewScenarioClient.test.tsx": {
-    "mtime": 1795512172.5139358,
-    "ast_hash": "4d38cfc0b194c06009328b04f7269b4f",
+    "mtime": 1797404540.028684,
+    "ast_hash": "51e7abc9c7a300258b016487b276dabf",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/campaigns/ScenarioDetailClient.test.tsx": {
@@ -38145,8 +38145,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797403407.9077861,
-    "ast_hash": "e224e249064085b3eacab4e8c8d54447",
+    "mtime": 1797404750.5638597,
+    "ast_hash": "15635913e6166c1f47751c41ed4600a6",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -51495,8 +51495,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.customers.json": {
-    "mtime": 1797400838.8243313,
-    "ast_hash": "b3a00b1722253d38de98f4baef0c3c3a",
+    "mtime": 1797404705.48765,
+    "ast_hash": "10f58422755c1c52143094524e7d9810",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.kit.json": {
@@ -61937,6 +61937,51 @@
   "controller-service/tests/api/controller/marketing/ai/image/route.test.ts": {
     "mtime": 1797402105.2400002,
     "ast_hash": "4f6e27dcc63833c279df29ed111fd584",
+    "semantic_hash": ""
+  },
+  "admin-service/integration-tests/ui/campaigns/ConditionEditor.test.tsx": {
+    "mtime": 1797404520.7456985,
+    "ast_hash": "7d5c00a09e3c153144046fb7986d8ad6",
+    "semantic_hash": ""
+  },
+  "admin-service/integration-tests/ui/campaigns/ScenarioFilterBuilder.test.tsx": {
+    "mtime": 1797404520.7342417,
+    "ast_hash": "99b241f66d68e2343cef8d834c58d97d",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/campaigns/scenarios/new/_components/ConditionEditor.tsx": {
+    "mtime": 1797404530.3191595,
+    "ast_hash": "99cacebc781462ef81105f5585f5a8e9",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/campaigns/scenarios/new/_components/ScenarioFilterBuilder.tsx": {
+    "mtime": 1797404705.4927516,
+    "ast_hash": "80dfbf0a0296eec77cc252f20e4c470e",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/campaigns/scenarios/generate-filters/route.ts": {
+    "mtime": 1797404299.7527528,
+    "ast_hash": "b1d80e558c295750422eef7e387f1c9d",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/campaigns/scenarios/generate-filters/route.test.ts": {
+    "mtime": 1797404638.4872024,
+    "ast_hash": "90d6e12adef65117a7d6cf7798d19d01",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/campaigns/scenario-builder.ts": {
+    "mtime": 1797405261.3203585,
+    "ast_hash": "ad9fb4f947439ea571e6b7df6517b751",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/campaigns/scenario-spec.ts": {
+    "mtime": 1797404718.4065847,
+    "ast_hash": "970f5d6eaadec376ae2b50d9c505e63e",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/campaigns/scenario-builder.test.ts": {
+    "mtime": 1797404346.325384,
+    "ast_hash": "f5abf3977cda36d928de62c22acb8318",
     "semantic_hash": ""
   }
 }
