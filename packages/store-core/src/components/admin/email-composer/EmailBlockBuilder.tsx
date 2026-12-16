@@ -252,12 +252,15 @@ function BlockRow({
               defaultPrompt: block.alt || 'Marketing hero image for an email campaign',
             }}
           />
-          <input
-            className={inputCls}
-            value={block.alt ?? ''}
-            onChange={e => onPatch({ ...block, alt: e.target.value })}
-            placeholder={t('composer.block.altPlaceholder')}
-          />
+          <div className="relative">
+            <input
+              className={`${inputCls} pr-10`}
+              value={block.alt ?? ''}
+              onChange={e => onPatch({ ...block, alt: e.target.value })}
+              placeholder={t('composer.block.altPlaceholder')}
+            />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Image alt text" value={block.alt ?? ''} onChange={alt => onPatch({ ...block, alt })} scope="mailer:write" format="plain" maxLength={100} context="Short alt text describing an image in a marketing email, for screen readers and when images are blocked." />
+          </div>
           <input
             className={inputCls}
             value={block.href ?? ''}
@@ -307,8 +310,14 @@ function BlockRow({
 
       {block.type === 'coupon' && (
         <div className="space-y-2">
-          <input className={inputCls} value={block.heading ?? ''} onChange={e => onPatch({ ...block, heading: e.target.value })} placeholder={t('composer.block.couponHeadingPlaceholder')} />
-          <input className={inputCls} value={block.note ?? ''} onChange={e => onPatch({ ...block, note: e.target.value })} placeholder={t('composer.block.couponNotePlaceholder')} />
+          <div className="relative">
+            <input className={`${inputCls} pr-10`} value={block.heading ?? ''} onChange={e => onPatch({ ...block, heading: e.target.value })} placeholder={t('composer.block.couponHeadingPlaceholder')} />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Coupon heading" value={block.heading ?? ''} onChange={heading => onPatch({ ...block, heading })} scope="mailer:write" format="plain" maxLength={90} variables={varNames} write context="The heading above a discount coupon code box in a marketing email." />
+          </div>
+          <div className="relative">
+            <input className={`${inputCls} pr-10`} value={block.note ?? ''} onChange={e => onPatch({ ...block, note: e.target.value })} placeholder={t('composer.block.couponNotePlaceholder')} />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Coupon note" value={block.note ?? ''} onChange={note => onPatch({ ...block, note })} scope="mailer:write" format="plain" maxLength={120} variables={varNames} write context={`A short note under a discount coupon code in a marketing email, such as how or when to use it.${block.heading ? ` Coupon heading: "${block.heading}".` : ''}`} />
+          </div>
           <p className="text-[11px] text-foreground-muted">{t('composer.block.couponHint')}</p>
         </div>
       )}

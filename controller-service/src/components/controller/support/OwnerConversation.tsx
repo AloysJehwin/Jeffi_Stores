@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ArrowLeft, ChevronDown, Paperclip, PanelRight, Sparkles } from 'lucide-react'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { Badge } from '@/components/admin/kit/core'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
@@ -420,6 +421,18 @@ export default function OwnerConversation({
                 ))}
               </ul>
           </Popover>
+          <AIEnrichButton
+            fieldLabel={mode === 'note' ? t('support.conversation.internalNote') : t('support.conversation.reply')}
+            value={text}
+            onChange={edit}
+            scope="settings:write"
+            endpoint={controllerEnrichEndpoint('support')}
+            format="plain"
+            multiline
+            write
+            maxLength={MAX_BODY}
+            context={`${mode === 'note' ? 'An internal note on' : 'A reply from the Jeffi Stores support team to a store owner in'} a support conversation on the ${conv?.channel ?? 'chat'} channel.${conv?.subject ? ` Subject: ${conv.subject}.` : ''} Last message from the owner: ${[...messages].reverse().find(m => m.sender === 'owner')?.body.slice(0, 600) ?? '(none)'}`}
+          >
           <TextArea
             aria-label={mode === 'note' ? t('support.conversation.internalNote') : t('support.conversation.reply')}
             value={text}
@@ -434,6 +447,7 @@ export default function OwnerConversation({
               }
             }}
           />
+          </AIEnrichButton>
         </div>
         {composeError && (
           <p role="alert" className="text-xs text-red-600 dark:text-red-400">

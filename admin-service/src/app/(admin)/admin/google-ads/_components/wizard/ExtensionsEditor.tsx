@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react'
 import { LIMITS } from '@/lib/google-ads/limits'
 import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpec } from '@/lib/google-ads/campaign-spec'
 import { postJson, errorText } from '../ManageContext'
-import { AiButton, LimitedInput, inputCls } from '@/components/admin/google-ads/fields'
+import { AiButton, LimitedInput, inputCls, storeAdAi } from '@/components/admin/google-ads/fields'
 
 // Suggested campaign assets from the store's data, each one edited and ticked by the admin before
 // it is added. Used by the wizard and by "Add assets" on an existing campaign.
@@ -96,6 +96,8 @@ export default function ExtensionsEditor({
   const [aiBusy, setAiBusy] = useState<'sitelinks' | 'callouts' | null>(null)
   const [aiError, setAiError] = useState<string | null>(null)
   const set = <K extends keyof ExtDraft>(k: K, v: ExtDraft[K]) => onChange({ ...draft, [k]: v })
+  const factsLine = facts.length > 0 && `Store facts: ${facts.join('; ')}`
+  const extAi = (what: string, format: 'ad_headline' | 'ad_text' = 'ad_headline') => (canAi ? storeAdAi(format, [`A Google Ads ${what}`, factsLine]) : undefined)
 
   async function ai(kind: 'sitelinks' | 'callouts') {
     setAiBusy(kind)
@@ -142,10 +144,10 @@ export default function ExtensionsEditor({
                 <input type="checkbox" checked={s.on} onChange={e => set('sitelinks', draft.sitelinks.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
                 {s.finalUrl}
               </label>
-              <LimitedInput value={s.linkText} max={LIMITS.sitelinkText} ariaLabel={t('googleAds.wizard.extensions.sitelinkTextAria', { number: i + 1 })} onChange={v => upd({ linkText: v })} />
+              <LimitedInput value={s.linkText} max={LIMITS.sitelinkText} ariaLabel={t('googleAds.wizard.extensions.sitelinkTextAria', { number: i + 1 })} ai={extAi(`sitelink to ${s.finalUrl}`)} onChange={v => upd({ linkText: v })} />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <LimitedInput value={s.description1 ?? ''} max={LIMITS.sitelinkDescription} placeholder={t('googleAds.wizard.extensions.descriptionLine1')} onChange={v => upd({ description1: v })} />
-                <LimitedInput value={s.description2 ?? ''} max={LIMITS.sitelinkDescription} placeholder={t('googleAds.wizard.extensions.descriptionLine2')} onChange={v => upd({ description2: v })} />
+                <LimitedInput value={s.description1 ?? ''} max={LIMITS.sitelinkDescription} placeholder={t('googleAds.wizard.extensions.descriptionLine1')} ariaLabel={t('googleAds.wizard.extensions.descriptionLine1')} ai={extAi(`sitelink description for "${s.linkText}" (${s.finalUrl})`, 'ad_text')} onChange={v => upd({ description1: v })} />
+                <LimitedInput value={s.description2 ?? ''} max={LIMITS.sitelinkDescription} placeholder={t('googleAds.wizard.extensions.descriptionLine2')} ariaLabel={t('googleAds.wizard.extensions.descriptionLine2')} ai={extAi(`second sitelink description for "${s.linkText}" (${s.finalUrl}), different from: ${s.description1 ?? ''}`, 'ad_text')} onChange={v => upd({ description2: v })} />
               </div>
             </div>
           )
@@ -160,7 +162,7 @@ export default function ExtensionsEditor({
             <div key={i} className="flex items-center gap-2">
               <input type="checkbox" aria-label={t('googleAds.wizard.extensions.useCalloutAria', { number: i + 1 })} checked={c.on} onChange={e => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
               <div className="flex-1 min-w-0">
-                <LimitedInput value={c.text} max={LIMITS.callout} ariaLabel={t('googleAds.wizard.extensions.calloutAria', { number: i + 1 })} onChange={v => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, text: v } : x)))} />
+                <LimitedInput value={c.text} max={LIMITS.callout} ariaLabel={t('googleAds.wizard.extensions.calloutAria', { number: i + 1 })} ai={extAi('callout (a short selling point such as free delivery or easy returns)')} onChange={v => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, text: v } : x)))} />
               </div>
             </div>
           ))}
@@ -185,7 +187,7 @@ export default function ExtensionsEditor({
                 </span>
                 <span className="text-foreground-muted">{p.source}</span>
               </label>
-              <LimitedInput value={p.target} max={LIMITS.promotionTarget} ariaLabel={t('googleAds.wizard.extensions.promotionAria', { number: i + 1 })} placeholder={t('googleAds.wizard.extensions.promotionPlaceholder')} onChange={v => upd({ target: v })} />
+              <LimitedInput value={p.target} max={LIMITS.promotionTarget} ariaLabel={t('googleAds.wizard.extensions.promotionAria', { number: i + 1 })} ai={extAi('promotion: what the offer applies to')} placeholder={t('googleAds.wizard.extensions.promotionPlaceholder')} onChange={v => upd({ target: v })} />
             </div>
           )
         })}
@@ -204,8 +206,8 @@ export default function ExtensionsEditor({
                 set('prices', draft.prices.map((x, j) => (j === i ? { ...x, offerings: x.offerings.map((y, m) => (m === k ? { ...y, ...patch } : y)) } : x)))
               return (
                 <div key={k} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_7rem]">
-                  <LimitedInput value={o.header} max={LIMITS.priceHeader} ariaLabel={t('googleAds.wizard.extensions.priceHeaderAria', { number: k + 1 })} onChange={v => updO({ header: v })} />
-                  <LimitedInput value={o.description} max={LIMITS.priceDescription} ariaLabel={t('googleAds.wizard.extensions.priceDescriptionAria', { number: k + 1 })} onChange={v => updO({ description: v })} />
+                  <LimitedInput value={o.header} max={LIMITS.priceHeader} ariaLabel={t('googleAds.wizard.extensions.priceHeaderAria', { number: k + 1 })} ai={extAi('price asset item header (the product or service being priced)')} onChange={v => updO({ header: v })} />
+                  <LimitedInput value={o.description} max={LIMITS.priceDescription} ariaLabel={t('googleAds.wizard.extensions.priceDescriptionAria', { number: k + 1 })} ai={extAi(`price asset item description for "${o.header}"`, 'ad_text')} onChange={v => updO({ description: v })} />
                   <input className={inputCls} aria-label={t('googleAds.wizard.extensions.priceAria', { number: k + 1 })} value={String(o.price)} onChange={e => updO({ price: Number(e.target.value) || 0 })} />
                 </div>
               )

@@ -273,12 +273,22 @@ export default function NewCampaignClient() {
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
               {t('campaigns.form.descriptionOptional')}
             </label>
-            <input
-              type="text"
+            <AIEnrichButton
+              fieldLabel="Campaign description"
               value={form.description}
-              onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
-            />
+              onChange={v => setForm(f => ({ ...f, description: v }))}
+              scope="campaigns:write"
+              format="plain"
+              write
+              context={`A one-line internal description of an automated store campaign.${form.name ? ` Campaign name: "${form.name}".` : ''}${form.subject_template ? ` Subject: "${form.subject_template}".` : ''}`}
+            >
+              <input
+                type="text"
+                value={form.description}
+                onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                className="w-full px-3 pr-9 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+              />
+            </AIEnrichButton>
           </div>
 
           <div>

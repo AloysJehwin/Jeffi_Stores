@@ -10,7 +10,8 @@ import { postJson, errorText } from '../ManageContext'
 import type { Draft } from './draft'
 import { AiAssetImage } from './AiAssetImage'
 import { YouTubeVideoPicker } from '@/components/admin/google-ads/YouTubeVideoPicker'
-import { AiButton, Field, LimitedInput, TextList, inputCls } from '@/components/admin/google-ads/fields'
+import { AiButton, Field, LimitedInput, TextList, inputCls, storeAdAi } from '@/components/admin/google-ads/fields'
+import type { EnrichFormat } from '@/lib/ai/enrich-field'
 
 // The Demand Gen multi-asset ad / Display responsive display ad: copy, catalogue images, logo,
 // button text, and (Demand Gen) channels and audiences.
@@ -55,6 +56,14 @@ export function ImageAdEditor({
   const maxImages = COUNTS.imageAdImages[1]
   const headCount = dg ? COUNTS.demandGenHeadlines : COUNTS.displayHeadlines
   const descCount = dg ? COUNTS.demandGenDescriptions : COUNTS.displayDescriptions
+  const textAi = (f: EnrichFormat) =>
+    canAi
+      ? storeAdAi(f, [
+          dg ? `Google Demand Gen ${video ? 'video' : 'image'} ad (YouTube, Discover, Gmail)` : 'Google Display image ad',
+          a.finalUrl && `Landing page: ${a.finalUrl}`,
+          b.facts.length > 0 && `Store facts: ${b.facts.join('; ')}`,
+        ])
+      : undefined
 
   async function write() {
     setAiBusy(true)
@@ -90,13 +99,14 @@ export function ImageAdEditor({
         min={headCount[0]}
         maxItems={headCount[1]}
         action={canAi ? <AiButton busy={aiBusy} onClick={write} /> : undefined}
+        ai={textAi('ad_headline')}
       />
       {(!dg || video) && (
         <Field label={t('googleAds.wizard.copy.longHeadline')}>
-          <LimitedInput value={a.longHeadline} max={LIMITS.longHeadline} onChange={v => upd({ longHeadline: v })} />
+          <LimitedInput value={a.longHeadline} max={LIMITS.longHeadline} ariaLabel={t('googleAds.wizard.copy.longHeadline')} ai={textAi('ad_headline')} onChange={v => upd({ longHeadline: v })} />
         </Field>
       )}
-      <TextList label={t('googleAds.wizard.copy.description')} items={a.descriptions} onChange={v => upd({ descriptions: v })} max={LIMITS.description} min={descCount[0]} maxItems={descCount[1]} />
+      <TextList label={t('googleAds.wizard.copy.description')} items={a.descriptions} onChange={v => upd({ descriptions: v })} max={LIMITS.description} min={descCount[0]} maxItems={descCount[1]} ai={textAi('ad_text')} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t('googleAds.wizard.copy.businessName')}>
           <LimitedInput value={a.businessName} max={LIMITS.businessName} onChange={v => upd({ businessName: v })} />

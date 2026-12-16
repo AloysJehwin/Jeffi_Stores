@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { btnPrimary, inputCls, useActionToast } from '@/components/admin/kit'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { DEFAULT_INBOX_SETTINGS, type InboxSettings } from '@/lib/support/inbox-types'
 import { waApi } from './api'
@@ -71,7 +72,9 @@ export default function AutoMessagesSettings({ settings, owner: isOwner, onSaved
               <span className="block text-xs text-foreground-muted">{t('waApp.auto.greetingHint')}</span>
             </span>
           </label>
-          <textarea aria-label={t('waApp.auto.greetingText')} className={`${inputCls} mt-2 min-h-20`} maxLength={1000} rows={3} value={g.text} disabled={!owner} onChange={e => setG(x => ({ ...x, text: e.target.value }))} />
+          <AIEnrichButton fieldLabel={t('waApp.auto.greetingText')} value={g.text} onChange={v => setG(x => ({ ...x, text: v }))} scope="customers:write" format="plain" multiline write maxLength={1000} context="The greeting the store's WhatsApp number sends automatically when a customer messages after being away for a while. Short, warm, in the store's voice.">
+            <textarea aria-label={t('waApp.auto.greetingText')} className={`${inputCls} mt-2 min-h-20`} maxLength={1000} rows={3} value={g.text} disabled={!owner} onChange={e => setG(x => ({ ...x, text: e.target.value }))} />
+          </AIEnrichButton>
           <p className="mt-1 text-right text-[11px] text-foreground-muted">{g.text.length}/1000</p>
           <div className="max-w-xs">
             <label htmlFor="wa-greet-days" className="block text-xs text-foreground-muted">{t('waApp.auto.greetingDays')}</label>
@@ -87,7 +90,9 @@ export default function AutoMessagesSettings({ settings, owner: isOwner, onSaved
               <span className="block text-xs text-foreground-muted">{t('waApp.auto.awayHint')}</span>
             </span>
           </label>
-          <textarea aria-label={t('waApp.auto.awayText')} className={`${inputCls} mt-2 min-h-20`} maxLength={1000} rows={3} value={a.text} disabled={!owner} onChange={e => setA(x => ({ ...x, text: e.target.value }))} />
+          <AIEnrichButton fieldLabel={t('waApp.auto.awayText')} value={a.text} onChange={v => setA(x => ({ ...x, text: v }))} scope="customers:write" format="plain" multiline write maxLength={1000} context="The away message the store's WhatsApp number sends automatically when a customer messages outside business hours. Say the team is away and will reply when back; do not promise exact times.">
+            <textarea aria-label={t('waApp.auto.awayText')} className={`${inputCls} mt-2 min-h-20`} maxLength={1000} rows={3} value={a.text} disabled={!owner} onChange={e => setA(x => ({ ...x, text: e.target.value }))} />
+          </AIEnrichButton>
           <p className="mt-1 text-right text-[11px] text-foreground-muted">{a.text.length}/1000</p>
           <div className="max-w-xs">
             <label htmlFor="wa-away-hours" className="block text-xs text-foreground-muted">{t('waApp.auto.awayHours')}</label>

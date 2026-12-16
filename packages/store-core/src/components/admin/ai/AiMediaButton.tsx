@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { Loader2, Sparkles } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
-import PresetChipRow from './PresetChipRow'
+import PresetChipRow, { type ChipPreset } from './PresetChipRow'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -17,11 +17,21 @@ import { aiFeatureLabel } from '@/lib/ai/feature-labels'
 import {
   AI_QUALITIES,
   AI_SIZE_PRESETS,
+  NO_DRAFT_FEATURES,
   OPAQUE_IMAGE_FEATURES,
   type AiImageFeature,
   type AiQuality,
   type AiSizePreset,
 } from '@/lib/ai/media-features'
+
+/** Where the popup sends its requests; the store admin's routes by default. price null hides the price. */
+export interface AiMediaApi {
+  image: string
+  price: string | null
+  enrich?: string
+}
+
+const ADMIN_API: AiMediaApi = { image: '/api/admin/ai/image', price: '/api/admin/ai/price' }
 
 interface Props {
   feature: AiImageFeature
@@ -49,6 +59,10 @@ interface Props {
   compact?: boolean
   /** Replaces the trigger's classes (to match a sibling control). */
   triggerClassName?: string
+  /** Another host's routes (the controller's ecom ads). */
+  api?: AiMediaApi
+  /** Fixed sample prompts instead of the store's presets. */
+  presets?: ChipPreset[]
 }
 
 // i18n-keys: admin.customers.ai.quality.*
@@ -103,6 +117,8 @@ function AiMediaDialog({
   attachToProductId,
   saveToGallery = true,
   usageRef,
+  api = ADMIN_API,
+  presets,
   onClose,
 }: Props & { onClose: () => void }) {
   const { showToast } = useToast()
@@ -125,10 +141,11 @@ function AiMediaDialog({
   const cutout = canCutout && transparent
 
   useEffect(() => {
+    if (!api.price) return
     let cancelled = false
     ;(async () => {
       try {
-        const url = `/api/admin/ai/price?feature=${feature}&quality=${quality}${cutout ? '&transparent=1' : ''}`
+        const url = `${api.price}?feature=${feature}&quality=${quality}${cutout ? '&transparent=1' : ''}`
         const r = await fetch(url, { credentials: 'include' })
         const j = await r.json().catch(() => ({}))
         if (!cancelled) setPricePerUnit(typeof j.priceInr === 'number' ? j.priceInr : null)
@@ -139,7 +156,7 @@ function AiMediaDialog({
     return () => {
       cancelled = true
     }
-  }, [feature, quality, cutout])
+  }, [api.price, feature, quality, cutout])
 
   const totalPrice = useMemo(() => (pricePerUnit == null ? null : pricePerUnit * n), [pricePerUnit, n])
 
@@ -152,7 +169,7 @@ function AiMediaDialog({
     setError(null)
     setWalletNotice(null)
     try {
-      const res = await fetch('/api/admin/ai/image', {
+      const res = await fetch(api.image, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -216,7 +233,7 @@ function AiMediaDialog({
       }
     >
       <div className="space-y-3">
-          <PresetChipRow kind="image" feature={feature} subject={subject} onPick={(next: string) => setPrompt(next)} />
+          <PresetChipRow kind="image" feature={feature} subject={subject} presets={presets} onPick={(next: string) => setPrompt(next)} />
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.promptLabel')}</label>
             <AIEnrichButton
@@ -225,6 +242,7 @@ function AiMediaDialog({
               onChange={setPrompt}
               scope={aiFieldScope(scope ?? SCOPE_BY_FEATURE[feature])}
               format="image_prompt"
+              endpoint={api.enrich}
               context={[`Image for: ${aiFeatureLabel(feature)}`, size && `Size: ${size.label}`, cutout && 'The subject will be cut out onto a transparent background', defaultPrompt && defaultPrompt !== prompt && `Original idea: ${defaultPrompt}`].filter(Boolean).join('. ')}
               maxLength={2000}
               write
@@ -246,7 +264,7 @@ function AiMediaDialog({
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.quality')}</label>
-              <AdminSelect md className="w-full" ariaLabel={t('ai.image.quality')} value={quality} onChange={v => setQuality(v as AiQuality)} options={AI_QUALITIES.map(q => ({ value: q.value, label: t(`ai.quality.${q.value}`) }))} />
+              <AdminSelect md className="w-full" ariaLabel={t('ai.image.quality')} value={quality} onChange={v => setQuality(v as AiQuality)} options={AI_QUALITIES.filter(q => q.value !== 'draft' || !NO_DRAFT_FEATURES.has(feature)).map(q => ({ value: q.value, label: t(`ai.quality.${q.value}`) }))} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.variants')}</label>

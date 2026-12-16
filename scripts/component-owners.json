@@ -993,7 +993,7 @@
   "packages/store-core/src/lib/ai/feature-labels.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/ai/generation-holds.ts": ["controller","admin"],
   "packages/store-core/src/lib/ai/media-features.ts": ["controller","storefront","admin"],
-  "packages/store-core/src/lib/ai/media-route.ts": ["storefront","admin"],
+  "packages/store-core/src/lib/ai/media-route.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/ai/media.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/ai/paid-generation.ts": ["controller","admin"],
   "packages/store-core/src/lib/ai/preset-prompts.ts": ["admin"],

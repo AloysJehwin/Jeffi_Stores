@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 import AdminSelect, { type SelectOption } from '@/components/admin/AdminSelect'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import {
   Bold,
@@ -623,14 +624,17 @@ function ButtonDialog({
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-btn-text">
           {t('composer.button.text')}
         </label>
-        <input
-          id="ec-btn-text"
-          autoFocus
-          type="text"
-          value={text}
-          onChange={e => setText(e.target.value)}
-          className={`${INPUT} mb-2`}
-        />
+        <div className="relative mb-2">
+          <input
+            id="ec-btn-text"
+            autoFocus
+            type="text"
+            value={text}
+            onChange={e => setText(e.target.value)}
+            className={`${INPUT} pr-9`}
+          />
+          <AIEnrichButton placement="in-field" anchorClassName="absolute right-1.5 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={text} onChange={setText} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button text inserted into an email." />
+        </div>
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-btn-url">
           {t('composer.button.link')}
         </label>

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Mail, MessageCircle, MessageSquare, Sparkles, Trash2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { Card, FormButton, FormField, NumberInput, TextArea, TextInput, api } from '@/components/admin/kit'
 import { bodyHtml, ctaButton, MERGE_FIELDS, mergeVars, renderMerge, type MergeContact } from '@controller/lib/ecom-campaigns/render'
 import type { CampaignTemplate } from '@controller/lib/ecom-campaigns/templates'
@@ -20,6 +21,7 @@ export interface Brief {
 
 export type Templates = Partial<Record<'whatsapp' | 'sms', CampaignTemplate[]>>
 
+const AI_ENDPOINT = controllerEnrichEndpoint('marketing')
 const ICONS = { email: Mail, whatsapp: MessageCircle, sms: MessageSquare }
 
 // i18n-keys: controller.marketing.campaigns.step.when.*
@@ -81,6 +83,8 @@ export default function StepEditor(p: {
   }
 
   const email = step.email
+  const briefCtx = [p.brief.goal && `Goal: ${p.brief.goal}.`, p.brief.audience && `Audience: ${p.brief.audience}.`, p.brief.offer && `Offer: ${p.brief.offer}.`, p.brief.tone && `Tone: ${p.brief.tone}.`].filter(Boolean).join(' ')
+  const mergeNames = MERGE_FIELDS.filter(f => f !== 'unsubscribeUrl')
   const sampleVars = mergeVars(p.sample, { ctaUrl: email?.ctaUrl || '', unsubscribeUrl: '#' })
   const preview = email ? renderMerge(bodyHtml(email.body), sampleVars, true) + (email.ctaLabel && email.ctaUrl ? ctaButton(renderMerge(email.ctaLabel, sampleVars, false), email.ctaUrl) : '') : ''
 
@@ -106,7 +110,9 @@ export default function StepEditor(p: {
           <div className="grid gap-3 sm:grid-cols-2">
             {tmpl.slots.map(s => (
               <FormField key={s} label={`{{${s}}}`}>
-                <TextInput value={content.vars[s] ?? ''} disabled={p.disabled} onChange={e => set({ [c]: { ...content, vars: { ...content.vars, [s]: e.target.value } } } as Partial<Step>)} />
+                <AIEnrichButton fieldLabel={`{{${s}}}`} value={content.vars[s] ?? ''} onChange={v => set({ [c]: { ...content, vars: { ...content.vars, [s]: v } } } as Partial<Step>)} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" write broadcast variables={mergeNames} maxLength={120} context={`Value for slot {{${s}}} of an approved ${c === 'whatsapp' ? 'WhatsApp' : 'SMS'} template from Jeffi Stores (an ecom platform for store owners in India), sent to many recipients; it may use merge fields written {name}. Template text: ${tmpl.body.slice(0, 400)} ${briefCtx}`}>
+                  <TextInput className="pr-9" value={content.vars[s] ?? ''} disabled={p.disabled} onChange={e => set({ [c]: { ...content, vars: { ...content.vars, [s]: e.target.value } } } as Partial<Step>)} />
+                </AIEnrichButton>
               </FormField>
             ))}
           </div>
@@ -175,7 +181,9 @@ export default function StepEditor(p: {
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-0 flex-1">
                 <FormField label={t('campaigns.step.subject')}>
-                  <TextInput value={email.subject} disabled={p.disabled} onChange={e => set({ email: { ...email, subject: e.target.value } })} />
+                  <AIEnrichButton fieldLabel={t('campaigns.step.subject')} value={email.subject} onChange={v => set({ email: { ...email, subject: v } })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="subject" write broadcast variables={mergeNames} context={`Subject line of an outreach email from Jeffi Stores (an ecom platform for store owners in India). ${briefCtx} Email body: ${email.body.slice(0, 400)}`}>
+                    <TextInput className="pr-9" value={email.subject} disabled={p.disabled} onChange={e => set({ email: { ...email, subject: e.target.value } })} />
+                  </AIEnrichButton>
                 </FormField>
               </div>
               {!p.disabled && (
@@ -196,14 +204,18 @@ export default function StepEditor(p: {
               </ul>
             )}
             <FormField label={t('campaigns.step.preheader')} hint={t('campaigns.step.preheaderHint')}>
-              <TextInput value={email.preheader ?? ''} disabled={p.disabled} onChange={e => set({ email: { ...email, preheader: e.target.value } })} />
+              <AIEnrichButton fieldLabel={t('campaigns.step.preheader')} value={email.preheader ?? ''} onChange={v => set({ email: { ...email, preheader: v } })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" write broadcast variables={mergeNames} maxLength={110} context={`Preheader: the short preview line shown after the subject in the inbox, for an outreach email from Jeffi Stores (an ecom platform for store owners in India). ${briefCtx} Subject: ${email.subject}`}>
+                <TextInput className="pr-9" value={email.preheader ?? ''} disabled={p.disabled} onChange={e => set({ email: { ...email, preheader: e.target.value } })} />
+              </AIEnrichButton>
             </FormField>
             <FormField label={t('campaigns.step.body')} hint={t('campaigns.step.bodyHint')}>
-              <TextArea ref={body} rows={10} value={email.body} disabled={p.disabled} onChange={e => set({ email: { ...email, body: e.target.value } })} />
+              <AIEnrichButton fieldLabel={t('campaigns.step.body')} value={email.body} onChange={v => set({ email: { ...email, body: v } })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" multiline write broadcast variables={mergeNames} context={`Body of an outreach email from Jeffi Stores (an ecom platform for store owners in India), sent to many recipients; merge fields are written {name} and must stay as they are. ${briefCtx} Subject: ${email.subject}`}>
+                <TextArea ref={body} rows={10} value={email.body} disabled={p.disabled} onChange={e => set({ email: { ...email, body: e.target.value } })} />
+              </AIEnrichButton>
             </FormField>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-foreground-muted">{t('campaigns.step.insert')}</span>
-              {MERGE_FIELDS.filter(f => f !== 'unsubscribeUrl').map(f => (
+              {mergeNames.map(f => (
                 <button key={f} type="button" disabled={p.disabled} onClick={() => insert(f)} className="rounded border border-border-default px-1.5 py-0.5 font-mono text-xs text-foreground-muted hover:text-foreground">
                   {`{${f}}`}
                 </button>
@@ -218,7 +230,9 @@ export default function StepEditor(p: {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label={t('campaigns.step.ctaLabel')}>
-                <TextInput value={email.ctaLabel ?? ''} disabled={p.disabled} onChange={e => set({ email: { ...email, ctaLabel: e.target.value } })} />
+                <AIEnrichButton fieldLabel={t('campaigns.step.ctaLabel')} value={email.ctaLabel ?? ''} onChange={v => set({ email: { ...email, ctaLabel: v } })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="label" write context={`Call-to-action button text in an outreach email from Jeffi Stores (an ecom platform for store owners in India). ${briefCtx} Subject: ${email.subject}`}>
+                  <TextInput className="pr-9" value={email.ctaLabel ?? ''} disabled={p.disabled} onChange={e => set({ email: { ...email, ctaLabel: e.target.value } })} />
+                </AIEnrichButton>
               </FormField>
               <FormField label={t('campaigns.step.ctaUrl')} hint={t('campaigns.step.ctaUrlHint')}>
                 <TextInput value={email.ctaUrl ?? ''} disabled={p.disabled} placeholder={"https://"} onChange={e => set({ email: { ...email, ctaUrl: e.target.value } })} />

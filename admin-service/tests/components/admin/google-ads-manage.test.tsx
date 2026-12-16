@@ -5,6 +5,7 @@ let canWrite = true
 let canAi = true
 vi.mock('@/contexts/AdminScopesContext', () => ({
   useCanWrite: () => canWrite,
+  RequireAi: ({ children }: any) => <>{children}</>,
   useCanUseAi: () => canAi,
   useHasScope: () => canWrite,
 }))

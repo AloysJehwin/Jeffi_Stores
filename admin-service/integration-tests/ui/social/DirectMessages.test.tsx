@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let canWrite = true
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, RequireAi: ({ children }: any) => <>{children}</> }))
 const apiMock = vi.fn()
 vi.mock('@/components/admin/channels/ui', () => ({
   api: (...a: any[]) => apiMock(...a),

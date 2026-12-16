@@ -6,13 +6,18 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
-import { AiButton, Chip, Field, LimitedInput, Modal, TextList, inputCls } from '@/components/admin/google-ads/fields'
+import { AiButton, Chip, Field, LimitedInput, Modal, TextList, inputCls, type AdTextAi } from '@/components/admin/google-ads/fields'
+import { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
+import type { EnrichFormat } from '@/lib/ai/enrich-field'
 import { YouTubeVideoPicker } from '@/components/admin/google-ads/YouTubeVideoPicker'
+import AiMediaButton from '@/components/admin/ai/AiMediaButton'
+import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import { COUNTS, LIMITS } from '@/lib/google-ads/limits'
 import { CALL_TO_ACTIONS, MATCH_TYPES, type CampaignSpec, type ImageAdSpec, type KeywordSpec, type MatchType } from '@/lib/google-ads/campaign-spec'
 import { money } from '@/lib/google-ads/format'
 import type { KeywordIdea } from '@/lib/google-ads/keywords'
 import type { EcomAdsPreset } from '@controller/lib/marketing/google-ads/presets'
+import { ECOM_AD_IMAGE_PRESETS, ECOM_AD_IMAGE_PROMPT, ECOM_AI_IMAGE_API } from '@controller/lib/marketing/ai-images'
 import { API } from './ConnectionPanel'
 
 type Kind = 'SEARCH' | 'PERFORMANCE_MAX' | 'DEMAND_GEN'
@@ -133,6 +138,11 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
     setError(null)
   }
   const ofKind = (k: Kind) => presets.filter(p => p.spec.type === k)
+  const addImage = (url: string) =>
+    setImageUrls(list => {
+      const filled = [...list.filter(u => u.trim()), url].slice(0, 10)
+      return filled.length < 10 ? [...filled, ''] : filled
+    })
   const setGroup = (fn: (g: Group) => Group) => setSpec(s => ({ ...s, adGroups: (s.adGroups ?? []).map((g, i) => (i === 0 ? fn(clone(g)) : g)) }))
   const setVideo = (fn: (a: ImageAdSpec) => ImageAdSpec) => setSpec(s => (s.imageAd ? { ...s, imageAd: fn(clone(s.imageAd)) } : s))
   const setAssets = (fn: (a: Assets) => Assets) => setSpec(s => (s.assetGroup ? { ...s, assetGroup: fn(clone(s.assetGroup)) } : s))
@@ -150,6 +160,13 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
   }
   const keywordTexts = useMemo(() => (group?.keywords ?? []).map(k => k.text), [group])
   const theme = `${spec.name}. ${finalUrl}`
+  // The sparkle on each ad text: written for this campaign through the controller's enrich route.
+  const adAi = (format: EnrichFormat): AdTextAi => ({
+    scope: 'google_ads_campaigns:write',
+    endpoint: controllerEnrichEndpoint('marketing'),
+    format,
+    context: [`Google Ads campaign: ${spec.name}`, finalUrl && `Landing page: ${finalUrl}`, keywordTexts.length ? `Keywords: ${keywordTexts.slice(0, 15).join(', ')}` : ''].filter(Boolean).join('. '),
+  })
 
   const copySearch = async () => {
     const r = await ai<{ headlines: string[]; descriptions: string[] }>('copy', { task: 'copy', kind: 'rsa', context: { keywords: keywordTexts.slice(0, 20), finalUrl, notes: spec.name } })
@@ -342,6 +359,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           <KeywordField label={t('googleAds.builder.negatives')} items={group.negatives ?? []} onChange={k => setGroup(g => ({ ...g, negatives: k }))} />
           <TextList
             label={t('googleAds.builder.headlines')}
+            ai={adAi('ad_headline')}
             items={group.ad.headlines}
             onChange={v => setGroup(g => ({ ...g, ad: { ...g.ad, headlines: v } }))}
             max={LIMITS.headline}
@@ -351,6 +369,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           />
           <TextList
             label={t('googleAds.builder.descriptions')}
+            ai={adAi('ad_text')}
             items={group.ad.descriptions}
             onChange={v => setGroup(g => ({ ...g, ad: { ...g.ad, descriptions: v } }))}
             max={LIMITS.description}
@@ -364,15 +383,16 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
             </div>
             {ext.sitelinks.map((l, i) => (
               <div key={i} className="grid gap-2 rounded-lg border border-border-default p-2 md:grid-cols-2">
-                <LimitedInput ariaLabel={t('googleAds.builder.sitelinkText')} value={l.linkText} max={LIMITS.sitelinkText} onChange={v => setSitelink(i, { linkText: v })} />
+                <LimitedInput ariaLabel={t('googleAds.builder.sitelinkText')} ai={adAi('ad_headline')} value={l.linkText} max={LIMITS.sitelinkText} onChange={v => setSitelink(i, { linkText: v })} />
                 <input className={inputCls} aria-label={t('googleAds.builder.sitelinkUrl')} value={l.finalUrl} onChange={e => setSitelink(i, { finalUrl: e.target.value })} />
-                <LimitedInput ariaLabel={t('googleAds.builder.sitelinkDesc1')} value={l.description1 ?? ''} max={LIMITS.sitelinkDescription} onChange={v => setSitelink(i, { description1: v })} />
-                <LimitedInput ariaLabel={t('googleAds.builder.sitelinkDesc2')} value={l.description2 ?? ''} max={LIMITS.sitelinkDescription} onChange={v => setSitelink(i, { description2: v })} />
+                <LimitedInput ariaLabel={t('googleAds.builder.sitelinkDesc1')} ai={adAi('ad_text')} value={l.description1 ?? ''} max={LIMITS.sitelinkDescription} onChange={v => setSitelink(i, { description1: v })} />
+                <LimitedInput ariaLabel={t('googleAds.builder.sitelinkDesc2')} ai={adAi('ad_text')} value={l.description2 ?? ''} max={LIMITS.sitelinkDescription} onChange={v => setSitelink(i, { description2: v })} />
               </div>
             ))}
           </div>
           <TextList
             label={t('googleAds.builder.callouts')}
+            ai={adAi('ad_headline')}
             items={ext.callouts}
             onChange={v => setSpec(s => ({ ...s, extensions: { ...ext, callouts: v } }))}
             max={LIMITS.callout}
@@ -397,6 +417,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           </div>
           <TextList
             label={t('googleAds.builder.headlines')}
+            ai={adAi('ad_headline')}
             items={assets.headlines}
             onChange={v => setAssets(a => ({ ...a, headlines: v }))}
             max={LIMITS.headline}
@@ -406,6 +427,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           />
           <TextList
             label={t('googleAds.builder.longHeadlines')}
+            ai={adAi('ad_headline')}
             items={assets.longHeadlines}
             onChange={v => setAssets(a => ({ ...a, longHeadlines: v }))}
             max={LIMITS.longHeadline}
@@ -414,6 +436,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           />
           <TextList
             label={t('googleAds.builder.descriptions')}
+            ai={adAi('ad_text')}
             items={assets.descriptions}
             onChange={v => setAssets(a => ({ ...a, descriptions: v }))}
             max={LIMITS.description}
@@ -421,7 +444,18 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
             maxItems={COUNTS.pmaxDescriptions[1]}
           />
           <div className="space-y-2">
-            <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.builder.imageUrls')}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.builder.imageUrls')}</span>
+              <AiMediaButton
+                feature="ads_image"
+                compact
+                api={ECOM_AI_IMAGE_API}
+                presets={ECOM_AD_IMAGE_PRESETS}
+                defaultPrompt={ECOM_AD_IMAGE_PROMPT}
+                sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
+                onPick={img => addImage(img.url)}
+              />
+            </div>
             <p className="text-xs text-foreground-muted">{t('googleAds.builder.imageUrlsHint')}</p>
             {imageUrls.map((u, i) => (
               <input
@@ -484,6 +518,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           <YouTubeVideoPicker endpoint={`${API}/youtube-videos`} value={video.videos} onChange={ids => setVideo(a => ({ ...a, videos: ids }))} />
           <TextList
             label={t('googleAds.builder.headlines')}
+            ai={adAi('ad_headline')}
             items={video.headlines}
             onChange={v => setVideo(a => ({ ...a, headlines: v }))}
             max={LIMITS.headline}
@@ -492,10 +527,11 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
             action={<AiButton busy={busy === 'copy'} onClick={copyVideo} />}
           />
           <Field label={t('googleAds.builder.longHeadline')}>
-            <LimitedInput value={video.longHeadline} max={LIMITS.longHeadline} onChange={v => setVideo(a => ({ ...a, longHeadline: v }))} />
+            <LimitedInput ariaLabel={t('googleAds.builder.longHeadline')} ai={adAi('ad_headline')} value={video.longHeadline} max={LIMITS.longHeadline} onChange={v => setVideo(a => ({ ...a, longHeadline: v }))} />
           </Field>
           <TextList
             label={t('googleAds.builder.descriptions')}
+            ai={adAi('ad_text')}
             items={video.descriptions}
             onChange={v => setVideo(a => ({ ...a, descriptions: v }))}
             max={LIMITS.description}

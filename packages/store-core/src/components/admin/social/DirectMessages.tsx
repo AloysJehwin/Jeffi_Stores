@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { CardsLoading } from './loading-parts'
 
 interface Message {
@@ -32,6 +33,8 @@ interface Overview {
 
 // The API's error text for a missing permission.
 const RECONNECT = 'Reconnect Facebook in Accounts to allow Instagram messages'
+
+const lastCustomerText = (th: Thread) => [...(th.messages ?? [])].reverse().find(m => !m.mine && m.text)?.text ?? ''
 
 export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
   const t = useTranslations('admin.marketing')
@@ -125,14 +128,26 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
                     ) : (
                       canWrite && (
                         <div className="space-y-2">
-                          <textarea
-                            rows={2}
-                            maxLength={1000}
-                            className={inputCls}
+                          <AIEnrichButton
+                            fieldLabel="Direct message reply"
                             value={text}
-                            onChange={e => setText(e.target.value)}
-                            placeholder={t('socialPosts.messages.write')}
-                          />
+                            onChange={setText}
+                            scope="social:write"
+                            format="plain"
+                            maxLength={1000}
+                            write
+                            multiline
+                            context={`A reply from the store to a customer in an Instagram or Facebook direct message; short, friendly, plain text.${lastCustomerText(thread) ? ` The customer wrote: "${lastCustomerText(thread).slice(0, 600)}"` : ''}`}
+                          >
+                            <textarea
+                              rows={2}
+                              maxLength={1000}
+                              className={`${inputCls} pr-9`}
+                              value={text}
+                              onChange={e => setText(e.target.value)}
+                              placeholder={t('socialPosts.messages.write')}
+                            />
+                          </AIEnrichButton>
                           <div className="flex gap-2 justify-end">
                             <button type="button" className={btnGhost} onClick={() => setOpenId(null)}>
                               {tc('actions.close')}

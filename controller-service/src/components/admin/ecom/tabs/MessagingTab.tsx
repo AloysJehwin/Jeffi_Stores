@@ -9,7 +9,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import TemplateEditor, { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import PhonePreview from '@/components/admin/messaging-templates/PhonePreview'
 import { useToast } from '@/contexts/ToastContext'
-import AIEnrichButton from '@/components/admin/AIEnrichButton'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { known } from './tabs-text'
 
 // i18n-keys: controller.console.tenantTabs.messaging.channels.*
@@ -262,7 +262,7 @@ function ReviewCard({ row, onDecide }: { row: ReviewRow; onDecide: (r: ReviewRow
       {rejecting && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('tenantTabs.messaging.notePlaceholder')} className="field-md min-w-0 flex-1 basis-full sm:basis-60 border border-border-default bg-surface text-foreground" />
-          <AIEnrichButton placement="inline" fieldLabel="Review note to the customer" value={note} onChange={setNote} scope="mailer:write" format="plain" maxLength={300} write context={`Jeffi is rejecting a customer's ${row.channel} template "${row.name}" (slug ${row.slug}). Proposed text: "${(row.proposed_body ?? '').replace(/<[^>]+>/g, ' ').slice(0, 300)}". Write a polite, specific one- or two-sentence note telling them what to change.`} />
+          <AIEnrichButton placement="inline" fieldLabel={t('tenantTabs.messaging.notePlaceholder')} value={note} onChange={setNote} scope="mailer:write" endpoint={controllerEnrichEndpoint('tenants')} format="plain" maxLength={300} write context={`Jeffi is rejecting a customer's ${row.channel} template "${row.name}" (slug ${row.slug}). Proposed text: "${(row.proposed_body ?? '').replace(/<[^>]+>/g, ' ').slice(0, 300)}". Write a polite, specific one- or two-sentence note telling them what to change.`} />
           <ActionButton action={{ label: t('tenantTabs.messaging.send'), icon: Send, danger: true, disabled: !note.trim(), onClick: () => onDecide(row, 'rejected', note) }} />
         </div>
       )}

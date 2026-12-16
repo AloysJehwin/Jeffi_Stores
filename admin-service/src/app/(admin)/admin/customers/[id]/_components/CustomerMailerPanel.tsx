@@ -836,14 +836,25 @@ export default function CustomerMailerPanel({
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
                 {t('customers.mailer.previewText')}
               </label>
-              <input
-                type="text"
+              <AIEnrichButton
+                fieldLabel="Email preview text"
                 value={preheader}
+                onChange={setPreheader}
+                scope="mailer:write"
+                format="plain"
                 maxLength={200}
-                onChange={e => setPreheader(e.target.value)}
-                placeholder={t('customers.mailer.previewTextPlaceholder')}
-                className={inputCls}
-              />
+                write
+                context={`The short preview text shown after the subject in the inbox list of a one-to-one email to a customer.${subject ? ` Subject: "${subject}".` : ''}`}
+              >
+                <input
+                  type="text"
+                  value={preheader}
+                  maxLength={200}
+                  onChange={e => setPreheader(e.target.value)}
+                  placeholder={t('customers.mailer.previewTextPlaceholder')}
+                  className={`${inputCls} pr-9`}
+                />
+              </AIEnrichButton>
             </div>
           )}
 

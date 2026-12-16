@@ -443,14 +443,17 @@ export default function OrderMailForm({
           {(!isCustom || !storeLayout) && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.previewText')}</label>
+              <AIEnrichButton fieldLabel="Email preview text" value={preheader} onChange={setPreheader} scope="mailer:write" format="plain" maxLength={200} write
+                context={`The short preview text shown after the subject in the inbox list of an email about a customer's order.${subject ? ` Subject: "${subject}".` : ''}`}>
               <input
                 type="text"
                 value={preheader}
                 maxLength={200}
                 onChange={e => setPreheader(e.target.value)}
-                className={fieldInputCls}
+                className={`${fieldInputCls} pr-9`}
                 placeholder={t('orders.mail.previewPlaceholder')}
               />
+              </AIEnrichButton>
             </div>
           )}
 

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import LibraryTemplatePicker, { type PickedTemplate } from '@/components/admin/messaging-templates/LibraryTemplatePicker'
 import { campaignVariables } from '@/lib/campaigns/kind-variables'
 import { waSlotDefaults } from '@/lib/campaigns/whatsapp-kinds'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import PhonePreview from '@/components/admin/messaging-templates/PhonePreview'
 
 // Campaign WhatsApp = an APPROVED template from the templates library (Meta only delivers approved
@@ -67,12 +68,16 @@ export default function WhatsAppTemplateEditor({
           <label className="block text-[11px] font-medium text-foreground-muted mb-1">
             {slotLabel(tpl.body, n) ?? t('campaignEditors.waTemplate.opening')} <span className="text-foreground-muted/60">({`{{${n}}}`})</span>
           </label>
-          <input
-            className={inputCls}
-            value={value.variables[n] ?? ''}
-            onChange={e => onChange({ ...value, variables: { ...value.variables, [n]: e.target.value } })}
-            placeholder={defaults[n] ?? (samples[n] ? t('campaignEditors.wa.example', { sample: samples[n] }) : t('campaignEditors.waTemplate.variableOrFixed'))}
-          />
+          <AIEnrichButton fieldLabel={`WhatsApp slot {{${n}}}`} value={value.variables[n] ?? ''} onChange={v => onChange({ ...value, variables: { ...value.variables, [n]: v } })}
+            scope="mailer:write" format="plain" maxLength={120} write broadcast
+            context={`A short value for the slot in this approved WhatsApp message: "${(tpl?.body ?? '').slice(0, 400)}"${samples[n] ? ` (example: ${samples[n]})` : ''}. A few words, no line breaks.`}>
+            <input
+              className={`${inputCls} pr-9`}
+              value={value.variables[n] ?? ''}
+              onChange={e => onChange({ ...value, variables: { ...value.variables, [n]: e.target.value } })}
+              placeholder={defaults[n] ?? (samples[n] ? t('campaignEditors.wa.example', { sample: samples[n] }) : t('campaignEditors.waTemplate.variableOrFixed'))}
+            />
+          </AIEnrichButton>
           {defaults[n] && value.variables[n]?.trim() !== defaults[n] && (
             <button type="button" onClick={() => onChange({ ...value, variables: { ...value.variables, [n]: defaults[n] } })}
               className="mt-1 text-[11px] text-accent-600 hover:underline">

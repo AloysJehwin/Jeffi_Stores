@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "d60b41db5cfff68fc7ed1b78f38deec7c3f7b75ecb431d57a141faf08eae97a8",
+ "manifestHash": "793a61dd47678d98921d6cdd695dda8838a3e98b6b4e585bc3107394def32146",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -1010,6 +1010,8 @@
        "sms",
        "whatsapp",
        "html",
+       "ad_headline",
+       "ad_text",
        "image_prompt",
        "video_prompt"
       ]
@@ -1030,6 +1032,12 @@
       ]
      },
      "broadcast": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "literal": {
       "type": "boolean",
       "examples": [
        true
@@ -71910,6 +71918,8 @@
        "sms",
        "whatsapp",
        "html",
+       "ad_headline",
+       "ad_text",
        "image_prompt",
        "video_prompt"
       ]
@@ -71930,6 +71940,12 @@
       ]
      },
      "broadcast": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "literal": {
       "type": "boolean",
       "examples": [
        true

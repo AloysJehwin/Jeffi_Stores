@@ -739,16 +739,24 @@ export default function TemplateEditor({
               })}
             </div>
             <div>
-              <label className="block text-sm font-semibold text-foreground-secondary uppercase tracking-wide mb-1.5">
-                {t('templates.editor.previewText')}
-              </label>
-              <input
-                className="w-full px-4 py-2 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
-                value={value.preheader ?? ''}
-                maxLength={200}
-                onChange={e => onChange({ ...value, preheader: e.target.value })}
-                placeholder={t('templates.editor.previewTextHint')}
-              />
+              {aiLabel({
+                label: t('templates.editor.previewText'),
+                field: 'Email preview text',
+                value: value.preheader ?? '',
+                onChange: preheader => onChange({ ...value, preheader }),
+                format: 'plain',
+                maxLength: 200,
+                context: `${aiCtx} The short preview text shown after the subject in the inbox list. Subject: "${value.subject ?? ''}".`,
+                children: (
+                  <input
+                    className="w-full px-4 py-2 pr-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                    value={value.preheader ?? ''}
+                    maxLength={200}
+                    onChange={e => onChange({ ...value, preheader: e.target.value })}
+                    placeholder={t('templates.editor.previewTextHint')}
+                  />
+                ),
+              })}
             </div>
             {!kind && <ShowOn tags={value.tags ?? []} onChange={tags => onChange({ ...value, tags })} />}
             {!kind && (

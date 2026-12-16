@@ -773,7 +773,7 @@ export default function CategoryForm({
 
         {category?.id && (
           <FormSection title={t('categoryForm.sections.faqs.title')} description={t('categoryForm.sections.faqs.description')} collapsible>
-            <CategoryFaqEditor categoryId={category.id} disabled={lock.readOnly} />
+            <CategoryFaqEditor categoryId={category.id} categoryName={categoryName} disabled={lock.readOnly} />
           </FormSection>
         )}
       </LockedFieldset>

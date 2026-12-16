@@ -5,6 +5,9 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { adTextLength } from '@/lib/google-ads/limits'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
+import type { AiActionScope } from '@/lib/auth/ai-scope'
+import type { EnrichFormat } from '@/lib/ai/enrich-field'
 
 // Small form pieces shared by the campaign wizard and the add-assets dialog.
 
@@ -31,6 +34,22 @@ export function CharCount({ value, max }: { value: string; max: number }) {
   )
 }
 
+/** "Enrich with AI" on an ad text: who may run it, where it is sent and what the ad is about. */
+export interface AdTextAi {
+  scope: AiActionScope
+  endpoint?: string
+  context?: string
+  format?: EnrichFormat
+  label?: string
+}
+
+/** The store admin's sparkle for an ad text: its own enrich route, with what this ad is about. */
+export const storeAdAi = (format: EnrichFormat, about: (string | false | null | undefined)[]): AdTextAi => ({
+  scope: 'google_ads_campaigns:write',
+  format,
+  context: about.filter(Boolean).join('. '),
+})
+
 /** One text input with a live character counter against Google's limit. */
 export function LimitedInput({
   value,
@@ -38,24 +57,37 @@ export function LimitedInput({
   max,
   placeholder,
   ariaLabel,
+  ai,
 }: {
   value: string
   onChange: (v: string) => void
   max: number
   placeholder?: string
   ariaLabel?: string
+  ai?: AdTextAi
 }) {
   const over = adTextLength(value) > max
+  const input = (
+    <input
+      className={`${inputCls} min-w-0 ${ai ? 'pr-9' : ''} ${over ? 'border-red-500 focus:ring-red-500/40' : ''}`}
+      value={value}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      aria-invalid={over}
+      onChange={e => onChange(e.target.value)}
+    />
+  )
   return (
     <div className="flex items-center gap-2">
-      <input
-        className={`${inputCls} min-w-0 ${over ? 'border-red-500 focus:ring-red-500/40' : ''}`}
-        value={value}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-        aria-invalid={over}
-        onChange={e => onChange(e.target.value)}
-      />
+      {ai ? (
+        <div className="min-w-0 flex-1">
+          <AIEnrichButton fieldLabel={ai.label ?? ariaLabel ?? ''} value={value} onChange={onChange} scope={ai.scope} endpoint={ai.endpoint} context={ai.context} format={ai.format ?? 'ad_headline'} maxLength={max} write>
+            {input}
+          </AIEnrichButton>
+        </div>
+      ) : (
+        input
+      )}
       <CharCount value={value} max={max} />
     </div>
   )
@@ -71,6 +103,7 @@ export function TextList({
   maxItems,
   placeholder,
   action,
+  ai,
 }: {
   label: string
   items: string[]
@@ -80,9 +113,17 @@ export function TextList({
   maxItems: number
   placeholder?: string
   action?: ReactNode
+  ai?: AdTextAi
 }) {
   const t = useTranslations('admin.marketing')
   const filledCount = items.filter(s => s.trim()).length
+  // Each item is written knowing the others, so the AI does not repeat them.
+  const itemAi = (i: number): AdTextAi | undefined => {
+    if (!ai) return undefined
+    const others = items.filter((x, j) => j !== i && x.trim())
+    const context = [ai.context, others.length ? `Other ${label.toLowerCase()} in this ad (write a different one): ${others.join(' | ')}` : ''].filter(Boolean).join('. ')
+    return { ...ai, label: `${label} ${i + 1}`, context }
+  }
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -97,7 +138,7 @@ export function TextList({
       {items.map((v, i) => (
         <div key={i} className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <LimitedInput value={v} max={max} placeholder={placeholder} ariaLabel={t('googleAds.wizard.fields.itemAria', { label, number: i + 1 })} onChange={nv => onChange(items.map((x, j) => (j === i ? nv : x)))} />
+            <LimitedInput value={v} max={max} placeholder={placeholder} ariaLabel={t('googleAds.wizard.fields.itemAria', { label, number: i + 1 })} ai={itemAi(i)} onChange={nv => onChange(items.map((x, j) => (j === i ? nv : x)))} />
           </div>
           <button type="button" aria-label={t('googleAds.wizard.fields.removeItemAria', { label, number: i + 1 })} onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
             <Trash2 className="w-4 h-4" />

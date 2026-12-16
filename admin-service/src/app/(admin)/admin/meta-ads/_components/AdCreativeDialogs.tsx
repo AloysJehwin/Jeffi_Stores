@@ -301,6 +301,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
           value={f.message}
           onChange={v => set('message', v)}
           scope="meta_ads_campaigns:write"
+          format="ad_text"
           maxLength={TEXT_LIMITS.message.max}
           multiline
           write
@@ -317,6 +318,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
             value={f.headline}
             onChange={v => set('headline', v)}
             scope="meta_ads_campaigns:write"
+            format="ad_headline"
             maxLength={TEXT_LIMITS.headline}
             write
             broadcast
@@ -331,6 +333,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
             value={f.description}
             onChange={v => set('description', v)}
             scope="meta_ads_campaigns:write"
+            format="ad_text"
             maxLength={TEXT_LIMITS.description}
             write
             broadcast
