@@ -4850,8 +4850,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/app-shell/RootLayout.tsx": {
-    "mtime": 1797394025.2869182,
-    "ast_hash": "94b77749c56bda7e294fbc21b403adbf",
+    "mtime": 1797397012.0140758,
+    "ast_hash": "22d533daf761b2e3649c4c8a38d7a256",
     "semantic_hash": ""
   },
   "packages/store-core/src/app-shell/manifest.ts": {
@@ -5975,8 +5975,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/site-controls/GoogleTagCard.tsx": {
-    "mtime": 1797394025.2889705,
-    "ast_hash": "87805587aa2b5161f50e2ea4aec07a07",
+    "mtime": 1797397421.6530704,
+    "ast_hash": "0383028424615c0ae7f87dd0e4375feb",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/site-controls/LogoUploader.tsx": {
@@ -12025,8 +12025,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/GoogleAdsClient.tsx": {
-    "mtime": 1797342544.053813,
-    "ast_hash": "5b325436360b2edaedbecbd523a7496b",
+    "mtime": 1797397421.78938,
+    "ast_hash": "4c46acd1422783954e196914aa5bf104",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/AlertsPanel.tsx": {
@@ -12115,8 +12115,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/page.tsx": {
-    "mtime": 1794518171.5068288,
-    "ast_hash": "6562f8832857e01460c7f87c69d4c0e4",
+    "mtime": 1797397421.7707543,
+    "ast_hash": "5c56f2ac8be0bd20d3631e77ab4c4f64",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/gst/loading.tsx": {
@@ -19920,13 +19920,13 @@
     "semantic_hash": ""
   },
   "admin-service/tests/components/admin/google-ads-client.test.tsx": {
-    "mtime": 1797222779.026984,
-    "ast_hash": "0ccc8796a3b6fe6ee9635464b663108d",
+    "mtime": 1797397438.2560573,
+    "ast_hash": "0e3e3cea2a4ce571c30b7c2c8099d914",
     "semantic_hash": ""
   },
   "admin-service/tests/components/admin/google-ads-conversions-view.test.tsx": {
-    "mtime": 1797222779.027955,
-    "ast_hash": "d2ed6e51cb3cb3a6da1dc5b9b4018419",
+    "mtime": 1797398254.031548,
+    "ast_hash": "95d80801ac76dd9bc26b60164c117966",
     "semantic_hash": ""
   },
   "admin-service/tests/components/admin/google-ads-intelligence.test.tsx": {
@@ -22830,8 +22830,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/client/ecom-analytics.ts": {
-    "mtime": 1797394507.8720384,
-    "ast_hash": "0f2dc75c7cc9f46c38b55134051a9834",
+    "mtime": 1797397012.0143836,
+    "ast_hash": "2c0d632bf9837ad482968c37925eb8ce",
     "semantic_hash": ""
   },
   "controller-service/src/lib/compute/catalog.ts": {
@@ -51505,8 +51505,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.marketing.json": {
-    "mtime": 1797342591.0884385,
-    "ast_hash": "141fe140300a7f28e47c3fa064c4f34b",
+    "mtime": 1797397421.8749337,
+    "ast_hash": "8baa0f44c94d9e1d3867938deee15ee9",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/auth.json": {
@@ -61882,6 +61882,16 @@
   "controller-service/tests/components/ecom/ecom-visit-tracker.test.tsx": {
     "mtime": 1797394748.0106678,
     "ast_hash": "95dc4a8a7c915e9154f2ecf72b3bfcf2",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/(admin)/admin/google-ads/_components/GoogleTagButton.tsx": {
+    "mtime": 1797397421.66881,
+    "ast_hash": "1cfcc4571f29f7cf8ed65b27367c627a",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/components/admin/google-ads-google-tag-button.test.tsx": {
+    "mtime": 1797397454.4627688,
+    "ast_hash": "51acecf33a4c92534d062c7bae4dc878",
     "semantic_hash": ""
   }
 }
