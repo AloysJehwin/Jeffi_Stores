@@ -11,7 +11,7 @@ export interface EcomRow extends TenantListRow {
   cost: StoreCost
   /** null when the fleet can't be read (outside the cluster) or the store runs nothing. */
   fleet: TenantFleet | null
-  /** Running EC2 servers dedicated to it; null when the fleet is unknown. */
+  /** Running EC2 servers dedicated to it (Jeffi Stores: the cluster nodes its pods run on); null when the fleet is unknown. */
   serversRunning: number | null
   /** Delete is offered (purgeBlocker): a store terminated, rejected or rolled back, or an API workspace; no database and nothing running. */
   purgeable: boolean
@@ -40,7 +40,8 @@ export const isStoreRow = (t: { service_types: string[] | null }) => (t.service_
 export const isPurgeable = (t: PurgeCandidate, serversRunning: number | null) =>
   purgeBlocker(t, serversRunning ?? 0) === null
 
-const running = (f: TenantFleet | undefined) => (f ? f.servers.filter(s => s.state === 'running' || s.state === 'pending').length : 0)
+const running = (f: TenantFleet | undefined) =>
+  !f ? 0 : f.platform ? f.platform.nodes : f.servers.filter(s => s.state === 'running' || s.state === 'pending').length
 
 export async function loadEcomRows(filters?: Parameters<typeof listTenants>[0]): Promise<{ rows: EcomRow[]; fleet: Fleet | null; totals: EcomTotals }> {
   const [list, fleet] = await Promise.all([listTenants(filters), getFleet()])

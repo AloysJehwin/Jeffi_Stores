@@ -126,7 +126,7 @@ describe('toQueueJob', () => {
 
 const store = (o: Partial<StorePlacement> = {}): StorePlacement => ({
   id: 's1', slug: 'acme', name: 'Acme', status: 'active', plan: 'basic', cloud: 'aws', region: 'us-east-1', placement: 'pool', database: 'node', bucket: null,
-  nodes: null, pods: null, jobStatus: null, awsMonth: null, awsMtd: null, ...o,
+  nodes: null, pods: null, jobStatus: null, awsMonth: null, awsMtd: null, flagship: false, ...o,
 })
 const node = (o: Record<string, unknown> = {}) =>
   ({ name: 'n', cloud: 'aws', role: 'edge', tenant: null, instanceType: null, region: null, zone: null, ready: true, unschedulable: false, kubelet: null, createdAt: null,
@@ -302,10 +302,10 @@ describe('loadStorePlacements', () => {
     expect(out.map(s => s.id)).toEqual(['acme', 'az', 'poolish'])
   })
 
-  it('lists Jeffi Stores like any store: on its tenant cloud, in the platform namespace, Postgres on the core node', async () => {
+  it('lists Jeffi Stores like any store: on its tenant cloud and region, in the platform namespace, Postgres on the core node', async () => {
     listTenants.mockResolvedValue([t({ id: 'p', slug: 'platform', kind: 'flagship', cloud: 'azure' })])
-    const [p] = await loadStorePlacements(offline, now)
-    expect(p).toMatchObject({ id: 'p', cloud: 'azure', placement: null, database: 'node' })
+    const [p] = await loadStorePlacements(offline, now, 'centralindia')
+    expect(p).toMatchObject({ id: 'p', cloud: 'azure', region: 'centralindia', placement: 'platform', database: 'node', flagship: true })
   })
 
   it('without a cluster: placement from the spec or ec2 target, no nodes or pods', async () => {
@@ -333,9 +333,9 @@ describe('loadStorePlacements', () => {
 
 describe('loadSummary', () => {
   it('counts stores and splits the queue into live, failed and stuck', async () => {
-    query.mockReset().mockResolvedValue({ rows: [{ n: 7 }] })
+    query.mockReset().mockResolvedValue({ rows: [{ n: 7, flagship: { id: 'p', name: 'Jeffi Stores' } }] })
     const q = [toQueueJob(row({ step_started_at: new Date(NOW - 60 * MIN).toISOString() }), NOW), toQueueJob(row({ status: 'failed' }), NOW), toQueueJob(row({ status: 'pending' }), NOW)]
-    expect(await loadSummary(q)).toEqual({ stores: 7, queue: { live: 2, failed: 1, stuck: 1 } })
+    expect(await loadSummary(q)).toEqual({ stores: 7, queue: { live: 2, failed: 1, stuck: 1 }, flagship: { id: 'p', name: 'Jeffi Stores' } })
   })
 })
 

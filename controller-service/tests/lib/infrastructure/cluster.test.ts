@@ -142,6 +142,7 @@ describe('summarize', () => {
     const s = summarize({ nodes: NODES, pods, namespaces: [], metrics: null, version: null }, CONN, AT)
     expect(s.storePods).toEqual({ platform: { ready: 1, total: 2 } })
     expect(s.storeNodes).toEqual({ platform: ['core-1'] })
+    expect(s.nodes.filter(n => n.flagship).map(n => n.name)).toEqual(['core-1'])
   })
 
   it('finds pool stores by placement label, else the old basic plan label', () => {

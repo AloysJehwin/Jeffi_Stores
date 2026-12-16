@@ -14,7 +14,8 @@ import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { PipelineView } from '@controller/components/admin/ecom/pipeline/PipelineView'
-import type { QueueJob } from '@controller/lib/infrastructure/load'
+import type { InfraSummary, QueueJob } from '@controller/lib/infrastructure/load'
+import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import { ago } from './format'
 
 type Filter = 'active' | 'failed' | 'all'
@@ -155,8 +156,9 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
   )
 }
 
-/** Pending, running and failed builds (each store's latest), with their step timelines and the operator actions. */
-export default function ProvisioningPanel({ jobs }: { jobs: QueueJob[] }) {
+/** Pending, running and failed builds (each store's latest), with their step timelines and the operator actions. Jeffi Stores
+ *  is listed above them: the release pipeline deploys it, so it never has a build here. */
+export default function ProvisioningPanel({ jobs, flagship = null }: { jobs: QueueJob[]; flagship?: InfraSummary['flagship'] }) {
   const t = useTranslations('controller.console')
   const counts = useMemo(() => ({ active: jobs.filter(j => j.status !== 'failed').length, failed: jobs.filter(j => j.status === 'failed').length }), [jobs])
   const [filter, setFilter] = useState<Filter>(counts.active || !counts.failed ? 'active' : 'failed')
@@ -178,6 +180,15 @@ export default function ProvisioningPanel({ jobs }: { jobs: QueueJob[] }) {
         />
         <p className="text-xs text-foreground-muted">{t('infrastructure.jobs.latestNote')}</p>
       </div>
+      {flagship && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
+          <Link href={`/instances/${flagship.id}`} className="font-medium text-accent-600 hover:underline">
+            {flagship.name}
+          </Link>
+          <FlagshipBadge />
+          <span className="text-foreground-muted">{t('infrastructure.jobs.flagshipNote')}</span>
+        </div>
+      )}
       {shown.length === 0 ? (
         <EmptyState
           icon={<ListChecks className="h-5 w-5" />}

@@ -66,6 +66,7 @@ const cloud = (o: Partial<CloudView> = {}): CloudView => ({
   statusNote: 'All nodes ready',
   nodes: { ready: 2, total: 3 },
   stores: 4,
+  flagship: false,
   mtd: { inr: 1234, note: 'List price' },
   ...o,
 })
@@ -116,6 +117,7 @@ const node = (o: Partial<NodeRow> = {}): NodeRow => ({
   memory: { capacity: 8 * 1024 ** 3, allocatable: 7 * 1024 ** 3, requested: 2 * 1024 ** 3, used: null },
   pods: { running: 12, capacity: 110 },
   poolCapacity: null,
+  flagship: false,
   ...o,
 })
 
@@ -193,6 +195,7 @@ const store = (o: Partial<StorePlacement> = {}): StorePlacement => ({
   jobStatus: null,
   awsMonth: 5000,
   awsMtd: 1500,
+  flagship: false,
   ...o,
 })
 const group = (stores: StorePlacement[], o: Partial<StoreGroup> = {}): StoreGroup => ({ key: 'aws|us-east-1', cloud: 'aws', region: 'us-east-1', cluster: 'jeffi', stores, ...o })
@@ -243,8 +246,8 @@ describe('StoresPanel', () => {
 
 const capacity = (o: Partial<CapacityView> = {}): CapacityView => ({
   clouds: [
-    { cloud: 'aws', quota: { label: 'EC2 On-Demand vCPUs', limit: 20, source: 'EC2_VCPU_QUOTA', used: 4, headroom: 16 }, cpu: { allocatable: 8, requested: 3 }, memory: { allocatable: 16 * 1024 ** 3, requested: 4 * 1024 ** 3 } },
-    { cloud: 'azure', quota: { label: 'Azure VM vCPUs', limit: null, source: null, used: 8, headroom: null }, cpu: null, memory: null },
+    { cloud: 'aws', quota: { label: 'EC2 On-Demand vCPUs', limit: 20, source: 'EC2_VCPU_QUOTA', used: 4, headroom: 16 }, cpu: { allocatable: 8, requested: 3 }, memory: { allocatable: 16 * 1024 ** 3, requested: 4 * 1024 ** 3 }, stores: null, flagship: false },
+    { cloud: 'azure', quota: { label: 'Azure VM vCPUs', limit: null, source: null, used: 8, headroom: null }, cpu: null, memory: null, stores: null, flagship: false },
   ],
   pool: { nodes: 2, ready: 1, capacity: 10, stores: 4 },
   ...o,
@@ -262,14 +265,14 @@ describe('CapacityPanel', () => {
   })
 
   it('says the quota is unknown while the cluster is not connected', () => {
-    const c = capacity({ clouds: [{ cloud: 'aws', quota: { label: 'EC2 On-Demand vCPUs', limit: null, source: null, used: null, headroom: null }, cpu: null, memory: null }], pool: null })
+    const c = capacity({ clouds: [{ cloud: 'aws', quota: { label: 'EC2 On-Demand vCPUs', limit: null, source: null, used: null, headroom: null }, cpu: null, memory: null, stores: null, flagship: false }], pool: null })
     render(<CapacityPanel capacity={c} connected={false} />)
     expect(screen.getByText(/cluster not connected/)).toBeTruthy()
     expect(screen.getByText('Unknown: the cluster is not connected.')).toBeTruthy()
   })
 
   it('notes a limit with unknown use', () => {
-    const c = capacity({ clouds: [{ cloud: 'aws', quota: { label: 'EC2 On-Demand vCPUs', limit: 20, source: 'x', used: null, headroom: null }, cpu: null, memory: null }] })
+    const c = capacity({ clouds: [{ cloud: 'aws', quota: { label: 'EC2 On-Demand vCPUs', limit: 20, source: 'x', used: null, headroom: null }, cpu: null, memory: null, stores: null, flagship: false }] })
     render(<CapacityPanel capacity={c} connected={false} />)
     expect(screen.getByText('20 allowed · use unknown (cluster not connected)')).toBeTruthy()
   })

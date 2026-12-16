@@ -4,6 +4,7 @@ import { Cloud } from 'lucide-react'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import type { CloudView } from '@controller/lib/infrastructure/load'
+import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import { inrWhole, type Translate } from './format'
 
 // i18n-keys: controller.console.infrastructure.status.*
@@ -66,9 +67,12 @@ export default function CloudsPanel({ clouds }: { clouds: CloudView[] }) {
               label={t('infrastructure.clouds.stores')}
               value={
                 c.stores ? (
-                  <Link href={`/infrastructure?tab=stores`} className="text-accent-600 hover:underline">
-                    {c.stores}
-                  </Link>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Link href={`/infrastructure?tab=stores`} className="text-accent-600 hover:underline">
+                      {c.stores}
+                    </Link>
+                    {c.flagship && <FlagshipBadge />}
+                  </span>
                 ) : (
                   '0'
                 )

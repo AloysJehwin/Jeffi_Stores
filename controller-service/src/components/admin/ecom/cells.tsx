@@ -84,6 +84,12 @@ export const CLOUD_LABEL: Record<string, string> = { aws: 'AWS', azure: 'Azure' 
 export const storeHost = (t: Pick<EcomRow, 'slug' | 'custom_domain'> & { kind?: string }) =>
   t.custom_domain?.split(', ')[0] || (t.kind === 'flagship' ? 'jeffistores.in' : `${t.slug}.jeffistores.in`)
 
+/** Marks Jeffi Stores (kind 'flagship') wherever a store is listed or counted. */
+export function FlagshipBadge() {
+  const t = useTranslations('controller.console')
+  return <span className={badgeCls('blue')}>{t('tenants.cells.flagship')}</span>
+}
+
 /** Name, host (custom domain first) and owner email. */
 export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'custom_domain' | 'owner_email' | 'isStore' | 'service_types'> & { kind?: string } }) {
   const tr = useTranslations('controller.console')
@@ -95,7 +101,10 @@ export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'c
   const host = t.isStore ? storeHost(t) : tr('tenants.cells.apiWorkspace', { services: services || tr('tenants.cells.none') })
   return (
     <div className="min-w-0">
-      <p className="font-medium text-foreground truncate" title={t.display_name}>{t.display_name}</p>
+      <p className="flex min-w-0 items-center gap-1.5">
+        <span className="font-medium text-foreground truncate" title={t.display_name}>{t.display_name}</span>
+        {t.kind === 'flagship' && <FlagshipBadge />}
+      </p>
       <p className="text-xs text-foreground-muted truncate" title={host}>
         {host}
       </p>

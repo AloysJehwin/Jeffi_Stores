@@ -1,6 +1,8 @@
 import type { Pool } from 'pg'
 import { delta, previousPeriod, ratio, type Period } from '@/lib/overview/period'
+import { flagshipRegion } from '@controller/lib/ecom/flagship-ids'
 import {
+  IS_PLATFORM,
   NOT_PLATFORM,
   STORAGE_WARN,
   inIst,
@@ -13,7 +15,8 @@ import {
 } from './ecom-platform'
 
 // Platform overview of per-tenant infrastructure: provisioning jobs, instance state, schema
-// release drift (tenant_migration_runs) and vault storage against the plan quota.
+// release drift (tenant_migration_runs) and vault storage against the plan quota. Jeffi Stores counts as a store:
+// it has its own database and runs on its own (core) servers, in the flagship's region; it has no jobs or vault row.
 
 const STORE = `'store' = ANY(t.service_types) AND t.status NOT IN ('rejected', 'pending_approval', 'awaiting_payment')`
 
@@ -27,28 +30,29 @@ export function driftFrom(values: (string | null)[]): { head: string | null; beh
   return { head, behind: values.filter(v => v && v !== head).length }
 }
 
-export async function getEcomInstancesOverview(pool: Pool, cur: Period) {
+export async function getEcomInstancesOverview(pool: Pool, cur: Period, region = flagshipRegion()) {
   const prev = previousPeriod(cur)
   const params = periodParams(cur, prev)
 
   const [fleet, regions, jobs, jobList, steps, migrations, storage, attention] = await Promise.all([
     pool.query(
       `SELECT count(*)::int AS stores,
-              count(*) FILTER (WHERE i.rds_endpoint IS NOT NULL)::int AS provisioned,
-              count(*) FILTER (WHERE t.status = 'active' AND i.rds_endpoint IS NULL)::int AS live_without_db,
+              count(*) FILTER (WHERE i.rds_endpoint IS NOT NULL OR ${IS_PLATFORM})::int AS provisioned,
+              count(*) FILTER (WHERE t.status = 'active' AND i.rds_endpoint IS NULL AND ${NOT_PLATFORM})::int AS live_without_db,
               count(*) FILTER (WHERE t.status = 'active' AND t.instance_state = 'running')::int AS running,
               count(*) FILTER (WHERE t.instance_state <> 'running')::int AS stopped,
               count(*) FILTER (WHERE t.status = 'provisioning')::int AS provisioning,
               count(*) FILTER (WHERE t.status = 'suspended')::int AS suspended,
-              count(*) FILTER (WHERE i.ec2_target IS NOT NULL AND i.ec2_target <> 'pool')::int AS dedicated,
+              count(*) FILTER (WHERE (i.ec2_target IS NOT NULL AND i.ec2_target <> 'pool') OR ${IS_PLATFORM})::int AS dedicated,
               count(*) FILTER (WHERE i.id IS NOT NULL AND (i.ec2_target IS NULL OR i.ec2_target = 'pool'))::int AS pooled
        FROM tenants t LEFT JOIN tenant_infra i ON i.tenant_id = t.id
-       WHERE ${NOT_PLATFORM} AND ${STORE} AND t.status <> 'terminated'`
+       WHERE ${STORE} AND t.status <> 'terminated'`
     ),
     pool.query(
-      `SELECT COALESCE(i.region, 'none') AS region, count(*)::int AS n
-       FROM tenants t JOIN tenant_infra i ON i.tenant_id = t.id
-       WHERE ${NOT_PLATFORM} AND t.status <> 'terminated' GROUP BY 1 ORDER BY 2 DESC`
+      `SELECT COALESCE(i.region, CASE WHEN ${IS_PLATFORM} THEN $1::text END, 'none') AS region, count(*)::int AS n
+       FROM tenants t LEFT JOIN tenant_infra i ON i.tenant_id = t.id
+       WHERE (i.id IS NOT NULL OR ${IS_PLATFORM}) AND t.status <> 'terminated' GROUP BY 1 ORDER BY 2 DESC`,
+      [region]
     ),
     pool.query(
       `SELECT count(*) FILTER (WHERE ${inIst('created_at', 1, 2)})::int AS started,

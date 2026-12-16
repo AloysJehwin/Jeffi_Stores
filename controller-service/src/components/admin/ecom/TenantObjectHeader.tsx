@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { archiveRetentionDays } from '@/lib/tenant-registry/archives'
-import { CLOUD_LABEL, TenantStatus, storeHost } from './cells'
+import { CLOUD_LABEL, FlagshipBadge, TenantStatus, storeHost } from './cells'
 import TenantActions from './TenantActions'
 import PurgeCustomerButton from './PurgeCustomerButton'
 import KpiStrip from './detail/KpiStrip'
@@ -29,6 +29,7 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
         status={
           <>
             <TenantStatus status={t.status} />
+            {t.kind === 'flagship' && <FlagshipBadge />}
             {d.isStore && <span className={badgeCls('muted')}>{CLOUD_LABEL[t.cloud] ?? t.cloud}</span>}
             {d.kycPending && <span className={badgeCls('amber')}>{tr('tenantDetail.header.reviewPending')}</span>}
           </>
