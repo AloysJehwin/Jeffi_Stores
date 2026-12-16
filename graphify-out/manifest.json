@@ -4885,8 +4885,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/AIEnrichButton.tsx": {
-    "mtime": 1796655734.5381217,
-    "ast_hash": "a8825605ef8358884c9e66df3f482ea6",
+    "mtime": 1797403371.7625082,
+    "ast_hash": "9a2ab8705a298f36c1474c5d164b754e",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/AIFillForm.tsx": {
@@ -5035,8 +5035,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/CategoryForm.tsx": {
-    "mtime": 1796482060.86447,
-    "ast_hash": "0ecc78c0569316ee0a3a406561ad904f",
+    "mtime": 1797402780.766172,
+    "ast_hash": "a8adb7bc1bf4b2deda2590e765458426",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/CollapsibleSection.tsx": {
@@ -5305,8 +5305,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/WhatsAppEngagement.tsx": {
-    "mtime": 1797239672.4372542,
-    "ast_hash": "2a517255d63456c793e67b4195b1b421",
+    "mtime": 1797402635.8397462,
+    "ast_hash": "510273ca396c20b1e05a0cf5f05f2fbe",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/action-icons.ts": {
@@ -5340,8 +5340,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/ai/AiMediaButton.tsx": {
-    "mtime": 1797400721.3877223,
-    "ast_hash": "51ed6a38951566e0d5137eb5176fa112",
+    "mtime": 1797402637.086123,
+    "ast_hash": "bb578d1b319c18e44133384f2490ccc2",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/ai/AiVideoButton.tsx": {
@@ -5350,8 +5350,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/ai/PresetChipRow.tsx": {
-    "mtime": 1797400721.3872523,
-    "ast_hash": "b80a54ca9a269f64ebef4aeacdd7a022",
+    "mtime": 1797401907.0054638,
+    "ast_hash": "b7bd84d27bcf76de8351d2797aea1e23",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/campaigns/CampaignSkeletons.tsx": {
@@ -5380,8 +5380,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/campaigns/WhatsAppTemplateEditor.tsx": {
-    "mtime": 1796480828.0578275,
-    "ast_hash": "70cd638abbfcde756a4f10af694c2cb4",
+    "mtime": 1797402627.6343157,
+    "ast_hash": "ad0fe3e5734ad58350a5f34097e6c038",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/change-log/ChangeLog.tsx": {
@@ -5500,13 +5500,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/email-composer/EmailBlockBuilder.tsx": {
-    "mtime": 1796480828.0591755,
-    "ast_hash": "f18ae7333e7fb0a797e247e5ae19086e",
+    "mtime": 1797402614.7937644,
+    "ast_hash": "68504bdad2001e0507f6f2c2d5238909",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/email-composer/EmailComposer.tsx": {
-    "mtime": 1797239672.4394183,
-    "ast_hash": "10bd0e144be49cf9bc45db748c4aa853",
+    "mtime": 1797402619.983932,
+    "ast_hash": "993dce444d1aae166d6730ef6de2677e",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/email-composer/actions.ts": {
@@ -5925,8 +5925,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/messaging-templates/TemplateEditor.tsx": {
-    "mtime": 1797239672.4427655,
-    "ast_hash": "8546db542c3e15aed7d554fad708f3a4",
+    "mtime": 1797402603.1694057,
+    "ast_hash": "770868892cffed13fb6f716d0b6848f9",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/messaging-templates/template-call-fields.ts": {
@@ -6000,8 +6000,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/site-controls/controls.tsx": {
-    "mtime": 1796647368.0818841,
-    "ast_hash": "29a7816923fa35cba501aa6316f2009f",
+    "mtime": 1797402702.9425504,
+    "ast_hash": "c527b305a1b23efd5180d5d92a0e9331",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/sortOptions.ts": {
@@ -7300,8 +7300,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/enrich-field.ts": {
-    "mtime": 1797400769.2274494,
-    "ast_hash": "4d68d5121ad8c1ecc66fe91f71276d68",
+    "mtime": 1797403371.762819,
+    "ast_hash": "2ef0e547c0365612fde7489f0e2e4691",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/feature-labels.ts": {
@@ -7310,8 +7310,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/media-features.ts": {
-    "mtime": 1794518175.494428,
-    "ast_hash": "da9c301ba794f635aa9b6c725b933e79",
+    "mtime": 1797402624.6354806,
+    "ast_hash": "860c4175e4c117dbb6492e4c30658a7a",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/media-route.ts": {
@@ -7320,8 +7320,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/media.ts": {
-    "mtime": 1797400631.4385288,
-    "ast_hash": "00c4bf8fc6d228f5029d0b43f7e7575d",
+    "mtime": 1797402630.912211,
+    "ast_hash": "bb15a21392e47768e12c3e8d9a4cdc1f",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/preset-prompts.ts": {
@@ -11250,8 +11250,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/campaigns/new/NewCampaignClient.tsx": {
-    "mtime": 1796480828.0277624,
-    "ast_hash": "3f0019d1c3fc18eae71f136aff856a06",
+    "mtime": 1797402669.4145544,
+    "ast_hash": "4c09c098a63f084b54bc544ce14eab25",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/campaigns/new/loading.tsx": {
@@ -11675,8 +11675,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerMailerPanel.tsx": {
-    "mtime": 1796655289.7162101,
-    "ast_hash": "979b36175c8fcadc7355c6a845829c7a",
+    "mtime": 1797402669.4155138,
+    "ast_hash": "b2994585513e3762e95bf93c03db4f61",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerReferralsCard.tsx": {
@@ -12085,13 +12085,13 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/ExtensionsEditor.tsx": {
-    "mtime": 1797302650.0247095,
-    "ast_hash": "79999fed7a2ca23edbce0b39d36e88c3",
+    "mtime": 1797402760.1830347,
+    "ast_hash": "3832052b1160d6e0c4033b38f1227f36",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepAds.tsx": {
-    "mtime": 1797302650.025058,
-    "ast_hash": "24ac4d804881b352c608cf2c8793b448",
+    "mtime": 1797402461.556011,
+    "ast_hash": "cbe899fed8a0dd608429fecf13fb9238",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepBasics.tsx": {
@@ -12100,8 +12100,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepImageAd.tsx": {
-    "mtime": 1797342527.6648657,
-    "ast_hash": "bee010f06944c5831e1a297a2c4dc902",
+    "mtime": 1797402461.556485,
+    "ast_hash": "70b0d04e31e5b1c18961950caccb0f99",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/google-ads/_components/wizard/draft.ts": {
@@ -12365,8 +12365,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/marketing/messaging/new/page.tsx": {
-    "mtime": 1797239672.415671,
-    "ast_hash": "d21d5d165785916f0baed41928a27820",
+    "mtime": 1797402669.4150243,
+    "ast_hash": "fd1e731b4659a52e69eff68b87717a42",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/marketing/messaging/page.tsx": {
@@ -12405,8 +12405,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/AdCreativeDialogs.tsx": {
-    "mtime": 1797400757.6757555,
-    "ast_hash": "6c87b670014c41140898ca968cf4fa60",
+    "mtime": 1797402487.4931688,
+    "ast_hash": "d003a8ec79547793646382e1c7d357a2",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/MetaAdsConsole.tsx": {
@@ -13115,8 +13115,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/settings/site-controls/page.tsx": {
-    "mtime": 1797399462.450616,
-    "ast_hash": "0b7d1815140492e9b7d63f9ebe82f17d",
+    "mtime": 1797402709.1208587,
+    "ast_hash": "77b221ff3c2e9e5c12ea492d69a081d7",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/shelving/ShelvingClient.tsx": {
@@ -19935,8 +19935,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/components/admin/google-ads-manage.test.tsx": {
-    "mtime": 1794518173.2684097,
-    "ast_hash": "74ff7d1fdbd696c0e5ea8928ce75e577",
+    "mtime": 1797403448.1031103,
+    "ast_hash": "33bcb255e8aecd8ee00cb02e8b08b7e8",
     "semantic_hash": ""
   },
   "admin-service/tests/helpers/homepage-draft-db.ts": {
@@ -22760,8 +22760,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/KycActionButtons.tsx": {
-    "mtime": 1796480833.1239138,
-    "ast_hash": "8beec25232fcf19853cab7e9234fa304",
+    "mtime": 1797402707.2152143,
+    "ast_hash": "56c64162fdac283e52bd1345b33f6096",
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/KycTab.tsx": {
@@ -22770,8 +22770,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/MessagingTab.tsx": {
-    "mtime": 1796655286.725321,
-    "ast_hash": "b8bd0a996fa145fc2a225899e2d6fbf0",
+    "mtime": 1797402707.214786,
+    "ast_hash": "45f6743c1cc69c1ffb8ae8cf91d02ff8",
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/OverviewTab.tsx": {
@@ -22785,8 +22785,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/ServiceApprovals.tsx": {
-    "mtime": 1796480833.1249096,
-    "ast_hash": "6b184aae2589fe0bf8f2b41bcab03f6c",
+    "mtime": 1797402707.215439,
+    "ast_hash": "62ec16a0e4d0cb5f88e512052d119da8",
     "semantic_hash": ""
   },
   "controller-service/src/components/admin/ecom/tabs/ShipmentCorrection.tsx": {
@@ -23575,8 +23575,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1797394836.9255295,
-    "ast_hash": "0fe5c25192478a14d22ccccf4981649a",
+    "mtime": 1797403469.7213466,
+    "ast_hash": "280a9de8ca4c5edbad3ecf2d0cc78af2",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -26940,8 +26940,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/orders/_components/OrderMailForm.tsx": {
-    "mtime": 1796655289.7901504,
-    "ast_hash": "aa90662deee2695ea08954d55e22e670",
+    "mtime": 1797402672.524952,
+    "ast_hash": "48b34cf4a1891d62c16a2738f5ae5bfd",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/orders/bulk-mail/preview/route.ts": {
@@ -27160,8 +27160,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/CategoryFaqEditor.tsx": {
-    "mtime": 1796482060.8640237,
-    "ast_hash": "2405d06c57027495be3974d7f5006525",
+    "mtime": 1797402780.765669,
+    "ast_hash": "fe026c18e6efbba66473d862ba89ae83",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/EntityProfileFields.tsx": {
@@ -34935,8 +34935,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-tabs/MessagingTab.test.tsx": {
-    "mtime": 1795508819.4782782,
-    "ast_hash": "01663cd8e320aa4bee3fb4d2949a2c8c",
+    "mtime": 1797403093.7004054,
+    "ast_hash": "c17ed82c045f6118c231e170893d1a96",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-tabs/NumbersTab.test.tsx": {
@@ -36700,8 +36700,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/CategoryFaqEditor.test.tsx": {
-    "mtime": 1795508480.7039826,
-    "ast_hash": "204346eda5622d6bc6caaf2e99ed3a07",
+    "mtime": 1797403093.699557,
+    "ast_hash": "069cfe5ec134ada1a60d1389de895e75",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/CategoryForm.test.tsx": {
@@ -36985,8 +36985,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/WhatsAppEngagement.test.tsx": {
-    "mtime": 1795508327.4531653,
-    "ast_hash": "872220e5190531c72f7ed2610b42eb60",
+    "mtime": 1797403093.6999567,
+    "ast_hash": "e60c60f36b7fa875186d75ec433cab99",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/agent/AgentChatPanel.test.tsx": {
@@ -38145,8 +38145,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797401174.719186,
-    "ast_hash": "dddc59d7b39cd4a13be1a6492300d67b",
+    "mtime": 1797403407.9077861,
+    "ast_hash": "e224e249064085b3eacab4e8c8d54447",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -42565,13 +42565,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/components/controller/support/CannedReplies.tsx": {
-    "mtime": 1796655286.7424664,
-    "ast_hash": "d0834fb25fe0d0e5f788bb0e59b919d4",
+    "mtime": 1797402641.6845021,
+    "ast_hash": "b3f46718834fd52da669e4f9e53cb63a",
     "semantic_hash": ""
   },
   "controller-service/src/components/controller/support/OwnerConversation.tsx": {
-    "mtime": 1797239672.4218729,
-    "ast_hash": "301d297a52ba06882653b7e5e5bf7913",
+    "mtime": 1797402641.685008,
+    "ast_hash": "0aeacccfe873ce64a1fbb2047e207c79",
     "semantic_hash": ""
   },
   "controller-service/src/components/controller/support/OwnerInbox.tsx": {
@@ -45110,8 +45110,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/settings-drawer.test.tsx": {
-    "mtime": 1796287594.7358258,
-    "ast_hash": "7d408d5af8fd0c09517530a97910e7ec",
+    "mtime": 1797403448.1017041,
+    "ast_hash": "499c0efd6ac0d40ca1024f945b36693d",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-composer.test.tsx": {
@@ -45320,8 +45320,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/composer/InteractivePanel.tsx": {
-    "mtime": 1797317293.433857,
-    "ast_hash": "a341b9816ecdeb37a7166446dc9d6195",
+    "mtime": 1797402755.4337044,
+    "ast_hash": "213351ace4babc43a11d4cf9c7359339",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/picker/LinksTab.tsx": {
@@ -46895,8 +46895,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/social/DirectMessages.test.tsx": {
-    "mtime": 1797302631.1162226,
-    "ast_hash": "e0fc84b274c85788d5a5db067e25f503",
+    "mtime": 1797403093.7013886,
+    "ast_hash": "4210ef166a49c63bd45845efa13f84c4",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/social/PostGroup.test.tsx": {
@@ -47030,8 +47030,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/BusinessSections.tsx": {
-    "mtime": 1796655734.5899534,
-    "ast_hash": "d78c93137220dccd23c00ed88c4e5bb4",
+    "mtime": 1797402733.9829397,
+    "ast_hash": "3f472c0be0ad86c498633f91b478622c",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/whatsapp/profile-api.ts": {
@@ -47240,8 +47240,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/business-sections.test.tsx": {
-    "mtime": 1796289058.1320996,
-    "ast_hash": "fb92764475f03f9a89f543f606aa3b2c",
+    "mtime": 1797403448.1024642,
+    "ast_hash": "3314a92764d98ec079a0edb9ffd9dfbe",
     "semantic_hash": ""
   },
   "admin-service/database/migrations/2026-12-04_widen_whatsapp_message_ids.sql": {
@@ -49975,8 +49975,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/AutoMessagesSettings.tsx": {
-    "mtime": 1796655734.5895371,
-    "ast_hash": "d2b12d3984b19d695281bf2b3c7bd37e",
+    "mtime": 1797402727.3820388,
+    "ast_hash": "6da17346f0401234067c3d61554a3b93",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/Highlight.tsx": {
@@ -49985,8 +49985,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/QuickRepliesManager.tsx": {
-    "mtime": 1796655734.5910168,
-    "ast_hash": "6a693452d233e45e5746eedb5ff8046b",
+    "mtime": 1797402727.3824832,
+    "ast_hash": "671c6010658b5b81f75407c4ded1cc67",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/alerts/MuteToggle.tsx": {
@@ -50260,8 +50260,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-settings-messages.test.tsx": {
-    "mtime": 1796367524.7640228,
-    "ast_hash": "a8fe64b7ef6b1906b89c848b4a7392ec",
+    "mtime": 1797403448.101008,
+    "ast_hash": "c42e129f5baa6b0ecefa269533ab0b8b",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-thread-parity.test.tsx": {
@@ -52445,43 +52445,43 @@
     "semantic_hash": ""
   },
   "packages/i18n/review/bn.json": {
-    "mtime": 1797400838.9232912,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.4813643,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/gu.json": {
-    "mtime": 1797400839.0601397,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.5215673,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/hi.json": {
-    "mtime": 1797400838.8576279,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.4412372,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/kn.json": {
-    "mtime": 1797400839.1349232,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.556231,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/ml.json": {
-    "mtime": 1797400839.1925704,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.5921369,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/mr.json": {
-    "mtime": 1797400839.239685,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.6292481,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/ta.json": {
-    "mtime": 1797400839.3024292,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.668981,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/review/te.json": {
-    "mtime": 1797400839.6690123,
-    "ast_hash": "0a2090d2a77be0321dbb80a94c890f2d",
+    "mtime": 1797401578.710575,
+    "ast_hash": "46c4c5c2367155f45309168802e0b2f7",
     "semantic_hash": ""
   },
   "packages/i18n/src/config.ts": {
@@ -57390,8 +57390,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/EmailForm.tsx": {
-    "mtime": 1797230998.867146,
-    "ast_hash": "4f4bd380b8e0be56e38d86c2f1c9f9a7",
+    "mtime": 1797403371.7630591,
+    "ast_hash": "081a3d197b1b95037cc1f579f3d3df21",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/team-hub/GoogleConnectCard.tsx": {
@@ -59625,8 +59625,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAd.tsx": {
-    "mtime": 1797339345.1681755,
-    "ast_hash": "515f617e4f15ce7fa4214fb9d990978c",
+    "mtime": 1797402487.4938684,
+    "ast_hash": "e2d7e80b4ee9a3bedc29ac3a6332fd06",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/meta-ads/_components/wizard/StepAudience.tsx": {
@@ -60200,8 +60200,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/layout.tsx": {
-    "mtime": 1797281730.4629614,
-    "ast_hash": "135dd1a426c1cdd2b28a41007d6ff879",
+    "mtime": 1797401983.6685343,
+    "ast_hash": "86c189f174a63c0cd8b89803f701162d",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/page.tsx": {
@@ -60475,8 +60475,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/campaigns/CampaignEditorClient.tsx": {
-    "mtime": 1797305354.592749,
-    "ast_hash": "eee1c5985f657dbdda2189f66d89aa75",
+    "mtime": 1797402622.0992575,
+    "ast_hash": "1f1976401ec6e69384aaa04115ac70d3",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/campaigns/CampaignViewClient.tsx": {
@@ -60565,8 +60565,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/campaigns/_components/StepEditor.tsx": {
-    "mtime": 1797305354.6294518,
-    "ast_hash": "1b4a17b9a9547c9a50c3c8e5a8fc84dd",
+    "mtime": 1797403322.4494364,
+    "ast_hash": "2bffb90bfa8f82a9af5e0fee105f7e7a",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/campaigns/_components/TestSendPanel.tsx": {
@@ -60620,8 +60620,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx": {
-    "mtime": 1797357105.0442529,
-    "ast_hash": "b06a19c3c84522456a5eb51404a2ea67",
+    "mtime": 1797402413.5248125,
+    "ast_hash": "bd25569a54977796605fe37c0272fbf3",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConnectionPanel.tsx": {
@@ -61130,8 +61130,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/google-ads/fields.tsx": {
-    "mtime": 1797317255.1665337,
-    "ast_hash": "36d94cc4d6941d711963d3d9997caebd",
+    "mtime": 1797402461.5554843,
+    "ast_hash": "c5422261eb70f9d74a95e3d4f0fdc3be",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/header-layout.ts": {
@@ -61175,8 +61175,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/DirectMessages.tsx": {
-    "mtime": 1797302631.309126,
-    "ast_hash": "87a33472520c78e5167a664c761ac911",
+    "mtime": 1797402651.7361803,
+    "ast_hash": "64e3a00c1d7d92e38731069afdf8f52e",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/social/Inbox.tsx": {
@@ -61550,8 +61550,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx": {
-    "mtime": 1797357105.0454848,
-    "ast_hash": "e406c18272bf92070412d82d18612c8d",
+    "mtime": 1797402179.2208636,
+    "ast_hash": "64121d8286c8ca25ca143020f0de9eb6",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ConnectionPanel.tsx": {
@@ -61905,13 +61905,38 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/art-direction.ts": {
-    "mtime": 1797400617.743243,
-    "ast_hash": "4856f3e3109593c0ae8394c08187bae3",
+    "mtime": 1797402714.2480953,
+    "ast_hash": "b89202d6abe0f5ccc2503b1d3e76d587",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/copy-craft.ts": {
     "mtime": 1797400805.2978177,
     "ast_hash": "6cba5b33781eda1934d6f6d2cec3ed53",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/ai/enrich/route.ts": {
+    "mtime": 1797403311.5679996,
+    "ast_hash": "6b525bd569f24228285391706e56a9f8",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(controller)/controller/marketing/ai/image/route.ts": {
+    "mtime": 1797401938.7389505,
+    "ast_hash": "0f7e41f61dfc711426cb5f6214809e89",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/marketing/ai-images.ts": {
+    "mtime": 1797402077.128153,
+    "ast_hash": "cbf32c5e822d449de952088c77de5807",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/ai/enrich/route.test.ts": {
+    "mtime": 1797402105.2486835,
+    "ast_hash": "f831b23c4385cdc7cdc799dd514d4e6f",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/controller/marketing/ai/image/route.test.ts": {
+    "mtime": 1797402105.2400002,
+    "ast_hash": "4f6e27dcc63833c279df29ed111fd584",
     "semantic_hash": ""
   }
 }
