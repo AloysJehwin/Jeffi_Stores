@@ -6,7 +6,7 @@ let canDrive = false
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => canDrive }))
 vi.mock('@/components/admin/drive/api', () => ({ driveToAttachment: (x: any) => x }))
 vi.mock('@/components/admin/drive/DrivePicker', () => ({ useDrivePicker: () => ({ pick: async () => null, node: null }) }))
-vi.mock('@/components/admin/AIEnrichButton', () => ({ default: () => null }))
+vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <>{children}</> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, placeholder }: any) => (
     <select aria-label="template" value={value} onChange={e => onChange(e.target.value)}>

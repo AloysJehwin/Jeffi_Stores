@@ -1,6 +1,7 @@
 import { aiChat, type AiChatRequest, type AiChatResponse } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { COUNTS, LIMITS, adTextLength, clipAtWord, cleanAdText, enforceTexts } from './limits'
+import { AD_CRAFT } from '@/lib/ai/copy-craft'
 
 // "Write with AI" for ad copy. The model is asked for Google's limits, and every line is checked
 // again here: cleaned, clipped at a word when that still reads, or dropped.
@@ -59,7 +60,10 @@ RULES:
 - No exclamation marks in headlines or callouts. No emojis. No words in ALL CAPS.
 - Only use prices, discounts, delivery or return terms that are given to you. Never invent claims, awards or ratings.
 - Vary the angle: ${voice?.angles ?? 'product, benefit, range, trust (delivery, payment), call to action'}.
-- Do not repeat the same line with small changes.`
+- Do not repeat the same line with small changes.
+- Headlines in Title Case; descriptions as full sentences that end with a call to action or a full stop.
+
+${AD_CRAFT}`
 }
 
 function userPrompt(ctx: CopyContext): string {

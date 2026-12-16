@@ -3,6 +3,7 @@ import { parseAiJson } from '@/lib/auth/ai-scope'
 import { cleanAdText, enforceTexts } from '@/lib/google-ads/limits'
 import { TEXT_LIMITS } from './creative-spec'
 import { COPY_COUNTS, type MadsCopyContext, type MadsCopyResult } from './campaign-spec'
+import { AD_CRAFT } from '@/lib/ai/copy-craft'
 
 // "Write with AI" for a Meta ad: primary texts, headlines and descriptions, through the gateway.
 // Primary text is kept to the length Meta shows before "See more".
@@ -23,7 +24,11 @@ RULES:
 - No emojis, no hashtags, no words in ALL CAPS, no exclamation marks in headlines.
 - Only use prices, discounts, delivery or return terms that are given to you. Never invent claims, awards or ratings.
 - Do not address the reader's personal traits (age, health, finances) as Meta's ad policies forbid it.
-- Vary the angle: product, benefit, trust (delivery, payment), call to action.`
+- Vary the angle: product, benefit, trust (delivery, payment), call to action.
+- Primary text opens with a hook in the first few words (a benefit, a relatable moment or a question), adds one concrete detail, and ends with a clear call to action.
+- Headlines are short and benefit-led; descriptions add trust (delivery, payment) only from the facts given.
+
+${AD_CRAFT}`
 }
 
 function userPrompt(ctx: MadsCopyContext): string {

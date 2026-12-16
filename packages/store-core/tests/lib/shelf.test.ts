@@ -442,6 +442,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: 3 }] }) // from stock — only 3
         .mockResolvedValueOnce({ rows: [] }), // ROLLBACK
       release: vi.fn(),
@@ -458,6 +459,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
         .mockResolvedValueOnce({ rows: [] }), // from stock — empty
       release: vi.fn(),
@@ -474,6 +476,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
         .mockResolvedValueOnce({ rows: [{ id: 'ss-from', quantity: 5 }] }) // from stock
         .mockResolvedValueOnce({ rows: [] }) // DELETE from
@@ -486,7 +489,7 @@ describe('moveStock', () => {
     }
     mockGetClient.mockResolvedValue(client as any)
 
-    await expect(moveStock('from', 'to', 'prod', null, null, 5)).resolves.toBeUndefined()
+    await expect(moveStock('from', 'to', 'prod', null, null, 5)).resolves.toEqual({ crossWarehouse: false })
     expect(client.release).toHaveBeenCalled()
   })
 
@@ -495,6 +498,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
         .mockResolvedValueOnce({ rows: [{ id: 'ss-from', quantity: 10 }] }) // from stock
         .mockResolvedValueOnce({ rows: [] }) // UPDATE from
@@ -507,7 +511,7 @@ describe('moveStock', () => {
     }
     mockGetClient.mockResolvedValue(client as any)
 
-    await expect(moveStock('from', 'to', 'prod', 'var-1', 'sv-1', 4)).resolves.toBeUndefined()
+    await expect(moveStock('from', 'to', 'prod', 'var-1', 'sv-1', 4)).resolves.toEqual({ crossWarehouse: false })
     expect(client.release).toHaveBeenCalled()
   })
 
@@ -516,6 +520,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockRejectedValueOnce(new Error('move fail')), // from stock query throws
       release: vi.fn(),
     }
@@ -530,6 +535,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: true }] }) // perishable check
         .mockResolvedValueOnce({ rows: [{ id: 'b1', quantity_remaining: '2' }] }), // batches — only 2 avail
       release: vi.fn(),
@@ -547,6 +553,7 @@ describe('moveStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: true }] }) // perishable check
         .mockResolvedValueOnce({ rows: [{ id: 'b1', quantity_remaining: '5' }] }) // batches (avail=5=take)
         .mockResolvedValueOnce({ rows: [] }) // UPDATE batch location
@@ -562,7 +569,7 @@ describe('moveStock', () => {
     }
     mockGetClient.mockResolvedValue(client as any)
 
-    await expect(moveStock('from', 'to', 'prod', null, null, 5)).resolves.toBeUndefined()
+    await expect(moveStock('from', 'to', 'prod', null, null, 5)).resolves.toEqual({ crossWarehouse: false })
     expect(client.release).toHaveBeenCalled()
   })
 })

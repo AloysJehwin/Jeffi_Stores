@@ -91,7 +91,12 @@ describe('generateImage', () => {
     )
     const [gwUrl, init] = fetchMock.mock.calls[0]
     expect(gwUrl).toBe('http://gw:8080/v1/images/generate')
-    expect(JSON.parse(init.body)).toMatchObject({ prompt: 'a red bolt', n: 2, quality: 'standard', namespace: 'tenant-1' })
+    const sent = JSON.parse(init.body)
+    expect(sent).toMatchObject({ n: 2, quality: 'standard', namespace: 'tenant-1' })
+    // The admin's words lead; the art direction and a negative prompt follow.
+    expect(sent.prompt).toMatch(/^a red bolt\. Social-media-native visual/)
+    expect(sent.prompt).toContain('No text, letters')
+    expect(sent.negativePrompt).toContain('blurry')
     // Relative gateway file URL is resolved against the gateway; the data URL needs no fetch.
     expect(fetchMock).toHaveBeenCalledWith('http://gw:8080/v1/files/a', expect.anything())
     expect(fetchMock).toHaveBeenCalledTimes(2)

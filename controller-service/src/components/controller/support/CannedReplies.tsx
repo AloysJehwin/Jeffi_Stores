@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import { MAX_BODY, type CannedReply } from '@controller/lib/owner-support/types'
 import type { Translate } from './text'
 
+const AI_ENDPOINT = controllerEnrichEndpoint('support')
 const BASE = '/api/admin/ecom/support/canned'
 
 async function errorOf(t: Translate, r: Response) {
@@ -145,7 +147,9 @@ export default function CannedReplies() {
             <TextInput id="canned-title" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} />
           </FormField>
           <FormField label={t('support.canned.reply')} htmlFor="canned-body">
-            <TextArea id="canned-body" rows={6} value={body} maxLength={MAX_BODY} onChange={e => setBody(e.target.value)} />
+            <AIEnrichButton fieldLabel={t('support.canned.reply')} value={body} onChange={setBody} scope="settings:write" endpoint={AI_ENDPOINT} format="plain" multiline write maxLength={MAX_BODY} context={`A saved canned reply the Jeffi Stores support team inserts into replies to store owners (the platform's customers, in India). Reply title: ${title}`}>
+              <TextArea id="canned-body" rows={6} value={body} maxLength={MAX_BODY} onChange={e => setBody(e.target.value)} />
+            </AIEnrichButton>
           </FormField>
           {formError && (
             <p role="alert" className="text-xs text-red-600 dark:text-red-400">

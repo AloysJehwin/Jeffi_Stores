@@ -48,13 +48,15 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
   if (hit && Date.now() - hit.at < TTL_MS) return hit.sender
   let row: { audience: string; provider: string; sender: string; config_enc: string } | undefined
   try {
+    // The fallback is its own param: reusing $3 in a CASE made Postgres type it text and varchar at once, so every lookup failed.
     row = (await db.query<NonNullable<typeof row>>(
       `SELECT audience, provider, sender, config_enc FROM tenant_messaging_senders
-        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, CASE WHEN $3 = 'inbox' THEN $3 ELSE 'customer' END) AND status='active'
+        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, $4) AND status='active'
         ORDER BY (audience=$3) DESC LIMIT 1`,
-      [tenantId, channel, audience]
+      [tenantId, channel, audience, audience === 'inbox' ? 'inbox' : 'customer']
     )).rows[0]
-  } catch {
+  } catch (e) {
+    console.error('[senders] sender lookup failed', (e as Error)?.message ?? e)
     return null // table not there yet / control plane down: not cached, the next send retries
   }
   let sender: TenantSender | null = null

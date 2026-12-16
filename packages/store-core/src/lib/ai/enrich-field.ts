@@ -1,13 +1,14 @@
 import { aiChat } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { BUILTIN_TEMPLATE_VARIABLES, type TemplateVariableDef } from '@/lib/templates/variables-shared'
+import { AD_CRAFT, COPY_CRAFT } from './copy-craft'
 
 // "Enrich with AI" for one form field. Format-aware (plain · subject · label · sms · whatsapp · html,
-// plus image/video generation prompts), keeps every merge variable in place, and can write from
+// ad headlines and ad text, plus image/video generation prompts), keeps every merge variable in place, and can write from
 // scratch when the field is empty.
 
-export type EnrichFormat = 'plain' | 'subject' | 'label' | 'sms' | 'whatsapp' | 'html' | 'image_prompt' | 'video_prompt'
-export const ENRICH_FORMATS: EnrichFormat[] = ['plain', 'subject', 'label', 'sms', 'whatsapp', 'html', 'image_prompt', 'video_prompt']
+export type EnrichFormat = 'plain' | 'subject' | 'label' | 'sms' | 'whatsapp' | 'html' | 'ad_headline' | 'ad_text' | 'image_prompt' | 'video_prompt'
+export const ENRICH_FORMATS: EnrichFormat[] = ['plain', 'subject', 'label', 'sms', 'whatsapp', 'html', 'ad_headline', 'ad_text', 'image_prompt', 'video_prompt']
 
 export interface EnrichInput {
   store: string // store descriptor for the prompt
@@ -20,6 +21,7 @@ export interface EnrichInput {
   write?: boolean // allowed to draft when value is empty
   builtins?: TemplateVariableDef[] // defaults to BUILTIN_TEMPLATE_VARIABLES
   broadcast?: boolean // no order context → drop order variables
+  literal?: boolean // sent as written: no merge variables
 }
 
 const TOKEN_RULES = `MERGE VARIABLES — the text may contain tokens like {first_name}, {{store_name}}, numbered WhatsApp slots {{1}} {{2}}, and conditional blocks {#if couponCode}…{/if}. Keep every token EXACTLY as written (same braces, same name, same number) and in a sensible place; never invent new tokens, never write a token's value out, never put a token inside a URL or a button label.`
@@ -31,11 +33,34 @@ const FORMAT_RULES: Record<EnrichFormat, string> = {
   sms: 'An SMS: plain text, GSM-7 characters only (no emoji, no smart quotes), ideally under 160 characters; keep any URL or {short_url} token.',
   whatsapp: 'A WhatsApp template body (Meta reviews it): plain text, *bold* _italic_ allowed, under 1024 characters, no URLs in the body, numbered slots {{1}} {{2}}… must all remain in order; {{brand_name}} is the store name and stays on the closing line; friendly but not spammy; no promotional ALL CAPS.',
   html: 'An email body fragment: valid HTML with inline styles only (no <html>/<head>/<body>/<style>), keep all existing links, images and the call-to-action button markup; paragraphs as <p>, headings as <h2>; do not set text colours or fonts.',
-  image_prompt: 'A prompt for an AI image generator: one paragraph of plain descriptive text (no lists, no quotes, no preamble), roughly 40–120 words. Keep the user\'s subject and intent; spell out the subject and its key details, composition and framing, setting/background, lighting, mood and colour palette, visual style (e.g. product photography, flat illustration), and camera/lens or angle where it suits a photo. No text, words, logos or watermarks in the image unless the user asked for them.',
-  video_prompt: 'A prompt for an AI video generator (a short 4–8 second clip): one paragraph of plain descriptive text (no lists, no quotes, no preamble), roughly 40–100 words. Keep the user\'s subject and intent; describe the subject, the setting, the one main motion or action, camera movement (e.g. slow push-in, orbit, static), lighting, mood and visual style. No on-screen text or logos unless the user asked for them.',
+  ad_headline: 'An ad headline: one line, benefit-led and specific, Title Case, no exclamation mark, no ALL CAPS words, no emoji, no merge tokens.',
+  ad_text: 'Ad text (primary text or a description): plain text that opens with a hook in the first few words, gives one concrete benefit or detail from the context and ends with a clear call to action; no hashtags, no ALL CAPS words, no merge tokens, no emoji unless the current value has one.',
+  image_prompt: 'A brief for an AI image generator that must produce an advertising-grade picture: one paragraph of plain descriptive text (no lists, no quotes, no preamble), roughly 80–160 words. Keep the user\'s subject and intent and lead with the subject. Then direct it like a commercial photographer: the hero subject and its key visible details (material, colour, finish), the shot type and angle, composition (rule of thirds, where the subject sits, clean negative space for a headline when it is an ad or banner), the setting or backdrop and two or three purposeful props at most, lighting (key, fill, rim; softbox, window or golden-hour light) and shadows, mood, a cohesive colour palette, the lens and depth of field for a photo (e.g. 85mm, f/2.8), and the finish (photorealistic, magazine-grade retouching). Aim for a premium brand look that would run as a paid ad in India. No text, words, logos or watermarks in the image unless the user asked for them.',
+  video_prompt: 'A brief for an AI video generator (one 4–8 second shot) that must look like a premium brand commercial: one paragraph of plain descriptive text (no lists, no quotes, no preamble), roughly 60–120 words. Keep the user\'s subject and intent and lead with the subject. Describe the setting, the one main action or motion, the camera move (slow push-in, orbit, dolly, locked-off) and its pace, lighting and how it changes, mood, colour grade and the finish (cinematic, smooth, stabilised). The subject keeps the same shape and colours throughout. No cuts, no on-screen text or logos unless the user asked for them.',
 }
 
 const MEDIA_FORMATS = new Set<EnrichFormat>(['image_prompt', 'video_prompt'])
+const AD_FORMATS = new Set<EnrichFormat>(['ad_headline', 'ad_text'])
+// Customer-facing marketing text gets the shared copywriting rules too.
+const COPY_FORMATS = new Set<EnrichFormat>(['subject', 'label', 'sms', 'whatsapp', 'html'])
+
+// Ad copy has no merge variables: a headline never carries a customer's name.
+function buildAdMessages(i: EnrichInput, format: EnrichFormat) {
+  const empty = !i.value.trim()
+  const system = `You write ad copy for ${i.store}, for an audience in India.
+${empty ? 'Write the field from the context given.' : 'Rewrite the given text into stronger ad copy: keep its offer, facts and language; sharpen the benefit and the call to action.'}
+FORMAT — ${FORMAT_RULES[format]}${i.maxLength ? ` Hard limit: ${i.maxLength} characters, spaces included.` : ''}
+Only use prices, discounts, delivery or return terms that appear in the text or context. Never invent claims, awards or ratings.
+
+${AD_CRAFT}
+Return ONLY JSON: {"result":"<text>"} — no explanation, no markdown fences.`
+  const user = [
+    i.context ? `Context: ${i.context}` : null,
+    `Field: ${i.fieldLabel}`,
+    empty ? 'Current value: (empty — write it)' : `Current value: ${i.value}`,
+  ].filter(Boolean).join('\n')
+  return [{ role: 'system' as const, content: system }, { role: 'user' as const, content: user }]
+}
 
 const PLACEMENT = `WHERE VARIABLES BELONG: a first-name token only in the greeting; {couponCode}/{discountPercent} only inside {#if couponCode}…{/if}; store name/contact tokens in sign-offs and contact lines; date tokens as plain text.`
 
@@ -43,6 +68,7 @@ function buildMediaPromptMessages(i: EnrichInput, format: EnrichFormat) {
   const empty = !i.value.trim()
   const system = `You write prompts for generative ${format === 'video_prompt' ? 'video' : 'image'} models for ${i.store}.
 ${empty ? 'Write a prompt from the context given.' : 'Rewrite the rough idea into a detailed, production-ready prompt. Do not change what is being depicted.'}
+The result is used for marketing and advertising, so it must read like an art director's brief for a high-end campaign: specific, visual and concrete, never vague words like "nice" or "beautiful" on their own.
 FORMAT — ${FORMAT_RULES[format]}${i.maxLength ? ` Hard limit: ${i.maxLength} characters.` : ''}
 Do not invent product facts, brand names or claims that are not in the idea or context.
 Return ONLY JSON: {"result":"<prompt>"} — no explanation, no markdown fences.`
@@ -53,9 +79,18 @@ Return ONLY JSON: {"result":"<prompt>"} — no explanation, no markdown fences.`
   return [{ role: 'system' as const, content: system }, { role: 'user' as const, content: user }]
 }
 
+// Plain text and labels are message templates only when the caller says so (variables, a broadcast) or the text
+// already holds a token; a brief, a note or an FAQ answer must not grow {placeholders}. Literal text never does.
+function templated(i: EnrichInput): boolean {
+  const format = i.format ?? 'plain'
+  if (i.literal) return false
+  return (format !== 'plain' && format !== 'label') || !!i.variables?.length || !!i.broadcast || tokens(i.value).length > 0
+}
+
 export function buildEnrichMessages(i: EnrichInput) {
   const format = i.format ?? 'plain'
   if (MEDIA_FORMATS.has(format)) return buildMediaPromptMessages(i, format)
+  if (AD_FORMATS.has(format)) return buildAdMessages(i, format)
   const defs = (i.builtins ?? BUILTIN_TEMPLATE_VARIABLES).filter(d => !i.broadcast || d.group !== 'order')
   const extra = (i.variables ?? []).filter(k => /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/.test(k) && !defs.some(d => d.key === k)).slice(0, 40)
   const vars = [
@@ -66,11 +101,11 @@ export function buildEnrichMessages(i: EnrichInput) {
   const system = `You are a copywriting assistant for ${i.store}.
 ${empty ? 'Write the field from the context given.' : 'Improve the given field value: clearer, more professional, more useful — keep its meaning, facts and length class (brief stays brief).'}
 FORMAT — ${FORMAT_RULES[format]}${i.maxLength ? ` Hard limit: ${i.maxLength} characters.` : ''}
-${TOKEN_RULES}
+${templated(i) ? `${TOKEN_RULES}
 ${PLACEMENT}
 AVAILABLE VARIABLES (use one instead of writing a value that would differ per customer):
-${vars}
-Do not assume a product category or industry the store has not described. Do not change factual data.
+${vars}` : 'This text is shown exactly as written: no merge variables, {placeholders} or template tokens.'}
+Do not assume a product category or industry the store has not described. Do not change factual data, and add no numbers, percentages, prices, targets, dates or deadlines that are not in the value or context.${COPY_FORMATS.has(format) ? `\n\n${COPY_CRAFT}` : ''}
 Return ONLY JSON: {"result":"<text>"} — no explanation, no markdown fences.`
   const user = [
     i.context ? `Context: ${i.context}` : null,
@@ -146,8 +181,8 @@ export function extractResult(content: string): string | null {
 export async function enrichField(i: EnrichInput): Promise<string> {
   if (!i.write && i.value.trim().length < 2) throw Object.assign(new Error('Value too short to enrich'), { status: 400 })
   const allowed = new Set([...(i.builtins ?? BUILTIN_TEMPLATE_VARIABLES).map(d => d.key), ...(i.variables ?? [])])
-  // WhatsApp bodies: only the numbered slots that already exist may be used.
-  if (i.format === 'whatsapp') allowed.clear()
+  // WhatsApp bodies: only the numbered slots that already exist may be used; ad copy and non-template text take none.
+  if (i.format === 'whatsapp' || AD_FORMATS.has(i.format ?? 'plain') || !templated(i)) allowed.clear()
   const messages = buildEnrichMessages(i)
   let strict = ''
   let lastRaw = ''
@@ -184,5 +219,6 @@ export function parseEnrichBody(body: any) {
     maxLength: Number.isFinite(Number(body?.maxLength)) && Number(body.maxLength) > 0 ? Math.min(Number(body.maxLength), 20000) : undefined,
     write: body?.write === true,
     broadcast: body?.broadcast === true,
+    literal: body?.literal === true,
   }
 }

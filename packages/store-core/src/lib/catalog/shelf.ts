@@ -520,6 +520,52 @@ export async function adjustStock(
   }
 }
 
+// The holding that covers a grain in one warehouse: its own row first, else the product-level row (routing's rule).
+const COVERING_HOLDING = `SELECT id, stock_quantity FROM product_warehouses
+   WHERE warehouse_id = $1 AND product_id = $2
+     AND (variant_id IS NULL OR (variant_id = $3 AND (sub_variant_id IS NULL OR sub_variant_id = $4)))
+   ORDER BY (variant_id IS NULL), (sub_variant_id IS NULL) LIMIT 1 FOR UPDATE`
+
+// Stock that left one warehouse for another: move it between their holdings so order routing sees it.
+// A holding without a count stays without one; the destination gets a row when none covers the grain.
+async function shiftHolding(
+  client: Awaited<ReturnType<typeof getClient>>,
+  fromWarehouseId: string,
+  toWarehouseId: string,
+  productId: string,
+  variantId: string | null,
+  subVariantId: string | null,
+  qty: number
+): Promise<void> {
+  const grain = [productId, variantId, subVariantId]
+  const src = (await client.query(COVERING_HOLDING, [fromWarehouseId, ...grain])).rows[0] as
+    | { id: string; stock_quantity: number | null }
+    | undefined
+  if (src?.stock_quantity != null) {
+    await client.query(
+      `UPDATE product_warehouses SET stock_quantity = GREATEST(0, stock_quantity - $2), updated_at = now() WHERE id = $1`,
+      [src.id, qty]
+    )
+  }
+  const dest = (await client.query(COVERING_HOLDING, [toWarehouseId, ...grain])).rows[0] as
+    | { id: string; stock_quantity: number | null }
+    | undefined
+  if (dest) {
+    if (dest.stock_quantity != null) {
+      await client.query(`UPDATE product_warehouses SET stock_quantity = stock_quantity + $2, updated_at = now() WHERE id = $1`, [
+        dest.id,
+        qty,
+      ])
+    }
+    return
+  }
+  await client.query(
+    `INSERT INTO product_warehouses (warehouse_id, product_id, variant_id, sub_variant_id, stock_quantity) VALUES ($1, $2, $3, $4, $5)`,
+    [toWarehouseId, ...grain, src?.stock_quantity != null ? qty : null]
+  )
+}
+
+/** Moves stock between two locations, in the same warehouse or another one; crossWarehouse says which. */
 export async function moveStock(
   fromLocationId: string,
   toLocationId: string,
@@ -528,7 +574,7 @@ export async function moveStock(
   subVariantId: string | null,
   qty: number,
   createdBy?: string | null
-): Promise<void> {
+): Promise<{ crossWarehouse: boolean }> {
   if (qty <= 0) throw new Error('Quantity must be positive')
   if (fromLocationId === toLocationId) throw new Error('Source and destination must differ')
 
@@ -536,6 +582,16 @@ export async function moveStock(
   const client = await getClient()
   try {
     await client.query('BEGIN')
+
+    const locs = await client.query<{ id: string; warehouse_id: string; active: boolean }>(
+      `SELECT sl.id, sl.warehouse_id, (sl.is_active AND w.is_active) AS active
+         FROM shelf_locations sl JOIN warehouses w ON w.id = sl.warehouse_id WHERE sl.id = ANY($1::uuid[])`,
+      [[fromLocationId, toLocationId]]
+    )
+    const fromLoc = locs.rows.find(l => l.id === fromLocationId)
+    const toLoc = locs.rows.find(l => l.id === toLocationId)
+    if (toLoc && !toLoc.active) throw new Error('Destination location is inactive')
+    const crossWarehouse = !!fromLoc && !!toLoc && fromLoc.warehouse_id !== toLoc.warehouse_id
 
     // Check if product is perishable
     const perishRow = await client.query<{ perishable: boolean }>('SELECT perishable FROM products WHERE id = $1', [
@@ -653,7 +709,10 @@ export async function moveStock(
       )
     }
 
+    if (crossWarehouse) await shiftHolding(client, fromLoc!.warehouse_id, toLoc!.warehouse_id, productId, variantId, subVariantId, qty)
+
     await client.query('COMMIT')
+    return { crossWarehouse }
   } catch (e) {
     await client.query('ROLLBACK')
     throw e

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { waApi } from './api'
@@ -176,10 +177,14 @@ export function BusinessProfileBlock({ owner: isOwner }: { owner: boolean }) {
 
         <div className="mt-4 space-y-4">
           <Field id="wa-about" label={t('waApp.profile.about', { n: about.length })}>
-            <input id="wa-about" className={inputCls} maxLength={139} value={draft.about ?? ''} disabled={disabled} onChange={e => set('about', e.target.value)} />
+            <AIEnrichButton fieldLabel={t('waApp.profile.about', { n: about.length })} value={draft.about ?? ''} onChange={v => set('about', v)} scope="customers:write" format="plain" write maxLength={139} context={`The About line of the store's WhatsApp Business profile, shown under its name. One short line. Business description: ${draft.description ?? ''}`}>
+              <input id="wa-about" className={`${inputCls} pr-9`} maxLength={139} value={draft.about ?? ''} disabled={disabled} onChange={e => set('about', e.target.value)} />
+            </AIEnrichButton>
           </Field>
           <Field id="wa-desc" label={t('waApp.profile.description', { n: (draft.description ?? '').length })}>
-            <textarea id="wa-desc" className={`${inputCls} min-h-24 py-2`} maxLength={512} value={draft.description ?? ''} disabled={disabled} onChange={e => set('description', e.target.value)} />
+            <AIEnrichButton fieldLabel={t('waApp.profile.description', { n: (draft.description ?? '').length })} value={draft.description ?? ''} onChange={v => set('description', v)} scope="customers:write" format="plain" multiline write maxLength={512} context={`The business description on the store's WhatsApp Business profile: what the store sells and why customers can trust it. About line: ${draft.about ?? ''}`}>
+              <textarea id="wa-desc" className={`${inputCls} min-h-24 py-2`} maxLength={512} value={draft.description ?? ''} disabled={disabled} onChange={e => set('description', e.target.value)} />
+            </AIEnrichButton>
           </Field>
           <Field id="wa-address" label={t('waApp.profile.address')}>
             <input id="wa-address" className={inputCls} maxLength={256} value={draft.address ?? ''} disabled={disabled} onChange={e => set('address', e.target.value)} />

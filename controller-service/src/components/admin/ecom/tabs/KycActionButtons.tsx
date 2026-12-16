@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Check, Send, X } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { KybBadge, KybBlocked, kybBlock, type KybBlock, type KybReadiness } from './KybGate'
 import type { Translate } from './tabs-text'
 
@@ -102,12 +103,14 @@ export default function KycActionButtons({
   if (showReject) {
     return (
       <div className="flex w-full flex-col gap-2 sm:w-80">
-        <textarea
-          className="w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground resize-none h-20 focus:outline-none focus:ring-2 focus:ring-red-400"
-          placeholder={t('tenantTabs.kyc.actions.reasonPlaceholder')}
-          value={note}
-          onChange={e => setNote(e.target.value)}
-        />
+        <AIEnrichButton fieldLabel={t('tenantTabs.kyc.actions.reasonPlaceholder')} value={note} onChange={setNote} scope="settings:write" endpoint={controllerEnrichEndpoint('tenants')} format="plain" multiline write maxLength={500} context="Jeffi Stores is rejecting a store owner's KYC/KYB submission on its ecom platform in India. Write a polite, specific note telling the owner what was wrong with their documents and what to resubmit; the owner receives it by email.">
+          <textarea
+            className="w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground resize-none h-20 focus:outline-none focus:ring-2 focus:ring-red-400"
+            placeholder={t('tenantTabs.kyc.actions.reasonPlaceholder')}
+            value={note}
+            onChange={e => setNote(e.target.value)}
+          />
+        </AIEnrichButton>
         <div className="flex flex-wrap gap-2">
           <ActionButton action={{ label: t('tenantTabs.kyc.actions.confirmReject'), icon: X, danger: true, onClick: reject, disabled: !note.trim() }} />
           <ActionButton action={{ label: t('tenantTabs.shared.cancel'), onClick: () => setShowReject(false) }} />

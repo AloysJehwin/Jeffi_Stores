@@ -5,6 +5,7 @@
 
 import { aiChat } from '@/lib/shared/ai-client'
 import { AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
+import { COPY_CRAFT } from '@/lib/ai/copy-craft'
 
 const SYSTEM_PROMPT = (store: string) => `You write short social media captions for ${store}.
 Return ONLY valid JSON: {"caption":"<caption text>"}
@@ -14,7 +15,10 @@ RULES:
 - No hashtags (added separately).
 - No markdown and no emojis.
 - Mention the product name naturally in the text.
-- Do not invent specs, prices, or claims not given to you.`
+- Open with a scroll-stopping hook, then one vivid benefit, then a soft call to action.
+- Do not invent specs, prices, or claims not given to you.
+
+${COPY_CRAFT}`
 
 /** Generate a short caption from a product's name/description. Returns '' on any failure. */
 export async function generateSocialCaption(opts: {

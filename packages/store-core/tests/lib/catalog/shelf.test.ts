@@ -385,6 +385,71 @@ describe('moveStock — non-perishable', () => {
     expect(calls.some(c => c.sql === 'COMMIT')).toBe(true)
   })
 
+  it('returns crossWarehouse false and leaves holdings alone within one warehouse', async () => {
+    const { client, calls } = makeTxClient([
+      { match: 'FROM shelf_locations sl JOIN warehouses', rows: [
+        { id: 'from', warehouse_id: 'w1', active: true },
+        { id: 'to', warehouse_id: 'w1', active: true },
+      ] },
+      { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
+      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: 10 }] },
+    ])
+    vi.mocked(getClient).mockResolvedValue(client)
+    expect(await moveStock('from', 'to', 'p', null, null, 4)).toEqual({ crossWarehouse: false })
+    expect(calls.some(c => c.sql.includes('product_warehouses'))).toBe(false)
+  })
+
+  it('moves the count between the two warehouses\' holdings', async () => {
+    const { client, calls } = makeTxClient([
+      { match: 'FROM shelf_locations sl JOIN warehouses', rows: [
+        { id: 'from', warehouse_id: 'w1', active: true },
+        { id: 'to', warehouse_id: 'w2', active: true },
+      ] },
+      { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
+      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: 10 }] },
+      { match: 'SELECT id, stock_quantity FROM product_warehouses', when: p => p[0] === 'w1', rows: [{ id: 'h1', stock_quantity: 10 }] },
+      { match: 'SELECT id, stock_quantity FROM product_warehouses', when: p => p[0] === 'w2', rows: [{ id: 'h2', stock_quantity: 3 }] },
+    ])
+    vi.mocked(getClient).mockResolvedValue(client)
+    expect(await moveStock('from', 'to', 'p', 'v', null, 4)).toEqual({ crossWarehouse: true })
+    const dec = calls.find(c => c.sql.includes('GREATEST(0, stock_quantity - $2)'))
+    expect(dec!.params).toEqual(['h1', 4])
+    const inc = calls.find(c => c.sql.includes('stock_quantity = stock_quantity + $2'))
+    expect(inc!.params).toEqual(['h2', 4])
+    expect(calls.findIndex(c => c.sql.includes('GREATEST')) < calls.findIndex(c => c.sql === 'COMMIT')).toBe(true)
+  })
+
+  it('gives the destination warehouse a holding when none covers the grain', async () => {
+    const { client, calls } = makeTxClient([
+      { match: 'FROM shelf_locations sl JOIN warehouses', rows: [
+        { id: 'from', warehouse_id: 'w1', active: true },
+        { id: 'to', warehouse_id: 'w2', active: true },
+      ] },
+      { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
+      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: 10 }] },
+      { match: 'SELECT id, stock_quantity FROM product_warehouses', when: p => p[0] === 'w1', rows: [{ id: 'h1', stock_quantity: null }] },
+    ])
+    vi.mocked(getClient).mockResolvedValue(client)
+    await moveStock('from', 'to', 'p', 'v', 's', 2)
+    expect(calls.some(c => c.sql.includes('GREATEST'))).toBe(false)
+    const ins = calls.find(c => c.sql.includes('INSERT INTO product_warehouses'))
+    // The source keeps no count, so neither does the new holding.
+    expect(ins!.params).toEqual(['w2', 'p', 'v', 's', null])
+  })
+
+  it('refuses an inactive destination before touching stock', async () => {
+    const { client, calls } = makeTxClient([
+      { match: 'FROM shelf_locations sl JOIN warehouses', rows: [
+        { id: 'from', warehouse_id: 'w1', active: true },
+        { id: 'to', warehouse_id: 'w2', active: false },
+      ] },
+    ])
+    vi.mocked(getClient).mockResolvedValue(client)
+    await expect(moveStock('from', 'to', 'p', null, null, 1)).rejects.toThrow('Destination location is inactive')
+    expect(calls.some(c => c.sql.includes('shelf_stock'))).toBe(false)
+    expect(calls.some(c => c.sql === 'ROLLBACK')).toBe(true)
+  })
+
   it('throws when source lacks enough stock', async () => {
     const query = vi.fn(async (sql: string) => {
       if (sql === 'BEGIN') return { rows: [] }

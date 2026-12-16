@@ -194,6 +194,7 @@ export default async function SiteControlsPage({
                         hint={t('siteControls.identity.taglineHint')}
                         initial={c.storefront.metaTagline}
                         placeholder={t('siteControls.identity.taglinePlaceholder')}
+                        ai={{ context: 'The store tagline: a short line under the store name used in the browser title, search results and emails.', maxLength: 70 }}
                       />
                       <FullSpan>
                         <TextAreaControl
@@ -396,6 +397,7 @@ export default async function SiteControlsPage({
                           hint={t('siteControls.bankTransfer.instructionsHint')}
                           initial={inv.bank_transfer_instructions || ''}
                           rows={3}
+                          ai={{ context: 'Instructions shown to customers who pay by bank transfer at checkout and in order emails: where to send the money, which reference to quote, and when the order is confirmed. Do not invent account numbers.', maxLength: 500 }}
                         />
                       </FullSpan>
                       <FullSpan>
@@ -796,11 +798,11 @@ export default async function SiteControlsPage({
                   </div>
                   <div>
                     <GoogleTagCard
-                      isTenant={isTenant}
                       initial={{
                         google_tag_id: c.marketing.googleTagId,
                         google_ads_conversion_id: c.marketing.googleAdsConversionId,
                         google_ads_conversion_label: c.marketing.googleAdsConversionLabel,
+                        google_tag_manager_id: c.marketing.googleTagManagerId,
                       }}
                     />
                   </div>

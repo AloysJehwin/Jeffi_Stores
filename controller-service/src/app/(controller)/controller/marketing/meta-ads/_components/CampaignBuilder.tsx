@@ -5,13 +5,17 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { FormButton, FormField, FormGrid, MoneyInput, TextArea, TextInput } from '@/components/admin/kit/form'
-import { Card } from '@/components/admin/kit/layout'
+import { Dialog } from '@/components/admin/kit/dialog'
 import DatePicker from '@/components/ui/DatePicker'
+import AiMediaButton from '@/components/admin/ai/AiMediaButton'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
+import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import { CTA_LABELS, CTA_TYPES, TEXT_LIMITS, type CtaType } from '@/lib/meta-ads/creative-spec'
 import { MIN_DAILY, type GeoTarget, type MadsCampaignInput, type MadsWizardBootstrap } from '@/lib/meta-ads/campaign-spec'
 import { money } from '@/lib/google-ads/format'
 import { API } from './ConnectionPanel'
 import GeoSearch from './GeoSearch'
+import { ECOM_AD_IMAGE_PRESETS, ECOM_AD_IMAGE_PROMPT, ECOM_AI_IMAGE_API } from '@controller/lib/marketing/ai-images'
 
 export interface BuilderBootstrap {
   origin: string
@@ -89,10 +93,33 @@ export default function CampaignBuilder({
     if (r.data.ok) onCreated(r.data.validated ? t('metaAds.builder.validatedOnly') : t('metaAds.builder.created'))
   }
 
+  const aiContext = [`Facebook and Instagram traffic ad for ${bootstrap.brand}`, name.trim() && `Campaign: ${name.trim()}`, link.trim() && `Landing page: ${link.trim()}`, headline.trim() && `Headline: ${headline.trim()}`, message.trim() && `Primary text: ${message.trim()}`]
+    .filter(Boolean)
+    .join('. ')
   const ready = !!name.trim() && Number(budget) >= MIN_DAILY && locations.length > 0 && !!imageUrl.trim() && !!link.trim() && !!message.trim() && !!headline.trim()
 
   return (
-    <Card title={t('metaAds.builder.title')} hint={t('metaAds.builder.hint')}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('metaAds.builder.title')}
+      description={t('metaAds.builder.hint')}
+      size="xl"
+      dismissible={false}
+      footer={
+        <>
+          <FormButton type="button" variant="secondary" onClick={onClose}>
+            {t('metaAds.builder.close')}
+          </FormButton>
+          <FormButton type="button" variant="secondary" pending={busy === 'preview'} disabled={!ready || !!busy} onClick={() => send('preview')}>
+            {t('metaAds.builder.preview')}
+          </FormButton>
+          <FormButton type="button" pending={busy === 'create'} disabled={!checked || !!busy} onClick={() => send('create')}>
+            {t('metaAds.builder.create')}
+          </FormButton>
+        </>
+      }
+    >
       <div className="space-y-4">
         <FormGrid>
           <FormField label={t('metaAds.builder.name')} htmlFor="mads-name" required>
@@ -118,16 +145,34 @@ export default function CampaignBuilder({
 
         <FormGrid>
           <FormField label={t('metaAds.builder.imageUrl')} htmlFor="mads-image" hint={t('metaAds.builder.imageHint')} required span={2}>
-            <TextInput id="mads-image" value={imageUrl} inputMode="url" placeholder="https://" onChange={e => setImageUrl(e.target.value)} />
+            <div className="flex items-center gap-2">
+              <TextInput id="mads-image" className="min-w-0 flex-1" value={imageUrl} inputMode="url" placeholder="https://" onChange={e => setImageUrl(e.target.value)} />
+              <AiMediaButton
+                feature="meta_ads_image"
+                api={ECOM_AI_IMAGE_API}
+                presets={ECOM_AD_IMAGE_PRESETS}
+                defaultPrompt={ECOM_AD_IMAGE_PROMPT}
+                sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait, AI_SIZE_PRESETS.story]}
+                onPick={img => setImageUrl(img.url)}
+              />
+            </div>
+            {/^https?:\/\//.test(imageUrl.trim()) && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageUrl.trim()} alt="" className="mt-2 h-28 w-auto rounded-lg border border-border-default object-cover" />
+            )}
           </FormField>
           <FormField label={t('metaAds.builder.link')} htmlFor="mads-link" hint={t('metaAds.builder.linkHint', { origin: bootstrap.origin })} required span={2}>
             <TextInput id="mads-link" value={link} inputMode="url" onChange={e => setLink(e.target.value)} />
           </FormField>
           <FormField label={t('metaAds.builder.message')} htmlFor="mads-message" hint={`${message.length}/${TEXT_LIMITS.message.recommended}`} required span={2}>
-            <TextArea id="mads-message" value={message} maxLength={TEXT_LIMITS.message.max} onChange={e => setMessage(e.target.value)} />
+            <AIEnrichButton fieldLabel={t('metaAds.builder.message')} value={message} onChange={setMessage} scope="meta_ads_campaigns:write" endpoint={controllerEnrichEndpoint('marketing')} format="ad_text" maxLength={TEXT_LIMITS.message.recommended} context={aiContext} write multiline>
+              <TextArea id="mads-message" value={message} maxLength={TEXT_LIMITS.message.max} onChange={e => setMessage(e.target.value)} />
+            </AIEnrichButton>
           </FormField>
           <FormField label={t('metaAds.builder.headline')} htmlFor="mads-headline" hint={`${headline.length}/${TEXT_LIMITS.headline}`} required>
-            <TextInput id="mads-headline" value={headline} maxLength={TEXT_LIMITS.headline} onChange={e => setHeadline(e.target.value)} />
+            <AIEnrichButton fieldLabel={t('metaAds.builder.headline')} value={headline} onChange={v => setHeadline(v.slice(0, TEXT_LIMITS.headline))} scope="meta_ads_campaigns:write" endpoint={controllerEnrichEndpoint('marketing')} format="ad_headline" maxLength={TEXT_LIMITS.headline} context={aiContext} write>
+              <TextInput id="mads-headline" value={headline} maxLength={TEXT_LIMITS.headline} onChange={e => setHeadline(e.target.value)} />
+            </AIEnrichButton>
           </FormField>
           <FormField label={t('metaAds.builder.cta')}>
             <AdminSelect sm ariaLabel={t('metaAds.builder.cta')} value={cta} options={CTA_TYPES.map(c => ({ value: c, label: CTA_LABELS[c] }))} onChange={v => setCta(v as CtaType)} />
@@ -146,19 +191,7 @@ export default function CampaignBuilder({
             {outcome.ok && <p className="text-xs text-foreground-muted">{t(writeMode === 'live' ? 'metaAds.builder.previewLive' : 'metaAds.builder.previewValidate')}</p>}
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          <FormButton type="button" variant="secondary" pending={busy === 'preview'} disabled={!ready || !!busy} onClick={() => send('preview')}>
-            {t('metaAds.builder.preview')}
-          </FormButton>
-          <FormButton type="button" pending={busy === 'create'} disabled={!checked || !!busy} onClick={() => send('create')}>
-            {t('metaAds.builder.create')}
-          </FormButton>
-          <FormButton type="button" variant="secondary" onClick={onClose}>
-            {t('metaAds.builder.close')}
-          </FormButton>
-        </div>
       </div>
-    </Card>
+    </Dialog>
   )
 }

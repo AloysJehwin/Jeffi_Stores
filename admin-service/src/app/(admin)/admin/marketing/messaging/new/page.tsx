@@ -947,13 +947,25 @@ export default function NewMessagePage() {
               {channels.email && (
                 <div>
                   <label className={labelClass}>{t('messaging.new.previewText')}</label>
-                  <input
+                  <AIEnrichButton
+                    fieldLabel="Email preview text"
                     value={preheader}
-                    onChange={e => setPreheader(e.target.value)}
+                    onChange={setPreheader}
+                    scope="mailer:write"
+                    format="plain"
                     maxLength={200}
-                    className={inputClass}
-                    placeholder={t('messaging.new.previewTextPlaceholder')}
-                  />
+                    write
+                    broadcast
+                    context={`The short preview text shown after the subject in the inbox list of a marketing email.${subject ? ` Subject: "${subject}".` : ''}`}
+                  >
+                    <input
+                      value={preheader}
+                      onChange={e => setPreheader(e.target.value)}
+                      maxLength={200}
+                      className={`${inputClass} pr-9`}
+                      placeholder={t('messaging.new.previewTextPlaceholder')}
+                    />
+                  </AIEnrichButton>
                 </div>
               )}
 

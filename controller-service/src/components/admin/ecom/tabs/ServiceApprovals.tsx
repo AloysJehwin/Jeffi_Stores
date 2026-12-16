@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { Check, Send, X } from 'lucide-react'
 import { ActionButton, StatusBadge, humanize, useActionToast } from '@/components/admin/kit'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import type { ServiceApproval } from '@/lib/tenant-registry'
 import { KYC_STATUS } from '../cells'
 import { KybBadge, KybBlocked, kybBlock, type KybBlock, type KybReadiness } from './KybGate'
@@ -104,6 +105,7 @@ export default function ServiceApprovals({
             {rejecting === a.service && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('tenantTabs.approvals.reasonPlaceholder')} className="field-md min-w-0 flex-1 basis-56 border border-border-default bg-surface text-foreground" />
+                <AIEnrichButton placement="inline" fieldLabel={t('tenantTabs.approvals.reasonPlaceholder')} value={note} onChange={setNote} scope="settings:write" endpoint={controllerEnrichEndpoint('tenants')} format="plain" maxLength={300} write context={`Jeffi Stores is rejecting a store owner's request to enable the ${a.service} service (WhatsApp/SMS/email messaging or document APIs) on its ecom platform in India. Write a polite, specific one- or two-sentence reason; the owner receives it by email.`} />
                 <ActionButton action={{ label: t('tenantTabs.approvals.sendRejection'), icon: Send, danger: true, disabled: !note.trim(), onClick: () => decide(a.service, 'rejected') }} />
               </div>
             )}

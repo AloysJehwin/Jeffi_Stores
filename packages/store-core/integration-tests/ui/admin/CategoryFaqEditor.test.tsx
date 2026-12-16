@@ -9,6 +9,7 @@ vi.mock('@/contexts/ToastContext', () => ({
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({
   RequireWrite: ({ children }: any) => (canWrite ? <>{children}</> : null),
+  RequireAi: ({ children }: any) => <>{children}</>,
   useCanWrite: () => canWrite,
 }))
 

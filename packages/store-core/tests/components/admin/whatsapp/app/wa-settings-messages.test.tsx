@@ -3,7 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { CONNECTED, Wa, json } from './fixtures'
 
 const scope = vi.hoisted(() => ({ canWrite: true }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scope.canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scope.canWrite , RequireAi: ({ children }: any) => <>{children}</> }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 

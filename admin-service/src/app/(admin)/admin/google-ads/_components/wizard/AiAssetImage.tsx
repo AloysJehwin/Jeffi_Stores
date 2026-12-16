@@ -22,7 +22,8 @@ export function AiAssetImage({ images, selected, onAdd }: { images: WizardImage[
       compact
       label={t('googleAds.wizard.aiImage.label')}
       sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
-      defaultPrompt={`${base.productName} in a bright lifestyle setting, ad photo, no text`}
+      defaultPrompt={`${base.productName} in a bright, aspirational lifestyle setting that shows who it is for and the benefit it brings, the product clearly visible and in sharp focus, Google Ads photo, no text`}
+      subject={base.productName}
       referenceImageUrl={base.url}
       attachToProductId={base.productId}
       onPick={img => {

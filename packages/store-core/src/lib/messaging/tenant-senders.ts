@@ -140,13 +140,15 @@ export async function getTenantSender(
   if (hit && Date.now() - hit.at < TTL_MS) return hit.sender
   let row: Row | undefined
   try {
+    // The fallback is its own param: reusing $3 in a CASE made Postgres type it text and varchar at once, so every lookup failed.
     row = (await controlPlanePool().query<Row>(
       `SELECT audience, provider, sender, config_enc, meta FROM tenant_messaging_senders
-        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, CASE WHEN $3 = 'inbox' THEN $3 ELSE 'customer' END) AND status='active'
+        WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, $4) AND status='active'
         ORDER BY (audience=$3) DESC LIMIT 1`,
-      [tenantId, channel, audience]
+      [tenantId, channel, audience, audience === 'inbox' ? 'inbox' : 'customer']
     )).rows[0]
-  } catch {
+  } catch (e) {
+    console.error('[tenant-senders] sender lookup failed', (e as Error)?.message ?? e)
     return null // missing table / control plane down: platform env, not cached so the next call retries
   }
   const sender = row ? decrypt(channel, row) : null

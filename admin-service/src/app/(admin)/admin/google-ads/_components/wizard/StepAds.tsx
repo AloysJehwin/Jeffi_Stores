@@ -11,7 +11,8 @@ import { MATCH_TYPES, filled, type ListingDimension, type MatchType } from '@/li
 import { postJson, errorText } from '../ManageContext'
 import { newAdGroup, parseKeywordLines, type Draft, type DraftAdGroup } from './draft'
 import { AiAssetImage } from './AiAssetImage'
-import { AiButton, Chip, Field, LimitedInput, TextList, btnGhost, inputCls } from '@/components/admin/google-ads/fields'
+import { AiButton, Chip, Field, LimitedInput, TextList, btnGhost, inputCls, storeAdAi } from '@/components/admin/google-ads/fields'
+import type { EnrichFormat } from '@/lib/ai/enrich-field'
 
 type Patch = (p: Partial<Draft>) => void
 
@@ -166,6 +167,15 @@ function AdGroupCard({
   const [aiNote, setAiNote] = useState<string | null>(null)
   const update = (p: Partial<DraftAdGroup>) => set({ adGroups: d.adGroups.map(x => (x.key === g.key ? { ...x, ...p } : x)) })
   const category = b.categories.find(c => c.id === g.categoryId)
+  const textAi = (f: EnrichFormat) =>
+    canAi
+      ? storeAdAi(f, [
+          `Google search ad for ${category?.name ?? 'the whole store'}`,
+          g.finalUrl && `Landing page: ${g.finalUrl}`,
+          g.keywords.length > 0 && `Keywords: ${g.keywords.slice(0, 15).map(k => k.text).join(', ')}`,
+          b.facts.length > 0 && `Store facts: ${b.facts.join('; ')}`,
+        ])
+      : undefined
 
   async function writeAd() {
     setAiBusy(true)
@@ -229,8 +239,9 @@ function AdGroupCard({
         min={COUNTS.rsaHeadlines[0]}
         maxItems={COUNTS.rsaHeadlines[1]}
         action={canAi ? <AiButton busy={aiBusy} onClick={writeAd} /> : undefined}
+        ai={textAi('ad_headline')}
       />
-      <TextList label={t('googleAds.wizard.copy.description')} items={g.descriptions} onChange={v => update({ descriptions: v })} max={LIMITS.description} min={COUNTS.rsaDescriptions[0]} maxItems={COUNTS.rsaDescriptions[1]} />
+      <TextList label={t('googleAds.wizard.copy.description')} items={g.descriptions} onChange={v => update({ descriptions: v })} max={LIMITS.description} min={COUNTS.rsaDescriptions[0]} maxItems={COUNTS.rsaDescriptions[1]} ai={textAi('ad_text')} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t('googleAds.wizard.ads.displayPath', { number: 1 })}>
           <LimitedInput value={g.path1} max={LIMITS.path} onChange={v => update({ path1: v })} />
@@ -392,6 +403,16 @@ export function AssetGroupEditor({ d, set, b, canAi }: { d: Draft; set: Patch; b
   const [aiNote, setAiNote] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
   const upd = (p: Partial<Draft['assetGroup']>) => set({ assetGroup: { ...a, ...p } })
+  const textAi = (f: EnrichFormat) =>
+    canAi
+      ? storeAdAi(f, [
+          'Google Performance Max ad (Search, YouTube, Display, Gmail, Discover, Maps)',
+          d.listingDimension === 'CATEGORY' && d.listingValues.length > 0 && `Categories: ${b.categories.filter(c => d.listingValues.includes(c.id)).map(c => c.name).join(', ')}`,
+          d.listingDimension === 'BRAND' && d.listingValues.length > 0 && `Brands: ${d.listingValues.slice(0, 3).join(', ')}`,
+          a.finalUrl && `Landing page: ${a.finalUrl}`,
+          b.facts.length > 0 && `Store facts: ${b.facts.join('; ')}`,
+        ])
+      : undefined
 
   async function write() {
     setAiBusy(true)
@@ -443,9 +464,10 @@ export function AssetGroupEditor({ d, set, b, canAi }: { d: Draft; set: Patch; b
             min={COUNTS.pmaxHeadlines[0]}
             maxItems={COUNTS.pmaxHeadlines[1]}
             action={canAi ? <AiButton busy={aiBusy} onClick={write} /> : undefined}
+            ai={textAi('ad_headline')}
           />
-          <TextList label={t('googleAds.wizard.copy.longHeadline')} items={a.longHeadlines} onChange={v => upd({ longHeadlines: v })} max={LIMITS.longHeadline} min={COUNTS.pmaxLongHeadlines[0]} maxItems={COUNTS.pmaxLongHeadlines[1]} />
-          <TextList label={t('googleAds.wizard.copy.description')} items={a.descriptions} onChange={v => upd({ descriptions: v })} max={LIMITS.description} min={COUNTS.pmaxDescriptions[0]} maxItems={COUNTS.pmaxDescriptions[1]} />
+          <TextList label={t('googleAds.wizard.copy.longHeadline')} items={a.longHeadlines} onChange={v => upd({ longHeadlines: v })} max={LIMITS.longHeadline} min={COUNTS.pmaxLongHeadlines[0]} maxItems={COUNTS.pmaxLongHeadlines[1]} ai={textAi('ad_headline')} />
+          <TextList label={t('googleAds.wizard.copy.description')} items={a.descriptions} onChange={v => upd({ descriptions: v })} max={LIMITS.description} min={COUNTS.pmaxDescriptions[0]} maxItems={COUNTS.pmaxDescriptions[1]} ai={textAi('ad_text')} />
           {filled(a.descriptions).length > 0 && !filled(a.descriptions).some(x => adTextLength(x) <= LIMITS.shortDescription) && (
             <p className="text-xs text-red-500">{t('googleAds.wizard.assetGroup.shortDescription', { max: LIMITS.shortDescription })}</p>
           )}

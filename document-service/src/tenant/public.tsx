@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
-import { FLAGSHIP_GOOGLE_TAG_ID, googleTagId, gtagHeadSnippet } from '@jeffi/api-contracts'
+import { googleTagId, gtagHeadSnippet } from '@jeffi/api-contracts'
 import { docText, documentLocale } from '../lib/doc-text'
 import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder, purchaseOrderPdf } from './loaders'
 import InvoiceView from './views/InvoiceView'
@@ -19,11 +19,10 @@ function page(title: string, body: string, head = '', lang = 'en') {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${CSS}body{margin:0;background:#f3f4f6}</style></head><body>${body}</body></html>`
 }
 
-// The store's own Google tag (site_settings.google_tag_id); the platform store falls back to the flagship tag,
-// a tenant without one loads nothing — same rule as the storefront.
-async function storeTagId(isTenant: boolean): Promise<string | null> {
+// The store's own Google tag (site_settings.google_tag_id), the flagship's too; none set loads nothing, as on the storefront.
+async function storeTagId(): Promise<string | null> {
   const row = await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'google_tag_id'`).catch(() => null)
-  return googleTagId(row?.value) ?? (isTenant ? null : FLAGSHIP_GOOGLE_TAG_ID)
+  return googleTagId(row?.value) ?? null
 }
 
 // Host: invoice-{slug}.<root> (Traefik in prod) or x-forwarded-host (Next dev rewrite).
@@ -73,7 +72,7 @@ export async function publicRoutes(app: FastifyInstance) {
         : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} />
         : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} text={text} />
       const number = data.order?.invoice_number ?? data.qt?.quote_number ?? data.po?.po_number ?? ''
-      const tagId = await storeTagId(!!t.tenant)
+      const tagId = await storeTagId()
       const head = tagId ? gtagHeadSnippet(tagId, { contentGroup: 'documents', event: { name: 'view_document', params: { document_type: docApp } } }) : ''
       // i18n-keys: documents.page.title.*
       return reply.type('text/html; charset=utf-8').send(page(`${text.t(`page.title.${docApp}`)} ${number}`, renderToStaticMarkup(el), head, text.locale))

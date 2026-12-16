@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { FormButton, TextArea, TextInput, useActionToast } from '@/components/admin/kit'
 
 interface FaqRow {
@@ -14,7 +15,7 @@ interface FaqRow {
 }
 
 /** Category FAQs, saved on their own through /api/admin/categories/[id]/faqs (not part of the draft). */
-export default function CategoryFaqEditor({ categoryId, disabled }: { categoryId: string; disabled?: boolean }) {
+export default function CategoryFaqEditor({ categoryId, categoryName, disabled }: { categoryId: string; categoryName?: string; disabled?: boolean }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const [rows, setRows] = useState<FaqRow[]>([])
@@ -80,7 +81,12 @@ export default function CategoryFaqEditor({ categoryId, disabled }: { categoryId
       {rows.map((r, i) => (
         <div key={r.id ?? `new-${i}`} className="rounded-lg border border-border-default p-3 space-y-2">
           <div className="flex items-start gap-2">
-            <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder={t('categoryForm.faq.question')} />
+            <div className="min-w-0 flex-1">
+              <AIEnrichButton fieldLabel="Category FAQ question" value={r.question} onChange={question => set(i, { question })} scope="categories:write" format="plain" maxLength={300} write
+                context={`A frequently asked question shown on the ${categoryName ? `"${categoryName}" ` : ''}product category page of the online store, phrased as a customer would ask it.`}>
+                <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder={t('categoryForm.faq.question')} className="pr-9" />
+              </AIEnrichButton>
+            </div>
             <div className="flex h-control shrink-0 items-center gap-0.5">
               <button type="button" title={t('categoryForm.faq.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                 <ChevronUp className="h-4 w-4" />
@@ -93,7 +99,10 @@ export default function CategoryFaqEditor({ categoryId, disabled }: { categoryId
               </button>
             </div>
           </div>
-          <TextArea value={r.answer} disabled={disabled} rows={2} maxLength={2000} onChange={e => set(i, { answer: e.target.value })} placeholder={t('categoryForm.faq.answer')} className="resize-y" />
+          <AIEnrichButton fieldLabel="Category FAQ answer" value={r.answer} onChange={answer => set(i, { answer })} scope="categories:write" format="plain" maxLength={2000} write multiline
+            context={`The answer to a frequently asked question on the ${categoryName ? `"${categoryName}" ` : ''}product category page of the online store; helpful, accurate, plain text.${r.question ? ` Question: "${r.question}".` : ''}`}>
+            <TextArea value={r.answer} disabled={disabled} rows={2} maxLength={2000} onChange={e => set(i, { answer: e.target.value })} placeholder={t('categoryForm.faq.answer')} className="resize-y pr-9" />
+          </AIEnrichButton>
           <label className="flex items-center gap-2 text-xs text-foreground-secondary">
             <input type="checkbox" checked={r.published !== false} disabled={disabled} onChange={e => set(i, { published: e.target.checked })} />
             {t('categoryForm.faq.show')}

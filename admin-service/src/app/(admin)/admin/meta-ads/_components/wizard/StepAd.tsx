@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { api } from '@/components/admin/channels/ui'
@@ -51,6 +52,9 @@ export default function StepAd({ spec, patch, b, product, setProduct, canAi }: P
   const ctaLabel = (x: CtaType) => (t.has(ctaKey(x)) ? t(ctaKey(x)) : CTA_LABELS[x])
   const setC = (p: Partial<Creative>) => patch({ creative: { ...c, ...p } as Creative })
   const set = b.productSets.find(s => s.id === (c.kind === 'catalog' ? c.productSetId : ''))
+  const adAbout = ['Facebook and Instagram ad', product && `Product: ${product.name}`, set && `Product set: ${set.name}`, c.link && `Landing page: ${c.link}`, c.message.trim() && `Primary text: ${c.message.trim()}`]
+    .filter(Boolean)
+    .join('. ')
 
   function pick(p: Product) {
     setProduct(p)
@@ -145,14 +149,32 @@ export default function StepAd({ spec, patch, b, product, setProduct, canAi }: P
       )}
 
       <Field label={t('metaAds.dialog.primaryText')} counter={<Counter n={c.message.length} max={TEXT_LIMITS.message.max} recommended={TEXT_LIMITS.message.recommended} />}>
-        <TextArea rows={3} maxLength={TEXT_LIMITS.message.max} value={c.message} onChange={e => setC({ message: e.target.value })} />
+        {canAi ? (
+          <AIEnrichButton fieldLabel={t('metaAds.dialog.primaryText')} value={c.message} onChange={v => setC({ message: v })} scope="meta_ads_campaigns:write" format="ad_text" maxLength={TEXT_LIMITS.message.recommended} context={adAbout} write broadcast multiline>
+            <TextArea rows={3} maxLength={TEXT_LIMITS.message.max} value={c.message} onChange={e => setC({ message: e.target.value })} />
+          </AIEnrichButton>
+        ) : (
+          <TextArea rows={3} maxLength={TEXT_LIMITS.message.max} value={c.message} onChange={e => setC({ message: e.target.value })} />
+        )}
       </Field>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Field label={c.kind === 'catalog' ? t('metaAds.wizard.ad.headlineOptional') : t('metaAds.dialog.headline')} counter={<Counter n={(c.headline ?? '').length} max={TEXT_LIMITS.headline} />}>
-          <TextInput maxLength={TEXT_LIMITS.headline} value={c.headline ?? ''} onChange={e => setC({ headline: e.target.value })} />
+          {canAi ? (
+            <AIEnrichButton fieldLabel={t('metaAds.dialog.headline')} value={c.headline ?? ''} onChange={v => setC({ headline: v.slice(0, TEXT_LIMITS.headline) })} scope="meta_ads_campaigns:write" format="ad_headline" maxLength={TEXT_LIMITS.headline} context={adAbout} write broadcast>
+              <TextInput className="pr-9" maxLength={TEXT_LIMITS.headline} value={c.headline ?? ''} onChange={e => setC({ headline: e.target.value })} />
+            </AIEnrichButton>
+          ) : (
+            <TextInput maxLength={TEXT_LIMITS.headline} value={c.headline ?? ''} onChange={e => setC({ headline: e.target.value })} />
+          )}
         </Field>
         <Field label={t('metaAds.dialog.descriptionOptional')} counter={<Counter n={(c.description ?? '').length} max={TEXT_LIMITS.description} />}>
-          <TextInput maxLength={TEXT_LIMITS.description} value={c.description ?? ''} onChange={e => setC({ description: e.target.value })} />
+          {canAi ? (
+            <AIEnrichButton fieldLabel={t('metaAds.dialog.description')} value={c.description ?? ''} onChange={v => setC({ description: v.slice(0, TEXT_LIMITS.description) })} scope="meta_ads_campaigns:write" format="ad_text" maxLength={TEXT_LIMITS.description} context={adAbout} write broadcast>
+              <TextInput className="pr-9" maxLength={TEXT_LIMITS.description} value={c.description ?? ''} onChange={e => setC({ description: e.target.value })} />
+            </AIEnrichButton>
+          ) : (
+            <TextInput maxLength={TEXT_LIMITS.description} value={c.description ?? ''} onChange={e => setC({ description: e.target.value })} />
+          )}
         </Field>
       </div>
       <Field group label={t('metaAds.dialog.button')}>

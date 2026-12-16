@@ -161,7 +161,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, youtubeVi
           )}
 
           <div className="mt-4 space-y-4">
-            {tab === 'campaigns' && building && presets && (
+            {building && presets && (
               <CampaignBuilder
                 presets={presets}
                 initial={initial}

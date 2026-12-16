@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { btnGhost, btnPrimary, inputCls, useActionToast } from '@/components/admin/kit'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { WaQuickReply } from '@/lib/support/inbox-types'
 import { waApi } from './api'
@@ -23,7 +24,9 @@ function Fields({ draft, onChange, onSave, onCancel, busy, error, saveLabel }: {
         <span className="text-sm text-foreground-muted">/</span>
         <input aria-label={t('waApp.quick.shortcut')} className={`${inputCls} max-w-48`} maxLength={32} placeholder={t('waApp.quick.shortcutPlaceholder')} value={draft.shortcut} onChange={e => onChange({ ...draft, shortcut: cleanShortcut(e.target.value) })} />
       </div>
-      <textarea aria-label={t('waApp.quick.body')} className={`${inputCls} min-h-20`} maxLength={4096} rows={3} placeholder={t('waApp.quick.bodyPlaceholder', { token: '{name}' })} value={draft.body} onChange={e => onChange({ ...draft, body: e.target.value })} />
+      <AIEnrichButton fieldLabel={t('waApp.quick.body')} value={draft.body} onChange={v => onChange({ ...draft, body: v })} scope="customers:write" format="plain" multiline write maxLength={4096} variables={['name']} context={`A saved WhatsApp quick reply the store's team inserts by typing /${draft.shortcut}. {name} becomes the customer's name.`}>
+        <textarea aria-label={t('waApp.quick.body')} className={`${inputCls} min-h-20`} maxLength={4096} rows={3} placeholder={t('waApp.quick.bodyPlaceholder', { token: '{name}' })} value={draft.body} onChange={e => onChange({ ...draft, body: e.target.value })} />
+      </AIEnrichButton>
       {error && <p role="alert" className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div className="flex gap-2">
         <button type="button" className={btnPrimary} disabled={busy || !ok} onClick={onSave}>{busy ? t('waApp.saving') : saveLabel}</button>

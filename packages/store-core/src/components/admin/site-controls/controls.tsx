@@ -70,6 +70,7 @@ export function TextControl({
   placeholder,
   type = 'text',
   refreshOnSave,
+  ai,
 }: {
   settingKey: string
   label: string
@@ -79,6 +80,8 @@ export function TextControl({
   type?: string
   /** Re-render the page after a save, for fields that lock or unlock others. */
   refreshOnSave?: boolean
+  /** Customer-facing copy: show the AI sparkle; an AI edit saves straight away. */
+  ai?: { context: string; maxLength?: number }
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -89,16 +92,34 @@ export function TextControl({
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
 
-  async function save() {
-    if (!dirty) return
+  async function persist(next: string) {
     setSaving(true)
     let refused = ''
-    const ok = await patchSetting(settingKey, value, r => (refused = r))
+    const ok = await patchSetting(settingKey, next, r => (refused = r))
     setSaving(false)
     setDirty(false)
     showToast(ok ? tc('status.saved') : refused || t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
     if (ok && refreshOnSave) router.refresh()
   }
+
+  async function save() {
+    if (dirty) await persist(value)
+  }
+
+  const field = (
+    <input
+      type={type}
+      value={value}
+      placeholder={placeholder}
+      onChange={e => {
+        setValue(e.target.value)
+        setDirty(true)
+      }}
+      onBlur={save}
+      disabled={saving || !canWrite}
+      className={`w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60${ai ? ' pr-8' : ''}`}
+    />
+  )
 
   return (
     <div>
@@ -106,18 +127,24 @@ export function TextControl({
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
         {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{hint}</span>}
       </label>
-      <input
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        onChange={e => {
-          setValue(e.target.value)
-          setDirty(true)
-        }}
-        onBlur={save}
-        disabled={saving || !canWrite}
-        className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60"
-      />
+      {ai ? (
+        <AIEnrichButton
+          fieldLabel={label}
+          value={value}
+          onChange={v => {
+            setValue(v)
+            void persist(v)
+          }}
+          scope="settings:write"
+          context={ai.context}
+          maxLength={ai.maxLength}
+          write
+        >
+          {field}
+        </AIEnrichButton>
+      ) : (
+        field
+      )}
     </div>
   )
 }

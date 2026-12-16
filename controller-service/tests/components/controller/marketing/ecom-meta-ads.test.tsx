@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 const confirmMock = vi.hoisted(() => vi.fn(async (_o: unknown) => true))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirmMock }))
@@ -60,6 +60,24 @@ afterEach(() => {
 })
 
 describe('EcomMetaAdsClient', () => {
+  it('opens New campaign in a popup with its buttons in the footer', async () => {
+    const bootstrap = {
+      currency: 'INR', adAccountId: 'act_9', pixelId: null, page: { id: '1', name: 'Jeffi', instagram: true }, catalog: null,
+      productSets: [], productSetsError: null, storeUrl: 'https://ecom.example', defaultLocation: { key: 'IN', name: 'India', type: 'country', countryCode: 'IN' },
+    }
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/meta-ads/campaigns')) return reply({ origin: 'https://ecom.example', brand: 'Jeffi Commerce', bootstrap })
+      if (url.includes('tab=')) return reply({ data: url.includes('tab=overview') ? overview : [] })
+      return reply({ ok: true })
+    })
+    render(<EcomMetaAdsClient initialStatus={live} canWrite />)
+    fireEvent.click(screen.getByRole('button', { name: 'New campaign' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New campaign for ecom' })
+    expect(within(dialog).getByRole('button', { name: 'Create (paused)' })).toBeTruthy()
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('offers the Facebook sign-in when ecom is not connected', () => {
     render(<EcomMetaAdsClient initialStatus={status()} canWrite />)
     expect(screen.getByRole('link', { name: /Continue with Facebook/ }).getAttribute('href')).toBe('/api/controller/marketing/meta-ads/connect')

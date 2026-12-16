@@ -294,11 +294,17 @@ export function StockRow({
   row,
   locationId,
   siblingLocations,
+  warehouses = [],
+  warehouseId = '',
   onRefresh,
 }: {
   row: ShelfStock
   locationId: string
   siblingLocations: ShelfLocation[]
+  /** All warehouses, so stock can move to a location in another one. */
+  warehouses?: Warehouse[]
+  /** The warehouse this row's location belongs to. */
+  warehouseId?: string
   onRefresh: () => void
 }) {
   const t = useTranslations('admin.commerce')
@@ -322,6 +328,9 @@ export function StockRow({
   const [newQty, setNewQty] = useState(toSell(row.quantity))
   const [moving, setMoving] = useState(false)
   const [destId, setDestId] = useState('')
+  const [destWarehouse, setDestWarehouse] = useState(warehouseId)
+  // Locations of another warehouse, fetched when it is picked; null = loading.
+  const [otherLocations, setOtherLocations] = useState<ShelfLocation[] | null>([])
   const [moveQty, setMoveQty] = useState(toSell(Math.min(factor, row.quantity)))
   // batch move selections: batchId → qty in base units
   const [batchMoveQtys, setBatchMoveQtys] = useState<Record<string, number>>({})
@@ -382,6 +391,27 @@ export function StockRow({
       toast.error(e.message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const otherWarehouses = warehouseId ? warehouses.filter(w => w.is_active && w.id !== warehouseId) : []
+  const crossWarehouse = !!destWarehouse && destWarehouse !== warehouseId
+  const destLocations = (crossWarehouse ? otherLocations ?? [] : siblingLocations).filter(
+    l => l.id !== locationId && l.is_active !== false
+  )
+
+  async function pickWarehouse(id: string) {
+    setDestWarehouse(id)
+    setDestId('')
+    if (!id || id === warehouseId) return
+    setOtherLocations(null)
+    try {
+      const res = await fetch(`/api/admin/shelving/locations?warehouse_id=${encodeURIComponent(id)}`)
+      if (!res.ok) throw new Error((await res.json()).error)
+      setOtherLocations((await res.json()).locations || [])
+    } catch (e: any) {
+      setOtherLocations([])
+      toast.error(e.message)
     }
   }
 
@@ -605,20 +635,51 @@ export function StockRow({
       )}
       {moving && (
         <div className="mt-3 pt-3 border-t border-border-default space-y-3">
-          {/* Destination picker */}
-          <div>
-            <label className={labelCls}>{t('shelvingParts.stock.toLocation')}</label>
-            <AdminSelect
-              options={[
-                { value: '', label: t('shelvingParts.stock.select') },
-                ...siblingLocations.filter(l => l.id !== locationId).map(l => ({ value: l.id, label: l.display_code })),
-              ]}
-              value={destId}
-              onChange={v => setDestId(v)}
-              placeholder={t('shelvingParts.stock.select')}
-              sm
-            />
+          {/* Destination picker: a warehouse (this one by default), then one of its locations */}
+          <div className={`grid gap-3 ${otherWarehouses.length > 0 ? 'sm:grid-cols-2' : ''}`}>
+            {otherWarehouses.length > 0 && (
+              <div>
+                <label className={labelCls}>{t('shelvingParts.stock.toWarehouse')}</label>
+                <AdminSelect
+                  options={[
+                    ...warehouses.filter(w => w.id === warehouseId),
+                    ...otherWarehouses,
+                  ].map(w => ({
+                    value: w.id,
+                    label: w.id === warehouseId ? t('shelvingParts.stock.thisWarehouse', { name: w.name }) : `${w.name} (${w.code})`,
+                  }))}
+                  value={destWarehouse}
+                  onChange={v => void pickWarehouse(v)}
+                  sm
+                />
+              </div>
+            )}
+            <div>
+              <label className={labelCls}>{t('shelvingParts.stock.toLocation')}</label>
+              <AdminSelect
+                options={[
+                  {
+                    value: '',
+                    label:
+                      crossWarehouse && otherLocations === null
+                        ? t('shelvingParts.stock.loadingLocations')
+                        : destLocations.length === 0
+                          ? t('shelvingParts.stock.noLocations')
+                          : t('shelvingParts.stock.select'),
+                  },
+                  ...destLocations.map(l => ({ value: l.id, label: l.display_code })),
+                ]}
+                value={destId}
+                onChange={v => setDestId(v)}
+                placeholder={t('shelvingParts.stock.select')}
+                disabled={crossWarehouse && otherLocations === null}
+                sm
+              />
+            </div>
           </div>
+          {warehouses.length > 0 && otherWarehouses.length === 0 && (
+            <p className="text-xs text-foreground-muted">{t('shelvingParts.stock.oneWarehouse')}</p>
+          )}
 
           {isPerishableWithBatches ? (
             /* Batch picker for perishable products */

@@ -209,7 +209,9 @@
     "@peculiar/asn1-schema": "2.11.1",
     "@peculiar/asn1-x509": "2.11.1",
     "minimatch@^11.0.0": "^11.0.10",
-    "unzipper": "^0.12.5"
+    "unzipper": "^0.12.5",
+    "semver@^6.0.0": "^6.3.2",
+    "semver@^7.0.0": "^7.8.6"
   },
   "engines": {
     "node": ">=18.0.0"

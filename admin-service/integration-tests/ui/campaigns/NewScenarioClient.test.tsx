@@ -43,7 +43,9 @@ function routes(over: Record<string, any> = {}) {
     return json(true, {})
   })
 }
+const toAi = () => fireEvent.click(screen.getByRole('button', { name: 'Describe with AI' }))
 async function toReview() {
+  toAi()
   fireEvent.change(screen.getByPlaceholderText(/e\.g\. Customers who placed/), { target: { value: 'one time buyers' } })
   fireEvent.click(screen.getByRole('button', { name: 'Generate SQL with AI' }))
   await screen.findByText('Review the generated SQL')
@@ -60,6 +62,7 @@ describe('NewScenarioClient', () => {
 
   it('starts on the describe step with generation disabled until a prompt is typed', () => {
     render(asAdmin(<NewScenarioClient />))
+    toAi()
     expect(screen.getByText('Describe the audience')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Generate SQL with AI' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save as Draft' })).not.toBeInTheDocument()
@@ -81,6 +84,7 @@ describe('NewScenarioClient', () => {
   it('shows the generation error from the server and stays on describe', async () => {
     routes({ 'POST /api/admin/campaigns/scenarios/generate': json(false, { error: 'Model busy' }) })
     render(asAdmin(<NewScenarioClient />))
+    toAi()
     fireEvent.change(screen.getByPlaceholderText(/e\.g\. Customers who placed/), { target: { value: 'x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Generate SQL with AI' }))
     expect(await screen.findByText('Model busy')).toBeInTheDocument()
@@ -192,6 +196,30 @@ describe('NewScenarioClient', () => {
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Discard scenario draft', variant: 'danger' }))
     expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/campaigns/scenarios/drafts/d9' && c[1]?.method === 'DELETE')).toBe(true)
     expect(push).toHaveBeenCalledWith(expect.stringContaining('/admin/campaigns/scenarios'))
+  })
+
+  it('defaults to the filter builder and reviews the compiled query', async () => {
+    render(asAdmin(<NewScenarioClient />))
+    expect(screen.getByRole('button', { name: 'Build with filters' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('combobox', { name: 'Add a condition' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Number of orders' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review query' }))
+    expect(await screen.findByText('Review the generated SQL')).toBeInTheDocument()
+    expect(screen.getByText('Customers who placed at least 1 paid orders.')).toBeInTheDocument()
+    expect(screen.getByDisplayValue(/SELECT u\.id FROM users u/)).toBeInTheDocument()
+    expect(screen.getByText('Safety filter passed')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Regenerate/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByText('Number of orders', { selector: 'span' })).toBeInTheDocument()
+  })
+
+  it('fills the filters from a prompt through the AI route', async () => {
+    routes({ 'POST /api/admin/campaigns/scenarios/generate-filters': json(true, { spec: { groups: [{ match: 'all', conditions: [{ field: 'phone_verified', value: true }] }] }, name: 'Verified', kind: 'verified', description: 'd' }) })
+    render(asAdmin(<NewScenarioClient />))
+    fireEvent.change(screen.getByPlaceholderText(/Customers who spent over/), { target: { value: 'verified phones' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Fill filters' }))
+    expect(await screen.findByText('Phone', { selector: 'span' })).toBeInTheDocument()
+    expect(JSON.parse(fetchMock.mock.calls.find(c => String(c[0]).endsWith('/generate-filters'))![1].body)).toEqual({ prompt: 'verified phones' })
   })
 
   it('hides the action buttons without write access', () => {

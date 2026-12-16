@@ -87,6 +87,7 @@ export default function LogoUploader({ initialUrl, storeName }: { initialUrl: st
               </button>
               <AiMediaButton
                 feature="logo_image"
+                subject={storeName || undefined}
                 sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.wide]}
                 defaultPrompt={
                   storeName

@@ -153,6 +153,7 @@ export interface MarketingTags {
   googleTagId: string
   googleAdsConversionId: string
   googleAdsConversionLabel: string
+  googleTagManagerId: string
 }
 
 export interface SiteControls {
@@ -302,7 +303,7 @@ const DEFAULTS: SiteControls = {
     aiAgent: 'mod+shift+a',
     customShortcuts: '[]',
   },
-  marketing: { googleTagId: '', googleAdsConversionId: '', googleAdsConversionLabel: '' },
+  marketing: { googleTagId: '', googleAdsConversionId: '', googleAdsConversionLabel: '', googleTagManagerId: '' },
   mobileApp: { buildId: FLAGSHIP_APP_BUILD_ID },
   ownDelhivery: true,
   locks: {},
@@ -407,6 +408,7 @@ const KEYS = [
   'google_tag_id',
   'google_ads_conversion_id',
   'google_ads_conversion_label',
+  'google_tag_manager_id',
   'mobile_app_build_id',
   'max_cart_products',
 ]
@@ -650,6 +652,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         googleTagId: str('google_tag_id', ''),
         googleAdsConversionId: str('google_ads_conversion_id', ''),
         googleAdsConversionLabel: str('google_ads_conversion_label', ''),
+        googleTagManagerId: str('google_tag_manager_id', ''),
       },
       // Missing row: the flagship has its app, a tenant has none. A saved '' clears it.
       mobileApp: {

@@ -289,6 +289,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `controller_sessions` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `controller_users` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `delhivery_pickup_locations` | `tables/orders.sql` | writes: controller 2 |
+| `ecom_events` | `control-plane/tables/ecom-traffic.sql` | control-plane set |
+| `ecom_sessions` | `control-plane/tables/ecom-traffic.sql` | control-plane set |
 | `import_jobs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `linked_account_settlements` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `onboarding_drafts` | `control-plane/tables/control-plane.sql` | control-plane set |

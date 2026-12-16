@@ -8,6 +8,10 @@ import type { EnrichFormat } from '@/lib/ai/enrich-field'
 
 export const ECOM_ENRICH_ENDPOINT = '/api/ecom/ai/enrich-field'
 export const ECOM_SCENARIO_ENDPOINT = '/api/ecom/ai/template-scenario'
+export const CONTROLLER_ENRICH_ENDPOINT = '/api/controller/ai/enrich'
+
+/** The controller's enrich route for one area (marketing, templates...); it checks that area's :write scope. */
+export const controllerEnrichEndpoint = (area: string) => `${CONTROLLER_ENRICH_ENDPOINT}?area=${area}`
 
 type Placement = 'corner' | 'in-field' | 'above-label' | 'inline'
 
@@ -27,6 +31,8 @@ interface Props {
   write?: boolean
   /** Broadcast message: order variables are not available. */
   broadcast?: boolean
+  /** Sent exactly as written (a team email, a note): no merge variables whatever the format. */
+  literal?: boolean
   /** Admin route by default; the ecom console passes ECOM_ENRICH_ENDPOINT (gated server-side). */
   endpoint?: string
   /** 'corner' (default) wraps children and overlays the sparkle on the field. 'above-label' is the
@@ -56,6 +62,7 @@ export default function AIEnrichButton({
   maxLength,
   write,
   broadcast,
+  literal,
   endpoint = '/api/admin/ai-enrich-field',
   placement = 'corner',
   anchorClassName,
@@ -89,7 +96,7 @@ export default function AIEnrichButton({
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fieldLabel, value, context, scope, format, variables, maxLength, write, broadcast }),
+        body: JSON.stringify({ fieldLabel, value, context, scope, format, variables, maxLength, write, broadcast, literal }),
       })
       const data = (await res.json()) as { result?: string; error?: string }
       if (!res.ok || !data.result) {
@@ -115,8 +122,9 @@ export default function AIEnrichButton({
 
   const busy = loading || aiBusy === true
   const canRun = !busy && (aiFill ? true : !!value.trim() || !!write)
-  // The ecom console has no admin scope context; its route checks approval instead.
-  const gate = (node: React.ReactNode) => (endpoint === ECOM_ENRICH_ENDPOINT ? node : <RequireAi scope={scope}>{node}</RequireAi>)
+  // The ecom console has no admin scope context and the controller has its own roles: their routes check instead.
+  const ownGate = endpoint === ECOM_ENRICH_ENDPOINT || endpoint.startsWith(CONTROLLER_ENRICH_ENDPOINT)
+  const gate = (node: React.ReactNode) => (ownGate ? node : <RequireAi scope={scope}>{node}</RequireAi>)
   const buttons = (
     <>
       {prev !== null && !aiFill && (

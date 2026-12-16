@@ -16,7 +16,7 @@ vi.mock('@/components/admin/messaging-templates/TemplateEditor', () => ({
   toEditorTemplate: (t: any) => ({ id: t.id, slug: t.slug, channel: t.channel, name: t.name, subject: '', body: '' }),
 }))
 vi.mock('@/components/admin/messaging-templates/PhonePreview', () => ({ default: ({ body }: any) => <div data-testid="phone">{body}</div> }))
-vi.mock('@/components/admin/AIEnrichButton', () => ({ default: () => null }))
+vi.mock('@/components/admin/AIEnrichButton', () => ({ default: () => null, controllerEnrichEndpoint: (a: string) => `/api/controller/ai/enrich?area=${a}` }))
 
 import MessagingTab from '@controller/components/admin/ecom/tabs/MessagingTab'
 

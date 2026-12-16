@@ -13,6 +13,7 @@ vi.mock('@/lib/catalog/shelf', () => ({
   moveStock: vi.fn(),
   getBatchesAtLocation: vi.fn(),
 }))
+vi.mock('@/lib/warehouses/routing', () => ({ recomputeOpenOrders: vi.fn().mockResolvedValue(0) }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
@@ -21,6 +22,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { getStockAtLocation, getStockForProduct, adjustStock, moveStock, getBatchesAtLocation } from '@/lib/catalog/shelf'
+import { recomputeOpenOrders } from '@/lib/warehouses/routing'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -166,7 +168,7 @@ describe('POST /api/admin/shelving/stock', () => {
     })
 
     it('moves stock successfully using product_id directly', async () => {
-      mockMoveStock.mockResolvedValueOnce(undefined as any)
+      mockMoveStock.mockResolvedValueOnce({ crossWarehouse: false })
       const res = await POST(
         makePostReq({
           action: 'move',
@@ -179,11 +181,30 @@ describe('POST /api/admin/shelving/stock', () => {
       expect(res.status).toBe(200)
       expect((await res.json()).ok).toBe(true)
       expect(mockMoveStock).toHaveBeenCalledWith('loc-1', 'loc-2', 'prod-1', null, null, 3, 'admin-1')
+      expect(recomputeOpenOrders).not.toHaveBeenCalled()
+    })
+
+    it('re-runs order routing when the stock went to another warehouse', async () => {
+      mockMoveStock.mockResolvedValueOnce({ crossWarehouse: true })
+      const res = await POST(
+        makePostReq({ action: 'move', from_location_id: 'loc-1', to_location_id: 'loc-9', product_id: 'prod-1', quantity: 1 })
+      )
+      expect(res.status).toBe(200)
+      expect(recomputeOpenOrders).toHaveBeenCalledTimes(1)
+    })
+
+    it('returns 409 for an inactive destination', async () => {
+      mockMoveStock.mockRejectedValueOnce(new Error('Destination location is inactive'))
+      const res = await POST(
+        makePostReq({ action: 'move', from_location_id: 'loc-1', to_location_id: 'loc-9', product_id: 'prod-1', quantity: 1 })
+      )
+      expect(res.status).toBe(409)
+      expect((await res.json()).error).toBe('Destination location is inactive')
     })
 
     it('resolves product_id via variant_id when product_id absent', async () => {
       mockQueryOne.mockResolvedValueOnce({ product_id: 'resolved-prod-1' } as any)
-      mockMoveStock.mockResolvedValueOnce(undefined as any)
+      mockMoveStock.mockResolvedValueOnce({ crossWarehouse: false })
       const res = await POST(
         makePostReq({
           action: 'move',

@@ -125,7 +125,7 @@ function toSupplierRow(s: any): SupplierRow {
   }
 }
 
-const AI_PHOTO_SUFFIX = 'On a plain white studio background, soft shadow, product photo.'
+const AI_PHOTO_SUFFIX = 'Premium e-commerce product photo on a seamless white studio background with a soft natural shadow.'
 const AI_SPEC_KEY = /material|size|dimension|colou?r|finish|weight/i
 
 // Default prompt for product / variant AI images; empty parts are skipped, capped at 400 chars.
@@ -3378,6 +3378,7 @@ export default function ProductForm({
                       feature="product_image"
                       label={t('productForm.media.aiImage')}
                       sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
+                      subject={productName || undefined}
                       defaultPrompt={buildProductImagePrompt({
                         name: productName,
                         brand: brands.find(b => b.id === brandId)?.name,
@@ -4518,6 +4519,7 @@ export default function ProductForm({
                             feature="product_image"
                             label={t('productForm.media.aiImage')}
                             sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
+                            subject={productName || undefined}
                             defaultPrompt={buildProductImagePrompt({
                               name: productName,
                               brand: brands.find(b => b.id === brandId)?.name,

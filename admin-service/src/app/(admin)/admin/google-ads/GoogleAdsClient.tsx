@@ -27,6 +27,8 @@ import WizardDrafts from '@/components/admin/drafts/WizardDrafts'
 import ConnectPanel, { NotConfigured } from './_components/ConnectPanel'
 import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'
 import ConversionsView from './_components/ConversionsView'
+import GoogleTagButton from './_components/GoogleTagButton'
+import type { GoogleTagValues } from '@/components/admin/site-controls/GoogleTagCard'
 import ExperimentsView from './_components/ExperimentsView'
 import AudiencesView from './_components/AudiencesView'
 import { GoogleAdsTabLoading, statusText } from './_components/skeletons'
@@ -60,10 +62,12 @@ export default function GoogleAdsClient({
   initialStatus,
   currency,
   hasData,
+  googleTag,
 }: {
   initialStatus: AdsConnectionStatus
   currency: string
   hasData: boolean
+  googleTag: GoogleTagValues
 }) {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
@@ -209,6 +213,7 @@ export default function GoogleAdsClient({
         </div>
         <div className={headerActions(false)}>
           <ShareMenu title="Google Ads" />
+          <GoogleTagButton initial={googleTag} />
           <ConnectionsGear
             title={t('googleAds.page.connectionTitle')}
             scope="google_ads"

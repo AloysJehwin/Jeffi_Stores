@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Loader2, Plus, SendHorizontal, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import type { SupportMessage } from '@/lib/support/types'
 import { chatPath, isWindowClosed, wa } from '../api'
 
@@ -17,6 +18,8 @@ export const PRESETS: Array<{ id: 'confirm' | 'yesNo' | 'callBack'; label: strin
   { id: 'yesNo', label: 'Yes / No', body: 'Would you like us to proceed?', buttons: ['Yes', 'No'] }, // i18n-ignore
   { id: 'callBack', label: 'Call me / Message me', body: 'How would you like us to get back to you?', buttons: ['Call me', 'Message me'] }, // i18n-ignore
 ]
+
+const AI_CTX = 'WhatsApp interactive message a store sends to a customer in an open chat (Meta limits apply).'
 
 interface Row {
   title: string
@@ -132,13 +135,18 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
       )}
       <label className="block">
         <span className="block text-[11px] font-medium text-foreground-secondary">{t('waThread.interactive.message')}</span>
-        <textarea value={d.body} maxLength={LIMITS.body} rows={2} onChange={e => set({ body: e.target.value })} placeholder={t('waThread.interactive.ask')} aria-label={t('waThread.interactive.messageText')} className={`${field} resize-none`} />
+        <AIEnrichButton fieldLabel={t('waThread.interactive.messageText')} value={d.body} onChange={v => set({ body: v })} scope="customers:write" format="plain" multiline write maxLength={LIMITS.body} context={`${AI_CTX} This is the message text${d.type === 'button' ? `; the customer answers with a button: ${d.buttons.filter(Boolean).join(', ')}` : '; the customer picks a row from a list'}.`}>
+          <textarea value={d.body} maxLength={LIMITS.body} rows={2} onChange={e => set({ body: e.target.value })} placeholder={t('waThread.interactive.ask')} aria-label={t('waThread.interactive.messageText')} className={`${field} resize-none`} />
+        </AIEnrichButton>
       </label>
       {d.type === 'button' ? (
         <div className="space-y-1.5">
           {d.buttons.map((b, i) => (
             <div key={i} className="flex items-center gap-1.5">
-              <input value={b} maxLength={LIMITS.button} onChange={e => set({ buttons: d.buttons.map((x, j) => (j === i ? e.target.value : x)) })} placeholder={t('waThread.interactive.button', { n: String(i + 1) })} aria-label={t('waThread.interactive.button', { n: String(i + 1) })} className={field} />
+              <div className="relative min-w-0 flex-1">
+                <input value={b} maxLength={LIMITS.button} onChange={e => set({ buttons: d.buttons.map((x, j) => (j === i ? e.target.value : x)) })} placeholder={t('waThread.interactive.button', { n: String(i + 1) })} aria-label={t('waThread.interactive.button', { n: String(i + 1) })} className={`${field} pr-9`} />
+                <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel={t('waThread.interactive.button', { n: String(i + 1) })} value={b} onChange={v => set({ buttons: d.buttons.map((x, j) => (j === i ? v : x)) })} scope="customers:write" format="label" write maxLength={LIMITS.button} context={`${AI_CTX} A quick-reply button the customer taps. Message text: ${d.body}. Other buttons: ${d.buttons.filter((x, j) => j !== i && x).join(', ')}.`} />
+              </div>
               {d.buttons.length > 1 && (
                 <button type="button" aria-label={t('waThread.interactive.removeButton', { n: String(i + 1) })} onClick={() => set({ buttons: d.buttons.filter((_, j) => j !== i) })} className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
                   <X className="w-4 h-4" />
@@ -154,12 +162,18 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
         </div>
       ) : (
         <div className="space-y-1.5">
-          <input value={d.listButton} maxLength={LIMITS.listButton} onChange={e => set({ listButton: e.target.value })} placeholder={t('waThread.interactive.listButtonPlaceholder')} aria-label={t('waThread.interactive.listButton')} className={field} />
+          <AIEnrichButton fieldLabel={t('waThread.interactive.listButton')} value={d.listButton} onChange={v => set({ listButton: v })} scope="customers:write" format="label" write maxLength={LIMITS.listButton} context={`${AI_CTX} The button that opens the list of choices. Message text: ${d.body}.`}>
+            <input value={d.listButton} maxLength={LIMITS.listButton} onChange={e => set({ listButton: e.target.value })} placeholder={t('waThread.interactive.listButtonPlaceholder')} aria-label={t('waThread.interactive.listButton')} className={`${field} pr-9`} />
+          </AIEnrichButton>
           {d.rows.map((r, i) => (
             <div key={i} className="flex items-start gap-1.5">
               <div className="flex-1 min-w-0 space-y-1">
-                <input value={r.title} maxLength={LIMITS.rowTitle} onChange={e => set({ rows: d.rows.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} placeholder={t('waThread.interactive.row', { n: String(i + 1) })} aria-label={t('waThread.interactive.row', { n: String(i + 1) })} className={field} />
-                <input value={r.description} maxLength={LIMITS.rowDesc} onChange={e => set({ rows: d.rows.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)) })} placeholder={t('waThread.interactive.description')} aria-label={t('waThread.interactive.rowDescription', { n: String(i + 1) })} className={field} />
+                <AIEnrichButton fieldLabel={t('waThread.interactive.row', { n: String(i + 1) })} value={r.title} onChange={v => set({ rows: d.rows.map((x, j) => (j === i ? { ...x, title: v } : x)) })} scope="customers:write" format="label" write maxLength={LIMITS.rowTitle} context={`${AI_CTX} The title of one choice in a list. Message text: ${d.body}. Other choices: ${d.rows.filter((_, j) => j !== i).map(x => x.title).filter(Boolean).join(', ')}.`}>
+                  <input value={r.title} maxLength={LIMITS.rowTitle} onChange={e => set({ rows: d.rows.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} placeholder={t('waThread.interactive.row', { n: String(i + 1) })} aria-label={t('waThread.interactive.row', { n: String(i + 1) })} className={`${field} pr-9`} />
+                </AIEnrichButton>
+                <AIEnrichButton fieldLabel={t('waThread.interactive.rowDescription', { n: String(i + 1) })} value={r.description} onChange={v => set({ rows: d.rows.map((x, j) => (j === i ? { ...x, description: v } : x)) })} scope="customers:write" format="plain" write maxLength={LIMITS.rowDesc} context={`${AI_CTX} The one-line description under the list choice "${r.title}". Message text: ${d.body}.`}>
+                  <input value={r.description} maxLength={LIMITS.rowDesc} onChange={e => set({ rows: d.rows.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)) })} placeholder={t('waThread.interactive.description')} aria-label={t('waThread.interactive.rowDescription', { n: String(i + 1) })} className={`${field} pr-9`} />
+                </AIEnrichButton>
               </div>
               {d.rows.length > 1 && (
                 <button type="button" aria-label={t('waThread.interactive.removeRow', { n: String(i + 1) })} onClick={() => set({ rows: d.rows.filter((_, j) => j !== i) })} className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
@@ -175,7 +189,9 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
           )}
         </div>
       )}
-      <input value={d.footer} maxLength={LIMITS.footer} onChange={e => set({ footer: e.target.value })} placeholder={t('waThread.interactive.footerPlaceholder')} aria-label={t('waThread.interactive.footer')} className={field} />
+      <AIEnrichButton fieldLabel={t('waThread.interactive.footer')} value={d.footer} onChange={v => set({ footer: v })} scope="customers:write" format="plain" write maxLength={LIMITS.footer} context={`${AI_CTX} The small grey footer line under the message. Message text: ${d.body}.`}>
+        <input value={d.footer} maxLength={LIMITS.footer} onChange={e => set({ footer: e.target.value })} placeholder={t('waThread.interactive.footerPlaceholder')} aria-label={t('waThread.interactive.footer')} className={`${field} pr-9`} />
+      </AIEnrichButton>
       <div className="flex items-center gap-2">
         <p className="flex-1 min-w-0 text-[11px] text-foreground-muted truncate">{err ?? t('waThread.interactive.hint')}</p>
         <button type="button" onClick={() => void send()} disabled={!!err || busy || !windowOpen} className="h-8 px-3 shrink-0 whitespace-nowrap rounded-full bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40">

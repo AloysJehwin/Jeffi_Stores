@@ -228,14 +228,23 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
       />
       {activeTemplate &&
         activeTemplate.fields.map(field => (
-          <input
+          <AIEnrichButton
             key={field}
-            type="text"
+            fieldLabel={`WhatsApp template value "${field}"`}
             value={templateVars[field] || ''}
-            onChange={e => setTemplateVars(v => ({ ...v, [field]: e.target.value }))}
-            placeholder={field}
-            className="w-full px-3 h-control rounded-xl border border-border-default bg-surface text-foreground placeholder:text-foreground-muted text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
-          />
+            onChange={v => setTemplateVars(p => ({ ...p, [field]: v }))}
+            scope="customers:write"
+            format="plain"
+            context={`A short value filling the "${field}" slot of the approved WhatsApp template "${activeTemplate.label}", sent one-to-one to a customer. A few words, no line breaks.`}
+          >
+            <input
+              type="text"
+              value={templateVars[field] || ''}
+              onChange={e => setTemplateVars(v => ({ ...v, [field]: e.target.value }))}
+              placeholder={field}
+              className="w-full px-3 pr-9 h-control rounded-xl border border-border-default bg-surface text-foreground placeholder:text-foreground-muted text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
+            />
+          </AIEnrichButton>
         ))}
       {showOptOutWarning && (
         <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 rounded-xl border border-amber-400/40 leading-snug">

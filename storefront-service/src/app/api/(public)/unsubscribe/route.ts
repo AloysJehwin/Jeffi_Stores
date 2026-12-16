@@ -4,7 +4,6 @@ import { query, queryOne } from '@/lib/shared/db'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
@@ -12,12 +11,11 @@ export const dynamic = 'force-dynamic'
 // The store's Google tag under the storefront's Consent Mode: this page is on the store host, so the
 // visitor's cookie choice applies.
 async function tagHead(ok: boolean, campaign: string | null): Promise<string> {
-  const [c, tenant] = await Promise.all([getSiteControls(), resolveTenant().catch(() => null)])
+  const c = await getSiteControls()
   const tag = resolveGoogleTag({
     tagId: c.marketing.googleTagId,
     conversionId: c.marketing.googleAdsConversionId,
     conversionLabel: c.marketing.googleAdsConversionLabel,
-    isTenant: tenant != null,
   })
   if (!tag.tagIds.length) return ''
   const event = ok ? `gtag('event','unsubscribe',${JSON.stringify({ campaign: campaign || 'all' }).replace(/</g, '\\u003c')});` : ''

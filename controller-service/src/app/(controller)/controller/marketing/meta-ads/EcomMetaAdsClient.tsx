@@ -139,7 +139,7 @@ export default function EcomMetaAdsClient({ initialStatus, canWrite }: { initial
           )}
 
           <div className="mt-4 space-y-4">
-            {tab === 'campaigns' && building && bootstrap && (
+            {building && bootstrap && (
               <CampaignBuilder
                 bootstrap={bootstrap}
                 writeMode={status.writeMode}

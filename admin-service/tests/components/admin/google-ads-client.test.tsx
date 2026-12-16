@@ -29,6 +29,8 @@ const base = {
   accountName: null,
 } as any
 
+const tag = { google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '', google_tag_manager_id: '' }
+
 const fetchMock = vi.fn()
 beforeEach(() => {
   canWrite = true
@@ -43,14 +45,14 @@ afterEach(() => {
 
 describe('GoogleAdsClient', () => {
   it('shows the setup checklist when the developer token is missing', () => {
-    render(<GoogleAdsClient initialStatus={{ ...base, env: { ...env, developerToken: false } }} currency="INR" hasData={false} />)
+    render(<GoogleAdsClient googleTag={tag} initialStatus={{ ...base, env: { ...env, developerToken: false } }} currency="INR" hasData={false} />)
     openGear()
     expect(screen.getByText(/not configured on this platform/)).toBeTruthy()
     expect(screen.getByText(/integrations\/google\/callback/)).toBeTruthy()
   })
 
   it('offers sign-in and manual entry when not connected', () => {
-    render(<GoogleAdsClient initialStatus={base} currency="INR" hasData={false} />)
+    render(<GoogleAdsClient googleTag={tag} initialStatus={base} currency="INR" hasData={false} />)
     expect(screen.getByText(/Not connected/)).toBeTruthy()
     openGear()
     const link = screen.getByText('Connect with Google').closest('a')!
@@ -61,7 +63,7 @@ describe('GoogleAdsClient', () => {
 
   it('hides connect actions from read-only admins', () => {
     canWrite = false
-    render(<GoogleAdsClient initialStatus={base} currency="INR" hasData={false} />)
+    render(<GoogleAdsClient googleTag={tag} initialStatus={base} currency="INR" hasData={false} />)
     openGear()
     expect(screen.queryByText('Connect with Google')).toBeNull()
     expect(screen.getByText(/An admin with Google Ads write access can connect it/)).toBeTruthy()
@@ -93,7 +95,7 @@ describe('GoogleAdsClient', () => {
       )
     )
     render(
-      <GoogleAdsClient
+      <GoogleAdsClient googleTag={tag}
         initialStatus={{ ...base, connected: true, connectedVia: 'oauth', customerId: '1234567890', accountName: 'Acme' }}
         currency="INR"
         hasData
@@ -109,7 +111,7 @@ describe('GoogleAdsClient', () => {
   it('never offers Disconnect for the platform service account', async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ data: {} })))
     render(
-      <GoogleAdsClient initialStatus={{ ...base, flagship: true, connected: true, connectedVia: 'platform', customerId: '1112223333' }} currency="INR" hasData />
+      <GoogleAdsClient googleTag={tag} initialStatus={{ ...base, flagship: true, connected: true, connectedVia: 'platform', customerId: '1112223333' }} currency="INR" hasData />
     )
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(screen.queryByLabelText('Disconnect')).toBeNull()
