@@ -94,14 +94,14 @@ function TagField({ field, initial, onSaved }: { field: Field; initial: string; 
 }
 
 /** The tag fields as grid cells: two columns in the Site controls card, one in the Google Ads popup. */
-export function GoogleTagFields({ initial, isTenant, onSaved }: { initial: GoogleTagValues; isTenant: boolean; onSaved?: OnSaved }) {
+export function GoogleTagFields({ initial, onSaved }: { initial: GoogleTagValues; onSaved?: OnSaved }) {
   const t = useTranslations('admin.core')
   return (
     <>
       <FullSpan>
         <TagField field={FIELDS[0]} initial={initial.google_tag_id} onSaved={onSaved} />
         <p className="mt-1 text-xs text-foreground-muted">
-          {isTenant ? t('siteControls.googleTag.emptyTenant') : t('siteControls.googleTag.emptyPlatform')}
+          {t('siteControls.googleTag.empty')}
         </p>
       </FullSpan>
       <FullSpan>
@@ -118,11 +118,11 @@ export function GoogleTagFields({ initial, isTenant, onSaved }: { initial: Googl
   )
 }
 
-export default function GoogleTagCard({ initial, isTenant }: { initial: GoogleTagValues; isTenant: boolean }) {
+export default function GoogleTagCard({ initial }: { initial: GoogleTagValues }) {
   const t = useTranslations('admin.core')
   return (
     <SectionCard title={t('siteControls.googleTag.title')} description={t('siteControls.googleTag.description')} columns>
-      <GoogleTagFields initial={initial} isTenant={isTenant} />
+      <GoogleTagFields initial={initial} />
     </SectionCard>
   )
 }

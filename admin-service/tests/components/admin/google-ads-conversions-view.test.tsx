@@ -356,7 +356,7 @@ describe('GoogleAdsClient', () => {
     routeFetch({ '/report': { data: configured } })
     render(
       <GoogleAdsClient
-        googleTag={{ initial: { google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '', google_tag_manager_id: '' }, isTenant: true }}
+        googleTag={{ google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '', google_tag_manager_id: '' }}
         initialStatus={
           {
             env: { developerToken: true, managerId: null, platformCustomerId: null },

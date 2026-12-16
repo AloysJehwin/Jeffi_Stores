@@ -8,7 +8,7 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { GoogleTagFields, type GoogleTagValues } from '@/components/admin/site-controls/GoogleTagCard'
 
 // The same settings as Site controls > Google tag & Ads; they load on this store's storefront.
-export default function GoogleTagButton({ initial, isTenant }: { initial: GoogleTagValues; isTenant: boolean }) {
+export default function GoogleTagButton({ initial }: { initial: GoogleTagValues }) {
   const t = useTranslations('admin.core')
   const tm = useTranslations('admin.marketing')
   const [open, setOpen] = useState(false)
@@ -23,7 +23,7 @@ export default function GoogleTagButton({ initial, isTenant }: { initial: Google
         description={t('siteControls.googleTag.description')}
       >
         <div className="space-y-5">
-          <GoogleTagFields initial={values} isTenant={isTenant} onSaved={(key, value) => setValues(v => ({ ...v, [key]: value }))} />
+          <GoogleTagFields initial={values} onSaved={(key, value) => setValues(v => ({ ...v, [key]: value }))} />
         </div>
       </Dialog>
     </>

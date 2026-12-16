@@ -1,9 +1,6 @@
 // Per-store Google tag / Ads conversion settings and the inline gtag bootstrap (Consent Mode v2).
 // Pure and isomorphic: used by the root layout, the settings API and the admin form.
 
-import { FLAGSHIP_GOOGLE_TAG_ID } from '@jeffi/api-contracts'
-
-export { FLAGSHIP_GOOGLE_TAG_ID }
 export const CONSENT_COOKIE = 'jeffi_consent'
 /** ecom.<root>'s Tag Manager container (its own Google Ads account), loaded on top of the bootstrap. */
 export const ECOM_GTM_ID = 'GTM-WQP6SN4R'
@@ -83,18 +80,17 @@ export interface GoogleTagConfig {
   conversionSendTo: string | null
 }
 
-/** Flagship falls back to its historical tag; a tenant with no tag of its own loads nothing. */
+/** The tag in the store's own settings, the flagship's too; a store with none loads nothing. */
 export function resolveGoogleTag(input: {
   tagId: string
   conversionId: string
   conversionLabel: string
-  isTenant: boolean
 }): GoogleTagConfig {
   const valid = (k: GoogleTagSettingKey, v: string) => {
     const r = validateGoogleTagSetting(k, v)
     return r.ok ? r.value : ''
   }
-  const tagId = valid('google_tag_id', input.tagId) || (input.isTenant ? '' : FLAGSHIP_GOOGLE_TAG_ID)
+  const tagId = valid('google_tag_id', input.tagId)
   const conversionId = valid('google_ads_conversion_id', input.conversionId)
   const conversionLabel = valid('google_ads_conversion_label', input.conversionLabel)
   const tagIds = [tagId, conversionId].filter((id, i, a) => id && a.indexOf(id) === i)

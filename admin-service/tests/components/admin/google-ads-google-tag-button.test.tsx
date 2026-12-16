@@ -25,7 +25,7 @@ const open = () => fireEvent.click(screen.getByRole('button', { name: /Google ta
 
 describe('GoogleTagButton', () => {
   it('opens the store tag fields in a popup', () => {
-    render(<GoogleTagButton initial={initial} isTenant />)
+    render(<GoogleTagButton initial={initial} />)
     expect(screen.queryByPlaceholderText('GTM-XXXXXXX')).toBeNull()
     open()
     expect(screen.getByRole('dialog')).toBeTruthy()
@@ -34,7 +34,7 @@ describe('GoogleTagButton', () => {
   })
 
   it('saves a pasted container and keeps it when the popup is reopened', async () => {
-    render(<GoogleTagButton initial={initial} isTenant />)
+    render(<GoogleTagButton initial={initial} />)
     open()
     const input = screen.getByPlaceholderText('GTM-XXXXXXX')
     fireEvent.change(input, { target: { value: "<script>(window,document,'script','dataLayer','GTM-WQP6SN4R');</script>" } })
@@ -50,7 +50,7 @@ describe('GoogleTagButton', () => {
 
   it('shows the fields read-only without settings write access', () => {
     canWrite = false
-    render(<GoogleTagButton initial={initial} isTenant />)
+    render(<GoogleTagButton initial={initial} />)
     open()
     expect((screen.getByPlaceholderText('GTM-XXXXXXX') as HTMLInputElement).disabled).toBe(true)
   })

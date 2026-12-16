@@ -67,7 +67,7 @@ export default function GoogleAdsClient({
   initialStatus: AdsConnectionStatus
   currency: string
   hasData: boolean
-  googleTag: { initial: GoogleTagValues; isTenant: boolean }
+  googleTag: GoogleTagValues
 }) {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
@@ -213,7 +213,7 @@ export default function GoogleAdsClient({
         </div>
         <div className={headerActions(false)}>
           <ShareMenu title="Google Ads" />
-          <GoogleTagButton initial={googleTag.initial} isTenant={googleTag.isTenant} />
+          <GoogleTagButton initial={googleTag} />
           <ConnectionsGear
             title={t('googleAds.page.connectionTitle')}
             scope="google_ads"

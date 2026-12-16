@@ -98,14 +98,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
   const storeSlug = tenant?.slug ?? null
-  // Each store loads its own tag; tenants without one load nothing (never the flagship's). ecom loads only its container.
+  // Each store loads the tag in its own settings, the flagship too; none set loads nothing. ecom loads only its container.
   const googleTag = isVaultSubdomain || isEcomSubdomain
     ? null
     : resolveGoogleTag({
         tagId: c.marketing.googleTagId,
         conversionId: c.marketing.googleAdsConversionId,
         conversionLabel: c.marketing.googleAdsConversionLabel,
-        isTenant: storeSlug != null,
       })
   const hasGoogleTag = !!googleTag && googleTag.tagIds.length > 0
   // Consent Mode + banner on the storefront host only; staff/marketing hosts keep plain measurement.

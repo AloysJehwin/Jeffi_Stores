@@ -28,7 +28,7 @@ describe('GoogleTagCard', () => {
   })
 
   it('renders the four labelled fields with their placeholders', () => {
-    render(<GoogleTagCard initial={initial} isTenant />)
+    render(<GoogleTagCard initial={initial} />)
     expect(screen.getByText('Google tag ID')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('G-XXXXXXXXXX')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('AW-123456789')).toBeInTheDocument()
@@ -40,7 +40,7 @@ describe('GoogleTagCard', () => {
   it('saves the container ID picked out of a pasted Tag Manager snippet', async () => {
     const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
-    render(<GoogleTagCard initial={initial} isTenant />)
+    render(<GoogleTagCard initial={initial} />)
     const input = screen.getByPlaceholderText('GTM-XXXXXXX')
     fireEvent.change(input, { target: { value: "<script>(function(w,d,s,l,i){})(window,document,'script','dataLayer','GTM-WQP6SN4R');</script>" } })
     fireEvent.blur(input)
@@ -48,20 +48,16 @@ describe('GoogleTagCard', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ key: 'google_tag_manager_id', value: 'GTM-WQP6SN4R' })
   })
 
-  it('shows the tenant hint when isTenant is true', () => {
-    render(<GoogleTagCard initial={initial} isTenant />)
+  it('says an empty tag loads nothing, the same for every store', () => {
+    render(<GoogleTagCard initial={initial} />)
     expect(screen.getByText(/Leave empty to load no Google tag/)).toBeInTheDocument()
-  })
-
-  it('shows the platform hint when isTenant is false', () => {
-    render(<GoogleTagCard initial={initial} isTenant={false} />)
-    expect(screen.getByText(/Leave empty to use the platform default tag/)).toBeInTheDocument()
+    expect(screen.queryByText(/platform default tag/)).toBeNull()
   })
 
   it('rejects an invalid tag id on blur without calling fetch', async () => {
     const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
-    render(<GoogleTagCard initial={initial} isTenant />)
+    render(<GoogleTagCard initial={initial} />)
     const input = screen.getByPlaceholderText('G-XXXXXXXXXX')
     fireEvent.change(input, { target: { value: 'not-a-tag' } })
     fireEvent.blur(input)
@@ -73,7 +69,7 @@ describe('GoogleTagCard', () => {
   it('PATCHes a valid tag id and toasts Saved', async () => {
     const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
-    render(<GoogleTagCard initial={initial} isTenant />)
+    render(<GoogleTagCard initial={initial} />)
     const input = screen.getByPlaceholderText('G-XXXXXXXXXX')
     fireEvent.change(input, { target: { value: 'G-ABCDE12345' } })
     fireEvent.blur(input)
@@ -85,7 +81,7 @@ describe('GoogleTagCard', () => {
 
   it('clears the inline error as soon as the field is edited again', async () => {
     vi.stubGlobal('fetch', okFetch())
-    render(<GoogleTagCard initial={initial} isTenant />)
+    render(<GoogleTagCard initial={initial} />)
     const input = screen.getByPlaceholderText('G-XXXXXXXXXX')
     fireEvent.change(input, { target: { value: 'bad' } })
     fireEvent.blur(input)
@@ -96,7 +92,7 @@ describe('GoogleTagCard', () => {
 
   it('disables every field when the admin cannot write', () => {
     canWrite = false
-    render(<GoogleTagCard initial={initial} isTenant />)
+    render(<GoogleTagCard initial={initial} />)
     expect(screen.getByPlaceholderText('G-XXXXXXXXXX')).toBeDisabled()
     expect(screen.getByPlaceholderText('AW-123456789')).toBeDisabled()
   })

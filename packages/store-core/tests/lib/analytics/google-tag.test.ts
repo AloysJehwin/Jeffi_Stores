@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   CONSENT_COOKIE,
-  FLAGSHIP_GOOGLE_TAG_ID,
   gtagBootstrapScript,
   resolveGoogleTag,
   resolveTagManagerId,
@@ -65,15 +64,12 @@ describe('validateGoogleTagSetting', () => {
 describe('resolveGoogleTag', () => {
   const none = { tagId: '', conversionId: '', conversionLabel: '' }
 
-  it('flagship falls back to the historical tag', () => {
-    expect(resolveGoogleTag({ ...none, isTenant: false })).toEqual({
-      tagIds: [FLAGSHIP_GOOGLE_TAG_ID],
-      conversionSendTo: null,
-    })
+  it('a store without a tag loads nothing, the flagship included (no code fallback)', () => {
+    expect(resolveGoogleTag(none)).toEqual({ tagIds: [], conversionSendTo: null })
   })
 
-  it('a tenant without a tag loads nothing (no flagship leak)', () => {
-    expect(resolveGoogleTag({ ...none, isTenant: true })).toEqual({ tagIds: [], conversionSendTo: null })
+  it("loads the flagship's tag from its settings like any store's", () => {
+    expect(resolveGoogleTag({ ...none, tagId: 'GT-NM2C3M85' })).toEqual({ tagIds: ['GT-NM2C3M85'], conversionSendTo: null })
   })
 
   it('uses the store tag, adds the Ads id once and builds send_to', () => {
@@ -82,16 +78,15 @@ describe('resolveGoogleTag', () => {
         tagId: 'G-STORE1234',
         conversionId: 'AW-111222333',
         conversionLabel: 'lbl_123',
-        isTenant: true,
       })
     ).toEqual({ tagIds: ['G-STORE1234', 'AW-111222333'], conversionSendTo: 'AW-111222333/lbl_123' })
     expect(
-      resolveGoogleTag({ tagId: 'AW-111222333', conversionId: 'AW-111222333', conversionLabel: '', isTenant: true })
+      resolveGoogleTag({ tagId: 'AW-111222333', conversionId: 'AW-111222333', conversionLabel: '' })
     ).toEqual({ tagIds: ['AW-111222333'], conversionSendTo: null })
   })
 
   it('ignores an invalid stored value', () => {
-    expect(resolveGoogleTag({ ...none, tagId: 'bogus', isTenant: true }).tagIds).toEqual([])
+    expect(resolveGoogleTag({ ...none, tagId: 'bogus' }).tagIds).toEqual([])
   })
 })
 

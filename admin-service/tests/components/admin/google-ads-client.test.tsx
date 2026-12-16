@@ -29,7 +29,7 @@ const base = {
   accountName: null,
 } as any
 
-const tag = { initial: { google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '', google_tag_manager_id: '' }, isTenant: true }
+const tag = { google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '', google_tag_manager_id: '' }
 
 const fetchMock = vi.fn()
 beforeEach(() => {

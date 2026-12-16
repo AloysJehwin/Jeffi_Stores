@@ -796,7 +796,6 @@ export default async function SiteControlsPage({
                   </div>
                   <div>
                     <GoogleTagCard
-                      isTenant={isTenant}
                       initial={{
                         google_tag_id: c.marketing.googleTagId,
                         google_ads_conversion_id: c.marketing.googleAdsConversionId,

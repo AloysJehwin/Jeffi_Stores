@@ -4726,8 +4726,7 @@
           "hint": "GTM- ID from Google Tag Manager, if your Ads account set one up. Loads every tag in the container."
         }
       },
-      "emptyTenant": "Leave empty to load no Google tag on your store.",
-      "emptyPlatform": "Leave empty to use the platform default tag.",
+      "empty": "Leave empty to load no Google tag on your store.",
       "footer": "With both conversion fields set, every completed order sends a purchase conversion with the order number and total. Product IDs match the SKUs sent to Google Merchant Center."
     },
     "orderFlow": {
