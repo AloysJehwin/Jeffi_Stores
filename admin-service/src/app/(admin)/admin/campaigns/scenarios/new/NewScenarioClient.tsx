@@ -14,8 +14,12 @@ import { useDraftLock } from '@/hooks/useDraftLock'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lock'
 import { FormButton, FormFooter } from '@/components/admin/kit/form'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import type { ScenarioDraftFields } from '@/lib/campaigns/scenario-drafts'
+import { compileScenarioSpec, emptyScenarioSpec, normalizeScenarioSpec, type ScenarioSpec } from '@/lib/campaigns/scenario-builder'
+import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import ScenarioFilterBuilder from './_components/ScenarioFilterBuilder'
 
 interface Validation {
   ok: boolean
@@ -56,6 +60,8 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   const confirm = useConfirm()
 
   const [step, setStep] = useState<Step>('describe')
+  const [mode, setMode] = useState<'filters' | 'ai'>('filters')
+  const [spec, setSpec] = useState<ScenarioSpec>(emptyScenarioSpec)
   const [aiPrompt, setAiPrompt] = useState('')
   const [sql, setSql] = useState('')
   const [productSql, setProductSql] = useState('')
@@ -91,6 +97,8 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
   const fields = (): ScenarioDraftFields => ({
     step,
+    mode,
+    builder: spec,
     aiPrompt,
     sql,
     productSql,
@@ -167,6 +175,8 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       const f: ScenarioDraftFields = j.draft.fields || {}
       const dr = (f.dryRun ?? null) as DryRun | null
       skipSaveRef.current = true
+      setMode(f.mode === 'ai' || (!f.mode && f.sql) ? 'ai' : 'filters')
+      setSpec(f.builder ? normalizeScenarioSpec(f.builder) : emptyScenarioSpec())
       setAiPrompt(f.aiPrompt || '')
       setSql(f.sql || '')
       setProductSql(f.productSql || '')
@@ -206,7 +216,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
     }
     triggerRef.current(draftBody())
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, step, aiPrompt, sql, productSql, explanation, validation, productValidation, dryRunCount, dryRunSample, name, kind, description])
+  }, [loaded, step, mode, spec, aiPrompt, sql, productSql, explanation, validation, productValidation, dryRunCount, dryRunSample, name, kind, description])
 
   async function saveAsDraft() {
     try {
@@ -273,6 +283,46 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
     }
   }
 
+  async function fillFilters() {
+    if (!aiPrompt.trim()) return
+    setGenerating(true)
+    setGenerateError(null)
+    try {
+      const res = await fetch('/api/admin/campaigns/scenarios/generate-filters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ prompt: aiPrompt.trim() }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setGenerateError(data.error || t('scenarios.new.generationFailed'))
+        return
+      }
+      setSpec(normalizeScenarioSpec(data.spec))
+      if (data.name && !name.trim()) setName(data.name)
+      if (data.kind && !kind.trim()) setKind(data.kind)
+      if (data.description && !description.trim()) setDescription(data.description)
+    } catch {
+      setGenerateError(t('scenarios.new.generationRetry'))
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  function reviewQuery() {
+    const c = compileScenarioSpec(spec)
+    setSql(c.sql)
+    setProductSql(c.productSql ?? '')
+    setExplanation(c.summary)
+    setValidation(validateScenarioSql(c.sql, 'audience'))
+    setProductValidation(c.productSql ? validateScenarioSql(c.productSql, 'products') : null)
+    if (!description.trim()) setDescription(c.summary.slice(0, 200))
+    setDryRunCount(null)
+    setDryRunSample([])
+    setStep('review_sql')
+  }
+
   async function dryRun() {
     setDryRunning(true)
     try {
@@ -319,7 +369,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
           name: name.trim(),
           kind: finalKind,
           description: description.trim(),
-          ai_prompt: aiPrompt.trim(),
+          ai_prompt: aiPrompt.trim() || explanation,
           generated_sql: sql,
           product_sql: productSql || null,
           dry_run_count: dryRunCount,
@@ -394,25 +444,53 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
           <div>
             <h2 className="text-lg font-bold text-foreground">{t('scenarios.describe.title')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">
-              {t('scenarios.describe.intro')}
+              {mode === 'ai' ? t('scenarios.describe.intro') : t('scenarios.builder.intro')}
             </p>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              {t('scenarios.describe.label')}
-            </label>
-            <textarea
-              value={aiPrompt}
-              onChange={e => setAiPrompt(e.target.value)}
-              rows={5}
-              placeholder={t('scenarios.describe.placeholder')}
-              className="w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
-            />
-            <p className="text-[10px] text-foreground-muted mt-1">
-              {t('scenarios.describe.hint')}
-            </p>
-          </div>
+          <SegmentedControl
+            ariaLabel={t('scenarios.builder.modeLabel')}
+            value={mode}
+            onChange={setMode}
+            options={[{ value: 'filters', label: t('scenarios.builder.modeFilters') }, { value: 'ai', label: t('scenarios.builder.modeAi') }]}
+          />
+
+          {mode === 'ai' ? (
+            <div>
+              <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
+                {t('scenarios.describe.label')}
+              </label>
+              <textarea
+                value={aiPrompt}
+                onChange={e => setAiPrompt(e.target.value)}
+                rows={5}
+                placeholder={t('scenarios.describe.placeholder')}
+                className="w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+              />
+              <p className="text-[10px] text-foreground-muted mt-1">
+                {t('scenarios.describe.hint')}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <ScenarioFilterBuilder value={spec} onChange={setSpec} readOnly={lock.readOnly} />
+              <RequireAi scope="campaigns:write">
+                <div className="space-y-2 border-t border-border-default pt-4">
+                  <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('scenarios.builder.fillWithAi')}</label>
+                  <textarea
+                    value={aiPrompt}
+                    onChange={e => setAiPrompt(e.target.value)}
+                    rows={2}
+                    placeholder={t('scenarios.builder.fillPlaceholder')}
+                    className="w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  />
+                  <FormButton type="button" variant="secondary" onClick={fillFilters} disabled={!aiPrompt.trim()} pending={generating} pendingLabel={t('scenarios.builder.filling')}>
+                    {t('scenarios.builder.fillButton')}
+                  </FormButton>
+                </div>
+              </RequireAi>
+            </div>
+          )}
 
           {generateError && <p className="text-xs text-red-600 dark:text-red-400">{generateError}</p>}
         </div>
@@ -672,7 +750,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
           </FormButton>
         )}
         <RequireWrite scope="campaigns:write">
-          {step !== 'describe' && (
+          {step !== 'describe' && mode === 'ai' && (
             <RequireAi scope="campaigns:write">
               <FormButton type="button" variant="secondary" onClick={generate} pending={generating} pendingLabel={t('scenarios.new.regenerating')}>
                 {t('scenarios.new.regenerate')}
@@ -684,7 +762,11 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
               {t('scenarios.new.saveAsDraft')}
             </FormButton>
           )}
-          {step === 'describe' ? (
+          {step === 'describe' && mode === 'filters' ? (
+            <FormButton type="button" onClick={reviewQuery}>
+              {t('scenarios.builder.reviewQuery')}
+            </FormButton>
+          ) : step === 'describe' ? (
             <RequireAi
               scope="campaigns:write"
               fallback={<span className="text-xs text-foreground-muted">{t('scenarios.new.aiUnavailable')}</span>}

@@ -12,6 +12,9 @@ export const SCENARIO_DRAFTS: JsonDraftConfig = {
 // An unfinished new-scenario wizard: what was typed and generated, kept until the scenario is saved.
 export interface ScenarioDraftFields {
   step?: 'describe' | 'review_sql' | 'dry_run' | 'save'
+  /** How the audience is made: filters (compiled by scenario-builder) or AI-written SQL. */
+  mode?: 'filters' | 'ai'
+  builder?: unknown
   aiPrompt?: string
   sql?: string
   productSql?: string
