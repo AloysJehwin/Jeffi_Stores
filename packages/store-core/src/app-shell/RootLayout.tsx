@@ -98,8 +98,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
   const storeSlug = tenant?.slug ?? null
-  // Each store loads its own tag; tenants without one load nothing (never the flagship's).
-  const googleTag = isVaultSubdomain
+  // Each store loads its own tag; tenants without one load nothing (never the flagship's). ecom loads only its container.
+  const googleTag = isVaultSubdomain || isEcomSubdomain
     ? null
     : resolveGoogleTag({
         tagId: c.marketing.googleTagId,

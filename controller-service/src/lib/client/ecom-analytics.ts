@@ -1,6 +1,5 @@
-// GA4 events for the ecom.jeffistores.in sign-up funnel. The ecom host loads the flagship Google tag, so
-// these land in the same property as the store (filter by hostname), and ecom's GTM container (ECOM_GTM_ID)
-// reads the same dataLayer.
+// Sign-up funnel events for ecom.jeffistores.in. ecom loads only its own GTM container (ECOM_GTM_ID), which reads
+// them from the dataLayer for its Ads account; the store's Google tag is not loaded there.
 
 import { sendEcomFunnel } from './ecom-visit'
 
