@@ -20,7 +20,10 @@ const FIELDS: Field[] = [
   { key: 'google_tag_manager_id', placeholder: 'GTM-XXXXXXX' },
 ]
 
-function TagField({ field, initial }: { field: Field; initial: string }) {
+export type GoogleTagValues = Record<GoogleTagSettingKey, string>
+type OnSaved = (key: GoogleTagSettingKey, value: string) => void
+
+function TagField({ field, initial, onSaved }: { field: Field; initial: string; onSaved?: OnSaved }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
@@ -57,6 +60,7 @@ function TagField({ field, initial }: { field: Field; initial: string }) {
       }
       setValue(check.value)
       setSaved(check.value)
+      onSaved?.(field.key, check.value)
       showToast(tc('status.saved'), 'success')
     } finally {
       setSaving(false)
@@ -89,36 +93,36 @@ function TagField({ field, initial }: { field: Field; initial: string }) {
   )
 }
 
-export default function GoogleTagCard({
-  initial,
-  isTenant,
-}: {
-  initial: Record<GoogleTagSettingKey, string>
-  isTenant: boolean
-}) {
+/** The tag fields as grid cells: two columns in the Site controls card, one in the Google Ads popup. */
+export function GoogleTagFields({ initial, isTenant, onSaved }: { initial: GoogleTagValues; isTenant: boolean; onSaved?: OnSaved }) {
   const t = useTranslations('admin.core')
   return (
-    <SectionCard
-      title={t('siteControls.googleTag.title')}
-      description={t('siteControls.googleTag.description')}
-      columns
-    >
+    <>
       <FullSpan>
-        <TagField field={FIELDS[0]} initial={initial.google_tag_id} />
+        <TagField field={FIELDS[0]} initial={initial.google_tag_id} onSaved={onSaved} />
         <p className="mt-1 text-xs text-foreground-muted">
           {isTenant ? t('siteControls.googleTag.emptyTenant') : t('siteControls.googleTag.emptyPlatform')}
         </p>
       </FullSpan>
       <FullSpan>
-        <TagField field={FIELDS[3]} initial={initial.google_tag_manager_id} />
+        <TagField field={FIELDS[3]} initial={initial.google_tag_manager_id} onSaved={onSaved} />
       </FullSpan>
-      <TagField field={FIELDS[1]} initial={initial.google_ads_conversion_id} />
-      <TagField field={FIELDS[2]} initial={initial.google_ads_conversion_label} />
+      <TagField field={FIELDS[1]} initial={initial.google_ads_conversion_id} onSaved={onSaved} />
+      <TagField field={FIELDS[2]} initial={initial.google_ads_conversion_label} onSaved={onSaved} />
       <FullSpan>
         <p className="text-xs text-foreground-muted">
           {t('siteControls.googleTag.footer')}
         </p>
       </FullSpan>
+    </>
+  )
+}
+
+export default function GoogleTagCard({ initial, isTenant }: { initial: GoogleTagValues; isTenant: boolean }) {
+  const t = useTranslations('admin.core')
+  return (
+    <SectionCard title={t('siteControls.googleTag.title')} description={t('siteControls.googleTag.description')} columns>
+      <GoogleTagFields initial={initial} isTenant={isTenant} />
     </SectionCard>
   )
 }
