@@ -4,8 +4,8 @@ import { NOT_PLATFORM, inIst, num, periodParams, platformAttention } from './eco
 
 // Platform overview of store health. Nothing records uptime, so "up/down" is the control-plane
 // state (status + instance_state + last schema release); an optional live probe hits each live
-// store's /api/ready on demand. Incidents are failed provisioning steps, failed schema releases
-// and suspensions.
+// store's /api/ready on demand (Jeffi Stores' on the apex). Incidents are failed provisioning steps, failed schema
+// releases and suspensions.
 
 export type Health = 'up' | 'degraded' | 'down' | 'suspended' | 'setting_up'
 
@@ -30,6 +30,7 @@ const PROBE_MAX = 50
 export type ProbeResult = {
   id: string
   name: string
+  flagship?: boolean
   url: string
   state: 'up' | 'slow' | 'down'
   status: number
@@ -57,14 +58,14 @@ async function probeOne(url: string): Promise<{ status: number; ms: number }> {
 }
 
 export async function probeStores(
-  stores: { id: string; name: string; slug: string }[],
+  stores: { id: string; name: string; slug: string; flagship?: boolean }[],
   rootDomain: string
 ): Promise<ProbeResult[]> {
   return Promise.all(
     stores.slice(0, PROBE_MAX).map(async s => {
-      const url = `https://${s.slug}.${rootDomain}/api/ready`
+      const url = `https://${s.flagship ? '' : `${s.slug}.`}${rootDomain}/api/ready`
       const { status, ms } = await probeOne(url)
-      return { id: s.id, name: s.name, url, state: probeState(status, ms), status, ms }
+      return { id: s.id, name: s.name, flagship: !!s.flagship, url, state: probeState(status, ms), status, ms }
     })
   )
 }
@@ -79,11 +80,11 @@ export async function getEcomStoreStatusOverview(
 
   const [stores, incidents, incidentCounts, domains, certs, attention] = await Promise.all([
     pool.query(
-      `SELECT t.id, t.display_name AS name, t.slug, t.status, t.instance_state, p.slug AS plan,
+      `SELECT t.id, t.display_name AS name, t.slug, t.kind, t.status, t.instance_state, p.slug AS plan,
               (SELECT m.status FROM tenant_migration_runs m WHERE m.tenant_id = t.id ORDER BY m.ran_at DESC LIMIT 1) AS last_release,
               EXISTS (SELECT 1 FROM tenant_custom_domains d WHERE d.tenant_id = t.id AND d.status = 'failed') AS domain_failed
        FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
-       WHERE ${NOT_PLATFORM} AND 'store' = ANY(t.service_types) AND t.status IN ('active', 'suspended', 'provisioning')
+       WHERE 'store' = ANY(t.service_types) AND t.status IN ('active', 'suspended', 'provisioning')
        ORDER BY t.display_name`
     ),
     pool.query(
@@ -131,6 +132,7 @@ export async function getEcomStoreStatusOverview(
     name: s.name as string,
     slug: s.slug as string,
     plan: s.plan as string | null,
+    flagship: s.kind === 'flagship',
     health: healthOf(s),
   }))
   const health: Record<Health, number> = { up: 0, degraded: 0, down: 0, suspended: 0, setting_up: 0 }

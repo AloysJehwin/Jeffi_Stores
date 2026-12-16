@@ -10,6 +10,7 @@ import { usePrompt } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import {
   CostCell,
+  FlagshipBadge,
   JOB_STATUS,
   PlacementCell,
   RunningCell,
@@ -205,6 +206,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
           sub={sub(tr, t)}
           badges={
             <>
+              {t.kind === 'flagship' && <FlagshipBadge />}
               <TenantStatus status={t.status} />
               {t.needs_review && reviewChip(tr)}
             </>
@@ -289,7 +291,12 @@ export function EcomInstancesTable({ rows, fleetKnown }: Props) {
           href={view(t)}
           title={t.display_name}
           sub={sub(tr, t)}
-          badges={<TenantStatus status={t.status} />}
+          badges={
+            <>
+              {t.kind === 'flagship' && <FlagshipBadge />}
+              <TenantStatus status={t.status} />
+            </>
+          }
           left={<RunningCell fleet={t.fleet} known={fleetKnown} servers={t.serversRunning} />}
           right={t.cost.awsMonth == null ? null : tr('tables.awsPerMonth', { amount: inr(t.cost.awsMonth) })}
         />
@@ -329,7 +336,12 @@ export function EcomBillingTable({ rows }: { rows: EcomRow[] }) {
           href={view(t)}
           title={t.display_name}
           sub={sub(tr, t)}
-          badges={<TenantStatus status={t.status} />}
+          badges={
+            <>
+              {t.kind === 'flagship' && <FlagshipBadge />}
+              <TenantStatus status={t.status} />
+            </>
+          }
           left={tr.rich('tables.margin', { amount: () => <Money v={t.cost.marginMonth} signed /> })}
           right={priceMonth(t) == null ? '—' : tr('tables.perMonth', { amount: inr(priceMonth(t)) })}
         />
@@ -398,6 +410,7 @@ export function EcomStoreStatusTable({ rows, fleetKnown }: Props) {
           sub={sub(tr, t)}
           badges={
             <>
+              {t.kind === 'flagship' && <FlagshipBadge />}
               <TenantStatus status={t.status} />
               {t.job_status && t.job_status !== 'done' && <StatusBadge status={t.job_status} map={statusMapIn(tr, 'jobStatus', JOB_STATUS)} />}
             </>

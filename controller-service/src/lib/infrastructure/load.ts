@@ -6,6 +6,7 @@ import { normalizeSpec } from '@/lib/compute/spec'
 import { costsFor, istMonthStart } from '@controller/lib/ecom/cost'
 import { flatSteps, pipelineOf, type StoredPipeline } from '@controller/lib/provisioning/pipeline'
 import { stuckAfterMs } from '@controller/lib/provisioning/alerts'
+import { flagshipRegion } from '@controller/lib/ecom/flagship-ids'
 import { getCluster, type ClusterState, type NodeRow } from './cluster'
 
 // Data for Clouds & nodes, read from the control plane and (when connected) the cluster. Never calls a cloud API.
@@ -59,7 +60,7 @@ export async function loadInfraConfig(env: NodeJS.ProcessEnv = process.env): Pro
       aws: { account: env.AWS_ACCOUNT_ID || stored.aws?.account, region: stored.aws?.region || env.AWS_REGION || 'us-east-1' },
       azure: {
         subscription: env.AZURE_SUBSCRIPTION_ID || stored.azure?.subscription,
-        region: stored.azure?.region || env.AZURE_REGION || 'centralindia',
+        region: stored.azure?.region || flagshipRegion(env),
         resourceGroup: stored.azure?.resourceGroup,
       },
     },
@@ -77,7 +78,8 @@ export interface StorePlacement {
   plan: string | null
   cloud: StoreCloud
   region: string | null
-  placement: 'pool' | 'dedicated' | null
+  /** 'platform': Jeffi Stores, on the platform core. */
+  placement: 'pool' | 'dedicated' | 'platform' | null
   /** On-node Postgres, its own RDS or a shared database host. */
   database: 'node' | 'dedicated' | 'shared' | null
   bucket: string | null
@@ -89,6 +91,8 @@ export interface StorePlacement {
   awsMonth: number | null
   /** That, for this month so far. */
   awsMtd: number | null
+  /** Jeffi Stores (kind 'flagship'). */
+  flagship: boolean
 }
 
 export interface StoreGroup {
@@ -121,8 +125,8 @@ function placementOf(r: TenantListRow, cluster: ClusterState): StorePlacement['p
   return r.ec2_target || r.ec2_instance_id ? 'dedicated' : null
 }
 
-/** Stores that have infrastructure (a tenant_infra row), with where they run. */
-export async function loadStorePlacements(cluster: ClusterState, now = new Date()): Promise<StorePlacement[]> {
+/** Stores that have infrastructure (a tenant_infra row, or Jeffi Stores), with where they run. */
+export async function loadStorePlacements(cluster: ClusterState, now = new Date(), azureRegion = flagshipRegion()): Promise<StorePlacement[]> {
   const rows = (await listTenants({ product: 'store' })).filter(r => r.status !== 'terminated' && (r.kind === 'flagship' || r.region || r.rds_endpoint || r.s3_bucket || r.ec2_target))
   const costs = await costsFor(rows, now)
   return rows.map(r => {
@@ -135,17 +139,19 @@ export async function loadStorePlacements(cluster: ClusterState, now = new Date(
       name: r.display_name || r.slug,
       status: r.status,
       plan: r.plan ?? null,
-      // Jeffi Stores has no tenant_infra row: it is on the cloud its tenant row says, in its own namespace, with Postgres on the core node.
+      // Jeffi Stores has no tenant_infra row: it is on the cloud its tenant row says, on the platform core in its own
+      // namespace, with Postgres on the core node and the platform's bucket.
       cloud: flagship && cloudOfRegion(r.region) === 'unknown' ? r.cloud : cloudOfRegion(r.region),
-      region: r.region,
-      placement: flagship ? null : placementOf(r, cluster),
+      region: r.region ?? (flagship && r.cloud === 'azure' ? azureRegion : null),
+      placement: flagship ? 'platform' : placementOf(r, cluster),
       database: flagship ? 'node' : (spec?.db.mode ?? (r.rds_endpoint ? 'dedicated' : null)),
-      bucket: r.s3_bucket,
+      bucket: r.s3_bucket ?? (flagship ? process.env.S3_BUCKET_NAME?.trim() || null : null),
       nodes: cluster.connected ? (cluster.storeNodes[r.slug] ?? []) : null,
       pods: cluster.connected ? (cluster.storePods[r.slug] ?? { ready: 0, total: 0 }) : null,
       jobStatus: r.job_status ?? null,
       awsMonth,
       awsMtd: monthToDate(awsMonth, r.applied_at, now),
+      flagship,
     }
   })
 }
@@ -181,6 +187,8 @@ export interface CloudView {
   statusNote: string
   nodes: { ready: number; total: number } | null
   stores: number
+  /** Jeffi Stores runs on this cloud. */
+  flagship: boolean
   mtd: { inr: number | null; note: string }
 }
 
@@ -243,6 +251,7 @@ export function cloudViews(cfg: InfraConfig, stores: StorePlacement[], cluster: 
       statusNote,
       nodes: cluster.connected ? { ready, total: nodes.length } : null,
       stores: mine.length,
+      flagship: mine.some(s => s.flagship),
       mtd,
     }
   })
@@ -354,6 +363,9 @@ export async function loadProvisioningQueue(now = Date.now()): Promise<QueueJob[
 
 export interface CloudCapacity {
   cloud: CloudId
+  /** Stores placed on this cloud (Jeffi Stores included); null without placements. */
+  stores: number | null
+  flagship: boolean
   quota: { label: string; limit: number | null; source: string | null; used: number | null; headroom: number | null }
   cpu: { allocatable: number; requested: number } | null
   memory: { allocatable: number; requested: number } | null
@@ -364,13 +376,16 @@ export interface CapacityView {
   pool: { nodes: number; ready: number; capacity: number; stores: number } | null
 }
 
-export function capacityView(cfg: InfraConfig, cluster: ClusterState): CapacityView {
+export function capacityView(cfg: InfraConfig, cluster: ClusterState, stores?: StorePlacement[]): CapacityView {
   const clouds = (['aws', 'azure'] as CloudId[]).map(cloud => {
+    const mine = stores?.filter(s => s.cloud === cloud)
     const nodes = cluster.connected ? cluster.nodes.filter(n => n.cloud === cloud) : null
     const used = nodes ? nodes.reduce((n, x) => n + x.cpu.capacity, 0) : null
     const q = cfg.quotas[cloud]
     return {
       cloud,
+      stores: mine ? mine.length : null,
+      flagship: !!mine?.some(s => s.flagship),
       quota: {
         label: cloud === 'aws' ? 'EC2 On-Demand vCPUs' : 'Azure VM vCPUs',
         limit: q.limit,
@@ -394,17 +409,26 @@ export function capacityView(cfg: InfraConfig, cluster: ClusterState): CapacityV
 // ── Summary (header KPIs on every tab) ───────────────────────────────────────────────────────────────────
 
 export interface InfraSummary {
+  /** Stores with infrastructure, Jeffi Stores included. */
   stores: number
   queue: { live: number; failed: number; stuck: number }
+  /** Jeffi Stores' tenant row; null when there is none. */
+  flagship: { id: string; name: string } | null
 }
 
 export async function loadSummary(queue: QueueJob[]): Promise<InfraSummary> {
-  const stores = await controlPlanePool()
-    .query<{ n: number }>(`SELECT count(*)::int AS n FROM tenant_infra i JOIN tenants t ON t.id = i.tenant_id WHERE t.status <> 'terminated' AND 'store' = ANY(t.service_types)`)
-    .then(r => r.rows[0]?.n ?? 0)
+  const r = await controlPlanePool()
+    .query<{ n: number; flagship: { id: string; name: string } | null }>(
+      `SELECT (SELECT count(*)::int FROM tenants t LEFT JOIN tenant_infra i ON i.tenant_id = t.id
+                WHERE t.status <> 'terminated' AND 'store' = ANY(t.service_types) AND (i.tenant_id IS NOT NULL OR t.kind = 'flagship')) AS n,
+              (SELECT json_build_object('id', t.id, 'name', COALESCE(t.display_name, t.slug)) FROM tenants t
+                WHERE t.kind = 'flagship' AND t.status <> 'terminated' LIMIT 1) AS flagship`
+    )
+    .then(x => x.rows[0])
   return {
-    stores,
+    stores: r?.n ?? 0,
     queue: { live: queue.filter(j => j.status !== 'failed').length, failed: queue.filter(j => j.status === 'failed').length, stuck: queue.filter(j => j.stuck).length },
+    flagship: r?.flagship ?? null,
   }
 }
 

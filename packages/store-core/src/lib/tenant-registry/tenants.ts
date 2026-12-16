@@ -294,13 +294,13 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
   }
 }
 
-/** Plan distribution across tenants (for the plan-mix chart). */
+/** Plan distribution across stores, Jeffi Stores included (for the plan-mix chart). */
 export async function planMix(): Promise<{ plan: string; count: number }[]> {
   const pool = controlPlanePool()
   const res = await pool.query(
     `SELECT COALESCE(p.slug,'none') AS plan, count(*)::int AS count
      FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
-     WHERE t.status <> 'terminated' AND t.kind = 'store'
+     WHERE t.status <> 'terminated' AND t.kind IN ('store', 'flagship')
      GROUP BY p.slug ORDER BY count DESC`
   )
   return res.rows

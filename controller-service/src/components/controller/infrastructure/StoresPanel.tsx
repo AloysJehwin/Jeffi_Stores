@@ -9,6 +9,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import type { StoreGroup, StorePlacement } from '@controller/lib/infrastructure/load'
+import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import { cloudLabel, inrWhole, type Translate } from './format'
 
 const STATUS_TONE: Record<string, Tone> = { active: 'green', provisioning: 'blue', suspended: 'amber', awaiting_payment: 'muted' }
@@ -27,9 +28,12 @@ const cols = (t: Translate, connected: boolean): Col<StorePlacement>[] => [
     sort: s => s.name.toLowerCase(),
     render: s => (
       <div className="min-w-0">
-        <Link href={`/tenants/${s.id}`} className="font-medium text-accent-600 hover:underline">
-          {s.name}
-        </Link>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Link href={`/tenants/${s.id}`} className="truncate font-medium text-accent-600 hover:underline">
+            {s.name}
+          </Link>
+          {s.flagship && <FlagshipBadge />}
+        </span>
         <p className="text-[11px] text-foreground-muted">
           {s.slug}
           {s.plan ? ` · ${s.plan}` : ''}
@@ -38,7 +42,7 @@ const cols = (t: Translate, connected: boolean): Col<StorePlacement>[] => [
     ),
   },
   { key: 'status', label: t('infrastructure.stores.status'), sort: s => s.status, render: s => <span className={badgeCls(STATUS_TONE[s.status] ?? 'muted')}>{statusLabel(t, s.status)}</span> },
-  { key: 'placement', label: t('infrastructure.stores.servers'), sort: s => s.placement ?? '', render: s => (s.placement === 'pool' ? t('infrastructure.stores.sharedPool') : s.placement === 'dedicated' ? t('infrastructure.stores.ownServers') : '—') },
+  { key: 'placement', label: t('infrastructure.stores.servers'), sort: s => s.placement ?? '', render: s => (s.placement === 'pool' ? t('infrastructure.stores.sharedPool') : s.placement === 'dedicated' ? t('infrastructure.stores.ownServers') : s.placement === 'platform' ? t('tenants.cells.platformCore') : '—') },
   {
     key: 'nodes',
     label: t('infrastructure.stores.nodes'),
@@ -73,7 +77,7 @@ const cols = (t: Translate, connected: boolean): Col<StorePlacement>[] => [
   },
 ]
 
-/** Which store runs where: tenant_infra by cloud, region and cluster. What each store runs in detail is on Instances. */
+/** Which store runs where (Jeffi Stores included): by cloud, region and cluster. What each store runs in detail is on Instances. */
 export default function StoresPanel({ groups, connected }: { groups: StoreGroup[]; connected: boolean }) {
   const t = useTranslations('controller.console')
   if (!groups.length) return <EmptyState icon={<Store className="h-5 w-5" />} title={t('infrastructure.stores.emptyTitle')} body={t('infrastructure.stores.emptyBody')} />

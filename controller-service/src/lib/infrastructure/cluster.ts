@@ -17,6 +17,8 @@ export interface NodeRow {
   role: string
   /** Store the node is dedicated to (jeffi.io/tenant). */
   tenant: string | null
+  /** Runs Jeffi Stores' pods (its namespace on the platform core). */
+  flagship: boolean
   instanceType: string | null
   region: string | null
   zone: string | null
@@ -169,6 +171,7 @@ export function summarize(
       cloud: nodeCloud(n),
       role: nodeRole(n),
       tenant: l['jeffi.io/tenant'] ?? null,
+      flagship: !!storeNodes[FLAGSHIP_SLUG]?.has(name),
       instanceType: l['node.kubernetes.io/instance-type'] ?? l['beta.kubernetes.io/instance-type'] ?? null,
       region: l['topology.kubernetes.io/region'] ?? null,
       zone: l['topology.kubernetes.io/zone'] ?? null,

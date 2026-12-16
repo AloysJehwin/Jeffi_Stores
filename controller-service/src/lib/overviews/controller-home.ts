@@ -1,12 +1,14 @@
 import type { Pool } from 'pg'
 import { bucketFor, delta, previousPeriod, ratio, type Bucket, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
+import { flagshipRegion } from '@controller/lib/ecom/flagship-ids'
 import {
   ATTENTION_KINDS,
   ATTENTION_SQL,
   BILLING_MRR_SQL,
   BILLING_PAYING_SQL,
   HAS_BILLING_SQL,
+  IS_PLATFORM,
   MRR_SQL,
   NOT_PLATFORM,
   PAYING_SQL,
@@ -63,7 +65,8 @@ export async function loadStores(pool: Pool, cur: Period) {
       GROUP BY b.b ORDER BY b.b`
   const [counts, curSeries, prevSeries] = await Promise.all([
     pool.query(
-      `WITH t AS (SELECT t.*, 'store' = ANY(t.service_types) AS is_store FROM tenants t WHERE ${NOT_PLATFORM})
+      // Jeffi Stores counts as a live store; it never signed up, so signups and conversion leave it out.
+      `WITH t AS (SELECT t.*, 'store' = ANY(t.service_types) AS is_store, ${NOT_PLATFORM} AS customer FROM tenants t)
        SELECT count(*)::int AS total,
               count(*) FILTER (WHERE t.status = 'active')::int AS live,
               count(*) FILTER (WHERE t.status IN ('pending_approval', 'awaiting_payment', 'provisioning'))::int AS setting_up,
@@ -72,12 +75,12 @@ export async function loadStores(pool: Pool, cur: Period) {
               count(*) FILTER (WHERE t.status = 'suspended')::int AS suspended,
               count(*) FILTER (WHERE t.status = 'terminated')::int AS churned,
               count(*) FILTER (WHERE t.status = 'rejected')::int AS rejected,
-              count(*) FILTER (WHERE ${inIst('t.created_at', 1, 2)})::int AS signups,
-              count(*) FILTER (WHERE ${inIst('t.created_at', 3, 4)})::int AS signups_prev,
-              count(*) FILTER (WHERE t.is_store AND ${inIst('t.created_at', 1, 2)})::int AS store_signups,
-              count(*) FILTER (WHERE t.is_store AND ${inIst('t.created_at', 3, 4)})::int AS store_signups_prev,
-              count(*) FILTER (WHERE t.is_store AND ${WENT_LIVE} AND ${inIst('t.created_at', 1, 2)})::int AS converted,
-              count(*) FILTER (WHERE t.is_store AND ${WENT_LIVE} AND ${inIst('t.created_at', 3, 4)})::int AS converted_prev,
+              count(*) FILTER (WHERE t.customer AND ${inIst('t.created_at', 1, 2)})::int AS signups,
+              count(*) FILTER (WHERE t.customer AND ${inIst('t.created_at', 3, 4)})::int AS signups_prev,
+              count(*) FILTER (WHERE t.customer AND t.is_store AND ${inIst('t.created_at', 1, 2)})::int AS store_signups,
+              count(*) FILTER (WHERE t.customer AND t.is_store AND ${inIst('t.created_at', 3, 4)})::int AS store_signups_prev,
+              count(*) FILTER (WHERE t.customer AND t.is_store AND ${WENT_LIVE} AND ${inIst('t.created_at', 1, 2)})::int AS converted,
+              count(*) FILTER (WHERE t.customer AND t.is_store AND ${WENT_LIVE} AND ${inIst('t.created_at', 3, 4)})::int AS converted_prev,
               (SELECT count(DISTINCT j.tenant_id)::int FROM provisioning_jobs j WHERE j.status = 'done' AND ${inIst('j.updated_at', 1, 2)}) AS went_live,
               (SELECT count(DISTINCT j.tenant_id)::int FROM provisioning_jobs j WHERE j.status = 'done' AND ${inIst('j.updated_at', 3, 4)}) AS went_live_prev
        FROM t`,
@@ -481,16 +484,18 @@ export async function loadAttention(pool: Pool): Promise<AttentionItem[]> {
 
 // ── Infrastructure ──────────────────────────────────────────────────────────────────────
 
-export async function loadInfra(pool: Pool) {
+/** Jeffi Stores is a store on its own servers in the flagship's region (it has no tenant_infra row). */
+export async function loadInfra(pool: Pool, region = flagshipRegion()) {
   const [regions, queue] = await Promise.all([
     pool.query(
-      `SELECT COALESCE(NULLIF(i.region, ''), 'Not provisioned') AS region,
+      `SELECT COALESCE(NULLIF(i.region, ''), CASE WHEN ${IS_PLATFORM} THEN $1::text END, 'Not provisioned') AS region,
               count(*)::int AS stores,
               count(*) FILTER (WHERE t.status = 'active')::int AS live,
-              count(*) FILTER (WHERE i.ec2_target IS NOT NULL AND i.ec2_target <> 'pool')::int AS dedicated
+              count(*) FILTER (WHERE (i.ec2_target IS NOT NULL AND i.ec2_target <> 'pool') OR ${IS_PLATFORM})::int AS dedicated
        FROM tenants t LEFT JOIN tenant_infra i ON i.tenant_id = t.id
-       WHERE ${NOT_PLATFORM} AND 'store' = ANY(t.service_types) AND t.status IN ('active', 'provisioning', 'suspended')
-       GROUP BY 1 ORDER BY 2 DESC, 1`
+       WHERE 'store' = ANY(t.service_types) AND t.status IN ('active', 'provisioning', 'suspended')
+       GROUP BY 1 ORDER BY 2 DESC, 1`,
+      [region]
     ),
     pool.query(
       `SELECT count(*) FILTER (WHERE status = 'pending')::int AS pending,

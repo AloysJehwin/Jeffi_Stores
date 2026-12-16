@@ -1,10 +1,11 @@
 import { useTranslations } from 'next-intl'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import type { CapacityView } from '@controller/lib/infrastructure/load'
+import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import UsageBar from './UsageBar'
 import { cloudLabel, cores, gib } from './format'
 
-/** Headroom per cloud: the vCPU quota (where known) against the cluster's servers there, and what pods reserve. */
+/** Headroom per cloud: the vCPU quota (where known) against the cluster's servers there, what pods reserve and the stores it holds. */
 export default function CapacityPanel({ capacity, connected }: { capacity: CapacityView; connected: boolean }) {
   const t = useTranslations('controller.console')
   return (
@@ -36,6 +37,18 @@ export default function CapacityPanel({ capacity, connected }: { capacity: Capac
                   )}
                 </div>
                 <Fields cols={2}>
+                  {c.stores != null && (
+                    <Field
+                      label={t('infrastructure.capacity.stores')}
+                      value={
+                        <span className="inline-flex items-center gap-1.5">
+                          {c.stores}
+                          {c.flagship && <FlagshipBadge />}
+                        </span>
+                      }
+                      span={2}
+                    />
+                  )}
                   <Field
                     label={t('infrastructure.capacity.cpuReserved')}
                     value={c.cpu ? <UsageBar part={c.cpu.requested} whole={c.cpu.allocatable} label={t('infrastructure.capacity.coresOf', { requested: cores(c.cpu.requested), allocatable: cores(c.cpu.allocatable) })} /> : '—'}

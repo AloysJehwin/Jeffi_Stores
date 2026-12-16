@@ -50,9 +50,11 @@ export const PAYING_SQL = `(t.status = 'active' AND ${PAID_STORE_SQL})`
 
 /**
  * Jeffi Stores is a tenant row now, but not a customer: it pays no subscription, signs up nowhere and is never
- * provisioned. Revenue, signup, subscription and provisioning metrics leave it out; the Customers and Billing lists show it.
+ * provisioned. Revenue, signup, subscription and provisioning metrics leave it out; store, node and instance counts
+ * include it like any store.
  */
 export const NOT_PLATFORM = `t.id <> '${PLATFORM_TENANT_ID}'`
+export const IS_PLATFORM = `t.id = '${PLATFORM_TENANT_ID}'`
 
 // ── Workspace subscriptions (lib/billing): one Razorpay subscription per workspace ──────
 

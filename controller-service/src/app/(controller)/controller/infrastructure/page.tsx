@@ -45,14 +45,22 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
   const summary = await loadSummary(queue)
   const nodesReady = cluster.connected ? `${cluster.nodes.filter(n => n.ready).length}/${cluster.nodes.length}` : '—'
 
+  // Jeffi Stores is placed in the configured Azure region (it has no tenant_infra row).
+  const placements = async () => {
+    const cfg = await loadInfraConfig()
+    return { cfg, stores: await loadStorePlacements(cluster, undefined, cfg.accounts.azure?.region) }
+  }
   let body: React.ReactNode
   if (tab === 'clouds') {
-    const [cfg, stores, azureMtd] = await Promise.all([loadInfraConfig(), loadStorePlacements(cluster), loadAzureMtd()])
+    const [{ cfg, stores }, azureMtd] = await Promise.all([placements(), loadAzureMtd()])
     body = <CloudsPanel clouds={cloudViews(cfg, stores, cluster, azureMtd)} />
-  } else if (tab === 'nodes') body = <NodesPanel cluster={cluster} />
-  else if (tab === 'stores') body = <StoresPanel groups={groupStores(await loadStorePlacements(cluster), cluster)} connected={cluster.connected} />
-  else if (tab === 'provisioning') body = <ProvisioningPanel jobs={queue} />
-  else body = <CapacityPanel capacity={capacityView(await loadInfraConfig(), cluster)} connected={cluster.connected} />
+  } else if (tab === 'nodes') body = <NodesPanel cluster={cluster} flagship={summary.flagship} />
+  else if (tab === 'stores') body = <StoresPanel groups={groupStores((await placements()).stores, cluster)} connected={cluster.connected} />
+  else if (tab === 'provisioning') body = <ProvisioningPanel jobs={queue} flagship={summary.flagship} />
+  else {
+    const { cfg, stores } = await placements()
+    body = <CapacityPanel capacity={capacityView(cfg, cluster, stores)} connected={cluster.connected} />
+  }
 
   return (
     <PageBody>

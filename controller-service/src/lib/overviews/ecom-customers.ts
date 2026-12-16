@@ -16,6 +16,8 @@ import {
 // Platform overview of tenants (the stores and API workspaces that signed up).
 // Churn has no event log: a store counts as churned in the period when it is suspended or
 // terminated now and its row last changed in the period.
+// Jeffi Stores counts in the totals, statuses, plans and products like any store; it never signed up or churned
+// and pays no subscription, so signups, churn and MRR leave it out.
 
 export const TENANT_STATUSES = [
   'active',
@@ -44,35 +46,35 @@ export async function getEcomCustomersOverview(pool: Pool, cur: Period) {
     pool.query(
       `WITH t AS (
          SELECT t.*, ${inIst('t.created_at', 1, 2)} AS cur, ${inIst('t.created_at', 3, 4)} AS prev,
-                'store' = ANY(t.service_types) AS is_store
-         FROM tenants t WHERE ${NOT_PLATFORM}
+                'store' = ANY(t.service_types) AS is_store, ${NOT_PLATFORM} AS customer
+         FROM tenants t
        )
        SELECT count(*)::int AS total,
               count(*) FILTER (WHERE status = 'active')::int AS active,
-              count(*) FILTER (WHERE cur)::int AS signups,
-              count(*) FILTER (WHERE prev)::int AS signups_prev,
-              count(*) FILTER (WHERE cur AND is_store)::int AS store_signups,
-              count(*) FILTER (WHERE prev AND is_store)::int AS store_signups_prev,
-              count(*) FILTER (WHERE cur AND is_store AND status IN ('active', 'suspended', 'terminated'))::int AS store_live,
-              count(*) FILTER (WHERE prev AND is_store AND status IN ('active', 'suspended', 'terminated'))::int AS store_live_prev,
-              count(*) FILTER (WHERE status IN ('suspended', 'terminated') AND ${inIst('updated_at', 1, 2)})::int AS churned,
-              count(*) FILTER (WHERE status IN ('suspended', 'terminated') AND ${inIst('updated_at', 3, 4)})::int AS churned_prev,
+              count(*) FILTER (WHERE customer AND cur)::int AS signups,
+              count(*) FILTER (WHERE customer AND prev)::int AS signups_prev,
+              count(*) FILTER (WHERE customer AND cur AND is_store)::int AS store_signups,
+              count(*) FILTER (WHERE customer AND prev AND is_store)::int AS store_signups_prev,
+              count(*) FILTER (WHERE customer AND cur AND is_store AND status IN ('active', 'suspended', 'terminated'))::int AS store_live,
+              count(*) FILTER (WHERE customer AND prev AND is_store AND status IN ('active', 'suspended', 'terminated'))::int AS store_live_prev,
+              count(*) FILTER (WHERE customer AND status IN ('suspended', 'terminated') AND ${inIst('updated_at', 1, 2)})::int AS churned,
+              count(*) FILTER (WHERE customer AND status IN ('suspended', 'terminated') AND ${inIst('updated_at', 3, 4)})::int AS churned_prev,
               count(*) FILTER (WHERE status = 'active' AND is_store)::int AS live_stores
        FROM t`,
       params
     ),
-    pool.query(`SELECT t.status, count(*)::int AS n FROM tenants t WHERE ${NOT_PLATFORM} GROUP BY 1`),
+    pool.query(`SELECT t.status, count(*)::int AS n FROM tenants t GROUP BY 1`),
     pool.query(
       `SELECT COALESCE(p.slug, 'none') AS plan, COALESCE(p.name, 'No plan') AS name, COALESCE(p.tier, 99) AS tier,
               count(*)::int AS total,
               count(*) FILTER (WHERE t.status = 'active')::int AS active,
-              COALESCE(SUM(${MRR_SQL}) FILTER (WHERE ${PAYING_SQL}), 0)::numeric AS mrr
+              COALESCE(SUM(${MRR_SQL}) FILTER (WHERE ${PAYING_SQL} AND ${NOT_PLATFORM}), 0)::numeric AS mrr
        FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
-       WHERE ${NOT_PLATFORM} AND t.status NOT IN ('terminated', 'rejected')
+       WHERE t.status NOT IN ('terminated', 'rejected')
        GROUP BY 1, 2, 3 ORDER BY 3, 1`
     ),
     pool.query(
-      `SELECT t.service_types, t.status FROM tenants t WHERE ${NOT_PLATFORM} AND t.status NOT IN ('terminated', 'rejected')`
+      `SELECT t.service_types, t.status FROM tenants t WHERE t.status NOT IN ('terminated', 'rejected')`
     ),
     pool.query(
       `WITH b AS (${bucketSeries(bucket, 1, 2)})

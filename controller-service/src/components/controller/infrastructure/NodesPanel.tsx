@@ -7,7 +7,10 @@ import { Table, type Col } from '@/components/admin/kit/core'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls } from '@/components/admin/kit/tones'
+import Link from 'next/link'
 import type { ClusterState, NodeRow } from '@controller/lib/infrastructure/cluster'
+import type { InfraSummary } from '@controller/lib/infrastructure/load'
+import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import UsageBar from './UsageBar'
 import { ago, cloudLabel, cores, gib, type Translate } from './format'
 
@@ -41,7 +44,9 @@ export function ClusterNotConnected({ reason, kubeconfig }: { reason: string; ku
   )
 }
 
-const nodeCols = (t: Translate): Col<NodeRow>[] => [
+type Flagship = InfraSummary['flagship']
+
+const nodeCols = (t: Translate, flagship: Flagship): Col<NodeRow>[] => [
   {
     key: 'name',
     label: t('infrastructure.nodes.node'),
@@ -62,6 +67,14 @@ const nodeCols = (t: Translate): Col<NodeRow>[] => [
       <div>
         <p>{ROLE_KEY[n.role] ? t(`infrastructure.role.${ROLE_KEY[n.role]}`) : n.role}</p>
         {n.tenant && <p className="text-[11px] text-foreground-muted">{n.tenant}</p>}
+        {n.flagship && flagship && (
+          <p className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+            <Link href={`/instances/${flagship.id}`} className="text-accent-600 hover:underline">
+              {flagship.name}
+            </Link>
+            <FlagshipBadge />
+          </p>
+        )}
       </div>
     ),
   },
@@ -113,8 +126,8 @@ const nodeCols = (t: Translate): Col<NodeRow>[] => [
   { key: 'age', label: t('infrastructure.nodes.joined'), sort: n => n.createdAt ?? '', render: n => <span className="text-foreground-muted">{ago(t, n.createdAt)}</span> },
 ]
 
-/** The cluster's nodes across both clouds. */
-export default function NodesPanel({ cluster }: { cluster: ClusterState }) {
+/** The cluster's nodes across both clouds; the ones running Jeffi Stores say so. */
+export default function NodesPanel({ cluster, flagship = null }: { cluster: ClusterState; flagship?: Flagship }) {
   const t = useTranslations('controller.console')
   const f = createFormatters(useLocale())
   if (!cluster.connected) return <ClusterNotConnected reason={cluster.reason} kubeconfig={cluster.kubeconfig} />
@@ -133,7 +146,7 @@ export default function NodesPanel({ cluster }: { cluster: ClusterState }) {
       </Card>
       <Card title={t('infrastructure.nodes.title')} flush>
         <div className="px-2 pb-3 sm:px-3">
-          <Table rows={cluster.nodes} cols={nodeCols(t)} rowKey={n => n.name} empty={t('infrastructure.nodes.empty')} noun={t('infrastructure.nodes.noun')} pageSize={25} />
+          <Table rows={cluster.nodes} cols={nodeCols(t, flagship)} rowKey={n => n.name} empty={t('infrastructure.nodes.empty')} noun={t('infrastructure.nodes.noun')} pageSize={25} />
         </div>
       </Card>
     </div>

@@ -23,6 +23,7 @@ import { OverviewShell, Grid2, dateIn, label, useEcomOverview } from '../../_com
 import { StoreStatusOverviewLoading } from '../../_components/skeletons'
 import { attentionItems, whenIn } from '../../_components/console-text'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
+import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 
 const HEALTH_TONE: Record<string, Tone> = {
   up: 'green',
@@ -79,12 +80,15 @@ const storeCols = (t: Translate): Col<Store>[] => [
     key: 'name',
     label: t('storeStatus.columns.store'),
     render: r => (
-      <Link
-        href={`/store-status/${r.id}`}
-        className="font-medium text-foreground hover:text-accent-600"
-      >
-        {r.name}
-      </Link>
+      <span className="inline-flex items-center gap-1.5">
+        <Link
+          href={`/store-status/${r.id}`}
+          className="font-medium text-foreground hover:text-accent-600"
+        >
+          {r.name}
+        </Link>
+        {r.flagship && <FlagshipBadge />}
+      </span>
     ),
   },
   { key: 'host', label: t('storeStatus.columns.host'), render: r => <span className="text-xs text-foreground-muted">{r.slug}</span> },
@@ -98,12 +102,15 @@ const probeCols = (t: Translate): Col<Probe>[] => [
     key: 'name',
     label: t('storeStatus.columns.store'),
     render: r => (
-      <Link
-        href={`/store-status/${r.id}`}
-        className="font-medium text-foreground hover:text-accent-600"
-      >
-        {r.name}
-      </Link>
+      <span className="inline-flex items-center gap-1.5">
+        <Link
+          href={`/store-status/${r.id}`}
+          className="font-medium text-foreground hover:text-accent-600"
+        >
+          {r.name}
+        </Link>
+        {r.flagship && <FlagshipBadge />}
+      </span>
     ),
   },
   { key: 'state', label: t('storeStatus.columns.state'), render: r => <Badge tone={PROBE_TONE[r.state]}>{t.has(`storeStatus.probe.${r.state}`) ? t(`storeStatus.probe.${r.state}`) : r.state}</Badge> },
