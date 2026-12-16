@@ -158,6 +158,46 @@ describe('StockRow', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ action: 'move', from_location_id: 'l1', to_location_id: 'l2', quantity: 4 })
   })
 
+  it('moves stock to a location in another warehouse', async () => {
+    const warehouses = [
+      { id: 'w1', name: 'Main', code: 'MN', is_active: true },
+      { id: 'w2', name: 'North', code: 'NR', is_active: true },
+      { id: 'w3', name: 'Closed', code: 'CL', is_active: false },
+    ] as any
+    fetchMock
+      .mockResolvedValueOnce(res(true, { locations: [
+        { id: 'x1', display_code: 'NR-01-A', is_active: true },
+        { id: 'x2', display_code: 'NR-OPEN', is_active: true },
+        { id: 'x3', display_code: 'NR-02-Z', is_active: false },
+      ] }))
+      .mockResolvedValueOnce(res(true))
+    const onRefresh = vi.fn<(...a: any[]) => any>()
+    render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} warehouses={warehouses} warehouseId="w1" onRefresh={onRefresh} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    expect(screen.getByRole('option', { name: 'Main (this warehouse)' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Closed (CL)' })).not.toBeInTheDocument()
+    const [whSelect] = screen.getAllByLabelText('destination')
+    fireEvent.change(whSelect, { target: { value: 'w2' } })
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/shelving/locations?warehouse_id=w2')
+    expect(await screen.findByRole('option', { name: 'NR-01-A' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'NR-OPEN' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'NR-02-Z' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'A-01-D' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getAllByLabelText('destination')[1], { target: { value: 'x1' } })
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '2' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move' })[1])
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ action: 'move', from_location_id: 'l1', to_location_id: 'x1', quantity: 2 })
+  })
+
+  it('says when there is no other warehouse to move to', () => {
+    const warehouses = [{ id: 'w1', name: 'Main', code: 'MN', is_active: true }] as any
+    render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} warehouses={warehouses} warehouseId="w1" onRefresh={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    expect(screen.getAllByLabelText('destination')).toHaveLength(1)
+    expect(screen.getByText(/Only one warehouse/)).toBeInTheDocument()
+  })
+
   it('rejects an invalid move quantity', async () => {
     render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Move' }))

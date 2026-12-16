@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getStockAtLocation, getStockForProduct, adjustStock, moveStock, getBatchesAtLocation } from '@/lib/catalog/shelf'
 import { queryOne } from '@/lib/shared/db'
+import { recomputeOpenOrders } from '@/lib/warehouses/routing'
 
 async function getInventoryQuantity(
   productId: string,
@@ -127,7 +128,7 @@ export async function POST(request: NextRequest) {
       if (qty <= 0) return NextResponse.json({ error: 'quantity must be positive' }, { status: 400 })
 
       const resolvedProductId = await resolveProductId(product_id || '', variant_id || null, sub_variant_id || null)
-      await moveStock(
+      const moved = await moveStock(
         from_location_id,
         to_location_id,
         resolvedProductId,
@@ -136,6 +137,8 @@ export async function POST(request: NextRequest) {
         qty,
         admin.adminId
       )
+      // Stock left one warehouse for another: open orders may now ship from elsewhere.
+      if (moved.crossWarehouse) recomputeOpenOrders().catch(() => {})
       return NextResponse.json({ ok: true })
     }
 
@@ -173,7 +176,8 @@ export async function POST(request: NextRequest) {
     )
     return NextResponse.json({ stock })
   } catch (e: any) {
-    if (e.message?.includes('Insufficient')) return NextResponse.json({ error: e.message }, { status: 409 })
+    if (e.message?.includes('Insufficient') || e.message?.includes('inactive'))
+      return NextResponse.json({ error: e.message }, { status: 409 })
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
 }

@@ -771,6 +771,8 @@ export default function ShelvingClient() {
                             row={row}
                             locationId={activeLocation.id}
                             siblingLocations={locations}
+                            warehouses={warehouses}
+                            warehouseId={activeLocation.warehouse_id}
                             onRefresh={() => selectedLocation && loadStock(selectedLocation)}
                           />
                         ))}
