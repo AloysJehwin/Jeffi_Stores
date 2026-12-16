@@ -894,5 +894,252 @@
         "service": "Next service"
       }
     }
+  },
+  "traffic": {
+    "title": "Traffic",
+    "description": "Visits to ecom.jeffistores.in, counted by its own first-party tracker: where they came from, what they did, and how far they got through sign-up.",
+    "live": "Visitors in the last 30 minutes. Refreshes every 30 seconds while this tab is open.",
+    "tryAgain": "Try again",
+    "tabs": {
+      "overview": "Overview",
+      "acquisition": "Acquisition",
+      "behaviour": "Behaviour",
+      "funnel": "Funnel",
+      "audience": "Audience",
+      "realtime": "Real-time"
+    },
+    "needsAttention": "Needs attention",
+    "nothingNeedsAttention": "Nothing needs attention right now",
+    "byChannel": "By channel",
+    "byDevice": "By device",
+    "noDetail": "No detail for this period",
+    "noVisitsYet": "No visits yet",
+    "noVisitsPeriod": "No visits in this period",
+    "unknown": "Unknown",
+    "other": "Other",
+    "metaAds": "Meta ads",
+    "channel": {
+      "direct": "Direct",
+      "organicSearch": "Organic search",
+      "paidSearch": "Paid search",
+      "paidSocial": "Paid social",
+      "social": "Social",
+      "email": "Email / messaging",
+      "referral": "Referral",
+      "marketplace": "Marketplace"
+    },
+    "device": {
+      "mobile": "Mobile",
+      "tablet": "Tablet",
+      "desktop": "Desktop"
+    },
+    "visitorType": {
+      "new": "New",
+      "returning": "Returning"
+    },
+    "duration": {
+      "seconds": "{seconds}s",
+      "minutes": "{minutes}m {seconds}s"
+    },
+    "cols": {
+      "visits": "Visits",
+      "visitors": "Visitors",
+      "pageViews": "Page views",
+      "views": "Views",
+      "signups": "Sign-ups",
+      "subscribers": "Subscribers",
+      "signupRate": "Sign-up rate",
+      "channel": "Channel",
+      "device": "Device",
+      "firstTime": "First-time",
+      "engaged": "Engaged",
+      "share": "Share",
+      "cameFrom": "Came from"
+    },
+    "attention": {
+      "no-signups": {
+        "title": "{sessions} visits and no sign-ups",
+        "sub": "Check the sign-up page loads and its buttons work"
+      },
+      "signup-rate-down": {
+        "title": "Sign-up rate fell to {rate}% from {before}%",
+        "sub": "More than 20% below the previous period"
+      },
+      "paid-no-signups": {
+        "title": "{channel} brought {sessions} visits and no sign-ups",
+        "sub": "Check what these visitors were promised"
+      },
+      "pricing-bounce": {
+        "title": "{share}% of visits that land on /pricing leave at once",
+        "sub": "Check the plans are clear and the sign-up button is easy to find"
+      },
+      "checkout-abandoned": {
+        "title": "{lost} of {started} visitors who started checkout did not pay",
+        "sub": "Check the payment page on a phone"
+      }
+    },
+    "overview": {
+      "empty": "No visits yet. Visits appear here once people open ecom.jeffistores.in.",
+      "visitorsSub": "Different browsers",
+      "firstTime": "{count} first-time",
+      "engagedVisits": "Engaged visits",
+      "engagedSub": "10 seconds or more, or more than one page",
+      "timeOnPage": "Time on site",
+      "timeOnPageSub": "Average per visit",
+      "pageSeen": "Page seen",
+      "pageSeenSub": "Average scroll depth",
+      "signupsSub": "Visits that created an account",
+      "subscribersSub": "Visits that paid",
+      "signupRate": "Sign-up rate",
+      "signupRateSub": "Visits that signed up",
+      "byDay": "Visits and sign-ups by day",
+      "byWeek": "Visits and sign-ups by week",
+      "topSources": "Top sources",
+      "topPages": "Top pages",
+      "noPageViews": "No page views yet",
+      "pagesRight": "{views} views · {visits} visits",
+      "referrers": "Referring sites",
+      "noReferrers": "No referring sites yet",
+      "referrersRight": "{visits} visits · {signups} sign-ups",
+      "note": "A visit is one browser tab. Visits to the owner console (/dashboard) are not counted."
+    },
+    "acquisition": {
+      "empty": "No visits in this period",
+      "tagged": "Tagged visits",
+      "taggedSub": "{share} of visits carry UTM tags or an ad click",
+      "paidVisits": "Paid visits",
+      "ofVisits": "{share} of visits",
+      "adSignups": "Sign-ups from ads",
+      "ofSignups": "{share} of sign-ups",
+      "subscribersSub": "{count} paid",
+      "channels": "Channels",
+      "paidBadge": "Paid",
+      "noChannelData": "No channel data",
+      "paidByDay": "Paid and other visits by day",
+      "paidByWeek": "Paid and other visits by week",
+      "organicSeries": "Other",
+      "paidSeries": "Paid",
+      "drillDown": "Drill down",
+      "drills": {
+        "source": "Source / medium",
+        "campaign": "Campaign",
+        "term": "Term",
+        "content": "Content",
+        "referrer": "Referrer"
+      },
+      "drillEmpty": {
+        "source": "No tagged sources yet",
+        "campaign": "No campaigns yet",
+        "term": "No search terms yet",
+        "content": "No ad content tags yet",
+        "referrer": "No referring sites yet"
+      },
+      "note": "Channels come from the landing URL (UTM tags, ad click ids) and the referring site. Sign-ups and payments are credited to the visit they happened in."
+    },
+    "behaviour": {
+      "scrollTitle": "How far visitors scroll",
+      "timeTitle": "Time on the page",
+      "scroll": {
+        "underQuarter": "Under a quarter",
+        "quarterToHalf": "A quarter to half",
+        "halfToThreeQuarters": "Half to three quarters",
+        "most": "Almost all",
+        "all": "The whole page"
+      },
+      "time": {
+        "under10s": "Under 10 seconds",
+        "s10to30": "10 to 30 seconds",
+        "s30to60": "30 to 60 seconds",
+        "m1to3": "1 to 3 minutes",
+        "m3to10": "3 to 10 minutes",
+        "over10m": "Over 10 minutes"
+      },
+      "landingPages": "Landing pages",
+      "pagesViewed": "Pages viewed",
+      "heatmap": "When visitors browse (IST)",
+      "cols": {
+        "landingPage": "Landing page",
+        "page": "Page"
+      },
+      "note": "Times are India time. Scroll and time are measured when the tab is hidden or closed."
+    },
+    "funnel": {
+      "empty": "No visits in this period",
+      "signedUp": "Signed up",
+      "startedCheckout": "Started checkout",
+      "paid": "Paid",
+      "leftCheckout": "Left checkout",
+      "ofStarted": "{share} of those who started",
+      "startedNotPaid": "Started checkout, did not pay",
+      "visitsCount": "{count} visits",
+      "signupFunnel": "Sign-up funnel",
+      "steps": {
+        "sessions": "Visited the site",
+        "signup": "Signed up",
+        "applied": "Applied for a store",
+        "checkout": "Started checkout",
+        "paid": "Paid"
+      },
+      "dropped": "{count} dropped off ({share})",
+      "noDrop": "No one dropped off",
+      "stepBefore": "{step} from the step before (was {before})",
+      "before": "{count} before",
+      "noVisits": "No visits yet",
+      "cols": {
+        "signedUp": "Signed up",
+        "applied": "Applied",
+        "checkout": "Checkout",
+        "paid": "Paid"
+      },
+      "note": "A visit counts at a step when it reached it or any later one. Login is not a step."
+    },
+    "audience": {
+      "browser": "Browser",
+      "os": "Operating system",
+      "newVsReturning": "New and returning",
+      "country": "Country",
+      "language": "Language",
+      "timeZone": "Time zone",
+      "screen": "Screen size",
+      "connection": "Connection",
+      "region": "Region",
+      "city": "City",
+      "fourG": "4G or better",
+      "slow2g": "Very slow (2G)",
+      "note": "Country comes from the network edge, else the browser's time zone. No IP address is stored."
+    },
+    "realtime": {
+      "visitorsNow": "Visitors now",
+      "last30": "Last 30 minutes",
+      "perMinute": "Page views per minute",
+      "whereFrom": "Where they came from",
+      "nobody": "Nobody on the site right now",
+      "whatDid": "What they did",
+      "noActivity": "No sign-up activity in the last 30 minutes",
+      "visitors30": "Visitors in the last 30 minutes",
+      "noVisits30": "No visits in the last 30 minutes",
+      "signedUp": "Signed up",
+      "paid": "Paid",
+      "now": "Just now",
+      "minutesAgo": "{count} min ago",
+      "hoursAgo": "{count} h ago",
+      "refreshNote": "Updated {time}.",
+      "cols": {
+        "seen": "Page seen",
+        "did": "Did",
+        "lastSeen": "Last seen",
+        "what": "What",
+        "page": "Page",
+        "when": "When",
+        "landedOn": "Landed on"
+      },
+      "events": {
+        "tapped": "Tapped a link",
+        "signup": "Signed up",
+        "apply": "Applied for a store",
+        "checkout": "Started checkout",
+        "purchase": "Paid"
+      }
+    }
   }
 }

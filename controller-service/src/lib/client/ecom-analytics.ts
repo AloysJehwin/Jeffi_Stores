@@ -2,6 +2,8 @@
 // these land in the same property as the store (filter by hostname), and ecom's GTM container (ECOM_GTM_ID)
 // reads the same dataLayer.
 
+import { sendEcomFunnel } from './ecom-visit'
+
 type Gtag = (...args: unknown[]) => void
 
 const CURRENCY = 'INR'
@@ -46,25 +48,28 @@ function planParams(plan: PlanInfo) {
 
 export function trackOwnerAuth(mode: 'signup' | 'signin', method: 'email' | 'google' | 'phone'): void {
   gtag()?.('event', mode === 'signup' ? 'sign_up' : 'login', { method })
+  if (mode === 'signup') sendEcomFunnel('signup')
 }
 
 /** Application sent for review; the store is not paid for yet. */
 export function trackStoreApplication(plan: PlanInfo): void {
   gtag()?.('event', 'generate_lead', planParams(plan))
+  sendEcomFunnel('apply')
 }
 
 export function trackSubscriptionCheckout(plan: PlanInfo): void {
   gtag()?.('event', 'begin_checkout', planParams(plan))
+  sendEcomFunnel('checkout')
 }
 
 /** Once per subscription per browser; GA also dedupes purchases on transaction_id. */
 export function trackSubscriptionPurchase(subscriptionId: string, plan: PlanInfo): void {
-  const g = gtag()
-  if (!g || !subscriptionId) return
+  if (!subscriptionId) return
   try {
     const seen: string[] = JSON.parse(localStorage.getItem(PURCHASED_KEY) || '[]')
     if (seen.includes(subscriptionId)) return
     localStorage.setItem(PURCHASED_KEY, JSON.stringify([...seen, subscriptionId].slice(-20)))
   } catch {}
-  g('event', 'purchase', { transaction_id: subscriptionId, ...planParams(plan) })
+  gtag()?.('event', 'purchase', { transaction_id: subscriptionId, ...planParams(plan) })
+  sendEcomFunnel('purchase')
 }

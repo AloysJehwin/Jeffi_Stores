@@ -310,3 +310,10 @@ ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_re
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_token_key UNIQUE (token);
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_channel_check CHECK (channel IN ('email','whatsapp','sms'));
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_status_check CHECK (status IN ('sending','sent','failed','skipped','suppressed'));
+
+ALTER TABLE ONLY public.ecom_sessions ADD CONSTRAINT ecom_sessions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_sessions ADD CONSTRAINT ecom_sessions_session_key UNIQUE (session_id);
+ALTER TABLE ONLY public.ecom_sessions ADD CONSTRAINT ecom_sessions_max_scroll_check CHECK (((max_scroll >= 0) AND (max_scroll <= 100)));
+ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_type_check CHECK (type IN ('pageview','click','signup','apply','checkout','purchase'));
+ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_target_check CHECK (target IS NULL OR target IN ('call','whatsapp','email','map','social','link'));

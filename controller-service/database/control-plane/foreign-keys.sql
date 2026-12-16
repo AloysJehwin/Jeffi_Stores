@@ -125,3 +125,4 @@ ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_re
     FOREIGN KEY (campaign_id) REFERENCES public.ecom_campaigns(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_contact_id_fkey
     FOREIGN KEY (contact_id) REFERENCES public.ecom_campaign_contacts(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_session_fkey FOREIGN KEY (session_id) REFERENCES public.ecom_sessions(session_id) ON DELETE CASCADE;

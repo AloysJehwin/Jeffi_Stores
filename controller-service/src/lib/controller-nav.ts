@@ -25,6 +25,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/workflows', label: 'Workflows', group: 'Workflows & messaging' },
   { href: '/templates', label: 'Templates', group: 'Workflows & messaging' },
   { href: '/numbers', label: 'Numbers', group: 'Workflows & messaging' },
+  { href: '/marketing/traffic', label: 'Traffic', group: 'Marketing' },
   { href: '/marketing/campaigns', label: 'Campaigns', group: 'Marketing' },
   { href: '/marketing/google-ads', label: 'Google Ads', group: 'Marketing' },
   { href: '/marketing/meta-ads', label: 'Meta Ads', group: 'Marketing' },

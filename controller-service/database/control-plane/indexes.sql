@@ -154,3 +154,9 @@ CREATE INDEX IF NOT EXISTS idx_ecom_campaigns_due ON public.ecom_campaigns USING
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ecom_campaign_recipients_send ON public.ecom_campaign_recipients USING btree (campaign_id, contact_id, step, channel) WHERE (contact_id IS NOT NULL AND test = false);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_campaign ON public.ecom_campaign_recipients USING btree (campaign_id, sent_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_contact ON public.ecom_campaign_recipients USING btree (contact_id) WHERE (contact_id IS NOT NULL);
+
+CREATE INDEX IF NOT EXISTS idx_ecom_sessions_started ON public.ecom_sessions USING btree (started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ecom_sessions_seen ON public.ecom_sessions USING btree (last_seen_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ecom_sessions_visitor ON public.ecom_sessions USING btree (visitor_key, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ecom_events_created ON public.ecom_events USING btree (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ecom_events_session ON public.ecom_events USING btree (session_id);

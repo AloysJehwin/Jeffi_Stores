@@ -6,6 +6,7 @@ import IntlProvider from '@/components/i18n/IntlProvider'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import AttributionCapture from './AttributionCapture'
+import EcomVisitTracker from './EcomVisitTracker'
 import EcomNav from './EcomNav'
 import EcomMain from './EcomMain'
 import EcomFooter from './EcomFooter'
@@ -45,6 +46,7 @@ export default async function EcomLayout({ children }: { children: React.ReactNo
     <IntlProvider namespaces={['controller.ecom']}>
       <div className={`ecom-scope ${display.variable} min-h-screen bg-surface flex flex-col`}>
         <AttributionCapture />
+        <EcomVisitTracker />
         <EcomNav owner={owner ? { email: owner.email, name: owner.name } : null} />
         <EcomMain footer={<EcomFooter />}>{children}</EcomMain>
       </div>
