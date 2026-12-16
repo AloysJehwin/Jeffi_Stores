@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "31d0d08c91f607670b980b7429253f80d9dd551ba4febc0daf2709e6c1ca9e6b",
+ "manifestHash": "d60b41db5cfff68fc7ed1b78f38deec7c3f7b75ecb431d57a141faf08eae97a8",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -45921,7 +45921,8 @@
       "enum": [
        "google_tag_id",
        "google_ads_conversion_id",
-       "google_ads_conversion_label"
+       "google_ads_conversion_label",
+       "google_tag_manager_id"
       ]
      },
      "value": {

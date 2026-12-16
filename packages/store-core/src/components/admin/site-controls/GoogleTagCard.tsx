@@ -17,6 +17,7 @@ const FIELDS: Field[] = [
   { key: 'google_tag_id', placeholder: 'G-XXXXXXXXXX' },
   { key: 'google_ads_conversion_id', placeholder: 'AW-123456789' },
   { key: 'google_ads_conversion_label', placeholder: 'AbC-D_efG-h12_34-567' },
+  { key: 'google_tag_manager_id', placeholder: 'GTM-XXXXXXX' },
 ]
 
 function TagField({ field, initial }: { field: Field; initial: string }) {
@@ -107,6 +108,9 @@ export default function GoogleTagCard({
         <p className="mt-1 text-xs text-foreground-muted">
           {isTenant ? t('siteControls.googleTag.emptyTenant') : t('siteControls.googleTag.emptyPlatform')}
         </p>
+      </FullSpan>
+      <FullSpan>
+        <TagField field={FIELDS[3]} initial={initial.google_tag_manager_id} />
       </FullSpan>
       <TagField field={FIELDS[1]} initial={initial.google_ads_conversion_id} />
       <TagField field={FIELDS[2]} initial={initial.google_ads_conversion_label} />

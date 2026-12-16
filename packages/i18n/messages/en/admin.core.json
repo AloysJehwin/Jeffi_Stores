@@ -4707,7 +4707,7 @@
     },
     "googleTag": {
       "title": "Google tag & Ads",
-      "description": "Measure storefront traffic and purchases in Google Analytics and Google Ads. Visitors are asked for cookie consent first; tags only store cookies after they agree.",
+      "description": "Measure storefront traffic and purchases in Google Analytics and Google Ads. Paste an ID or the whole install snippet; the ID is picked out. Visitors are asked for cookie consent first; tags only store cookies after they agree.",
       "fields": {
         "google_tag_id": {
           "label": "Google tag ID",
@@ -4720,6 +4720,10 @@
         "google_ads_conversion_label": {
           "label": "Ads conversion label",
           "hint": "The part after the slash in send_to."
+        },
+        "google_tag_manager_id": {
+          "label": "Tag Manager container",
+          "hint": "GTM- ID from Google Tag Manager, if your Ads account set one up. Loads every tag in the container."
         }
       },
       "emptyTenant": "Leave empty to load no Google tag on your store.",

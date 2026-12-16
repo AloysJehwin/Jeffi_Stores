@@ -114,6 +114,7 @@ const EDITABLE_KEYS = [
   'google_tag_id',
   'google_ads_conversion_id',
   'google_ads_conversion_label',
+  'google_tag_manager_id',
   // Keyboard shortcuts
   'shortcut_new_product',
   'shortcut_cash_sale',

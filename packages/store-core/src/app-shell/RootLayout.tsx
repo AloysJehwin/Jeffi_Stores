@@ -21,7 +21,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
-import { resolveGoogleTag, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
+import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
 import NavigationProgress from '@/components/visitor/NavigationProgress'
@@ -123,7 +123,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const adClient = isStorefrontHost ? adsenseClient() : null
   const adTenantId = (await resolveRequestTenantId()) ?? tenant?.tenantId
   const showAds = !!adClient && !(await storeIsAdFree(adTenantId))
-  const cookieConsent = (hasGoogleTag || showAds) && isStorefrontHost
+  // ecom's container, else the store's own (its storefront only).
+  const gtmId = isEcomSubdomain ? ECOM_GTM_ID : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
+  const cookieConsent = (hasGoogleTag || showAds || !!gtmId) && isStorefrontHost
   // A Site Builder theme recolours and re-fonts the store and business pages, decided by the app first (JEFFI_APP,
   // so /admin on any host is never themed) and the host second; the admin app takes it only when the store opts in.
   // Set on the body, twice-classed, so it wins over the base :root / .dark variables.
@@ -190,8 +192,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const siteThemeCss = siteTheme
     ? `${cssVarsRule('body.site-theme.site-theme', themeCssVars(siteTheme))}body.site-theme{font-family:var(--font-body),system-ui,sans-serif}`
     : null
-  const ecomGtm = isEcomSubdomain ? ECOM_GTM_ID : null
-  const consentBootstrap = hasGoogleTag ? googleTag! : showAds || ecomGtm ? { tagIds: [], conversionSendTo: null } : null
+  const consentBootstrap = hasGoogleTag ? googleTag! : showAds || gtmId ? { tagIds: [], conversionSendTo: null } : null
   const initialStoreConfig: StoreConfig = {
     slug: storeSlug,
     identity: {
@@ -268,7 +269,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             strategy="afterInteractive"
           />
         )}
-        {ecomGtm && <Script id="ecom-gtm" src={`https://www.googletagmanager.com/gtm.js?id=${ecomGtm}`} strategy="afterInteractive" />}
+        {gtmId && <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} strategy="afterInteractive" />}
         {/* After hydration: loaded from <head> it inserts its own script there first, React's head no longer
             matches the server's, and every page was thrown away and redrawn blank on the client. The
             google-adsense-account meta tag above is what site verification reads. */}

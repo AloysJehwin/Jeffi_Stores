@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-// GoogleTagCard: three validated text fields that PATCH /api/admin/settings on blur. Validation runs
+// GoogleTagCard: four validated text fields that PATCH /api/admin/settings on blur. Validation runs
 // client-side (lib/analytics/google-tag) before any network call, so a bad value never reaches fetch.
 
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -15,7 +15,7 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite })
 
 import GoogleTagCard from '@/components/admin/site-controls/GoogleTagCard'
 
-const initial = { google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '' } as const
+const initial = { google_tag_id: '', google_ads_conversion_id: '', google_ads_conversion_label: '', google_tag_manager_id: '' } as const
 
 function okFetch() {
   return vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok: true, json: async () => ({}) })
@@ -27,12 +27,25 @@ describe('GoogleTagCard', () => {
     canWrite = true
   })
 
-  it('renders the three labelled fields with their placeholders', () => {
+  it('renders the four labelled fields with their placeholders', () => {
     render(<GoogleTagCard initial={initial} isTenant />)
     expect(screen.getByText('Google tag ID')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('G-XXXXXXXXXX')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('AW-123456789')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('AbC-D_efG-h12_34-567')).toBeInTheDocument()
+    expect(screen.getByText('Tag Manager container')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('GTM-XXXXXXX')).toBeInTheDocument()
+  })
+
+  it('saves the container ID picked out of a pasted Tag Manager snippet', async () => {
+    const fetchMock = okFetch()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<GoogleTagCard initial={initial} isTenant />)
+    const input = screen.getByPlaceholderText('GTM-XXXXXXX')
+    fireEvent.change(input, { target: { value: "<script>(function(w,d,s,l,i){})(window,document,'script','dataLayer','GTM-WQP6SN4R');</script>" } })
+    fireEvent.blur(input)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ key: 'google_tag_manager_id', value: 'GTM-WQP6SN4R' })
   })
 
   it('shows the tenant hint when isTenant is true', () => {

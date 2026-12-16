@@ -4,6 +4,7 @@ import {
   FLAGSHIP_GOOGLE_TAG_ID,
   gtagBootstrapScript,
   resolveGoogleTag,
+  resolveTagManagerId,
   validateGoogleTagSetting,
 } from '@/lib/analytics/google-tag'
 
@@ -36,6 +37,24 @@ describe('validateGoogleTagSetting', () => {
     })
     expect(validateGoogleTagSetting('google_ads_conversion_label', 'AW-1/abc').ok).toBe(false)
     expect(validateGoogleTagSetting('google_ads_conversion_label', 'abc').ok).toBe(false)
+  })
+
+  it('Tag Manager container must be GTM- plus letters and digits', () => {
+    expect(validateGoogleTagSetting('google_tag_manager_id', ' gtm-wqp6sn4r ')).toEqual({ ok: true, value: 'GTM-WQP6SN4R' })
+    expect(validateGoogleTagSetting('google_tag_manager_id', 'G-AB12CD34EF').ok).toBe(false)
+    const asTag = validateGoogleTagSetting('google_tag_id', 'GTM-WQP6SN4R')
+    expect(asTag.ok).toBe(false)
+    expect(asTag.ok ? '' : asTag.error).toMatch(/Tag Manager/)
+  })
+
+  it('picks the id out of a pasted install snippet', () => {
+    const gtag = '<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18636379112"></script>'
+    expect(validateGoogleTagSetting('google_tag_id', gtag)).toEqual({ ok: true, value: 'AW-18636379112' })
+    const gtm = "<script>(function(w,d,s,l,i){})(window,document,'script','dataLayer','GTM-WQP6SN4R');</script>"
+    expect(validateGoogleTagSetting('google_tag_manager_id', gtm)).toEqual({ ok: true, value: 'GTM-WQP6SN4R' })
+    const sendTo = "gtag('event', 'conversion', {'send_to': 'AW-123456789/AbC-D_efG-h12'});"
+    expect(validateGoogleTagSetting('google_ads_conversion_id', sendTo)).toEqual({ ok: true, value: 'AW-123456789' })
+    expect(validateGoogleTagSetting('google_ads_conversion_label', sendTo)).toEqual({ ok: true, value: 'AbC-D_efG-h12' })
   })
 
   it('empty clears any field', () => {
@@ -129,5 +148,13 @@ describe('gtagBootstrapScript consent defaults', () => {
     run(gtagBootstrapScript(cfg, false))
     expect(calls().some(x => x[0] === 'consent')).toBe(false)
     expect(w.jeffiConsent).toBeUndefined()
+  })
+})
+
+describe('resolveTagManagerId', () => {
+  it('loads a valid container and nothing otherwise', () => {
+    expect(resolveTagManagerId('gtm-abcd123')).toBe('GTM-ABCD123')
+    expect(resolveTagManagerId('')).toBeNull()
+    expect(resolveTagManagerId('GTM-')).toBeNull()
   })
 })

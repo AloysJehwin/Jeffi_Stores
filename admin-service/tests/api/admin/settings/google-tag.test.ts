@@ -52,6 +52,12 @@ describe('PATCH /api/admin/settings — Google tag & Ads', () => {
     expect(upserted()).toHaveLength(0)
   })
 
+  it('saves a Tag Manager container picked out of a pasted snippet', async () => {
+    const res = await patch({ key: 'google_tag_manager_id', value: "<script>(function(w,d,s,l,i){})(window,document,'script','dataLayer','gtm-wqp6sn4r');</script>" })
+    expect(res.status).toBe(200)
+    expect(upserted()[0][1]).toEqual(['google_tag_manager_id', 'GTM-WQP6SN4R'])
+  })
+
   it('allows clearing a value', async () => {
     const res = await patch({ key: 'google_ads_conversion_label', value: '' })
     expect(res.status).toBe(200)

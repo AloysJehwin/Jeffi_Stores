@@ -801,6 +801,7 @@ export default async function SiteControlsPage({
                         google_tag_id: c.marketing.googleTagId,
                         google_ads_conversion_id: c.marketing.googleAdsConversionId,
                         google_ads_conversion_label: c.marketing.googleAdsConversionLabel,
+                        google_tag_manager_id: c.marketing.googleTagManagerId,
                       }}
                     />
                   </div>

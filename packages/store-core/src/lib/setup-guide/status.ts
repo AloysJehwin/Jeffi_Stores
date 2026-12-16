@@ -184,7 +184,8 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     return n > 1 ? done(`${n} admins`) : todo()
   },
   async 'google-tag'(ctx) {
-    return has((await ctx.settings()).google_tag_id) ? done() : todo()
+    const s = await ctx.settings()
+    return has(s.google_tag_id) || has(s.google_tag_manager_id) ? done() : todo()
   },
 
   async razorpay(ctx) {
