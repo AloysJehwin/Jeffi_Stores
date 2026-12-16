@@ -284,7 +284,7 @@ async function productSpotlight(config: Record<string, unknown>): Promise<Previe
 
 // Admin-authored media sections draw straight from the (validated) config; no DB involved.
 function motionHero(config: Record<string, unknown>): PreviewResult {
-  const items = motionHeroSlides({ config }).map((s, i) => ({ id: String(i), name: s.headline, image_url: s.bgImage }))
+  const items = motionHeroSlides({ config }).map((s, i) => ({ id: String(i), name: s.headline ?? s.eyebrow ?? '', image_url: s.bgImage }))
   return items.length > 0
     ? { kind: 'hero', items }
     : { kind: 'hero', items, note: 'addHeroSlide' }

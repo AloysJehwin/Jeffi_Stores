@@ -736,7 +736,7 @@ const objects = (raw: unknown): Record<string, unknown>[] =>
 export const FG_FRAMES = ['rounded', 'fade', 'none'] as const
 export type FgFrame = (typeof FG_FRAMES)[number]
 
-// Animated hero: `config.slides`, each with a background image and a headline at least.
+// Animated hero: `config.slides`; a slide needs only a background image.
 export interface MotionHeroSlide {
   bgImage: string
   /** MP4/WebM behind the slide; `bgImage` is its poster. Absent when unset. */
@@ -744,7 +744,7 @@ export interface MotionHeroSlide {
   fgImage: string | null
   fgFrame: FgFrame
   eyebrow: string | null
-  headline: string
+  headline: string | null
   sub: string | null
   ctaLabel: string | null
   url: string | null
@@ -754,8 +754,7 @@ export function motionHeroSlides(section: Pick<HomepageSection, 'config'>): Moti
   const slides: MotionHeroSlide[] = []
   for (const r of objects(section.config?.slides)) {
     const bgImage = safeHref(str(r.bgImage))
-    const headline = str(r.headline)
-    if (!bgImage || !headline) continue
+    if (!bgImage) continue
     const bgVideo = safeHref(str(r.bgVideo))
     slides.push({
       bgImage,
@@ -763,7 +762,7 @@ export function motionHeroSlides(section: Pick<HomepageSection, 'config'>): Moti
       fgImage: safeHref(str(r.fgImage)),
       fgFrame: FG_FRAMES.find(f => f === r.fgFrame) ?? 'rounded',
       eyebrow: str(r.eyebrow),
-      headline,
+      headline: str(r.headline),
       sub: str(r.sub),
       ctaLabel: str(r.ctaLabel),
       url: safeHref(str(r.url)),

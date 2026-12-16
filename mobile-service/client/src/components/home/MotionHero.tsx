@@ -95,13 +95,15 @@ function Card({ slide, info, active }: { slide: MotionHeroSlide; info: PageInfo;
             {slide.eyebrow}
           </Overline>
         ) : null}
-        <Text
-          className="font-display font-extrabold text-white"
-          numberOfLines={3}
-          style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.02), letterSpacing: -titleSize * 0.02 }}
-        >
-          {slide.headline}
-        </Text>
+        {slide.headline ? (
+          <Text
+            className="font-display font-extrabold text-white"
+            numberOfLines={3}
+            style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.02), letterSpacing: -titleSize * 0.02 }}
+          >
+            {slide.headline}
+          </Text>
+        ) : null}
         {slide.sub ? (
           <Text className="mt-2 text-sm leading-5 text-white/70" numberOfLines={2}>
             {slide.sub}

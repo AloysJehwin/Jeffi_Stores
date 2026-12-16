@@ -112,7 +112,8 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/gst', label: 'GST compliance', scope: 'gst:read', group: 'Finance' },
   { href: '/admin/agent', label: 'AI agent', scope: 'agent:read', group: 'AI assistant', exactMatch: true },
   { href: '/admin/agent/logs', label: 'Agent logs', scope: 'agent:read', group: 'AI assistant' },
-  { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store' },
+  // The Block builder (settings/homepage) is a tab of Site builder.
+  { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store', matchPaths: ['/admin/settings/homepage'] },
   { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
   { href: '/admin/team-hub', label: 'Team hub', scope: 'team_hub:read', group: 'Team & settings' },

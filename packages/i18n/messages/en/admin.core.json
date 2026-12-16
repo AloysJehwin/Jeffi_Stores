@@ -5370,7 +5370,7 @@
         "note": "These picks are personalised per shopper from their browsing and order history, so there is nothing to configure. The section is hidden entirely for signed-out visitors."
       },
       "motionHero": {
-        "slidesHint": "Each slide needs a background image and a headline. A background video plays over its image. The foreground image drifts over the background as the slide plays.",
+        "slidesHint": "Each slide needs a background image; the headline and the rest are optional. A background video plays over its image. The foreground image drifts over the background as the slide plays.",
         "background": "Background",
         "foreground": "Foreground image (optional)",
         "foregroundStyle": "Foreground style",
@@ -5380,7 +5380,7 @@
           "none": "No frame (transparent PNG cutout)"
         },
         "secondsHint": "3 to {max} seconds before the next slide plays.",
-        "needOne": "Add at least one slide with a background image and a headline; the hero stays hidden until then.",
+        "needOne": "Add at least one slide with a background image; the hero stays hidden until then.",
         "replaces": "This replaces the Hero slides section on this layout — the two can't be combined."
       },
       "productRow": {

@@ -75,7 +75,7 @@ function slidesPreviewConfig(section: HomepageSection): Record<string, unknown> 
 function previewConfig(section: HomepageSection): Record<string, unknown> {
   switch (section.type) {
     case 'motion_hero':
-      return { slides: motionHeroSlides(section).map(s => ({ bgImage: s.bgImage, headline: s.headline })) }
+      return { slides: motionHeroSlides(section).map(s => ({ bgImage: s.bgImage, headline: s.headline, eyebrow: s.eyebrow })) }
     case 'stories':
       return {
         groups: storyGroups(section).map(g => ({

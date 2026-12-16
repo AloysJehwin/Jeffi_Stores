@@ -133,7 +133,7 @@ export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain'
                 index={active}
                 progress={progress}
                 onSelect={go}
-                label={i => t('goTo', { number: i + 1, title: slides[i].headline })}
+                label={i => t('goTo', { number: i + 1, title: slideTitle(slides[i]) ?? t('position', { number: i + 1, total: count }) })}
                 className="absolute inset-x-0 bottom-0 z-30 flex gap-1.5 px-5 pb-5 sm:px-8 md:px-12 lg:px-16"
               />
             </>
@@ -143,6 +143,8 @@ export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain'
     </div>
   )
 }
+
+const slideTitle = (s: MotionHeroSlide) => s.headline ?? s.eyebrow ?? s.ctaLabel
 
 interface SlideProps {
   slide: MotionHeroSlide
@@ -207,7 +209,7 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
             {/* The image hugs its own shape so a frame or fade follows its edges, not the box. */}
             <StoreImage
               src={slide.fgImage}
-              alt={slide.headline}
+              alt={slideTitle(slide) ?? ''}
               priority={index === 0}
               sizes="(min-width: 768px) 36vw, 56vw"
               wrapperClassName={`relative flex h-full w-full justify-end md:items-center ${slide.fgFrame === 'none' ? 'items-end' : 'items-start'}`}
@@ -231,12 +233,14 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
             {slide.eyebrow}
           </motion.p>
         )}
-        <motion.h1
-          variants={headlineVariants(reduced)}
-          className="ui-heading shape-short-title text-[clamp(2rem,6vw,4.5rem)] font-black leading-[0.95] tracking-tight"
-        >
-          <RevealWords text={slide.headline} reduced={reduced} />
-        </motion.h1>
+        {slide.headline && (
+          <motion.h1
+            variants={headlineVariants(reduced)}
+            className="ui-heading shape-short-title text-[clamp(2rem,6vw,4.5rem)] font-black leading-[0.95] tracking-tight"
+          >
+            <RevealWords text={slide.headline} reduced={reduced} />
+          </motion.h1>
+        )}
         {slide.sub && (
           <motion.p
             variants={riseVariants(reduced, 0.55)}

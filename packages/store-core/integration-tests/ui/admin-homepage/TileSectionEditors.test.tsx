@@ -270,7 +270,7 @@ describe('MotionHeroEditor', () => {
 
   it('asks for a slide when none are saved and always notes the Hero replacement', () => {
     renderEditor(MotionHeroEditor, 'motion_hero')
-    expect(screen.getByText(/Add at least one slide with a background image and a headline/)).toBeInTheDocument()
+    expect(screen.getByText(/Add at least one slide with a background image;/)).toBeInTheDocument()
     expect(screen.getByText(/replaces the Hero slides section/)).toBeInTheDocument()
     expect(input('Seconds per slide')).toHaveValue(6)
   })
