@@ -6,7 +6,7 @@ import { preauthorize, settle, billedTenantId, AiWalletError, type UsageUnits } 
 import { aiGatewayUrl, aiGatewayHeaders } from '@/lib/shared/ai-client'
 import { uploadGalleryImage, putObjectBuffer, getS3Url, currentBucket } from '@/lib/shared/s3'
 import { query, queryOne } from '@/lib/shared/db'
-import { AI_VIDEO_ASPECTS, AI_VIDEO_DURATIONS, PNG_IMAGE_FEATURES, type AiVideoAspect } from './media-features'
+import { AI_VIDEO_ASPECTS, AI_VIDEO_DURATIONS, PNG_IMAGE_FEATURES, imageQualityFor, type AiVideoAspect } from './media-features'
 import { padToAspect, extForMime } from './reshape-image'
 import { directImagePrompt, directVideoPrompt } from './art-direction'
 import { resilientFetch } from '@jeffi/resilience'
@@ -304,7 +304,7 @@ export async function generateImage(opts: GenerateImageOpts): Promise<GenerateIm
         width: opts.width,
         height: opts.height,
         n,
-        quality: opts.quality ?? policy?.aiImageDefaultQuality ?? 'standard',
+        quality: imageQualityFor(opts.feature, opts.quality ?? policy?.aiImageDefaultQuality ?? 'standard'),
         provider: opts.provider,
         providers: policy?.aiImageProviders.length ? policy.aiImageProviders : undefined,
         models: policy?.aiModels.image,

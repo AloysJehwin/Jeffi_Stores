@@ -38,6 +38,10 @@ export const AI_VIDEO_FEATURES = ['social_video', 'homepage_video', 'offer_video
 export type AiVideoFeature = (typeof AI_VIDEO_FEATURES)[number]
 
 export type AiQuality = 'draft' | 'standard' | 'premium'
+/** Paid ads skip the draft tier: its fast model ignores the negative prompt and garbles faces. */
+export const NO_DRAFT_FEATURES = new Set(['ads_image', 'meta_ads_image'])
+export const imageQualityFor = (feature: string, q: AiQuality): AiQuality => (q === 'draft' && NO_DRAFT_FEATURES.has(feature) ? 'standard' : q)
+
 export const AI_QUALITIES: { value: AiQuality; label: string }[] = [
   { value: 'draft', label: 'Draft (fast)' },
   { value: 'standard', label: 'Standard' },

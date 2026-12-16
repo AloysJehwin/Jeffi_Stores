@@ -42,14 +42,15 @@ export const VIDEO_BRIEFS: Record<string, string> = {
 
 const VECTOR = new Set(['brand_image', 'logo_image'])
 
-const PHOTO_QUALITY = 'Photorealistic, ultra-detailed, high dynamic range, accurate true-to-life colours, professional colour grading and retouching.'
+const PHOTO_QUALITY =
+  'Photorealistic, ultra-detailed, high dynamic range, accurate true-to-life colours, professional colour grading and retouching. Any person shown has natural anatomy: exactly one head and one face, natural eyes, two arms and natural hands with five fingers. Every hand in the frame belongs to a visible person, and each object appears once.'
 const VECTOR_QUALITY = 'Crisp vector-clean edges, flat colour, no photographic effects, no 3D render, no mockup.'
 const NO_TEXT = 'No text, letters, numbers, logos or watermarks anywhere in the image.'
 const CUTOUT = 'Isolated subject on a plain, evenly lit seamless background with a clean, crisp silhouette and nothing touching it.'
 const REFERENCE = 'Keep the product exactly as in the reference image: the same shape, colours, labels, logo and details; change only the scene, light and styling.'
 
 const PHOTO_NEGATIVE =
-  'blurry, out of focus, low resolution, pixelated, noise, jpeg artifacts, overexposed, underexposed, washed-out colours, oversaturated, distorted or warped product, wrong proportions, melted shapes, extra or missing parts, deformed hands, extra fingers, duplicated objects, cluttered background, harsh unflattering shadows, cheap stock-photo look, frame, border, collage, split screen'
+  'blurry, out of focus, low resolution, pixelated, noise, jpeg artifacts, two heads, duplicate face, extra face, merged or overlapping people, deformed face, extra arms, extra limbs, disembodied or floating hands, hands reaching in from the frame edge, duplicated phone or device, overexposed, underexposed, washed-out colours, oversaturated, distorted or warped product, wrong proportions, melted shapes, extra or missing parts, deformed hands, extra fingers, duplicated objects, cluttered background, harsh unflattering shadows, cheap stock-photo look, frame, border, collage, split screen'
 const VECTOR_NEGATIVE = 'photograph, photorealistic, 3d render, mockup, gradient mesh, drop shadow, busy detail, clip art, blurry, pixelated, jpeg artifacts, frame, border'
 const TEXT_NEGATIVE = 'text, watermark, signature, garbled letters, misspelled words, random characters'
 
