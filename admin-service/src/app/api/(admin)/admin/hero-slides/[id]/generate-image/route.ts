@@ -53,7 +53,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     let url: string
     let blurhash: string | null | undefined
     try {
-      const r = await generateImage({ feature: 'hero_image', prompt, width: 1536, height: 640, n: 1, ref: id, actor: admin.email ?? null })
+      const r = await generateImage({ feature: 'hero_image', prompt, brief: false, width: 1536, height: 640, n: 1, ref: id, actor: admin.email ?? null })
       if (!r.images[0]) {
         const t = await getTranslations('admin.core')
         return NextResponse.json({ error: t('api.heroSlides.noImage') }, { status: 502 })

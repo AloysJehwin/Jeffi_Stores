@@ -114,7 +114,7 @@ export function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
 }
 
 /** Product photos, an upload or an AI image (the chosen product photo is the AI reference). */
-export function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; value: string; onChange: (url: string) => void; prompt: string }) {
+export function ImageChoice({ photos, value, onChange, prompt, subject }: { photos: string[]; value: string; onChange: (url: string) => void; prompt: string; subject?: string }) {
   const file = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -163,6 +163,7 @@ export function ImageChoice({ photos, value, onChange, prompt }: { photos: strin
           feature="meta_ads_image"
           sizes={AI_SIZES}
           defaultPrompt={prompt}
+          subject={subject}
           referenceImageUrl={reference}
           saveToGallery
           onPick={img => onChange(img.url)}
@@ -344,7 +345,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
       </Field>
       <div className="space-y-1">
         <p className="text-xs text-foreground-muted">{t('metaAds.dialog.imageHint')}</p>
-        <ImageChoice photos={product?.images ?? []} value={f.imageUrl} onChange={u => set('imageUrl', u)} prompt={product ? `${product.name}, lifestyle product photo for a Facebook ad` : ''} />
+        <ImageChoice photos={product?.images ?? []} value={f.imageUrl} onChange={u => set('imageUrl', u)} prompt={product ? `${product.name} in an aspirational everyday moment, the product clearly visible and in sharp focus, lifestyle photo for a Facebook and Instagram feed ad` : ''} subject={product?.name} />
       </div>
     </Shell>
   )
@@ -390,7 +391,7 @@ export function ChangeImageDialog({ ad, onClose, onDone }: { ad: { id: string; n
       <Field group label={t('metaAds.dialog.productPhotosOptional')}>
         <ProductSearch onPick={setProduct} />
       </Field>
-      <ImageChoice photos={product?.images ?? []} value={imageUrl} onChange={setImageUrl} prompt={product ? `${product.name}, lifestyle product photo for a Facebook ad` : ad.name} />
+      <ImageChoice photos={product?.images ?? []} value={imageUrl} onChange={setImageUrl} prompt={product ? `${product.name} in an aspirational everyday moment, the product clearly visible and in sharp focus, lifestyle photo for a Facebook and Instagram feed ad` : ad.name} subject={product?.name} />
     </Shell>
   )
 }

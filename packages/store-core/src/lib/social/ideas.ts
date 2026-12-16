@@ -1,6 +1,7 @@
 import { aiChat } from '@/lib/shared/ai-client'
 import { AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
 import { parseHashtags } from './hashtags'
+import { COPY_CRAFT } from '@/lib/ai/copy-craft'
 
 // AI post ideas (the composer's "Ideas", and each run of an AI recurring post), through the gateway.
 
@@ -54,7 +55,10 @@ RULES:
 - ${count} ideas, each a different angle (benefit, how-to, question, offer, story).
 - Caption: 1-3 short sentences, friendly and direct, no markdown, no hashtags in it.
 - 8-12 hashtags each, one word, letters and digits only, no # sign.
-- Only claims the subject and brief support; no invented prices or numbers.`,
+- Only claims the subject and brief support; no invented prices or numbers.
+- Each caption opens with a scroll-stopping hook and ends with a soft call to action.
+
+${COPY_CRAFT}`,
       },
       { role: 'user', content: [opts.subject ? `Subject: ${opts.subject}` : null, opts.brief ? `Brief: ${opts.brief}` : null].filter(Boolean).join('\n').slice(0, 2000) || 'Any subject.' },
     ],

@@ -29,6 +29,8 @@ interface Props {
   scope?: string
   /** Initial prompt (prefilled from context: product name, campaign title). */
   defaultPrompt?: string
+  /** What the picture is of (product, brand or store name); fills the sample prompts. */
+  subject?: string
   /** Size presets to offer; the first is pre-selected. */
   sizes: AiSizePreset[]
   /** Enables image-to-image when set (product lifestyle, clean background). */
@@ -94,6 +96,7 @@ function AiMediaDialog({
   feature,
   scope,
   defaultPrompt = '',
+  subject,
   sizes,
   referenceImageUrl,
   onPick,
@@ -213,7 +216,7 @@ function AiMediaDialog({
       }
     >
       <div className="space-y-3">
-          <PresetChipRow kind="image" feature={feature} onPick={(next: string) => setPrompt(next)} />
+          <PresetChipRow kind="image" feature={feature} subject={subject} onPick={(next: string) => setPrompt(next)} />
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.promptLabel')}</label>
             <AIEnrichButton

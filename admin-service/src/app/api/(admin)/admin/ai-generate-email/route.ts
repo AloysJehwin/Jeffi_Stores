@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { aiChat } from '@/lib/shared/ai-client'
 import { aiDenial } from '@/lib/auth/ai-scope'
+import { COPY_CRAFT } from '@/lib/ai/copy-craft'
 
 export const maxDuration = 120
 export const dynamic = 'force-dynamic'
@@ -45,7 +46,10 @@ URLs — use ${storeUrl} for the storefront. For "track order" / "view order" ac
 
 VARIABLES — insert these tokens verbatim (replaced per recipient at send time). Do NOT wrap them in styling spans. Use every one that fits the message instead of writing the value out:
 ${variables}
-Sign off referencing the {store_name} team. Do not fabricate customer names, codes, prices or order numbers — use variables instead.${campaign ? CAMPAIGN_RULES : ''}`
+Sign off referencing the {store_name} team. Do not fabricate customer names, codes, prices or order numbers — use variables instead.
+
+${COPY_CRAFT}
+- The opening line after the greeting states the point or benefit at once; the button label is a specific action ("Shop the collection", "Track my order"), never "Click here".${campaign ? CAMPAIGN_RULES : ''}`
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)

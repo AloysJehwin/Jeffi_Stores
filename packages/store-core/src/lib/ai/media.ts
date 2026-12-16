@@ -8,6 +8,7 @@ import { uploadGalleryImage, putObjectBuffer, getS3Url, currentBucket } from '@/
 import { query, queryOne } from '@/lib/shared/db'
 import { AI_VIDEO_ASPECTS, AI_VIDEO_DURATIONS, PNG_IMAGE_FEATURES, type AiVideoAspect } from './media-features'
 import { padToAspect, extForMime } from './reshape-image'
+import { directImagePrompt, directVideoPrompt } from './art-direction'
 import { resilientFetch } from '@jeffi/resilience'
 
 export { AiWalletError }
@@ -83,6 +84,8 @@ export interface GenerateImageOpts {
   attachToProductId?: string
   /** Pre-resolved tenant id; routes thread it so persistImage never has to re-resolve. */
   tenantId?: string | null
+  /** False when the prompt already carries its placement brief; the quality line and negative prompt still apply. */
+  brief?: boolean
 }
 
 export interface GenerateImageResult {
@@ -283,13 +286,21 @@ export async function generateImage(opts: GenerateImageOpts): Promise<GenerateIm
   })
   const started = Date.now()
   const policy = await getProviderPolicy(billedTenantId() ?? undefined).catch(() => null)
+  const directed = directImagePrompt({
+    prompt: opts.prompt,
+    feature: opts.feature,
+    negativePrompt: opts.negativePrompt,
+    transparent: opts.transparent,
+    hasReference: !!opts.referenceImageUrl,
+    brief: opts.brief,
+  })
   let gw: GatewayImageResponse
   try {
     gw = await gatewayFetch<GatewayImageResponse>('/v1/images/generate', {
       method: 'POST',
       body: JSON.stringify({
-        prompt: opts.prompt,
-        negativePrompt: opts.negativePrompt,
+        prompt: directed.prompt,
+        negativePrompt: directed.negativePrompt,
         width: opts.width,
         height: opts.height,
         n,
@@ -366,7 +377,7 @@ export async function generateVideo(opts: GenerateVideoOpts): Promise<GenerateVi
     gw = await gatewayFetch<GatewayVideoStart>('/v1/video/generate', {
       method: 'POST',
       body: JSON.stringify({
-        prompt: opts.prompt,
+        prompt: directVideoPrompt({ prompt: opts.prompt, feature: opts.feature, hasImage: !!gatewayImageUrl }),
         imageUrl: gatewayImageUrl,
         durationSec,
         aspect,

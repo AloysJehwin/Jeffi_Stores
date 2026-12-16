@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { generateAiJson } from '@/lib/campaigns/ai-json'
 import { aiDenial } from '@/lib/auth/ai-scope'
 import { adminApi } from '@/lib/i18n/api-text'
+import { COPY_CRAFT } from '@/lib/ai/copy-craft'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -48,6 +49,9 @@ PRODUCT IMAGE RULE (mandatory):
 - Never hand-write <img> tags for products.
 
 Only mention discounts/coupons ({couponCode}, {discountPercent}) if discountPercent > 0.
+
+${COPY_CRAFT}
+- subject_template is specific and benefit-led (no clickbait, no ALL CAPS); the button label is a specific action, never "Click here".
 
 Match tone to the trigger context given by the user (cart abandon = warm urgency; post-purchase = grateful, no upsell; review = simple ask; winback/dormant = "we miss you" + coupon; restock = "back in stock"; price_drop = savings; welcome/featured = friendly intro).`
 

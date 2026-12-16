@@ -28,6 +28,8 @@ interface Props {
   /** Area whose :write scope gates the button; defaults from the feature. */
   scope?: string
   defaultPrompt?: string
+  /** What the clip is of (product or store name); fills the sample prompts. */
+  subject?: string
   /** Image-to-video source; `referenceImageUrl` wins over `defaultImageUrl`. */
   defaultImageUrl?: string
   referenceImageUrl?: string
@@ -58,6 +60,7 @@ export default function AiVideoButton({
   feature = 'social_video',
   scope,
   defaultPrompt = '',
+  subject,
   defaultImageUrl,
   referenceImageUrl,
   defaultAspect = '9:16',
@@ -89,6 +92,7 @@ export default function AiVideoButton({
           feature={feature}
           area={area}
           defaultPrompt={defaultPrompt}
+          subject={subject}
           defaultImageUrl={referenceImageUrl ?? defaultImageUrl}
           defaultAspect={defaultAspect}
           usageRef={usageRef}
@@ -104,6 +108,7 @@ function VideoDialog({
   feature,
   area,
   defaultPrompt,
+  subject,
   defaultImageUrl,
   defaultAspect,
   usageRef,
@@ -113,6 +118,7 @@ function VideoDialog({
   feature: AiVideoFeature
   area: string
   defaultPrompt?: string
+  subject?: string
   defaultImageUrl?: string
   defaultAspect: AiVideoAspect
   usageRef?: string
@@ -276,7 +282,7 @@ function VideoDialog({
         }
       >
         <div className="space-y-3">
-          <PresetChipRow kind="video" feature={feature} onPick={(next: string) => setPrompt(next)} />
+          <PresetChipRow kind="video" feature={feature} subject={subject} onPick={(next: string) => setPrompt(next)} />
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.promptLabel')}</label>
             <AIEnrichButton
