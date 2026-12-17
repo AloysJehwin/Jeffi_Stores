@@ -350,7 +350,7 @@ ALTER TABLE ONLY public.controller_agent_messages      ADD CONSTRAINT controller
 ALTER TABLE ONLY public.controller_agent_messages      ADD CONSTRAINT controller_agent_messages_role_check CHECK (role IN ('user', 'assistant'));
 ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_slug_key UNIQUE (kind, slug);
-ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_check CHECK (kind IN ('ai','courier','sms','whatsapp'));
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_check CHECK (kind IN ('ai','courier','sms','whatsapp','places'));
 ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_slug_check CHECK (slug ~ '^[a-z][a-z0-9_-]{1,31}$');
 ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_adapter_check
     CHECK (adapter IN ('builtin','openai_compatible','anthropic','gemini','generic_http') AND (builtin = (adapter = 'builtin')));

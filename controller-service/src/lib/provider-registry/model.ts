@@ -3,19 +3,21 @@
 
 import { COURIER_TEMPLATE } from '@/lib/shipping/providers/generic/config'
 
-export const PROVIDER_KINDS = ['ai', 'courier', 'sms', 'whatsapp'] as const
+export const PROVIDER_KINDS = ['ai', 'courier', 'sms', 'whatsapp', 'places'] as const
 export type ProviderKind = (typeof PROVIDER_KINDS)[number]
 
 export const AI_CAPABILITIES = ['text', 'vision', 'image', 'video', 'stt', 'tts', 'embed', 'enrich'] as const
 export type AiCapability = (typeof AI_CAPABILITIES)[number]
 
-/** Adapters a custom provider of each kind can use. SMS and WhatsApp have none yet (DLT sender ids, Meta templates
+/** Adapters a custom provider of each kind can use. SMS, WhatsApp and places have none yet (DLT sender ids, Meta templates
  *  and per-message pricing are coded): their rows switch and order the coded accounts. */
 export const KIND_ADAPTERS: Record<ProviderKind, readonly string[]> = {
   ai: ['openai_compatible', 'anthropic', 'gemini'],
   courier: ['generic_http'],
   sms: [],
   whatsapp: [],
+  // Lead sources (Outreach › Lists › Find businesses): Google Places only, coded.
+  places: [],
 }
 
 export const ADAPTER_LABEL: Record<string, string> = {

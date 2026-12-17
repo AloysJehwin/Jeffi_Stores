@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "32d71f62b5194e0b20d16676196d52fbf3ff6f9e0adab4aa5e4195c607ec6cf2",
+ "manifestHash": "6ce51884cf63b2c9205ce50fcf348e97863351b1ac08c1e8fa588e95e57f8de8",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -67433,6 +67433,145 @@
    "noBody": true,
    "summary": "POST → re-read the Sheet behind a list and upsert its rows (existing contacts keep their progress).",
    "command": "platform outreach-lists sync"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/places",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/places",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/places",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/places/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → what the panel needs to show the cost before a search (never the key).",
+   "command": "platform outreach-lists places"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/lists/places",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/lists/places",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/places",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/places/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "program": {
+      "type": "string",
+      "default": "showcase-offer"
+     },
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80,
+      "pattern": "^[^<>{}\\\\]*$"
+     },
+     "area": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80,
+      "pattern": "^[^<>{}\\\\]*$"
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+     }
+    },
+    "required": [
+     "query",
+     "area",
+     "maxResults"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { query, area, maxResults } → runs one billed Places Text Search and returns the preview. Adds nothing.",
+   "command": "platform outreach-lists places-create"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/lists/places/add",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/lists/places/add",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/places/add",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/places/add/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "searchId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "placeIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 10,
+       "maxLength": 300
+      },
+      "minItems": 1,
+      "maxItems": 60
+     },
+     "listId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "agentId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "searchId",
+     "placeIds"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { searchId, placeIds, listId | name (+ agentId) } → adds the ticked businesses as contacts.",
+   "command": "platform outreach-lists-places add"
   },
   {
    "id": "platform POST /api/admin/ecom/outreach/lists/preview",

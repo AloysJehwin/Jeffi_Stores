@@ -67,7 +67,9 @@ CREATE TABLE IF NOT EXISTS public.outreach_contacts (
     handoff_reason text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
-    tenant_id uuid                                     -- kind 'owner': the store this owner contact is about (control-plane tenants)
+    tenant_id uuid,                                    -- kind 'owner': the store this owner contact is about (control-plane tenants)
+    place_id text,                                     -- source 'google_places': the Google place id (cacheable indefinitely)
+    place_fetched_at timestamp with time zone          -- when its Places details were fetched; NULL once dropped (lib/outreach/places)
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_calls (
@@ -220,4 +222,20 @@ CREATE TABLE IF NOT EXISTS public.outreach_jobs (
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     ended_at timestamp with time zone
+);
+
+-- "Find businesses" searches (Google Places Text Search). results is the preview the admin picks from; it is cleared
+-- after PLACES_PREVIEW_HOURS, the row stays as the record of what was searched and spent.
+CREATE TABLE IF NOT EXISTS public.outreach_place_searches (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    program text NOT NULL,
+    query text NOT NULL,
+    area text NOT NULL,
+    max_results integer NOT NULL,
+    requests integer NOT NULL DEFAULT 0,
+    cost_usd numeric(10,4) NOT NULL DEFAULT 0,
+    result_count integer NOT NULL DEFAULT 0,
+    results jsonb,
+    created_by uuid,
+    created_at timestamp with time zone NOT NULL DEFAULT now()
 );

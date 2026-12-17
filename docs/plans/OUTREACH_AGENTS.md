@@ -270,3 +270,28 @@ by status and outcome, open a job to see its inputs, calls (transcript, recordin
 
 Open: a DND checker for shopper numbers; WhatsApp templates that carry a payment, checkout or product link; the
 "add input" form in the editor; store-owner (tenant) agents.
+
+## 11. Lead sources: Find businesses (2026-12-17)
+
+Outreach › Lists › Find businesses fills a contacts list from Indian business listings found through the official
+Google Places API (New) Text Search. Maps, JustDial and IndiaMART pages are never fetched, and no personal email is
+collected: a listing gives a business name, address, phone, website, types, status, rating count and Maps link.
+
+- **Flow.** The admin types a kind of business (predicted in the field, recent searches on focus), a city or area and a
+  cap (60 at most: three pages of 20). The panel shows the most the search can cost before it runs (Enterprise field
+  set, $35 per 1,000 requests at list price, an upper bound for India billing). The search (`ecom_outreach:write`, 30
+  an hour for the program) returns a preview; nothing is added until the admin ticks rows and adds them to a new or an
+  existing Find businesses list.
+- **Dedupe.** Each place gets one verdict, re-checked when it is added: already a contact (by place id or phone),
+  closed, no Indian mobile, suppressed, has its own website (social and listing pages do not count), or the same
+  number as an earlier place. Only `new` rows can be ticked.
+- **Contacts.** Added rows are `source = 'google_places'` with `place_id` and `place_fetched_at`, queued with DND
+  `unknown`, like an upload. Category and city are the admin's own search words, not Google's. The dial-time gates
+  are unchanged: calling window, DND scrub, suppression, consent before WhatsApp, three attempts.
+- **Google's terms.** Place ids are kept. Other Places details are kept 30 days (`PLACES_CACHE_DAYS`): the
+  outreach-calls cron then deletes leads never dialled and, for leads with any history, drops the address (unless a
+  person gave it) and the Maps link while keeping the number, attempts and status. Searching again refreshes them.
+  Preview rows are cleared after 24 hours. The contacts export leaves the business name of these rows out, and the
+  listings are never resold. Confirm the 30-day window against the current Places policies before relying on it.
+- **Key.** `GOOGLE_PLACES_API_KEY` in `jeffi/production` and Key Vault only, named by the `places` row in Providers ›
+  Registry (`docs/PROVIDER_REGISTRY.md`, Lead sources).

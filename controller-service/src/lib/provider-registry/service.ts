@@ -14,7 +14,8 @@ import {
 
 function withLive(p: RegistryProviderView, gw: GatewayRegistry | null): RegistryProviderView {
   if (p.kind !== 'ai') {
-    return { ...p, secrets: Object.entries(p.credentials).map(([field, env]) => ({ field, env, set: null })) }
+    // The controller calls Places itself, so it can say whether the key is set.
+    return { ...p, secrets: Object.entries(p.credentials).map(([field, env]) => ({ field, env, set: p.kind === 'places' ? !!process.env[env]?.trim() : null })) }
   }
   const row = gw?.providers.find(r => r.slug === p.slug) ?? null
   const live = row ? { configured: row.configured, missing: row.missing, capabilities: row.capabilities, ...(row.invalid ? { invalid: row.invalid } : {}) } : null
@@ -129,6 +130,12 @@ async function testCoded(p: RegistryProviderView): Promise<TestOutcome> {
     if (!v) return { ok: false, message: 'No central Shiprocket account is set; stores on their own account are not affected.' }
     const r = await getProvider('shiprocket').verifyCredentials({ email: v.email, password: v.password })
     return { ok: r === 'valid', message: r === 'valid' ? 'Shiprocket accepted the API user.' : r === 'invalid' ? 'Shiprocket rejected the API user.' : 'Could not reach Shiprocket.' }
+  }
+  if (p.kind === 'places' && p.slug === 'google_places') {
+    const { placesProvider, testPlacesKey } = await import('@controller/lib/outreach/places/client')
+    const v = await placesProvider()
+    if (!v.key) return { ok: false, message: `${v.env} is not set on the controller.` }
+    return testPlacesKey(v.key)
   }
   return { ok: true, message: `${p.label} is coded in the platform; its account is tested where it is configured.` }
 }

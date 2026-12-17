@@ -54,3 +54,6 @@ CREATE INDEX IF NOT EXISTS idx_ctl_team_messages_pinned ON public.ctl_team_messa
 CREATE INDEX IF NOT EXISTS idx_ctl_team_channels_last_message ON public.ctl_team_channels (last_message_at DESC NULLS LAST);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_meetings_starts ON public.ctl_team_meetings (starts_at) WHERE ((status)::text = 'scheduled'::text);
 CREATE INDEX IF NOT EXISTS idx_ctl_team_meeting_attendees_admin ON public.ctl_team_meeting_attendees (admin_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_outreach_contacts_place ON public.outreach_contacts (program, place_id) WHERE place_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_contacts_place_fetched ON public.outreach_contacts (place_fetched_at) WHERE place_fetched_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_place_searches_created ON public.outreach_place_searches (created_at DESC);
