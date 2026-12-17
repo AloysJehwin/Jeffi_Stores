@@ -4,6 +4,7 @@
 import type { ModelChoice, ModelOption } from '../../sdk/types'
 import { CONFIG, VISION_MODEL, modelForHint } from './config'
 import { ValidationError } from './errors'
+import type { ProviderRegistry } from './registry'
 
 export type Capability = 'text' | 'image' | 'video' | 'stt' | 'tts' | 'embed'
 
@@ -23,6 +24,23 @@ const WHAT: Record<Capability, string> = { text: 'text', image: 'image', video: 
 
 export function modelSource(providers: Record<string, ProviderModels>): ModelSource {
   return (provider, cap) => (Object.prototype.hasOwnProperty.call(providers, provider) ? providers[provider](cap) : null)
+}
+
+/** The coded lists plus what the registry adds: its models for a coded provider, all of a custom provider's. A custom
+ *  provider that is switched off or incomplete accepts any id (a store may still name it; its answer is never used). */
+export function withRegistry(base: ModelSource, reg: ProviderRegistry): ModelSource {
+  return (provider, cap) => {
+    if (reg.custom(provider)) {
+      const models = reg.customModels(provider, cap)
+      return models.length ? { models } : null
+    }
+    if (reg.hasCustomRow(provider)) return { models: [], open: true }
+    const list = base(provider, cap)
+    const extra = reg.extraModels(provider, cap)
+    if (!extra.length) return list
+    const have = new Set((list?.models ?? []).map(m => m.id))
+    return { ...(list ?? {}), models: [...(list?.models ?? []), ...extra.filter(m => !have.has(m.id))] }
+  }
 }
 
 /** Resolves one choice against its provider's list: the listed id, or a ValidationError. */

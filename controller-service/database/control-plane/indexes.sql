@@ -172,3 +172,5 @@ CREATE INDEX IF NOT EXISTS idx_partner_commissions_partner ON public.partner_com
 CREATE INDEX IF NOT EXISTS idx_partner_commissions_merchant ON public.partner_commissions USING btree (merchant_owner_id);
 CREATE INDEX IF NOT EXISTS idx_controller_agent_conversations_user ON public.controller_agent_conversations USING btree (user_id, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv ON public.controller_agent_messages USING btree (conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_provider_registry_kind ON public.provider_registry USING btree (kind, enabled, priority);
+CREATE INDEX IF NOT EXISTS idx_provider_registry_models_provider ON public.provider_registry_models USING btree (provider_id, sort);

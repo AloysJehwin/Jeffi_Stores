@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "e4cc8108178010989c5a3196f67c823ea49778c1e5dd08fb7e4d84bac8a1a3c5",
+ "manifestHash": "32d71f62b5194e0b20d16676196d52fbf3ff6f9e0adab4aa5e4195c607ec6cf2",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -967,6 +967,25 @@
    "bodyContentType": "multipart/form-data",
    "summary": "Upload (agent)",
    "command": "agent upload"
+  },
+  {
+   "id": "admin GET /api/admin/ai-enrich-field",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/ai-enrich-field",
+   "gatewayPath": "/v1/admin/ai-enrich-field",
+   "file": "admin-service/src/app/api/(admin)/admin/ai-enrich-field/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET: whether this store's \"AI enrich\" buttons show (AIEnrichButton).",
+   "command": "ai-enrich-field get"
   },
   {
    "id": "admin POST /api/admin/ai-enrich-field",
@@ -11465,18 +11484,7 @@
     {
      "name": "provider",
      "schema": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       }
-      ]
+      "type": "string"
      }
     }
    ],
@@ -11536,20 +11544,9 @@
       "type": "string"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     }
@@ -11583,20 +11580,9 @@
       "type": "string"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     }
@@ -11630,20 +11616,9 @@
       "type": "string"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     }
@@ -11724,20 +11699,9 @@
       "description": "any JSON value (type not inferred)"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     },
@@ -13582,11 +13546,7 @@
       "properties": {
        "source": {
         "type": "string",
-        "enum": [
-         "rules",
-         "delhivery",
-         "shiprocket"
-        ],
+        "pattern": "^[a-z][a-z0-9_-]{1,31}$",
         "default": "rules"
        },
        "handlingDays": {
@@ -13675,11 +13635,7 @@
       "properties": {
        "source": {
         "type": "string",
-        "enum": [
-         "rules",
-         "delhivery",
-         "shiprocket"
-        ],
+        "pattern": "^[a-z][a-z0-9_-]{1,31}$",
         "default": "rules"
        },
        "handlingDays": {
@@ -45975,6 +45931,63 @@
    "bodyContentType": "application/json",
    "summary": "Update settings",
    "command": "settings update"
+  },
+  {
+   "id": "admin GET /api/admin/settings/ai-enrichment",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/settings/ai-enrichment",
+   "gatewayPath": "/v1/admin/settings/ai-enrichment",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/ai-enrichment/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get AI enrichment (settings)",
+   "command": "settings ai-enrichment"
+  },
+  {
+   "id": "admin PUT /api/admin/settings/ai-enrichment",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/settings/ai-enrichment",
+   "gatewayPath": "/v1/admin/settings/ai-enrichment",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/ai-enrichment/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "confirmPerCallInr": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "enabled"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update AI enrichment (settings)",
+   "command": "settings ai-enrichment-update"
   },
   {
    "id": "admin GET /api/admin/settings/messaging-numbers/{channel}",

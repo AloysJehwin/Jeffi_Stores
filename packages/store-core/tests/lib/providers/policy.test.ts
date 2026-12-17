@@ -12,6 +12,8 @@ import {
   getAiRouting,
   invalidateProviderPolicy,
   normalizeProviderValue,
+  normalizeWithRegistry,
+  registryAiSlugs,
   setProviderSetting,
   clearProviderSetting,
   PROVIDER_SETTING_KEYS,
@@ -279,5 +281,51 @@ describe('Outreach keys', () => {
     expect(m.llmModel).toBe('claude-haiku-5-5')
     expect(m.exotel.subdomain).toBe('api.in.exotel.com')
     expect(mergeVoiceSettings({ exotel: { subdomain: 'bad' } })).toEqual(mergeVoiceSettings(null))
+  })
+})
+
+describe('registry providers', () => {
+  const slugRows = (...slugs: string[]) => ({ rows: slugs.map(slug => ({ slug })), rowCount: slugs.length })
+
+  it('accepts a registry slug only when the registry lists it', async () => {
+    expect(normalizeProviderValue('ai_text_providers', ['acme', 'anthropic'])).toBeNull()
+    expect(normalizeProviderValue('ai_text_providers', ['acme', 'anthropic'], new Set(['acme']))).toEqual(['acme', 'anthropic'])
+    expect(normalizeProviderValue('ai_embed_provider', 'acme', new Set(['acme']))).toBe('acme')
+    expect(normalizeProviderValue('ai_models', { image: { acme: 'acme-img' } }, new Set(['acme']))).toEqual({ image: { acme: 'acme-img' } })
+    expect(normalizeProviderValue('sms_provider', 'acme', new Set(['acme']))).toBeNull()
+  })
+
+  it('normalizeWithRegistry reads the registry only when the coded check fails', async () => {
+    expect(await normalizeWithRegistry('ai_text_providers', ['razer'])).toEqual(['razer'])
+    expect(query).not.toHaveBeenCalled()
+    query.mockResolvedValueOnce(slugRows('acme'))
+    expect(await normalizeWithRegistry('ai_image_providers', ['acme', 'google'])).toEqual(['acme', 'google'])
+    expect(query.mock.calls[0][0]).toContain('provider_registry')
+    expect(await normalizeWithRegistry('ai_image_providers', ['other'])).toBeNull()
+    expect(await normalizeWithRegistry('sms_provider', 'acme')).toBeNull()
+  })
+
+  it('caches the slugs and treats a missing table as none', async () => {
+    query.mockRejectedValueOnce(Object.assign(new Error('no table'), { code: '42P01' }))
+    expect([...(await registryAiSlugs())]).toEqual([])
+    query.mockResolvedValueOnce(slugRows('acme'))
+    expect([...(await registryAiSlugs())]).toEqual(['acme'])
+    expect([...(await registryAiSlugs())]).toEqual(['acme'])
+    expect(query).toHaveBeenCalledTimes(2)
+  })
+
+  it('resolves a saved order naming a registry provider', async () => {
+    query
+      .mockResolvedValueOnce(rows([{ tenant_id: T, key: 'ai_text_providers', value: ['acme', 'anthropic'] }]))
+      .mockResolvedValueOnce(slugRows('acme'))
+    const p = await getProviderPolicy(T)
+    expect(p.aiTextProviders).toEqual(['acme', 'anthropic'])
+    expect(p.source.ai_text_providers).toBe('tenant')
+  })
+
+  it('skips the registry read when every saved value is a coded provider', async () => {
+    query.mockResolvedValueOnce(rows([{ tenant_id: T, key: 'ai_text_providers', value: ['razer'] }]))
+    await getProviderPolicy(T)
+    expect(query).toHaveBeenCalledTimes(1)
   })
 })

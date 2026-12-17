@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
+vi.mock('@/lib/ai/enrich-client', () => ({ aiEnrich: vi.fn() }))
 vi.mock('@/lib/auth/ai-scope', () => ({ parseAiJson: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))
 
@@ -12,11 +12,11 @@ import {
   resolveGoogleCategory,
   resolveCategoryGoogleCategory,
 } from '@/lib/catalog/google-taxonomy'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { queryOne } from '@/lib/shared/db'
 
-const mockAiChat = vi.mocked(aiChat)
+const mockAiChat = vi.mocked(aiEnrich)
 const mockParse = vi.mocked(parseAiJson)
 const mockQueryOne = vi.mocked(queryOne)
 

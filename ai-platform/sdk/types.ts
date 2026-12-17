@@ -26,8 +26,9 @@ export interface AiToolDef {
   }
 }
 
-/** Text providers the gateway can route chat to ('razer' = the Ollama pool, 'azure' = an Azure OpenAI chat deployment). */
-export type TextProviderName = 'anthropic' | 'razer' | 'azure'
+/** Text providers the gateway can route chat to ('razer' = the Ollama pool, 'azure' = an Azure OpenAI chat deployment),
+ *  or a custom provider's slug from the controller's registry. */
+export type TextProviderName = 'anthropic' | 'razer' | 'azure' | (string & {})
 
 /** Provider -> model id for one capability; each id must be on that provider's list in GET /v1/providers, else 400. */
 export type ModelChoice = Partial<Record<string, string>>
@@ -86,9 +87,11 @@ export interface TokenUsage {
   cacheWriteTokens?: number
   /** Input tokens weighted to the uncached input price (cache reads/writes scaled); bill on this. */
   billedPromptTokens?: number
+  /** Flat-priced work (enrichment): one 'call' per request, costInr is that call's price. */
+  units?: { type: string; qty: number }[]
 }
 
-export type TextResponseProvider = 'openai' | 'ollama' | 'anthropic' | 'azure'
+export type TextResponseProvider = 'openai' | 'ollama' | 'anthropic' | 'azure' | (string & {})
 
 export interface AiChatResponse {
   content: string
@@ -105,6 +108,12 @@ export interface AiChatResponse {
   stopReason?: string
 }
 
+/** POST /v1/enrich: a chat request; feature and modelHint are fixed by the gateway. */
+export type EnrichRequest = Omit<AiChatRequest, 'modelHint' | 'forceProvider'> & { feature?: string }
+
+/** POST /v1/enrich answer: the chat response plus the capability that served it. */
+export type EnrichResponse = AiChatResponse & { capability: 'enrich' }
+
 /** NDJSON frames from POST /v1/chat/stream, one JSON object per line. */
 export type AiChatStreamEvent =
   | { type: 'text'; text: string }
@@ -113,7 +122,7 @@ export type AiChatStreamEvent =
   | { type: 'error'; error: string; status?: number }
 
 /** One selected provider, never an order: vectors from two models can't be mixed. */
-export type EmbedProviderName = 'razer' | 'azure'
+export type EmbedProviderName = 'razer' | 'azure' | (string & {})
 
 export interface EmbedRequest {
   input: string | string[]
@@ -135,7 +144,7 @@ export interface EmbedResponse {
 }
 
 // ── Image generation ────────────────────────────────────────────────────────
-export type ImageProviderName = 'razer' | 'google' | 'replicate' | 'azure'
+export type ImageProviderName = 'razer' | 'google' | 'replicate' | 'azure' | (string & {})
 export type ImageQuality = 'draft' | 'standard' | 'premium'
 
 export interface ImageGenerateRequest {
@@ -233,7 +242,7 @@ export interface StockTestResponse {
 }
 
 // ── Video generation (async) ────────────────────────────────────────────────
-export type VideoProviderName = 'google' | 'replicate' | 'azure'
+export type VideoProviderName = 'google' | 'replicate' | 'azure' | (string & {})
 export type VideoAspect = '9:16' | '16:9' | '1:1'
 
 export interface VideoGenerateRequest {
@@ -283,8 +292,8 @@ export interface VideoJobResponse {
 
 // ── Audio (POST /v1/audio/transcribe, /v1/audio/speak) ──────────────────────
 /** Speech to text (AI_STT_PROVIDERS) and text to speech (AI_TTS_PROVIDERS) are ordered separately. */
-export type SttProviderName = 'sarvam' | 'azure'
-export type TtsProviderName = 'sarvam' | 'azure'
+export type SttProviderName = 'sarvam' | 'azure' | (string & {})
+export type TtsProviderName = 'sarvam' | 'azure' | (string & {})
 export type AudioFormat = 'mp3' | 'wav' | 'ogg'
 
 export interface AudioUsage {
@@ -345,6 +354,10 @@ export interface ProviderStatus<N extends string = string> {
   keyFallback?: boolean
   /** razer: false while its backend's circuit breaker is open (routing skips it). */
   healthy?: boolean
+  /** A custom provider's display name (controller registry). */
+  label?: string
+  /** Switched off in the registry: reported as not configured and skipped by every route. */
+  disabled?: boolean
   /** The models a request may pick for this provider and capability (`models` / embed `model`). */
   models: ModelOption[]
 }
@@ -382,6 +395,8 @@ export interface ProvidersResponse {
     text: TextProviderName[]; image: ImageProviderName[]; video: VideoProviderName[]
     stt: SttProviderName[]; tts: TtsProviderName[]; embed: EmbedProviderName; stock?: StockProviderName[]
   }
+  /** What fixed each default: the gateway's env var, the registry's priorities, or the coded default. */
+  orderSource?: Partial<Record<'text' | 'image' | 'video' | 'stt' | 'tts' | 'embed' | 'stock', 'env' | 'registry' | 'default'>>
 }
 
 export interface VisionRequest {
@@ -401,7 +416,7 @@ export interface VisionResponse {
   ok: boolean
   text: string
   model: string
-  provider?: 'anthropic' | 'azure' | 'paddleocr' | 'ollama'
+  provider?: 'anthropic' | 'azure' | 'paddleocr' | 'ollama' | (string & {})
   usage?: TokenUsage
   pages?: number
   error?: string

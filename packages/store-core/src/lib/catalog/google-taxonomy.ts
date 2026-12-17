@@ -1,7 +1,7 @@
 // Google product taxonomy (Merchant Center google_product_category). Server only: the snapshot is ~0.5 MB.
 // Refresh with `node scripts/refresh-google-taxonomy.mjs`.
 import data from './google-taxonomy.json'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { queryOne } from '@/lib/shared/db'
 
@@ -108,9 +108,8 @@ function describe(h: CategoryHints): string {
 async function expandTerms(h: CategoryHints): Promise<string | null> {
   if (h.ai !== true) return null
   try {
-    const r = await withTimeout(aiChat({
+    const r = await withTimeout(aiEnrich({
       feature: 'enrichment',
-      modelHint: 'fast',
       jsonMode: true,
       temperature: 0,
       maxTokens: 80,
@@ -148,9 +147,8 @@ export async function suggestGoogleCategory(h: CategoryHints): Promise<TaxonomyE
   if (!candidates.length) return parent
   if (expanded === null) return candidates[0]
   try {
-    const r = await withTimeout(aiChat({
+    const r = await withTimeout(aiEnrich({
       feature: 'enrichment',
-      modelHint: 'fast',
       jsonMode: true,
       temperature: 0,
       maxTokens: 30,

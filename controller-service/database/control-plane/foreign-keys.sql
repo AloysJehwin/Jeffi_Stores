@@ -156,3 +156,7 @@ ALTER TABLE ONLY public.controller_agent_messages ADD CONSTRAINT controller_agen
     FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.controller_agent_messages ADD CONSTRAINT controller_agent_messages_conversation_id_fkey
     FOREIGN KEY (conversation_id) REFERENCES public.controller_agent_conversations(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_provider_id_fkey
+    FOREIGN KEY (provider_id) REFERENCES public.provider_registry(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;

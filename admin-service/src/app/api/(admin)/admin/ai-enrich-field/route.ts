@@ -7,7 +7,15 @@ import { resolveAiScope, aiDenial } from '@/lib/auth/ai-scope'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { listTemplateVariables } from '@/lib/templates/variables'
 import { enrichField, parseEnrichBody } from '@/lib/ai/enrich-field'
+import { enrichmentStatus, refuseWhenEnrichmentOff } from '@/lib/ai/enrichment-gate'
 import { ECOM_SOCIAL_ABOUT } from '@/lib/social/ideas'
+
+// GET: whether this store's "AI enrich" buttons show (AIEnrichButton).
+export async function GET(request: NextRequest) {
+  const admin = await authenticateAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return enrichmentStatus()
+}
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -27,6 +35,8 @@ export async function POST(request: NextRequest) {
   }
   const denied = aiDenial(admin.role, admin.scopes, scope)
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
+  const off = await refuseWhenEnrichmentOff()
+  if (off) return off
 
   try {
     // A controller member writing ecom's social posts: ecom is the one posting, not the flagship store.

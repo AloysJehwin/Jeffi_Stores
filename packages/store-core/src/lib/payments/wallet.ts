@@ -86,11 +86,13 @@ export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promi
   }
 }
 
-export type WalletCarrier = 'delhivery' | 'shiprocket'
+/** A coded carrier or a provider-registry courier's slug. */
+export type WalletCarrier = string
 
-// A store can be on its own Delhivery and the platform Shiprocket (or the reverse): exemption is per carrier.
+// A store can be on its own Delhivery and the platform Shiprocket (or the reverse): exemption is per carrier. A
+// registry courier has no tenants flag: create-shipment decides its mode from the keys and charges only in platform mode.
 export const ownsCarrier = (row: any, carrier: WalletCarrier = 'delhivery') =>
-  !!(carrier === 'shiprocket' ? row?.own_shiprocket : row?.own_delhivery)
+  !!(carrier === 'shiprocket' ? row?.own_shiprocket : carrier === 'delhivery' ? row?.own_delhivery : false)
 
 /** 'own' | 'platform', or null when the control plane can't be read (callers must fail closed). */
 async function tenantMode(tenantId: string, carrier?: WalletCarrier): Promise<'own' | 'platform' | null> {

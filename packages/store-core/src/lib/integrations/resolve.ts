@@ -312,6 +312,24 @@ export async function hasOwnDelhiveryToken(tenantId: string): Promise<boolean> {
   return !!cfg?.token
 }
 
+/** A courier added in the controller's provider registry: the store's own keys (tenant_integration_credentials
+ *  'courier:<slug>') when it connected some, else the platform's, read from the env vars the registry row names
+ *  (PROVIDER_* only). Values never leave the server. */
+export async function resolveRegistryCourierCreds(
+  slug: string,
+  envNames: Record<string, string>,
+  tenantId?: string
+): Promise<{ values: Record<string, string>; isOwn: boolean }> {
+  const id = tenantId ?? (await billingTenantId())
+  const own = await tenantConfigFor(id, `courier:${slug}`).catch(() => null)
+  if (own?.api_key) return { values: Object.fromEntries(Object.entries(own).map(([k, v]) => [k, String(v ?? '')])), isOwn: true }
+  const values: Record<string, string> = {}
+  for (const [field, env] of Object.entries(envNames ?? {})) {
+    if (/^PROVIDER_[A-Z0-9_]{1,80}$/.test(env) && process.env[env]) values[field] = process.env[env] as string
+  }
+  return { values, isOwn: false }
+}
+
 export interface ShiprocketAuth {
   email: string
   password: string

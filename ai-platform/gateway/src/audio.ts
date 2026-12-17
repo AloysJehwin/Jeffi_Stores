@@ -5,10 +5,11 @@
 import type {
   AudioFormat, ModelChoice, SpeakRequest, SpeakResponse, SttProviderName, TranscribeRequest, TranscribeResponse, TtsProviderName,
 } from '../../sdk/types'
-import { NotConfiguredError, UpstreamError, ValidationError, parseProviders, parseRequestedProviders } from './media'
+import { NotConfiguredError, UpstreamError, ValidationError, parseRequestedProviders } from './media'
 import { parseModels, type ModelSource } from './models'
 import { costFor, round } from './pricing'
 import { ProviderError, type SttProvider, type TtsProvider } from './providers/types'
+import { listOf, registry, resolveOrder } from './registry'
 
 export const STT_PROVIDER_ORDER: SttProviderName[] = ['sarvam', 'azure']
 export const TTS_PROVIDER_ORDER: TtsProviderName[] = ['sarvam', 'azure']
@@ -28,20 +29,22 @@ const BCP47 = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/
 const VOICE = /^[A-Za-z0-9:_-]{1,80}$/
 const BASE64 = /^[A-Za-z0-9+/=\s]+$/
 
-export const parseSttProviders = (raw: string | undefined) => parseProviders(raw, STT_PROVIDER_ORDER, STT_SET)
-export const parseTtsProviders = (raw: string | undefined) => parseProviders(raw, TTS_PROVIDER_ORDER, TTS_SET)
+export const sttOrder = (raw: string | undefined) => resolveOrder('stt', raw, STT_PROVIDER_ORDER)
+export const ttsOrder = (raw: string | undefined) => resolveOrder('tts', raw, TTS_PROVIDER_ORDER)
+export const parseSttProviders = (raw: string | undefined): SttProviderName[] => sttOrder(raw).order
+export const parseTtsProviders = (raw: string | undefined): TtsProviderName[] => ttsOrder(raw).order
 export const parseSttOrder = (raw: unknown) => parseRequestedProviders(raw, STT_SET, 'stt')
 export const parseTtsOrder = (raw: unknown) => parseRequestedProviders(raw, TTS_SET, 'tts')
 
 export interface SttRouterDeps {
   providers: Partial<Record<SttProviderName, SttProvider>>
-  order: SttProviderName[]
+  order: SttProviderName[] | (() => SttProviderName[])
   models?: ModelSource
 }
 
 export interface TtsRouterDeps {
   providers: Partial<Record<TtsProviderName, TtsProvider>>
-  order: TtsProviderName[]
+  order: TtsProviderName[] | (() => TtsProviderName[])
   models?: ModelSource
 }
 
@@ -85,7 +88,7 @@ export function parseSpeakRequest(raw: unknown, source?: ModelSource): {
 }
 
 function route<N extends string, P>(order: N[], providers: Partial<Record<N, P>>, ok: (p: P) => boolean, what: string): P[] {
-  const list = order.map(n => providers[n]).filter((p): p is P => !!p && ok(p))
+  const list = order.filter(n => !registry.isDisabled(n)).map(n => providers[n]).filter((p): p is P => !!p && ok(p))
   if (!list.length) throw new NotConfiguredError(`no ${what} provider configured`)
   return list
 }
@@ -102,7 +105,7 @@ export async function handleTranscribe(raw: unknown, deps: SttRouterDeps): Promi
   const fromHeaders = audioDurationSeconds(p.audio, p.mimeType) ?? undefined
   const tried: { provider: string; error: string }[] = []
   let last: unknown
-  for (const provider of route(p.providers ?? deps.order, deps.providers, s => s.transcribeConfigured(), 'speech-to-text')) {
+  for (const provider of route(p.providers ?? listOf(deps.order), deps.providers, s => s.transcribeConfigured(), 'speech-to-text')) {
     try {
       const out = await provider.transcribe({
         audio: p.audio, mimeType: p.mimeType, language: p.language, model: p.models?.[provider.name], durationSeconds: fromHeaders,
@@ -131,7 +134,7 @@ export async function handleSpeak(raw: unknown, deps: TtsRouterDeps): Promise<Sp
   const characters = [...p.text].length
   const tried: { provider: string; error: string }[] = []
   let last: unknown
-  for (const provider of route(p.providers ?? deps.order, deps.providers, s => s.speakConfigured(), 'text-to-speech')) {
+  for (const provider of route(p.providers ?? listOf(deps.order), deps.providers, s => s.speakConfigured(), 'text-to-speech')) {
     try {
       const out = await provider.speak({ text: p.text, language: p.language, voice: p.voice, format: p.format, model: p.models?.[provider.name] })
       const k = characters / 1000

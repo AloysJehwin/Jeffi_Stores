@@ -32,7 +32,7 @@ export const SPEECH_STT_MODEL = 'azure-speech-stt'
 export const SPEECH_TTS_MODEL = 'azure-speech-tts'
 
 const EMBED_BATCH = 128
-const JSON_ONLY = 'Respond with a single valid JSON value only: no prose, no markdown code fences.'
+export const JSON_ONLY = 'Respond with a single valid JSON value only: no prose, no markdown code fences.'
 const OPENAI_VOICES = new Set(['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse', 'marin', 'cedar'])
 const MULTILINGUAL_VOICE = 'en-US-AvaMultilingualNeural'
 
@@ -69,7 +69,7 @@ const SPEECH_FORMATS: Record<AudioFormat, { header: string; mime: string }> = {
   wav: { header: 'riff-24khz-16bit-mono-pcm', mime: 'audio/wav' },
   ogg: { header: 'ogg-24khz-16bit-mono-opus', mime: 'audio/ogg' },
 }
-const OPENAI_TTS_FORMATS: Record<AudioFormat, { format: string; mime: string }> = {
+export const OPENAI_TTS_FORMATS: Record<AudioFormat, { format: string; mime: string }> = {
   mp3: { format: 'mp3', mime: 'audio/mpeg' },
   wav: { format: 'wav', mime: 'audio/wav' },
   ogg: { format: 'opus', mime: 'audio/ogg' },
@@ -91,7 +91,7 @@ interface ChatChoice {
   finish_reason?: string | null
 }
 interface OpenAiToolCall { id: string; type?: 'function'; function: { name: string; arguments: string } }
-interface ChatResponse {
+export interface ChatResponse {
   model?: string
   choices?: ChatChoice[]
   usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } }
@@ -101,7 +101,7 @@ type OpenAiMessage =
   | { role: 'assistant'; content: string | null; tool_calls?: OpenAiToolCall[] }
   | { role: 'tool'; tool_call_id: string; content: string }
 
-const STOP: Record<string, string> = { stop: 'end_turn', length: 'max_tokens', tool_calls: 'tool_use', content_filter: 'refusal' }
+export const STOP: Record<string, string> = { stop: 'end_turn', length: 'max_tokens', tool_calls: 'tool_use', content_filter: 'refusal' }
 
 /** Our Ollama-shaped messages as OpenAI chat messages; every tool call gets exactly one tool reply. */
 export function toOpenAi(req: AiChatRequest): OpenAiMessage[] {
@@ -142,18 +142,18 @@ export function toOpenAi(req: AiChatRequest): OpenAiMessage[] {
   return out
 }
 
-function parseArgs(raw: string | undefined): Record<string, unknown> {
+export function parseArgs(raw: string | undefined): Record<string, unknown> {
   try {
     const v = JSON.parse(raw || '{}')
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
   } catch { return {} }
 }
 
-function stripFences(text: string): string {
+export function stripFences(text: string): string {
   return text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
 }
 
-function imageMime(b64: string): string {
+export function imageMime(b64: string): string {
   if (b64.startsWith('/9j/')) return 'image/jpeg'
   if (b64.startsWith('R0lGOD')) return 'image/gif'
   if (b64.startsWith('UklGR')) return 'image/webp'
@@ -539,7 +539,7 @@ export class AzureProvider {
 }
 
 /** OpenAI SSE chat chunks folded into one response, emitting text deltas and tool-call starts on the way. */
-async function readStream(res: Response, emit: (e: AiChatStreamEvent) => void): Promise<ChatResponse> {
+export async function readStream(res: Response, emit: (e: AiChatStreamEvent) => void, provider = 'azure'): Promise<ChatResponse> {
   let content = ''
   let model: string | undefined
   let finish: string | null = null
@@ -562,7 +562,7 @@ async function readStream(res: Response, emit: (e: AiChatStreamEvent) => void): 
       if (!call.announced && call.name) { call.announced = true; emit({ type: 'tool_call', id: call.id || undefined, name: call.name }) }
     }
   }
-  if (!res.body) throw new ProviderError('azure', 'stream has no body')
+  if (!res.body) throw new ProviderError(provider, 'stream has no body')
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buf = ''

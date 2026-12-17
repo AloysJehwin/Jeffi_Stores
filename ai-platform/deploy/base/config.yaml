@@ -23,9 +23,9 @@ data:
   RAG_EMBED_MODEL: "nomic-embed-text"
   AI_JOB_ATTEMPTS: "3"
   AI_WORKER_CONCURRENCY: "2"
-  # Images and video (see README "Images and video").
-  AI_IMAGE_PROVIDERS: "razer,google,replicate,azure"
-  AI_VIDEO_PROVIDERS: "google,replicate,azure"
+  # Images and video (see README "Images and video"). Empty orders: the controller's provider registry, else the coded default.
+  AI_IMAGE_PROVIDERS: ""
+  AI_VIDEO_PROVIDERS: ""
   AI_PUBLIC_URL: ""
   AI_IMAGE_CACHE_TTL_SECONDS: "3600"
   AI_FILES_TTL_SECONDS: "3600"
@@ -48,14 +48,14 @@ data:
   GOOGLE_TIMEOUT_MS: "120000"
   REPLICATE_TIMEOUT_MS: "180000"
   # Stock photos (/v1/images/stock), tried before AI generation. A provider without its key is skipped.
-  AI_STOCK_PROVIDERS: "pexels,pixabay"
+  AI_STOCK_PROVIDERS: ""
   # Claude text. Text order; empty = anthropic,razer when Claude auth is configured.
   AI_TEXT_PROVIDERS: ""
   # Claude models a request may pick per store (`models.anthropic`); the hint models below stay the defaults.
   AI_ANTHROPIC_MODELS: "claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5"
   # Speech to text and text to speech orders (sarvam needs SARVAM_API_KEY, azure its Speech key or deployments).
-  AI_STT_PROVIDERS: "sarvam,azure"
-  AI_TTS_PROVIDERS: "sarvam,azure"
+  AI_STT_PROVIDERS: ""
+  AI_TTS_PROVIDERS: ""
   SARVAM_STT_MODEL: "saaras:v3"
   SARVAM_TTS_MODEL: "bulbul:v3"
   # Workload identity federation: org-wide id + the projected token (gateway.yaml). The one production

@@ -34,6 +34,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/marketing/partners', label: 'Partners', group: 'Marketing' },
   { href: '/providers', label: 'Providers', group: 'Providers', exactMatch: true },
   { href: '/providers/central', label: 'Central providers', group: 'Providers' },
+  { href: '/providers/registry', label: 'Provider registry', group: 'Providers' },
   { href: '/platform-apps', label: 'Platform apps', group: 'Providers' },
   { href: '/instances', label: 'Instances', group: 'Infrastructure' },
   { href: '/infrastructure', label: 'Clouds & nodes', group: 'Infrastructure' },

@@ -291,7 +291,9 @@
       "scenarioRateLimit": "please wait a few seconds before retrying this scenario",
       "invalidJobId": "Invalid job id",
       "videoPollFailed": "Video job poll failed",
-      "videoStartFailed": "Video start failed"
+      "videoStartFailed": "Video start failed",
+      "enrichmentOff": "AI enrichment is switched off for this store. Turn it on in Settings › Providers.",
+      "enrichmentPriceChanged": "The price of AI enrichment changed. Review it and confirm again."
     },
     "aiFillForm": {
       "noFields": "No fields provided",

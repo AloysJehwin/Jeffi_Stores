@@ -50,11 +50,13 @@ describe('caller provider order', () => {
     expect(videoRoute({ prompt: 'x', provider: 'google', providers: ['replicate'] }, ['google', 'replicate'])).toEqual(['google', 'replicate'])
   })
 
-  it('empty or missing order falls back to the env order; unknown names are a 400', () => {
+  it('empty or missing order falls back to the env order; unknown well-formed names are dropped, malformed ones a 400', () => {
     expect(imageRoute({ prompt: 'x', providers: [] }, [...env])).toEqual([...env])
-    expect(() => imageRoute({ prompt: 'x', providers: ['openai' as never] }, [...env])).toThrow(ValidationError)
+    expect(imageRoute({ prompt: 'x', providers: ['openai' as never] }, [...env])).toEqual([...env])
+    expect(imageRoute({ prompt: 'x', providers: ['openai' as never, 'google'] }, [...env])).toEqual(['google'])
+    expect(() => imageRoute({ prompt: 'x', providers: ['Open AI' as never] }, [...env])).toThrow(ValidationError)
     expect(() => parseImageRequest({ prompt: 'x', providers: 'google' as never })).toThrow(ValidationError)
-    expect(() => videoRoute({ prompt: 'x', providers: ['razer' as never] }, ['google'])).toThrow(ValidationError)
+    expect(videoRoute({ prompt: 'x', providers: ['razer' as never] }, ['google'])).toEqual(['google'])
   })
 
   it('keeps quality bias inside the requested order', () => {
@@ -64,7 +66,8 @@ describe('caller provider order', () => {
   it('text: razer then azure without Claude; forceProvider ignores the order', () => {
     expect(textRoute({})).toEqual(['razer', 'azure'])
     expect(textRoute({ providers: ['razer'] })).toEqual(['razer'])
-    expect(() => textRoute({ providers: ['google'] })).toThrow(ValidationError)
+    expect(textRoute({ providers: ['google'] })).toEqual(['razer', 'azure'])
+    expect(() => textRoute({ providers: ['Google!'] })).toThrow(ValidationError)
     expect(textRoute({ forceProvider: 'ollama', providers: [] })).toEqual(['razer'])
   })
 
@@ -174,7 +177,8 @@ describe('azure in every order', () => {
     expect(parseVideoOrder(['azure'])).toEqual(['azure'])
     expect(parseSttOrder(['azure'])).toEqual(['azure'])
     expect(parseTtsOrder(['azure'])).toEqual(['azure'])
-    expect(() => parseSttOrder(['razer'])).toThrow(ValidationError)
+    expect(parseSttOrder(['razer'])).toBeUndefined()
+    expect(() => parseSttOrder(['razer!'])).toThrow(ValidationError)
     expect(textRoute({ forceProvider: 'anthropic', providers: ['azure', 'anthropic'] })).toEqual(['anthropic'])
   })
 

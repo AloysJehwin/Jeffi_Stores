@@ -6,7 +6,8 @@ import { query } from '@/lib/shared/db'
 import { getBusinessValues, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { listDelhiveryPickupLocations, setDefaultPickupLocation } from '@/lib/shipping/delhivery'
-import { enabledProviders } from '@/lib/shipping/providers'
+import { enabledProviders, isProviderId } from '@/lib/shipping/providers'
+import { courierRow } from '@/lib/shipping/providers/registry'
 import { EDD_DEFAULTS, eddSettingsFromValues } from '@/lib/shipping/edd'
 import { eddSettingsSchema } from '@/lib/shipping/edd-settings'
 
@@ -56,6 +57,11 @@ export async function PUT(request: NextRequest) {
   if (!parsed.success) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.eddSettings.invalidSettings') }, { status: 400 })
+  }
+  const source = parsed.data.source
+  if (source !== 'rules' && !isProviderId(source) && (await courierRow(source))?.builtin !== false) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.eddSettings.invalidSettings') }, { status: 400 })
   }
 
   const warehouse = typeof body?.defaultWarehouse === 'string' ? body.defaultWarehouse.trim() : ''
