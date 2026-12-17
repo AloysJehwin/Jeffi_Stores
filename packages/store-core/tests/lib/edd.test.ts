@@ -137,7 +137,8 @@ describe('EDD source', () => {
   it('keeps a known carrier source and drops an unknown one', () => {
     expect(parseEddSettings({ source: 'shiprocket' }).source).toBe('shiprocket')
     expect(parseEddSettings({ source: 'delhivery' }).source).toBe('delhivery')
-    expect(parseEddSettings({ source: 'fedex' }).source).toBe('rules')
+    expect(parseEddSettings({ source: 'Not A Carrier' }).source).toBe('rules')
+    expect(parseEddSettings({ source: 'fedex' }).source).toBe('fedex')
   })
   it('a carrier transit replaces the zone figure; handling and extra days still add', () => {
     const b = computeEddBreakdown({ pin: '600001', originPin: '492001', handlingDays: 3, extraDays: 1, transitOverride: 4 })

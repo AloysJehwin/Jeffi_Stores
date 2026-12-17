@@ -131,6 +131,36 @@ export let DEFAULT_PRICES: PriceTable = buildDefaults()
 let table: PriceTable | null = null
 let overrides: string | undefined = process.env.AI_PRICES_JSON
 
+// Controller-entered costs (ai_price_list cost_inr) for providers and models added in the registry. Kept as rows so a
+// USD rebuild or a reload re-applies them; coded providers' own cells are never replaced.
+export interface RegistryPriceRow { provider: string; model: string; unit_type: string; cost_inr: number }
+const REGISTRY_UNITS = new Set<PriceUnit>(['token_1k_in', 'token_1k_out', 'image', 'video_second', 'audio_minute', 'tts_1k_chars'])
+// Namespaces the gateway prices internally: never a custom slug's.
+const CODED_PRICE_KEYS = new Set(['anthropic', 'razer', 'ollama', 'google', 'replicate', 'azure', 'sarvam', 'pexels', 'pixabay'])
+let registryRows: RegistryPriceRow[] = []
+let registryAdded: Record<string, Set<string>> = {}
+
+/** `added`: models the registry added to a coded provider (priced only when the coded table has no exact row for them).
+ *  Rows of any other provider are a custom slug's. */
+export function setRegistryPrices(rows: RegistryPriceRow[], added: Record<string, Iterable<string>> = {}): void {
+  registryRows = rows
+  registryAdded = Object.fromEntries(Object.entries(added).map(([p, ms]) => [p, new Set(ms)]))
+  if (table) loadPrices(overrides)
+}
+
+function applyRegistryPrices(out: PriceTable): void {
+  for (const r of registryRows) {
+    const unit = r.unit_type as PriceUnit
+    const cost = Number(r.cost_inr)
+    if (!REGISTRY_UNITS.has(unit) || !Number.isFinite(cost) || cost < 0) continue
+    if (CODED_PRICE_KEYS.has(r.provider)) {
+      if (!registryAdded[r.provider]?.has(r.model) || DEFAULT_PRICES[r.provider]?.[r.model]) continue
+    }
+    out[r.provider] ??= {}
+    out[r.provider][r.model] = { ...(out[r.provider][r.model] || {}), [unit]: cost }
+  }
+}
+
 export const usdInr = (): number => USD
 /** Reprice every USD list price at a new USD→INR rate; the next lookup rebuilds the table with the same overrides. */
 export function setUsdInr(rate: number): void {
@@ -144,6 +174,7 @@ export function loadPrices(overridesJson: string | undefined = process.env.AI_PR
   overrides = overridesJson
   const out: PriceTable = {}
   for (const [p, models] of Object.entries(DEFAULT_PRICES)) out[p] = Object.fromEntries(Object.entries(models).map(([m, c]) => [m, { ...c }]))
+  applyRegistryPrices(out)
   if (overridesJson) {
     let o: PriceTable
     try { o = JSON.parse(overridesJson) } catch { throw new Error('AI_PRICES_JSON is not valid JSON') }

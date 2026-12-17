@@ -1,15 +1,19 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
-import { resolveDelhiveryToken, resolveShiprocketAuth, hasOwnDelhiveryToken, hasOwnShiprocketAuth } from '@/lib/integrations/resolve'
+import { resolveDelhiveryToken, resolveShiprocketAuth, hasOwnDelhiveryToken, hasOwnShiprocketAuth, resolveRegistryCourierCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { delhiveryProvider } from '@/lib/shipping/providers/delhivery'
 import { shiprocketProvider } from '@/lib/shipping/providers/shiprocket'
-import { PROVIDER_IDS, type DeliveryProvider, type ProviderId } from '@/lib/shipping/providers/types'
+import { courierRows, type CourierRow } from '@/lib/shipping/providers/registry'
+import { genericCourier } from '@/lib/shipping/providers/generic/courier'
+import { parseCourierConfig } from '@/lib/shipping/providers/generic/config'
+import { PROVIDER_IDS, type CarrierId, type DeliveryProvider, type ProviderId } from '@/lib/shipping/providers/types'
 
 export * from '@/lib/shipping/providers/types'
 
 const PROVIDERS: Record<ProviderId, DeliveryProvider> = { delhivery: delhiveryProvider, shiprocket: shiprocketProvider }
+const SLUG_RE = /^[a-z][a-z0-9_-]{1,31}$/
 
 export const DEFAULT_PROVIDER_KEY = 'default_shipping_provider'
 
@@ -17,38 +21,84 @@ export function isProviderId(v: unknown): v is ProviderId {
   return typeof v === 'string' && (PROVIDER_IDS as string[]).includes(v)
 }
 
-export function getProvider(id: ProviderId | string | null | undefined): DeliveryProvider {
-  return PROVIDERS[isProviderId(id) ? id : 'delhivery']
+/** A coded carrier, or a name shaped like a registry courier's slug (whether it exists is checked on use). */
+export function isCarrierId(v: unknown): v is CarrierId {
+  return isProviderId(v) || (typeof v === 'string' && SLUG_RE.test(v))
 }
+
+export function getProvider(id: CarrierId | null | undefined): DeliveryProvider {
+  if (isProviderId(id)) return PROVIDERS[id]
+  if (typeof id === 'string' && SLUG_RE.test(id)) return genericCourier(id)
+  return PROVIDERS.delhivery
+}
+
+/** A registry courier can book for the tenant: valid settings and a key (its own, else the platform's). */
+async function courierReady(row: CourierRow, tenantId: string): Promise<boolean> {
+  if (row.builtin || !row.enabled || !row.baseUrl) return false
+  const parsed = parseCourierConfig(row.config)
+  if (!parsed.ok) return false
+  if (parsed.config.auth.type === 'none') return true
+  return resolveRegistryCourierCreds(row.slug, row.credentials, tenantId).then(c => !!c.values.api_key).catch(() => false)
+}
+
+const switchedOff = (rows: CourierRow[]) => new Set(rows.filter(r => !r.enabled).map(r => r.slug))
+const rankIn = (rows: CourierRow[]) => (id: string) => rows.find(r => r.slug === id)?.priority ?? Number.MAX_SAFE_INTEGER
 
 /** The carrier an order's shipment is on (orders.shipping_provider; legacy rows are Delhivery). */
 export function providerForOrder(order: { shipping_provider?: string | null } | null | undefined): DeliveryProvider {
   return getProvider(order?.shipping_provider)
 }
 
-let defaultCache: { at: number; id: ProviderId } | null = null
+let defaultCache: { at: number; id: CarrierId } | null = null
 
 export function invalidateDefaultProvider() {
   defaultCache = null
 }
 
-/** The store's default carrier for new shipments and checkout quotes; Delhivery until it is set. */
-export async function defaultProvider(_tenantId?: string): Promise<DeliveryProvider> {
+/**
+ * The store's default carrier for new shipments and checkout quotes: its setting unless the platform switched that
+ * carrier off in the provider registry, else the first carrier by registry priority (a registry courier only when it
+ * can book for the store); Delhivery when nothing else applies.
+ */
+export async function defaultProvider(tenantId?: string): Promise<DeliveryProvider> {
   if (defaultCache && Date.now() - defaultCache.at < 30_000) return getProvider(defaultCache.id)
-  const row = await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = $1`, [DEFAULT_PROVIDER_KEY]).catch(() => null)
-  const provider = getProvider(row?.value)
+  const [row, rows] = await Promise.all([
+    queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = $1`, [DEFAULT_PROVIDER_KEY]).catch(() => null),
+    courierRows(),
+  ])
+  const off = switchedOff(rows)
+  const chosen = row?.value
+  let id: CarrierId | null = null
+  if (chosen && !off.has(chosen) && (isProviderId(chosen) || rows.some(r => r.slug === chosen && !r.builtin))) id = chosen
+  if (!id) {
+    const tid = tenantId ?? (await billingTenantId().catch(() => ''))
+    for (const r of rows) {
+      if (!r.enabled) continue
+      if (r.builtin ? isProviderId(r.slug) : tid && (await courierReady(r, tid))) {
+        id = r.slug
+        break
+      }
+    }
+  }
+  const provider = getProvider(id ?? 'delhivery')
   defaultCache = { at: Date.now(), id: provider.id }
   return provider
 }
 
-/** A carrier is enabled when its credentials resolve for the tenant, own or platform. */
+/** Carriers that can book for the tenant, by registry priority: coded ones whose credentials resolve (own or
+ *  platform) and registry couriers with a key, minus the ones the platform switched off. */
 export async function enabledProviders(tenantId?: string): Promise<DeliveryProvider[]> {
   const id = tenantId ?? (await billingTenantId())
-  const [dl, sr] = await Promise.all([
+  const rows = await courierRows()
+  const off = switchedOff(rows)
+  const [dl, sr, custom] = await Promise.all([
     resolveDelhiveryToken(id).then(t => !!t).catch(() => false),
     resolveShiprocketAuth(id).then(a => !!a).catch(() => false),
+    Promise.all(rows.filter(r => !r.builtin && r.enabled).map(async r => ((await courierReady(r, id)) ? genericCourier(r.slug) : null))),
   ])
-  return [dl && delhiveryProvider, sr && shiprocketProvider].filter(Boolean) as DeliveryProvider[]
+  const coded = [dl && delhiveryProvider, sr && shiprocketProvider].filter(p => p && !off.has(p.id)) as DeliveryProvider[]
+  const rank = rankIn(rows)
+  return [...coded, ...(custom.filter(Boolean) as DeliveryProvider[])].sort((a, b) => rank(a.id) - rank(b.id))
 }
 
 /**
@@ -58,9 +108,12 @@ export async function enabledProviders(tenantId?: string): Promise<DeliveryProvi
  */
 export async function carrierForBooking(
   tenantId: string | undefined,
-  opts: { cod: boolean; requested?: ProviderId | null }
+  opts: { cod: boolean; requested?: CarrierId | null }
 ): Promise<{ ok: true; provider: DeliveryProvider } | { ok: false; error: string }> {
   const base = opts.requested ? getProvider(opts.requested) : await defaultProvider(tenantId)
+  const rows = await courierRows()
+  const off = switchedOff(rows)
+  if (off.has(base.id)) return { ok: false, error: `${base.label} is switched off for bookings right now. Pick another carrier.` }
   if (!opts.cod) return { ok: true, provider: base }
   const id = tenantId ?? (await billingTenantId())
   const kind = await controlPlanePool()
@@ -68,10 +121,15 @@ export async function carrierForBooking(
     .then(r => r.rows[0]?.kind)
     .catch(() => null)
   if (kind === 'flagship') return { ok: true, provider: base }
+  if (!isProviderId(base.id)) {
+    const row = rows.find(r => r.slug === base.id)
+    const own = row ? await resolveRegistryCourierCreds(row.slug, row.credentials, id).then(c => c.isOwn).catch(() => false) : false
+    if (own) return { ok: true, provider: base }
+  }
   const states = await providerStates(id)
-  if (states[base.id] === 'own') return { ok: true, provider: base }
+  if (isProviderId(base.id) && states[base.id] === 'own') return { ok: true, provider: base }
   if (!opts.requested) {
-    const own = PROVIDER_IDS.find(p => states[p] === 'own')
+    const own = PROVIDER_IDS.find(p => states[p] === 'own' && !off.has(p))
     if (own) return { ok: true, provider: getProvider(own) }
   }
   return {

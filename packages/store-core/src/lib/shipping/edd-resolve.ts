@@ -1,7 +1,7 @@
 import 'server-only'
 import { getRedisClient } from '@/lib/shared/redis'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
-import { enabledProviders, getProvider, isProviderId } from '@/lib/shipping/providers'
+import { enabledProviders, getProvider, isCarrierId } from '@/lib/shipping/providers'
 import { computeEddBreakdown, eddSettingsFromValues, type EddBreakdown, type EddSettings, type EddStore } from '@/lib/shipping/edd'
 
 const CACHE_TTL_S = 12 * 60 * 60
@@ -21,7 +21,7 @@ type Opts = {
 
 /** Carrier-quoted transit days for a lane, cached per tenant, carrier and lane; null when unknown. */
 export async function carrierTransitDays(carrier: string, tenantId: string | undefined, originPin: string, destPin: string): Promise<number | null> {
-  if (!isProviderId(carrier) || !/^\d{6}$/.test(originPin) || !/^\d{6}$/.test(destPin)) return null
+  if (!isCarrierId(carrier) || !/^\d{6}$/.test(originPin) || !/^\d{6}$/.test(destPin)) return null
   const tenant = tenantId ?? (await billingTenantId().catch(() => ''))
   const key = `edd:transit:${tenant}:${carrier}:${originPin}:${destPin}`
   const redis = getRedisClient()

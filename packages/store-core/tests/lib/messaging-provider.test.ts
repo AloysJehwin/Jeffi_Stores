@@ -8,10 +8,13 @@ const { billingTenantId, getTenantSender } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/tenancy/tenant-context', async orig => ({ ...(await orig<any>()), billingTenantId }))
 vi.mock('@/lib/messaging/tenant-senders', async orig => ({ ...(await orig<any>()), getTenantSender }))
+const messagingRows = vi.hoisted(() => vi.fn(async (): Promise<{ slug: string; enabled: boolean; priority: number }[]> => []))
+vi.mock('@/lib/shared/messaging/registry', () => ({ messagingRows }))
 
 import { getSmsProvider, getWhatsAppProvider, messagingProviderReadiness, messagingEffective } from '@/lib/shared/messaging'
 import { twilioSmsProvider, twilioWhatsAppProvider } from '@/lib/shared/messaging/twilio-provider'
 import { awsSmsProvider, awsWhatsAppProvider } from '@/lib/shared/messaging/aws-provider'
+import { metaWhatsAppProvider } from '@/lib/shared/messaging/meta-provider'
 
 const ready = (o: { tsms?: boolean; twa?: boolean; asms?: boolean; awa?: boolean }) => {
   vi.spyOn(twilioSmsProvider, 'configured', 'get').mockReturnValue(!!o.tsms)
@@ -23,8 +26,38 @@ const ready = (o: { tsms?: boolean; twa?: boolean; asms?: boolean; awa?: boolean
 beforeEach(() => {
   vi.clearAllMocks()
   vi.restoreAllMocks()
+  messagingRows.mockResolvedValue([])
   ready({ tsms: true, twa: true, asms: true, awa: true })
   vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+
+describe('provider registry switches and priority', () => {
+  const rows = (...r: [string, boolean, number][]) => messagingRows.mockResolvedValue(r.map(([slug, enabled, priority]) => ({ slug, enabled, priority })))
+
+  it('skips a switched-off choice for the next enabled account by priority', async () => {
+    getProviderPolicy.mockResolvedValue({ smsProvider: 'twilio', whatsappProvider: 'meta' })
+    rows(['twilio', false, 10], ['aws', true, 20], ['meta', true, 30])
+    expect(await getSmsProvider()).toBe(awsSmsProvider)
+    vi.spyOn(metaWhatsAppProvider, 'configured', 'get').mockReturnValue(true)
+    expect(await getWhatsAppProvider()).toBe(metaWhatsAppProvider)
+  })
+
+  it('falls through unconfigured accounts in priority order', async () => {
+    ready({ tsms: false, twa: false, asms: false, awa: true })
+    vi.spyOn(metaWhatsAppProvider, 'configured', 'get').mockReturnValue(false)
+    getProviderPolicy.mockResolvedValue({ smsProvider: 'twilio', whatsappProvider: 'meta' })
+    rows(['twilio', true, 10], ['aws', true, 20], ['meta', true, 30])
+    expect(await getWhatsAppProvider()).toBe(awsWhatsAppProvider)
+    expect(await getSmsProvider()).toBe(twilioSmsProvider)
+  })
+
+  it('sends nothing when every account of a channel is switched off', async () => {
+    getProviderPolicy.mockResolvedValue({ smsProvider: 'aws', whatsappProvider: 'twilio' })
+    rows(['twilio', false, 10], ['aws', false, 20])
+    const sms = await getSmsProvider()
+    expect(sms.configured).toBe(false)
+    await expect(sms.sendText('+919000000000', 'hi')).rejects.toThrow(/switched off/)
+  })
 })
 
 describe('messaging provider selector', () => {

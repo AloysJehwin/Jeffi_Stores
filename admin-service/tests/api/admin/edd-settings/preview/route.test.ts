@@ -9,6 +9,7 @@ const { mockTransit } = vi.hoisted(() => ({ mockTransit: vi.fn() }))
 vi.mock('@/lib/shared/redis', () => ({ getRedisClient: () => ({ get: async () => null, set: async () => 'OK' }) }))
 vi.mock('@/lib/shipping/providers', () => ({
   isProviderId: (v: unknown) => v === 'delhivery' || v === 'shiprocket',
+  isCarrierId: (v: unknown) => typeof v === 'string' && /^[a-z][a-z0-9_-]{1,31}$/.test(v),
   getProvider: () => ({ id: 'shiprocket', transitDays: mockTransit }),
   enabledProviders: async () => [{ id: 'shiprocket' }],
 }))

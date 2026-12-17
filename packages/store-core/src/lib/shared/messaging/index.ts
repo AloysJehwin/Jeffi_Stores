@@ -5,6 +5,7 @@ import type { ProviderName, SmsProvider, WhatsAppProvider } from './types'
 import { twilioSmsProvider, twilioWhatsAppProvider, twilioSmsProviderFor, twilioWhatsAppProviderFor } from './twilio-provider'
 import { awsSmsProvider, awsWhatsAppProvider, awsSmsProviderFor, awsWhatsAppProviderFor } from './aws-provider'
 import { metaWhatsAppProvider, metaWhatsAppProviderFor } from './meta-provider'
+import { messagingRows } from './registry'
 
 // Pick the SMS/WhatsApp provider for the current store. A store with its own sender (control-plane
 // tenant_messaging_senders) sends from that number with its own credentials, and the row's provider wins.
@@ -60,11 +61,33 @@ export async function getSmsProvider(audience: SenderAudience = 'customer'): Pro
 
 async function platformSms(): Promise<SmsProvider> {
   try {
-    const aws = (await getProviderPolicy()).smsProvider === 'aws'
-    return withFallback('sms', aws ? awsSmsProvider : twilioSmsProvider, aws ? twilioSmsProvider : awsSmsProvider)
+    const chosen = (await getProviderPolicy()).smsProvider === 'aws' ? 'aws' : 'twilio'
+    return await registryPick('sms', chosen, { twilio: twilioSmsProvider, aws: awsSmsProvider })
   } catch {
     return twilioSmsProvider
   }
+}
+
+const FALLBACK: Record<ProviderName, ProviderName> = { twilio: 'aws', aws: 'twilio', meta: 'twilio' }
+
+// The chosen platform account, then the others by registry priority; a switched-off one is skipped and the first
+// configured wins. Without registry rows: the chosen one, else its one coded fallback.
+async function registryPick<T extends SmsProvider | WhatsAppProvider>(channel: MessagingChannel, chosen: ProviderName, all: Partial<Record<ProviderName, T>>): Promise<T> {
+  const rows = await messagingRows(channel).catch(() => [])
+  if (!rows.length) return withFallback(channel, all[chosen] as T, all[FALLBACK[chosen]] as T)
+  const off = new Set(rows.filter(r => !r.enabled).map(r => r.slug))
+  const ranked = rows.map(r => r.slug).filter((s): s is ProviderName => s in all)
+  const order = [chosen, ...ranked, ...(Object.keys(all) as ProviderName[])].filter((s, i, a) => a.indexOf(s) === i && !off.has(s) && all[s])
+  if (!order.length) return unavailable(chosen, `${channel === 'sms' ? 'SMS' : 'WhatsApp'} is switched off in the provider registry`) as T
+  const first = all[order[0]] as T
+  const ready = order.map(s => all[s] as T).find(p => p.configured)
+  if (!ready || ready === first) return first
+  const key = `${channel}:${first.name}`
+  if (!warned.has(key)) {
+    warned.add(key)
+    console.warn(`[messaging] ${channel} is set to ${first.name} but it isn't configured; sending through ${ready.name} instead`)
+  }
+  return ready
 }
 
 export async function getWhatsAppProvider(audience: SenderAudience = 'customer'): Promise<WhatsAppProvider> {
@@ -77,10 +100,9 @@ export async function getWhatsAppProvider(audience: SenderAudience = 'customer')
 
 async function platformWhatsApp(): Promise<WhatsAppProvider> {
   try {
-    const chosen = (await getProviderPolicy()).whatsappProvider
-    if (chosen === 'meta') return withFallback('whatsapp', metaWhatsAppProvider, twilioWhatsAppProvider)
-    const aws = chosen === 'aws'
-    return withFallback('whatsapp', aws ? awsWhatsAppProvider : twilioWhatsAppProvider, aws ? twilioWhatsAppProvider : awsWhatsAppProvider)
+    const policy = (await getProviderPolicy()).whatsappProvider
+    const chosen: ProviderName = policy === 'meta' || policy === 'aws' ? policy : 'twilio'
+    return await registryPick('whatsapp', chosen, { twilio: twilioWhatsAppProvider, aws: awsWhatsAppProvider, meta: metaWhatsAppProvider })
   } catch {
     return twilioWhatsAppProvider
   }

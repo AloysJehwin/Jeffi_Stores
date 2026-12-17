@@ -150,3 +150,5 @@ ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_t
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_payout_id_fkey
     FOREIGN KEY (payout_id) REFERENCES public.partner_payouts(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_provider_id_fkey
+    FOREIGN KEY (provider_id) REFERENCES public.provider_registry(id) ON DELETE CASCADE;

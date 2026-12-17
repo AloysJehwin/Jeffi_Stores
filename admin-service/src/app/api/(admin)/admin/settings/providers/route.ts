@@ -12,7 +12,7 @@ import {
   type ProviderSettingKey,
   clearProviderSetting,
   listProviderSettings,
-  normalizeProviderValue,
+  normalizeWithRegistry,
   setProviderSetting,
 } from '@/lib/providers/policy'
 import { messagingEffective, messagingProviderReadiness } from '@/lib/shared/messaging'
@@ -90,7 +90,7 @@ const GATEWAY_CAPS = ['text', 'image', 'video', 'stt', 'tts', 'embed']
 /** The gateway report as an admin panel may see it: each provider's yes/no and models, and the default orders. */
 function panelGateway(gw: any | null) {
   if (!gw) return gw
-  const row = ({ name, configured, healthy, models }: any) => ({ name, configured, healthy, models })
+  const row = ({ name, label, configured, healthy, models }: any) => ({ name, ...(label ? { label } : {}), configured, healthy, models })
   return Object.fromEntries([...GATEWAY_CAPS.filter(c => Array.isArray(gw[c])).map(c => [c, gw[c].map(row)]), ['defaults', gw.defaults]])
 }
 
@@ -246,7 +246,7 @@ export async function PUT(req: NextRequest) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.settings.providers.platformOnlyKey', { key }) }, { status: 400 })
   }
-  const value = normalizeProviderValue(key, b.value)
+  const value = await normalizeWithRegistry(key, b.value)
   if (value === null) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.settings.providers.invalidValue', { key }) }, { status: 400 })

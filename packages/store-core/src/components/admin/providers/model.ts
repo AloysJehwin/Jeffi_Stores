@@ -18,6 +18,8 @@ export interface ModelOption {
 }
 export interface ProviderStatus {
   name: string
+  /** A registry provider's name as the controller set it. */
+  label?: string
   configured: boolean
   healthy?: boolean
   keyFallback?: boolean
@@ -124,7 +126,9 @@ const LABEL: Record<string, string> = {
   exotel: 'Exotel',
   twilio_test: 'Twilio test line',
 }
-export const providerLabel = (p: string) => LABEL[p] ?? p
+// Names of providers added in the controller's registry, learned from the gateway's lists as they arrive.
+const learned = new Map<string, string>()
+export const providerLabel = (p: string) => LABEL[p] ?? learned.get(p) ?? p
 
 const PRICE_CAPS: Record<Cap, string[]> = { text: ['text'], image: ['image'], video: ['video'], stt: ['stt', 'audio'], tts: ['tts', 'audio'], embed: ['embed'] }
 const PRICE_UNIT: Record<Cap, { type: string; label: string }> = {
@@ -151,7 +155,11 @@ export function priceFor(prices: PriceRow[], cap: Cap, provider: string, model: 
 const inrFmt = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 4 })
 export const inr = (v: number) => inrFmt.format(v)
 
-export const statusesOf = (gateway: GatewayView | null, cap: Cap): ProviderStatus[] => gateway?.[cap] ?? []
+export function statusesOf(gateway: GatewayView | null, cap: Cap): ProviderStatus[] {
+  const list = gateway?.[cap] ?? []
+  for (const s of list) if (s.label && !LABEL[s.name]) learned.set(s.name, s.label)
+  return list
+}
 
 /** Every provider a capability can use: the gateway's list, else the saved order plus the fallback list. */
 export function providersOf(gateway: GatewayView | null, cap: Cap, saved: string[] = []): string[] {

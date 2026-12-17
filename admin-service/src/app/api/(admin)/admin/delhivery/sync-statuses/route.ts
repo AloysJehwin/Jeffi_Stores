@@ -116,10 +116,10 @@ async function handle(request: NextRequest) {
   if (allOrders.length === 0) {
     return NextResponse.json({ synced: 0, total: 0 })
   }
-  // Each carrier is polled through its own provider; the Delhivery batch below is unchanged.
-  const isShiprocket = (o: { shipping_provider?: string | null }) => o.shipping_provider === 'shiprocket'
-  const orders = allOrders.filter(o => !isShiprocket(o))
-  const shiprocketOrders = allOrders.filter(isShiprocket)
+  // Each carrier is polled through its own provider (Shiprocket, registry couriers); the Delhivery batch below is unchanged.
+  const isOther = (o: { shipping_provider?: string | null }) => !!o.shipping_provider && o.shipping_provider !== 'delhivery'
+  const orders = allOrders.filter(o => !isOther(o))
+  const otherOrders = allOrders.filter(isOther)
 
   // Origin pincode is the same for every shipment — resolve once, not per order.
   const originPin = (await getBusinessValues()).delhiveryOriginPincode
@@ -359,10 +359,10 @@ async function handle(request: NextRequest) {
     }
   }
 
-  const shiprocket = getProvider('shiprocket')
-  for (const order of shiprocketOrders) {
+  for (const order of otherOrders) {
+    const carrier = getProvider(order.shipping_provider)
     try {
-      const t = await shiprocket.track(order.awb_number, tenantId)
+      const t = await carrier.track(order.awb_number, tenantId)
       if (!t) continue
       if (rankOf(t.shipmentStatus as any) >= rankOf('picked_up')) pickedUpAwbs.add(order.awb_number)
       const r = await applyShipmentUpdate(order.id, {
@@ -373,7 +373,7 @@ async function handle(request: NextRequest) {
       })
       if (r.moved && r.orderStatus) results.push({ orderId: order.id, awb: order.awb_number, syncedTo: r.orderStatus })
     } catch (err: any) {
-      errors.push({ awb: order.awb_number, error: err?.message || 'Shiprocket tracking failed' })
+      errors.push({ awb: order.awb_number, error: err?.message || `${carrier.label} tracking failed` })
     }
   }
 
@@ -409,8 +409,8 @@ async function handle(request: NextRequest) {
   ).catch(
     () => [] as { id: string; shipping_provider?: string | null; rvp_awb_number: string; order_id: string; user_id: string | null; order_number: string }[]
   )
-  const rvpRequests = allRvp.filter(r => !isShiprocket(r))
-  const shiprocketRvp = allRvp.filter(isShiprocket)
+  const rvpRequests = allRvp.filter(r => !isOther(r))
+  const otherRvp = allRvp.filter(isOther)
 
   const rvpResults: { returnRequestId: string; awb: string; receivedAt: boolean }[] = []
   const rvpErrors: { awb: string; error: string }[] = []
@@ -477,9 +477,10 @@ async function handle(request: NextRequest) {
     }
   }
 
-  for (const rr of shiprocketRvp) {
+  for (const rr of otherRvp) {
+    const carrier = getProvider(rr.shipping_provider)
     try {
-      const t = await shiprocket.trackReverse(rr.rvp_awb_number, tenantId)
+      const t = await carrier.trackReverse(rr.rvp_awb_number, tenantId)
       if (!t || (t.shipmentStatus !== 'delivered' && t.shipmentStatus !== 'rto_delivered')) continue
       await query(`UPDATE return_requests SET received_at = $2, updated_at = NOW() WHERE id = $1`, [rr.id, t.statusDateTime || new Date().toISOString()]).catch(() => {})
       if (rr.user_id) {
@@ -496,7 +497,7 @@ async function handle(request: NextRequest) {
       }
       rvpResults.push({ returnRequestId: rr.id, awb: rr.rvp_awb_number, receivedAt: true })
     } catch (err: any) {
-      rvpErrors.push({ awb: rr.rvp_awb_number, error: err?.message || 'Shiprocket tracking failed' })
+      rvpErrors.push({ awb: rr.rvp_awb_number, error: err?.message || `${carrier.label} tracking failed` })
     }
   }
 

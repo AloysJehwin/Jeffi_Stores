@@ -65,8 +65,11 @@ export const EDD_ZONE_LABELS: Record<EddZone, string> = {
   unknown: 'No pincode yet',
 }
 
-export type EddSource = 'rules' | 'delhivery' | 'shiprocket'
+/** 'rules', a coded carrier, or a courier added in the controller's provider registry (its slug). */
+/** 'rules', 'delhivery', 'shiprocket' or a registry courier's slug. */
+export type EddSource = string
 export const EDD_SOURCES: EddSource[] = ['rules', 'delhivery', 'shiprocket']
+export const EDD_SOURCE_RE = /^[a-z][a-z0-9_-]{1,31}$/
 
 export interface EddSettings {
   /** Where transit days come from: the store's zone rules, or a carrier's quote (rules are the fallback). */
@@ -116,7 +119,7 @@ export function parseEddSettings(raw: unknown): EddSettings {
     ? [...new Set(o.metroPrefixes.map((x: unknown) => String(x).trim()).filter((x: string) => /^\d{3}$/.test(x)))]
     : d.metroPrefixes
   return {
-    source: EDD_SOURCES.includes(o.source) ? o.source : 'rules',
+    source: typeof o.source === 'string' && EDD_SOURCE_RE.test(o.source) ? o.source : 'rules',
     handlingDays: int(o.handlingDays, d.handlingDays, 30),
     sameCityDays: int(o.sameCityDays, d.sameCityDays, 60),
     sameRegionDays: int(o.sameRegionDays, d.sameRegionDays, 60),

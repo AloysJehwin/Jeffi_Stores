@@ -75,6 +75,8 @@ export const CONFIG = {
   sttProviders: env.AI_STT_PROVIDERS || '',
   ttsProviders: env.AI_TTS_PROVIDERS || '',
   embedProvider: process.env.AI_EMBED_PROVIDER || 'razer',
+  // How often the provider registry (control-plane DB) is re-read; POST /v1/registry/reload does it at once.
+  registryRefreshMs: Number(process.env.AI_REGISTRY_REFRESH_MS) || 30_000,
 
   // Sarvam (Indian-language speech): SARVAM_API_KEY; no key = skipped.
   sarvam: {

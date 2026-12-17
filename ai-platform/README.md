@@ -94,6 +94,12 @@ resolved to a stale address and took every AI feature down while `/healthz` stay
 - `GET /healthz`: liveness only (process up); used by both k8s probes.
 - `GET /v1/providers`: per capability (`text`, `image`, `video`, `stt`, `tts`, `embed`, `ocr`, `stock`) each provider's
   `configured`, `healthy` (razer) and `models`, plus `defaults` (each capability's order, `embed` its one provider).
+  `label`/`disabled` mark registry providers, `orderSource` (`env` | `registry` | `default`) says what fixed each default.
+- `GET /v1/registry`: every AI provider, coded and custom (from the controller's provider registry): `enabled`, `priority`,
+  `capabilities`, `configured`, `missing` (env var names, never values), `invalid` for a skipped row.
+  `POST /v1/registry/reload` re-reads the database now (same body); `POST /v1/registry/test` `{ slug }` or `{ provider }`
+  (a draft row) answers `{ ok, message, latencyMs, models? }`. The gateway also re-reads every `AI_REGISTRY_REFRESH_MS`
+  (default 30000); with no database or table it routes as coded. Custom providers read only `PROVIDER_*` env vars.
 - `GET /readyz` (or `/healthz?deep=1`): truthful dependency check, 503 + `reason` when Redis or
   every Ollama URL is unreachable. Cached for one probe interval so it never hammers Ollama.
 - While Ollama is known down, `/v1/chat` (cache misses), `/v1/embed` and failed `/v1/vision` answer

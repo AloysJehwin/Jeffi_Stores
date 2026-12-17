@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "43c172e7c2bc516454a206fbba53427a159f1fb2baeaf0294d90f4df94df2635",
+ "manifestHash": "ec28daa3846423f46414e4b51600cf10d4abdbbbec731cd2765872d08bf3d1c3",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -11465,18 +11465,7 @@
     {
      "name": "provider",
      "schema": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       }
-      ]
+      "type": "string"
      }
     }
    ],
@@ -11536,20 +11525,9 @@
       "type": "string"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     }
@@ -11583,20 +11561,9 @@
       "type": "string"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     }
@@ -11630,20 +11597,9 @@
       "type": "string"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     }
@@ -11724,20 +11680,9 @@
       "description": "any JSON value (type not inferred)"
      },
      "provider": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "delhivery",
-         "shiprocket"
-        ]
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "type": [
+       "string",
+       "null"
       ]
      }
     },
@@ -13582,11 +13527,7 @@
       "properties": {
        "source": {
         "type": "string",
-        "enum": [
-         "rules",
-         "delhivery",
-         "shiprocket"
-        ],
+        "pattern": "^[a-z][a-z0-9_-]{1,31}$",
         "default": "rules"
        },
        "handlingDays": {
@@ -13675,11 +13616,7 @@
       "properties": {
        "source": {
         "type": "string",
-        "enum": [
-         "rules",
-         "delhivery",
-         "shiprocket"
-        ],
+        "pattern": "^[a-z][a-z0-9_-]{1,31}$",
         "default": "rules"
        },
        "handlingDays": {

@@ -345,3 +345,14 @@ ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_p
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_charge_key UNIQUE (charge_id);
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_status_check CHECK (status IN ('accrued','paid','void'));
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_amount_check CHECK (charge_paise >= 0 AND commission_paise > 0);
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_slug_key UNIQUE (kind, slug);
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_check CHECK (kind IN ('ai','courier','sms','whatsapp'));
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_slug_check CHECK (slug ~ '^[a-z][a-z0-9_-]{1,31}$');
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_adapter_check
+    CHECK (adapter IN ('builtin','openai_compatible','anthropic','gemini','generic_http') AND (builtin = (adapter = 'builtin')));
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_health_check CHECK (health_status IS NULL OR health_status IN ('ok','failed'));
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_provider_model_key UNIQUE (provider_id, model_id);
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
+    CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);

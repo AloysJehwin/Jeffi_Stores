@@ -53,10 +53,11 @@ describe('order', () => {
     expect(parseSttProviders('bogus')).toEqual(['sarvam', 'azure'])
   })
 
-  it('caller orders accept sarvam and azure only', () => {
+  it('caller orders keep speech providers, drop others and refuse malformed names', () => {
     expect(parseSttOrder(['azure', 'sarvam'])).toEqual(['azure', 'sarvam'])
     expect(parseTtsOrder(['sarvam'])).toEqual(['sarvam'])
-    expect(() => parseSttOrder(['razer'])).toThrow(ValidationError)
+    expect(parseSttOrder(['razer'])).toBeUndefined()
+    expect(() => parseSttOrder(['Not A Slug'])).toThrow(ValidationError)
     expect(() => parseTtsOrder('sarvam')).toThrow(ValidationError)
   })
 })
@@ -107,7 +108,7 @@ describe('transcribe validation', () => {
     expect(parseTranscribeRequest({ audioBase64: b64, mimeType: 'audio/wav', language: '' }).language).toBeUndefined()
   })
 
-  it('rejects missing, oversized, prefixed or non-base64 audio, odd types, bad languages and unknown providers', () => {
+  it('rejects missing, oversized, prefixed or non-base64 audio, odd types, bad languages and malformed providers', () => {
     const bad = [
       {},
       { audioBase64: 'x'.repeat(AUDIO_MAX_BASE64 + 4), mimeType: 'audio/wav' },
@@ -115,7 +116,7 @@ describe('transcribe validation', () => {
       { audioBase64: '***', mimeType: 'audio/wav' },
       { audioBase64: b64, mimeType: 'image/png' },
       { audioBase64: b64, mimeType: 'audio/wav', language: 'not a tag' },
-      { audioBase64: b64, mimeType: 'audio/wav', providers: ['google'] },
+      { audioBase64: b64, mimeType: 'audio/wav', providers: ['Not A Slug'] },
       { audioBase64: '====', mimeType: 'audio/wav' },
     ]
     for (const r of bad) expect(() => parseTranscribeRequest(r)).toThrow(ValidationError)

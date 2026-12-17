@@ -8,7 +8,7 @@ describe('eddSettingsSchema', () => {
     expect(eddSettingsSchema.parse({ ...EDD_DEFAULTS, source: 'delhivery' }).source).toBe('delhivery')
     const { source: _omit, ...rest } = EDD_DEFAULTS
     expect(eddSettingsSchema.parse(rest).source).toBe('rules')
-    expect(eddSettingsSchema.safeParse({ ...EDD_DEFAULTS, source: 'ups' }).success).toBe(false)
+    expect(eddSettingsSchema.safeParse({ ...EDD_DEFAULTS, source: 'Not A Carrier' }).success).toBe(false)
   })
   it('dedupes metro prefixes', () => {
     const r = eddSettingsSchema.parse({ ...EDD_DEFAULTS, metroPrefixes: ['110', '110', ' 400 '] })

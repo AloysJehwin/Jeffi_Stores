@@ -18,7 +18,8 @@ export interface RateBreakdown {
   codFee: number
   totalCharge: number
   zone: string
-  source: 'delhivery' | 'shiprocket' | 'fallback' | 'rate_per_kg' | 'free' | 'admin_disabled' | 'free_threshold' | 'unserviceable'
+  /** A carrier id (coded or a registry courier's slug) or how the rate was set otherwise. */
+  source: string
   chargedWeightGrams: number
   cartonCount: number
   cartons?: { weightGrams: number; charge: number; zone: string }[]
@@ -276,7 +277,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   let totalCharge = 0
   let totalChargedWeight = 0
   let zone = ''
-  let source: 'delhivery' | 'shiprocket' | 'fallback' | 'rate_per_kg' = provider.id
+  let source: RateBreakdown['source'] = provider.id
   const cartonBreakdown: RateBreakdown['cartons'] = []
 
   // An admin per-kg rate replaces the carrier quote outright, so skip the per-carton API calls

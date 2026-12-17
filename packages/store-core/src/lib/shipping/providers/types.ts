@@ -3,6 +3,8 @@ import type { PincodeServiceability } from '@/lib/shipping/delhivery'
 
 export type ProviderId = 'delhivery' | 'shiprocket'
 export const PROVIDER_IDS: ProviderId[] = ['delhivery', 'shiprocket']
+/** A coded carrier or a courier added in the controller's provider registry (its slug). */
+export type CarrierId = string
 
 // site_settings keys
 export const SHIPROCKET_WEBHOOK_TOKEN_KEY = 'shiprocket_webhook_token'
@@ -212,7 +214,7 @@ export type CredentialCheck = 'valid' | 'invalid' | 'unverified'
 
 /** One carrier behind the same calls. Every method resolves credentials for `tenantId` itself. */
 export interface DeliveryProvider {
-  readonly id: ProviderId
+  readonly id: CarrierId
   readonly label: string
   readonly capabilities: ProviderCapabilities
 

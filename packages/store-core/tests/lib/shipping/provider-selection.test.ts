@@ -15,18 +15,22 @@ vi.mock('@/lib/shipping/providers/delhivery', () => ({ delhiveryProvider: { id: 
 vi.mock('@/lib/shipping/providers/shiprocket', () => ({ shiprocketProvider: { id: 'shiprocket', label: 'Shiprocket' } }))
 
 import { carrierForBooking, getProvider, providerForOrder, defaultProvider, enabledProviders, invalidateDefaultProvider } from '@/lib/shipping/providers'
+import { invalidateCourierRegistry } from '@/lib/shipping/providers/registry'
 
 beforeEach(() => {
   vi.clearAllMocks()
   invalidateDefaultProvider()
+  invalidateCourierRegistry()
   mockCp.mockResolvedValue({ rows: [] })
 })
 
 describe('provider selection', () => {
-  it('getProvider falls back to Delhivery for unknown ids', () => {
+  it('getProvider falls back to Delhivery for ids that are not carrier names', () => {
     expect(getProvider('shiprocket').id).toBe('shiprocket')
-    expect(getProvider('bogus').id).toBe('delhivery')
+    expect(getProvider('Not a carrier!').id).toBe('delhivery')
     expect(getProvider(null).id).toBe('delhivery')
+    // A slug-shaped name is a registry courier, checked when it is used.
+    expect(getProvider('bogus').id).toBe('bogus')
   })
 
   it('providerForOrder reads the order row, legacy rows are Delhivery', () => {
