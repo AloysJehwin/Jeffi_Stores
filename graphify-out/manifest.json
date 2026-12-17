@@ -34905,8 +34905,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-tabs/KycActionButtons.test.tsx": {
-    "mtime": 1796487471.0030284,
-    "ast_hash": "02f029a4a53d27731849e2487c459fd0",
+    "mtime": 1797506264.9486961,
+    "ast_hash": "5cd0e9b48ef0bdf2b17eaed1c0d03069",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-tabs/KycTab.test.tsx": {
@@ -34935,8 +34935,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-tabs/ServiceApprovals.test.tsx": {
-    "mtime": 1795508819.512342,
-    "ast_hash": "72a3c3c0c1ac60e7d64c9a59621c16dc",
+    "mtime": 1797506264.9494348,
+    "ast_hash": "3a2854d62e43201c2f1f9f7f849af8f2",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/admin-tabs/ShipmentCorrection.test.tsx": {
@@ -36545,8 +36545,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/AIEnrichButton.test.tsx": {
-    "mtime": 1795524678.3802369,
-    "ast_hash": "0cf018e2c493521414f61cb7c6d6699f",
+    "mtime": 1797506264.9480517,
+    "ast_hash": "4c919e2bc219ea8e03bba60b2bf0ddb3",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/AIFillForm.test.tsx": {
