@@ -19,9 +19,9 @@ async function gate(request: NextRequest, write: boolean): Promise<NextResponse 
   const admin = await requireAdminScope(request, null)
   if (admin instanceof NextResponse) return admin
   const has = (s: string) => hasScope(admin.role, admin.scopes || [], s)
-  const ok = write
+  const ok = (write
     ? hasScope(admin.role, admin.scopes || [], 'social:write') || hasScope(admin.role, admin.scopes || [], 'meta_ads:write')
-    : has('social:read') || has('meta_ads:read')
+    : has('social:read') || has('meta_ads:read')) && has(write ? 'credentials:write' : 'credentials:read')
   if (!ok) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })

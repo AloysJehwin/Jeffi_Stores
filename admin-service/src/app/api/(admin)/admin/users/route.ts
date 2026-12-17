@@ -9,7 +9,7 @@ import { issueTenantAdminCert } from '@/lib/tenancy/tenant-ca'
 import { sendAdminCertificateEmail } from '@/lib/email'
 import { query } from '@/lib/shared/db'
 import { NextRequest } from 'next/server'
-import { isPlatformOwner, TEAM_ROLES } from '@/lib/auth/scopes'
+import { hasScope, roleMayHold, TEAM_ROLES } from '@/lib/auth/scopes'
 import { assignableScopeKeys } from '@/lib/auth/scopes-server'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
@@ -18,7 +18,7 @@ import { recordPortalCert } from '@/lib/tenancy/portal-certs'
 export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin || !isPlatformOwner(admin.role)) {
+    if (!admin || !hasScope(admin.role, admin.scopes, 'team:write')) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       // full set let them grant control-plane scopes the UI does not offer.
       const allowed = await assignableScopeKeys(await resolveRequestTenantId())
       for (const scope of scopes) {
-        if (!allowed.includes(scope)) {
+        if (!allowed.includes(scope) || !roleMayHold(role || 'admin', scope)) {
           const t = await getTranslations('admin.core')
           return NextResponse.json({ error: t('api.users.invalidScope', { scope }) }, { status: 400 })
         }

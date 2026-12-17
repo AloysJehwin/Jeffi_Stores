@@ -1,6 +1,6 @@
 import 'server-only'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { listServiceAccounts } from '@/lib/auth/service-accounts-list'
 import { certStatus, getAllAdmins, overlayPortalState } from '@/lib/auth/team-members'
 import { listLocations, listWarehouses } from '@/lib/catalog/shelf'
@@ -323,7 +323,7 @@ export const TEAM_EXPORT = defineExport({
   filters: async () => [await TEAM_ROLES(), TEAM_STATE_FILTER, TEAM_CERT_FILTER],
   scopes: [...ALL_SCOPES],
   sections: async ctx => {
-    if (!isPlatformOwner(ctx.admin.role)) throw new ExportError('Only the store owner can export the team.', 403)
+    if (!hasScope(ctx.admin.role, ctx.admin.scopes ?? [], 'team:read')) throw new ExportError('Only the store owner can export the team.', 403)
     const admins = (await getAllAdmins()) as any[]
     await overlayPortalState(admins)
     const roleFilter = (await TEAM_ROLES()) as ExportFilter

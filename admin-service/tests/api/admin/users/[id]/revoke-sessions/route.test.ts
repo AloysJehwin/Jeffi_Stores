@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/auth/auth-sessions', () => ({ revokeAllForPrincipal: vi.fn() }))
 vi.mock('@/lib/auth/api-tokens', () => ({ revokeAllForAdmin: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
@@ -10,13 +10,16 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ getCurrentTenant: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/users/[id]/revoke-sessions/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
 import { revokeAllForAdmin } from '@/lib/auth/api-tokens'
 import { queryMany } from '@/lib/shared/db'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 
 const mockAuth = vi.mocked(authenticateAdmin)
+// Every scope passes except team:write, which only the Owner holds.
+const ownerHoldsTeamWrite = (on: boolean) =>
+  vi.mocked(hasScope).mockImplementation(((_r: string, _s: string[], scope: string) => scope !== 'team:write' || on) as never)
 const admin = { adminId: 'a1', username: 'admin', role: 'admin', scopes: [] }
 const call = (qs = '') =>
   POST(
@@ -31,8 +34,7 @@ describe('POST /api/admin/users/[id]/revoke-sessions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(getCurrentTenant).mockReturnValue(undefined as never)
-    vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    ownerHoldsTeamWrite(false)
     vi.mocked(revokeAllForPrincipal).mockResolvedValue(2 as never)
   })
 
@@ -62,7 +64,7 @@ describe('POST /api/admin/users/[id]/revoke-sessions', () => {
     expect(hasScope).toHaveBeenCalledWith('admin', [], 'business_customers:write')
   })
 
-  it('revokes customer sessions without touching tokens for a non-owner', async () => {
+  it('revokes customer sessions without touching tokens without team:write', async () => {
     mockAuth.mockResolvedValue(admin)
     const res = await call()
     expect(await res.json()).toEqual({ success: true, revoked: 2, tokensRevoked: 0 })
@@ -70,9 +72,9 @@ describe('POST /api/admin/users/[id]/revoke-sessions', () => {
     expect(revokeAllForAdmin).not.toHaveBeenCalled()
   })
 
-  it('also revokes CLI tokens of linked admins for a platform owner', async () => {
+  it('also revokes CLI tokens of linked admins with team:write', async () => {
     mockAuth.mockResolvedValue(admin)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    ownerHoldsTeamWrite(true)
     vi.mocked(queryMany).mockResolvedValue([{ id: 'x1' }, { id: 'x2' }])
     vi.mocked(revokeAllForAdmin).mockResolvedValue(1 as never)
     const res = await call('?type=business')
@@ -82,9 +84,9 @@ describe('POST /api/admin/users/[id]/revoke-sessions', () => {
     expect(revokeAllForAdmin).toHaveBeenCalledWith('t1', 'x2')
   })
 
-  it('tolerates a failing admin lookup for a platform owner', async () => {
+  it('tolerates a failing admin lookup with team:write', async () => {
     mockAuth.mockResolvedValue(admin)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    ownerHoldsTeamWrite(true)
     vi.mocked(queryMany).mockRejectedValue(new Error('db'))
     const res = await call()
     expect(await res.json()).toEqual({ success: true, revoked: 2, tokensRevoked: 0 })

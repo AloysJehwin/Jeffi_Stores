@@ -21,10 +21,10 @@ describe('GET /api/admin/sign-in-methods', () => {
     vi.mocked(credentialOwnerId).mockResolvedValue('owner1' as never)
   })
 
-  it('returns the auth failure without listing (needs settings:read)', async () => {
+  it('returns the auth failure without listing (needs settings:write)', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }))
     expect((await call()).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
     expect(listSignInMethodsAdmin).not.toHaveBeenCalled()
   })
 

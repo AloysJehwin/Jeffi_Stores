@@ -16,7 +16,7 @@ describe('AuthPolicyCard', () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ updatedAt: '2026-12-01T10:00:00Z' }) })
     const onSaved = vi.fn()
     render(<AuthPolicyCard policy={policy} onSaved={onSaved} />)
-    fireEvent.click(screen.getByLabelText('Admin'))
+    fireEvent.click(screen.getByLabelText('Manager'))
     fireEvent.click(screen.getByLabelText('Team changes'))
     fireEvent.click(screen.getByRole('button', { name: '2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))

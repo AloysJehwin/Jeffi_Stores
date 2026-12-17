@@ -31,7 +31,7 @@ describe('GET /api/admin/site-builder/admin-theme', () => {
   it.each([[401], [403]])('passes through the %i from requireAdminScope', async status => {
     vi.mocked(requireAdminScope).mockResolvedValue(denied(status) as any)
     expect((await GET(get())).status).toBe(status)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
   })
 
   it('returns whether the admin uses the site theme', async () => {

@@ -30,7 +30,7 @@ describe('IssueCertButton (render + dialog + interaction)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Issue certificate/ }))
     const email = screen.getByDisplayValue('owner@store.in') as HTMLInputElement
     fireEvent.change(email, { target: { value: 'someone@else.in' } })
-    expect(screen.getByText(/another super_admin/)).toBeInTheDocument()
+    expect(screen.getByText(/another owner/)).toBeInTheDocument()
   })
 
   it('POSTs the issue request with the email and revoke flag', async () => {

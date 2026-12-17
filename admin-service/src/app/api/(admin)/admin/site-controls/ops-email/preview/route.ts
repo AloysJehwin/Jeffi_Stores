@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 // The daily email as the unsaved settings would send it now. Attachments are only counted; the AI
 // headline is a placeholder unless ?ai=1.
 export async function POST(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const body = await request.json().catch(() => null)
   const parsed = parseOpsEmailInput(body?.config)

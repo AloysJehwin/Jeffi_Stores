@@ -13,9 +13,10 @@ let fetchMock: ReturnType<typeof vi.fn>
 
 const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')
 
-function mount(scopes = ['settings:write']) {
+// The owner holds the credentials scope the route now needs; 'staff' is no stored role and may hold neither.
+function mount(scopes = ['settings:write', 'credentials:write']) {
   render(
-    <AdminScopesProvider role="staff" scopes={scopes}>
+    <AdminScopesProvider role="super_admin" scopes={scopes}>
       <AiEnrichmentCard />
     </AdminScopesProvider>
   )

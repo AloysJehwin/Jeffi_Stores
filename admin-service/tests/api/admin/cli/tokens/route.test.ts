@@ -28,10 +28,16 @@ describe('GET /api/admin/cli/tokens', () => {
     expect(d.tokens[0]).toMatchObject({ id: 't1', holder: 'Ann', mine: true, live: true })
   })
 
-  it("lets the store's owner see everyone's, service-account keys included", async () => {
-    mockSignedIn.mockResolvedValue({ ...ADMIN, role: 'super_admin' })
+  it("lets the store's owner (team:read) see everyone's, service-account keys included", async () => {
+    mockSignedIn.mockResolvedValue({ ...ADMIN, role: 'super_admin', scopes: ['team:read'] })
     await GET(new NextRequest('http://x/api/admin/cli/tokens?all=1'))
     expect(mockList).toHaveBeenCalledWith({ tenantId: 't-acme', adminId: undefined, serviceAccounts: true })
+  })
+
+  it("keeps a Manager to their own even holding team:read", async () => {
+    mockSignedIn.mockResolvedValue({ ...ADMIN, scopes: ['team:read'] })
+    await GET(new NextRequest('http://x/api/admin/cli/tokens?all=1'))
+    expect(mockList).toHaveBeenCalledWith({ tenantId: 't-acme', adminId: 'a1', serviceAccounts: false })
   })
 
   it('needs a session', async () => {

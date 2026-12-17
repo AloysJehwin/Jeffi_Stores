@@ -22,11 +22,11 @@ const web = { ...ref, surface: 'web' } as PageRef
 const KEY = encodeURIComponent(pageRefKey(web))
 const doc = emptyDoc()
 
-function setup(over: Partial<React.ComponentProps<typeof VisualEditor>> = {}, who: 'administrator' | 'staff' = 'administrator') {
+function setup(over: Partial<React.ComponentProps<typeof VisualEditor>> = {}, who: 'administrator' | 'admin' | 'moderator' = 'administrator') {
   const onClose = vi.fn()
   const onPublish = vi.fn(async () => {})
   const utils = render(
-    <AdminScopesProvider role={who} scopes={who === 'staff' ? ['settings:write'] : []}>
+    <AdminScopesProvider role={who} scopes={who === 'administrator' ? [] : ['settings:write']}>
       <VisualEditor draftId="d1" pageRef={ref} title="Home" previewUrl="/preview" canWrite theme={null} onClose={onClose} onPublish={onPublish} {...over} />
     </AdminScopesProvider>
   )
@@ -52,13 +52,18 @@ describe('VisualEditor', () => {
   it('is writable only with both the caller’s say-so and the settings scope', () => {
     setup({ canWrite: false })
     expect(host.canWrite).toBe(false)
-    setup({}, 'staff')
+    setup({}, 'admin')
     expect(host.canWrite).toBe(true)
+  })
+
+  it('is read-only for Staff even holding the settings scope (Manager and up)', () => {
+    setup({}, 'moderator')
+    expect(host.canWrite).toBe(false)
   })
 
   it('is read-only for an admin without the settings scope', () => {
     render(
-      <AdminScopesProvider role="staff" scopes={[]}>
+      <AdminScopesProvider role="admin" scopes={[]}>
         <VisualEditor draftId="d1" pageRef={ref} title="Home" previewUrl={null} canWrite theme={null} onClose={() => {}} onPublish={async () => {}} />
       </AdminScopesProvider>
     )

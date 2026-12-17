@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { signedInAdmin } from '@/lib/auth/admin-principal'
 import { clientInfoFrom, createAdminToken, grantableScopes, listApiTokens, tokenTtlSeconds } from '@/lib/auth/api-tokens'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const tk = await getTranslations('admin.core')
     return NextResponse.json({ error: tk('api.common.unauthorized') }, { status: 401 })
   }
-  const all = request.nextUrl.searchParams.get('all') === '1' && isPlatformOwner(admin.role)
+  const all = request.nextUrl.searchParams.get('all') === '1' && hasScope(admin.role, admin.scopes, 'team:read')
   const tokens = await listApiTokens({ tenantId: admin.tenantId, adminId: all ? undefined : admin.adminId, serviceAccounts: all })
 
   const adminIds = [...new Set(tokens.map(t => t.adminId).filter((x): x is string => !!x))]

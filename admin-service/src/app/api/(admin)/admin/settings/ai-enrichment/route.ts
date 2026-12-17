@@ -10,7 +10,7 @@ import { enrichmentQuote, getEnrichment, setEnrichment } from '@/lib/ai/enrichme
 const tenant = () => billingTenantId().catch(() => null)
 
 export async function GET(req: NextRequest) {
-  const admin = await requireAdminScope(req, 'settings:read')
+  const admin = await requireAdminScope(req, 'credentials:read')
   if (admin instanceof NextResponse) return admin
   const tid = await tenant()
   if (!tid) {
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const admin = await requireAdminScope(req, 'settings:write')
+  const admin = await requireAdminScope(req, 'credentials:write')
   if (admin instanceof NextResponse) return admin
   const t = await getTranslations('admin.core')
   const tid = await tenant()

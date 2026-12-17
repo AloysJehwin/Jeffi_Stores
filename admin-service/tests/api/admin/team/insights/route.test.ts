@@ -3,12 +3,12 @@ import { NextRequest } from 'next/server'
 import { mondayGrid, summarize } from '@/lib/insights/series'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/queries', () => ({ getInsightsSeries: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/team/insights/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { getInsightsSeries } from '@/lib/queries'
 
 const req = (qs = '') => new NextRequest(`http://localhost/api/admin/team/insights${qs}`)
@@ -22,15 +22,16 @@ describe('GET /api/admin/team/insights', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a1', role: 'owner', scopes: [] } as any)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    vi.mocked(hasScope).mockReturnValue(true)
     vi.mocked(getInsightsSeries).mockImplementation(async spec => (spec.table === 'auth_sessions' ? part('members', 'Members signed in', 2) : part('actions', 'Actions', 9)) as any)
   })
 
   it('is owner-only, like the team overview', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValueOnce(null)
     expect((await GET(req())).status).toBe(401)
-    vi.mocked(isPlatformOwner).mockReturnValueOnce(false)
+    vi.mocked(hasScope).mockReturnValueOnce(false)
     expect((await GET(req())).status).toBe(403)
+    expect(hasScope).toHaveBeenLastCalledWith('owner', [], 'team:read')
     expect(getInsightsSeries).not.toHaveBeenCalled()
   })
 

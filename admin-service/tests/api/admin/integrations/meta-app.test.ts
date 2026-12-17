@@ -31,7 +31,9 @@ vi.stubGlobal('fetch', fetchMock)
 const URL_ = 'https://admin-acme.jeffistores.in/api/admin/integrations/meta-app'
 const SECRET = 'abcdef0123456789abcdef0123456789'
 const post = (body: unknown) => POST(new NextRequest(URL_, { method: 'POST', body: JSON.stringify(body) }))
-const as = (scopes: string[]) => vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'admin', scopes } as any)
+// The Owner's credentials scopes ride along unless a test drops them.
+const as = (scopes: string[], credentials = ['credentials:read', 'credentials:write']) =>
+  vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'super_admin', scopes: [...scopes, ...credentials] } as any)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -90,5 +92,11 @@ describe('own Meta app route', () => {
     expect((await post({ appId: '7770001', appSecret: SECRET })).status).toBe(200)
     as(['social:read'])
     expect((await post({ appId: '7770001', appSecret: SECRET })).status).toBe(403)
+  })
+
+  it('needs credentials:write on top of the Social scope', async () => {
+    as(['meta_ads:write'], [])
+    expect((await post({ appId: '7770001', appSecret: SECRET })).status).toBe(403)
+    expect(creds.size).toBe(0)
   })
 })

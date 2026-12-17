@@ -54,7 +54,7 @@ describe('MemberProfile', () => {
     const p = { member: members[1], me: 'me', meetings, onBack: vi.fn(), onMessage: vi.fn(), onSchedule: vi.fn(), onOpenMeeting: vi.fn() }
     render(<MemberProfile {...p} />)
     expect(screen.getByRole('heading', { name: 'Asha Rao' })).toBeTruthy()
-    expect(screen.getByText('Admin')).toBeTruthy()
+    expect(screen.getByText('Manager')).toBeTruthy()
     expect(screen.getByText('Upcoming meetings together')).toBeTruthy()
     expect(screen.queryByText('Without Asha')).toBeNull()
     fireEvent.click(screen.getByText('With Asha'))
@@ -68,7 +68,7 @@ describe('MemberProfile', () => {
 
   it('shows your own profile without actions', () => {
     render(<MemberProfile member={members[2]} me="me" meetings={[]} onBack={() => {}} onMessage={() => {}} onSchedule={() => {}} onOpenMeeting={() => {}} />)
-    expect(screen.getByText('Super admin')).toBeTruthy()
+    expect(screen.getByText('Owner')).toBeTruthy()
     expect(screen.getByText('Your upcoming meetings')).toBeTruthy()
     expect(screen.getByText('Nothing scheduled.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Message/ })).toBeNull()

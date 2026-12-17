@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn(), requireAdminScope: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: vi.fn((s: string) => `enc(${s})`) }))
 vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn(), saveIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/tenant-registry/shared', () => ({ ROOT_DOMAIN: 'jeffi.test' }))
@@ -17,7 +17,7 @@ vi.mock('@/lib/payments/razorpay-events/dispatch', () => ({
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/integrations/razorpay/route'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { storedRazorpayKeys } from '@/lib/integrations/resolve'
 import { centralRazorpay } from '@/lib/integrations/central'
@@ -36,7 +36,6 @@ describe('integrations/razorpay', () => {
     vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a1', role: 'owner', scopes: [], email: 'o@x.in' } as any)
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'owner', scopes: [] } as any)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
     vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'own', ownFlag: true, tenantId: 't1', slug: 'shop' } as any)
     vi.mocked(storedRazorpayKeys).mockResolvedValue(null as any)
     vi.mocked(lastRazorpayWebhook).mockResolvedValue('2026-11-01' as any)
@@ -88,11 +87,12 @@ describe('integrations/razorpay', () => {
     expect(testRazorpay).toHaveBeenCalledWith('t1')
   })
 
-  it('POST save 403s for a platform-collecting store and for non-owners', async () => {
+  it('POST save 403s for a platform-collecting store and for admins without credentials:write', async () => {
     vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'route', ownFlag: false, tenantId: 't1' } as any)
     expect((await POST(post(save))).status).toBe(403)
     vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'own', ownFlag: true, tenantId: 't1' } as any)
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    // A Manager, or an owner token without credentials:write: every scope but that one.
+    vi.mocked(hasScope).mockImplementation(((_r: string, _s: string[], scope: string) => scope !== 'credentials:write') as never)
     expect((await POST(post(save))).status).toBe(403)
     expect(saveIntegrationCredential).not.toHaveBeenCalled()
   })

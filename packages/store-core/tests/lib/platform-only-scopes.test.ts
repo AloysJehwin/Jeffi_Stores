@@ -56,7 +56,7 @@ describe('control-plane scopes belong to the platform operator alone', () => {
 // packing:read/write (Growth and up); +1 with home:read, Home, granted to every admin.)
 describe('the plan ladder never exceeds what a tenant may hold', () => {
   it('caps the top tier at the full tenant scope set', () => {
-    expect(TENANT_SCOPE_KEYS.length).toBe(121)
+    expect(TENANT_SCOPE_KEYS.length).toBe(125)
   })
 
   it('keeps every control-plane scope out of the tenant set', () => {

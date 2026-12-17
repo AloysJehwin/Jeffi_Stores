@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "સુપર એડમિન (સ્ટોર માલિક)",
-      "admin": "એડમિન",
-      "moderator": "મોડરેટર"
+      "superAdmin": "માલિક",
+      "admin": "મેનેજર",
+      "moderator": "સ્ટાફ"
     },
     "factors": {
       "passkey": "પાસકી",

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
   const info: RazorpayAccountInfo = {
     kind: account.kind,
     ownFlag: own,
-    editable: own && isPlatformOwner(admin.role) && hasScope(admin.role, admin.scopes, 'financial:write'),
+    editable: own && hasScope(admin.role, admin.scopes, 'credentials:write') && hasScope(admin.role, admin.scopes, 'financial:write'),
     keyId: keyId && !withheld ? mask(keyId) : null,
     mode: keyId ? (keyId.startsWith('rzp_live_') ? 'live' : 'test') : null,
     webhookSecretSet: !withheld && !!creds?.webhook_secret,
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.integrations.razorpayCentralKeys') }, { status: 403 })
   }
-  if (!isPlatformOwner(admin.role)) {
+  if (!hasScope(admin.role, admin.scopes, 'credentials:write')) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.integrations.razorpayOwnerOnly') }, { status: 403 })
   }

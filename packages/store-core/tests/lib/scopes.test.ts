@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ADMIN_SCOPES, ALL_SCOPE_KEYS, getScopeForPath, hasScope, type ScopeDefinition } from '@/lib/auth/scopes'
+import { ADMIN_SCOPES, ALL_SCOPE_KEYS, EVERY_PLAN_SCOPE_KEYS, getScopeForPath, hasScope, roleMayHold, storeRoleLabel, type ScopeDefinition } from '@/lib/auth/scopes'
 
 // ---------------------------------------------------------------------------
 // ADMIN_SCOPES catalogue
@@ -132,8 +132,8 @@ describe('getScopeForPath', () => {
     expect(getScopeForPath('/api/admin/customers/list')).toBe('customers:read')
   })
 
-  it('maps /api/admin/users/... to settings', () => {
-    expect(getScopeForPath('/api/admin/users/create')).toBe('settings:read')
+  it('maps /api/admin/users/... to the Team scope', () => {
+    expect(getScopeForPath('/api/admin/users/create')).toBe('team:read')
   })
 
   it('maps /api/admin/reviews/... to reviews', () => {
@@ -318,5 +318,44 @@ describe('packer reach to the order status PATCH', () => {
   it('leaves /api/orders/<id> to the route, which admits packing:write for processing and shipped', () => {
     const scope = getScopeForPath('/api/orders/abc')
     expect(scope === null || scope === undefined || hasScope('admin', ['packing:write', 'orders:read'], scope)).toBe(true)
+  })
+})
+
+describe('role ceiling (Owner > Manager > Staff)', () => {
+  it('refuses a scope above the role whatever was ticked', () => {
+    expect(hasScope('admin', ['team:write'], 'team:write')).toBe(false)
+    expect(hasScope('admin', ['credentials:read'], 'credentials:read')).toBe(false)
+    expect(hasScope('admin', ['service_accounts:read'], 'service_accounts:read')).toBe(false)
+    expect(hasScope('moderator', ['settings:write'], 'settings:write')).toBe(false)
+    expect(hasScope('moderator', ['settings:write'], 'settings:read')).toBe(true)
+    expect(hasScope('moderator', ['audit:read', 'controls:write', 'inflation:write'], 'controls:read')).toBe(false)
+  })
+
+  it('lets each role hold what is at or below it', () => {
+    expect(hasScope('super_admin', ['team:write'], 'team:read')).toBe(true)
+    expect(hasScope('admin', ['settings:write'], 'settings:write')).toBe(true)
+    expect(hasScope('admin', ['audit:read'], 'audit:read')).toBe(true)
+    expect(hasScope('moderator', ['products:write'], 'products:write')).toBe(true)
+    expect(hasScope('administrator', [], 'team:write')).toBe(true)
+  })
+
+  it('ranks service accounts and narrowed owner tokens with Manager', () => {
+    expect(roleMayHold('service_account', 'settings:write')).toBe(true)
+    expect(roleMayHold('service_account', 'team:read')).toBe(false)
+    expect(roleMayHold('service_account', 'credentials:write')).toBe(false)
+  })
+
+  it('sells the Owner areas on every plan and names roles without their keys', () => {
+    expect([...EVERY_PLAN_SCOPE_KEYS].sort()).toEqual(['credentials:read', 'credentials:write', 'team:read', 'team:write'])
+    expect(['super_admin', 'admin', 'moderator'].map(storeRoleLabel)).toEqual(['Owner', 'Manager', 'Staff'])
+  })
+
+  it('gates the Owner and Manager settings by path', () => {
+    expect(getScopeForPath('/admin/team')).toBe('team:read')
+    expect(getScopeForPath('/api/admin/users/x')).toBe('team:read')
+    expect(getScopeForPath('/api/admin/users/x/revoke-sessions')).toBeNull()
+    expect(getScopeForPath('/api/admin/settings/providers')).toBe('credentials:read')
+    expect(getScopeForPath('/admin/settings/site-builder')).toBe('settings:write')
+    expect(getScopeForPath('/admin/settings')).toBe('settings:read')
   })
 })

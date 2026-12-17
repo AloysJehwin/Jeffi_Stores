@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "32d71f62b5194e0b20d16676196d52fbf3ff6f9e0adab4aa5e4195c607ec6cf2",
+ "manifestHash": "56e68a14bfec9835905deeb259e2056b4e64be4dff901905a1fa38e8d73def59",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -8158,11 +8158,13 @@
      }
     }
    ],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "team:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:read"
+   ],
    "guard": "none",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "summary": "GET: the signed-in admin's CLI and extension tokens; ?all=1 lets the store's owner see everyone's, service-account keys included. POST: mint a token from this session (the extension card).",
    "command": "cli-tokens list"
@@ -8232,11 +8234,13 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "none",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "noBody": true,
    "summary": "Revoke one token: your own, or (the store's owner) anyone's, service-account keys included.",
@@ -13510,10 +13514,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -13617,10 +13621,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -22733,9 +22737,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "credentials:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write"
+   ],
    "guard": "auth",
    "platform": "owner",
    "body": null,
@@ -22758,9 +22764,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "credentials:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write"
+   ],
    "guard": "auth",
    "platform": "owner",
    "body": {
@@ -22821,9 +22829,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "credentials:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write"
+   ],
    "guard": "auth",
    "platform": "owner",
    "body": null,
@@ -22900,10 +22910,11 @@
    "scope": "financial:write",
    "scopeSource": "literal",
    "scopes": [
+    "credentials:write",
     "financial:write"
    ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -22967,10 +22978,11 @@
    "scope": "financial:write",
    "scopeSource": "literal",
    "scopes": [
+    "credentials:write",
     "financial:write"
    ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "noBody": true,
    "summary": "Remove the saved creds: the merchant goes back to its UPI ID (the platform to its env creds, if set).",
@@ -22989,11 +23001,12 @@
    "scope": "financial:read",
    "scopeSource": "literal",
    "scopes": [
+    "credentials:write",
     "financial:read",
     "financial:write"
    ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "summary": "Get razorpay (integrations)",
    "command": "integrations razorpay"
@@ -23011,10 +23024,11 @@
    "scope": "financial:write",
    "scopeSource": "literal",
    "scopes": [
+    "credentials:write",
     "financial:write"
    ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "anyOf": [
      {
@@ -23148,7 +23162,7 @@
    "scopeSource": "path",
    "scopes": [],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "summary": "What Site Controls → UPI collection shows: provider, UPI ID, bank alerts, PhonePe.",
    "command": "integrations upi"
@@ -23167,7 +23181,7 @@
    "scopeSource": "path",
    "scopes": [],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -45942,10 +45956,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "credentials:read",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "credentials:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -45963,10 +45977,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:write",
+   "scope": "credentials:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:write"
+    "credentials:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -46310,11 +46324,11 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "credentials:read",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read",
-    "settings:write"
+    "credentials:read",
+    "credentials:write"
    ],
    "guard": "auth",
    "platform": "owner",
@@ -46332,10 +46346,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:write",
+   "scope": "credentials:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:write"
+    "credentials:write"
    ],
    "guard": "auth",
    "platform": "owner",
@@ -46395,10 +46409,10 @@
      }
     }
    ],
-   "scope": "settings:write",
+   "scope": "credentials:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:write"
+    "credentials:write"
    ],
    "guard": "auth",
    "platform": "owner",
@@ -46537,10 +46551,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -47381,10 +47395,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -47507,10 +47521,10 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -47577,10 +47591,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -48126,10 +48140,10 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -48392,10 +48406,10 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -48793,10 +48807,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -48870,10 +48884,10 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -49091,10 +49105,10 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -49198,10 +49212,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -49396,10 +49410,10 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -49517,11 +49531,11 @@
      }
     }
    ],
-   "scope": "settings:read",
+   "scope": "settings:write",
    "scopeSource": "literal",
    "scopes": [
     "agent:read",
-    "settings:read"
+    "settings:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -57163,13 +57177,15 @@
      }
     }
    ],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "team:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:read"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
-   "summary": "Team members who signed in per day against the actions the team took (the audit log's admin rows), behind the team Overview's insights sheet. Owner-only, like the team overview API.",
+   "summary": "Team members who signed in per day against the actions the team took (the audit log's admin rows), behind the team Overview's insights sheet. Owner-only (team:read), like the team overview API.",
    "command": "team insights"
   },
   {
@@ -57198,13 +57214,15 @@
      }
     }
    ],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "team:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:read"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
-   "summary": "Owner-only, like the team page: no scope expresses it.",
+   "summary": "Owner-only (team:read), like the team page.",
    "command": "team overview"
   },
   {
@@ -57896,11 +57914,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -57950,11 +57970,13 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -58016,11 +58038,13 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "noBody": true,
    "summary": "Delete a user",
@@ -58042,7 +58066,7 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "settings:read",
+   "scope": "team:read",
    "scopeSource": "path",
    "scopes": [],
    "guard": "auth",
@@ -58084,11 +58108,13 @@
      }
     }
    ],
-   "scope": "settings:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "noBody": true,
    "summary": "Admin force-logout of another account. The [id] is the target user's id. Audience is selected via ?type=customer|business (default 'customer') and scope-gated per audience.",

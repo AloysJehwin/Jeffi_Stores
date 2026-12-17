@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { parsePeriod } from '@/lib/overview/period'
 import { getTeamOverview } from '@/lib/overviews/team'
 
 export const dynamic = 'force-dynamic'
 
-// Owner-only, like the team page: no scope expresses it.
+// Owner-only (team:read), like the team page.
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
   }
-  if (!isPlatformOwner(admin.role)) {
+  if (!hasScope(admin.role, admin.scopes, 'team:read')) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }

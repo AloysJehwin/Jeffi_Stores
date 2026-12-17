@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 let canWrite = true
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => true }))
 vi.mock('@/components/admin/CopyLinkButton', () => ({ default: ({ url }: any) => <span data-testid="copy">{url}</span> }))
 
 import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'

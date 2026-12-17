@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "सुपर एडमिन (स्टोर के मालिक)",
-      "admin": "एडमिन",
-      "moderator": "मॉडरेटर"
+      "superAdmin": "मालिक",
+      "admin": "मैनेजर",
+      "moderator": "स्टाफ"
     },
     "factors": {
       "passkey": "पासकी",

@@ -26,7 +26,7 @@ const Body = z.object({
 })
 
 export async function GET(request: NextRequest, { params }: Ctx) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const draft = await getSiteDraft((await params).id)
   if (!draft) {

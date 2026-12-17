@@ -2383,7 +2383,7 @@
       "issuing": "Issuing…",
       "issue": "Issue",
       "email": "Email",
-      "notOwner": "Not the store owner: this creates another super_admin with full access to the store.",
+      "notOwner": "Not the store owner: this creates another owner with full access to the store.",
       "owner": "The store owner.",
       "revokeCurrent": "Revoke this admin's current certificates",
       "revokeHint": "They stop opening the admin panel once the new one is issued."

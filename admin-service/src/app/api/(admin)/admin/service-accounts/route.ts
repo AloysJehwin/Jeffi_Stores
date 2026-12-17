@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { hasScope, ALL_SCOPE_KEYS } from '@/lib/auth/scopes'
+import { hasScope, roleMayHold, ALL_SCOPE_KEYS } from '@/lib/auth/scopes'
 import { assignableScopeKeys } from '@/lib/auth/scopes-server'
 import { ensureServiceAccountAdmin } from '@/lib/auth/admin-principal'
 import { clientInfoFrom, issueServiceAccountKey } from '@/lib/auth/api-tokens'
@@ -68,7 +68,8 @@ export async function POST(request: NextRequest) {
   const allowedScopes: string[] = [...new Set(body.allowed_scopes ?? [])]
   // Known, sold by this store's plan, and held by the creator: a service account is never wider than its maker.
   const assignable = await assignableScopeKeys(await resolveRequestTenantId())
-  const unknown = allowedScopes.filter(s => !ALL_SCOPE_KEYS.includes(s) || !assignable.includes(s))
+  // A service account stops at Manager level (roleMayHold).
+  const unknown = allowedScopes.filter(s => !ALL_SCOPE_KEYS.includes(s) || !assignable.includes(s) || !roleMayHold('service_account', s))
   if (unknown.length) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.serviceAccounts.invalidScope', { scopes: unknown.join(', ') }) }, { status: 400 })

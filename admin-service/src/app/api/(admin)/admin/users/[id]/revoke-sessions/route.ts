@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { revokeAllForPrincipal, type PrincipalType } from '@/lib/auth/auth-sessions'
 import { revokeAllForAdmin } from '@/lib/auth/api-tokens'
 import { queryMany } from '@/lib/shared/db'
@@ -39,9 +39,9 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 
   const revoked = await revokeAllForPrincipal(type, id)
-  // A store owner force-logging-out someone who is also an admin ends their CLI and extension tokens too.
+  // The owner (team:write) force-logging-out someone who is also an admin ends their CLI and extension tokens too.
   let tokensRevoked = 0
-  if (isPlatformOwner(admin.role)) {
+  if (hasScope(admin.role, admin.scopes, 'team:write')) {
     const tenantId = getCurrentTenant()?.tenantId ?? request.headers.get('x-tenant-id')
     const admins = await queryMany<{ id: string }>(`SELECT id FROM admins WHERE user_id = $1`, [id]).catch(() => [])
     for (const a of admins) tokensRevoked += await revokeAllForAdmin(tenantId, a.id).catch(() => 0)

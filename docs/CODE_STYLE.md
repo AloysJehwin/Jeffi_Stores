@@ -47,6 +47,7 @@ Enforced by `[db-root]`, `[db-layout]`, `[db-migration]` and the `db-files` test
 ## Admin routes and tenant data
 
 - Every admin route and server action checks the caller. A handler that changes data needs a `:write` scope.
+- A new Owner or Manager area gets a scope with a `minRole` (`ADMIN_SCOPES`), not a role check (`isPlatformOwner`): `hasScope` applies the role ceiling everywhere.
 - If the check is inside a helper the route delegates to, say so in the route: `// gate: <where>`.
 - Tenant data is resolved from the request context, never from client input, with no fallback to another tenant's data or credentials.
 

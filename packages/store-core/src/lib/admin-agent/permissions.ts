@@ -1,4 +1,4 @@
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner, storeRoleLabel } from '@/lib/auth/scopes'
 
 export interface AgentActor {
   adminId: string
@@ -250,12 +250,6 @@ export function actionDenial(kind: string, payload: any, actor: AgentActor): str
   return null
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: 'Super admin (store owner)',
-  admin: 'Admin',
-  moderator: 'Moderator',
-}
-
 /** Short markdown for the system prompt: what this admin may read, change and override. */
 export function describeActorCapabilities(actor: AgentActor): string {
   const areas = new Map<string, { read: boolean; write: boolean }>()
@@ -279,7 +273,7 @@ export function describeActorCapabilities(actor: AgentActor): string {
   const none = list(a => !a.read && !a.write)
 
   const owner = isPlatformOwner(actor.role)
-  const role = ROLE_LABELS[actor.role] ?? actor.role.replace(/_/g, ' ')
+  const role = storeRoleLabel(actor.role)
   const lines = [
     `## This admin's access`,
     `Role: **${role}**. Every change you propose still needs their approval, and runs with their permissions.`,

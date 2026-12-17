@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { signedInAdmin } from '@/lib/auth/admin-principal'
 import { revokeApiToken } from '@/lib/auth/api-tokens'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -19,7 +19,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
   }
-  const ok = await revokeApiToken({ id, tenantId: admin.tenantId, adminId: isPlatformOwner(admin.role) ? undefined : admin.adminId })
+  const ok = await revokeApiToken({ id, tenantId: admin.tenantId, adminId: hasScope(admin.role, admin.scopes, 'team:write') ? undefined : admin.adminId })
   if (!ok) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })

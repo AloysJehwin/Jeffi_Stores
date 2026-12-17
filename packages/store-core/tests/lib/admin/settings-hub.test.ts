@@ -8,27 +8,38 @@ describe('settings hub: Providers tab', () => {
     expect(ids('administrator', [])).toContain('providers')
   })
 
-  it('shows to a store admin holding settings:read', () => {
-    expect(ids('super_admin', ['settings:read'])).toContain('providers')
-    expect(ids('manager', ['settings:write'])).toContain('providers')
+  it('shows to an owner holding credentials:read', () => {
+    expect(ids('super_admin', ['credentials:read'])).toContain('providers')
   })
 
-  it('hides from an admin without settings:read', () => {
-    expect(ids('manager', ['dashboard:read'])).not.toContain('providers')
+  it('hides from a manager or staff, who cannot hold credentials:*', () => {
+    expect(ids('admin', ['settings:read', 'credentials:read'])).not.toContain('providers')
+    expect(ids('moderator', ['settings:read', 'credentials:read'])).not.toContain('providers')
+  })
+
+  it('hides from an owner without credentials:read', () => {
+    expect(ids('super_admin', ['settings:read'])).not.toContain('providers')
   })
 })
 
 describe('settings hub: tab line', () => {
   it('lists the tabs in order for the platform owner', () => {
-    expect(ids('super_admin', ['settings:read', 'settings:write', 'service_accounts:read', 'audit:read'])).toEqual([
+    expect(ids('super_admin', ['settings:read', 'settings:write', 'team:read', 'credentials:read', 'service_accounts:read', 'audit:read'])).toEqual([
       'account', 'security', 'team', 'numbers', 'providers', 'assistant', 'daily-email', 'service-accounts', 'cli', 'audit',
     ])
   })
 
   it('keeps Admin assistant and Daily email behind settings:write, as in Site Controls', () => {
-    expect(ids('manager', ['settings:read'])).not.toContain('assistant')
-    expect(ids('manager', ['settings:read'])).not.toContain('daily-email')
-    expect(ids('manager', ['settings:write'])).toEqual(expect.arrayContaining(['assistant', 'daily-email']))
+    expect(ids('admin', ['settings:read'])).not.toContain('assistant')
+    expect(ids('admin', ['settings:read'])).not.toContain('daily-email')
+    expect(ids('admin', ['settings:write'])).toEqual(expect.arrayContaining(['assistant', 'daily-email']))
+    expect(ids('moderator', ['settings:write'])).not.toContain('assistant')
+    expect(ids('moderator', ['settings:write'])).not.toContain('daily-email')
+  })
+
+  it('keeps Team behind team:read, owner only', () => {
+    expect(ids('super_admin', ['team:read'])).toContain('team')
+    expect(ids('admin', ['team:read'])).not.toContain('team')
   })
 
   it('no longer has Languages or WhatsApp tabs', () => {

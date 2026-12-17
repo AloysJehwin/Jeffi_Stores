@@ -356,21 +356,26 @@ export async function scopeGrant(tenantId: string | null, granted: string[], rol
   // A session with no tenant is Jeffi Stores' (platform hosts): it goes through its own row's plan like any store.
   tenantId = tenantId ?? FLAGSHIP_TENANT_ID
   if (granted.length === 0) return { scopes: granted, locked: [] }
-  const { SAFE_CORE_SCOPE_KEYS, TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
+  const { SAFE_CORE_SCOPE_KEYS, TENANT_SCOPE_KEYS, EVERY_PLAN_SCOPE_KEYS, roleMayHold } = await import('@/lib/auth/scopes')
+  // Scopes above the role (roleMayHold) are dropped whatever the owner ticked or an old row stored.
+  if (!owner) granted = granted.filter(s => roleMayHold(role ?? '', s))
+  // Plan unreadable: the safe core plus what every plan sells.
+  const fallback = () => (owner ? TENANT_SCOPE_KEYS : granted).filter(s => SAFE_CORE_SCOPE_KEYS.includes(s) || EVERY_PLAN_SCOPE_KEYS.includes(s))
   try {
     const { getTenantPlan } = await import('@/lib/auth/plan-gate')
     const { scopes } = await getTenantPlan(tenantId)
-    if (scopes.size === 0) return { scopes: granted.filter(s => SAFE_CORE_SCOPE_KEYS.includes(s)), locked: [] }
+    if (scopes.size === 0) return { scopes: fallback(), locked: [] }
     // A tenant OWNER's grant is a snapshot of the plan at provisioning time. Derive it from the
     // plan live instead, so a scope added to their plan later (or a plan change) takes effect
     // without re-provisioning. Team members keep the scopes the owner explicitly assigned.
     const roleGrant = owner ? TENANT_SCOPE_KEYS : granted
+    const sold = (s: string) => scopes.has(s) || EVERY_PLAN_SCOPE_KEYS.includes(s)
     return {
-      scopes: roleGrant.filter(s => scopes.has(s)),
-      locked: roleGrant.filter(s => !scopes.has(s) && TENANT_SCOPE_KEYS.includes(s)),
+      scopes: roleGrant.filter(sold),
+      locked: roleGrant.filter(s => !sold(s) && TENANT_SCOPE_KEYS.includes(s)),
     }
   } catch {
-    return { scopes: granted.filter(s => SAFE_CORE_SCOPE_KEYS.includes(s)), locked: [] }
+    return { scopes: fallback(), locked: [] }
   }
 }
 

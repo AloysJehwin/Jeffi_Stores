@@ -1,4 +1,4 @@
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 
 // Tabs of the Settings hub (/admin/settings?tab=). Each tab keeps its old route's gate; the old
 // routes redirect into the hub for admins who can open /admin/settings (settings:read).
@@ -10,15 +10,14 @@ export const SETTINGS_HUB_TABS: {
   /** The tab's standalone route (the hub itself for Account). */
   href: string
   scope: string
-  ownerOnly?: boolean
 }[] = [
   { id: 'account', label: 'Account', href: '/admin/settings', scope: 'settings:read' },
   { id: 'security', label: 'Account security', href: '/admin/settings?tab=security', scope: 'settings:read' },
-  { id: 'team', label: 'Team', href: '/admin/team', scope: 'settings:read', ownerOnly: true },
+  { id: 'team', label: 'Team', href: '/admin/team', scope: 'team:read' },
   // The store's SMS / WhatsApp numbers, read-only: the platform sets them in the controller.
   { id: 'numbers', label: 'Numbers', href: '/admin/settings?tab=numbers', scope: 'settings:read' },
   // Flagship: messaging, calling and AI routing platform-wide. A store: its own AI routing and models (messaging read-only).
-  { id: 'providers', label: 'Providers', href: '/admin/settings?tab=providers', scope: 'settings:read' },
+  { id: 'providers', label: 'Providers', href: '/admin/settings?tab=providers', scope: 'credentials:read' },
   // Admin assistant (floating button, WhatsApp, reply helpers, shortcuts) and the staff ops digest: both
   // came from Site Controls, so they keep its settings:write gate.
   { id: 'assistant', label: 'Admin assistant', href: '/admin/settings?tab=assistant', scope: 'settings:write' },
@@ -66,9 +65,7 @@ export function resolveSettingsHubTab(tab: string | null | undefined): SettingsH
 }
 
 export function visibleSettingsHubTabs(role: string, scopes: string[]) {
-  return SETTINGS_HUB_TABS.filter(
-    t => (!t.ownerOnly || isPlatformOwner(role)) && hasScope(role, scopes, t.scope)
-  )
+  return SETTINGS_HUB_TABS.filter(t => hasScope(role, scopes, t.scope))
 }
 
 /** Hub URL for a tab, or its standalone route when the admin cannot open /admin/settings. */
