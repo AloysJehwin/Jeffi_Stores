@@ -73,7 +73,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // A review session may not run server actions (middleware), so it signs out through the API.
   const logoutForm = (
     <>
-      <InstallAppMenuItem className="!min-h-0 !w-auto h-control whitespace-nowrap px-3" />
+      <InstallAppMenuItem compact />
     <form key="admin-logout" {...(session.review ? { method: 'post', action: '/api/admin/logout' } : { action: logoutAction })}>
       <button
         type="submit"

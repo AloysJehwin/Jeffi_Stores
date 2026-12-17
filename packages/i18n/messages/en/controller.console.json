@@ -58,7 +58,8 @@
     "team": "Team & access",
     "teamDevCredentials": "Dev credentials",
     "audit": "Audit",
-    "settings": "Settings"
+    "settings": "Settings",
+    "home": "Home"
   },
   "navGroups": {
     "stores": "Stores",
@@ -5787,5 +5788,55 @@
     "wa_inbox_summary": "WhatsApp inbox: chat summary",
     "wa_inbox_followup": "WhatsApp inbox: follow-ups",
     "wa_inbox_quote": "WhatsApp inbox: quotation from chat"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "day": {
+      "approvals": "{count, plural, one {{count} approval waiting} other {{count} approvals waiting}}",
+      "payments": "{count, plural, one {{count} failed payment} other {{count} failed payments}}",
+      "down": "{count, plural, one {{count} store down} other {{count} stores down}}",
+      "setups": "{count, plural, one {{count} setup stuck} other {{count} setups stuck}}",
+      "wallets": "{count, plural, one {{count} low wallet} other {{count} low wallets}}"
+    },
+    "end": ".",
+    "caughtUp": "All caught up. Nothing needs you right now.",
+    "otherWaiting": "{count, plural, one {{count} other thing is waiting for you.} other {{count} other things are waiting for you.}}",
+    "ask": "Ask anything about the platform",
+    "prompts": {
+      "title": {
+        "approvals": "{count, plural, one {Review {count} approval} other {Review {count} approvals}}",
+        "payments": "{count, plural, one {Look into {count} failed payment} other {Look into {count} failed payments}}",
+        "down": "{count, plural, one {Check {count} store that is down} other {Check {count} stores that are down}}",
+        "setups": "{count, plural, one {Check {count} stuck setup} other {Check {count} stuck setups}}",
+        "wallets": "{count, plural, one {Look at {count} low wallet} other {Look at {count} low wallets}}",
+        "week": "How did the platform do this week?",
+        "ai": "Which stores spend the most on AI?",
+        "attention": "Any stores that need attention?",
+        "newStores": "Show new stores this month"
+      },
+      "caption": {
+        "approvals": "Applications, KYC and services",
+        "payments": "Subscription payments",
+        "down": "Instance stopped",
+        "setups": "Provisioning or release",
+        "wallets": "Below the minimum",
+        "week": "Revenue and new stores",
+        "ai": "Top spenders this month",
+        "attention": "Across the platform",
+        "newStores": "How far each one got"
+      }
+    },
+    "glance": {
+      "revenue": "Today {amount} revenue",
+      "newStores": "{count, plural, one {{count} new store} other {{count} new stores}}",
+      "needs": "{count, plural, one {{count} thing needs you} other {{count} things need you}}",
+      "needsTitle": "Things that need you",
+      "overview": "See the overview"
+    },
+    "jump": "Shortcuts"
   }
 }

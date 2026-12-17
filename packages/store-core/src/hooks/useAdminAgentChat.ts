@@ -9,7 +9,7 @@ import { announceAgentChange } from '@/lib/client/agent-events'
 import { ATTACHMENT_PROMPT, MAX_ATTACHMENT_BYTES, resolveMime, unsupportedMessage } from '@/lib/admin-agent/file-types'
 
 // Admin agent chat state, one instance for the whole admin panel (AdminAgentContext). Talks to
-// /api/admin/agent/chat over SSE: text deltas, tool steps, ui blocks and actions stream in,
+// <apiBase>/chat (default /api/admin/agent) over SSE: text deltas, tool steps, ui blocks and actions stream in,
 // then a 'done' event carries the persisted turn.
 
 export type ActionStatus = 'proposed' | 'approving' | 'approved' | 'rejected' | 'failed'
@@ -169,7 +169,24 @@ async function* readSse(res: Response): AsyncGenerator<{ event: string; data: an
   }
 }
 
-export function useAdminAgentChat() {
+/** What the composer and transcript offer; the controller assistant turns the admin-only ones off. */
+export interface AgentFeatures {
+  attachments: boolean
+  drive: boolean
+  approvals: boolean
+}
+export const AGENT_FEATURES: AgentFeatures = { attachments: true, drive: true, approvals: true }
+export const ADMIN_AGENT_BASE = '/api/admin/agent'
+
+export interface AgentChatOptions {
+  /** The assistant API the chat talks to (default the admin's). */
+  apiBase?: string
+  features?: Partial<AgentFeatures>
+}
+
+export function useAdminAgentChat(opts: AgentChatOptions = {}) {
+  const { apiBase = ADMIN_AGENT_BASE } = opts
+  const features: AgentFeatures = { ...AGENT_FEATURES, ...opts.features }
   const { showToast } = useToast()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -220,7 +237,7 @@ export function useAdminAgentChat() {
   async function attachFromDrive(f: { id: string; name: string; size: number; mime: string }) {
     setUploading(true)
     try {
-      const res = await fetch('/api/admin/agent/attach-drive', {
+      const res = await fetch(`${apiBase}/attach-drive`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -248,7 +265,7 @@ export function useAdminAgentChat() {
     try {
       const fd = new FormData()
       fd.append('file', pendingFile as File)
-      const res = await fetch('/api/admin/agent/upload', { method: 'POST', credentials: 'include', body: fd })
+      const res = await fetch(`${apiBase}/upload`, { method: 'POST', credentials: 'include', body: fd })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         showToast(data.error || 'Upload failed', 'error')
@@ -267,7 +284,7 @@ export function useAdminAgentChat() {
   const loadConversations = useCallback(async () => {
     setLoadingHistory(true)
     try {
-      const res = await fetch('/api/admin/agent/conversations?limit=30', { credentials: 'include' })
+      const res = await fetch(`${apiBase}/conversations?limit=30`, { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
         setConversations(data.items || [])
@@ -275,13 +292,13 @@ export function useAdminAgentChat() {
     } finally {
       setLoadingHistory(false)
     }
-  }, [])
+  }, [apiBase])
 
   async function loadConversation(id: string, opts: { quiet?: boolean } = {}): Promise<boolean> {
     abortRef.current?.abort()
     setLoading(true)
     try {
-      const res = await fetch(`/api/admin/agent/conversations/${encodeURIComponent(id)}/messages`, {
+      const res = await fetch(`${apiBase}/conversations/${encodeURIComponent(id)}/messages`, {
         credentials: 'include',
       })
       if (!res.ok) {
@@ -324,7 +341,7 @@ export function useAdminAgentChat() {
   }
 
   async function patchConversation(id: string, patch: { title?: string; shared?: boolean }): Promise<boolean> {
-    const res = await fetch(`/api/admin/agent/conversations/${encodeURIComponent(id)}`, {
+    const res = await fetch(`${apiBase}/conversations/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -340,7 +357,7 @@ export function useAdminAgentChat() {
   }
 
   async function deleteConversation(id: string): Promise<boolean> {
-    const res = await fetch(`/api/admin/agent/conversations/${encodeURIComponent(id)}`, {
+    const res = await fetch(`${apiBase}/conversations/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       credentials: 'include',
     }).catch(() => null)
@@ -376,7 +393,7 @@ export function useAdminAgentChat() {
       patchTurn(assistantId, t => ({ ...t, streaming: false, error: msg, retryText: userText }))
     const isNew = !convRef.current
     try {
-      const res = await fetch('/api/admin/agent/chat', {
+      const res = await fetch(`${apiBase}/chat`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
@@ -563,7 +580,7 @@ export function useAdminAgentChat() {
       }))
     setStatus({ status: 'approving', decision })
     try {
-      const res = await fetch(`/api/admin/agent/actions/${actionId}/${decision}`, {
+      const res = await fetch(`${apiBase}/actions/${actionId}/${decision}`, {
         method: 'POST',
         credentials: 'include',
       })
@@ -599,6 +616,8 @@ export function useAdminAgentChat() {
   }
 
   return {
+    apiBase,
+    features,
     input,
     setInput,
     loading,

@@ -1,13 +1,10 @@
-/*
- * Page tours. Add a file per page group exporting AdminTour objects and list them in TOURS; the engine is
- * components/admin/tour/PageTour.tsx.
- * - id: camelCase, unique; also the admin.tours.json key and the admin_tour_progress row key.
- * - match: exact path under /admin, or a RegExp on the whole path. First match wins: specific before broad.
- * - version: bump to show the tour again to people who finished the old one.
- * - steps: 3-6. Step 1 is a centred intro (no target); the last points at the main action. A target is a
- *   data-tour="page.part" on a real, visible element; steps whose target is absent are skipped.
- * - Copy: '<id>.<n>.title' / '<id>.<n>.body' in admin.tours.json for all 9 locales; tours.test.ts checks it.
- */
+// Page tours: a file per page group exporting AdminTour objects, listed in TOURS; engine: components/admin/tour/PageTour.tsx.
+// - id: camelCase, unique; also the admin.tours.json key and the admin_tour_progress row key.
+// - match: exact path under /admin, or a RegExp on the whole path; first match wins, so specific before broad.
+// - version: bump to show the tour again to people who finished the old one.
+// - steps: 3-6; step 1 is a centred intro, the last points at the main action. A target is data-tour="page.part" on a
+//   visible element; steps whose target is absent are skipped.
+// - Copy: '<id>.<n>.title' / '<id>.<n>.body' in admin.tours.json for all 9 locales (tours.test.ts checks it).
 import type { AdminTour, TourStep } from './types'
 import { homeTour } from './home'
 import { dashboardTour } from './dashboard'

@@ -150,3 +150,9 @@ ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_t
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_payout_id_fkey
     FOREIGN KEY (payout_id) REFERENCES public.partner_payouts(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.controller_agent_conversations ADD CONSTRAINT controller_agent_conversations_user_id_fkey
+    FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.controller_agent_messages ADD CONSTRAINT controller_agent_messages_user_id_fkey
+    FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.controller_agent_messages ADD CONSTRAINT controller_agent_messages_conversation_id_fkey
+    FOREIGN KEY (conversation_id) REFERENCES public.controller_agent_conversations(id) ON DELETE CASCADE;

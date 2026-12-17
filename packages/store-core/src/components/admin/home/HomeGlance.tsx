@@ -29,8 +29,8 @@ const JUMP_ICONS: Record<string, LucideIcon> = {
   aiAgent: Sparkles, traffic: Eye, rfqs: Mail, delhivery: MapPin, settings: Settings,
 }
 
-const DOT = { red: 'bg-red-500', amber: 'bg-amber-500' }
-const PILL = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-xs text-foreground-secondary'
+export const DOT = { red: 'bg-red-500', amber: 'bg-amber-500' }
+export const PILL = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-xs text-foreground-secondary'
 
 /** "Today ₹X · N orders", the setup progress and the "things need you" list. */
 export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; tourNeeds: boolean }) {

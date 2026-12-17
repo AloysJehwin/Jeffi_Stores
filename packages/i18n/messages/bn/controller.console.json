@@ -52,7 +52,8 @@
     "team": "টিম ও অ্যাক্সেস",
     "teamDevCredentials": "ডেভ ক্রেডেনশিয়াল",
     "audit": "অডিট",
-    "settings": "সেটিংস"
+    "settings": "সেটিংস",
+    "home": "হোম"
   },
   "navGroups": {
     "stores": "স্টোর",
@@ -5623,5 +5624,55 @@
     "wa_inbox_summary": "WhatsApp ইনবক্স: চ্যাট সারসংক্ষেপ",
     "wa_inbox_followup": "WhatsApp ইনবক্স: ফলো-আপ",
     "wa_inbox_quote": "WhatsApp ইনবক্স: চ্যাট থেকে কোটেশন"
+  },
+  "home": {
+    "greeting": {
+      "morning": "সুপ্রভাত, {name}",
+      "afternoon": "শুভ অপরাহ্ন, {name}",
+      "evening": "শুভ সন্ধ্যা, {name}"
+    },
+    "day": {
+      "approvals": "{count, plural, one {{count}টি অনুমোদন বাকি} other {{count}টি অনুমোদন বাকি}}",
+      "payments": "{count, plural, one {{count}টি পেমেন্ট ব্যর্থ} other {{count}টি পেমেন্ট ব্যর্থ}}",
+      "down": "{count, plural, one {{count}টি স্টোর বন্ধ} other {{count}টি স্টোর বন্ধ}}",
+      "setups": "{count, plural, one {{count}টি সেটআপ আটকে আছে} other {{count}টি সেটআপ আটকে আছে}}",
+      "wallets": "{count, plural, one {{count}টি ওয়ালেটে ব্যালেন্স কম} other {{count}টি ওয়ালেটে ব্যালেন্স কম}}"
+    },
+    "end": ".",
+    "caughtUp": "সব হয়ে গেছে। এখন আপনার জন্য কিছু বাকি নেই।",
+    "otherWaiting": "{count, plural, one {আরও {count}টি বিষয় আপনার অপেক্ষায় আছে।} other {আরও {count}টি বিষয় আপনার অপেক্ষায় আছে।}}",
+    "ask": "প্ল্যাটফর্ম নিয়ে যা খুশি জিজ্ঞাসা করুন",
+    "prompts": {
+      "title": {
+        "approvals": "{count, plural, one {{count}টি অনুমোদন দেখুন} other {{count}টি অনুমোদন দেখুন}}",
+        "payments": "{count, plural, one {ব্যর্থ {count}টি পেমেন্ট দেখুন} other {ব্যর্থ {count}টি পেমেন্ট দেখুন}}",
+        "down": "{count, plural, one {বন্ধ থাকা {count}টি স্টোর দেখুন} other {বন্ধ থাকা {count}টি স্টোর দেখুন}}",
+        "setups": "{count, plural, one {আটকে থাকা {count}টি সেটআপ দেখুন} other {আটকে থাকা {count}টি সেটআপ দেখুন}}",
+        "wallets": "{count, plural, one {ব্যালেন্স কম থাকা {count}টি ওয়ালেট দেখুন} other {ব্যালেন্স কম থাকা {count}টি ওয়ালেট দেখুন}}",
+        "week": "এই সপ্তাহে প্ল্যাটফর্ম কেমন চলল?",
+        "ai": "কোন স্টোরগুলো AI-তে সবচেয়ে বেশি খরচ করে?",
+        "attention": "কোনো স্টোরে কি নজর দেওয়া দরকার?",
+        "newStores": "এই মাসের নতুন স্টোর দেখান"
+      },
+      "caption": {
+        "approvals": "আবেদন, KYC ও পরিষেবা",
+        "payments": "সাবস্ক্রিপশন পেমেন্ট",
+        "down": "ইনস্ট্যান্স বন্ধ",
+        "setups": "প্রোভিশনিং বা রিলিজ",
+        "wallets": "ন্যূনতমের নিচে",
+        "week": "আয় ও নতুন স্টোর",
+        "ai": "এই মাসে সবচেয়ে বেশি খরচ",
+        "attention": "পুরো প্ল্যাটফর্মে",
+        "newStores": "প্রতিটি কতদূর এগিয়েছে"
+      }
+    },
+    "glance": {
+      "revenue": "আজকের আয় {amount}",
+      "newStores": "{count, plural, one {{count}টি নতুন স্টোর} other {{count}টি নতুন স্টোর}}",
+      "needs": "{count, plural, one {{count}টি বিষয়ে আপনার নজর দরকার} other {{count}টি বিষয়ে আপনার নজর দরকার}}",
+      "needsTitle": "আপনার নজর দরকার যেগুলোতে",
+      "overview": "ওভারভিউ দেখুন"
+    },
+    "jump": "শর্টকাট"
   }
 }

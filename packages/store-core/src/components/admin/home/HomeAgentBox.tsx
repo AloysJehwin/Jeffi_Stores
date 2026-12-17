@@ -21,15 +21,21 @@ interface Props {
   start: ReactNode
   /** Under the composer: glance pills and shortcuts. */
   extras: ReactNode
+  /** The full agent page link: a path, or null for none (default the admin's /admin/agent). */
+  fullHref?: string | null
+  /** No write-scope gate on approvals (a panel without approvals). */
+  plain?: boolean
+  /** The composer's hint. */
+  placeholder?: string
 }
 
-export default function HomeAgentBox({ cards, start, extras }: Props) {
+export default function HomeAgentBox({ cards, start, extras, fullHref, plain, placeholder }: Props) {
   const t = useTranslations('admin.core')
   const { chat } = useAdminAgent()
   const host = useAdminHost()
   const started = chat.turns.length > 0
   const btn = 'rounded-full p-2 text-foreground-muted transition-colors hover:bg-surface-secondary hover:text-foreground'
-  const full = ap(`/admin/agent${chat.conversationId ? `?c=${chat.conversationId}` : ''}`, host)
+  const full = fullHref === undefined ? ap(`/admin/agent${chat.conversationId ? `?c=${chat.conversationId}` : ''}`, host) : fullHref
   const folded = (open: boolean, cls: string, children: ReactNode) => (
     <div aria-hidden={!open} className={`${fold(open)} ${cls}`}>
       <div className={FOLD_INNER}>{children}</div>
@@ -45,9 +51,11 @@ export default function HomeAgentBox({ cards, start, extras }: Props) {
             <button type="button" onClick={chat.reset} className={btn} title={t('agent.newChat')} aria-label={t('agent.newChat')}>
               <Plus className="h-4 w-4" />
             </button>
-            <Link href={full} className={btn} title={t('home.openAgent')} aria-label={t('home.openAgent')}>
-              <ExternalLink className="h-4 w-4" />
-            </Link>
+            {full && (
+              <Link href={full} className={btn} title={t('home.openAgent')} aria-label={t('home.openAgent')}>
+                <ExternalLink className="h-4 w-4" />
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -55,7 +63,8 @@ export default function HomeAgentBox({ cards, start, extras }: Props) {
         chat={chat}
         variant="home"
         showHistory={false}
-        approveWrapper={node => <RequireWrite scope="agent:write">{node}</RequireWrite>}
+        placeholder={placeholder}
+        approveWrapper={plain ? undefined : node => <RequireWrite scope="agent:write">{node}</RequireWrite>}
         empty={null}
         before={folded(!started, `max-md:[order:-2] ${started ? '' : 'max-md:mt-auto'}`, start)}
         aboveComposer={folded(!started, 'md:[order:2]', cards)}

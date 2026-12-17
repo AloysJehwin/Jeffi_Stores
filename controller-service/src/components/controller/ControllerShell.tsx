@@ -10,6 +10,7 @@ import ThemeToggle from '@/components/ThemeToggle'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { ShareProvider } from '@/components/admin/share/ShareProvider'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
+import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
 import ControllerSessionWatch from './ControllerSessionWatch'
 import ControllerSearch from './search/ControllerSearch'
@@ -17,6 +18,10 @@ import { localizeLinks } from './nav-text'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 
 const COOKIE_NAME = 'controller_sidebar_collapsed'
+
+// The controller assistant (Home's composer): its own API, no files, Drive or approvals, no page context.
+const AGENT_FEATURES = { attachments: false, drive: false, approvals: false }
+const noContext = () => null
 
 export default function ControllerShell({
   children,
@@ -65,6 +70,7 @@ export default function ControllerShell({
     <AdminHostProvider host={host}>
       <AdminScopesProvider role={role} scopes={scopes}>
       <ShareProvider teamBase={null}>
+        <AdminAgentProvider adminId={userId ?? 'me'} enabled showButton={false} apiBase="/api/controller/agent" features={AGENT_FEATURES} homePath="/" agentPath="/agent" contextOf={noContext}>
         <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
           <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
             <div className="lg:hidden flex min-w-0 items-center gap-2">
@@ -108,6 +114,7 @@ export default function ControllerShell({
           <ControllerSessionWatch />
           <div id="dropdown-portal" style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} />
         </div>
+        </AdminAgentProvider>
       </ShareProvider>
       </AdminScopesProvider>
     </AdminHostProvider>

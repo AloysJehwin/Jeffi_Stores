@@ -40,7 +40,7 @@ describe('GET /app.webmanifest', () => {
     const m = await res.json()
     expect(m.name).toBe('Acme Hardware Admin')
     expect(m.short_name).toBe('Acme')
-    expect(m).toMatchObject({ display: 'standalone', start_url: '/dashboard?source=pwa', scope: '/', id: '/' })
+    expect(m).toMatchObject({ display: 'standalone', start_url: '/home?source=pwa', scope: '/', id: '/' })
     expect(m.icons).toEqual([
       expect.objectContaining({ src: '/app-icon/192', sizes: '192x192', purpose: 'any' }),
       expect.objectContaining({ src: '/app-icon/512', sizes: '512x512', purpose: 'any' }),

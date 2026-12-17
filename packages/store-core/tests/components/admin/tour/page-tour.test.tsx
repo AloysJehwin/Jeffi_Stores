@@ -99,7 +99,7 @@ describe('PageTour', () => {
     for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(posts()).toEqual([{ tourId: 'orders', version: 1, status: 'completed' }])
+    expect(posts()).toEqual([{ tourId: 'orders', version: 2, status: 'completed' }])
   })
 
   it('arrow keys move between steps', async () => {
@@ -116,7 +116,7 @@ describe('PageTour', () => {
     await screen.findByRole('dialog', {}, { timeout: 3000 })
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(posts()).toEqual([{ tourId: 'orders', version: 1, status: 'dismissed' }])
+    expect(posts()).toEqual([{ tourId: 'orders', version: 2, status: 'dismissed' }])
   })
 
   it("Don't show tours writes the '*' dismissal", async () => {
@@ -132,7 +132,7 @@ describe('PageTour', () => {
     await screen.findByRole('dialog', {}, { timeout: 3000 })
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(posts()).toEqual([{ tourId: 'orders', version: 1, status: 'dismissed' }])
+    expect(posts()).toEqual([{ tourId: 'orders', version: 2, status: 'dismissed' }])
   })
 
   it('skips a step whose target is missing', async () => {

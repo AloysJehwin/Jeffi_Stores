@@ -43,6 +43,8 @@ import type {
   AdminAgentChat, ChatTurn, ConversationListItem, Picker, ProposedAction, TimelineItem, ToolStep,
 } from '@/hooks/useAdminAgentChat'
 
+const ALL_ON = { attachments: true, drive: true, approvals: true }
+
 // Chat transcript + composer (+ optional history list) shared by the bottom-right dock and the
 // /admin/agent page; each keeps its own chrome.
 
@@ -51,6 +53,8 @@ interface Props {
   variant: 'dock' | 'page' | 'home'
   showHistory: boolean
   onConversationPicked?: () => void
+  /** The home composer's hint (default: the store one). */
+  placeholder?: string
   /** Wraps the approve-all bar (the page gates it on agent:write, as each card does). */
   approveWrapper?: (node: ReactNode) => ReactNode
   empty: ReactNode
@@ -70,7 +74,7 @@ export function chatTitle(title: string | null | undefined, t?: (key: string, va
   return text || files[0] || (t ? t('agent.untitledChat') : 'Untitled chat')
 }
 
-export default function AgentChatPanel({ chat, variant, showHistory, onConversationPicked, approveWrapper, empty, aboveComposer, before, belowComposer }: Props) {
+export default function AgentChatPanel({ chat, variant, showHistory, onConversationPicked, placeholder, approveWrapper, empty, aboveComposer, before, belowComposer }: Props) {
   const t = useTranslations('admin.core')
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -151,7 +155,7 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
           <ReadOnlyBar chat={chat} page={page} />
         ) : home ? (
           <div data-tour="home.agent" className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
-            <Composer chat={chat} inputRef={inputRef} page={false} hero={started ? 'compact' : 'full'} />
+            <Composer chat={chat} inputRef={inputRef} page={false} hero={started ? 'compact' : 'full'} placeholder={placeholder} />
           </div>
         ) : (
           <Composer chat={chat} inputRef={inputRef} page={page} />
@@ -371,7 +375,7 @@ function TurnView({
             ))}
           </div>
         )}
-        {turn.proposedActions && turn.proposedActions.length > 0 && (
+        {(chat.features ?? ALL_ON).approvals && turn.proposedActions && turn.proposedActions.length > 0 && (
           <div className={`${text || blocks.length ? 'mt-3' : 'mt-1'} space-y-2`}>
             <BatchBar turn={turn} chat={chat} approveWrapper={approveWrapper} />
             {turn.proposedActions.map(action => (
@@ -606,11 +610,13 @@ export function Composer({
   inputRef,
   page,
   hero,
+  placeholder: hint,
 }: {
   chat: AdminAgentChat
   inputRef: React.RefObject<HTMLTextAreaElement>
   page: boolean
   hero?: 'full' | 'compact'
+  placeholder?: string
 }) {
   const t = useTranslations('admin.core')
   const { pendingFile, uploading, attachmentId, loading, input } = chat
@@ -620,7 +626,7 @@ export function Composer({
     const f = (await drive.pick({ title: t('agent.composer.attachDrive'), multiple: false, kinds: ['image', 'pdf', 'doc', 'other'], maxBytes: MAX_ATTACHMENT_BYTES }))?.[0]
     if (f) chat.attachFromDrive(f)
   }
-  const placeholder = pendingFile ? t('agent.composer.addInstruction') : hero ? t('home.ask') : t('agent.composer.askAnything')
+  const placeholder = pendingFile ? t('agent.composer.addInstruction') : hero ? hint ?? t('home.ask') : t('agent.composer.askAnything')
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -645,11 +651,12 @@ export function Composer({
       </button>
     </div>
   )
-  const fileInput = (
+  const { attachments, drive: driveOn } = chat.features ?? ALL_ON
+  const fileInput = attachments && (
     <input ref={chat.fileInputRef} type="file" accept={ACCEPTED_EXTENSIONS.join(',')} onChange={chat.onPickFile} className="hidden" />
   )
   const tool = `w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary ${hero ? 'rounded-full' : 'rounded-lg'} disabled:opacity-50 shrink-0`
-  const attach = (
+  const attach = attachments && (
     <button
       type="button"
       onClick={() => chat.fileInputRef.current?.click()}
@@ -661,7 +668,7 @@ export function Composer({
       <Paperclip className="w-4 h-4" />
     </button>
   )
-  const fromDriveButton = canDrive && (
+  const fromDriveButton = driveOn && canDrive && (
     <button type="button" onClick={fromDrive} disabled={loading || uploading} className={tool} aria-label={t('agent.composer.attachDrive')} title={t('agent.composer.attachDrive')}>
       <HardDrive className="w-4 h-4" />
     </button>
@@ -688,7 +695,7 @@ export function Composer({
         <div className="flex items-center gap-1">
           {attach}
           {fromDriveButton}
-          {drive.node}
+          {driveOn && drive.node}
           <span className="flex-1" />
           {loading ? (
             <button
@@ -734,7 +741,7 @@ export function Composer({
         />
         {attach}
         {fromDriveButton}
-        {drive.node}
+        {driveOn && drive.node}
         {loading ? (
           <button
             onClick={chat.stop}

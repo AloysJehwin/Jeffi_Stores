@@ -170,3 +170,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_partners_owner ON public.partners USING btr
 CREATE INDEX IF NOT EXISTS idx_partner_payouts_partner ON public.partner_payouts USING btree (partner_id, paid_at DESC);
 CREATE INDEX IF NOT EXISTS idx_partner_commissions_partner ON public.partner_commissions USING btree (partner_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_partner_commissions_merchant ON public.partner_commissions USING btree (merchant_owner_id);
+CREATE INDEX IF NOT EXISTS idx_controller_agent_conversations_user ON public.controller_agent_conversations USING btree (user_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv ON public.controller_agent_messages USING btree (conversation_id, created_at);

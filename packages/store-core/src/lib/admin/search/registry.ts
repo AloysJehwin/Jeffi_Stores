@@ -119,6 +119,8 @@ export const NOT_SEARCHABLE: string[] = [
   '/admin/inventory/po/new',
   // The locked screen a plan-locked page is rewritten to; never a destination of its own.
   '/admin/plan-locked',
+  // The installed app's offline fallback; the service worker serves it, nobody navigates to it.
+  '/admin/offline',
 ]
 
 export interface SearchIndexOptions {

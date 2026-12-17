@@ -325,6 +325,8 @@ const ACTION_FILE_GLOBS = ['admin-service/src/app/\\(admin\\)/admin/**/*.ts', 'p
 const ACTION_NOT_GATED = new Set([
   'packages/store-core/src/app-shell/admin/logout-action.ts',
   'packages/store-core/src/lib/i18n/set-locale-action.ts',
+  // Home's numbers again, read only: home:read, and each card checks its own scope.
+  'admin-service/src/app/(admin)/admin/home/actions.ts',
 ])
 // createProduct / updateProduct return a friendly error from productsWriteError() (products:write) instead of throwing.
 const ACTION_OWN_GATE = /^\s*const denied = await productsWriteError\(\)\s*\n\s*if \(denied\) return \{ error: denied \}/m

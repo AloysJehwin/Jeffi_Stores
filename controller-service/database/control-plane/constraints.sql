@@ -345,3 +345,6 @@ ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_p
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_charge_key UNIQUE (charge_id);
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_status_check CHECK (status IN ('accrued','paid','void'));
 ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_amount_check CHECK (charge_paise >= 0 AND commission_paise > 0);
+ALTER TABLE ONLY public.controller_agent_conversations ADD CONSTRAINT controller_agent_conversations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_agent_messages      ADD CONSTRAINT controller_agent_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_agent_messages      ADD CONSTRAINT controller_agent_messages_role_check CHECK (role IN ('user', 'assistant'));

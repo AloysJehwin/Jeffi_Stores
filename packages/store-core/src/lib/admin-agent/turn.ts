@@ -18,6 +18,7 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { type PageContext } from '@/lib/admin-agent/conversations'
 import { MAX_PROPOSALS_PER_TURN, pageContextNote, pageTools } from '@/lib/admin-agent/page-context'
 import { internalFetch } from '@/lib/admin-agent/actions/shared'
+import type { AgentKit, HistoryRow } from '@/lib/admin-agent/kit'
 import type { DisplayBlock } from '@/lib/admin-agent/a2ui/from-blocks'
 import { isA2uiBlock, type A2uiBlock } from '@/lib/admin-agent/a2ui/protocol'
 import { RENDER_UI_TOOL, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
@@ -133,9 +134,9 @@ const TOOL_GROUPS: { test: RegExp; tools: string[] }[] = [
 
 // Build the native tools array, selecting a query-relevant subset to keep the
 // per-turn prompt small. Falls back to core-only when nothing matches.
-function selectToolNames(userMessage: string, extra: string[]): Set<string> {
-  const selected = new Set([...CORE_TOOLS, ...extra])
-  for (const g of TOOL_GROUPS) {
+function selectToolNames(userMessage: string, extra: string[], kit: AgentKit): Set<string> {
+  const selected = new Set([...kit.coreTools, ...extra])
+  for (const g of kit.toolGroups) {
     if (g.test.test(userMessage)) for (const t of g.tools) selected.add(t)
   }
   return selected
@@ -144,9 +145,9 @@ function selectToolNames(userMessage: string, extra: string[]): Set<string> {
 const allowedTool = (name: string, actor: AgentActor) => (toolAllowed(name, actor) ? getTool(name) : undefined)
 
 // Only the tools the admin's role and scopes allow are offered at all.
-function buildToolsDef(actor: AgentActor, userMessage?: string, extra: string[] = []): AiToolDef[] {
-  const allow = userMessage ? selectToolNames(userMessage, extra) : null
-  return TOOLS.filter(t => toolAllowed(t.name, actor) && (!allow || allow.has(t.name))).map(t => ({
+function buildToolsDef(kit: AgentKit, actor: AgentActor, userMessage?: string, extra: string[] = []): AiToolDef[] {
+  const allow = userMessage ? selectToolNames(userMessage, extra, kit) : null
+  return kit.tools.filter(t => kit.toolAllowed(t.name, actor) && (!allow || allow.has(t.name))).map(t => ({
     type: 'function' as const,
     function: {
       name: t.name,
@@ -485,6 +486,8 @@ export interface TurnContext {
   /** The admin session the call_admin_api tool's requests carry. */
   cookieHeader: string
   channel?: AgentChannel
+  /** The assistant's toolkit; the store admin's when absent. */
+  kit?: AgentKit
 }
 
 interface Proposal {
@@ -504,13 +507,14 @@ function proposal(id: string, change: { kind: string; payload: any; confirmation
 
 export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: AbortSignal | undefined): Promise<TurnResult> {
   const { admin, conversationId, userMessage, pageContext, cookieHeader } = ctx
+  const kit = ctx.kit ?? STORE_KIT
   const wa = ctx.channel === 'whatsapp'
   const actor: AgentActor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes }
   const send: Emit = emit ?? (() => {})
   const done = (body: Record<string, unknown>): TurnResult => ({ status: 200, body })
 
   // Short-circuit: bypass LLM entirely for quotation confirmation from the resolver UI
-  if (!wa && userMessage.startsWith('__quotation_confirm__')) {
+  if (!wa && kit.storeFlows && userMessage.startsWith('__quotation_confirm__')) {
     try {
       const itemsJson = userMessage.slice('__quotation_confirm__'.length)
       const allItems: Array<{
@@ -640,7 +644,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   }
 
   // Short-circuit: parse numbered-list quotation requests server-side, batch through match_quotation_items
-  const parsedQuotation = parseQuotationRequest(userMessage)
+  const parsedQuotation = kit.storeFlows ? parseQuotationRequest(userMessage) : null
   if (parsedQuotation && parsedQuotation.lines.length > 0) {
     const { customerEmail, lines } = parsedQuotation
     const matchTool = allowedTool('match_quotation_items', actor)
@@ -757,32 +761,23 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     claude = false
   }
 
-  const history = await queryMany<{ role: string; content: string; tool_calls?: unknown }>(
-    `SELECT role, content, tool_calls FROM (
-       SELECT role, content, tool_calls, created_at FROM admin_agent_messages
-        WHERE conversation_id = $1
-        ORDER BY created_at DESC
-        LIMIT $2
-     ) h ORDER BY created_at ASC`,
-    [conversationId, HISTORY_TRUNCATE]
-  )
+  const history = await kit.loadHistory(conversationId, HISTORY_TRUNCATE)
 
   const messages: AiChatMessage[] = []
   if (claude) {
-    const { currentBrandNameAsync } = await import('@/lib/catalog/brand')
     // Stable system prompt (cached across turns); per-turn RAG rides on the latest user message.
     messages.push({
       role: 'system',
-      content: `${buildClaudeSystemPrompt(await currentBrandNameAsync())}\n\n## Who you are working for\n${describeActorCapabilities(actor)}`,
+      content: `${await kit.claudePrompt()}\n\n## Who you are working for\n${kit.describeCapabilities(actor)}`,
     })
     messages.push(...claudeHistory(history))
-    const rag = await ragContext(userMessage, tenantId)
+    const rag = kit.storeFlows ? await ragContext(userMessage, tenantId) : ''
     const lastUser = [...messages].reverse().find(m => m.role === 'user')
     if (rag && lastUser) lastUser.content += `\n\n<store_context>\n${rag}\n</store_context>`
   } else {
     messages.push({
       role: 'system',
-      content: `${await buildSystemPromptWithDynamic(userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${describeActorCapabilities(actor)}`,
+      content: `${await kit.plainPrompt(userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${kit.describeCapabilities(actor)}`,
     })
     for (const h of history) {
       if (h.role === 'user' || h.role === 'assistant') messages.push({ role: h.role, content: h.content })
@@ -797,9 +792,9 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   const forChannel = (defs: AiToolDef[]) => (wa ? defs.filter(d => !WHATSAPP_HIDDEN_TOOLS.has(d.function.name)) : defs)
   let toolsDef = claude
     ? wa
-      ? forChannel(buildToolsDef(actor))
-      : [...buildToolsDef(actor), RENDER_UI_TOOL]
-    : forChannel(buildToolsDef(actor, userMessage, onPage))
+      ? forChannel(buildToolsDef(kit, actor))
+      : [...buildToolsDef(kit, actor), RENDER_UI_TOOL]
+    : forChannel(buildToolsDef(kit, actor, userMessage, onPage))
   let maxIterations = claude ? CLAUDE_MAX_ITERATIONS : MAX_ITERATIONS
   const toolCallRecords: ToolCallRecord[] = []
   const proposedActions: Proposal[] = []
@@ -843,7 +838,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       send('iteration', { n: iter })
       streamedText = ''
       const chatReq = {
-        feature: 'admin_agent',
+        feature: kit.aiFeature,
         modelHint: 'agent' as const,
         jsonMode: false,
         temperature: 0.2,
@@ -872,7 +867,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       // The gateway failed over to Ollama: fall back to the gated tool set and short loop.
       if (claude && r.provider !== 'anthropic') {
         claude = false
-        toolsDef = forChannel(buildToolsDef(actor, userMessage, onPage))
+        toolsDef = forChannel(buildToolsDef(kit, actor, userMessage, onPage))
         maxIterations = Math.min(maxIterations, iter + MAX_ITERATIONS)
       }
 
@@ -920,8 +915,8 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
           continue
         }
 
-        const tool = getTool(tc.name)
-        if (!tool || !toolAllowed(tc.name, actor) || (wa && WHATSAPP_HIDDEN_TOOLS.has(tc.name))) {
+        const tool = kit.getTool(tc.name)
+        if (!tool || !kit.toolAllowed(tc.name, actor) || (wa && WHATSAPP_HIDDEN_TOOLS.has(tc.name))) {
           const err = tool ? `${tc.name} is not available to your role (${actor.role})` : `Unknown tool: ${tc.name}`
           record({ tool: tc.name, input: parsed, output: err, isError: true })
           toolMessage(tc.id, err)
@@ -1068,19 +1063,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     finalText = `${finalText}\n\n${lists.join('\n\n')}\n\nReply with the number.`.trim()
   }
 
-  await query(
-    `INSERT INTO admin_agent_messages (admin_id, conversation_id, role, content, tool_calls, ui_blocks, proposed_actions, pickers)
-     VALUES ($1, $2, 'assistant', $3, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb)`,
-    [
-      admin.adminId,
-      conversationId,
-      finalText,
-      JSON.stringify(toolCallRecords),
-      JSON.stringify(finalUiBlocks),
-      JSON.stringify(proposedActions),
-      JSON.stringify(pickers),
-    ]
-  )
+  await kit.saveReply(actor, conversationId, { content: finalText, toolCalls: toolCallRecords, uiBlocks: finalUiBlocks, proposedActions, pickers })
 
   return done({
     conversationId,
@@ -1100,4 +1083,39 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     },
     ...(stopped ? { stopped: true } : {}),
   })
+}
+
+async function storeHistory(conversationId: string, limit: number): Promise<HistoryRow[]> {
+  return queryMany<HistoryRow>(
+    `SELECT role, content, tool_calls FROM (
+       SELECT role, content, tool_calls, created_at FROM admin_agent_messages
+        WHERE conversation_id = $1
+        ORDER BY created_at DESC
+        LIMIT $2
+     ) h ORDER BY created_at ASC`,
+    [conversationId, limit]
+  )
+}
+
+/** The store admin's assistant: what runTurn uses when a turn brings no kit. */
+export const STORE_KIT: AgentKit = {
+  id: 'store',
+  aiFeature: 'admin_agent',
+  storeFlows: true,
+  tools: TOOLS,
+  getTool,
+  toolAllowed,
+  describeCapabilities: describeActorCapabilities,
+  coreTools: CORE_TOOLS,
+  toolGroups: TOOL_GROUPS,
+  claudePrompt: async () => buildClaudeSystemPrompt(await (await import('@/lib/catalog/brand')).currentBrandNameAsync()),
+  plainPrompt: buildSystemPromptWithDynamic,
+  loadHistory: storeHistory,
+  async saveReply(actor, conversationId, r) {
+    await query(
+      `INSERT INTO admin_agent_messages (admin_id, conversation_id, role, content, tool_calls, ui_blocks, proposed_actions, pickers)
+       VALUES ($1, $2, 'assistant', $3, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb)`,
+      [actor.adminId, conversationId, r.content, JSON.stringify(r.toolCalls), JSON.stringify(r.uiBlocks), JSON.stringify(r.proposedActions), JSON.stringify(r.pickers)]
+    )
+  },
 }

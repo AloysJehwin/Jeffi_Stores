@@ -12,8 +12,8 @@ vi.mock('@controller/app/(controller)/controller/_components/overview/OverviewBo
   OverviewBody: ({ period }: any) => <div data-testid="body">{JSON.stringify(period)}</div>,
 }))
 
-import ControllerOverviewPage from '@controller/app/(controller)/controller/(home)/page'
-import Loading from '@controller/app/(controller)/controller/(home)/loading'
+import ControllerOverviewPage from '@controller/app/(controller)/controller/overview/page'
+import Loading from '@controller/app/(controller)/controller/overview/loading'
 import { useTranslations } from 'next-intl'
 import { HEADER_ICON } from '@controller/app/(controller)/controller/_components/overview/header'
 import { KPI_LABELS } from '@controller/app/(controller)/controller/_components/overview/skeletons'

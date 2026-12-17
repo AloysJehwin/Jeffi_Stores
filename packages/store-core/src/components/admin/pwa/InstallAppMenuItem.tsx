@@ -19,7 +19,8 @@ function isIosSafari(): boolean {
 }
 
 /** "Install app" in the account menu: the browser's prompt on Chromium, a two-step hint on iOS Safari, else nothing. */
-export default function InstallAppMenuItem({ className }: { className?: string }) {
+/** `compact`: a top-bar button (control height, natural width) instead of a full-width menu row. */
+export default function InstallAppMenuItem({ className, compact }: { className?: string; compact?: boolean }) {
   const t = useTranslations('admin.core')
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null)
   const [ios, setIos] = useState(false)
@@ -43,7 +44,8 @@ export default function InstallAppMenuItem({ className }: { className?: string }
 
   if (!prompt && !ios) return null
 
-  const base = `flex min-h-[44px] w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white ${className ?? ''}`
+  const size = compact ? 'h-control w-auto whitespace-nowrap px-3' : 'min-h-[44px] w-full px-4'
+  const base = `flex ${size} items-center gap-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white ${className ?? ''}`
 
   if (prompt) {
     return (
