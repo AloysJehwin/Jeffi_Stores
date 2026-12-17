@@ -14,12 +14,12 @@ export const INDEXED_LOCALES: readonly Locale[] = LOCALES
 
 /** Jeffi Commerce's own profiles, for the Organization's sameAs and the footer. Empty entries render nothing. */
 export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [
-  { key: 'instagram', label: 'Instagram', url: '' },
-  { key: 'facebook', label: 'Facebook', url: '' },
-  { key: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@JeffiStores' },
-  { key: 'linkedin', label: 'LinkedIn', url: '' },
-  { key: 'x', label: 'X', url: '' },
-  { key: 'pinterest', label: 'Pinterest', url: 'https://www.pinterest.com/jeffistores/' },
+  { key: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/jefficommerce/' },
+  { key: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61597452366045' },
+  { key: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@JeffiCommerce' },
+  { key: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/company/jefficommerce' },
+  { key: 'x', label: 'X', url: 'https://x.com/JeffiCommerce' },
+  { key: 'pinterest', label: 'Pinterest', url: 'https://www.pinterest.com/jefficommerce/' },
 ]
 export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith('https://'))
 
