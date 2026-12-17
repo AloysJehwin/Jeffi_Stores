@@ -640,7 +640,8 @@
       "proposedTools": "Proposed tools",
       "homepage": "Homepage",
       "glossary": "Glossary",
-      "myDrafts": "My drafts"
+      "myDrafts": "My drafts",
+      "home": "Home"
     },
     "groups": {
       "overview": "Overview",
@@ -1027,7 +1028,8 @@
     "restricted": "Access Restricted",
     "noPermission": "You do not have the <b>{scope}</b> permission to view this page.",
     "requestSent": "An access request has been sent to the super admin. Contact them to have this scope added to your account.",
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Back to Dashboard",
+    "backToHome": "Go to Home"
   },
   "session": {
     "endingTitle": "Session Ending",
@@ -1804,7 +1806,7 @@
       "expiringBatches": "{count} batches expiring in 30 days",
       "expiredBatches": "{count} expired batches",
       "backInStock": "{count} back-in-stock requests",
-      "openReturns": "{count} open returns",
+      "openReturns": "{count, plural, one {{count} open return} other {{count} open returns}}",
       "rtoInTransit": "{count} RTO in transit",
       "replyApprovals": "{count} customer replies awaiting approval",
       "supportOpen": "{count} open support chats",
@@ -2754,6 +2756,10 @@
     "dashboardRead": {
       "label": "Dashboard (Read)",
       "description": "View dashboard analytics and traffic reports"
+    },
+    "homeRead": {
+      "label": "Home (Read)",
+      "description": "Open Home: the assistant and what needs attention today"
     },
     "notificationsRead": {
       "label": "Notifications (Read)",
@@ -6525,7 +6531,8 @@
           "strong": "Strong"
         }
       },
-      "appliesNote": "Applies to the storefront and the business storefront once published."
+      "appliesNote": "Applies to the storefront and the business storefront once published.",
+      "lowContrast": "This colour is light against a white page (contrast {ratio}:1; 3:1 is needed). Buttons and badges keep it, and their text switches to dark or white automatically. Text, links and outlines in this colour use a slightly darker shade so they stay readable."
     },
     "templates": {
       "readyMade": "Ready-made themes",
@@ -7507,5 +7514,79 @@
   "draftsPage": {
     "title": "My drafts",
     "description": "Drafts you hold, and requests to hand one over"
+  },
+  "pwa": {
+    "appName": "{name} Admin",
+    "shortcuts": {
+      "orders": "Orders",
+      "addProduct": "Add product",
+      "cashSale": "Cash sale"
+    },
+    "offline": {
+      "title": "You’re offline",
+      "body": "You’re offline. Reconnect to keep working.",
+      "retry": "Retry"
+    },
+    "install": {
+      "action": "Install app",
+      "iosAction": "Add to Home Screen",
+      "iosStep1": "Tap the Share button in Safari.",
+      "iosStep2": "Then choose “Add to Home Screen”."
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "day": {
+      "toShip": "{count, plural, one {{count} order to ship} other {{count} orders to ship}}",
+      "cancels": "{count, plural, one {{count} cancel request} other {{count} cancel requests}}",
+      "returns": "{count, plural, one {{count} return waiting} other {{count} returns waiting}}",
+      "replies": "{count, plural, one {{count} reply to approve} other {{count} replies to approve}}",
+      "out": "{count, plural, one {{count} item out of stock} other {{count} items out of stock}}",
+      "low": "{count, plural, one {{count} item running low} other {{count} items running low}}"
+    },
+    "end": ".",
+    "caughtUp": "All caught up. Nothing needs you right now.",
+    "otherWaiting": "{count, plural, one {{count} other thing is waiting for you.} other {{count} other things are waiting for you.}}",
+    "yesterday": "Yesterday: {amount} from {count, plural, one {{count} order} other {{count} orders}}.",
+    "ask": "Ask anything about your store",
+    "prompts": {
+      "title": {
+        "ship": "{count, plural, one {Ship {count} waiting order} other {Ship {count} waiting orders}}",
+        "restock": "{count, plural, one {Restock {count} item} other {Restock {count} items}}",
+        "replies": "{count, plural, one {Reply to {count} customer} other {Reply to {count} customers}}",
+        "returns": "{count, plural, one {Review the open return} other {Review {count} open returns}}",
+        "cancels": "{count, plural, one {Handle {count} cancel request} other {Handle {count} cancel requests}}",
+        "week": "How did my store do this week?",
+        "best": "Which products sell best?",
+        "offer": "Draft an offer for my customers"
+      },
+      "caption": {
+        "pendingOrders": "Waiting to ship",
+        "pendingOver24h": "Pending over 24 h",
+        "unshippedOver48h": "Unshipped over 48 h",
+        "lowStock": "Running low",
+        "outOfStock": "Out of stock",
+        "sellingButOut": "Selling but out of stock",
+        "replies": "Waiting for your approval",
+        "returns": "Waiting for review",
+        "cancels": "Customers asked to cancel",
+        "week": "Sales and orders",
+        "best": "Top ten this month",
+        "offer": "Suggest who gets it"
+      }
+    },
+    "glance": {
+      "today": "Today {amount} · {count, plural, one {{count} order} other {{count} orders}}",
+      "setup": "Setup {done} of {total}",
+      "needs": "{count, plural, one {{count} thing needs you} other {{count} things need you}}",
+      "needsTitle": "Things that need you",
+      "overview": "See the overview"
+    },
+    "jump": "Shortcuts",
+    "openAgent": "Open full agent"
   }
 }

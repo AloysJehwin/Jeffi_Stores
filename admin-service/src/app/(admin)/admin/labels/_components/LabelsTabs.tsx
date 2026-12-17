@@ -23,8 +23,10 @@ export default function LabelsTabs({ generator }: { generator: React.ReactNode }
   return (
     <TabActionsHost>
       <div className="space-y-5">
-        <Tabs tabs={tabs} value={view} onChange={setView} />
-        {view === 'overview' ? <OverviewPanel endpoint="/api/admin/labels/overview" kpis={kpis} /> : generator}
+        <div data-tour="labels.tabs">
+          <Tabs tabs={tabs} value={view} onChange={setView} />
+        </div>
+        {view === 'overview' ? <div data-tour="labels.overview"><OverviewPanel endpoint="/api/admin/labels/overview" kpis={kpis} /></div> : generator}
       </div>
     </TabActionsHost>
   )

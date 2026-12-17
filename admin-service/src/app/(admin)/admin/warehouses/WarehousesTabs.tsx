@@ -34,9 +34,11 @@ export default function WarehousesTabs({ productFields = [] }: { productFields?:
       <div className="h-full flex flex-col">
         <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
           <PageHeader title={t('title')} description={t('description')} />
-          <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={set} />
+          <div data-tour="warehouses.tabs">
+            <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={set} />
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6" data-tour="warehouses.content">
           {view === 'overview' && <WarehousesOverview />}
           {view === 'warehouses' && <WarehousesClient />}
           {view === 'products' && <ProductsClient fields={productFields} />}

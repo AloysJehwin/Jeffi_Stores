@@ -1,11 +1,18 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
+import { useDialogA11y } from '@/lib/a11y/use-dialog'
+
+// A pasted number may carry +91, spaces or dashes: keep the ten digits.
+const tenDigits = (v: string) => {
+  const d = v.replace(/\D/g, '')
+  return d.length > 10 ? (d.length === 12 && d.startsWith('91') ? d.slice(2) : d.slice(0, 10)) : d
+}
 
 interface PhoneVerifyModalProps {
   requiresPolicy?: boolean
@@ -39,6 +46,10 @@ export default function PhoneVerifyModal({
   const [cooldown, setCooldown] = useState(0)
   // Where the code went: WhatsApp, else SMS, else the account's email (Site Controls decides).
   const [sentVia, setSentVia] = useState<'whatsapp' | 'sms' | 'email'>('whatsapp')
+
+  const panelRef = useRef<HTMLDivElement>(null)
+  // No Esc here: leaving is "Cancel & sign out", a choice that must be made on purpose.
+  useDialogA11y(true, panelRef)
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -145,11 +156,11 @@ export default function PhoneVerifyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-      <div className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 w-full max-w-sm">
-        <h3 className="ui-heading text-lg font-semibold text-foreground mb-2">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="pv-title" aria-describedby="pv-desc" className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 w-full max-w-sm">
+        <h3 id="pv-title" className="ui-heading text-lg font-semibold text-foreground mb-2">
           {title || (stage === 'otp' ? t('phone.titleVerify') : t('phone.titleAdd'))}
         </h3>
-        <p className="text-sm text-foreground-secondary mb-6">
+        <p id="pv-desc" className="text-sm text-foreground-secondary mb-6">
           {stage === 'otp'
             ? sentVia === 'email'
               ? t('phone.codeEmail', { phone })
@@ -162,7 +173,7 @@ export default function PhoneVerifyModal({
         </p>
 
         {error && (
-          <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-3 py-2 rounded-lg text-sm">
+          <div role="alert" id="pv-error" className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-3 py-2 rounded-lg text-sm">
             {error}
           </div>
         )}
@@ -181,17 +192,19 @@ export default function PhoneVerifyModal({
                   id="pv-phone"
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  autoComplete="tel-national"
+                  aria-invalid={phone.length > 0 && phone.length !== 10}
+                  aria-describedby={phone.length > 0 && phone.length !== 10 ? 'pv-phone-error' : undefined}
                   value={phone}
                   required
                   autoFocus
-                  onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                  onChange={e => setPhone(tenDigits(e.target.value))}
                   className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder="00000 00000"
                 />
               </div>
               {phone.length > 0 && phone.length !== 10 && (
-                <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
+                <p id="pv-phone-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
               )}
             </div>
 
@@ -209,7 +222,7 @@ export default function PhoneVerifyModal({
                   className="w-full"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
-                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidDob')}</p>
+                  <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
                 )}
               </div>
             )}
@@ -229,7 +242,7 @@ export default function PhoneVerifyModal({
                         href={localize('/legal/privacy-policy')}
                         target="_blank"
                         rel="noopener"
-                        className="text-accent-500 hover:underline font-medium"
+                        className="text-accent-600 hover:underline font-medium"
                       >
                         {chunks}
                       </a>
@@ -239,7 +252,7 @@ export default function PhoneVerifyModal({
                         href={localize('/legal/terms-and-conditions')}
                         target="_blank"
                         rel="noopener"
-                        className="text-accent-500 hover:underline font-medium"
+                        className="text-accent-600 hover:underline font-medium"
                       >
                         {chunks}
                       </a>
@@ -279,11 +292,11 @@ export default function PhoneVerifyModal({
                 id="pv-otp"
                 type="text"
                 inputMode="numeric"
-                maxLength={6}
+                autoComplete="one-time-code"
                 value={otp}
                 required
                 autoFocus
-                onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
+                onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="ui-input w-full px-4 py-3 tracking-[0.5em] text-center border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 placeholder="000000"
               />

@@ -12,11 +12,11 @@ describe('AccessDenied', () => {
     vi.stubGlobal('fetch', fetchMock)
   })
 
-  it('shows the restricted message with the scope label and a dashboard link', () => {
+  it('shows the restricted message with the scope label and a link to Home', () => {
     render(<AccessDenied scopeKey="coupons:read" scopeLabel="Coupons" />)
     expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeInTheDocument()
     expect(screen.getByText('Coupons')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Dashboard' })).toHaveAttribute('href', '/admin/dashboard')
+    expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/admin/home')
   })
 
   it('files an access request once with the scope and page path', async () => {

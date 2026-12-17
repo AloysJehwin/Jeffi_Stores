@@ -19,6 +19,8 @@ interface AdminAgentContextValue {
   showButton: boolean
   open: boolean
   onAgentPage: boolean
+  /** The chat is drawn in the page itself (the agent page, Home), so no dock or button. */
+  inlineChat: boolean
   pageContext: PageContext | null
   openAgent: (opts?: { prompt?: string; context?: PageContext }) => void
   closeAgent: () => void
@@ -80,11 +82,15 @@ export function AdminAgentProvider({
   const restored = useRef(false)
   const listed = useRef(false)
 
-  // Server-rendered pages pick up an approved change; client-fetched ones listen themselves.
-  useAgentChanges(() => router.refresh())
-
   const pageContext = useMemo(() => pageContextFor(pathname), [pathname])
   const onAgentPage = pageContext?.path === '/admin/agent'
+  const onHome = pageContext?.path === '/admin/home'
+  const inlineChat = onAgentPage || onHome
+
+  // Server-rendered pages pick up an approved change; client-fetched ones listen themselves (Home refreshes its cards in place).
+  useAgentChanges(() => {
+    if (!onHome) router.refresh()
+  })
 
   useEffect(() => {
     chat.setPageContext(pageContext)
@@ -117,12 +123,12 @@ export function AdminAgentProvider({
   }, [adminId, open])
 
   useEffect(() => {
-    if ((open || onAgentPage) && !listed.current) {
+    if ((open || inlineChat) && !listed.current) {
       listed.current = true
       chat.loadConversations()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onAgentPage])
+  }, [open, inlineChat])
 
   const openAgent = useCallback(
     (opts: { prompt?: string; context?: PageContext } = {}) => {
@@ -146,8 +152,9 @@ export function AdminAgentProvider({
     chat,
     enabled,
     showButton,
-    open: open && !onAgentPage,
+    open: open && !inlineChat,
     onAgentPage,
+    inlineChat,
     pageContext,
     openAgent,
     closeAgent: () => setOpen(false),

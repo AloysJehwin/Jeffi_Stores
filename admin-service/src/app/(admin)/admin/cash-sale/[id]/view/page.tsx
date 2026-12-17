@@ -24,7 +24,7 @@ export default async function CashSaleDetailPage({ params }: { params: Promise<{
   }
 
   if (!hasScope(session?.role || '', session?.scopes || [], 'invoices:read')) {
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
   }
 
   return <CashSaleDetailClient id={id} />

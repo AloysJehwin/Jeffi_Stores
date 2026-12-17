@@ -19,7 +19,7 @@ export default function UserMenu() {
         aria-label={t('account.login')}
         className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-2.5 sm:min-h-0 sm:px-4 sm:py-2 text-foreground-secondary hover:text-accent-500 transition-colors"
       >
-        <svg className="w-6 h-6 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-6 h-6 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -59,8 +59,7 @@ export default function UserMenu() {
           className={`hidden sm:block w-4 h-4 text-foreground-secondary transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
+          stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
@@ -89,7 +88,7 @@ export default function UserMenu() {
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -105,7 +104,7 @@ export default function UserMenu() {
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -121,7 +120,7 @@ export default function UserMenu() {
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -141,7 +140,7 @@ export default function UserMenu() {
             }}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors w-full"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"

@@ -219,8 +219,7 @@ export default function ProductsSearch({
                             className="w-3 h-3 text-accent-600 dark:text-accent-400"
                             fill="none"
                             viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
+                            stroke="currentColor" aria-hidden="true">
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -298,8 +297,7 @@ export default function ProductsSearch({
                                   className="w-4 h-4 text-foreground-muted"
                                   fill="none"
                                   viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
+                                  stroke="currentColor" aria-hidden="true">
                                   <path
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
@@ -332,7 +330,7 @@ export default function ProductsSearch({
                     onClick={() => navigate(basePath + `?search=${encodeURIComponent(query)}`, query.trim())}
                     className="flex items-center justify-center gap-1.5 text-sm text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 font-medium"
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"

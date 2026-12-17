@@ -93,7 +93,8 @@
     "contactEmail": "ఇమెయిల్",
     "contactPhone": "ఫోన్",
     "haveCoupon": "కూపన్ ఉందా? <link>మీ కార్ట్‌లో వర్తింపజేయండి</link>",
-    "subtotal": "ఉపమొత్తం"
+    "subtotal": "ఉపమొత్తం",
+    "quantityLabel": "{name} పరిమాణం"
   },
   "trustBadges": {
     "secure": {

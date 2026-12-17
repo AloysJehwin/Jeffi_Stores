@@ -337,6 +337,7 @@ export function TabAction({
   label,
   disabled,
   inline,
+  tour,
 }: {
   href?: string
   onClick?: () => void
@@ -344,6 +345,8 @@ export function TabAction({
   label: string
   disabled?: boolean
   inline?: boolean
+  /** data-tour value for the page tour (lib/admin/tours). */
+  tour?: string
 }) {
   const at = useSyncExternalStore(onCorner, corner, () => null)
   const [mounted, setMounted] = useState(false)
@@ -357,11 +360,11 @@ export function TabAction({
     </>
   )
   const el = href ? (
-    <Link href={href} aria-label={label} title={label} className={cls}>
+    <Link href={href} aria-label={label} title={label} className={cls} data-tour={tour}>
       {inner}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={cls}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={cls} data-tour={tour}>
       {inner}
     </button>
   )

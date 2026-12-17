@@ -158,7 +158,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                 {scenario.kind}
               </span>
             </div>
-            <p className="text-sm text-foreground-secondary mt-1">{scenario.description}</p>
+            <p className="text-sm text-foreground-secondary mt-1 max-md:hidden">{scenario.description}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
           <ShareMenu title={scenario.name} />

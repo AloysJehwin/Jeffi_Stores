@@ -54,7 +54,8 @@ export const QUICK_ACTIONS: QuickAction[] = [
 /** Synonyms for sidebar pages, so "stock" finds Inventory. */
 export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/setup': ['onboarding', 'getting started'],
-  '/admin/dashboard': ['home', 'overview'],
+  '/admin/home': ['home', 'start', 'today', 'assistant'],
+  '/admin/dashboard': ['overview', 'analytics'],
   '/admin/drafts': ['draft requests', 'handover', 'approve', 'who is editing', 'locks'],
   '/admin/products': ['catalogue', 'catalog', 'items', 'sku'],
   '/admin/catalog-enrichment': ['ai', 'descriptions'],

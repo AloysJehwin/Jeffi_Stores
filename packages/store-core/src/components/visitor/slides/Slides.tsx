@@ -16,7 +16,7 @@ import {
 } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { SlideArrows, SlideDots, SlideProgress, type ArrowsVariant, type DotsSize, type DotsTone } from './SlideControls'
+import { SlideArrows, SlideDots, SlidePause, SlideProgress, type ArrowsVariant, type DotsSize, type DotsTone } from './SlideControls'
 import { useAutoplay } from './useAutoplay'
 import { useSwipe } from './useSwipe'
 
@@ -180,12 +180,13 @@ function Fade({
 
   const swiper = useSwipe({ onSwipe: d => go(active + d), enabled: swipe && many })
   const ms = autoplayMs(autoplay)
+  const [userPaused, setUserPaused] = useState(false)
   const clock = useAutoplay({
     durationMs: ms || DEFAULT_AUTOPLAY_MS,
     resetKey: active,
     onComplete: () => go(active + 1),
     enabled: !!ms && many,
-    paused: swiper.pressed,
+    paused: swiper.pressed || userPaused,
   })
 
   const arrowOpts = opt(arrows, false)
@@ -217,6 +218,7 @@ function Fade({
         </div>
       ))}
 
+      {many && !!ms && <SlidePause paused={userPaused} onToggle={() => setUserPaused(p => !p)} />}
       {many && arrowOpts && (
         <SlideArrows
           onPrev={() => go(active - 1)}
@@ -462,12 +464,13 @@ function Track({
   }
 
   const ms = autoplayMs(autoplay)
+  const [userPaused, setUserPaused] = useState(false)
   const clock = useAutoplay({
     durationMs: ms || DEFAULT_AUTOPLAY_MS,
     resetKey: real,
     onComplete: () => step(1),
     enabled: !!ms && n > 1,
-    paused: held,
+    paused: held || userPaused,
   })
 
   // Neighbouring cards are inert, so a click on one lands on the track: bring that card to the middle.
@@ -554,6 +557,7 @@ function Track({
         {cards && <div aria-hidden="true" className={CARD_SPACER} />}
       </div>
 
+      {!!ms && n > 1 && <SlidePause paused={userPaused} onToggle={() => setUserPaused(p => !p)} />}
       {showArrows &&
         (rail ? (
           <SlideArrows

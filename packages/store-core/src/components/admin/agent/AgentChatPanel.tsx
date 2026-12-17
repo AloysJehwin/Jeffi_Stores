@@ -48,12 +48,17 @@ import type {
 
 interface Props {
   chat: AdminAgentChat
-  variant: 'dock' | 'page'
+  variant: 'dock' | 'page' | 'home'
   showHistory: boolean
   onConversationPicked?: () => void
   /** Wraps the approve-all bar (the page gates it on agent:write, as each card does). */
   approveWrapper?: (node: ReactNode) => ReactNode
   empty: ReactNode
+  /** Drawn between the transcript and the composer (Home's prompt cards). */
+  aboveComposer?: ReactNode
+  /** Home only: drawn above the transcript (the greeting) and under the composer (glance pills, shortcuts). */
+  before?: ReactNode
+  belowComposer?: ReactNode
 }
 
 /** A chat's display name: its title without attachment markers, or a control message's label. English without `t`. */
@@ -65,7 +70,7 @@ export function chatTitle(title: string | null | undefined, t?: (key: string, va
   return text || files[0] || (t ? t('agent.untitledChat') : 'Untitled chat')
 }
 
-export default function AgentChatPanel({ chat, variant, showHistory, onConversationPicked, approveWrapper, empty }: Props) {
+export default function AgentChatPanel({ chat, variant, showHistory, onConversationPicked, approveWrapper, empty, aboveComposer, before, belowComposer }: Props) {
   const t = useTranslations('admin.core')
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -77,11 +82,15 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
   }, [turns, loading])
 
   useEffect(() => {
+    if (variant === 'home') return // no keyboard popping up on arrival
     const timer = setTimeout(() => inputRef.current?.focus(), 50)
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const page = variant === 'page'
+  const home = variant === 'home'
+  const started = turns.length > 0
 
   return (
     <div className="flex flex-1 min-h-0">
@@ -113,10 +122,19 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
         </aside>
       )}
 
-      <div className={`${showHistory ? (page ? 'hidden md:flex' : 'hidden') : 'flex'} flex-1 flex-col min-w-0`}>
+      <div
+        className={`${showHistory ? (page ? 'hidden md:flex' : 'hidden') : 'flex'} flex-1 flex-col min-w-0 ${
+          home ? `mx-auto w-full ${started ? 'max-w-3xl' : 'max-w-[44rem] md:justify-center'}` : ''
+        }`}
+      >
+        {home && before}
         <div
           ref={scrollRef}
-          className={`overflow-y-auto p-4 space-y-3 flex-1 min-h-0 ${page ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : ''}`}
+          className={
+            home
+              ? `min-h-0 ${started ? 'flex-1 overflow-y-auto px-4 py-3 space-y-3' : 'h-0 flex-none overflow-hidden'}`
+              : `overflow-y-auto p-4 space-y-3 flex-1 min-h-0 ${page ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : ''}`
+          }
         >
           {turns.length === 0 && !loading && empty}
           {turns.map(turn => (
@@ -128,7 +146,17 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
             />
           ))}
         </div>
-        {readOnly ? <ReadOnlyBar chat={chat} page={page} /> : <Composer chat={chat} inputRef={inputRef} page={page} />}
+        {!readOnly && aboveComposer}
+        {readOnly ? (
+          <ReadOnlyBar chat={chat} page={page} />
+        ) : home ? (
+          <div data-tour="home.agent" className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
+            <Composer chat={chat} inputRef={inputRef} page={false} hero={started ? 'compact' : 'full'} />
+          </div>
+        ) : (
+          <Composer chat={chat} inputRef={inputRef} page={page} />
+        )}
+        {home && belowComposer}
       </div>
     </div>
   )
@@ -572,14 +600,17 @@ function pretty(v: unknown): string {
   return s.length > 4000 ? `${s.slice(0, 4000)}\n…` : s
 }
 
-function Composer({
+/** The message box. `hero` is Home's rounded start-page look (`compact`: one line at rest, once the chat has begun). */
+export function Composer({
   chat,
   inputRef,
   page,
+  hero,
 }: {
   chat: AdminAgentChat
   inputRef: React.RefObject<HTMLTextAreaElement>
   page: boolean
+  hero?: 'full' | 'compact'
 }) {
   const t = useTranslations('admin.core')
   const { pendingFile, uploading, attachmentId, loading, input } = chat
@@ -589,73 +620,120 @@ function Composer({
     const f = (await drive.pick({ title: t('agent.composer.attachDrive'), multiple: false, kinds: ['image', 'pdf', 'doc', 'other'], maxBytes: MAX_ATTACHMENT_BYTES }))?.[0]
     if (f) chat.attachFromDrive(f)
   }
+  const placeholder = pendingFile ? t('agent.composer.addInstruction') : hero ? t('home.ask') : t('agent.composer.askAnything')
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      chat.sendMessage(input)
+    }
+  }
+  const sendDisabled = uploading || (!pendingFile && input.trim().length < 2)
+  const attachment = pendingFile && (
+    <div className="flex items-center gap-2 px-2 py-1.5 bg-surface-secondary rounded-lg text-xs">
+      <Paperclip className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
+      <span title={pendingFile.name} className="truncate flex-1 min-w-0 text-foreground">{pendingFile.name}</span>
+      <span className="text-[10px] text-foreground-muted shrink-0">{(pendingFile.size / 1024).toFixed(0)} KB</span>
+      {uploading && <Loader2 className="w-3 h-3 animate-spin text-foreground-muted" />}
+      {attachmentId && <CheckCircle className="w-3 h-3 text-green-600" />}
+      <button
+        type="button"
+        onClick={chat.clearAttachment}
+        className="p-0.5 max-md:-m-2 max-md:p-2.5 text-foreground-muted hover:text-foreground"
+        aria-label={t('agent.composer.removeAttachment')}
+      >
+        <X className="w-3 h-3" />
+      </button>
+    </div>
+  )
+  const fileInput = (
+    <input ref={chat.fileInputRef} type="file" accept={ACCEPTED_EXTENSIONS.join(',')} onChange={chat.onPickFile} className="hidden" />
+  )
+  const tool = `w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary ${hero ? 'rounded-full' : 'rounded-lg'} disabled:opacity-50 shrink-0`
+  const attach = (
+    <button
+      type="button"
+      onClick={() => chat.fileInputRef.current?.click()}
+      disabled={loading || uploading}
+      className={tool}
+      aria-label={t('agent.composer.attachFile')}
+      title={t('agent.composer.attachHint')}
+    >
+      <Paperclip className="w-4 h-4" />
+    </button>
+  )
+  const fromDriveButton = canDrive && (
+    <button type="button" onClick={fromDrive} disabled={loading || uploading} className={tool} aria-label={t('agent.composer.attachDrive')} title={t('agent.composer.attachDrive')}>
+      <HardDrive className="w-4 h-4" />
+    </button>
+  )
+
+  if (hero) {
+    const compact = hero === 'compact'
+    return (
+      <div className="flex flex-col gap-2 rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2 focus-within:ring-fuchsia-400/40">
+        {attachment}
+        {fileInput}
+        <AutoGrowTextarea
+          ref={inputRef}
+          value={input}
+          minRows={compact ? 1 : 2}
+          maxRows={compact ? 6 : 10}
+          onChange={e => chat.setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+          maxLength={2000}
+          disabled={loading}
+          placeholder={placeholder}
+          className="w-full min-w-0 bg-transparent px-2 py-1 text-base leading-6 text-foreground placeholder:text-foreground-muted focus:outline-none"
+        />
+        <div className="flex items-center gap-1">
+          {attach}
+          {fromDriveButton}
+          {drive.node}
+          <span className="flex-1" />
+          {loading ? (
+            <button
+              onClick={chat.stop}
+              className="w-9 h-9 flex items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground hover:bg-surface shrink-0"
+              aria-label={t('agent.composer.stop')}
+              title={t('agent.composer.stop')}
+            >
+              <Square className="w-3.5 h-3.5 fill-current" />
+            </button>
+          ) : (
+            <button
+              onClick={() => chat.sendMessage(input)}
+              disabled={sendDisabled}
+              className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-white hover:brightness-110 disabled:opacity-50 shrink-0"
+              aria-label={t('agent.composer.send')}
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className={`border-t border-border-default ${page ? 'p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0' : 'p-2'} flex flex-col gap-2`}
     >
-      {pendingFile && (
-        <div className="flex items-center gap-2 px-2 py-1.5 bg-surface-secondary rounded-lg text-xs">
-          <Paperclip className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
-          <span title={pendingFile.name} className="truncate flex-1 min-w-0 text-foreground">{pendingFile.name}</span>
-          <span className="text-[10px] text-foreground-muted shrink-0">{(pendingFile.size / 1024).toFixed(0)} KB</span>
-          {uploading && <Loader2 className="w-3 h-3 animate-spin text-foreground-muted" />}
-          {attachmentId && <CheckCircle className="w-3 h-3 text-green-600" />}
-          <button
-            type="button"
-            onClick={chat.clearAttachment}
-            className="p-0.5 max-md:-m-2 max-md:p-2.5 text-foreground-muted hover:text-foreground"
-            aria-label={t('agent.composer.removeAttachment')}
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      )}
+      {attachment}
       <div className="flex items-end gap-2">
-        <input
-          ref={chat.fileInputRef}
-          type="file"
-          accept={ACCEPTED_EXTENSIONS.join(',')}
-          onChange={chat.onPickFile}
-          className="hidden"
-        />
+        {fileInput}
         <AutoGrowTextarea
           ref={inputRef}
           value={input}
           maxRows={10}
           onChange={e => chat.setInput(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              chat.sendMessage(input)
-            }
-          }}
+          onKeyDown={onKeyDown}
           maxLength={2000}
           disabled={loading}
-          placeholder={pendingFile ? t('agent.composer.addInstruction') : t('agent.composer.askAnything')}
+          placeholder={placeholder}
           className="flex-1 min-w-0 px-3 py-[7px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
-        <button
-          type="button"
-          onClick={() => chat.fileInputRef.current?.click()}
-          disabled={loading || uploading}
-          className="w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary rounded-lg disabled:opacity-50 shrink-0"
-          aria-label={t('agent.composer.attachFile')}
-          title={t('agent.composer.attachHint')}
-        >
-          <Paperclip className="w-4 h-4" />
-        </button>
-        {canDrive && (
-          <button
-            type="button"
-            onClick={fromDrive}
-            disabled={loading || uploading}
-            className="w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary rounded-lg disabled:opacity-50 shrink-0"
-            aria-label={t('agent.composer.attachDrive')}
-            title={t('agent.composer.attachDrive')}
-          >
-            <HardDrive className="w-4 h-4" />
-          </button>
-        )}
+        {attach}
+        {fromDriveButton}
         {drive.node}
         {loading ? (
           <button
@@ -669,7 +747,7 @@ function Composer({
         ) : (
           <button
             onClick={() => chat.sendMessage(input)}
-            disabled={uploading || (!pendingFile && input.trim().length < 2)}
+            disabled={sendDisabled}
             className="w-9 h-9 flex items-center justify-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 shrink-0"
             aria-label={t('agent.composer.send')}
           >

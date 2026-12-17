@@ -157,6 +157,11 @@ async function hasPublishedSitePage(page: PageKey, ua: string | null): Promise<b
 // the signed state and hand the code to the member's tab; the POST that finishes each one is gated as usual.
 const CONTROLLER_OAUTH_RETURNS = new Set(['/api/controller/team-hub/google/callback', '/api/controller/marketing/google-ads/callback'])
 
+// The installable admin's manifest, service worker, icons and offline page: public on an admin host (the browser
+// re-fetches them in the background, signed out too) and they hold only the store's name and icon. The mTLS check
+// above has already run; no session is read or touched here.
+const ADMIN_PWA_PATH_RE = /^\/(?:app\.webmanifest|sw\.js|offline|app-icon\/(?:192|512|maskable))$/
+
 const STATIC_ASSET_RE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|pdf)$/i
 
 // On a vault host these must reach the authenticated vault branch, never the static passthrough.
@@ -807,6 +812,10 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
     const { CRON_ADMIN_PATHS } = await import('./lib/shared/cron-jobs')
     const { verifyCronRequest } = await import('./lib/shared/cron-auth')
     if (CRON_ADMIN_PATHS.includes(pathname) && verifyCronRequest(request)) return addSecurityHeaders(passThrough())
+  }
+
+  if (isAdminSubdomain && (request.method === 'GET' || request.method === 'HEAD') && ADMIN_PWA_PATH_RE.test(pathname)) {
+    return addSecurityHeaders(NextResponse.rewrite(new URL(`/admin${pathname}`, request.url), { request: { headers: stripped } }))
   }
 
   if (isAdminSubdomain) {

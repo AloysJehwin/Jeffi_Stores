@@ -23,8 +23,10 @@ export default function ReplacementsTabs() {
   return (
     <TabActionsHost>
       <div className="space-y-5">
-        <Tabs tabs={tabs} value={tab} onChange={setTab} />
-        {tab === 'overview' ? <ReplacementsOverview /> : <AdminReplacementsClient />}
+        <div data-tour="replacements.tabs">
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        </div>
+        {tab === 'overview' ? <div data-tour="replacements.overview"><ReplacementsOverview /></div> : <AdminReplacementsClient />}
       </div>
     </TabActionsHost>
   )

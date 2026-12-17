@@ -308,13 +308,17 @@ export default function GSTPage() {
         description={t('gst.description')}
         actions={
           <>
-            <ExportButton exportKey={EXPORT_KEY[tab]} range={applied} filters={sources && tab !== 'itc' ? { sources } : undefined} />
-            <TaxCredentialsGear />
+            <span data-tour="gst.export" className="inline-flex">
+              <ExportButton exportKey={EXPORT_KEY[tab]} range={applied} filters={sources && tab !== 'itc' ? { sources } : undefined} />
+            </span>
+            <span data-tour="gst.credentials" className="inline-flex">
+              <TaxCredentialsGear />
+            </span>
           </>
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div data-tour="gst.periods" className="flex flex-wrap items-end gap-3">
         <div className="inline-flex h-control max-w-full items-center overflow-x-auto rounded-lg border border-border-default bg-surface-elevated p-0.5">
           {[
             { key: 'this_month', label: t('gst.preset.thisMonth') },
@@ -385,6 +389,7 @@ export default function GSTPage() {
       {loading && <GstKpisSkeleton />}
 
       {gstr1Summary && !loading && (
+        <div data-tour="gst.summary">
         <KpiGrid>
           <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount })} highlight />
           <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr1Summary.totalTaxable)} />
@@ -393,9 +398,12 @@ export default function GSTPage() {
           <Kpi label="IGST" value={INR(gstr1Summary.totalIgst)} />
           <Kpi label={t('gst.kpi.totalTax')} value={INR(gstr1Summary.totalTax)} />
         </KpiGrid>
+        </div>
       )}
 
-      <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
+      <div data-tour="gst.tabs">
+        <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
+      </div>
 
       {loading && <GstTabSkeleton tab={tab} />}
 

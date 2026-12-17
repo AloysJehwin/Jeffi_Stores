@@ -93,7 +93,8 @@
     "contactEmail": "ઇમેઇલ",
     "contactPhone": "ફોન",
     "haveCoupon": "કૂપન છે? <link>તેને તમારા કાર્ટમાં લાગુ કરો</link>",
-    "subtotal": "પેટા સરવાળો"
+    "subtotal": "પેટા સરવાળો",
+    "quantityLabel": "{name} માટે જથ્થો"
   },
   "trustBadges": {
     "secure": {

@@ -38,7 +38,7 @@ export default async function CampaignsPage({
     <PageBody>
       <PageHeader title={t('campaigns.page.title')} description={t('campaigns.page.description')} />
       <TabActionsHost>
-      <div className="mb-5">
+      <div data-tour="campaigns.tabs" className="mb-5">
         <TabLinks
           tabs={tabs}
           value={tab}
@@ -48,7 +48,7 @@ export default async function CampaignsPage({
                 {tab === 'scenarios' ? (
                   <TabAction href={ap('/admin/campaigns/scenarios/new', host)} icon={<Plus className="w-4 h-4" />} label={t('campaigns.page.newScenario')} />
                 ) : (
-                  <TabAction href={ap('/admin/campaigns/new', host)} icon={<Plus className="w-4 h-4" />} label={t('campaigns.page.newCampaign')} />
+                  <TabAction href={ap('/admin/campaigns/new', host)} icon={<Plus className="w-4 h-4" />} label={t('campaigns.page.newCampaign')} tour="campaigns.new" />
                 )}
               </RequireWrite>
             )
@@ -56,9 +56,11 @@ export default async function CampaignsPage({
         />
       </div>
       {tab === 'overview' ? (
+        <div data-tour="campaigns.overview">
         <Suspense fallback={null}>
           <CampaignsOverview />
         </Suspense>
+        </div>
       ) : tab === 'scenarios' ? (
         <ScenariosListClient />
       ) : tab === 'drafts' ? (

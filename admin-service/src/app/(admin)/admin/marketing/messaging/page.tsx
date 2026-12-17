@@ -58,6 +58,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
       <PageHeader title={t('messaging.title')} description={t('messaging.description', { channels: formatList(sends, locale) })} />
 
       <TabActionsHost>
+      <div data-tour="messaging.tabs">
       <TabLinks
         tabs={[
           { id: 'overview', label: t('messaging.tabs.overview'), href: href('overview') },
@@ -71,20 +72,27 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
               href={ap('/admin/marketing/messaging/new', host)}
               icon={<Plus className="w-4 h-4" />}
               label={t('messaging.newMessage')}
+              tour="messaging.new"
             />
           </RequireWrite>
         }
       />
+      </div>
 
       {tab === 'overview' ? (
+        <div data-tour="messaging.overview">
         <Suspense fallback={<MessagingOverviewTabLoading />}>
           <MessagingOverview />
         </Suspense>
+        </div>
       ) : tab === 'drafts' ? (
         <PageDrafts type="mailer" />
       ) : (
         <>
+          <div data-tour="messaging.filters">
           <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={{ ...MESSAGING_SEARCH, placeholder: t('messaging.searchPlaceholder') }} noun={t('messaging.noun')} tab="list" exportable />
+          </div>
+          <div data-tour="messaging.table">
           <Suspense
             key={listKey(sp)}
             fallback={
@@ -96,6 +104,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
           >
             <MailerListContent resolvedSearchParams={sp} />
           </Suspense>
+          </div>
         </>
       )}
       </TabActionsHost>

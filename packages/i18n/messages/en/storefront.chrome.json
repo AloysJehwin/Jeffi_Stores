@@ -18,7 +18,8 @@
     "wishlist": "Wishlist",
     "wishlistCount": "Wishlist, {count} items",
     "openMenu": "Open menu",
-    "openMenuInCart": "Open menu, {count} in cart"
+    "openMenuInCart": "Open menu, {count} in cart",
+    "primaryNav": "Main navigation"
   },
   "cart": {
     "label": "Cart",
@@ -43,6 +44,8 @@
     "links": "Links",
     "rights": "© {year} {name}. All rights reserved.",
     "cookieSettings": "Cookie settings",
-    "poweredBy": "Made with Jeffi Commerce · Create your store"
-  }
+    "poweredBy": "Made with Jeffi Commerce · Create your store",
+    "accessibility": "Accessibility"
+  },
+  "skipToContent": "Skip to content"
 }

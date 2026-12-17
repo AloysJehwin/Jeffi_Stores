@@ -86,6 +86,8 @@ export interface FeatureFlags {
   subscriptionsEnabled: boolean
   // The 'Made with Jeffi Commerce' footer link. On by default; only Growth and above can turn it off (lib/branding).
   poweredByEnabled: boolean
+  // Page tours start by themselves for new admins in a new store (lib/admin/tours). Off = only the Page tour button.
+  pageToursEnabled: boolean
 }
 
 export type DefaultOrderStatus = 'pending' | 'confirmed' | 'processing'
@@ -224,6 +226,7 @@ const DEFAULTS: SiteControls = {
     vaultDownloadsEnabled: false,
     subscriptionsEnabled: true,
     poweredByEnabled: true,
+    pageToursEnabled: true,
     agentDockEnabled: true,
     agentWhatsappEnabled: false,
     replyActionsEnabled: true,
@@ -359,6 +362,7 @@ const KEYS = [
   'feature_vault_downloads_enabled',
   'feature_subscriptions_enabled',
   'feature_powered_by_enabled',
+  'feature_page_tours_enabled',
   'feature_agent_dock_enabled',
   'feature_agent_whatsapp_enabled',
   'feature_reply_actions_enabled',
@@ -582,6 +586,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         vaultDownloadsEnabled: bool('feature_vault_downloads_enabled', d.flags.vaultDownloadsEnabled),
         subscriptionsEnabled: bool('feature_subscriptions_enabled', d.flags.subscriptionsEnabled),
         poweredByEnabled: bool('feature_powered_by_enabled', d.flags.poweredByEnabled),
+        pageToursEnabled: bool('feature_page_tours_enabled', d.flags.pageToursEnabled),
         agentDockEnabled: bool('feature_agent_dock_enabled', d.flags.agentDockEnabled),
         agentWhatsappEnabled: bool('feature_agent_whatsapp_enabled', d.flags.agentWhatsappEnabled),
         replyActionsEnabled: bool('feature_reply_actions_enabled', d.flags.replyActionsEnabled),

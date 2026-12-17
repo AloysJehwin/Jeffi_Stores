@@ -6,6 +6,7 @@ import Link from '@/components/i18n/LocaleLink'
 import { Send, ThumbsUp, ThumbsDown, X, Bot, User } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
+import { useDialogA11y } from '@/lib/a11y/use-dialog'
 
 interface SearchHit {
   slug: string
@@ -116,8 +117,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth={2}
-                >
+                  strokeWidth={2} aria-hidden="true">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -136,8 +136,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                strokeWidth={2}
-              >
+                strokeWidth={2} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
             </Link>
@@ -155,8 +154,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth={2}
-                >
+                  strokeWidth={2} aria-hidden="true">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -246,14 +244,8 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
     }
   }, [isOpen])
 
-  useEffect(() => {
-    if (isOpen) return
-    function onEsc(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onEsc)
-    return () => document.removeEventListener('keydown', onEsc)
-  }, [isOpen, onClose])
+  const panelRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(isOpen && aiEnabled, panelRef, onClose, inputRef)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -344,6 +336,11 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
 
       {/* Modal */}
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="customer-chat-title"
+        {...(isOpen ? {} : ({ inert: true } as object))}
         className={`fixed left-1/2 -translate-x-1/2 top-3 sm:top-3 lg:top-5 z-50 w-[min(720px,calc(100vw-2rem))] transition-all duration-300 ease-out ${
           isOpen ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none'
         }`}
@@ -352,12 +349,12 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
           {/* Header */}
           <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border-default shrink-0">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
-              <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
               </svg>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">
+              <p id="customer-chat-title" className="text-sm font-semibold text-foreground">
                 {identity.name ? t('titleNamed', { store: identity.name }) : t('title')}
               </p>
               <p className="text-[11px] text-foreground-muted">{t('subtitle')}</p>
@@ -368,12 +365,12 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               className="ui-btn p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
               aria-label={tCommon('close')}
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 min-h-0">
+          <div role="log" aria-live="polite" aria-relevant="additions" className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 min-h-0">
             {messages.length === 0 && !loading && (
               <div className="hidden sm:block space-y-3">
                 <p className="text-xs text-foreground-muted uppercase tracking-widest font-semibold">{t('tryAsking')}</p>
@@ -493,6 +490,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                   }
                 }}
                 placeholder={t('placeholder')}
+                aria-label={t('placeholder')}
                 maxLength={2000}
                 disabled={loading}
                 className="flex-1 text-sm leading-5 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none py-1.5"
@@ -503,7 +501,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                 className="ui-btn p-2 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 aria-label={t('send')}
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
           </div>

@@ -19,14 +19,18 @@ export default function DelhiveryTabs({ carriers, defaultWarehouse }: { carriers
   return (
     <TabActionsHost>
       <div className="space-y-5">
-        <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        <div data-tour="delhivery.tabs">
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        </div>
         {active ? (
           <div className="space-y-4">
             <p className="text-sm text-foreground-secondary">{t('delhivery.slotNote')}</p>
             <DelhiveryPageClient key={active.id} carrier={active.id} carrierLabel={active.label} deliveryMode={active.mode} defaultWarehouse={defaultWarehouse} />
           </div>
         ) : (
-          <DelhiveryOverview />
+          <div data-tour="delhivery.overview">
+            <DelhiveryOverview />
+          </div>
         )}
       </div>
     </TabActionsHost>

@@ -44,6 +44,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
       <PageHeader title={t('coupons.title')} description={t('coupons.description')} />
 
       <TabActionsHost>
+      <div data-tour="coupons.tabs">
       <OverviewTabs
         basePath={ap('/admin/coupons', host)}
         active={tab}
@@ -57,11 +58,14 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
           </Suspense>
         }
       />
+      </div>
 
       {tab === 'overview' ? (
+        <div data-tour="coupons.overview">
         <Suspense fallback={null}>
           <CouponsOverview />
         </Suspense>
+        </div>
       ) : tab === 'drafts' ? (
         <PageDrafts type="coupon">
           <Suspense fallback={null}>
@@ -74,6 +78,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
             <CouponsStats q={q} />
           </Suspense>
 
+          <div data-tour="coupons.filters">
           <ListFilters
             entity="coupons"
             fields={COUPON_FIELDS}
@@ -83,8 +88,11 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
             tab="list"
             exportable
           />
+          </div>
 
+          <div data-tour="coupons.table">
           <CouponsListSection resolvedSearchParams={sp} />
+          </div>
         </>
       )}
       </TabActionsHost>
@@ -101,7 +109,7 @@ async function AddCouponButton() {
   const canWrite = hasScope(role, scopes, 'coupons:write')
   if (!canWrite) return null
   const t = await getTranslations('admin.commerce')
-  return <TabAction href={ap('/admin/coupons/add', host)} icon={<Plus className="w-4 h-4" />} label={t('coupons.page.addNew')} />
+  return <TabAction href={ap('/admin/coupons/add', host)} icon={<Plus className="w-4 h-4" />} label={t('coupons.page.addNew')} tour="coupons.add" />
 }
 
 /** KPIs over every coupon the filters match (not just the page shown). */

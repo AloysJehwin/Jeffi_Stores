@@ -75,6 +75,7 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
 
   return (
     <div className="space-y-4">
+      <div data-tour="amazon.tabs">
       <Tabs
         tabs={TABS.map(id => ({ id, label: t(`amazon.tabs.${id}`) }))}
         value={tab}
@@ -83,16 +84,18 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
           <>
             {tab === 'listings' && <FieldMapButton channel="amazon" />}
             {canWrite && (
-            <>
+            <span data-tour="amazon.refresh" className="inline-flex items-center gap-1.5">
               <IconButton icon={RefreshCw} label={t('amazon.console.refreshStatus')} busy={busy === 'status'} onClick={() => refresh('status')} />
               <IconButton icon={Trophy} label={t('amazon.console.refreshOffers')} busy={busy === 'offers'} onClick={() => refresh('offers')} />
               <IconButton icon={Calculator} label={t('amazon.console.refreshFees')} busy={busy === 'fees'} onClick={() => refresh('fees')} />
               <IconButton icon={FileBarChart} label={t('amazon.console.collectReports')} busy={busy === 'reports'} onClick={() => refresh('reports')} />
-            </>
+            </span>
             )}
           </>
         }
       />
+      </div>
+      <div data-tour="amazon.content">
       {error ? (
         <ErrorState body={error} />
       ) : DATA_TABS.has(tab) && !data ? (
@@ -100,6 +103,7 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
       ) : (
         <Body tab={tab} data={data} onChanged={reload} reloadKey={reloadKey} />
       )}
+      </div>
     </div>
   )
 }

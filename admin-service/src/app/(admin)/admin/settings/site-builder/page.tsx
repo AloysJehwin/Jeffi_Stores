@@ -41,7 +41,9 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
         title={t('siteBuilder.title')}
         description={t('siteBuilder.description')}
       />
-      <SiteBuilderTabs active="site" live={live ? 'site' : 'homepage'} siteHref={ap('/admin/settings/site-builder', host)} homepageHref={ap('/admin/settings/homepage', host)} siteStarted={started} />
+      <div data-tour="siteBuilder.tabs">
+        <SiteBuilderTabs active="site" live={live ? 'site' : 'homepage'} siteHref={ap('/admin/settings/site-builder', host)} homepageHref={ap('/admin/settings/homepage', host)} siteStarted={started} />
+      </div>
       <RecordTabs translations={started && <SiteTranslationsCard scope="pages" />}>
         {started && (
           <div className="rounded-xl border border-border-default bg-surface-elevated px-4 py-3">

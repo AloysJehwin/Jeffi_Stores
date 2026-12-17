@@ -41,6 +41,8 @@ export const audio = (url: string, description?: string) => el('AudioPlayer', { 
 export const row = (children: Kids, o: LayoutOpts = {}) => el('Row', { children: kids(children), ...o })
 export const col = (children: Kids, o: LayoutOpts = {}) => el('Column', { children: kids(children), ...o })
 export const list = (children: Kids, hints?: Hints) => el('List', { children: kids(children) }, hints)
+/** A List that scrolls sideways, its items a fixed width. */
+export const hlist = (children: Kids, hints?: Hints) => el('List', { children: kids(children), direction: 'horizontal' }, hints)
 export const card = (child: Node, hints?: Hints) => el('Card', { child }, hints)
 export const divider = () => el('Divider')
 export const tabs = (items: Array<{ title: string; child: Node }>) => el('Tabs', { tabs: items })
@@ -53,12 +55,24 @@ export const openUrl = (url: string) => ({ functionCall: call('openUrl', { url }
 
 export const requiredCheck = (path: string, message: string) => ({ condition: call('required', { value: bind(path) }), message })
 
+/** A check that only applies once the field has a value, so an optional field may stay empty. */
+export const filledCheck = (path: string, fn: string, args: Record<string, unknown>, message: string) => ({
+  condition: call('or', {
+    values: [call('not', { value: call('required', { value: bind(path) }) }), call(fn, { value: bind(path), ...clean(args) })],
+  }),
+  message,
+})
+
+/** Gives a component the label (and description) a screen reader announces. */
+export const labelled = (node: Node, label: string, description?: string): Node =>
+  label.trim() ? { ...node, '@accessibility': { label, ...(description ? { description } : {}) } } : node
+
 export const button = (
   label: Node | string,
   action: Record<string, unknown>,
-  o: { variant?: 'default' | 'primary' | 'borderless'; checks?: unknown[]; weight?: number; hints?: Hints } = {}
-) =>
-  el(
+  o: { variant?: 'default' | 'primary' | 'borderless'; checks?: unknown[]; weight?: number; hints?: Hints; label?: string } = {}
+) => {
+  const node = el(
     'Button',
     {
       child: typeof label === 'string' ? text(label) : label,
@@ -69,6 +83,18 @@ export const button = (
     },
     o.hints
   )
+  return o.label ? labelled(node, o.label) : node
+}
+
+/** How many components a tree flattens to. */
+export function countNodes(node: Node): number {
+  let n = 1
+  for (const v of Object.values(node)) {
+    if (isNode(v)) n += countNodes(v)
+    else if (Array.isArray(v)) n += v.reduce((sum: number, c: any) => sum + (isNode(c) ? countNodes(c) : isNode(c?.child) ? countNodes(c.child) : 0), 0)
+  }
+  return n
+}
 
 export function flatten(root: Node): A2uiComponent[] {
   const out: A2uiComponent[] = []

@@ -393,6 +393,8 @@ ${STOCK_RULES}
   - One record or summary of anything (an invoice, quotation, coupon, campaign, supplier, an order or customer in detail, KPIs for a period): card, with stats for the headline numbers, fields for the details, items for its lines, and actions to open it or ask the obvious next question. Several such records: cards.
   - Wide comparisons: table. Warnings and outcomes: callout. Related views of one subject: tabs.
   - Need several details before you can propose a change (a coupon, a campaign, a product edit)? Ask with one form block, prefilled with what you know, not a list of questions. One choice among a few matches: choice_picker.
+  - Collect input before proposing: checklist (ticks), quantities (a number per row), date_range (a period for a report). Their answers come back as the admin's next message; nothing is written until you propose.
+  - A history (status changes, scans, sends): timeline. Images a tool returned: gallery. Two to four records side by side: compare.
 - Link records inline as [[product:<uuid>|Name]], [[order:<uuid>|ORD-001]], [[customer:<uuid>|Name]] or [[campaign:<kind>|Label]], using real ids from tool output only.
 - Short markdown (bold, lists, \`code\`) is fine. Never use emojis.
 

@@ -49,7 +49,7 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
       at="xl"
       className="animate-fade-in"
       wide={
-        <div className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
+        <div data-tour="businessRfqs.stats" className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
           {tiles.map((tile, i) => (
             <Kpi key={tile.label} label={tile.label} value={formatNumber(tile.value)} highlight={i === 0} />
           ))}
@@ -89,7 +89,7 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
   if (!token) redirect(ap('/admin/login', host))
   const session = await verifyToken(token.value).catch(() => null)
   if (!session || !hasScope(session.role, session.scopes || [], 'business_rfqs:read'))
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
 
   // Overview by default; any list filter (or ?page) opens the list.
   const showDrafts = resolvedSearchParams.tab === 'drafts'
@@ -102,6 +102,7 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
       <PageHeader title={t('business.rfqs.title')} description={t('business.rfqs.description')} />
 
       <TabActionsHost>
+      <div data-tour="businessRfqs.tabs">
       <TabLinks
         tabs={[
           { id: 'overview', label: t('business.overviewTab'), href: href('overview') },
@@ -110,25 +111,32 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
         ]}
         value={showDrafts ? 'drafts' : showList ? 'list' : 'overview'}
       />
+      </div>
 
       {showDrafts ? (
         <PageDrafts type="rfq_reply" />
       ) : !showList ? (
+        <div data-tour="businessRfqs.overview">
         <Suspense fallback={null}>
           <RfqsOverview />
         </Suspense>
+        </div>
       ) : (
         <>
           <Suspense key={JSON.stringify(q)} fallback={<StatsSkeleton />}>
             <BusinessRFQsStats q={q} />
           </Suspense>
 
+          <div data-tour="businessRfqs.filters">
           <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} noun={t('business.rfqs.noun')} tab="list" exportable />
+          </div>
 
           {/* Table re-shimmers on filter/pagination change while the shell stays mounted */}
+          <div data-tour="businessRfqs.table">
           <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={[t('business.col.rfqNumber'), t('business.col.company'), t('business.col.contact'), t('business.col.items'), t('business.col.status'), t('business.col.submitted'), '']} numeric={[t('business.col.items')]} />}>
             <BusinessRFQsListContent q={q} page={resolvedSearchParams.page} sp={resolvedSearchParams} host={host} />
           </Suspense>
+          </div>
         </>
       )}
       </TabActionsHost>

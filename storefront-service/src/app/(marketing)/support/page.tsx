@@ -140,7 +140,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                       <span className="text-foreground-secondary">{h.label}</span>
                       {h.value && (
                         <span
-                          className={/^closed$/i.test(h.value) ? 'text-red-500 font-medium' : 'text-foreground font-medium'}
+                          className={/^closed$/i.test(h.value) ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground font-medium'}
                         >
                           {h.value}
                         </span>

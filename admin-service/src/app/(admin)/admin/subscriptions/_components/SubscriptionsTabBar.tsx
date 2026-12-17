@@ -16,7 +16,7 @@ export default function SubscriptionsTabBar({ value }: { value: OverviewTab }) {
     router.replace(ap(`/admin/subscriptions?${p}`), { scroll: false })
   }
   return (
-    <div className="mb-5">
+    <div className="mb-5" data-tour="subscriptions.tabs">
       <Tabs
         tabs={[
           { id: 'overview', label: t('subscriptions.tabs.overview') },

@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext, useState, useEffect, useRef, useTransition } from 'react'
+import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -72,8 +73,7 @@ function CheckboxFilterSection({
                     viewBox="0 0 10 10"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={2}
-                  >
+                    strokeWidth={2} aria-hidden="true">
                     <path d="M1.5 5L4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 )}
@@ -218,14 +218,8 @@ export default function MobileFilterSheet({
     }
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open])
+  const sheetRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(open, sheetRef, () => setOpen(false))
 
   function openSheet(which: 'filters' | 'sort') {
     openTab.current = which
@@ -353,7 +347,7 @@ export default function MobileFilterSheet({
         aria-haspopup="dialog"
         className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 flex items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors border-border-default text-foreground-secondary hover:bg-surface-secondary`}
       >
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
         </svg>
         {t('filters')}
@@ -369,7 +363,7 @@ export default function MobileFilterSheet({
         aria-haspopup="dialog"
         className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 ${tableView ? 'hidden' : 'flex'} items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors ${currentSortId !== 'featured' ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
       >
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
         </svg>
         {t('sort.button')}
@@ -379,6 +373,7 @@ export default function MobileFilterSheet({
       {open &&
         createPortal(
           <div
+            ref={sheetRef}
             className={`${always ? '' : 'lg:hidden '}fixed inset-0 z-50 flex flex-col justify-end`}
             role="dialog"
             aria-modal="true"
@@ -404,7 +399,7 @@ export default function MobileFilterSheet({
                     aria-label={tc('actions.close')}
                     className="ui-btn w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                   </button>
@@ -491,8 +486,7 @@ export default function MobileFilterSheet({
                             viewBox="0 0 10 10"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth={2}
-                          >
+                            strokeWidth={2} aria-hidden="true">
                             <path d="M1.5 5L4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
                         )}
@@ -513,8 +507,7 @@ export default function MobileFilterSheet({
                             viewBox="0 0 10 10"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth={2}
-                          >
+                            strokeWidth={2} aria-hidden="true">
                             <path d="M1.5 5L4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
                         )}
@@ -546,8 +539,7 @@ export default function MobileFilterSheet({
                                   viewBox="0 0 10 10"
                                   fill="none"
                                   stroke="currentColor"
-                                  strokeWidth={2}
-                                >
+                                  strokeWidth={2} aria-hidden="true">
                                   <path d="M1.5 5L4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
                               )}
@@ -573,7 +565,7 @@ export default function MobileFilterSheet({
                         >
                           {t('ratingAndAbove', { stars: '★'.repeat(Number(r)) + '☆'.repeat(5 - Number(r)) })}
                           {pendingMinRating === r && (
-                            <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                               <path
                                 fillRule="evenodd"
                                 d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -730,7 +722,7 @@ export default function MobileFilterSheet({
                     >
                       {t('allCategories')}
                       {pendingCategories.length === 0 && (
-                        <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                           <path
                             fillRule="evenodd"
                             d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -760,8 +752,7 @@ export default function MobileFilterSheet({
                                 <svg
                                   className="w-4 h-4 text-accent-500 shrink-0"
                                   fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
+                                  viewBox="0 0 20 20" aria-hidden="true">
                                   <path
                                     fillRule="evenodd"
                                     d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -781,8 +772,7 @@ export default function MobileFilterSheet({
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
-                                    strokeWidth={2}
-                                  >
+                                    strokeWidth={2} aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                                   </svg>
                                 </button>
@@ -804,8 +794,7 @@ export default function MobileFilterSheet({
                                       <svg
                                         className="w-4 h-4 text-accent-500 shrink-0"
                                         fill="currentColor"
-                                        viewBox="0 0 20 20"
-                                      >
+                                        viewBox="0 0 20 20" aria-hidden="true">
                                         <path
                                           fillRule="evenodd"
                                           d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -834,7 +823,7 @@ export default function MobileFilterSheet({
                     >
                       {t('allBrands')}
                       {pendingBrands.length === 0 && (
-                        <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                           <path
                             fillRule="evenodd"
                             d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -853,7 +842,7 @@ export default function MobileFilterSheet({
                         >
                           {brand.name}
                           {isSelected && (
-                            <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                               <path
                                 fillRule="evenodd"
                                 d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -882,7 +871,7 @@ export default function MobileFilterSheet({
                     >
                       {sortLabel(opt.id, opt.label)}
                       {isSelected && (
-                        <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                           <path
                             fillRule="evenodd"
                             d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"

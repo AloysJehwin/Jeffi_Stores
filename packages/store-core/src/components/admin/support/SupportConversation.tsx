@@ -369,7 +369,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
       })}
     </div>
   ) : (
-    <div className="shrink-0 [&>:last-child]:border-t-0">
+    <div data-tour="support.reply" className="shrink-0 [&>:last-child]:border-t-0">
       {!closed && canWrite && <ModeSwitch mode={mode} onChange={setMode} />}
       {templateMode ? (
         <>

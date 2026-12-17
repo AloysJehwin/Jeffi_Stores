@@ -329,6 +329,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <PageHeader title={t('products.page.title')} description={t('products.page.description')} />
 
       <TabActionsHost>
+      <div data-tour="products.tabs">
       <TabLinks
         base="/admin/products"
         active={tab}
@@ -346,11 +347,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 href={ap('/admin/products/add', host)}
                 icon={<Plus className="w-4 h-4" />}
                 label={t('products.page.addNew')}
+                tour="products.add"
               />
             )}
           </>
         }
       />
+      </div>
       <Suspense fallback={null}>
         <TabMemory storageKey="products" tab={tab} explicit={typeof sp.tab === 'string'} />
       </Suspense>
@@ -371,16 +374,18 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <ProductsStats q={q} />
           </Suspense>
 
-          <ListFilters
-            entity="products"
-            fields={fields}
-            search={PRODUCT_SEARCH}
-            noun={t('products.page.title')}
-            tab="list"
-            exportable
-          >
-            <BarcodesButton />
-          </ListFilters>
+          <div data-tour="products.filters">
+            <ListFilters
+              entity="products"
+              fields={fields}
+              search={PRODUCT_SEARCH}
+              noun={t('products.page.title')}
+              tab="list"
+              exportable
+            >
+              <BarcodesButton />
+            </ListFilters>
+          </div>
 
           <ProductsListSection searchParams={searchParams} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />
         </>
@@ -417,11 +422,13 @@ async function ProductsListSection({
   ]
   return (
     <Suspense key={key} fallback={<LoadingTable columns={columns} numeric={[t('products.columns.price')]} />}>
-      <ProductsListContent
-        resolvedSearchParams={resolvedSearchParams}
-        isSuperAdmin={isSuperAdmin}
-        canWrite={canWrite}
-      />
+      <div data-tour="products.table">
+        <ProductsListContent
+          resolvedSearchParams={resolvedSearchParams}
+          isSuperAdmin={isSuperAdmin}
+          canWrite={canWrite}
+        />
+      </div>
     </Suspense>
   )
 }

@@ -30,6 +30,8 @@ describe('ecom sitemap.xml', () => {
     expect(body.match(/<url>/g)).toHaveLength(publicPaths().length * INDEXED_LOCALES.length)
     expect(body).toContain('<loc>https://ecom.jeffistores.in/pricing</loc>')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/hi/pricing</loc>')
+    expect(body).toContain('<loc>https://ecom.jeffistores.in/accessibility</loc>')
+    expect(body).toContain('<loc>https://ecom.jeffistores.in/ta/accessibility</loc>')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/hi</loc>')
     expect(body).toContain('hreflang="x-default" href="https://ecom.jeffistores.in/pricing"')
     expect(body).toContain('hreflang="ta" href="https://ecom.jeffistores.in/ta/apps"')

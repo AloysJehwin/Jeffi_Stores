@@ -669,7 +669,7 @@ export default function AccountClient() {
                       className="w-full"
                     />
                     {formData.dob.length > 0 && !isValidDob(formData.dob) && (
-                      <p className="mt-1 text-xs text-red-500">{t('home.errors.dob')}</p>
+                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('home.errors.dob')}</p>
                     )}
                   </div>
                   <div className="flex gap-2 pt-1">

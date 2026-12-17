@@ -11,7 +11,7 @@ vi.mock('motion/react', () => ({
   useTransform: () => ({ get: () => 0 }),
 }))
 
-import { SlideArrows, SlideDots, SlideProgress } from '@/components/visitor/slides/SlideControls'
+import { SlideArrows, SlideDots, SlideProgress, SlidePause } from '@/components/visitor/slides/SlideControls'
 
 describe('SlideArrows', () => {
   it('renders prev/next buttons with default labels and fires callbacks', () => {
@@ -79,5 +79,16 @@ describe('SlideProgress', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go 3' }))
     expect(onSelect).toHaveBeenCalledWith(2)
     expect(buttons[1]).toHaveAttribute('aria-current', 'true')
+  })
+})
+
+describe('SlidePause', () => {
+  it('is a named play/pause button that toggles', () => {
+    const onToggle = vi.fn<(...a: any[]) => any>()
+    const { rerender } = render(<SlidePause paused={false} onToggle={onToggle} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause slideshow' }))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    rerender(<SlidePause paused onToggle={onToggle} />)
+    expect(screen.getByRole('button', { name: 'Play slideshow' })).toBeInTheDocument()
   })
 })

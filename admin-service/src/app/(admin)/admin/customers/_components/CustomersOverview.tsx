@@ -42,6 +42,7 @@ export default function CustomersOverview() {
   return (
     <div className="space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={customersInsights(t)} />} />
+      <div data-tour="customers.filters">
       <ListFilters
         entity="customers"
         fields={CUSTOMER_FIELDS}
@@ -50,6 +51,7 @@ export default function CustomersOverview() {
         noun={t('customers.title')}
         tab="overview"
       />
+      </div>
       {error && <Banner ok={false}>{error}</Banner>}
       {loading || !data || !c || !p ? (
         !error && <CustomersOverviewSkeleton />

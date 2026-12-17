@@ -93,7 +93,8 @@
     "contactEmail": "மின்னஞ்சல்",
     "contactPhone": "ஃபோன்",
     "haveCoupon": "கூப்பன் உள்ளதா? <link>உங்கள் கார்ட்டில் பயன்படுத்தவும்</link>",
-    "subtotal": "கூட்டுத்தொகை"
+    "subtotal": "கூட்டுத்தொகை",
+    "quantityLabel": "{name} அளவு"
   },
   "trustBadges": {
     "secure": {

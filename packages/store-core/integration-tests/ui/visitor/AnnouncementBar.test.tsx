@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 
 let chrome: any
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ chrome }) }))
@@ -61,5 +61,25 @@ describe('AnnouncementBar', () => {
       vi.advanceTimersByTime(20000)
     })
     expect(screen.getByText('Only')).toBeInTheDocument()
+  })
+  it('offers a pause button that stops the rotation and a play button to resume (WCAG 2.2.2)', () => {
+    chrome = { announcements: [{ text: 'One', tone: 'dark' }, { text: 'Two', tone: 'accent' }] }
+    render(<AnnouncementBar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause announcements' }))
+    act(() => {
+      vi.advanceTimersByTime(20000)
+    })
+    expect(screen.getByText('One')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Resume announcements' }))
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getByText('Two')).toBeInTheDocument()
+  })
+
+  it('has no pause button for a single message', () => {
+    chrome = { announcements: [{ text: 'Only', tone: 'dark' }] }
+    render(<AnnouncementBar />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

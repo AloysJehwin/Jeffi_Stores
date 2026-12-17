@@ -352,7 +352,8 @@ function renderEl(node: Extract<CodeNode, { t: 'el' }>, env: Env, key?: Key): Re
     if (props.target === '_blank') props.rel = 'noopener noreferrer'
     if (typeof props.href === 'string' && props.href.startsWith('/')) return createElement(Link, props as { href: string }, ...children)
   }
-  return createElement(tag, props, ...children)
+  // The page's layout owns the one <main> (the skip link's target); a section's own becomes a plain div.
+  return createElement(tag === 'main' ? 'div' : tag, props, ...children)
 }
 
 function renderCmp(node: Extract<CodeNode, { t: 'cmp' }>, env: Env, key?: Key): ReactNode {

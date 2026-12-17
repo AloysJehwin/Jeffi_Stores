@@ -845,7 +845,9 @@
       "next": "{kind, select, offer {ಮುಂದಿನ ಕೊಡುಗೆ} image {ಮುಂದಿನ ಚಿತ್ರ} other {ಮುಂದಿನ ಸ್ಲೈಡ್}}",
       "goTo": "{kind, select, offer {ಕೊಡುಗೆ {number} ಕ್ಕೆ ಹೋಗಿ} image {ಚಿತ್ರ {number} ಕ್ಕೆ ಹೋಗಿ} other {ಸ್ಲೈಡ್ {number} ಕ್ಕೆ ಹೋಗಿ}}",
       "scrollLeft": "{label} ಅನ್ನು ಎಡಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ",
-      "scrollRight": "{label} ಅನ್ನು ಬಲಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ"
+      "scrollRight": "{label} ಅನ್ನು ಬಲಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ",
+      "pause": "ಸ್ಲೈಡ್‌ಶೋ ನಿಲ್ಲಿಸಿ",
+      "play": "ಸ್ಲೈಡ್‌ಶೋ ಪ್ಲೇ ಮಾಡಿ"
     }
   },
   "sharedKit": {

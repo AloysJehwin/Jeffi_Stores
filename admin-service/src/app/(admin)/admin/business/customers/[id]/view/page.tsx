@@ -17,7 +17,7 @@ export default async function BusinessCustomerDetailPage({ params }: { params: P
   if (!token) redirect(ap('/admin/login', host))
   const session = await verifyToken(token.value).catch(() => null)
   if (!session || !hasScope(session.role, session.scopes || [], 'business_customers:read'))
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
 
   return <BusinessCustomerDetailClient id={id} />
 }

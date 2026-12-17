@@ -198,6 +198,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       <div className="flex items-center gap-2">
         <input
           type="number"
+          aria-label={t('parts.quantityLabel', { name: item.products.name })}
           min={qtyMin}
           max={qtyMax}
           step={qtyStep}
@@ -236,7 +237,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) - qtyStep)}
         disabled={isUpdating || Number(item.quantity) <= qtyMin}
         aria-label={t('parts.decrease', { name: item.products.name })}
-        className="px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="min-h-[24px] min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
@@ -253,6 +254,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       ) : (
         <input
           type="number"
+          aria-label={t('parts.quantityLabel', { name: item.products.name })}
           min={qtyMin}
           max={qtyMax}
           step={qtyStep}
@@ -278,7 +280,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) + qtyStep)}
         disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
         aria-label={t('parts.increase', { name: item.products.name })}
-        className="px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="min-h-[24px] min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -569,7 +571,7 @@ export function CouponInput({ c }: { c: CartParts }) {
         <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: appliedCoupon.code })}</p>
         {appliedCoupon.description && <p className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</p>}
       </div>
-      <button onClick={c.handleRemoveCoupon} className="text-xs text-red-500 hover:text-red-600 font-medium ml-3">
+      <button type="button" onClick={c.handleRemoveCoupon} className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ml-3">
         {tCommon('actions.remove')}
       </button>
     </div>
@@ -585,6 +587,8 @@ export function CouponInput({ c }: { c: CartParts }) {
           }}
           onKeyDown={e => e.key === 'Enter' && c.handleApplyCoupon()}
           placeholder={t('parts.couponCode')}
+          aria-label={t('parts.couponCode')}
+          autoComplete="off"
           className="ui-input min-w-0 flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <button

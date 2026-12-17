@@ -26,9 +26,9 @@ async function load(box: 'received' | 'sent', state: 'pending' | 'all'): Promise
   return Array.isArray(data.items) ? data.items : []
 }
 
-function Panel({ icon, title, count, children }: { icon: ReactNode; title: string; count?: number; children: ReactNode }) {
+function Panel({ icon, title, count, children, tour }: { icon: ReactNode; title: string; count?: number; children: ReactNode; tour?: string }) {
   return (
-    <section className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+    <section data-tour={tour} className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <div className="flex items-center gap-2">
         {icon}
         <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</span>
@@ -138,7 +138,7 @@ export default function MyDrafts() {
     <div className="space-y-4">
       {error && <p className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
 
-      <Panel icon={<Inbox className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.askedOfYou')} count={received?.length}>
+      <Panel icon={<Inbox className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.askedOfYou')} count={received?.length} tour="drafts.asked">
         {received == null ? (
           <p className="text-sm text-foreground-muted">{t('drafts.mine.loading')}</p>
         ) : received.length === 0 ? (
@@ -170,7 +170,7 @@ export default function MyDrafts() {
         )}
       </Panel>
 
-      <Panel icon={<Send className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.yourRequests')} count={pendingSent.length}>
+      <Panel icon={<Send className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.yourRequests')} count={pendingSent.length} tour="drafts.sent">
         {sent == null ? (
           <p className="text-sm text-foreground-muted">{t('drafts.mine.loading')}</p>
         ) : sent.length === 0 ? (
@@ -205,7 +205,7 @@ export default function MyDrafts() {
         )}
       </Panel>
 
-      <Panel icon={<FileClock className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.youHold')}>
+      <Panel icon={<FileClock className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.youHold')} tour="drafts.held">
         <DraftsTable key={tableKey} type="" scope="mine" showType onChanged={() => void refresh()} />
       </Panel>
     </div>

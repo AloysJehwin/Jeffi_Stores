@@ -23,15 +23,17 @@ export default async function AmazonPage() {
         title="Amazon"
         description={t('amazon.page.description')}
         actions={
-          <AdminIntegrationsPopup
-            scope="merchant"
-            integrations={integrations}
-            socialAccounts={[]}
-            oauth={{
-              google_merchant: await storeOAuthInfo('google_merchant', owner),
-              amazon_seller: await storeOAuthInfo('amazon_seller', owner),
-            }}
-          />
+          <span data-tour="amazon.connect" className="inline-flex">
+            <AdminIntegrationsPopup
+              scope="merchant"
+              integrations={integrations}
+              socialAccounts={[]}
+              oauth={{
+                google_merchant: await storeOAuthInfo('google_merchant', owner),
+                amazon_seller: await storeOAuthInfo('amazon_seller', owner),
+              }}
+            />
+          </span>
         }
       />
       <AmazonConsole connected={connected} />

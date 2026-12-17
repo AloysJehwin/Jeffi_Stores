@@ -47,6 +47,7 @@ export default function Header() {
                   : 'opacity-100 translate-y-0 visible'
               }`}
               aria-hidden={searchOpen}
+              aria-label={t('header.primaryNav')}
             >
               {nav.map((l, i) => (
                 <LocaleLink
@@ -73,7 +74,7 @@ export default function Header() {
                 aria-label={wishlistCount > 0 ? t('header.wishlistCount', { count: wishlistCount }) : t('header.wishlist')}
                 className="hidden sm:flex p-2.5 min-w-[44px] min-h-[44px] items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all hover:scale-110 active:scale-95 relative"
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true" focusable="false">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -82,7 +83,7 @@ export default function Header() {
                   />
                 </svg>
                 {wishlistCount > 0 && (
-                  <span className="ui-badge absolute top-0.5 right-0.5 bg-red-500 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center">
+                  <span className="ui-badge absolute top-0.5 right-0.5 bg-red-600 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center">
                     {wishlistCount > 99 ? '99+' : wishlistCount}
                   </span>
                 )}
@@ -105,9 +106,11 @@ export default function Header() {
                 type="button"
                 className="lg:hidden relative p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all active:scale-90"
                 onClick={() => setMobileMenuOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={mobileMenuOpen}
                 aria-label={cartCount > 0 ? t('header.openMenuInCart', { count: cartCount }) : t('header.openMenu')}
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true" focusable="false">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
                 {/* Phones keep the cart in the drawer, so its count rides on the menu button. */}

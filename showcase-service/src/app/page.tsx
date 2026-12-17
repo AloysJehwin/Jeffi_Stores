@@ -12,6 +12,7 @@ import { currentSite, liveView, siteOrigin } from '@showcase/lib/site'
 import { localBusinessJsonLd, siteMetadata } from '@showcase/lib/seo'
 import { multilingualFor } from '@showcase/lib/multilingual'
 import { poweredByHref } from '@/lib/branding/powered-by'
+import { brandContrastCss } from '@/lib/a11y/brand-css'
 import MultilingualFooter from './MultilingualFooter'
 import Paused from './Paused'
 import SiteSections, { siteSectionNodes } from './SiteSections'
@@ -54,7 +55,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
   const origin = await siteOrigin()
   const theme = normalizeTheme(site.theme)
   const data = showcaseSiteData(liveView(site))
-  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
+  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}${brandContrastCss(theme, '.showcase-site.showcase-site')}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
   const doc = normalizeDoc(site.page)
   // Crawlers get every section in the HTML; visitors the first, and the rest as they scroll near them.
   async function loadSections(ids: string[]) {
@@ -67,10 +68,12 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
     return runWithSiteData(liveData, () => siteSectionNodes(ids, normalizeDoc(live.page), liveData))
   }
   // The "Made with Jeffi Commerce" line, in the language the page is shown in; every published site carries it.
+  const tShowcase = await getTranslations({ locale: ml.locale, namespace: 'showcase' })
   const poweredBy = {
     href: poweredByHref({ surface: 'showcase', slug: site.slug, locale: ml.locale }),
-    text: (await getTranslations({ locale: ml.locale, namespace: 'showcase' }))('poweredBy'),
+    text: tShowcase('poweredBy'),
   }
+  const skipLabel = (await getTranslations({ locale: ml.locale, namespace: 'storefront.chrome' }))('skipToContent')
   const load = (await isCrawler()) ? undefined : loadSections
   const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} load={load} />)
 
@@ -82,9 +85,15 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: localBusinessJsonLd(site, origin) }} />
       <div className="showcase-site">
+        <a href="#main-content" className="skip-link">{skipLabel}</a>
         <LeadNotice state={lead} why={why} />
-        <main>{body}</main>
+        <main id="main-content" tabIndex={-1}>{body}</main>
         <PhotoCredits credits={[...pictureCredits(site.content.pictures), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
+        <p className="px-4 pb-2 text-center text-xs">
+          <a href="/accessibility" className="inline-flex min-h-[24px] items-center text-foreground-secondary underline underline-offset-2">
+            {tShowcase('accessibility.link')}
+          </a>
+        </p>
         {ml.active ? (
           <MultilingualFooter name={site.business.name} poweredBy={poweredBy} />
         ) : (

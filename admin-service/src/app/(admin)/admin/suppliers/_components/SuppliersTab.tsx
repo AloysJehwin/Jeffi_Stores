@@ -88,9 +88,12 @@ export default function SuppliersTab() {
 
   return (
     <div className="space-y-5">
-      <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun={t('suppliers.list.noun')} tab="suppliers" exportable />
+      <div data-tour="suppliers.filters">
+        <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun={t('suppliers.list.noun')} tab="suppliers" exportable />
+      </div>
 
       {/* Pages of PAGE_SIZE load on scroll; column sort is server-side (?sort&dir). */}
+      <div data-tour="suppliers.table">
       <DataTable<Supplier>
         rows={suppliers}
         cols={cols}
@@ -110,6 +113,7 @@ export default function SuppliersTab() {
           },
         ]}
       />
+      </div>
     </div>
   )
 }

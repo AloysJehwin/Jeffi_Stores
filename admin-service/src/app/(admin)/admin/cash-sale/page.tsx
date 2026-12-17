@@ -29,7 +29,7 @@ export default async function CashSalePage() {
   }
 
   if (!hasScope(session?.role || '', session?.scopes || [], 'invoices:read')) {
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
   }
 
   return (

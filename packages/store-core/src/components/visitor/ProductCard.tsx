@@ -152,8 +152,7 @@ export default function ProductCard({
       viewBox="0 0 24 24"
       stroke="currentColor"
       strokeWidth={2}
-      style={{ color: isInWishlist ? '#ef4444' : undefined }}
-    >
+      style={{ color: isInWishlist ? '#ef4444' : undefined }} aria-hidden="true">
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -218,7 +217,7 @@ export default function ProductCard({
             </>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <svg className="w-20 h-20 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-20 h-20 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -232,13 +231,13 @@ export default function ProductCard({
           {/* Business-offer ribbon takes precedence over SALE; SALE only when no % pill says it already.
                 Phones keep the corner for the wishlist button instead. */}
           {bizDiscountPct > 0 ? (
-            <div className="hidden sm:block absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
+            <div className="hidden sm:block absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-600 to-orange-700 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
               {t('card.businessOffer')}
             </div>
           ) : (
             discountPct > 0 &&
             shownMrpDiscount <= 0 && (
-              <div className="hidden sm:block absolute top-4 right-[-16px] w-20 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
+              <div className="hidden sm:block absolute top-4 right-[-16px] w-20 rotate-45 bg-gradient-to-r from-rose-600 to-orange-700 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
                 {t('product.gallery.sale')}
               </div>
             )
@@ -248,7 +247,7 @@ export default function ProductCard({
             <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
               {/* A business offer is the only offer label; phones get it here instead of the ribbon. */}
               {bizDiscountPct > 0 ? (
-                <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
                   {t('card.businessOffer')}
                 </div>
               ) : shownMrpDiscount > 0 ? (
@@ -257,7 +256,7 @@ export default function ProductCard({
                 </div>
               ) : (
                 discountPct > 0 && (
-                  <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                  <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
                     {t('card.sale')}
                   </div>
                 )
@@ -327,7 +326,7 @@ export default function ProductCard({
                   aria-label={t('share.product')}
                   className="ui-btn hit-44 relative hidden sm:flex w-7 h-7 rounded-full bg-surface-secondary border border-border-default items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -369,7 +368,7 @@ export default function ProductCard({
             )}
             {/* Wraps: "Instant access" (digital) plus View Details overflow a narrow card on one line. */}
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mt-1 sm:mt-0">
-              <span className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-600' : 'text-red-600'}`}>
+              <span className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-700 dark:text-green-400' : 'text-red-600'}`}>
                 {digital ? t('card.instantAccess') : inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
               <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">

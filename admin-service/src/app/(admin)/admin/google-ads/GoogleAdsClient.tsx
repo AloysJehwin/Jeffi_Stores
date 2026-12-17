@@ -206,7 +206,7 @@ export default function GoogleAdsClient({
           <div className="min-w-0 flex-1">
           {/* i18n-ignore: brand name */}
           <h1 className={headerH1}>Google Ads</h1>
-          <p className="text-sm text-foreground-muted mt-0.5 break-words line-clamp-2" title={accountLine}>
+          <p className="text-sm text-foreground-muted mt-0.5 break-words line-clamp-2 max-md:hidden" title={accountLine}>
             {accountLine}
           </p>
           </div>
@@ -214,6 +214,7 @@ export default function GoogleAdsClient({
         <div className={headerActions(false)}>
           <ShareMenu title="Google Ads" />
           <GoogleTagButton initial={googleTag} />
+          <div data-tour="googleAds.connect">
           <ConnectionsGear
             title={t('googleAds.page.connectionTitle')}
             scope="google_ads"
@@ -279,20 +280,23 @@ export default function GoogleAdsClient({
             )}
             <OwnAppPanel family="google" onChange={refreshStatus} />
           </ConnectionsGear>
+          </div>
         </div>
       </div>
 
 
-      {!connected && <NotConnectedState provider="Google Ads" onOpen={() => setGearOpen(true)} />}
+      {!connected && <div data-tour="googleAds.notConnected"><NotConnectedState provider="Google Ads" onOpen={() => setGearOpen(true)} /></div>}
 
       {connected && (
         <TabActionsHost>
+          <div data-tour="googleAds.tabs">
           <Tabs
             tabs={tabs}
             value={tab}
             onChange={setTab}
             actions={
               <>
+                <span data-tour="googleAds.new" className="inline-flex">
                 <NewCampaignButton
                   onCreated={reload}
                   resume={resumeDraft}
@@ -305,12 +309,14 @@ export default function GoogleAdsClient({
                     setReloadKey(k => k + 1)
                   }}
                 />
+                </span>
                 {canWrite && (
                   <IconButton icon={RefreshCw} label={t('googleAds.page.syncNow')} busy={busy === 'sync'} onClick={() => action('sync')} />
                 )}
               </>
             }
           />
+          </div>
 
           {tab === 'drafts' ? (
             <PageDrafts type="google_ads_campaign">
@@ -344,7 +350,7 @@ export default function GoogleAdsClient({
               <GoogleAdsTabLoading tab={tab} />
             ) : data ? (
               <AdsManageProvider currency={currency} onChanged={reload}>
-                <TabBody tab={tab} data={data} currency={currency} range={range} />
+                <div data-tour="googleAds.report"><TabBody tab={tab} data={data} currency={currency} range={range} /></div>
               </AdsManageProvider>
             ) : null}
             </>

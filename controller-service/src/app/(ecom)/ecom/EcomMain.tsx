@@ -15,9 +15,11 @@ export default function EcomMain({ children, footer }: { children: React.ReactNo
   // The page's own path: no /ecom, no language prefix.
   const bare = splitLocalePrefix(pathname.replace(/^\/ecom(?=\/|$)/, '') || '/').pathname
   const hideNav = NO_NAV.includes(bare) || bare.startsWith('/dashboard')
+  // The console and onboarding frames draw their own <main>; this one is then a plain wrapper (one <main> a page).
+  const Region = bare.startsWith('/dashboard') || bare.startsWith('/onboard') ? 'div' : 'main'
   return (
     <>
-      <main className={`flex-1 ${hideNav ? '' : 'pt-14'}`}>{children}</main>
+      <Region id="main-content" tabIndex={-1} className={`flex-1 ${hideNav ? '' : 'pt-14'}`}>{children}</Region>
       {(FOOTER_ON.includes(bare) || bare.startsWith('/apps/') || bare.startsWith('/tools/')) && footer}
     </>
   )

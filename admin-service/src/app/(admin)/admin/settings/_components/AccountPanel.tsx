@@ -56,6 +56,7 @@ export default async function AccountPanel() {
       <div className="p-4 sm:p-6 space-y-5">
         {/* ── Account ─────────────────────────────────────────────── */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div data-tour="settings.account">
           <Card title={t('account.title')}>
             {adminInfo && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
@@ -113,14 +114,17 @@ export default async function AccountPanel() {
               </div>
             )}
           </Card>
+          </div>
 
           <Card title={tc('language')}>
             <PreferredLanguageField hint={t('account.language.hint')} />
           </Card>
 
+          <div data-tour="settings.security">
           <Card title={t('account.twoFactor.title')}>
             <TwoFactorCard />
           </Card>
+          </div>
 
           <Card title={t('account.mobile.title')}>
             <MobileNumberCard />

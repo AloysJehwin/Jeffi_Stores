@@ -437,7 +437,7 @@ export default function DelhiveryPageClient({
         </Link>
       </p>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated">
+      <div className="rounded-xl border border-border-default bg-surface-elevated" data-tour="delhivery.eligible">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.eligible.title')}</h2>
@@ -571,6 +571,7 @@ export default function DelhiveryPageClient({
               {canWrite && (
                 <button
                   onClick={handleSubmit}
+                  data-tour="delhivery.request"
                   disabled={submitting || selected.size === 0}
                   className="px-5 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors flex items-center gap-2"
                 >

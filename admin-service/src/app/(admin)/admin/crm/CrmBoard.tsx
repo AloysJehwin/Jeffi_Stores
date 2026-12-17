@@ -78,17 +78,17 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       <PageHeader
         title={t('crm.title')}
         description={t('crm.period.comparedWith', { period: periodText(data.period, locale, t), previous: periodText(data.previous, locale, t) })}
-        actions={<PeriodBar value={period} onChange={change} onRefresh={() => void load(period, true)} busy={busy} />}
+        actions={<PeriodBar tour="crm.period" value={period} onChange={change} onRefresh={() => void load(period, true)} busy={busy} />}
       />
       {error && <Banner ok={false}>{error}</Banner>}
 
-      <div className={`space-y-3 ${fade}`}>
+      <div data-tour="crm.kpis" className={`space-y-3 ${fade}`}>
         <Hero data={data} />
         <KpiBand data={data} />
       </div>
 
       <BoardSection title={t('crmBoard.sections.act')} hint={t('crmBoard.sections.actHint')}>
-        <div className="grid gap-3 lg:grid-cols-5">
+        <div data-tour="crm.actNow" className="grid gap-3 lg:grid-cols-5">
           <div className="min-w-0 lg:col-span-3">
             <ActNow trends={data.attention} people={insights?.attention ?? []} tasks={snapshot.tasks} />
           </div>
@@ -112,7 +112,7 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       </BoardSection>
 
       <BoardSection title={t('crmBoard.sections.value')}>
-        <div className={`grid gap-3 xl:grid-cols-5 ${fade}`}>
+        <div data-tour="crm.value" className={`grid gap-3 xl:grid-cols-5 ${fade}`}>
           <TopCustomers rows={data.topCustomers} period={period} className="h-full xl:col-span-3" />
           <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:col-span-2 xl:grid-cols-1">
             <HealthCard health={snapshot.health} factors={insights?.health ?? null} />
@@ -143,7 +143,7 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       )}
 
       <BoardSection title={t('crmBoard.sections.segments')}>
-        <div className="grid gap-3 lg:grid-cols-5">
+        <div data-tour="crm.segments" className="grid gap-3 lg:grid-cols-5">
           <SegmentsCard segments={snapshot.segments} tags={snapshot.topTags} className="h-full lg:col-span-3" />
           <ActivityCard snapshot={snapshot} className="h-full lg:col-span-2" />
         </div>

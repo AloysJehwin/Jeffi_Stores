@@ -120,9 +120,11 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
         description={t(`marketplace.info.${channel}.description`)}
         badges={status?.connected ? modeBadge(status.mode) : null}
         actions={
+          <span data-tour={`${channel}.connect`} className="inline-flex">
           <ConnectionsGear title={t('marketplace.console.connectionTitle', { channel: title })} scope={channel} state={state} open={gearOpen} onOpenChange={setGearOpen}>
             {panel || (error ? <p className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{error}</p> : <LoadingLines lines={3} />)}
           </ConnectionsGear>
+          </span>
         }
       />
 
@@ -131,8 +133,12 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
       ) : (
         <>
           {/* i18n-keys: admin.marketing.marketplace.tabs.* */}
-          <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} actions={tab === 'listings' ? <FieldMapButton channel={channel} /> : undefined} />
-          <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} onImport={() => setTab('import')} />
+          <div data-tour={`${channel}.tabs`}>
+            <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} actions={tab === 'listings' ? <FieldMapButton channel={channel} /> : undefined} />
+          </div>
+          <div data-tour={`${channel}.content`}>
+            <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} onImport={() => setTab('import')} />
+          </div>
         </>
       )}
     </div>

@@ -209,6 +209,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
       <PageHeader title={t('categories.title')} description={t('categories.description')} />
 
       <TabActionsHost>
+      <div data-tour="categories.tabs">
       <TabLinks
         tabs={[
           { id: 'overview', label: t('categories.tabs.overview'), href: href('overview') },
@@ -228,6 +229,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           </>
         }
       />
+      </div>
       <Suspense fallback={null}>
         <TabMemory storageKey="category" tab={tab} explicit={typeof sp.tab === 'string'} />
       </Suspense>
@@ -248,6 +250,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             <CategoriesStats q={q} />
           </Suspense>
 
+          <div data-tour="categories.filters">
           <ListFilters
             entity="categories"
             fields={CATEGORY_FIELDS}
@@ -257,6 +260,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             tab="list"
             exportable
           />
+          </div>
 
           <CategoriesListSection resolvedSearchParams={sp} />
         </>
@@ -274,7 +278,7 @@ async function AddCategoryButton() {
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   if (!hasScope(role, scopes, 'categories:write')) return null
   const t = await getTranslations('admin.commerce')
-  return <TabAction href={ap('/admin/categories/add', host)} icon={<Plus className="w-4 h-4" />} label={t('categories.addNew')} />
+  return <TabAction href={ap('/admin/categories/add', host)} icon={<Plus className="w-4 h-4" />} label={t('categories.addNew')} tour="categories.add" />
 }
 
 // Keys the table Suspense on the query string so filter changes re-trigger the shimmer while the
@@ -285,7 +289,9 @@ function CategoriesListSection({ resolvedSearchParams }: { resolvedSearchParams:
   const order = t('categories.labels.order')
   return (
     <Suspense key={key} fallback={<LoadingTable columns={[t('categories.labels.category'), t('categories.labels.slug'), order, t('categories.labels.status'), t('categories.labels.actions')]} numeric={[order]} />}>
-      <CategoriesListContent resolvedSearchParams={resolvedSearchParams} />
+      <div data-tour="categories.table">
+        <CategoriesListContent resolvedSearchParams={resolvedSearchParams} />
+      </div>
     </Suspense>
   )
 }

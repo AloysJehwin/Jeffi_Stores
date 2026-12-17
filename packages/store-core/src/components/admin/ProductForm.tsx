@@ -3845,7 +3845,9 @@ export default function ProductForm({
         <DraftLockBanner lock={lock} scope="products:write" />
         <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
           {backUrl && <input type="hidden" name="_back" value={backUrl} />}
-          <Tabs tabs={barItems} value={trActive ? 'translations' : activeTab} onChange={pickTab} />
+          <div data-tour="productForm.tabs">
+            <Tabs tabs={barItems} value={trActive ? 'translations' : activeTab} onChange={pickTab} />
+          </div>
           {error && (
             <div
               hidden={trActive}
@@ -3866,7 +3868,7 @@ export default function ProductForm({
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 {/* Product Name */}
-                <div className="md:col-span-2">
+                <div data-tour="productForm.name" className="md:col-span-2">
                   <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                     {t('productForm.basics.productName')}
                   </label>
@@ -3883,7 +3885,7 @@ export default function ProductForm({
                 </div>
 
                 {/* SKU */}
-                <div>
+                <div data-tour="productForm.sku">
                   <label className="mb-1.5 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>SKU</label>
                   <div className="flex gap-2">
                     <input

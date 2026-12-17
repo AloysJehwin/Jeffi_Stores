@@ -248,7 +248,7 @@ export default function MessagingTemplatesClient() {
         />
       </div>
 
-      <div className="mb-5">
+      <div data-tour="templates.tabs" className="mb-5">
         <Tabs
           tabs={shown.map(c => ({
             id: c,
@@ -277,7 +277,7 @@ export default function MessagingTemplatesClient() {
               {channel === 'whatsapp' && canUseScenarioFill && (
                 <TabAction onClick={() => setLibraryOpen(o => !o)} icon={<Library className="w-4 h-4" />} label={t('messagingTemplates.libraryAction')} />
               )}
-              <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messagingTemplates.newTemplate')} />
+              <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messagingTemplates.newTemplate')} tour="templates.new" />
             </>
           }
         />
@@ -292,7 +292,7 @@ export default function MessagingTemplatesClient() {
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
       >
         <aside className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden lg:flex lg:flex-col lg:max-h-full">
-          <div className="p-3 border-b border-border-default">
+          <div data-tour="templates.filter" className="p-3 border-b border-border-default">
             <input
               className={INPUT}
               placeholder={t('messagingTemplates.filterPlaceholder')}
@@ -303,7 +303,7 @@ export default function MessagingTemplatesClient() {
               }}
             />
           </div>
-          <div className="admin-pane">
+          <div data-tour="templates.list" className="admin-pane">
             {loading &&
               Array.from({ length: EMBEDDED_PAGE_SIZE }).map((_, i) => (
                 <div key={i} className="space-y-2 border-b border-border-default px-4 py-3">
@@ -378,7 +378,7 @@ export default function MessagingTemplatesClient() {
           {!loading && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messagingTemplates.noun')} />}
         </aside>
 
-        <section className="admin-pane min-w-0 lg:max-h-full bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+        <section data-tour="templates.editor" className="admin-pane min-w-0 lg:max-h-full bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
           {!selected && (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-foreground">{t('messagingTemplates.selectTitle')}</p>

@@ -77,5 +77,10 @@
       "useWhatsapp": "{name} ಅವರು ಇಮೇಲ್ ನೀಡಿಲ್ಲ: {phone} ಗೆ WhatsApp ಮಾಡಿ."
     }
   },
-  "poweredBy": "Jeffi Commerce ನಿಂದ ರಚಿಸಲಾಗಿದೆ · ನಿಮ್ಮ ಸ್ಟೋರ್ ರಚಿಸಿ"
+  "poweredBy": "Jeffi Commerce ನಿಂದ ರಚಿಸಲಾಗಿದೆ · ನಿಮ್ಮ ಸ್ಟೋರ್ ರಚಿಸಿ",
+  "accessibility": {
+    "link": "ಪ್ರವೇಶಸಾಧ್ಯತೆ",
+    "back": "{name} ಗೆ ಹಿಂತಿರುಗಿ",
+    "backLabel": "ಸೈಟ್"
+  }
 }

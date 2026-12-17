@@ -1,7 +1,7 @@
 // Which ecom paths take a language prefix, and how an href reads in a language (also used by client components).
 import { DEFAULT_LOCALE, localizeHref as prefixHref, splitLocalePrefix } from '@jeffi/i18n'
 
-const LOCALIZABLE = /^\/(?:(?:apps(?:\/[^/]+)?|tools(?:\/[^/]+)?|pricing|partners|signin|signup))?\/?$/
+const LOCALIZABLE = /^\/(?:(?:apps(?:\/[^/]+)?|tools(?:\/[^/]+)?|pricing|partners|accessibility|signin|signup))?\/?$/
 
 /** Whether this ecom path (no prefix) exists once per language. */
 export function isEcomLocalizable(pathname: string): boolean {

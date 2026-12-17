@@ -68,7 +68,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
       <PageHeader title={t('reviewForms.title')} description={t('reviewForms.description')} />
 
       <TabActionsHost>
-      <div className="mb-5">
+      <div data-tour="reviewForms.tabs" className="mb-5">
         <TabLinks
           tabs={[
             { id: 'overview', label: t('reviewForms.tabs.overview'), href: href('overview') },
@@ -83,6 +83,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
                   href={ap('/admin/review-forms/add', host)}
                   icon={<Plus className="w-4 h-4" />}
                   label={t('reviewForms.createForm')}
+                  tour="reviewForms.add"
                 />
               </span>
             </RequireWrite>
@@ -91,9 +92,11 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
       </div>
 
       {tab === 'overview' ? (
+        <div data-tour="reviewForms.overview">
         <Suspense fallback={null}>
           <ReviewFormsOverview />
         </Suspense>
+        </div>
       ) : tab === 'drafts' ? (
         <PageDrafts type="review_form">
           <Suspense fallback={null}>
@@ -102,6 +105,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
         </PageDrafts>
       ) : (
         <>
+          <div data-tour="reviewForms.filters">
           <ListFilters
             entity="review_forms"
             fields={REVIEW_FORM_FIELDS}
@@ -110,8 +114,11 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
             tab="list"
             exportable
           />
+          </div>
 
+          <div data-tour="reviewForms.table">
           <ReviewFormsListSection resolvedSearchParams={sp} host={host} />
+          </div>
         </>
       )}
       </TabActionsHost>

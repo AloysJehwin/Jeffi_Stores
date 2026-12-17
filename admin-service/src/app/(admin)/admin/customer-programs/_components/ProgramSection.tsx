@@ -37,7 +37,7 @@ export default function ProgramSection({
 }) {
   const t = useTranslations('admin.customers')
   return (
-    <section className="space-y-4">
+    <section data-tour="programs.section" className="space-y-4">
       <p className="text-sm text-foreground-secondary">{description}</p>
 
       {!on && (

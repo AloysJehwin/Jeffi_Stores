@@ -111,6 +111,12 @@ describe('ecom language routing', () => {
     expect(ecomHref('/partners#apply', 'ta')).toBe('/ta/partners#apply')
   })
 
+  it('gives the accessibility statement a language address', () => {
+    expect(ecom('/hi/accessibility')).toMatchObject({ locale: 'hi', path: '/accessibility' })
+    expect(ecomHref('/accessibility', 'ta')).toBe('/ta/accessibility')
+    expect(ecom('/accessibility', { cookie: 'hi' })!.redirectTo).toBe('/hi/accessibility')
+  })
+
   it('serves an unprefixed marketing page in English whatever Accept-Language says', () => {
     expect(ecom('/pricing')).toMatchObject({ locale: 'en' })
     expect(ecom('/')).toMatchObject({ locale: 'en' })

@@ -18,7 +18,8 @@
     "wishlist": "উইশলিস্ট",
     "wishlistCount": "উইশলিস্ট, {count}টি পণ্য",
     "openMenu": "মেনু খুলুন",
-    "openMenuInCart": "মেনু খুলুন, কার্টে {count}টি"
+    "openMenuInCart": "মেনু খুলুন, কার্টে {count}টি",
+    "primaryNav": "প্রধান নেভিগেশন"
   },
   "cart": {
     "label": "কার্ট",
@@ -43,6 +44,8 @@
     "links": "লিঙ্ক",
     "rights": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।",
     "cookieSettings": "কুকি সেটিংস",
-    "poweredBy": "Jeffi Commerce দিয়ে তৈরি · আপনার স্টোর তৈরি করুন"
-  }
+    "poweredBy": "Jeffi Commerce দিয়ে তৈরি · আপনার স্টোর তৈরি করুন",
+    "accessibility": "অ্যাক্সেসিবিলিটি"
+  },
+  "skipToContent": "বিষয়বস্তুতে যান"
 }

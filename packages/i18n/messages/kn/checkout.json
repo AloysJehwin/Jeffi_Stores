@@ -93,7 +93,8 @@
     "contactEmail": "ಇಮೇಲ್",
     "contactPhone": "ಫೋನ್",
     "haveCoupon": "ಕೂಪನ್ ಇದೆಯೇ? <link>ನಿಮ್ಮ ಕಾರ್ಟ್‌ನಲ್ಲಿ ಅನ್ವಯಿಸಿ</link>",
-    "subtotal": "ಉಪಮೊತ್ತ"
+    "subtotal": "ಉಪಮೊತ್ತ",
+    "quantityLabel": "{name} ಪ್ರಮಾಣ"
   },
   "trustBadges": {
     "secure": {

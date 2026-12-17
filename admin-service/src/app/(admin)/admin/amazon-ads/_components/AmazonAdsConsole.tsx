@@ -162,6 +162,7 @@ export default function AmazonAdsConsole() {
         title="Amazon Ads"
         description={t('amazonAds.page.description')}
         actions={
+          <div data-tour="amazonAds.connect">
           <ConnectionsGear title={t('amazonAds.connect.gearTitle')} scope="amazon_ads" state={state} open={gearOpen} onOpenChange={setGearOpen}>
             {status ? (
               <ConnectPanel status={status} canWrite={canWrite} onChanged={onChanged} />
@@ -171,13 +172,14 @@ export default function AmazonAdsConsole() {
               <LoadingLines lines={3} />
             )}
           </ConnectionsGear>
+          </div>
         }
       />
 
       {!status ? (
         error ? <ErrorState body={error} /> : <AmazonAdsBodyLoading tab={tab} />
       ) : !status.connected ? (
-        <NotConnectedState provider="Amazon Ads" onOpen={() => setGearOpen(true)} />
+        <div data-tour="amazonAds.notConnected"><NotConnectedState provider="Amazon Ads" onOpen={() => setGearOpen(true)} /></div>
       ) : (
         <TabActionsHost>
           <div className="flex items-center gap-3 flex-wrap">
@@ -187,12 +189,14 @@ export default function AmazonAdsConsole() {
             </span>
           </div>
           {/* i18n-keys: admin.marketing.amazonAds.tabs.* */}
+          <div data-tour="amazonAds.tabs">
           <Tabs
             tabs={TABS.map(id => ({ id, label: t(`amazonAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
-            actions={canWrite && <IconButton icon={RefreshCw} label={t('amazonAds.page.syncNow')} busy={busy === 'sync'} onClick={sync} />}
+            actions={canWrite && <span data-tour="amazonAds.sync" className="inline-flex"><IconButton icon={RefreshCw} label={t('amazonAds.page.syncNow')} busy={busy === 'sync'} onClick={sync} /></span>}
           />
+          </div>
           <TabActionsPortal>
             <div className="shrink-0">
               <RangePresets value={range} onChange={setRange} endOffset={1} />
@@ -203,7 +207,7 @@ export default function AmazonAdsConsole() {
           ) : DATA_TABS.has(tab) && !data ? (
             <AmazonAdsTabLoading tab={tab} />
           ) : (
-            <Body tab={tab} d={data} range={range} onChanged={reload} />
+            <div data-tour="amazonAds.report"><Body tab={tab} d={data} range={range} onChanged={reload} /></div>
           )}
         </TabActionsHost>
       )}

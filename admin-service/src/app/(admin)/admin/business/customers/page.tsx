@@ -48,7 +48,7 @@ async function BusinessCustomersStats({ q, resolved, host }: { q: FilterQuery; r
   }
 
   return (
-    <div className="animate-fade-in grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div data-tour="businessCustomers.cards" className="animate-fade-in grid grid-cols-2 gap-3 sm:grid-cols-4">
       {CARDS.map(s => {
         const active = picked === s
         return (
@@ -106,7 +106,7 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
   if (!token) redirect(ap('/admin/login', host))
   const session = await verifyToken(token.value).catch(() => null)
   if (!session || !hasScope(session.role, session.scopes || [], 'business_customers:read'))
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
 
   // Overview by default; any list filter (old ?status included) or ?page opens the list.
   const showList = isListUrl(resolvedSearchParams, B2B_FIELDS, { aliases: B2B_ALIASES })
@@ -121,6 +121,7 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
       <PageHeader title={t('business.customers.title')} description={t('business.customers.description')} />
 
       <TabActionsHost>
+      <div data-tour="businessCustomers.tabs">
       <TabLinks
         tabs={[
           { id: 'overview', label: t('business.overviewTab'), href: href('overview') },
@@ -128,17 +129,21 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
         ]}
         value={showList ? 'list' : 'overview'}
       />
+      </div>
 
       {!showList ? (
+        <div data-tour="businessCustomers.overview">
         <Suspense fallback={null}>
           <B2bCustomersOverview />
         </Suspense>
+        </div>
       ) : (
         <>
           <Suspense key={JSON.stringify(q)} fallback={<KpiRowSkeleton />}>
             <BusinessCustomersStats q={q} resolved={resolvedSearchParams} host={host} />
           </Suspense>
 
+          <div data-tour="businessCustomers.filters">
           <ListFilters
             entity="business_customers"
             fields={B2B_FIELDS}
@@ -148,11 +153,14 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
             tab="list"
             exportable
           />
+          </div>
 
           {/* Table re-shimmers on filter/pagination change while the shell stays mounted */}
+          <div data-tour="businessCustomers.table">
           <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={columns} />}>
             <BusinessCustomersListContent q={q} page={resolvedSearchParams.page} sp={resolvedSearchParams} host={host} />
           </Suspense>
+          </div>
         </>
       )}
       </TabActionsHost>

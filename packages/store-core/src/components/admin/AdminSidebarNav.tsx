@@ -50,7 +50,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
     </svg>
   ),
-  Dashboard: (
+  Home: (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path
         strokeLinecap="round"
@@ -59,6 +59,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
       />
     </svg>
   ),
+  Dashboard: <LayoutDashboard className="w-4 h-4" strokeWidth={1.8} />,
   Drafts: (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path
@@ -779,7 +780,7 @@ function isNavActive(link: NavLink, currentPath: string | null, host: string, si
   const under = (p: string) => currentPath === p || currentPath.startsWith(p + '/')
   if (currentPath === href) return true
   if (link.matchPaths?.some(m => under(ap(m, host)))) return true
-  if (link.exactMatch || link.href === '/admin/dashboard') return false
+  if (link.exactMatch || link.href === '/admin/dashboard' || link.href === '/admin/home') return false
   // A deeper sibling (Financial → UPI Confirmations) takes the highlight from its parent.
   if (siblings.some(o => o.href.startsWith(link.href + '/') && under(ap(o.href, host)))) return false
   return currentPath.startsWith(href + '/')

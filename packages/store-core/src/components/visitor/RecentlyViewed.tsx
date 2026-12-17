@@ -133,8 +133,7 @@ export default function RecentlyViewed({
                           className="w-8 h-8 text-foreground-muted"
                           fill="none"
                           viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
+                          stroke="currentColor" aria-hidden="true">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -217,8 +216,7 @@ export default function RecentlyViewed({
                       className="w-8 h-8 text-foreground-muted"
                       fill="none"
                       viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
+                      stroke="currentColor" aria-hidden="true">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"

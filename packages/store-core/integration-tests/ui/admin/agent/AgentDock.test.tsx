@@ -50,6 +50,12 @@ describe('AgentDock closed', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('renders nothing where the chat is drawn in the page (Home)', () => {
+    agent = mkAgent({ inlineChat: true })
+    const { container } = render(<AgentDock />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('hides the button when showButton is off', () => {
     agent = mkAgent({ showButton: false })
     render(<AgentDock />)

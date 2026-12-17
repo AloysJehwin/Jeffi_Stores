@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Header from './visitor/Header'
 import { CartProvider } from '@/contexts/CartContext'
 import { FlyToCartProvider } from '@/contexts/FlyToCartContext'
@@ -19,8 +20,18 @@ import NumberInputWheelGuard from './NumberInputWheelGuard'
 import CookieConsentBanner, { CookieSettingsLink } from './visitor/CookieConsentBanner'
 import AnnouncementBar from '@/components/visitor/AnnouncementBar'
 import Footer from './visitor/Footer'
+import LocaleLink from '@/components/i18n/LocaleLink'
 import PhotoCredits from './visitor/site/PhotoCredits'
 import type { StockCredit } from '@/lib/ai/stock-credits'
+
+// Moves focus to the page's main region, so the next Tab starts after the header (the hash alone leaves it behind).
+function skipToContent(e: React.MouseEvent<HTMLAnchorElement>) {
+  const main = document.getElementById('main-content')
+  if (!main) return
+  e.preventDefault()
+  main.focus()
+  main.scrollIntoView()
+}
 
 export default function ConditionalLayout({
   children,
@@ -55,6 +66,7 @@ export default function ConditionalLayout({
   cookieConsent?: boolean
 }) {
   const pathname = usePathname()
+  const tChrome = useTranslations('storefront.chrome')
   // The vault brings its own chrome; host paths there are /library, not /vault/*.
   if (isVaultSubdomain) return <div data-app-root style={{ display: 'contents' }}>{children}</div>
   const isAdminPage = isAdminSubdomain || pathname?.startsWith('/admin')
@@ -99,16 +111,20 @@ export default function ConditionalLayout({
                   <CompareProvider>
                     <NumberInputWheelGuard />
                     <div data-storefront data-app-root className="flex flex-col min-h-[100dvh] bg-surface">
+                      <a href="#main-content" className="skip-link" onClick={skipToContent}>{tChrome('skipToContent')}</a>
                       <PageTracker />
                       <PreferredLocaleSync />
                       {codeChrome?.header ?? <Header />}
-                      <main className={`flex-1 bg-surface ${codeChrome?.header ? '' : 'pt-[calc(4rem+env(safe-area-inset-top,0px))] lg:pt-[calc(5rem+env(safe-area-inset-top,0px))]'}`}>
+                      <main id="main-content" tabIndex={-1} className={`flex-1 bg-surface ${codeChrome?.header ? '' : 'pt-[calc(4rem+env(safe-area-inset-top,0px))] lg:pt-[calc(5rem+env(safe-area-inset-top,0px))]'}`}>
                         {codeChrome?.announcement ?? <AnnouncementBar />}
                         {children}
                       </main>
                       {codeChrome?.footer ? (
                         <>
                           {codeChrome.footer}
+                          <div className="bg-surface px-4 pt-3 text-center text-xs text-foreground-muted">
+                            <LocaleLink href="/accessibility" className="inline-flex min-h-[24px] items-center underline">{tChrome('footer.accessibility')}</LocaleLink>
+                          </div>
                           <PhotoCredits credits={photoCredits} className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted" />
                           {cookieConsent && (
                             <div className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted">

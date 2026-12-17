@@ -65,8 +65,8 @@
     "graphify:split": "node scripts/graphify.mjs split"
   },
   "dependencies": {
-    "@a2ui/react": "^0.17.0",
-    "@a2ui/web_core": "^0.17.0",
+    "@a2ui/react": "^0.17.1",
+    "@a2ui/web_core": "^0.18.0",
     "@anthropic-ai/sdk": "^1.14.0",
     "@aws-sdk/client-apigatewaymanagementapi": "^3.1038.0",
     "@aws-sdk/client-cost-explorer": "3.1111.0",
@@ -181,6 +181,7 @@
     "@types/turndown": "^5.0.6",
     "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.17",
+    "axe-core": "^4.11.1",
     "concurrently": "^10.0.6",
     "eslint": "^8.56.0",
     "eslint-config-next": "^15.5.29",

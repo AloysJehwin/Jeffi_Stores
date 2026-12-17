@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useId } from 'react'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 
@@ -35,6 +35,8 @@ export default function CustomSelect({
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const containerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const uid = useId()
+  const listId = `${uid}-list`
 
   const selectedOption = options.find(o => o.value === value)
   const displayLabel = selectedOption?.label || (placeholder ?? t('placeholder'))
@@ -86,7 +88,22 @@ export default function CustomSelect({
           setHighlightedIndex(prev => Math.max(prev - 1, 0))
         }
         break
+      case 'Home':
+        if (isOpen) {
+          e.preventDefault()
+          setHighlightedIndex(0)
+        }
+        break
+      case 'End':
+        if (isOpen) {
+          e.preventDefault()
+          setHighlightedIndex(options.length - 1)
+        }
+        break
       case 'Escape':
+        if (isOpen) e.stopPropagation()
+        setIsOpen(false)
+        break
       case 'Tab':
         setIsOpen(false)
         break
@@ -107,6 +124,8 @@ export default function CustomSelect({
           role="combobox"
           aria-expanded={isOpen}
           aria-haspopup="listbox"
+          aria-controls={isOpen ? listId : undefined}
+          aria-activedescendant={isOpen && highlightedIndex >= 0 ? `${listId}-${highlightedIndex}` : undefined}
           aria-required={required}
           disabled={disabled}
           onClick={() => {
@@ -130,8 +149,7 @@ export default function CustomSelect({
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
-            strokeWidth={2}
-          >
+            strokeWidth={2} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
@@ -145,12 +163,14 @@ export default function CustomSelect({
           className="ui-raised bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
           style={{ animation: 'customSelectFadeIn 0.15s ease-out' }}
         >
-            <ul ref={listRef} role="listbox" className="max-h-[264px] overflow-y-auto py-1">
+            <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="max-h-[264px] overflow-y-auto py-1">
               {options.map((option, index) => (
                 <li key={option.value}>
                   <button
                     type="button"
                     role="option"
+                    id={`${listId}-${index}`}
+                    tabIndex={-1}
                     aria-selected={option.value === value}
                     onClick={() => handleSelect(option.value)}
                     onMouseEnter={() => setHighlightedIndex(index)}
@@ -166,8 +186,7 @@ export default function CustomSelect({
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
+                        strokeWidth={2.5} aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
                     )}

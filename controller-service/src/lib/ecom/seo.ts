@@ -25,7 +25,7 @@ export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith
 
 /** The pages in the sitemap (no language prefix): home, pricing, the apps index and every app, the tools hub and every tool. */
 export function publicPaths(): string[] {
-  return ['/', '/pricing', '/partners', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
+  return ['/', '/pricing', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
 }
 
 export const ecomOrigin = siteOrigin

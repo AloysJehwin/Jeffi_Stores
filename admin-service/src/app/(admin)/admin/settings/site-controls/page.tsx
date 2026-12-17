@@ -107,6 +107,8 @@ export default async function SiteControlsPage({
 
   // i18n-keys: admin.core.siteControls.messagingLocks.*
   const t = await getTranslations('admin.core')
+  // i18n-keys: admin.tours.ui.*
+  const tt = await getTranslations('admin.tours')
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
@@ -301,6 +303,18 @@ export default async function SiteControlsPage({
                   </div>
                   <div>
                     <TemplateVariablesPanel />
+                  </div>
+                  <div>
+                    <SectionCard title={tt('ui.siteControlsTitle')} description={tt('ui.siteControlsDescription')}>
+                      <FullSpan>
+                        <ToggleControl
+                          settingKey="feature_page_tours_enabled"
+                          label={tt('ui.siteControlsLabel')}
+                          hint={tt('ui.siteControlsHint')}
+                          initial={c.flags.pageToursEnabled}
+                        />
+                      </FullSpan>
+                    </SectionCard>
                   </div>
                 </>
               ),

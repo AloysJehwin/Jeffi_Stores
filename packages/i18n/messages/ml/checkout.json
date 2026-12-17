@@ -93,7 +93,8 @@
     "contactEmail": "ഇമെയിൽ",
     "contactPhone": "ഫോൺ",
     "haveCoupon": "കൂപ്പൺ ഉണ്ടോ? <link>നിങ്ങളുടെ കാർട്ടിൽ പ്രയോഗിക്കുക</link>",
-    "subtotal": "ഉപത്തുക"
+    "subtotal": "ഉപത്തുക",
+    "quantityLabel": "{name} അളവ്"
   },
   "trustBadges": {
     "secure": {

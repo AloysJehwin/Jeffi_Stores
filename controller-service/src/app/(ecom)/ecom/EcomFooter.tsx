@@ -29,6 +29,7 @@ function phoneParts(raw: string | null | undefined): { label: string; tel: strin
 export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
   const t = await getTranslations('controller.ecom')
+  const tChrome = await getTranslations('storefront.chrome')
   const link = 'hover:text-white hover:underline'
   const social = socialProfiles()
   const head = 'text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]'
@@ -70,6 +71,7 @@ export default async function EcomFooter() {
             {LEGAL.map(([key, href]) => (
               <li key={href} className="min-w-0 break-words"><a href={href} className={link}>{t(`site.footer.${key}`)}</a></li>
             ))}
+            <li className="min-w-0 break-words"><Link href="/accessibility" className={link}>{tChrome('footer.accessibility')}</Link></li>
           </ul>
         </div>
       </div>

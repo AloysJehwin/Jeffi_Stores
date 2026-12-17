@@ -14,50 +14,13 @@ import { setupTenantId } from '@/lib/setup-guide/route'
 import { AttentionList, type AttentionItem } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
+import { attentionAlerts } from '@/lib/admin/home/attention'
+import { QUICK_ACTIONS, MORE_ACTIONS, type QuickAction } from '@/lib/admin/home/actions'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
-
-// `icon` is a NAV_ICONS key shared with the sidebar; `scope` gates each tile like the sidebar does.
-type QuickAction = { id: string; icon: string; path: string; scope: string; primary?: boolean }
-const QUICK_ACTIONS: QuickAction[] = [
-  { id: 'newProduct', path: '/admin/products/add', icon: 'Products', scope: 'products:write', primary: true },
-  { id: 'cashSale', path: '/admin/cash-sale', icon: 'Cash Sale', scope: 'invoices:write' },
-  { id: 'quotation', path: '/admin/quotations', icon: 'Quotations', scope: 'quotations:read' },
-  { id: 'newPo', path: '/admin/purchase-orders/new', icon: 'Inventory', scope: 'inventory:write' },
-  { id: 'orders', path: '/admin/orders', icon: 'Orders', scope: 'orders:read' },
-  { id: 'packingSlips', path: '/admin/packing-slips', icon: 'Packing Slips', scope: 'packing_slips:read' },
-  { id: 'returns', path: '/admin/returns', icon: 'Returns', scope: 'orders:read' },
-  { id: 'gst', path: '/admin/gst', icon: 'GST Compliance', scope: 'gst:read' },
-]
-
-const MORE_ACTIONS: QuickAction[] = [
-  { id: 'labels', path: '/admin/labels', icon: 'Labels', scope: 'labels:read' },
-  { id: 'inventory', path: '/admin/inventory', icon: 'Inventory', scope: 'inventory:read' },
-  { id: 'coupons', path: '/admin/coupons/add', icon: 'Coupons', scope: 'coupons:write' },
-  { id: 'campaign', path: '/admin/campaigns/new', icon: 'Campaigns', scope: 'mailer:write' },
-  { id: 'financial', path: '/admin/financial', icon: 'Financial', scope: 'financial:read' },
-  { id: 'customers', path: '/admin/customers', icon: 'Customers', scope: 'customers:read' },
-  { id: 'crm', path: '/admin/crm', icon: 'CRM', scope: 'customers:read' },
-  { id: 'reviews', path: '/admin/reviews', icon: 'Reviews', scope: 'reviews:read' },
-  { id: 'aiAgent', path: '/admin/agent', icon: 'AI Agent', scope: 'agent:read' },
-  { id: 'traffic', path: '/admin/traffic', icon: 'Traffic', scope: 'dashboard:read' },
-  { id: 'rfqs', path: '/admin/business/rfqs', icon: 'Business RFQs', scope: 'business_rfqs:read' },
-  { id: 'delhivery', path: '/admin/delhivery', icon: 'Pickup Request', scope: 'orders:read' },
-  { id: 'settings', path: '/admin/settings', icon: 'Settings', scope: 'settings:read' },
-]
-
-type Tone = 'amber' | 'red'
-interface Alert {
-  id: string
-  count: number
-  tone: Tone
-  path: string
-  scope?: string
-  group: 'orders' | 'stock' | 'returns' | 'customers' | 'business'
-}
 
 interface PendingTask {
   id: string
@@ -130,7 +93,6 @@ export default async function AdminDashboard() {
       .then(tenantId => getSetupGuide({ role, scopes }, tenantId))
       .catch(() => null),
   ])
-  const a = analytics.insights.attention
 
   // i18n-keys: admin.core.dashboard.actions.*
   const labelled = (x: QuickAction) => ({ ...x, label: t(`dashboard.actions.${x.id}`) })
@@ -140,174 +102,7 @@ export default async function AdminDashboard() {
   const canSeeTasks = can('tasks:read')
   const myTasks = canSeeTasks ? await getMyPendingTasks(adminId) : []
 
-  // Session scopes are already narrowed to the plan, so a chip never links into a module this admin cannot open.
-  const candidates: Alert[] = [
-    {
-      group: 'orders',
-      id: 'pendingOrders',
-      count: metrics.funnel.pending,
-      tone: 'amber',
-      path: '/admin/orders?status=pending',
-    },
-    {
-      group: 'orders',
-      id: 'pendingOver24h',
-      count: a.pendingOver24h,
-      tone: 'red',
-      path: '/admin/orders?status=pending',
-    },
-    {
-      group: 'orders',
-      id: 'unshippedOver48h',
-      count: a.unshippedOver48h,
-      tone: 'red',
-      path: '/admin/orders?status=processing',
-    },
-    {
-      group: 'orders',
-      id: 'cancelRequests',
-      count: a.cancelRequested,
-      tone: 'amber',
-      path: '/admin/orders?status=cancel_requested',
-    },
-    {
-      group: 'orders',
-      id: 'deliveryAttempted',
-      count: a.deliveryAttempted,
-      tone: 'amber',
-      path: '/admin/orders?status=out_for_delivery',
-    },
-    { group: 'orders', id: 'unpaidOnline', count: a.unpaidOnline, tone: 'amber', path: '/admin/orders' },
-    {
-      group: 'stock',
-      id: 'lowStock',
-      count: analytics.inventory.lowStock,
-      tone: 'amber',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'stock',
-      id: 'outOfStock',
-      count: analytics.inventory.outOfStock,
-      tone: 'red',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'stock',
-      id: 'sellingButOut',
-      count: a.sellingButOut,
-      tone: 'red',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'stock',
-      id: 'restockSoon',
-      count: a.restockSoon,
-      tone: 'amber',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'stock',
-      id: 'expiringBatches',
-      count: a.expiringBatches,
-      tone: 'amber',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'stock',
-      id: 'expiredBatches',
-      count: a.expiredBatches,
-      tone: 'red',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'stock',
-      id: 'backInStock',
-      count: a.backInStockWaitlist,
-      tone: 'amber',
-      path: '/admin/inventory',
-      scope: 'inventory:read',
-    },
-    {
-      group: 'returns',
-      id: 'openReturns',
-      count: a.openReturns,
-      tone: 'red',
-      path: '/admin/returns',
-      scope: 'returns:read',
-    },
-    {
-      group: 'returns',
-      id: 'rtoInTransit',
-      count: analytics.returns.rtoInTransit,
-      tone: 'amber',
-      path: '/admin/returns',
-      scope: 'returns:read',
-    },
-    {
-      group: 'customers',
-      id: 'replyApprovals',
-      count: a.replyApprovals,
-      tone: 'red',
-      path: '/admin/support?filter=approval',
-      scope: 'customers:read',
-    },
-    {
-      group: 'customers',
-      id: 'supportOpen',
-      count: a.supportOpen,
-      tone: 'amber',
-      path: '/admin/crm',
-      scope: 'crm:read',
-    },
-    {
-      group: 'customers',
-      id: 'pendingReviews',
-      count: a.pendingReviews,
-      tone: 'amber',
-      path: '/admin/reviews',
-      scope: 'reviews:read',
-    },
-    {
-      group: 'customers',
-      id: 'overdueTasks',
-      count: a.overdueTasks,
-      tone: 'red',
-      path: '/admin/tasks',
-      scope: 'tasks:read',
-    },
-    {
-      group: 'customers',
-      id: 'churnHigh',
-      count: a.churnHigh,
-      tone: 'amber',
-      path: '/admin/crm',
-      scope: 'crm:read',
-    },
-    {
-      group: 'business',
-      id: 'pendingRfqs',
-      count: a.pendingRfqs,
-      tone: 'amber',
-      path: '/admin/business/rfqs',
-      scope: 'business_rfqs:read',
-    },
-    {
-      group: 'business',
-      id: 'overdueBills',
-      count: a.overdueBills,
-      tone: 'red',
-      path: '/admin/financial',
-      scope: 'financial:read',
-    },
-  ]
-  const alerts = candidates.filter(x => x.count > 0 && (!x.scope || can(x.scope)))
+  const alerts = attentionAlerts(metrics, analytics, can)
   // i18n-keys: admin.core.dashboard.alerts.*
   // i18n-keys: admin.core.dashboard.alertGroups.*
   const attention: AttentionItem[] = alerts.map(x => ({
@@ -327,7 +122,7 @@ export default async function AdminDashboard() {
   )
 
   const footerBlock = (
-    <div className="space-y-4">
+    <div data-tour="dashboard.attention" className="space-y-4">
       {canSeeTasks && <PendingTasksCard tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
       <AttentionList items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
     </div>

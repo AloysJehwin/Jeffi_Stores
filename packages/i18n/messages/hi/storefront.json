@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count} प्रोडक्ट} other {{count} प्रोडक्ट}}",
     "pagination": {
       "range": "{total} में से {from}–{to}",
-      "prev": "पिछला"
+      "prev": "पिछला",
+      "label": "पृष्ठ संख्या"
     },
     "percentOff": "{percent}% छूट",
     "allProducts": "सभी प्रोडक्ट",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "घोषणा"
+    "label": "घोषणा",
+    "pause": "घोषणाएँ रोकें",
+    "play": "घोषणाएँ फिर चलाएँ"
   },
   "skeleton": {
     "cart": {

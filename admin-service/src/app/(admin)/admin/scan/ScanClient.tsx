@@ -294,12 +294,14 @@ export default function ScanClient() {
           </div>
           <button
             onClick={startCamera}
+            data-tour="scan.start"
             className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
             {t('scan.start')}
           </button>
           <button
             onClick={() => setStage('unsupported')}
+            data-tour="scan.manual"
             className="text-sm text-foreground-muted hover:text-foreground transition-colors"
           >
             {t('scan.enterManually')}

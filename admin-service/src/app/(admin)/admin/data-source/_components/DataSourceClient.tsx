@@ -119,6 +119,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
     <>
       <a
         href="/api/admin/data-source/template"
+        data-tour="dataSource.template"
         aria-label={t('dataSource.toolbar.downloadTemplate')}
         title={t('dataSource.toolbar.downloadTemplate')}
         className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary whitespace-nowrap"
@@ -130,6 +131,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
         <button
           type="button"
           onClick={chooseFile}
+          data-tour="dataSource.upload"
           aria-label={t('dataSource.toolbar.uploadSpreadsheet')}
           title={t('dataSource.toolbar.uploadSpreadsheet')}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 h-control px-2 sm:px-3 text-sm font-medium text-white hover:bg-accent-600 whitespace-nowrap"
@@ -166,7 +168,9 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   return (
     <TabActionsHost>
       <div className="space-y-4">
-        <Tabs tabs={tabs} value={tab} onChange={selectTab} actions={actions} />
+        <div data-tour="dataSource.tabs">
+          <Tabs tabs={tabs} value={tab} onChange={selectTab} actions={actions} />
+        </div>
         {tab === 'overview' && <OverviewTab refreshKey={refreshKey} onGoto={selectTab} />}
         {tab === 'import' && <ImportTab refreshKey={refreshKey} onQueued={bump} />}
         {tab === 'google_sheet' && <SheetTab gsheet={gsheet} reload={async () => (await loadGsheet(), bump())} />}

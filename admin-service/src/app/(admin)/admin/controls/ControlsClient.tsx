@@ -608,7 +608,7 @@ export default function ControlsClient({
       />
 
       {/* ── Step 1 · Filter ──────────────────────────────────────────── */}
-      <section className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+      <section data-tour="controls.filter" className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border-default bg-surface-secondary/50">
           <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent-500 text-white text-xs font-bold shrink-0">
             1
@@ -660,7 +660,7 @@ export default function ControlsClient({
 
       {/* ── Step 2 · Select ──────────────────────────────────────────── */}
       {(loading || products.length > 0) && (
-        <section className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+        <section data-tour="controls.select" className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="flex items-center gap-3 px-4 py-3 border-b border-border-default bg-surface-secondary/50 flex-wrap">
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent-500 text-white text-xs font-bold shrink-0">
               2
@@ -731,6 +731,7 @@ export default function ControlsClient({
       {/* ── Step 3 · Operation ─────────────────────────────────────────── */}
       {products.length > 0 && (
         <section
+          data-tour="controls.operation"
           className={`bg-surface-elevated rounded-xl border border-border-default overflow-hidden transition-opacity ${selectedIds.size === 0 ? 'opacity-60' : ''}`}
         >
           <div className="flex items-center gap-3 px-4 py-3 border-b border-border-default bg-surface-secondary/50">
@@ -794,6 +795,7 @@ export default function ControlsClient({
                 type="button"
                 onClick={handleApply}
                 disabled={!canApply}
+                data-tour="controls.apply"
                 className={`control-md w-full font-semibold whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
                   opDef?.danger
                     ? 'bg-red-600 hover:bg-red-700 text-white'
@@ -1327,7 +1329,7 @@ export default function ControlsClient({
       )}
 
       {/* ── Operation History ─────────────────────────────────────────────── */}
-      <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+      <div data-tour="controls.history" className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default bg-surface-secondary/50">
           <div className="flex items-center gap-3">
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-surface-secondary text-foreground-secondary text-xs font-bold shrink-0">

@@ -77,5 +77,10 @@
       "useWhatsapp": "{name} left no email: WhatsApp them on {phone}."
     }
   },
-  "poweredBy": "Made with Jeffi Commerce · Create your store"
+  "poweredBy": "Made with Jeffi Commerce · Create your store",
+  "accessibility": {
+    "link": "Accessibility",
+    "back": "Back to {name}",
+    "backLabel": "Site"
+  }
 }

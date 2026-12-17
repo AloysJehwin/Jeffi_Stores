@@ -53,10 +53,10 @@ describe('control-plane scopes belong to the platform operator alone', () => {
 // +2 with setup_guide:read/write, the setup guide, on every plan;
 // +2 with whatsapp:read/write, the WhatsApp page, on every plan;
 // +2 with team_hub:read/write, the staff Team hub, on every plan; +4 with warehouses:read/write (every plan) and
-// packing:read/write (Growth and up).)
+// packing:read/write (Growth and up); +1 with home:read, Home, granted to every admin.)
 describe('the plan ladder never exceeds what a tenant may hold', () => {
   it('caps the top tier at the full tenant scope set', () => {
-    expect(TENANT_SCOPE_KEYS.length).toBe(120)
+    expect(TENANT_SCOPE_KEYS.length).toBe(121)
   })
 
   it('keeps every control-plane scope out of the tenant set', () => {

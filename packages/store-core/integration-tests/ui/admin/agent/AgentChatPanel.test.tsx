@@ -314,3 +314,34 @@ describe('history list', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Chat is private again', 'success'))
   })
 })
+
+describe('home variant', () => {
+  const home = (chat: any, p: any = {}) =>
+    panel(chat, { variant: 'home', empty: null, before: <p>start</p>, aboveComposer: <p>cards</p>, belowComposer: <p>extras</p>, ...p })
+
+  it('draws the start content around a two-line hero composer', () => {
+    const chat = mkChat()
+    const { container } = home(chat)
+    for (const text of ['start', 'cards', 'extras']) expect(screen.getByText(text)).toBeInTheDocument()
+    const box = screen.getByPlaceholderText('Ask anything about your store')
+    expect(box).toHaveAttribute('rows', '2')
+    expect(container.querySelector('[data-tour="home.agent"]')).not.toBeNull()
+    fireEvent.change(box, { target: { value: 'hello there' } })
+    expect(chat.setInput).toHaveBeenCalledWith('hello there')
+  })
+  it('sends from the round send button', () => {
+    const chat = mkChat({ input: 'ship them' })
+    home(chat)
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(chat.sendMessage).toHaveBeenCalledWith('ship them')
+  })
+  it('keeps the composer, one line at rest, once the chat has messages', () => {
+    home(mkChat({ turns: [{ id: 'u1', role: 'user', content: 'Hi' }] }))
+    expect(screen.getByText('Hi')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Ask anything about your store')).toHaveAttribute('rows', '1')
+  })
+  it('leaves the dock composer as it is', () => {
+    panel(mkChat())
+    expect(screen.getByPlaceholderText('Ask anything about the store')).toHaveAttribute('rows', '1')
+  })
+})

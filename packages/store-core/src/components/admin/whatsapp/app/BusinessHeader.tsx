@@ -27,7 +27,7 @@ export default function BusinessHeader({ onOpenSettings, settingsOpen }: { onOpe
   const name = c.verifiedName || c.number
   const quality = metaWord(t, 'quality', c.quality)
   return (
-    <div className="flex items-center gap-3 border-b border-border-default bg-surface-secondary px-3 py-2.5">
+    <div data-tour="whatsapp.header" className="flex items-center gap-3 border-b border-border-default bg-surface-secondary px-3 py-2.5">
       <WaAvatar name={name} colorKey={c.number} src={c.profilePictureUrl} size="md" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">{name}</p>

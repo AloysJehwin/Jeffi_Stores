@@ -60,8 +60,8 @@ describe('getScopeForPath', () => {
     expect(getScopeForPath('/admin/login')).toBeNull()
   })
 
-  it('returns dashboard for /admin', () => {
-    expect(getScopeForPath('/admin')).toBe('dashboard:read')
+  it('returns home for /admin', () => {
+    expect(getScopeForPath('/admin')).toBe('home:read')
   })
 
   // --- UI routes (iterating ADMIN_SCOPES) ---
@@ -247,6 +247,11 @@ describe('getScopeForPath', () => {
 // hasScope
 // ---------------------------------------------------------------------------
 describe('hasScope', () => {
+  it('lets every admin open Home, whatever their scopes', () => {
+    expect(hasScope('moderator', [], 'home:read')).toBe(true)
+    expect(getScopeForPath('/admin/home')).toBe('home:read')
+  })
+
   it('administrator always has access regardless of scopes array', () => {
     expect(hasScope('administrator', [], 'products:read')).toBe(true)
     expect(hasScope('administrator', [], 'settings:read')).toBe(true)

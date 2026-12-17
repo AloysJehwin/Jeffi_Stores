@@ -364,7 +364,7 @@ export function FormFooter({
   }
 
   return (
-    <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
+    <div ref={barRef} data-form-footer={sticky || undefined} data-tour="form.footer" className={shell}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
         {autosaveNode}
         {draftBadge}

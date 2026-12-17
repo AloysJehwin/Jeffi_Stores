@@ -88,6 +88,11 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
           <p title={note} className="truncate text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left">
             {note}
           </p>
+          <p className="mt-1 text-[10px] sm:text-xs text-center lg:text-left">
+            <LocaleLink href="/accessibility" className="inline-flex items-center min-h-[24px] text-secondary-300 underline underline-offset-2 hover:text-accent-400">
+              {t('footer.accessibility')}
+            </LocaleLink>
+          </p>
           <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
           {flags.poweredBy && (
             <p className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left">

@@ -48,6 +48,7 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
     <TabActionsHost>
       <div className="space-y-5">
         <PageHeader title={t('quotations.noun')} description={t('quotations.page.description')} />
+        <div data-tour="quotations.tabs">
         <Tabs
           tabs={[
             { id: 'overview', label: t('quotations.tabs.overview') },
@@ -58,6 +59,7 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
           value={tab}
           onChange={go}
         />
+        </div>
         {tab === 'overview' ? (
           <QuotationsOverview />
         ) : tab === 'addons' ? (

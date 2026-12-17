@@ -36,14 +36,16 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
   return (
     <TabActionsHost>
       <div className="space-y-5">
+        <div data-tour="offers.tabs">
         <Tabs tabs={tabs} value={tab} onChange={selectTab} />
+        </div>
 
         {tab === 'overview' ? (
-          <OffersOverview />
+          <div data-tour="offers.overview"><OffersOverview /></div>
         ) : tab === 'drafts' ? (
           <PageDrafts type="offer" />
         ) : tab === 'bank' ? (
-          <OffersClient canWrite={canWrite} />
+          <div data-tour="offers.bank"><OffersClient canWrite={canWrite} /></div>
         ) : (
           <OffersListClient canWrite={canWrite} />
         )}

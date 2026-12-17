@@ -88,7 +88,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
   const wh = warehouses.find(w => w.id === whId)
   const actions = (
     <>
-      <div className="relative">
+      <div className="relative" data-tour="packing.warehouse">
         <button ref={pickerBtn} type="button" onClick={() => setPickerOpen(o => !o)} aria-expanded={pickerOpen} aria-haspopup="listbox" className="inline-flex h-control items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-sm text-foreground hover:bg-surface-secondary">
           <Warehouse className="h-4 w-4 text-foreground-muted" />
           {wh?.name ?? t('warehouse.none')}
@@ -105,7 +105,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
             ))}
         </Popover>
       </div>
-      <div className="flex w-full min-w-0 items-center sm:w-80">
+      <div className="flex w-full min-w-0 items-center sm:w-80" data-tour="packing.scan">
         <ScanBar onScan={onScan} />
       </div>
     </>
@@ -115,9 +115,11 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
       <div className="h-full flex flex-col">
         <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
           <PageHeader title={t('title')} description={t('description')} actions={actions} />
-          <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={go} />
+          <div data-tour="packing.tabs">
+            <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={go} />
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6" data-tour="packing.work">
           {view === 'settings' ? (
             <SettingsView />
           ) : view === 'packaging' ? (

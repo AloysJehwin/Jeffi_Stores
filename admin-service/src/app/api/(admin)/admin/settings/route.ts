@@ -76,6 +76,7 @@ const EDITABLE_KEYS = [
   'mobile_app_build_id',
   'feature_birthday_enabled',
   'feature_powered_by_enabled',
+  'feature_page_tours_enabled',
   'feature_agent_dock_enabled',
   'feature_agent_whatsapp_enabled',
   'feature_reply_actions_enabled',

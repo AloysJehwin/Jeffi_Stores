@@ -56,15 +56,15 @@ export default function ReviewCouponPopup() {
   }
 
   return (
-    <div className="ui-raised fixed bottom-4 right-4 z-50 w-72 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+    <div role="region" aria-label={t('reviewCoupon.title')} className="ui-raised fixed bottom-4 right-4 z-50 w-72 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
       <div className="bg-secondary-800 px-4 py-2.5 flex items-center justify-between">
         <span className="text-white text-xs font-semibold">{t('reviewCoupon.title')}</span>
-        <button onClick={dismiss} aria-label={t('reviewCoupon.dismiss')} className="text-white/60 hover:text-white text-lg leading-none">
-          ×
+        <button type="button" onClick={dismiss} aria-label={t('reviewCoupon.dismiss')} className="min-w-[24px] min-h-[24px] text-white/80 hover:text-white text-lg leading-none">
+          <span aria-hidden="true">×</span>
         </button>
       </div>
       <div className="p-4 space-y-3">
-        <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-3 text-white text-center space-y-0.5">
+        <div className="bg-gradient-to-r from-orange-700 to-orange-800 rounded-xl p-3 text-white text-center space-y-0.5">
           <p className="text-xs font-medium opacity-90">{t('reviewCoupon.onNextOrder', { discount: discountText })}</p>
           <p className="text-xl font-black tracking-widest break-all">{coupon.code}</p>
           {coupon.description && <p className="text-xs opacity-80">{coupon.description}</p>}
@@ -78,7 +78,7 @@ export default function ReviewCouponPopup() {
         </div>
         <a
           href={localize(cartCouponHref(coupon.code))}
-          className="ui-btn block w-full py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-xl text-sm font-bold text-center transition-colors"
+          className="ui-btn block w-full py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-xl text-sm font-bold text-center transition-colors"
           onClick={dismiss}
         >
           {t('reviewCoupon.applyInCart')}

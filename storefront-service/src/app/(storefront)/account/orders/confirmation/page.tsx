@@ -112,7 +112,7 @@ function OrderConfirmationPage() {
     return (
       <div className="min-h-screen bg-surface flex items-center justify-center">
         <div className="ui-card bg-surface-elevated p-4 sm:p-6 lg:p-8 rounded-lg shadow-md max-w-md w-full text-center">
-          <div className="text-red-500 text-5xl mb-4">!</div>
+          <div className="text-red-600 dark:text-red-400 text-5xl mb-4">!</div>
           <h1 className="ui-heading text-2xl font-bold text-foreground mb-2">{t('confirmation.notFound')}</h1>
           <p className="text-foreground-secondary mb-6">{error || t('confirmation.loadFailed')}</p>
           <LocaleLink

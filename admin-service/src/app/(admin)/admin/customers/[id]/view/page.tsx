@@ -148,7 +148,7 @@ export default async function CustomerDetailPage({
   const aside = (
     <>
       {hasCrm && (
-        <div id="engagement" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+        <div id="engagement" data-tour="customerDetail.engagement" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
           <CustomerEngagementChips
             customerId={customer.id}
             phone={customer.phone}
@@ -159,6 +159,7 @@ export default async function CustomerDetailPage({
         </div>
       )}
 
+      <div data-tour="customerDetail.actions">
       <Card title={t('customers.detail.accountActions')}>
         {canWrite ? (
           <>
@@ -174,12 +175,13 @@ export default async function CustomerDetailPage({
           <p className="text-xs text-foreground-muted">{t('customers.detail.readOnly')}</p>
         )}
       </Card>
+      </div>
 
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerTags customerId={customer.id} initialTags={customer.tags || []} canWrite={canWrite} />
       </div>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <div data-tour="customerDetail.notes" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerNotes customerId={customer.id} initialNotes={notes} canWrite={canWrite} />
       </div>
 
@@ -248,7 +250,7 @@ export default async function CustomerDetailPage({
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerAiSummary customerId={customer.id} canWrite={canWrite} />
       </div>
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <div data-tour="customerDetail.conversations" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerConversations
           customerId={customer.id}
           email={customer.email}
@@ -261,6 +263,7 @@ export default async function CustomerDetailPage({
         <CustomerTimeline customerId={customer.id} />
       </div>
 
+      <div data-tour="customerDetail.orders">
       <Card
         title={t('customers.field.orders')}
         flush
@@ -363,6 +366,7 @@ export default async function CustomerDetailPage({
           <EmptyState bare title={t('customers.detail.noOrders')} />
         )}
       </Card>
+      </div>
 
       {canMail && (
         <div id="mailer">

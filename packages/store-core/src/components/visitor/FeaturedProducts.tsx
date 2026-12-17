@@ -62,8 +62,7 @@ export default function FeaturedProducts() {
                       className="w-10 h-10 text-foreground-muted"
                       fill="none"
                       viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
+                      stroke="currentColor" aria-hidden="true">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
