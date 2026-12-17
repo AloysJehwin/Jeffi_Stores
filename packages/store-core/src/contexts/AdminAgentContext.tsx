@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { useAdminAgentChat, type AdminAgentChat } from '@/hooks/useAdminAgentChat'
+import { useAdminAgentChat, type AdminAgentChat, type AgentFeatures } from '@/hooks/useAdminAgentChat'
 import { ENTITY_ROUTES } from '@/components/admin/agent/format'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from './AdminHostContext'
@@ -19,6 +19,8 @@ interface AdminAgentContextValue {
   showButton: boolean
   open: boolean
   onAgentPage: boolean
+  /** The chat is drawn in the page itself (the agent page, Home), so no dock or button. */
+  inlineChat: boolean
   pageContext: PageContext | null
   openAgent: (opts?: { prompt?: string; context?: PageContext }) => void
   closeAgent: () => void
@@ -65,14 +67,28 @@ export function AdminAgentProvider({
   adminId,
   enabled,
   showButton,
+  apiBase,
+  features,
+  homePath = '/admin/home',
+  agentPath = '/admin/agent',
+  contextOf = pageContextFor,
   children,
 }: {
   adminId: string
   enabled: boolean
   showButton: boolean
+  /** The assistant API (default the admin's); the controller passes its own. */
+  apiBase?: string
+  /** Composer and transcript switches (default all on). */
+  features?: Partial<AgentFeatures>
+  /** The page whose chat is drawn in place (Home) and the full agent page, in the panel's own paths. */
+  homePath?: string
+  agentPath?: string
+  /** What the model is told about the open page (default the admin's; the controller sends none). */
+  contextOf?: (pathname: string | null) => PageContext | null
   children: ReactNode
 }) {
-  const chat = useAdminAgentChat()
+  const chat = useAdminAgentChat({ apiBase, features })
   const host = useAdminHost()
   const router = useRouter()
   const pathname = usePathname()
@@ -80,11 +96,15 @@ export function AdminAgentProvider({
   const restored = useRef(false)
   const listed = useRef(false)
 
-  // Server-rendered pages pick up an approved change; client-fetched ones listen themselves.
-  useAgentChanges(() => router.refresh())
+  const pageContext = useMemo(() => contextOf(pathname), [contextOf, pathname])
+  const onAgentPage = pathname === agentPath || pageContext?.path === agentPath
+  const onHome = pathname === homePath || pageContext?.path === homePath
+  const inlineChat = onAgentPage || onHome
 
-  const pageContext = useMemo(() => pageContextFor(pathname), [pathname])
-  const onAgentPage = pageContext?.path === '/admin/agent'
+  // Server-rendered pages pick up an approved change; client-fetched ones listen themselves (Home refreshes its cards in place).
+  useAgentChanges(() => {
+    if (!onHome) router.refresh()
+  })
 
   useEffect(() => {
     chat.setPageContext(pageContext)
@@ -117,12 +137,12 @@ export function AdminAgentProvider({
   }, [adminId, open])
 
   useEffect(() => {
-    if ((open || onAgentPage) && !listed.current) {
+    if ((open || inlineChat) && !listed.current) {
       listed.current = true
       chat.loadConversations()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onAgentPage])
+  }, [open, inlineChat])
 
   const openAgent = useCallback(
     (opts: { prompt?: string; context?: PageContext } = {}) => {
@@ -139,15 +159,16 @@ export function AdminAgentProvider({
   const expandToFull = useCallback(() => {
     setOpen(false)
     const c = chat.conversationId ? `?c=${chat.conversationId}` : ''
-    router.push(ap(`/admin/agent${c}`, host))
-  }, [chat.conversationId, router, host])
+    router.push(ap(`${agentPath}${c}`, host))
+  }, [chat.conversationId, router, host, agentPath])
 
   const value: AdminAgentContextValue = {
     chat,
     enabled,
     showButton,
-    open: open && !onAgentPage,
+    open: open && !inlineChat,
     onAgentPage,
+    inlineChat,
     pageContext,
     openAgent,
     closeAgent: () => setOpen(false),

@@ -1377,7 +1377,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   )}
                   <div>
                     <p className="text-sm font-medium text-foreground-secondary mb-2">
-                      {t('orderDetail.returnForm.selectItems')} <span className="text-red-500">*</span>
+                      {t('orderDetail.returnForm.selectItems')} <span className="text-red-600 dark:text-red-400">*</span>
                     </p>
                     <div className="space-y-2">
                       {order.items.map(item => {
@@ -1463,7 +1463,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground-secondary mb-1">
-                      {t('orderDetail.returnForm.photos')} <span className="text-red-500">*</span>{' '}
+                      {t('orderDetail.returnForm.photos')} <span className="text-red-600 dark:text-red-400">*</span>{' '}
                       <span className="text-foreground-muted">{t('orderDetail.returnForm.photosHint')}</span>
                     </label>
                     <div className="flex gap-2 flex-wrap">

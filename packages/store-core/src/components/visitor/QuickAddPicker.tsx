@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
@@ -135,15 +136,14 @@ export function QuickAddHeaderActions({
           disabled={wishlistLoading}
           aria-label={isInWishlist ? t('product.wishlist.remove') : t('product.wishlist.add')}
           aria-pressed={isInWishlist}
-          className={`${ICON_BTN} ${isInWishlist ? 'text-red-500 border-red-300' : 'hover:text-red-500 hover:border-red-300'}`}
+          className={`${ICON_BTN} ${isInWishlist ? 'text-red-600 dark:text-red-400 border-red-300' : 'hover:text-red-500 hover:border-red-300'}`}
         >
           <svg
             className="w-4 h-4"
             fill={isInWishlist ? 'currentColor' : 'none'}
             viewBox="0 0 24 24"
             stroke="currentColor"
-            strokeWidth={2}
-          >
+            strokeWidth={2} aria-hidden="true">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -158,7 +158,7 @@ export function QuickAddHeaderActions({
         aria-label={t('share.product')}
         className={`${ICON_BTN} hover:text-accent-500 hover:border-accent-400`}
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -634,10 +634,14 @@ export default function QuickAddPicker({
     </div>
   )
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(true, dialogRef, onClose)
+
   if (typeof document === 'undefined') return null
 
   const overlay = (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center"
       onClick={onStop}
       role="dialog"

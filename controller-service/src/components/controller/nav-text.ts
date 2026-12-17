@@ -15,7 +15,7 @@ const camel = (raw: string): string => {
   return s.charAt(0).toLowerCase() + s.slice(1)
 }
 
-const pageKey = (href: string) => camel(href) || 'overview'
+const pageKey = (href: string) => camel(href) || 'home'
 
 const pick = (t: Translate, key: string, fallback: string) => (t.has(key) ? t(key) : fallback)
 

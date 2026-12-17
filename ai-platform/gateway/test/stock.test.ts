@@ -110,7 +110,8 @@ describe('stock request parsing', () => {
     expect(() => parseStockRequest({ query: ' !! ' })).toThrow(ValidationError)
     expect(parseStockRequest({ query: '  Indian   SWEET shop!! ' })).toMatchObject({ query: 'indian sweet shop', orientation: 'landscape', minWidth: 0, perPage: 15 })
     expect(parseStockRequest({ query: 'x', orientation: 'square', minWidth: 99999, perPage: 99 })).toMatchObject({ orientation: 'square', minWidth: 4000, perPage: 30 })
-    expect(() => parseStockRequest({ query: 'x', providers: ['unsplash'] })).toThrow(ValidationError)
+    expect(parseStockRequest({ query: 'x', providers: ['unsplash'] }).providers).toBeUndefined()
+    expect(() => parseStockRequest({ query: 'x', providers: ['Un Splash'] })).toThrow(ValidationError)
   })
 
   it('reads AI_STOCK_PROVIDERS with the pexels, pixabay default', () => {

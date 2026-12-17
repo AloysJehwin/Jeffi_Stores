@@ -44,6 +44,7 @@ export default function PurchaseOrdersClient() {
   return (
     <TabActionsHost>
       <div className="space-y-5">
+        <div data-tour="purchaseOrders.tabs">
         <Tabs
           tabs={tabs}
           value={tab}
@@ -54,12 +55,16 @@ export default function PurchaseOrdersClient() {
                 href={ap('/admin/purchase-orders/new')}
                 icon={<Plus className="w-4 h-4" />}
                 label={t('purchaseOrders.newOrder')}
+                tour="purchaseOrders.add"
               />
             </RequireWrite>
           }
         />
+        </div>
         {tab === 'overview' ? (
-          <PurchaseOrdersOverview />
+          <div data-tour="purchaseOrders.overview">
+            <PurchaseOrdersOverview />
+          </div>
         ) : tab === 'drafts' ? (
           <PageDrafts type="po_new,purchase_order,po_receive">
             <PurchaseOrderDrafts />

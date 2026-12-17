@@ -95,8 +95,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
-              strokeWidth={2}
-            >
+              strokeWidth={2} aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -137,8 +136,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                           className="w-4 h-4 text-foreground-muted"
                           fill="none"
                           viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
+                          stroke="currentColor" aria-hidden="true">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"

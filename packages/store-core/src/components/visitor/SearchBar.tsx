@@ -250,7 +250,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
         className={`p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors ${isOpen ? 'invisible pointer-events-none' : ''}`}
         aria-label={tc('actions.search')}
       >
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -277,18 +277,18 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
       {/* Overlay: centered search input — absolutely positioned within the header */}
       <div
         ref={overlayRef}
+        {...(isOpen ? {} : ({ inert: true } as object))}
         className={`absolute left-1/2 -translate-x-1/2 top-3 sm:top-3 lg:top-5 z-40 w-[min(640px,calc(100vw-2rem))] transition-all duration-300 ease-out ${
           isOpen ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none'
         }`}
       >
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} role="search">
           <div className="relative">
             <svg
               className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted"
               fill="none"
               viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
+              stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -324,7 +324,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                   aria-label={t('clearText')}
                   title={tc('actions.clear')}
                 >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path
                       fillRule="evenodd"
                       d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -339,7 +339,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                 className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
                 aria-label={t('close')}
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -372,8 +372,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                       className="w-3.5 h-3.5 text-foreground-muted"
                       fill="none"
                       viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
+                      stroke="currentColor" aria-hidden="true">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -397,8 +396,8 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
             <div className="max-h-[calc(100dvh-8rem)] sm:max-h-[60vh] overflow-y-auto overscroll-contain">
               {isLoading ? (
                 <div className="flex items-center justify-center gap-3 py-8 text-foreground-muted text-sm">
-                  <div className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
-                  {t('searching')}
+                  <div className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                  <span role="status">{t('searching')}</span>
                 </div>
               ) : hasResults ? (
                 <div className="py-1">
@@ -422,8 +421,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               className="w-3.5 h-3.5 text-accent-600 dark:text-accent-400"
                               fill="none"
                               viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
+                              stroke="currentColor" aria-hidden="true">
                               <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
@@ -510,8 +508,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                                     className="w-5 h-5 text-foreground-muted"
                                     fill="none"
                                     viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
+                                    stroke="currentColor" aria-hidden="true">
                                     <path
                                       strokeLinecap="round"
                                       strokeLinejoin="round"
@@ -536,8 +533,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               className="w-4 h-4 text-foreground-muted flex-shrink-0"
                               fill="none"
                               viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
+                              stroke="currentColor" aria-hidden="true">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </Link>
@@ -555,7 +551,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                       }}
                       className="flex items-center justify-center gap-1.5 text-sm text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 font-medium"
                     >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -573,8 +569,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                     className="w-10 h-10 mx-auto mb-3 opacity-40"
                     fill="none"
                     viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
+                    stroke="currentColor" aria-hidden="true">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"

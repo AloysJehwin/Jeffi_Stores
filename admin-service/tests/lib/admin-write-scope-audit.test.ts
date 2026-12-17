@@ -60,6 +60,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // view with the team checks the list's :write scope (writeScopeOf) in the handler.
   'saved-views',
   'saved-views/[id]',
+  // Self-service: a member's own page-tour progress (finish, dismiss, restart); never another admin's rows.
+  'tours',
   // The standard Export: POST counts or streams a read-only export, PUT/DELETE manage the
   // member's own presets; all gated on the export's read scope.
   'export/[key]',
@@ -323,6 +325,8 @@ const ACTION_FILE_GLOBS = ['admin-service/src/app/\\(admin\\)/admin/**/*.ts', 'p
 const ACTION_NOT_GATED = new Set([
   'packages/store-core/src/app-shell/admin/logout-action.ts',
   'packages/store-core/src/lib/i18n/set-locale-action.ts',
+  // Home's numbers again, read only: home:read, and each card checks its own scope.
+  'admin-service/src/app/(admin)/admin/home/actions.ts',
 ])
 // createProduct / updateProduct return a friendly error from productsWriteError() (products:write) instead of throwing.
 const ACTION_OWN_GATE = /^\s*const denied = await productsWriteError\(\)\s*\n\s*if \(denied\) return \{ error: denied \}/m

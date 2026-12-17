@@ -29,7 +29,7 @@ export default function SetupProgressCard({ guide, host }: { guide: SetupGuideRe
   const base = Math.max(1, guide.counts.total - guide.counts.skipped)
   const pct = Math.round((guide.counts.done / base) * 100)
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
+    <div data-tour="dashboard.setup" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('dashboard.setupCard.title')}</p>
         <Link href={ap('/admin/setup', host)} className="text-xs font-medium text-accent-600 hover:underline">

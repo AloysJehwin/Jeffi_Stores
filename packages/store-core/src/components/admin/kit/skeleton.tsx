@@ -56,7 +56,7 @@ export function PageLoading({
           {media ?? <CurrentPageIcon />}
           <div className="min-w-0 flex-1">
             {title ? <h1 className={headerH1}>{title}</h1> : <Sk className="my-1 h-7 w-56 max-w-full" />}
-            {description && <p className="mt-0.5 text-sm text-foreground-muted">{description}</p>}
+            {description && <p className="mt-0.5 text-sm text-foreground-muted max-md:hidden">{description}</p>}
           </div>
         </div>
         {actions > 0 && (

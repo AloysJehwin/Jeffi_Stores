@@ -1,7 +1,8 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState, useEffect, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useDialogA11y } from '@/lib/a11y/use-dialog'
 
 type ToastType = 'success' | 'error' | 'info' | 'warning'
 
@@ -67,6 +68,8 @@ function ToastItem({
     <div
       data-toast
       role={toast.type === 'error' ? 'alert' : 'status'}
+      aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+      aria-atomic="true"
       className={`animate-slide-in-right fixed z-[9999] flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border max-w-sm ${BG[toast.type]}`}
       style={{ bottom: `calc(${bottomOffset}px + var(--dock-offset, 0px))`, right: 16 }}
     >
@@ -156,6 +159,8 @@ function ToastItem({
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog | null>(null)
+  const confirmRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(!!confirmDialog, confirmRef, () => confirmDialog?.onCancel())
 
   // Stable identities: pages list these in effect dependencies, so a new function per render loops.
   const showToast = useCallback((message: string, type: ToastType = 'info', opts?: ToastOptions) => {
@@ -195,9 +200,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {confirmDialog &&
         createPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 backdrop-blur-sm bg-black/40 animate-fade-in">
-            <div className="bg-surface-elevated rounded-lg shadow-xl max-w-md w-full max-h-full overflow-y-auto p-6 animate-fade-in">
-              <h3 className="text-lg font-bold text-foreground mb-2">{confirmDialog.title}</h3>
-              <p className="text-foreground-secondary mb-6">{confirmDialog.message}</p>
+            <div ref={confirmRef} role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message" className="bg-surface-elevated rounded-lg shadow-xl max-w-md w-full max-h-full overflow-y-auto p-6 animate-fade-in">
+              <h3 id="confirm-dialog-title" className="text-lg font-bold text-foreground mb-2">{confirmDialog.title}</h3>
+              <p id="confirm-dialog-message" className="text-foreground-secondary mb-6">{confirmDialog.message}</p>
               <div className="flex gap-3 justify-end">
                 <button
                   type="button"

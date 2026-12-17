@@ -193,7 +193,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
     <div className="space-y-3">
 
       {/* Search + Filters */}
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div data-tour="campaigns.filters" className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1 min-w-0">
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none"
@@ -313,9 +313,10 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
           </div>
 
           {/* Desktop: full card with inline stats + actions */}
-          {filtered.map(c => (
+          {filtered.map((c, i) => (
             <div
               key={c.kind}
+              data-tour={i === 0 ? 'campaigns.list' : undefined}
               className="hidden md:block bg-surface-elevated rounded-xl border border-border-default p-5"
             >
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">

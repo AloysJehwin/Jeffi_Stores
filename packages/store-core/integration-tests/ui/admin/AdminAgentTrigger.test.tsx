@@ -37,4 +37,10 @@ describe('AdminAgentTrigger', () => {
     const { container } = render(<AdminAgentTrigger />)
     expect(container.firstChild).toBeNull()
   })
+
+  it('renders nothing where the chat is drawn in the page (Home)', () => {
+    ;(ctx as any).inlineChat = true
+    const { container } = render(<AdminAgentTrigger />)
+    expect(container.firstChild).toBeNull()
+  })
 })

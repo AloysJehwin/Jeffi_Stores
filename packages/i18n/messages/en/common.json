@@ -124,5 +124,33 @@
     "showOriginal": "Show original",
     "translating": "Translating…",
     "failed": "Couldn't translate. Try again"
+  },
+  "accessibility": {
+    "metaTitle": "Accessibility statement",
+    "title": "Accessibility statement",
+    "intro": "{name} wants everyone to be able to use this website, including people with disabilities and people who use assistive technology such as screen readers, keyboards or voice control.",
+    "standardTitle": "The standard we aim for",
+    "standardBody": "We build this site to meet WCAG 2.2 level AA and IS 17802, the Indian standard for accessible websites, in line with the Rights of Persons with Disabilities Act, 2016. We test with a keyboard and with screen readers, and we keep improving.",
+    "coverTitle": "What this covers",
+    "coverBody": "{kind, select, showcase {This statement covers this one-page site: its sections, contact options and enquiry form.} platform {This statement covers the Jeffi Commerce website: the product pages, pricing, tools, sign-in and the owner console.} other {This statement covers this store: browsing, search, product pages, cart, checkout, your account and the pages the store owner has built.}}",
+    "measuresTitle": "What we do",
+    "measures": {
+      "keyboard": "Every control works with a keyboard alone.",
+      "skip": "A \"Skip to content\" link lets you jump past the header.",
+      "focus": "A clear focus outline shows where you are, and fixed headers never cover it.",
+      "labels": "Buttons, form fields, images and dialogs have names and roles that screen readers announce, and errors are read out.",
+      "contrast": "Text and controls keep enough contrast, whatever brand colour the owner picks.",
+      "motion": "Moving slideshows and banners can be paused, and they stay still if your device asks for reduced motion."
+    },
+    "limitsTitle": "Known limits",
+    "limits": {
+      "payments": "Payment pages run by payment providers (such as the card, UPI or bank screens) are outside our control and follow the provider's own accessibility.",
+      "content": "Content added by the site owner, such as photos, documents and PDFs, may lack descriptions or may not be fully accessible.",
+      "embeds": "Maps, videos and other embedded third-party content follow their own providers' accessibility."
+    },
+    "reportTitle": "Report a problem",
+    "reportBody": "If something on this site is hard to use, write to <link>{email}</link>. Tell us the page, what you were trying to do and the assistive technology you use. We aim to reply within 5 working days.",
+    "reportBodyNoEmail": "If something on this site is hard to use, tell the site owner through the contact details on this site. Describe the page, what you were trying to do and the assistive technology you use.",
+    "acr": "An Accessibility Conformance Report is available on request."
   }
 }

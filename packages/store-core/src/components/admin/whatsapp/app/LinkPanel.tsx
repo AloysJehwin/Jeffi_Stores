@@ -85,7 +85,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
                 </Banner>
               </div>
             )}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div data-tour="whatsapp.choices" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {choice('coexistence', t('waApp.link.coexistenceTitle'), t('waApp.link.coexistenceText'))}
               {choice('cloud', t('waApp.link.cloudTitle'), t('waApp.link.cloudText'))}
             </div>
@@ -96,7 +96,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
                 <p className="mt-1 text-xs text-foreground-muted">{t('waApp.link.pinHint')}</p>
               </div>
             )}
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div data-tour="whatsapp.link" className="mt-5 flex flex-wrap items-center gap-3">
               <button type="button" className={`${btnPrimary} !px-5`} disabled={!manage || !!busy} onClick={start}>
                 {busy === 'opening' ? t('waApp.waiting') : busy === 'saving' ? t('waApp.link.linking') : t('waApp.link.link')}
               </button>

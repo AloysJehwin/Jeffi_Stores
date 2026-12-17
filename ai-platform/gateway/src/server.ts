@@ -13,10 +13,15 @@ import { azureProvider } from './providers/azure'
 import { sarvamProvider } from './providers/sarvam'
 import { BackendProbe, RazerHealthMonitor, guardedMedia, httpCheck, poolSource } from './razer-health'
 import {
-  AUDIO_MAX_BASE64, handleSpeak, handleTranscribe, parseSttProviders, parseTtsProviders, type SttRouterDeps, type TtsRouterDeps,
+  AUDIO_MAX_BASE64, handleSpeak, handleTranscribe, sttOrder, ttsOrder, type SttRouterDeps, type TtsRouterDeps,
 } from './audio'
-import { defaultEmbedProvider, handleEmbed, type EmbedDeps } from './embed'
-import { InstalledModels, modelSource, parseModels, razerModels } from './models'
+import { embedDefault, handleEmbed, type EmbedDeps } from './embed'
+import { InstalledModels, modelSource, parseModels, razerModels, withRegistry } from './models'
+import { registry } from './registry'
+import { handleEnrich, rejectEnrichment, type EnrichDeps } from './enrich'
+import { CodedHttpError } from './errors'
+import { customImageProviders, customSttProviders, customTtsProviders } from './registry-wrap'
+import { handleRegistryReload, handleRegistryTest, registryReport, type RegistryHttpDeps } from './registry-http'
 import { providersReport } from './providers-report'
 import { runJob, startWorker, queueHealth, pendingWaiters, closeQueue, type JobData } from './queue'
 import { redacted, shutdownOnSignals, state as lifecycle } from './lifecycle'
@@ -31,11 +36,11 @@ import { googleProvider } from './providers/google'
 import { replicateProvider } from './providers/replicate'
 import { pexelsProvider } from './providers/pexels'
 import { pixabayProvider } from './providers/pixabay'
-import { handleStockSearch, handleStockTest, parseStockProviders, type StockDeps } from './stock'
+import { handleStockSearch, handleStockTest, stockOrder, type StockDeps } from './stock'
 import {
   handleImageGenerate, handleVideoStart, readVideoJob, advanceVideoJob, readImageCache,
-  parseImageRequest, parseImageProviders, parseVideoProviders, textRoute, chatRoute, visionRoute,
-  TEXT_PROVIDER_ORDER, ValidationError, UpstreamError, NotConfiguredError, TRANSPARENT_NEEDS_REPLICATE,
+  parseImageRequest, imageOrder, videoOrder, textOrder, textRoute, chatRoute, visionRoute,
+  ValidationError, UpstreamError, NotConfiguredError, TRANSPARENT_NEEDS_REPLICATE,
   type ImageRouterDeps, type VideoRouterDeps,
 } from './media'
 import type {
@@ -56,20 +61,21 @@ const razer = new RazerHealthMonitor({ ollama: poolSource(ollamaPool), sd: sdPro
 
 // Model lists per provider and capability: requests' `models` are checked against them, /v1/providers reports them.
 const ollamaModels = new InstalledModels(ollamaInstalledModels, CONFIG.ollamaProbeIntervalMs * 4)
-const models = modelSource({
+const models = withRegistry(modelSource({
   anthropic: anthropicModels,
   razer: razerModels(() => ollamaModels.list()),
   azure: cap => azureProvider.models(cap),
   google: cap => googleProvider.models(cap),
   replicate: cap => replicateProvider.models(cap),
   sarvam: cap => sarvamProvider.models(cap),
-})
+}), registry)
 
 // Media: Redis-backed so any replica can serve a file or advance a job another replica started.
 const files = createFileStore(redis)
+const codedImage = { razer: guardedMedia(sdWebuiProvider, sdProbe), google: googleProvider, replicate: replicateProvider, azure: azureProvider.asImageProvider() }
 const imageDeps: ImageRouterDeps = {
-  providers: { razer: guardedMedia(sdWebuiProvider, sdProbe), google: googleProvider, replicate: replicateProvider, azure: azureProvider.asImageProvider() },
-  order: parseImageProviders(CONFIG.imageProviders),
+  get providers() { return { ...codedImage, ...customImageProviders() } },
+  order: () => imageOrder(CONFIG.imageProviders).order,
   files,
   redis,
   fileBaseUrl: CONFIG.publicUrl,
@@ -79,10 +85,16 @@ const imageDeps: ImageRouterDeps = {
   models,
 }
 const azureAudio = azureProvider.asAudioProvider()
-const sttDeps: SttRouterDeps = { providers: { sarvam: sarvamProvider, azure: azureAudio }, order: parseSttProviders(CONFIG.sttProviders), models }
-const ttsDeps: TtsRouterDeps = { providers: { sarvam: sarvamProvider, azure: azureAudio }, order: parseTtsProviders(CONFIG.ttsProviders), models }
+const sttDeps: SttRouterDeps = {
+  get providers() { return { sarvam: sarvamProvider, azure: azureAudio, ...customSttProviders() } },
+  order: () => sttOrder(CONFIG.sttProviders).order, models,
+}
+const ttsDeps: TtsRouterDeps = {
+  get providers() { return { sarvam: sarvamProvider, azure: azureAudio, ...customTtsProviders() } },
+  order: () => ttsOrder(CONFIG.ttsProviders).order, models,
+}
 const embedDeps: EmbedDeps = {
-  defaultProvider: defaultEmbedProvider(CONFIG.embedProvider),
+  get defaultProvider() { return embedDefault(process.env.AI_EMBED_PROVIDER).provider },
   razer: {
     available: () => razer.up('embed'),
     reason: () => ollamaPool.status().reason || 'Ollama is not reachable',
@@ -93,7 +105,7 @@ const embedDeps: EmbedDeps = {
 }
 const videoDeps: VideoRouterDeps = {
   providers: { google: googleProvider, replicate: replicateProvider, azure: azureProvider.asVideoProvider() },
-  order: parseVideoProviders(CONFIG.videoProviders),
+  order: () => videoOrder(CONFIG.videoProviders).order,
   jobs: createVideoJobStore(redis),
   files,
   fileBaseUrl: CONFIG.publicUrl,
@@ -101,7 +113,7 @@ const videoDeps: VideoRouterDeps = {
 }
 const stockDeps: StockDeps = {
   providers: { pexels: pexelsProvider, pixabay: pixabayProvider },
-  order: parseStockProviders(CONFIG.stockProviders),
+  order: () => stockOrder(CONFIG.stockProviders).order,
   redis,
 }
 
@@ -170,10 +182,12 @@ async function readiness(): Promise<{ ok: boolean; reason?: string; queue: boole
 // ── Chat: providers in route order; each answer goes through the two-tier cache ──────────────
 type Emit = (e: AiChatStreamEvent) => void
 
-async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
-  const req: AiChatRequest = { ...raw, models: parseModels(raw.models, 'text', models) }
-  const ready = (p: TextProviderName) => (p === 'anthropic' ? anthropicAvailable(req) : p === 'azure' ? azureProvider.chatConfigured() : true)
-  const route = chatRoute(textRoute(req), ready, razer.up('text'))
+// `opts.route` (enrichment): providers in order with their registry models already on the request, served as 'enrich'.
+async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal, opts: { route?: TextProviderName[]; cap?: 'text' | 'enrich' } = {}): Promise<AiChatResponse> {
+  const cap = opts.cap ?? 'text'
+  const req: AiChatRequest = opts.route ? raw : { ...raw, models: parseModels(raw.models, 'text', models) }
+  const ready = (p: TextProviderName) => (p === 'anthropic' ? anthropicAvailable(req) : p === 'azure' ? azureProvider.chatConfigured() : p === 'razer' ? true : registry.customServes(p, cap))
+  const route = chatRoute(opts.route ?? textRoute(req), ready, razer.up('text'))
   if (!route.length) throw new NotConfiguredError('no text provider in the requested order is available')
   const failures: string[] = []
   for (const provider of route) {
@@ -183,7 +197,8 @@ async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal)
     try {
       const r = provider === 'anthropic' ? await chatAnthropic(req, tracked, signal)
         : provider === 'azure' ? await chatAzure(req, tracked, signal)
-          : await chatRazer(req, tracked)
+          : provider === 'razer' ? await chatRazer(req, tracked)
+            : await chatCustom(provider, req, tracked, signal, cap)
       return failures.length ? { ...r, fallbackUsed: true } : r
     } catch (err) {
       // Partial output already reached the client, or nothing left to try: surface the error.
@@ -244,6 +259,23 @@ async function chatAzure(req: AiChatRequest, emit?: Emit, signal?: AbortSignal):
   }
 }
 
+// A custom provider from the registry: its adapter answers, with the same two-tier cache (keyed by slug and model).
+async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?: AbortSignal, cap: 'text' | 'enrich' = 'text'): Promise<AiChatResponse> {
+  const start = Date.now()
+  const cp = registry.custom(slug)
+  const model = registry.pickModel(slug, cap, req.models?.[slug])
+  if (!cp?.chat || !model) throw new NotConfiguredError(`text provider ${slug} is not configured`)
+  const keyed = `${slug}:${model}`
+  const hit = await cached(req, keyed, slug, start)
+  if (hit) { emit?.({ type: 'text', text: hit.content }); return { ...hit, model } }
+  const r = await cp.chat(req, model, emit, signal)
+  if (!r.toolCalls?.length && r.content && r.stopReason === 'end_turn') await remember(req, keyed, r.content)
+  return {
+    content: r.content, toolCalls: r.toolCalls, provider: slug, model: r.model, latencyMs: Date.now() - start,
+    fallbackUsed: false, cache: null, usage: r.usage, stopReason: r.stopReason,
+  }
+}
+
 async function chatRazer(req: AiChatRequest, emit?: Emit): Promise<AiChatResponse> {
   const start = Date.now()
   const model = ollamaModelFor(req)
@@ -266,7 +298,7 @@ async function chatRazer(req: AiChatRequest, emit?: Emit): Promise<AiChatRespons
  *  PaddleOCR/Ollama when razer is reached. razer's text model is not used: an Ollama text model may not read images. */
 async function handleVision(raw: VisionRequest): Promise<VisionResponse> {
   const body: VisionRequest = { ...raw, models: parseModels(raw.models, 'text', models) }
-  const ready = (p: TextProviderName) => !body.model && (p === 'anthropic' ? anthropicAvailable(body) : p === 'azure' && azureProvider.chatConfigured())
+  const ready = (p: TextProviderName) => !body.model && (p === 'anthropic' ? anthropicAvailable(body) : p === 'azure' ? azureProvider.chatConfigured() : registry.customServes(p, 'vision'))
   // A single image can still be read by PaddleOCR while Ollama is down.
   const razerUp = razer.up('vision') || (body.images?.length === 1 && razer.up('ocr'))
   const route = visionRoute(textRoute(body), ready, razerUp)
@@ -274,13 +306,22 @@ async function handleVision(raw: VisionRequest): Promise<VisionResponse> {
   for (const [i, provider] of route.entries()) {
     try {
       if (provider === 'razer') return await runJob<VisionResponse>({ kind: 'vision', payload: body })
-      return provider === 'anthropic' ? await anthropicVision(body) : await azureProvider.vision(body)
+      if (provider === 'anthropic') return await anthropicVision(body)
+      return provider === 'azure' ? await azureProvider.vision(body) : await visionCustom(provider, body)
     } catch (err) {
       if (i === route.length - 1) throw err
       console.warn(`[ai-gateway] ${provider} vision failed, falling back: ${(err as Error).message.slice(0, 300)}`)
     }
   }
   throw new NotConfiguredError('no vision provider in the requested order is available')
+}
+
+async function visionCustom(slug: string, body: VisionRequest): Promise<VisionResponse> {
+  const cp = registry.custom(slug)
+  const model = registry.pickModel(slug, 'vision', body.models?.[slug])
+  if (!cp?.vision || !model) throw new NotConfiguredError(`vision provider ${slug} is not configured`)
+  const r = await cp.vision(body, model)
+  return { ok: !!r.text, text: r.text, model: r.model, provider: slug, pages: body.images.length, usage: r.usage }
 }
 
 /** PaddleOCR only, never a model, so a document reads the same every time (KYB). Not queued: an OCR call must not
@@ -326,22 +367,26 @@ async function handleTransliterate(req: import('node:http').IncomingMessage): Pr
 
 // Cached model lists only: the admin reads this with a short timeout, so a slow Ollama must not hold it up.
 function report(): ProvidersResponse {
+  const text = textOrder(), image = imageOrder(CONFIG.imageProviders), video = videoOrder(CONFIG.videoProviders)
+  const stt = sttOrder(CONFIG.sttProviders), tts = ttsOrder(CONFIG.ttsProviders), stock = stockOrder(CONFIG.stockProviders)
+  const embed = embedDefault(process.env.AI_EMBED_PROVIDER)
   return providersReport({
     models,
+    orderSource: { text: text.source, image: image.source, video: video.source, stt: stt.source, tts: tts.source, embed: embed.source, stock: stock.source },
     text: {
-      order: TEXT_PROVIDER_ORDER,
+      order: text.order,
       status: {
         anthropic: { name: 'anthropic', configured: anthropicConfigured(), keyFallback: !!CONFIG.anthropicApiKey },
         razer: { name: 'razer', configured: !ollamaPool.knownDown(), healthy: razer.up('text') },
         azure: { name: 'azure', configured: azureProvider.chatConfigured() },
       },
     },
-    image: { order: imageDeps.order, providers: imageDeps.providers, healthy: { razer: razer.up('image') } },
-    video: videoDeps,
-    stt: sttDeps,
-    tts: ttsDeps,
+    image: { order: image.order, providers: imageDeps.providers, healthy: { razer: razer.up('image') } },
+    video: { order: video.order, providers: videoDeps.providers },
+    stt: { order: stt.order, providers: sttDeps.providers },
+    tts: { order: tts.order, providers: ttsDeps.providers },
     embed: {
-      default: embedDeps.defaultProvider,
+      default: embed.provider,
       status: {
         razer: { name: 'razer', configured: !ollamaPool.knownDown(), healthy: razer.up('embed') },
         azure: { name: 'azure', configured: azureProvider.embedConfigured() },
@@ -349,7 +394,7 @@ function report(): ProvidersResponse {
     },
     ocr: [{ name: 'paddleocr', configured: ocrStatus().ok, healthy: razer.up('ocr') }],
     ocrModel: OCR_MODEL,
-    stock: stockDeps,
+    stock: { order: stock.order, providers: stockDeps.providers },
     razer: razer.report(),
   })
 }
@@ -419,7 +464,7 @@ function json(res: import('node:http').ServerResponse, status: number, body: unk
 }
 
 function errorStatus(err: unknown): number {
-  return err instanceof HttpError || err instanceof ValidationError || err instanceof UpstreamError || err instanceof NotConfiguredError
+  return err instanceof HttpError || err instanceof ValidationError || err instanceof UpstreamError || err instanceof NotConfiguredError || err instanceof CodedHttpError
     ? err.status : 500
 }
 
@@ -440,6 +485,20 @@ async function streamChat(body: AiChatRequest, res: import('node:http').ServerRe
   }
   res.end()
 }
+
+// What GET /v1/registry reports for the coded providers: their own configured() states.
+const registryDeps: RegistryHttpDeps = {
+  registry,
+  configured: {
+    anthropic: anthropicConfigured, razer: () => !ollamaPool.knownDown(), azure: () => azureProvider.chatConfigured() || azureProvider.embedConfigured(),
+    google: () => googleProvider.configured(), replicate: () => replicateProvider.configured(),
+    sarvam: () => sarvamProvider.transcribeConfigured() || sarvamProvider.speakConfigured(),
+    pexels: () => pexelsProvider.configured(), pixabay: () => pixabayProvider.configured(),
+  },
+  razerHealthy: () => razer.up('text'),
+}
+registry.start(pgPool, CONFIG.registryRefreshMs)
+const enrichDeps: EnrichDeps = { pool: pgPool, chat: (req, route) => handleChat(req, undefined, undefined, route ? { route, cap: 'enrich' } : {}) }
 
 const server = createServer(async (req, res) => {
   try {
@@ -462,11 +521,21 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/v1/providers') {
       return json(res, 200, report())
     }
+    if (req.method === 'GET' && path === '/v1/registry') return json(res, 200, registryReport(registryDeps))
+    if (req.method === 'POST' && path === '/v1/registry/reload') return json(res, 200, await handleRegistryReload(registryDeps))
+    if (req.method === 'POST' && path === '/v1/registry/test') return json(res, 200, await handleRegistryTest(await readBody(req, 64 * 1024), registryDeps))
     if (req.method === 'POST' && path === '/v1/chat') {
-      return json(res, 200, await handleChat(await readBody(req)))
+      const body = await readBody(req)
+      rejectEnrichment(body)
+      return json(res, 200, await handleChat(body))
     }
     if (req.method === 'POST' && path === '/v1/chat/stream') {
-      return await streamChat(await readBody(req), res)
+      const body = await readBody(req)
+      rejectEnrichment(body)
+      return await streamChat(body, res)
+    }
+    if (req.method === 'POST' && path === '/v1/enrich') {
+      return json(res, 200, await handleEnrich(await readBody(req), enrichDeps))
     }
     if (req.method === 'POST' && path === '/v1/embed') {
       return json(res, 200, await handleEmbed(await readBody(req), embedDeps))
@@ -527,19 +596,21 @@ const server = createServer(async (req, res) => {
     const status = errorStatus(err)
     const body: Record<string, unknown> = { error: err instanceof Error ? err.message : 'internal error' }
     if (err instanceof UpstreamError) body.tried = err.tried
+    if (err instanceof CodedHttpError) body.code = err.code
     json(res, status, body)
   }
 })
 
 server.listen(CONFIG.port, () => {
   // eslint-disable-next-line no-console
-  console.log(`[ai-gateway] listening on :${CONFIG.port} -> ollama [${CONFIG.ollamaBaseUrls.join(', ')}], text order [${TEXT_PROVIDER_ORDER.join(', ')}], stt [${sttDeps.order.join(', ')}], tts [${ttsDeps.order.join(', ')}], embed ${embedDeps.defaultProvider}, auth ${CONFIG.gatewayTokens.length ? 'on' : 'OFF (AI_GATEWAY_TOKEN unset)'}`)
+  console.log(`[ai-gateway] listening on :${CONFIG.port} -> ollama [${CONFIG.ollamaBaseUrls.join(', ')}], text order [${textOrder().order.join(', ')}], stt [${sttOrder(CONFIG.sttProviders).order.join(', ')}], tts [${ttsOrder(CONFIG.ttsProviders).order.join(', ')}], embed ${embedDeps.defaultProvider}, auth ${CONFIG.gatewayTokens.length ? 'on' : 'OFF (AI_GATEWAY_TOKEN unset)'}`)
 })
 
 shutdownOnSignals({
   server,
   stop: () => {
     clearInterval(poller)
+    registry.stop()
     ollamaPool.stop()
     ocrProbe.stop()
     translateProbe.stop()

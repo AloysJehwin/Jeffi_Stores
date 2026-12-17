@@ -11,7 +11,7 @@ function StarRow({ className }: { className: string }) {
   return (
     <span className={`flex ${className}`}>
       {[0, 1, 2, 3, 4].map(i => (
-        <svg key={i} className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+        <svg key={i} className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d={STAR_PATH} />
         </svg>
       ))}

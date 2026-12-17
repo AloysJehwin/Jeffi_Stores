@@ -18,7 +18,7 @@ export function ecomVoice(brand = platformBrandName()): CopyVoice {
   return {
     advertiser: `${brand}, a platform where Indian businesses run their own online store, GST billing, stock and Amazon/Flipkart selling`,
     audience: 'small business owners, shopkeepers and online sellers in India',
-    angles: 'own online store, sell on marketplaces, GST billing, one dashboard, plans and free trial, call to sign up',
+    angles: 'own online store, sell on marketplaces, GST billing, one dashboard, no platform fee on the Basic plan, Showcase website free for the first month (no other free trial), call to sign up',
   }
 }
 

@@ -13,6 +13,82 @@
         "segments": "New segment"
       }
     },
+    "automatic": {
+      "title": "Automatic",
+      "hint": "Messages the platform sends on its own. Last 30 days.",
+      "noun": "automatic campaigns",
+      "name": "Name",
+      "status": "Status",
+      "running": "Running",
+      "paused": "Paused",
+      "sent": "Sent",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "finished": "Finished setup",
+      "unsubscribed": "Unsubscribed",
+      "onboardingReminders": {
+        "name": "Unfinished sign-up reminders",
+        "kind": "Reminds owners who stopped part-way through onboarding to finish setting up their store.",
+        "back": "Back to campaigns",
+        "pause": "Pause",
+        "resume": "Resume",
+        "pausedDone": "Reminders paused. No more will go out until you resume.",
+        "resumedDone": "Reminders resumed.",
+        "pauseTitle": "Pause the reminders?",
+        "pauseBody": "No reminder emails go out while this is paused. Owners who become due meanwhile get theirs after you resume.",
+        "failed": "Something went wrong. Try again.",
+        "tabs": {
+          "overview": "Overview",
+          "emails": "Emails",
+          "recipients": "Recipients"
+        },
+        "last30": "Last 30 days",
+        "total": "Since the start",
+        "kpi": {
+          "sent": "Reminders sent",
+          "owners": "{n, plural, one {{n} owner} other {{n} owners}}",
+          "openRate": "Open rate",
+          "clickRate": "Click rate",
+          "finishedRate": "Finished setup",
+          "finishedSub": "{n, plural, one {{n} owner} other {{n} owners}} afterwards",
+          "unsubscribed": "Unsubscribed",
+          "opens": "{n} opens",
+          "clicks": "{n} clicks"
+        },
+        "schedule": {
+          "title": "How it works",
+          "who": "Who: owners who started onboarding, have no store yet and left it idle. Anyone who unsubscribed, platform staff and the platform's own accounts are skipped.",
+          "first": "Reminder 1: {hours} hours after their last activity in onboarding.",
+          "second": "Reminder 2: {hours} hours after their last activity, only if nothing changed since reminder 1. If they come back, the clock starts over.",
+          "gap": "Never more than one reminder in {hours} hours to the same owner.",
+          "quiet": "Quiet hours: reminders go out between 9:00 and 20:00 India time only. The job runs every hour.",
+          "cap": "At most {n} reminders per owner, ever.",
+          "stop": "Stops when the owner submits onboarding, gets a store, unsubscribes, or the draft is over {days} days old.",
+          "language": "Each email is in the owner's own language."
+        },
+        "emails": {
+          "language": "Language",
+          "number": "Reminder {n}",
+          "subject": "Subject",
+          "hint": "Sample owner and step; nothing is sent."
+        },
+        "recipients": {
+          "title": "Recipients",
+          "hint": "Every reminder sent, newest first.",
+          "search": "Search name or email",
+          "owner": "Owner",
+          "number": "Reminder",
+          "sentAt": "Sent",
+          "opened": "Opened",
+          "clicked": "Clicked",
+          "finished": "Finished setup",
+          "unsubscribed": "Unsubscribed",
+          "yes": "Yes",
+          "empty": "No reminders sent yet.",
+          "noun": "reminders"
+        }
+      }
+    },
     "common": {
       "cancel": "Cancel",
       "failed": "Something went wrong. Try again.",
@@ -484,7 +560,6 @@
       "sampleContact": "a sample contact"
     }
   },
-
   "googleAds": {
     "title": "Google Ads",
     "intro": "Ads for ecom ({origin}): plans, apps and sign-ups. Jeffi Stores' own Google Ads account stays in its admin panel.",
@@ -720,7 +795,6 @@
       "problems": "Fix these first"
     }
   },
-
   "metaAds": {
     "title": "Meta Ads",
     "intro": "Ecom's own Meta ad account, for advertising {origin}. Apart from Jeffi Stores' account in its admin.",
@@ -900,6 +974,54 @@
     "description": "Visits to ecom.jeffistores.in, counted by its own first-party tracker: where they came from, what they did, and how far they got through sign-up.",
     "live": "Visitors in the last 30 minutes. Refreshes every 30 seconds while this tab is open.",
     "tryAgain": "Try again",
+    "referrals": {
+      "title": "Referrals",
+      "description": "Merchants who signed up through a referral link, and the wallet credit paid for them.",
+      "empty": "No referrals yet.",
+      "kpi": {
+        "total": "Referrals",
+        "pending": "Pending",
+        "rewarded": "Rewarded",
+        "paidOut": "Credit paid out",
+        "paidOutSub": "{referrer} to referrers, {referee} to new merchants"
+      },
+      "cols": {
+        "referred": "New merchant",
+        "referrer": "Referred by",
+        "ref": "Link",
+        "source": "Link type",
+        "status": "Status",
+        "signedUp": "Signed up",
+        "rewardedOn": "Rewarded on",
+        "credit": "Credit (referrer / new)"
+      },
+      "status": {
+        "pending": "Pending",
+        "rewarded": "Rewarded",
+        "void": "No referrer"
+      },
+      "source": {
+        "code": "Owner code",
+        "store": "Store",
+        "showcase": "Showcase site",
+        "flagship": "Flagship or unknown"
+      },
+      "note": {
+        "monthly_cap": "Monthly cap reached",
+        "referrer_no_tenant": "Referrer has no active store",
+        "referee_no_tenant": "New merchant has no workspace",
+        "credit_failed": "Wallet credit failed",
+        "no_referrer": "No referrer"
+      },
+      "poweredBy": {
+        "title": "Powered-by sign-ups",
+        "description": "Merchants who signed up from a Powered-by link, by where it was shown.",
+        "empty": "No sign-ups from Powered-by links yet.",
+        "source": "Source",
+        "signups": "Sign-ups",
+        "rewarded": "Rewarded"
+      }
+    },
     "tabs": {
       "overview": "Overview",
       "acquisition": "Acquisition",
@@ -1141,5 +1263,65 @@
         "purchase": "Paid"
       }
     }
+  },
+  "partners": {
+    "title": "Partners",
+    "description": "Applications to the partner programme, approved partners with their commission, and payouts.",
+    "failed": "Something went wrong",
+    "approved": "Partner approved and emailed",
+    "approvedNoMail": "Partner approved, but the email could not be sent",
+    "rejected": "Application rejected",
+    "payoutRecorded": "Payout recorded; {n} commissions marked paid",
+    "applications": "Applications",
+    "partners": "Partners",
+    "noApplications": "No applications yet.",
+    "noPartners": "No partners yet.",
+    "termsNote": "New approvals earn {pct}% for {months} months from each merchant first payment (PARTNER_COMMISSION_PCT and PARTNER_COMMISSION_MONTHS). Existing partners keep the terms they were approved on.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "recordPayout": "Record payout",
+    "notLinked": "no account yet",
+    "termsValue": "{pct}% for {months} months",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "type": {
+      "ca": "CA or accountant",
+      "dealer": "Tally or software dealer",
+      "agency": "Digital agency",
+      "creator": "Creator or trainer",
+      "other": "Other"
+    },
+    "cols": {
+      "applicant": "Applicant",
+      "firm": "Firm",
+      "clients": "Clients",
+      "about": "Website and message",
+      "status": "Status",
+      "applied": "Applied",
+      "partner": "Partner",
+      "type": "Type",
+      "terms": "Terms",
+      "merchants": "Merchants",
+      "accrued": "Accrued",
+      "paid": "Paid",
+      "outstanding": "Outstanding"
+    },
+    "kpi": {
+      "partners": "Partners",
+      "accrued": "Commission accrued",
+      "outstanding": "Outstanding"
+    },
+    "payoutFor": "Record a payout for {partner}. Outstanding: {outstanding}.",
+    "amountInr": "Amount paid (₹)",
+    "reference": "Payment reference",
+    "note": "Note (optional)",
+    "savePayout": "Save payout",
+    "cancel": "Cancel",
+    "payoutHelp": "Marks this partner oldest accrued commissions as paid, up to the amount; no commission is split. Record it after the money has been sent. TDS, if any, is handled outside this page."
   }
 }

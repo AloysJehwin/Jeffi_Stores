@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count} ഉൽപ്പന്നം} other {{count} ഉൽപ്പന്നങ്ങൾ}}",
     "pagination": {
       "range": "{total} ൽ {from}–{to}",
-      "prev": "മുമ്പത്തേത്"
+      "prev": "മുമ്പത്തേത്",
+      "label": "പേജ് നമ്പറുകൾ"
     },
     "percentOff": "{percent}% കിഴിവ്",
     "allProducts": "എല്ലാ ഉൽപ്പന്നങ്ങളും",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "അറിയിപ്പ്"
+    "label": "അറിയിപ്പ്",
+    "pause": "അറിയിപ്പുകൾ താൽക്കാലികമായി നിർത്തുക",
+    "play": "അറിയിപ്പുകൾ തുടരുക"
   },
   "skeleton": {
     "cart": {

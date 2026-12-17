@@ -35,14 +35,14 @@ export interface HeroSlide {
 // i18n-keys: storefront.home.hero.subtitles.*
 const LEGACY_COPY: Record<string, { badge: string; badgeColor: string; subtitle: string }> = {
   fasteners: { badge: 'newArrivals', badgeColor: 'bg-primary-500', subtitle: 'fasteners' },
-  'power-transmission': { badge: 'topPicks', badgeColor: 'bg-red-500', subtitle: 'powerTransmission' },
+  'power-transmission': { badge: 'topPicks', badgeColor: 'bg-red-600', subtitle: 'powerTransmission' },
   'tools-equipment': { badge: 'bestSellers', badgeColor: 'bg-accent-500', subtitle: 'tools' },
-  'welding-supplies': { badge: 'trustedQuality', badgeColor: 'bg-emerald-600', subtitle: 'welding' },
+  'welding-supplies': { badge: 'trustedQuality', badgeColor: 'bg-emerald-700', subtitle: 'welding' },
   'electrical-cables': { badge: 'inStock', badgeColor: 'bg-blue-600', subtitle: 'electrical' },
   'industrial-components': { badge: 'precisionParts', badgeColor: 'bg-purple-600', subtitle: 'components' },
-  'material-handling': { badge: 'heavyDuty', badgeColor: 'bg-orange-600', subtitle: 'materialHandling' },
-  abrasives: { badge: 'topPicks', badgeColor: 'bg-yellow-600', subtitle: 'abrasives' },
-  'lubricants-chemicals': { badge: 'inStock', badgeColor: 'bg-teal-600', subtitle: 'lubricants' },
+  'material-handling': { badge: 'heavyDuty', badgeColor: 'bg-orange-700', subtitle: 'materialHandling' },
+  abrasives: { badge: 'topPicks', badgeColor: 'bg-yellow-700', subtitle: 'abrasives' },
+  'lubricants-chemicals': { badge: 'inStock', badgeColor: 'bg-teal-700', subtitle: 'lubricants' },
   'safety-equipment': { badge: 'staySafe', badgeColor: 'bg-rose-600', subtitle: 'safety' },
 }
 
@@ -158,7 +158,7 @@ export default function HeroCarousel({ slides }: Props) {
                   {s.title.replace(' ', '\n')}
                 </h1>
                 {s.subtitle && (
-                  <p className="text-white/50 text-xs sm:text-sm leading-relaxed max-w-[180px] sm:max-w-[260px]">
+                  <p className="text-white/80 text-xs sm:text-sm leading-relaxed max-w-[180px] sm:max-w-[260px]">
                     {s.subtitle}
                   </p>
                 )}

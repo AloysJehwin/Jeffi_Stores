@@ -61,7 +61,7 @@ describe('StockBadgeMark', () => {
     const { container, rerender } = render(<StockBadgeMark product={product} />)
     expect(container).toBeEmptyDOMElement()
     rerender(<StockBadgeMark product={product} always inStockText="Available" />)
-    expect(screen.getByText('Available')).toHaveClass('text-green-600')
+    expect(screen.getByText('Available')).toHaveClass('text-green-700')
   })
 
   it('shows sold out with custom words', () => {

@@ -8,6 +8,7 @@ import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
 import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { hasPlanScope } from '@/lib/auth/plan-gate'
+import { currentPlanCanHidePoweredBy } from '@/lib/branding/powered-by-server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { siteControlsMovedTo } from '@/lib/admin/settings-hub'
@@ -102,9 +103,12 @@ export default async function SiteControlsPage({
   // full set, so hasScope alone would never lock them. hasPlanScope folds in getTenantPlan (and
   // returns true for the flagship, which has no plan limit).
   const hasCustomerPrograms = await hasPlanScope(admin.role, adminScopes, 'campaigns:read')
+  const canHidePoweredBy = await currentPlanCanHidePoweredBy()
 
   // i18n-keys: admin.core.siteControls.messagingLocks.*
   const t = await getTranslations('admin.core')
+  // i18n-keys: admin.tours.ui.*
+  const tt = await getTranslations('admin.tours')
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
@@ -299,6 +303,18 @@ export default async function SiteControlsPage({
                   </div>
                   <div>
                     <TemplateVariablesPanel />
+                  </div>
+                  <div>
+                    <SectionCard title={tt('ui.siteControlsTitle')} description={tt('ui.siteControlsDescription')}>
+                      <FullSpan>
+                        <ToggleControl
+                          settingKey="feature_page_tours_enabled"
+                          label={tt('ui.siteControlsLabel')}
+                          hint={tt('ui.siteControlsHint')}
+                          initial={c.flags.pageToursEnabled}
+                        />
+                      </FullSpan>
+                    </SectionCard>
                   </div>
                 </>
               ),
@@ -725,6 +741,16 @@ export default async function SiteControlsPage({
                             hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
                             initial={c.storefront.statsJson}
                             rows={4}
+                          />
+                        </FullSpan>
+                        <FullSpan>
+                          <ToggleControl
+                            settingKey="feature_powered_by_enabled"
+                            label={t('siteControls.storefront.poweredBy')}
+                            hint={t('siteControls.storefront.poweredByHint')}
+                            initial={canHidePoweredBy ? c.flags.poweredByEnabled : true}
+                            locked={!canHidePoweredBy}
+                            lockedHint={t('siteControls.storefront.poweredByLock')}
                           />
                         </FullSpan>
                       </SectionCard>

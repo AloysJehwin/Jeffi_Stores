@@ -29,7 +29,7 @@ export default function PackingSlipsTabs() {
       <div className="mb-5">
         <PageHeader title={t('packingSlips.title')} description={t('packingSlips.description')} />
       </div>
-      <div className="mb-5">
+      <div className="mb-5" data-tour="packingSlips.tabs">
         <Tabs tabs={tabs} value={tab} onChange={setTab} />
       </div>
     </>
@@ -40,7 +40,7 @@ export default function PackingSlipsTabs() {
     <div className="p-4 sm:p-6">
       {header}
       {/* The period is the slips list's order date; the strip follows the other filters too. */}
-      <OverviewPanel
+      <div data-tour="packingSlips.overview"><OverviewPanel
         endpoint="/api/admin/packing-slips/overview"
         fallback="7d"
         query={filters}
@@ -48,7 +48,7 @@ export default function PackingSlipsTabs() {
         filters={
           <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} period noun={t('packingSlips.ordersNoun')} tab="overview" exportable />
         }
-      />
+      /></div>
     </div>
     </TabActionsHost>
   )

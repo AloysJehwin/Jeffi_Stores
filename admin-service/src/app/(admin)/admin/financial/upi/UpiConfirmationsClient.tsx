@@ -246,9 +246,10 @@ export default function UpiConfirmationsClient() {
 
   return (
     <Section title={t('financial.col.payments')}>
-      <div className="mb-4 w-full max-w-[14rem]">
+      <div data-tour="upi.filter" className="mb-4 w-full max-w-[14rem]">
         <AdminSelect sm value={status} onChange={setStatus} options={filters} />
       </div>
+      <div data-tour="upi.table">
       <DataTable<Row>
         bare
         rows={list.rows}
@@ -261,6 +262,7 @@ export default function UpiConfirmationsClient() {
         noun={t('financial.nouns.payments')}
         empty={status === 'awaiting_confirmation' ? t('financial.upi.noneWaiting') : t('financial.upi.noneMatching')}
       />
+      </div>
     </Section>
   )
 }

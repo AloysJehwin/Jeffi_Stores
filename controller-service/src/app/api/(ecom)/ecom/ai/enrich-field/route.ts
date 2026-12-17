@@ -5,16 +5,25 @@ import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { hasService, listServiceApprovals, blockedServices } from '@/lib/tenant-registry'
 import { enrichField, parseEnrichBody } from '@/lib/ai/enrich-field'
 import { runBilledTo } from '@/lib/ai/billing'
+import { enrichmentStatus, refuseWhenEnrichmentOff } from '@/lib/ai/enrichment-gate'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 // "Enrich with AI" in the ecom console: any workspace with an approved Messaging or Documents service. Charged to that
 // workspace's wallet (runBilledTo), since the console runs on the controller, outside the store's own scope.
+export async function GET(request: NextRequest) {
+  const ctx = await ownerApi(request)
+  if (ctx instanceof NextResponse) return ctx
+  return enrichmentStatus(ctx.tenant.id)
+}
+
 export async function POST(request: NextRequest) {
   const ctx = await ownerApi(request)
   if (ctx instanceof NextResponse) return ctx
   const blocked = blockedServices(await listServiceApprovals(ctx.tenant.id))
   const ok = (['messaging', 'documents'] as const).some(s => hasService(ctx.tenant, s) && !blocked.has(s))
   if (!ok) return NextResponse.json({ error: 'AI writing is available once your Messaging or Documents access is approved' }, { status: 403 })
+  const off = await refuseWhenEnrichmentOff(ctx.tenant.id)
+  if (off) return off
   const body = await request.json().catch(() => null)
   if (!body) return NextResponse.json({ error: await controllerApi('invalidJson') }, { status: 400 })
   try {

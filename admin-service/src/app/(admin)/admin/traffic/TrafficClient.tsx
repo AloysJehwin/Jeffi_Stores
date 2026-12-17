@@ -77,14 +77,17 @@ export default function TrafficClient() {
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader title={t('traffic.title')} description={t('traffic.description')} />
 
-      <Tabs<TrafficTab> tabs={TRAFFIC_TABS.map(id => ({ id, label: t(`traffic.tabs.${id}`) }))} value={tab} onChange={setTab} />
+      <div data-tour="traffic.tabs">
+        <Tabs<TrafficTab> tabs={TRAFFIC_TABS.map(id => ({ id, label: t(`traffic.tabs.${id}`) }))} value={tab} onChange={setTab} />
+      </div>
 
       {live ? (
         <p className="text-xs text-foreground-muted">{t('traffic.live')}</p>
       ) : (
-        <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<>{EXPORT_KEYS[tab] && <ExportButton exportKey={EXPORT_KEYS[tab]!} range={{ from: period.from, to: period.to }} />}<PageInsights config={trafficInsights(t)} /></>} />
+        <PeriodBar tour="traffic.period" value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<>{EXPORT_KEYS[tab] && <ExportButton exportKey={EXPORT_KEYS[tab]!} range={{ from: period.from, to: period.to }} />}<PageInsights config={trafficInsights(t)} /></>} />
       )}
 
+      <div data-tour="traffic.report">
       {error ? (
         <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{tc('actions.retry')}</button>} />
       ) : !ready ? (
@@ -92,6 +95,7 @@ export default function TrafficClient() {
       ) : (
         <TabBody key={key} tab={tab} data={ready} />
       )}
+      </div>
     </div>
     </TabActionsHost>
   )

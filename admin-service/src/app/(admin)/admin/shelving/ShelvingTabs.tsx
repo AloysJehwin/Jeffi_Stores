@@ -33,6 +33,7 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
     <div className="h-full flex flex-col">
       <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
         <PageHeader title={t('shelving.title')} description={t('shelving.description')} />
+        <div data-tour="shelving.tabs">
         <Tabs
           tabs={[
             { id: 'overview' as View, label: t('shelving.tabs.overview') },
@@ -41,9 +42,10 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
           value={view}
           onChange={set}
         />
+        </div>
       </div>
       {view === 'overview' ? (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6" data-tour="shelving.overview">
           <ShelvingOverview />
         </div>
       ) : (

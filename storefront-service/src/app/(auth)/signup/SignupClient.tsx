@@ -506,7 +506,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           )}
 
           {error && (
-            <div className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
+            <div role="alert" className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
               {error}
             </div>
           )}
@@ -543,6 +543,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="firstName"
                     type="text"
+                    autoComplete="given-name"
                     required
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
@@ -558,6 +559,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="lastName"
                     type="text"
+                    autoComplete="family-name"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
@@ -573,6 +575,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -593,6 +596,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="phone"
                     type="tel"
+                    autoComplete="tel-national"
                     inputMode="numeric"
                     maxLength={10}
                     value={phone}
@@ -603,7 +607,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   />
                 </div>
                 {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
                 )}
               </div>
 
@@ -621,7 +625,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
-                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidDob')}</p>
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
                 )}
               </div>
 
@@ -683,6 +687,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="g-firstName"
                     type="text"
+                    autoComplete="given-name"
                     required
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
@@ -697,6 +702,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="g-lastName"
                     type="text"
+                    autoComplete="family-name"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
@@ -720,6 +726,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="g-email"
                     type="email"
+                    autoComplete="email"
                     value={email}
                     readOnly
                     disabled
@@ -739,6 +746,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <input
                     id="g-phone"
                     type="tel"
+                    autoComplete="tel-national"
                     inputMode="numeric"
                     maxLength={10}
                     value={phone}
@@ -749,7 +757,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   />
                 </div>
                 {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
                 )}
               </div>
 
@@ -767,7 +775,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
-                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidDob')}</p>
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
                 )}
               </div>
 
@@ -837,10 +845,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   id="otp"
                   type="text"
                   required
-                  maxLength={6}
                   value={otp}
                   ref={otpInputRef}
-                  onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
+                  onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
                     otp.length === 6
                       ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'

@@ -225,7 +225,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                 {/* Stars */}
                 <div className="mb-4">
                   <p className="text-sm font-medium text-foreground mb-2">
-                    {t('reviewModal.rating')} <span className="text-red-500">*</span>
+                    {t('reviewModal.rating')} <span className="text-red-600 dark:text-red-400">*</span>
                   </p>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map(n => (
@@ -317,7 +317,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                 {/* Comment */}
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-foreground mb-1">
-                    {t('reviewModal.review')} <span className="text-red-500">*</span>
+                    {t('reviewModal.review')} <span className="text-red-600 dark:text-red-400">*</span>
                   </label>
                   <textarea
                     value={s.comment}
@@ -394,7 +394,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                   </div>
                 </div>
 
-                {s.error && <p className="text-sm text-red-500 mt-2">{s.error}</p>}
+                {s.error && <p className="text-sm text-red-600 dark:text-red-400 mt-2">{s.error}</p>}
               </div>
             )
           })}

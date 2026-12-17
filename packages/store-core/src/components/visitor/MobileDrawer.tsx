@@ -147,7 +147,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               className="ui-btn shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
               aria-label={t('menu.close')}
             >
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -218,7 +218,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             >
               <span>{t('header.wishlist')}</span>
               {wishlistCount > 0 && (
-                <span className="ui-badge bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+                <span className="ui-badge bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5">
                   {wishlistCount}
                 </span>
               )}

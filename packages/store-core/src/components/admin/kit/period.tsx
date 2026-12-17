@@ -36,8 +36,9 @@ const INLINE: PeriodPreset[] = ['today', 'yesterday', '7d', '30d', 'last_month']
 type Choice = PeriodPreset | 'all'
 
 /** `actions` sit at the right of the bar, before Refresh (e.g. the page's insights button). */
-export function PeriodBar({ value, onChange, onRefresh, busy, actions, compare = true }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode; compare?: boolean }) {
-  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare={compare} />
+/** `tour` names the controls for a page tour; they render in the tab line, away from where PeriodBar sits. */
+export function PeriodBar({ value, onChange, onRefresh, busy, actions, compare = true, tour }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode; compare?: boolean; tour?: string }) {
+  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare={compare} tour={tour} />
 }
 
 export type PeriodBasis = { id: string; label: string }
@@ -70,6 +71,7 @@ function PeriodControls({
   bases,
   basis,
   onBasis,
+  tour,
 }: {
   value: Period | null
   onChange: (p: Period | null) => void
@@ -81,6 +83,7 @@ function PeriodControls({
   bases?: PeriodBasis[]
   basis?: string
   onBasis?: (id: string) => void
+  tour?: string
 }) {
   const t = useTranslations('admin.kit')
   // i18n-keys: admin.kit.period.presets.*
@@ -90,7 +93,7 @@ function PeriodControls({
   const inline: Choice[] = allowAll ? ['all', ...INLINE] : INLINE
   return (
     <TabActionsPortal>
-      <div className="flex items-center justify-end gap-1.5">
+      <div data-tour={tour} className="flex items-center justify-end gap-1.5">
         <SegmentedControl
           ariaLabel={t('period.presetsLabel')}
           className="hidden shrink-0 xl:inline-flex"

@@ -100,7 +100,8 @@
     "contactEmail": "Email",
     "contactPhone": "Phone",
     "haveCoupon": "Have a coupon? <link>Apply it in your cart</link>",
-    "subtotal": "Subtotal"
+    "subtotal": "Subtotal",
+    "quantityLabel": "Quantity for {name}"
   },
   "trustBadges": {
     "secure": {

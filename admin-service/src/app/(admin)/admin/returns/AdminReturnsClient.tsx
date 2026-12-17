@@ -389,7 +389,7 @@ export default function AdminReturnsClient() {
     <div className="space-y-4">
       {/* Tabs */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex w-fit h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible">
+        <div className="flex w-fit h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible" data-tour="returns.buckets">
           {STATUS_TABS.map(tab => (
             <button
               key={tab.key}
@@ -431,7 +431,7 @@ export default function AdminReturnsClient() {
         )}
       </div>
 
-      <ListFilters entity="returns" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable />
+      <div data-tour="returns.filters"><ListFilters entity="returns" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable /></div>
 
       {list.loading ? (
         <RequestCardsLoading />
@@ -450,7 +450,7 @@ export default function AdminReturnsClient() {
               : t('returns.empty.active')}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour="returns.list">
           {returns.map(row => (
             <ReturnCard key={row.id} row={row} onValuated={list.reload} />
           ))}

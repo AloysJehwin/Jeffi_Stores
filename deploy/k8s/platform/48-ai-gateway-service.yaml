@@ -81,8 +81,7 @@ spec:
             - { name: RAG_EMBED_MODEL, value: 'nomic-embed-text' }
             - { name: AI_JOB_ATTEMPTS, value: '3' }
             - { name: AI_WORKER_CONCURRENCY, value: '2' }
-            - { name: AI_IMAGE_PROVIDERS, value: 'razer,google,replicate,azure' }
-            - { name: AI_VIDEO_PROVIDERS, value: 'google,replicate,azure' }
+            # Provider orders come from the controller's provider registry (priorities); an AI_*_PROVIDERS env var pins one.
             - { name: AI_IMAGE_CACHE_TTL_SECONDS, value: '3600' }
             - { name: AI_FILES_TTL_SECONDS, value: '3600' }
             - { name: AI_VIDEO_TTL_SECONDS, value: '86400' }
@@ -98,9 +97,6 @@ spec:
             - { name: GOOGLE_VEO_FALLBACK, value: 'veo-3.0-generate-001' }
             - { name: GOOGLE_TIMEOUT_MS, value: '120000' }
             - { name: REPLICATE_TIMEOUT_MS, value: '180000' }
-            - { name: AI_STOCK_PROVIDERS, value: 'pexels,pixabay' }
-            - { name: AI_STT_PROVIDERS, value: 'sarvam,azure' }
-            - { name: AI_TTS_PROVIDERS, value: 'sarvam,azure' }
             - { name: SARVAM_STT_MODEL, value: 'saaras:v3' }
             - { name: SARVAM_TTS_MODEL, value: 'bulbul:v3' }
             - { name: AI_ANTHROPIC_MODELS, value: 'claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5' }

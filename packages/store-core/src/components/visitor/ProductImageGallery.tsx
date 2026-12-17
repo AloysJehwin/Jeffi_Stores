@@ -86,7 +86,7 @@ export default function ProductImageGallery({
     return (
       <div className="ui-card relative bg-surface-elevated rounded-xl overflow-hidden border border-border-default">
         <div className="w-full h-96 flex items-center justify-center">
-          <svg className="w-32 h-32 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-32 h-32 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -138,7 +138,7 @@ export default function ProductImageGallery({
   const saleRibbon = hasSale && (
     <div
       // theme-exempt: corner ribbons keep their own shadow over the photo
-      className="absolute top-7 right-[-28px] w-32 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-xs font-bold text-center py-1 shadow-md pointer-events-none select-none z-10"
+      className="absolute top-7 right-[-28px] w-32 rotate-45 bg-gradient-to-r from-rose-600 to-orange-700 text-white text-xs font-bold text-center py-1 shadow-md pointer-events-none select-none z-10"
     >
       {t('sale')}
     </div>
@@ -257,7 +257,7 @@ export default function ProductImageGallery({
             aria-hidden="true"
             className="ui-badge absolute bottom-4 right-4 bg-black/60 text-white px-3 py-2 rounded-lg text-sm opacity-0 group-hover:opacity-100 transition-opacity"
           >
-            <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -564,7 +564,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
         aria-label={tc('actions.close')}
         className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] p-2 text-white hover:text-white/80 transition-colors z-10"
       >
-        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
@@ -605,7 +605,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
               aria-label={t('previous')}
               className="ui-btn absolute left-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all"
             >
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
             </button>
@@ -616,7 +616,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
               aria-label={t('next')}
               className="ui-btn absolute right-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all"
             >
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </button>

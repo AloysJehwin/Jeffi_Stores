@@ -590,7 +590,7 @@ export default function AdminAgentPage() {
 
       <TabActionsHost>
       {/* Tabs */}
-      <div className="px-4 shrink-0">
+      <div data-tour="agent.tabs" className="px-4 shrink-0">
         <Tabs
           tabs={[
             { id: 'chat' as const, label: t('agent.tabs.chat'), icon: <MessageSquare className="w-3.5 h-3.5" /> },
@@ -604,6 +604,7 @@ export default function AdminAgentPage() {
             <>
               <button
                 onClick={newChat}
+                data-tour="agent.newChat"
                 className="control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                 title={t('agent.newChat')}
               >
@@ -611,6 +612,7 @@ export default function AdminAgentPage() {
               </button>
               <button
                 onClick={() => setShowHistory(s => !s)}
+                data-tour="agent.history"
                 className={`control-md control-icon transition-colors ${showHistory ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
                 title={t('agent.history')}
               >
@@ -622,6 +624,7 @@ export default function AdminAgentPage() {
       </div>
 
       {tab === 'chat' && (
+        <div data-tour="agent.chat" className="flex flex-1 min-h-0">
         <AgentChatPanel
           chat={chat}
           variant="page"
@@ -640,6 +643,7 @@ export default function AdminAgentPage() {
             </div>
           }
         />
+        </div>
       )}
 
       {/* Slash tab */}

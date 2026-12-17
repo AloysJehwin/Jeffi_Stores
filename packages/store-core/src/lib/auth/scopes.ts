@@ -20,6 +20,14 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
   },
 
   {
+    key: 'home:read',
+    label: 'Home (Read)',
+    description: 'Open Home: the assistant and what needs attention today',
+    routes: ['/admin/home'],
+    group: 'Dashboard',
+  },
+
+  {
     key: 'notifications:read',
     label: 'Notifications (Read)',
     description: 'View the admin notification feed (bell)',
@@ -1006,7 +1014,8 @@ export function isPlanLocked(locked: string[] | undefined, scope: string): boole
 
 export function getScopeForPath(pathname: string): string | null {
   if (pathname === '/admin/login') return null
-  if (pathname === '/admin') return 'dashboard:read'
+  // /admin only redirects to Home, which every admin may open.
+  if (pathname === '/admin') return 'home:read'
   // The packing station sits under /admin/orders but has its own scope, so a packer needs no orders scope.
   if (pathname === '/admin/orders/packing' || pathname.startsWith('/admin/orders/packing/')) return 'packing:read'
   // Under /admin/settings but gated as the control-plane billing page, not settings:*.
@@ -1102,6 +1111,8 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/suggest')) return null
   // Generic list filters and saved views: the handlers check the registered list's own scope.
   if (pathname.startsWith('/api/admin/filters') || pathname.startsWith('/api/admin/saved-views')) return null
+  // Page tours: each admin's own progress; the handlers act on the signed-in admin only.
+  if (pathname.startsWith('/api/admin/tours')) return null
   // Standard export: the handler checks the export's own scope.
   if (pathname.startsWith('/api/admin/export/')) return null
   // Customer replies on a record: the handlers check that record's own scope.
@@ -1179,6 +1190,8 @@ export function hasScope(role: string, scopes: string[], requiredScope: string):
   // plan, and exposes no tenant-specific feature data (rows are still filtered per-scope in
   // admin-notify). Grant it to any authenticated admin so no tenant is locked out of the feed.
   if (requiredScope === 'notifications:read') return true
+  // Home is where every admin lands; each card on it checks its own scope.
+  if (requiredScope === 'home:read') return true
   // The setup guide sells with every plan: every member reads it, the store owner marks steps.
   if (requiredScope === 'setup_guide:read' || (requiredScope === 'setup_guide:write' && role === 'super_admin')) return true
   if (scopes.includes(requiredScope)) return true

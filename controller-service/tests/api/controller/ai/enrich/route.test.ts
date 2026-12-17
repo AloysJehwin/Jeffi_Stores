@@ -3,8 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/controller-auth/gate', () => ({ requireController: vi.fn() }))
 vi.mock('@/lib/ai/enrich-field', async orig => ({ ...(await orig<any>()), enrichField: vi.fn(async () => 'Sharper copy') }))
+const gate = vi.hoisted(() => ({ refuse: vi.fn(async (_t?: string | null): Promise<Response | null> => null), status: vi.fn(async (_t?: string | null) => Response.json({ enabled: true })) }))
+vi.mock('@/lib/ai/enrichment-gate', () => ({ refuseWhenEnrichmentOff: gate.refuse, enrichmentStatus: gate.status }))
 
-import { POST } from '@controller/app/api/(controller)/controller/ai/enrich/route'
+import { GET, POST } from '@controller/app/api/(controller)/controller/ai/enrich/route'
 import { requireController } from '@/lib/controller-auth/gate'
 import { enrichField } from '@/lib/ai/enrich-field'
 
@@ -49,5 +51,22 @@ describe('controller/ai/enrich', () => {
     const res = await post('support')
     expect(res.status).toBe(502)
     expect((await res.json()).error).toBe('AI down')
+  })
+})
+
+describe('controller/ai/enrich and the AI enrichment switch', () => {
+  it('refuses with 403 before any AI work when the switch is off', async () => {
+    gate.refuse.mockResolvedValueOnce(Response.json({ error: 'off', code: 'enrichment_off' }, { status: 403 }))
+    const res = await post('support')
+    expect(res.status).toBe(403)
+    expect((await res.json()).code).toBe('enrichment_off')
+    expect(enrichField).not.toHaveBeenCalled()
+  })
+
+  it('GET reports the switch to a signed-in controller user', async () => {
+    const res = await GET(new NextRequest('http://localhost/api/controller/ai/enrich'))
+    expect(await res.json()).toEqual({ enabled: true })
+    vi.mocked(requireController).mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 401 }))
+    expect((await GET(new NextRequest('http://localhost/api/controller/ai/enrich'))).status).toBe(401)
   })
 })

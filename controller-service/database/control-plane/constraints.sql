@@ -259,6 +259,13 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
 ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion_uploads_status_check
     CHECK (status IN ('pending','uploaded','failed'));
 
+-- Merchant referrals (tables/owner-referrals.sql).
+ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_pkey PRIMARY KEY (owner_id);
+ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_code_key UNIQUE (code);
+ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_pkey PRIMARY KEY (referred_owner_id);
+ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_source_check CHECK (source IN ('code','store','showcase','flagship'));
+ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_status_check CHECK (status IN ('pending','rewarded','void'));
+
 -- Ecom's Google Ads change log (tables/ecom-ads.sql).
 ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ecom_ads_change_log ADD CONSTRAINT ecom_ads_change_log_status_check
@@ -317,3 +324,39 @@ ALTER TABLE ONLY public.ecom_sessions ADD CONSTRAINT ecom_sessions_max_scroll_ch
 ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_type_check CHECK (type IN ('pageview','click','signup','apply','checkout','purchase'));
 ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_target_check CHECK (target IS NULL OR target IN ('call','whatsapp','email','map','social','link'));
+ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_owner_number_key UNIQUE (owner_id, reminder_number);
+ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_token_key UNIQUE (token);
+ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_number_check CHECK (reminder_number IN (1,2));
+ALTER TABLE ONLY public.platform_automations ADD CONSTRAINT platform_automations_pkey PRIMARY KEY (key);
+ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_type_check CHECK (partner_type IN ('ca','dealer','agency','creator','other'));
+ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_status_check CHECK (status IN ('pending','approved','rejected'));
+ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_email_check CHECK (email = lower(email));
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_email_key UNIQUE (email);
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_email_check CHECK (email = lower(email));
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_type_check CHECK (partner_type IN ('ca','dealer','agency','creator','other'));
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_status_check CHECK (status IN ('active','paused'));
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_commission_check CHECK (commission_pct > 0 AND commission_pct <= 100 AND commission_months BETWEEN 1 AND 120);
+ALTER TABLE ONLY public.partner_payouts ADD CONSTRAINT partner_payouts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.partner_payouts ADD CONSTRAINT partner_payouts_amount_check CHECK (amount_paise > 0);
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_charge_key UNIQUE (charge_id);
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_status_check CHECK (status IN ('accrued','paid','void'));
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_amount_check CHECK (charge_paise >= 0 AND commission_paise > 0);
+ALTER TABLE ONLY public.controller_agent_conversations ADD CONSTRAINT controller_agent_conversations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_agent_messages      ADD CONSTRAINT controller_agent_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_agent_messages      ADD CONSTRAINT controller_agent_messages_role_check CHECK (role IN ('user', 'assistant'));
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_slug_key UNIQUE (kind, slug);
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_kind_check CHECK (kind IN ('ai','courier','sms','whatsapp'));
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_slug_check CHECK (slug ~ '^[a-z][a-z0-9_-]{1,31}$');
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_adapter_check
+    CHECK (adapter IN ('builtin','openai_compatible','anthropic','gemini','generic_http') AND (builtin = (adapter = 'builtin')));
+ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_health_check CHECK (health_status IS NULL OR health_status IN ('ok','failed'));
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_provider_model_key UNIQUE (provider_id, model_id);
+ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment_pkey PRIMARY KEY (tenant_id);
+ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
+    CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);

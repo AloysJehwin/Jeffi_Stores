@@ -50,12 +50,14 @@ const TOKEN = /^[A-Za-z0-9_-]{16,40}$/
 
 export async function recordOpen(token: string): Promise<void> {
   if (!TOKEN.test(token)) return
-  await pool().query(`UPDATE ecom_campaign_recipients SET opened_at = COALESCE(opened_at, now()) WHERE token = $1`, [token])
+  const r = await pool().query(`UPDATE ecom_campaign_recipients SET opened_at = COALESCE(opened_at, now()) WHERE token = $1`, [token])
+  if (!r.rowCount) await pool().query(`UPDATE onboarding_reminders SET opened_at = COALESCE(opened_at, now()) WHERE token = $1`, [token])
 }
 
 export async function recordClick(token: string): Promise<void> {
   if (!TOKEN.test(token)) return
-  await pool().query(`UPDATE ecom_campaign_recipients SET clicked_at = COALESCE(clicked_at, now()), opened_at = COALESCE(opened_at, now()) WHERE token = $1`, [token])
+  const r = await pool().query(`UPDATE ecom_campaign_recipients SET clicked_at = COALESCE(clicked_at, now()), opened_at = COALESCE(opened_at, now()) WHERE token = $1`, [token])
+  if (!r.rowCount) await pool().query(`UPDATE onboarding_reminders SET clicked_at = COALESCE(clicked_at, now()), opened_at = COALESCE(opened_at, now()) WHERE token = $1`, [token])
 }
 
 export interface UnsubscribeTarget {
@@ -68,6 +70,17 @@ export interface UnsubscribeTarget {
 export async function unsubscribeTarget(token: string): Promise<UnsubscribeTarget | null> {
   if (!TOKEN.test(token)) return null
   const r = await pool().query(`SELECT destination, channel, test, unsubscribed_at IS NOT NULL AS unsubscribed FROM ecom_campaign_recipients WHERE token = $1`, [token])
+  return r.rows[0] ?? (await reminderTarget(token))
+}
+
+/** The same link in an onboarding reminder (onboarding_reminders.token): unsubscribed once the address is on the list. */
+async function reminderTarget(token: string): Promise<UnsubscribeTarget | null> {
+  const r = await pool().query(
+    `SELECT lower(o.email) AS destination, 'email' AS channel, false AS test,
+            EXISTS (SELECT 1 FROM ecom_marketing_suppressions s WHERE s.channel = 'email' AND s.value = lower(o.email)) AS unsubscribed
+       FROM onboarding_reminders r JOIN owners o ON o.id = r.owner_id WHERE r.token = $1`,
+    [token]
+  )
   return r.rows[0] ?? null
 }
 
@@ -79,6 +92,7 @@ export async function unsubscribe(token: string): Promise<UnsubscribeTarget | nu
   const col = t.channel === 'email' ? 'email' : 'phone'
   await pool().query(`UPDATE ecom_campaign_contacts SET consent = 'opted_out', updated_at = now() WHERE ${col} = $1 AND consent <> 'opted_out'`, [t.destination])
   await pool().query(`UPDATE ecom_campaign_recipients SET unsubscribed_at = COALESCE(unsubscribed_at, now()) WHERE token = $1`, [token])
+  await pool().query(`UPDATE onboarding_reminders SET unsubscribed_at = COALESCE(unsubscribed_at, now()) WHERE token = $1`, [token])
   return { ...t, unsubscribed: true }
 }
 

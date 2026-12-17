@@ -2,6 +2,7 @@ import { aiChat } from '@/lib/shared/ai-client'
 import { AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
 import { parseHashtags } from './hashtags'
 import { COPY_CRAFT } from '@/lib/ai/copy-craft'
+import { DEFAULT_LOCALE, LOCALE_INFO, type Locale } from '@jeffi/i18n'
 
 // AI post ideas (the composer's "Ideas", and each run of an AI recurring post), through the gateway.
 
@@ -36,7 +37,18 @@ export function parseIdeas(raw: string): PostIdea[] {
   }
 }
 
-export async function suggestPostIdeas(opts: { about: string; subject?: string | null; brief?: string | null; count?: number }): Promise<PostIdea[]> {
+/** Prompt rules for a post written in an Indian language: native script, not a translation; 1-2 English tags, the rest in the language. */
+export function languageRules(language?: Locale | null): string {
+  if (!language || language === DEFAULT_LOCALE) return ''
+  const name = LOCALE_INFO[language].english
+  const script = LOCALE_INFO[language].label
+  return `
+- LANGUAGE: write every caption natively in ${name} (${script}), in its own script, as a fluent ${name} speaker would write it. Not transliterated into Latin letters and not a translation of an English draft.
+- Hashtags: 1-2 English ones (JeffiCommerce and a topic tag), then 2-3 in ${name} script where natural; no more than 5 hashtags each. Letters and digits only.
+- Keep brand names, product names and any link exactly as given.`
+}
+
+export async function suggestPostIdeas(opts: { about: string; subject?: string | null; brief?: string | null; language?: Locale | null; count?: number }): Promise<PostIdea[]> {
   const { currentTenantPlanGate } = await import('@/lib/auth/plan-gate')
   if (!(await currentTenantPlanGate(AI_ADMIN_SCOPE)).allowed) throw Object.assign(new Error('AI suggestions need a plan with AI'), { status: 403 })
   const count = Math.min(Math.max(opts.count ?? 3, 1), 6)
@@ -54,9 +66,9 @@ Return ONLY valid JSON: {"ideas":[{"caption":"...","hashtags":["word", ...]}]}
 RULES:
 - ${count} ideas, each a different angle (benefit, how-to, question, offer, story).
 - Caption: 1-3 short sentences, friendly and direct, no markdown, no hashtags in it.
-- 8-12 hashtags each, one word, letters and digits only, no # sign.
+- ${opts.language && opts.language !== DEFAULT_LOCALE ? 'Hashtags: see the language rule' : '8-12 hashtags each, one word, letters and digits only, no # sign'}.
 - Only claims the subject and brief support; no invented prices or numbers.
-- Each caption opens with a scroll-stopping hook and ends with a soft call to action.
+- Each caption opens with a scroll-stopping hook and ends with a soft call to action.${languageRules(opts.language)}
 
 ${COPY_CRAFT}`,
       },

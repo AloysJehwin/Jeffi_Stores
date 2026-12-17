@@ -1793,6 +1793,9 @@
       "queuing": "कतार में लग रही है...",
       "post": "पोस्ट करें",
       "saveDraft": "ड्राफ़्ट के रूप में सहेजें"
+    },
+    "recurring": {
+      "postLanguage": "पोस्ट की भाषा"
     }
   },
   "messaging": {

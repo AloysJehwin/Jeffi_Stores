@@ -1,6 +1,9 @@
 import { Fragment, type ReactNode } from 'react'
-import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import Link from '../EcomLink'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { asLocale } from '@jeffi/i18n'
+import { ecomMetadata, ecomOrigin, faqLd, softwareLd } from '@controller/lib/ecom/seo'
+import JsonLd from '../JsonLd'
 import { Check as CheckIcon } from 'lucide-react'
 import {
   listPlans,
@@ -23,7 +26,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
-  return { title: t('pricing.metaTitle') }
+  return ecomMetadata({ path: '/pricing', title: t('pricing.metaTitle') })
 }
 
 function Check({ label }: { label: string }) {
@@ -99,8 +102,21 @@ export default async function PricingPage() {
     },
   ]
 
+  const faqItems = [
+    [t('pricing.faq.limitedQ'), t('pricing.faq.limitedA')],
+    [t('pricing.faq.includesQ'), t('pricing.faq.includesA', { gst: gstPct })],
+    [t('pricing.faq.yearlyQ'), t('pricing.faq.yearlyA')],
+    [t('pricing.faq.payoutsQ'), t('pricing.faq.payoutsA')],
+    [t('pricing.faq.domainQ'), domainAnswer(t, plans)],
+    [t('pricing.faq.upgradeQ'), t('pricing.faq.upgradeA')],
+    [t('pricing.faq.gstQ'), t('pricing.faq.gstA')],
+  ].map(([q, a]) => ({ q, a }))
+  const [origin, locale] = [await ecomOrigin(), asLocale(await getLocale())]
+  const software = softwareLd({ origin, locale, description: t('meta.description'), plans: ordered.map(p => ({ name: p.name, monthlyInr: floors?.[p.slug] })) })
+
   return (
     <div className="text-foreground">
+      <JsonLd data={[software, faqLd(faqItems)]} />
       {/* Header */}
       <section className="relative overflow-hidden">
         <div aria-hidden className="ecom-float-slow absolute -top-28 -right-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
@@ -326,17 +342,7 @@ export default async function PricingPage() {
       {/* FAQ */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24 pt-4 sm:pt-8">
         <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.faq.title')}</h2></Reveal>
-        <FaqList
-          items={[
-            [t('pricing.faq.limitedQ'), t('pricing.faq.limitedA')],
-            [t('pricing.faq.includesQ'), t('pricing.faq.includesA', { gst: gstPct })],
-            [t('pricing.faq.yearlyQ'), t('pricing.faq.yearlyA')],
-            [t('pricing.faq.payoutsQ'), t('pricing.faq.payoutsA')],
-            [t('pricing.faq.domainQ'), domainAnswer(t, plans)],
-            [t('pricing.faq.upgradeQ'), t('pricing.faq.upgradeA')],
-            [t('pricing.faq.gstQ'), t('pricing.faq.gstA')],
-          ].map(([q, a]) => ({ q, a }))}
-        />
+        <FaqList items={faqItems} />
       </section>
     </div>
   )

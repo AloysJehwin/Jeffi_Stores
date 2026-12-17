@@ -128,18 +128,22 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       />
 
       <TabActionsHost>
-        <TabLinks
-          tabs={[
-            { id: 'overview', label: t('orders.tabs.overview'), href: href('overview') },
-            { id: 'list', label: t('orders.tabs.all'), href: href('list') },
-          ]}
-          value={tab}
-        />
+        <div data-tour="orders.tabs">
+          <TabLinks
+            tabs={[
+              { id: 'overview', label: t('orders.tabs.overview'), href: href('overview') },
+              { id: 'list', label: t('orders.tabs.all'), href: href('list') },
+            ]}
+            value={tab}
+          />
+        </div>
 
         {tab === 'overview' ? (
-          <Suspense fallback={null}>
-            <OrdersOverview />
-          </Suspense>
+          <div data-tour="orders.overview">
+            <Suspense fallback={null}>
+              <OrdersOverview />
+            </Suspense>
+          </div>
         ) : (
           <OrdersList resolved={resolved} />
         )}
@@ -168,9 +172,11 @@ function OrdersList({ resolved }: { resolved: SP }) {
         <OrdersStats q={q} />
       </Suspense>
 
-      <ListFilters entity="orders" fields={ORDER_FIELDS} aliases={ORDER_ALIASES} search={ORDER_SEARCH} noun={t('orders.page.noun')} tab="list" exportable>
-        <BulkOrderMailButton fields={ORDER_FIELDS} search={ORDER_SEARCH.param} />
-      </ListFilters>
+      <div data-tour="orders.filters">
+        <ListFilters entity="orders" fields={ORDER_FIELDS} aliases={ORDER_ALIASES} search={ORDER_SEARCH} noun={t('orders.page.noun')} tab="list" exportable>
+          <BulkOrderMailButton fields={ORDER_FIELDS} search={ORDER_SEARCH.param} />
+        </ListFilters>
+      </div>
 
       <OrdersListSection resolvedSearchParams={resolved} />
     </>
@@ -194,7 +200,9 @@ function OrdersListSection({ resolvedSearchParams }: { resolvedSearchParams: SP 
   ]
   return (
     <Suspense key={key} fallback={<LoadingTable columns={columns} numeric={[t('orders.columns.total')]} />}>
-      <OrdersListContent resolvedSearchParams={resolvedSearchParams} />
+      <div data-tour="orders.table">
+        <OrdersListContent resolvedSearchParams={resolvedSearchParams} />
+      </div>
     </Suspense>
   )
 }

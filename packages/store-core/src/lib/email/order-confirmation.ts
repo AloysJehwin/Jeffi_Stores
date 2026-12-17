@@ -15,6 +15,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { mailFor, sendStaffMail } from './recipient'
 import { forRecipient } from '@/lib/messaging/content'
 import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
+import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
 
 async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
@@ -136,7 +137,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
       <p>${t('orderConfirmation.questions')}</p>
       ${contactLine}
     `,
-    footerLines: [address],
+    footerLines: [address, await poweredByEmailLine(m)],
   })
   try {
     const info = await sendAuditedMail({

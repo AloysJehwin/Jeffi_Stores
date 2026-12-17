@@ -16,8 +16,8 @@ export interface Hints {
   badge?: boolean
   /** 0..1, drawn as a bar under a Text. */
   progress?: number
-  /** A List of Cards laid out as a grid, or a List of Rows kept in columns. */
-  layout?: 'grid' | 'table'
+  /** A List of Cards laid out as a grid, a List of Rows kept in columns, or a Row of Cards side by side. */
+  layout?: 'grid' | 'table' | 'compare'
 }
 
 export interface A2uiComponent {

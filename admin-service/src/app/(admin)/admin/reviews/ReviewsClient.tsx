@@ -107,6 +107,7 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
         description={t('reviews.description')}
       />
       <TabActionsHost>
+        <div data-tour="reviews.tabs">
         <Tabs
           tabs={[
             { id: 'overview', label: t('reviews.tabs.overview') },
@@ -115,7 +116,8 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
           value={view}
           onChange={switchView}
         />
-        {view === 'overview' ? <ReviewsOverview /> : <ReviewsList canWrite={canWrite} />}
+        </div>
+        {view === 'overview' ? <div data-tour="reviews.overview"><ReviewsOverview /></div> : <ReviewsList canWrite={canWrite} />}
       </TabActionsHost>
     </PageBody>
   )
@@ -221,7 +223,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
         </div>
       )}
 
-      <div className="mb-4">
+      <div data-tour="reviews.filters" className="mb-4">
         <ListFilters
           entity="reviews"
           fields={REVIEW_FIELDS}
@@ -259,7 +261,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div data-tour="reviews.list" className="space-y-3">
           {reviews.map(review => {
             const initials =
               `${review.users.first_name?.[0] || ''}${review.users.last_name?.[0] || ''}`.toUpperCase() || '?'

@@ -41,6 +41,8 @@ interface ViewProps {
 const InButton = createContext(false)
 /** True inside a table List, where Rows keep their columns instead of wrapping. */
 const InTable = createContext(false)
+/** True directly under a compare Row, whose Cards sit side by side and wrap when narrow. */
+const InCompare = createContext(false)
 /** True once a picker or form on this surface has been answered. */
 export const Locked = createContext(false)
 
@@ -161,14 +163,20 @@ const FIT: Record<string, CSSProperties['objectFit']> = {
 // Media loads by itself, so only our own hosts are fetched (useTrustedMedia).
 const notShown = (text: string) => <span className="text-xs text-foreground-muted">{text}</span>
 
-function ImageView({ props }: ViewProps) {
+// Inside a Button (a gallery tile) the image takes a fixed width: a percentage would grow with the picture.
+const IMAGE_IN_BUTTON = 'h-32 w-40 max-w-full rounded-lg'
+
+function ImageView({ props, accessibilityRef }: ViewProps) {
   const t = useTranslations('admin.core')
+  const inButton = useContext(InButton)
   const url = useTrustedMedia()(props.url)
-  const size = IMAGE_SIZE[props.variant] ?? IMAGE_SIZE.mediumFeature
+  const wide = ['mediumFeature', 'largeFeature', 'header'].includes(props.variant)
+  const size = inButton && wide ? IMAGE_IN_BUTTON : (IMAGE_SIZE[props.variant] ?? IMAGE_SIZE.mediumFeature)
   if (!props.url) return null
   if (!url) {
     return (
       <span
+        ref={accessibilityRef}
         role="img"
         aria-label={String(props.description || t('agent.imageNotShown'))}
         className={`flex items-center justify-center bg-surface-secondary text-foreground-muted ${size}`}
@@ -181,6 +189,7 @@ function ImageView({ props }: ViewProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={accessibilityRef}
       src={url}
       alt={String(props.description ?? '')}
       loading="lazy"
@@ -224,15 +233,16 @@ const childrenOf = (refs: unknown, buildChild: ViewProps['buildChild']) =>
       ))
     : null
 
-function RowView({ props, buildChild }: ViewProps) {
+function RowView({ props, buildChild, metadata }: ViewProps) {
   const table = useContext(InTable)
   const Tag = useContext(InButton) ? 'span' : 'div'
+  const compare = hintsOf(metadata).layout === 'compare'
   return (
     <Tag
       className={`flex min-w-0 flex-row gap-2 ${table ? 'flex-nowrap' : 'flex-wrap'} ${JUSTIFY[props.justify] ?? ''} ${ALIGN[props.align] ?? ''}`}
       style={flexOf(props.weight)}
     >
-      {childrenOf(props.children, buildChild)}
+      <InCompare.Provider value={compare}>{childrenOf(props.children, buildChild)}</InCompare.Provider>
     </Tag>
   )
 }
@@ -248,18 +258,28 @@ function ColumnView({ props, buildChild }: ViewProps) {
 
 function ListView({ props, buildChild, metadata }: ViewProps) {
   const { layout } = hintsOf(metadata)
+  const sideways = layout !== 'grid' && layout !== 'table' && props.direction === 'horizontal'
   const cls =
     layout === 'grid'
       ? 'grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(14rem,100%),1fr))]'
       : layout === 'table'
         ? 'flex flex-col gap-1 overflow-x-auto'
-        : props.direction === 'horizontal'
-          ? `flex flex-row gap-2 overflow-x-auto ${ALIGN[props.align] ?? ''}`
+        : sideways
+          ? `flex flex-row gap-2 overflow-x-auto snap-x snap-mandatory pb-1 ${ALIGN[props.align] ?? ''}`
           : `flex flex-col gap-1.5 ${ALIGN[props.align] ?? ''}`
+  // Sideways items keep a fixed width and the list scrolls inside its box, never widening the page.
+  const items = !sideways
+    ? childrenOf(props.children, buildChild)
+    : Array.isArray(props.children) &&
+      props.children.map((ref: any, i: number) => (
+        <div key={typeof ref === 'string' ? ref : `${ref.id}:${ref.basePath}:${i}`} className="w-40 shrink-0 snap-start">
+          {typeof ref === 'string' ? buildChild(ref) : buildChild(ref.id, ref.basePath)}
+        </div>
+      ))
   return (
     <InTable.Provider value={layout === 'table'}>
-      <div className={`min-w-0 ${cls}`} style={flexOf(props.weight)}>
-        {childrenOf(props.children, buildChild)}
+      <div className={`min-w-0 max-w-full ${cls}`} style={flexOf(props.weight)}>
+        {items}
       </div>
     </InTable.Provider>
   )
@@ -267,9 +287,12 @@ function ListView({ props, buildChild, metadata }: ViewProps) {
 
 function CardView({ props, buildChild, metadata }: ViewProps) {
   const { tone } = hintsOf(metadata)
+  const compare = useContext(InCompare)
+  // Side by side while each column keeps 13rem; below that the next Card wraps under.
+  const style = compare ? ({ flex: '1 1 13rem', minWidth: 'min(13rem, 100%)' } as CSSProperties) : flexOf(props.weight)
   return (
-    <div className={`min-w-0 rounded-xl border p-2.5 ${CARD_TONE[tone ?? ''] ?? 'border-border-default bg-surface'}`} style={flexOf(props.weight)}>
-      {props.child ? buildChild(props.child) : null}
+    <div className={`min-w-0 rounded-xl border p-2.5 ${CARD_TONE[tone ?? ''] ?? 'border-border-default bg-surface'}`} style={style}>
+      <InCompare.Provider value={false}>{props.child ? buildChild(props.child) : null}</InCompare.Provider>
     </div>
   )
 }
@@ -332,7 +355,7 @@ function ModalView({ props, buildChild }: ViewProps) {
 
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
-function ButtonView({ props, buildChild, context }: ViewProps) {
+function ButtonView({ props, buildChild, context, accessibilityRef }: ViewProps) {
   const locked = useContext(Locked)
   const action = context.componentModel.properties.action as any
   const literal = action?.functionCall?.['@call'] === 'openUrl' ? action.functionCall.args?.url : null
@@ -345,6 +368,7 @@ function ButtonView({ props, buildChild, context }: ViewProps) {
     const external = link.startsWith('https:')
     return (
       <a
+        ref={accessibilityRef}
         href={external ? link : ap(link)}
         target={external ? '_blank' : undefined}
         rel={external ? 'noopener noreferrer' : undefined}
@@ -364,6 +388,7 @@ function ButtonView({ props, buildChild, context }: ViewProps) {
 
   return (
     <button
+      ref={accessibilityRef}
       type="button"
       disabled={props.isValid === false || (locked && ANSWER_EVENTS.has(action?.event?.name))}
       title={props.validationErrors?.[0]}
@@ -394,9 +419,11 @@ function TextFieldView({ props, accessibilityRef }: ViewProps) {
   }
   return (
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
-      <label htmlFor={id} className={LABEL}>
-        {String(props.label ?? '')}
-      </label>
+      {props.label ? (
+        <label htmlFor={id} className={LABEL}>
+          {String(props.label)}
+        </label>
+      ) : null}
       {props.variant === 'longText' ? (
         <textarea rows={3} {...field} />
       ) : (
@@ -483,9 +510,13 @@ function SliderView({ props, accessibilityRef }: ViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
       <div className="flex justify-between gap-2">
-        <label htmlFor={id} className={`min-w-0 ${LABEL}`}>
-          {String(props.label ?? '')}
-        </label>
+        {props.label ? (
+          <label htmlFor={id} className={`min-w-0 ${LABEL}`}>
+            {String(props.label)}
+          </label>
+        ) : (
+          <span />
+        )}
         <span className="shrink-0 text-[11px] tabular-nums text-foreground">{value}</span>
       </div>
       <input

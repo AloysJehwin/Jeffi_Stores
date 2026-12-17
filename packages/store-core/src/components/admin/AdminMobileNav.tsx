@@ -35,7 +35,7 @@ function isMobileNavActive(link: NavLink, currentPath: string | null, host: stri
   const href = ap(link.href, host)
   if (currentPath === href) return true
   if (link.matchPaths?.some(m => currentPath === ap(m, host) || currentPath.startsWith(ap(m, host) + '/'))) return true
-  if (link.exactMatch || link.href === '/admin/dashboard') return false
+  if (link.exactMatch || link.href === '/admin/dashboard' || link.href === '/admin/home') return false
   return currentPath.startsWith(href + '/')
 }
 
@@ -109,7 +109,7 @@ export default function AdminMobileNav({ navLinks, username, role, footer }: Adm
         className={`lg:hidden fixed top-0 left-0 bottom-0 z-50 w-[80vw] max-w-[300px] bg-secondary-600 dark:bg-secondary-800 shadow-xl transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between p-4 border-b border-white/10">
+          <div className="flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/10">
             <h2 className="text-lg font-bold text-white">{t('nav.adminPanel')}</h2>
             <button type="button" onClick={() => setIsOpen(false)} aria-label={t('nav.close')} className="p-2.5 text-gray-300 hover:text-white">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">

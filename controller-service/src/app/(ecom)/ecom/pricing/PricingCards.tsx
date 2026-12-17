@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '../EcomLink'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'

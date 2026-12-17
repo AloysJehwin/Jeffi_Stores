@@ -129,8 +129,8 @@ export default function SocialPostsClient({ canWrite, canApprove, surface = STOR
     <SocialSurfaceProvider surface={surface}>
     <PromotionsProvider>
     <div className="space-y-4">
-      <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'calendar' && <Calendar reloadKey={reloadKey} onAdd={canWrite ? addOn : undefined} />}
+      <div data-tour="social.tabs"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
+      {tab === 'calendar' && <div data-tour="social.calendar"><Calendar reloadKey={reloadKey} onAdd={canWrite ? addOn : undefined} /></div>}
       {tab === 'compose' && (
         <Composer
           initialAt={composeAt}

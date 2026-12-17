@@ -6,6 +6,8 @@ const refresh = vi.fn<(...a: any[]) => any>()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => () => Promise.resolve(true) }))
+// Enrichment on for this store; the switch itself is tested in ai-enrich-button-gate.
+vi.mock('@/components/admin/ai/useEnrichmentEnabled', () => ({ useEnrichmentEnabled: () => true, invalidateEnrichmentStatus: () => {} }))
 
 import KycActionButtons from '@controller/components/admin/ecom/tabs/KycActionButtons'
 

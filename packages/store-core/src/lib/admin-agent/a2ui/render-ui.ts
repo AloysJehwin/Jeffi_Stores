@@ -27,6 +27,12 @@ export const UI_BLOCK_TYPES = [
   'form',
   'tabs',
   'media',
+  'gallery',
+  'timeline',
+  'checklist',
+  'quantities',
+  'date_range',
+  'compare',
 ]
 
 const DESCRIPTION =
@@ -58,11 +64,19 @@ const DESCRIPTION =
   '- {"type":"choice_picker","choice_kind":"customer","note":"...","options":[{"id":"<id>","label":"...","sublabel":"..."}]} to ask which of several matches.\n' +
   '- {"type":"form","title":"New coupon","intent":"Create a coupon","submit_label":"Continue","fields":[' +
   '{"label":"Code","input":"text","required":true},{"label":"Type","input":"choice","options":["percentage","fixed"]},' +
-  '{"label":"Value","input":"number"},{"label":"Expires","input":"date"},{"label":"First order only","input":"checkbox"}]} ' +
+  '{"label":"Value","input":"number","min":1,"max":100},{"label":"Expires","input":"date"},{"label":"First order only","input":"checkbox"}]} ' +
   'to collect several details before proposing a change; the answers return as the admin\'s next message. ' +
-  'inputs: text|long_text|number|checkbox|choice|multi_choice|date|time|datetime|slider (slider takes min, max); "value" prefills.\n' +
+  'inputs: text|long_text|number|email|phone|checkbox|choice|multi_choice|date|time|datetime|slider (slider takes min, max); "value" prefills; ' +
+  'number takes min, max; text, long_text, email, phone take min_length, max_length; text, number, email, phone take "pattern" (a simple regex, no lookbehind or backreferences); phone is checked as an Indian mobile.\n' +
+  '- {"type":"checklist","title":"Pack order ORD-7","intent":"Packing","items":[{"label":"Invoice inside","checked":true},{"label":"Fragile tape"}]} for ticks the admin confirms; ticked and unticked return as the next message.\n' +
+  '- {"type":"quantities","title":"Restock","intent":"Restock quantities","items":[{"label":"Drill 13mm","sublabel":"SKU-1","entity":{"kind":"product","id":"<uuid>"},"value":20,"min":0,"max":500,"unit":"pcs"}]} to adjust a number per row before you propose a change (a slider when max is 50 or less); the numbers return as the next message and nothing is written.\n' +
+  '- {"type":"date_range","title":"Sales report","intent":"Report period","from":"2026-11-01","to":"2026-11-30","presets":["7d","30d","90d"],"filters":[{"label":"Channel","options":["Store","Amazon"]}]} to pick a period (presets: Nd|Nw|Nm, or {"label":"..."}) and optional filters for a report.\n' +
   '- {"type":"tabs","tabs":[{"title":"Orders","blocks":[...]},{"title":"Invoices","blocks":[...]}]} for related views.\n' +
   '- {"type":"media","kind":"audio|video","url":"https://...","title":"...","poster_url":"..."} to play a file a tool returned.\n' +
+  '- {"type":"gallery","title":"Photos","images":[{"url":"https://...","caption":"Front","entity":{"kind":"product","id":"<uuid>"}}]} for images a tool returned; tapping one opens it large.\n' +
+  '- {"type":"timeline","title":"Order history","events":[{"at":"2026-11-02T10:30:00Z","title":"Shipped","detail":"Via Delhivery","tone":"success","icon":"shipment"}]} for what happened, in order (status history, scans, sends).\n' +
+  '- {"type":"compare","items":[<card without "type">, ...]} for two to four records side by side.\n' +
+  'table, order_list, customer_list and product_grid rows may carry "details":{"pairs":[{"key":"GSTIN","value":"..."}]} (table: a "details" array parallel to "rows", each may add "entity"), shown in a Details popup.\n' +
   'IDs must be real UUIDs from tool output (they become links). Numbers raw: price 1234, not "₹1,234". ' +
   'Web URLs are dropped unless a tool returned them.\n' +
   'Only for a layout the blocks cannot express, pass "surface" instead: an A2UI v1.0 basic-catalog surface ' +

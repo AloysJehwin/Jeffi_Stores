@@ -6,6 +6,7 @@ vi.mock('@/lib/shared/redis', () => ({ getRedisClient: () => ({ get: mockGet, se
 vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: async () => 't1' }))
 vi.mock('@/lib/shipping/providers', () => ({
   isProviderId: (v: unknown) => v === 'delhivery' || v === 'shiprocket',
+  isCarrierId: (v: unknown) => typeof v === 'string' && /^[a-z][a-z0-9_-]{1,31}$/.test(v),
   getProvider: () => ({ transitDays: mockTransit }),
   enabledProviders: mockEnabled,
 }))
@@ -24,7 +25,7 @@ beforeEach(() => {
 
 describe('carrierTransitDays', () => {
   it('rejects unknown carriers and bad pins without calling the carrier', async () => {
-    expect(await carrierTransitDays('ups', 't1', '492001', '600001')).toBeNull()
+    expect(await carrierTransitDays('Not A Carrier', 't1', '492001', '600001')).toBeNull()
     expect(await carrierTransitDays('shiprocket', 't1', '49', '600001')).toBeNull()
     expect(mockTransit).not.toHaveBeenCalled()
   })

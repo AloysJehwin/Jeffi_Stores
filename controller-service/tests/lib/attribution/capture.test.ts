@@ -21,7 +21,8 @@ describe('parseAttribution', () => {
   })
 
   it('returns null with nothing to capture', () => {
-    expect(parseAttribution(new URLSearchParams('page=2&ref=x'))).toBeNull()
+    expect(parseAttribution(new URLSearchParams('page=2&ref=a%20b!'))).toBeNull()
+    expect(parseAttribution(new URLSearchParams('ref=racme234'))?.ref).toBe('racme234')
     expect(parseAttribution(null)).toBeNull()
     expect(parseAttribution({})).toBeNull()
   })

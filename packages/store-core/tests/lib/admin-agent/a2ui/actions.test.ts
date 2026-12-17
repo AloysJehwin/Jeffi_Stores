@@ -20,6 +20,25 @@ describe('mapSurfaceAction', () => {
     expect(map('submit_form', { labels: ['Code'], f0: '' })).toBeNull()
   })
 
+  it('writes a checklist as its ticked and unticked items', () => {
+    const context = { intent: 'Packing', kind: 'checklist', labels: ['Invoice inside', 'Fragile tape', 'Gift note'], f0: true, f1: false, f2: true }
+    expect(map('submit_form', context)).toEqual({ type: 'send', text: 'Checklist "Packing" filled in:\n- Invoice inside: yes\n- Fragile tape: no\n- Gift note: yes' })
+  })
+
+  it('writes quantities as label: value unit, skipping rows left blank', () => {
+    const context = { intent: 'Restock', kind: 'quantities', labels: ['Drill (SKU1)', 'Bolt', 'Nut'], units: ['pcs', '', 'pcs'], f0: 20, f1: '50', f2: '' }
+    expect(map('submit_form', context)).toEqual({ type: 'send', text: 'Quantities "Restock" filled in:\n- Drill (SKU1): 20 pcs\n- Bolt: 50' })
+    expect(map('submit_form', { ...context, f0: '', f1: '' })).toBeNull()
+  })
+
+  it('writes a period and its filters, and calls any other kind a form', () => {
+    const period = { intent: 'Sales', kind: 'date_range', labels: ['From', 'To', 'Period', 'Channel'], f0: '2026-11-01', f1: '', f2: ['Last 7 days'], f3: ['Amazon'] }
+    expect(map('submit_form', period)).toEqual({ type: 'send', text: 'Period "Sales" filled in:\n- From: 2026-11-01\n- Period: Last 7 days\n- Channel: Amazon' })
+    for (const kind of ['constructor', '__proto__', 'form', 7]) {
+      expect(map('submit_form', { intent: 'X', kind, labels: ['A'], f0: 'b' })).toEqual({ type: 'send', text: 'Form "X" filled in:\n- A: b' })
+    }
+  })
+
   it('takes exactly one pick from the offered ids', () => {
     const context = { kind: 'customer', ids: ['c1', 'c2'], labels: ['Priya', 'Ravi'] }
     expect(map('pick_option', { ...context, selected: ['c2'] })).toEqual({ type: 'pick', kind: 'customer', id: 'c2', label: 'Ravi' })
@@ -38,7 +57,7 @@ describe('mapSurfaceAction', () => {
   })
 
   it('drops anything else', () => {
-    expect(map('open_modal', {})).toBeNull()
+    expect(map('open_modal', {})).toBeNull() // a Details or gallery trigger only opens its Modal
     expect(map('call_api', { url: '/api/admin/x' })).toBeNull()
   })
 })

@@ -23,6 +23,7 @@ import { GATEWAY_HEADER } from '@jeffi/service-auth'
 import type { PageKey } from '@jeffi/site-blocks'
 import { LOCALE_HEADER, PATH_HEADER, isLocalizablePath } from '@jeffi/i18n'
 import { storefrontLocale, type StorefrontLocale } from './lib/i18n/middleware-locale'
+import { ecomLocale } from './lib/i18n/ecom-locale'
 import { applyEdgeCache } from './lib/edge/page-cache'
 import { originLockRefuses } from './lib/edge/origin-lock'
 import { requestBodyLimit } from './lib/shared/upload-limits'
@@ -156,6 +157,11 @@ async function hasPublishedSitePage(page: PageKey, ua: string | null): Promise<b
 // the signed state and hand the code to the member's tab; the POST that finishes each one is gated as usual.
 const CONTROLLER_OAUTH_RETURNS = new Set(['/api/controller/team-hub/google/callback', '/api/controller/marketing/google-ads/callback'])
 
+// The installable admin's manifest, service worker, icons and offline page: public on an admin host (the browser
+// re-fetches them in the background, signed out too) and they hold only the store's name and icon. The mTLS check
+// above has already run; no session is read or touched here.
+const ADMIN_PWA_PATH_RE = /^\/(?:app\.webmanifest|sw\.js|offline|app-icon\/(?:192|512|maskable))$/
+
 const STATIC_ASSET_RE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|pdf)$/i
 
 // On a vault host these must reach the authenticated vault branch, never the static passthrough.
@@ -183,7 +189,10 @@ export async function middleware(request: NextRequest) {
     return new NextResponse('Forbidden', { status: 403, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } })
   }
   // Storefront language prefix: everything below sees the path without it.
-  const i18n = await storefrontLocale(request, pinnedHost(resolveTrustedHost(request)))
+  const trusted = pinnedHost(resolveTrustedHost(request))
+  const storefront = await storefrontLocale(request, trusted)
+  // The ecom marketing site has prefixes of its own (ecom-locale.ts).
+  const i18n = storefront ?? ecomLocale(request, trusted)
   if (i18n?.redirectTo) {
     const redirect = NextResponse.redirect(buildRedirectUrl(request, i18n.redirectTo), 307)
     redirect.headers.set('Cache-Control', 'no-store')
@@ -195,8 +204,8 @@ export async function middleware(request: NextRequest) {
   const bodyLimit = requestBodyLimit(routed.nextUrl.pathname)
   if (Number(request.headers.get('content-length')) > bodyLimit) return bodyTooLarge(bodyLimit)
   const handled = await handle(routed, i18n)
-  // Before finish(): that turns a prefixed pass-through into a rewrite. i18n is set on storefront hosts only.
-  if (handled) applyEdgeCache(routed, handled, i18n !== null)
+  // Before finish(): that turns a prefixed pass-through into a rewrite. Only storefront hosts take the edge cache.
+  if (handled) applyEdgeCache(routed, handled, storefront !== null)
   const response = i18n && handled ? i18n.finish(handled) : handled
   // Next hands the route its copy of the body before the upload ends (finalize() not awaited), so bytes arriving
   // in between are lost. Reading our copy to the end makes the route's copy complete before we return.
@@ -803,6 +812,10 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
     const { CRON_ADMIN_PATHS } = await import('./lib/shared/cron-jobs')
     const { verifyCronRequest } = await import('./lib/shared/cron-auth')
     if (CRON_ADMIN_PATHS.includes(pathname) && verifyCronRequest(request)) return addSecurityHeaders(passThrough())
+  }
+
+  if (isAdminSubdomain && (request.method === 'GET' || request.method === 'HEAD') && ADMIN_PWA_PATH_RE.test(pathname)) {
+    return addSecurityHeaders(NextResponse.rewrite(new URL(`/admin${pathname}`, request.url), { request: { headers: stripped } }))
   }
 
   if (isAdminSubdomain) {

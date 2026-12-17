@@ -235,7 +235,7 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
             <span className="flex h-11 w-12 items-center justify-center border-x border-border-secondary font-semibold">1</span>
             <span className="flex h-11 w-11 items-center justify-center text-lg">+</span>
           </div>
-          {props.stock !== false && <p className={`text-sm font-medium ${p.inStock ? 'text-green-600' : 'text-red-600'}`}>{p.inStock ? t('card.inStock') : t('preview.outOfStock')}</p>}
+          {props.stock !== false && <p className={`text-sm font-medium ${p.inStock ? 'text-green-700 dark:text-green-400' : 'text-red-600'}`}>{p.inStock ? t('card.inStock') : t('preview.outOfStock')}</p>}
         </div>
       )
     case 'ProductAddons': {

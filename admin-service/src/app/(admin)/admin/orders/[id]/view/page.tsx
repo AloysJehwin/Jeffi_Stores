@@ -350,7 +350,7 @@ export default async function OrderDetailsPage({
         <>
           <ShareMenu record={{ kind: 'order', id: order.id }} title={String(order.order_number || order.id.slice(0, 8))} />
           {canPackingSlips && !isAllDigital && (
-            <span className={phonePair}>
+            <span className={phonePair} data-tour="orderDetail.documents">
               <a href={`/api/admin/packing-slips/${order.id}`} download title={t('orders.view.downloadPackingSlip')} aria-label={t('orders.view.downloadPackingSlip')} className={`${pill} ${phoneIcon}`}>
                 <Download className="h-4 w-4 max-md:hidden" />
                 <Package className="h-4 w-4 md:hidden" /> {t('orders.actions.packingSlip')}
@@ -401,7 +401,7 @@ export default async function OrderDetailsPage({
   const main = (
     <>
           <PaymentConfirmationCard upi={upiPending} bankOrderId={order.payment_mode === 'bank_transfer' ? order.id : null} paymentStatus={order.payment_status} />
-          <Card title={t('orders.view.orderItems')}>
+          <div data-tour="orderDetail.items"><Card title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {order.order_items && order.order_items.length > 0 ? (
                   <FirstItems>{order.order_items.map((item: any) => (
@@ -608,7 +608,7 @@ export default async function OrderDetailsPage({
                   />
                 </div>
               )}
-            </Card>
+            </Card></div>
 
           {!isAllDigital &&
             ![
@@ -807,7 +807,7 @@ export default async function OrderDetailsPage({
           {marketplace && <MarketplaceFulfilmentCard orderId={order.id} canWrite={canFulfilMarketplace} />}
 
           {!marketplace && order.status !== 'cancelled' && !isReturnStatus && (
-            <Card title={t('orders.view.updateStatus')}>
+            <div data-tour="orderDetail.status"><Card title={t('orders.view.updateStatus')}>
                 {canWrite ? (
                   <UpdateOrderStatus
                     orderId={order.id}
@@ -819,7 +819,7 @@ export default async function OrderDetailsPage({
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyStatus')}</p>
                 )}
-              </Card>
+              </Card></div>
           )}
 
           {!marketplace && (
@@ -931,13 +931,13 @@ export default async function OrderDetailsPage({
   const aside = (
     <>
           <OrderStatusHistory orderId={order.id} placedAt={new Date(order.created_at).toISOString()} version={changeVersion} />
-          <Card title={t('orders.columns.customer')}>
+          <div data-tour="orderDetail.customer"><Card title={t('orders.columns.customer')}>
               <Fields cols={1}>
                 <Field label={t('orders.view.name')} value={<span className="font-medium">{customerName}</span>} />
                 <Field label={t('orders.view.email')} value={order.users?.email || order.billing_email} copy={order.users?.email || order.billing_email || undefined} />
                 {order.users?.phone && <Field label={t('orders.view.phone')} value={`+91 ${order.users.phone.replace(/^\+91|^91/, '')}`} />}
               </Fields>
-            </Card>
+            </Card></div>
 
           <Card title={t('orders.view.billingAddress')}>
               {order.billing_address ? (
@@ -1002,7 +1002,7 @@ export default async function OrderDetailsPage({
               )}
             </Card>
 
-          <Card title={t('orders.columns.payment')}>
+          <div data-tour="orderDetail.payment"><Card title={t('orders.columns.payment')}>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-foreground-secondary">{t('orders.columns.status')}</span>
                 <StatusBadge status={order.payment_status} map={paymentStatuses} />
@@ -1261,7 +1261,7 @@ export default async function OrderDetailsPage({
               {!marketplace && canWrite && moneyIn && order.status !== 'cancelled' && order.status !== 'returned' && Number(order.total_amount) > 0 && (
                 <RecordRefundLink orderId={order.id} amount={Number(order.total_amount)} razorpayPaid={razorpayPaid} />
               )}
-            </Card>
+            </Card></div>
     </>
   )
 

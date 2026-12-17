@@ -205,6 +205,7 @@ export default function CatalogEnrichmentPage() {
         description={t('enrichment.description')}
       />
 
+      <div data-tour="enrichment.tabs">
       <TabLinks
         base="/admin/catalog-enrichment"
         active={tab}
@@ -246,6 +247,7 @@ export default function CatalogEnrichmentPage() {
               <RequireWrite scope="catalog_enrichment:write">
                 <button
                   onClick={runAll}
+                  data-tour="enrichment.runAll"
                   disabled={runningAll}
                   aria-label={t('enrichment.actions.runAll')}
                   className="control-md bg-surface-elevated hover:bg-surface-secondary text-foreground border border-border-default font-semibold disabled:opacity-50"
@@ -258,14 +260,17 @@ export default function CatalogEnrichmentPage() {
           )
         }
       />
+      </div>
 
       {tab === 'entities' ? (
         <EntityEnrichmentPanel />
       ) : tab === 'overview' ? (
-        <EnrichmentOverview />
+        <div data-tour="enrichment.overview">
+          <EnrichmentOverview />
+        </div>
       ) : (
         <>
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2" data-tour="enrichment.status">
             <ExportButton exportKey="catalog-enrichment.proposals" filters={{ status: statusFilter === 'all' ? ['proposed', 'approved', 'rejected'] : [statusFilter] }} />
             <AdminSelect
               sm
@@ -292,7 +297,7 @@ export default function CatalogEnrichmentPage() {
           )}
 
           {!loading && items.length > 0 && (
-            <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
+            <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden" data-tour="enrichment.table">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="border-b border-border-default bg-surface-secondary/50">

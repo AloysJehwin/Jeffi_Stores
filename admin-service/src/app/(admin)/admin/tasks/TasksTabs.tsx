@@ -47,6 +47,7 @@ export default function TasksTabs({ children }: { children: React.ReactNode }) {
   return (
     <TabActionsHost>
       <div className="space-y-4">
+        <div data-tour="tasks.tabs">
         <Tabs
           tabs={[
             { id: 'overview' as View, label: t('tasks.tabs.overview') },
@@ -55,8 +56,9 @@ export default function TasksTabs({ children }: { children: React.ReactNode }) {
           value={view}
           onChange={set}
         />
+        </div>
         {view === 'overview' ? (
-          <div className="pt-1">
+          <div data-tour="tasks.overview" className="pt-1">
             <TasksOverview />
           </div>
         ) : (

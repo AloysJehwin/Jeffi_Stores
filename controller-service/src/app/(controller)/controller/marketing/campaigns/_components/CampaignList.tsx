@@ -4,9 +4,19 @@ import Link from 'next/link'
 import { Megaphone } from 'lucide-react'
 import { EmptyState, ErrorState, StatusBadge, Table, TableSkeleton, count, when, type Col } from '@/components/admin/kit'
 import type { CampaignRow } from '@controller/lib/ecom-campaigns/campaigns'
+import AutomaticList from './AutomaticList'
 import { API, HOME, campaignStatusMap, rate, useLoad, useT } from './shared'
 
 export default function CampaignList({ canWrite }: { canWrite: boolean }) {
+  return (
+    <div className="space-y-4">
+      <AutomaticList />
+      <Campaigns canWrite={canWrite} />
+    </div>
+  )
+}
+
+function Campaigns({ canWrite }: { canWrite: boolean }) {
   const t = useT()
   const { data, error, loading } = useLoad<{ campaigns: CampaignRow[] }>(API)
   if (loading && !data) return <TableSkeleton rows={6} cols={6} />

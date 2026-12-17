@@ -110,11 +110,10 @@ export default function OAuthEmailField({
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={6}
           value={code}
           disabled={busy}
           onChange={e => {
-            const v = e.target.value.replace(/\D/g, '')
+            const v = e.target.value.replace(/\D/g, '').slice(0, 6)
             setCode(v)
             if (v.length === 6) verify(v)
           }}
@@ -123,7 +122,7 @@ export default function OAuthEmailField({
           placeholder={t('oauthEmail.codePlaceholder')}
         />
       )}
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
       {!verified && !error && (
         <p className="mt-1 text-xs text-foreground-muted">{t('oauthEmail.hint')}</p>
       )}

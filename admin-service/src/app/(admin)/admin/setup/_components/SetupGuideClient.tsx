@@ -233,8 +233,10 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
   const filterCount = (f: Filter) => (f === 'all' ? data.counts.total : data.counts[f])
   return (
     <div className="space-y-4">
-      <ProgressHeader counts={data.counts} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t('setup.filterSteps')}>
+      <div data-tour="setup.progress">
+        <ProgressHeader counts={data.counts} />
+      </div>
+      <div data-tour="setup.filters" className="flex flex-wrap gap-2" role="group" aria-label={t('setup.filterSteps')}>
         {FILTERS.map(f => (
           <button
             key={f.id}
@@ -251,6 +253,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
       </div>
       {/* i18n-keys: admin.core.setup.filters.* */}
       {/* i18n-keys: admin.core.setup.sections.* */}
+      <div data-tour="setup.steps" className="space-y-4">
       {data.sections.map(sec => {
         const steps = data.steps.filter(s => s.section === sec.id)
         const visible = steps.filter(shown)
@@ -266,6 +269,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
           </CollapsibleSection>
         )
       })}
+      </div>
       {data.steps.every(s => !shown(s)) && <p className="py-8 text-center text-sm text-foreground-muted">{t('setup.noSteps')}</p>}
     </div>
   )

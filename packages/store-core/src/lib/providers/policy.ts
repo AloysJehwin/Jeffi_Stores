@@ -21,12 +21,13 @@ export const AI_IMAGE_QUALITIES = ['draft', 'standard', 'premium'] as const
 
 export type MessagingProviderName = (typeof MESSAGING_PROVIDERS)[number]
 export type SmsProviderName = (typeof SMS_PROVIDERS)[number]
-export type AiTextProvider = (typeof AI_TEXT_PROVIDERS)[number]
-export type AiImageProvider = (typeof AI_IMAGE_PROVIDERS)[number]
-export type AiVideoProvider = (typeof AI_VIDEO_PROVIDERS)[number]
-export type AiSttProvider = (typeof AI_STT_PROVIDERS)[number]
-export type AiTtsProvider = (typeof AI_TTS_PROVIDERS)[number]
-export type AiEmbedProvider = (typeof AI_EMBED_PROVIDERS)[number]
+// A provider added in the controller's registry is named by its slug, so each is a plain string.
+export type AiTextProvider = string
+export type AiImageProvider = string
+export type AiVideoProvider = string
+export type AiSttProvider = string
+export type AiTtsProvider = string
+export type AiEmbedProvider = string
 export type AiImageQuality = (typeof AI_IMAGE_QUALITIES)[number]
 
 export const PROVIDER_SETTING_KEYS = [
@@ -102,25 +103,44 @@ const TTL_MS = 30_000
 
 type Rows = { tenant: Map<string, unknown>; platform: Map<string, unknown> }
 const cache = new Map<string, { at: number; rows: Rows }>()
+let registryCache: { at: number; slugs: ReadonlySet<string> } | null = null
 
 export function invalidateProviderPolicy(): void {
   cache.clear()
+  registryCache = null
 }
 
 const asTenant = (id: string | null | undefined) => (id && id !== PLATFORM_TENANT_ID ? id : null)
 
-function orderOf<T extends string>(v: unknown, allow: readonly T[]): T[] | null {
+const NO_SLUGS: ReadonlySet<string> = new Set()
+const AI_KEYS = new Set<string>(['ai_text_providers', 'ai_image_providers', 'ai_video_providers', 'ai_stt_providers', 'ai_tts_providers', 'ai_models', 'ai_embed_provider'])
+
+/** Custom AI providers in the controller's registry (provider_registry, kind 'ai'), switched off ones included: a saved
+ *  name stays valid and the gateway skips what is off. Empty when the table is missing or the control plane is down. */
+export async function registryAiSlugs(): Promise<ReadonlySet<string>> {
+  if (registryCache && Date.now() - registryCache.at < TTL_MS) return registryCache.slugs
+  const r = await controlPlanePool()
+    .query<{ slug: string }>(`SELECT slug FROM provider_registry WHERE kind = 'ai' AND builtin = false`)
+    .catch(() => null)
+  const slugs = new Set((r?.rows ?? []).map(x => x?.slug).filter((x): x is string => typeof x === 'string'))
+  if (r) registryCache = { at: Date.now(), slugs }
+  return slugs
+}
+
+const allowed = (allow: readonly string[], p: string, custom: ReadonlySet<string>) => allow.includes(p) || custom.has(p)
+
+function orderOf<T extends string>(v: unknown, allow: readonly T[], custom: ReadonlySet<string>): T[] | null {
   if (!Array.isArray(v)) return null
   const out: T[] = []
   for (const p of v) {
-    if (typeof p !== 'string' || !allow.includes(p as T)) return null
+    if (typeof p !== 'string' || !allowed(allow, p, custom)) return null
     if (!out.includes(p as T)) out.push(p as T)
   }
   return out
 }
 
 /** capability -> provider -> model id; unknown capabilities, providers or unsafe ids make it invalid (null). */
-function modelsOf(v: unknown): AiModels | null {
+function modelsOf(v: unknown, custom: ReadonlySet<string>): AiModels | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const out: AiModels = {}
   for (const [cap, byProvider] of Object.entries(v as Record<string, unknown>)) {
@@ -128,7 +148,7 @@ function modelsOf(v: unknown): AiModels | null {
     if (!byProvider || typeof byProvider !== 'object' || Array.isArray(byProvider)) return null
     const clean: Record<string, string> = {}
     for (const [prov, id] of Object.entries(byProvider as Record<string, unknown>)) {
-      if (!MODEL_PROVIDERS[cap as AiModelCapability].includes(prov)) return null
+      if (!allowed(MODEL_PROVIDERS[cap as AiModelCapability], prov, custom)) return null
       if (typeof id !== 'string' || !MODEL_ID_RE.test(id)) return null
       clean[prov] = id
     }
@@ -137,27 +157,28 @@ function modelsOf(v: unknown): AiModels | null {
   return out
 }
 
-/** Validates a value for a key; null when invalid. Arrays are de-duplicated, order kept. */
-export function normalizeProviderValue(key: ProviderSettingKey, v: unknown): unknown | null {
+/** Validates a value for a key; null when invalid. Arrays are de-duplicated, order kept. `custom`: registry slugs
+ *  accepted beside the coded AI providers. */
+export function normalizeProviderValue(key: ProviderSettingKey, v: unknown, custom: ReadonlySet<string> = NO_SLUGS): unknown | null {
   switch (key) {
     case 'sms_provider':
       return SMS_PROVIDERS.includes(v as SmsProviderName) ? v : null
     case 'whatsapp_provider':
       return MESSAGING_PROVIDERS.includes(v as MessagingProviderName) ? v : null
     case 'ai_text_providers':
-      return orderOf(v, AI_TEXT_PROVIDERS)
+      return orderOf(v, AI_TEXT_PROVIDERS, custom)
     case 'ai_image_providers':
-      return orderOf(v, AI_IMAGE_PROVIDERS)
+      return orderOf(v, AI_IMAGE_PROVIDERS, custom)
     case 'ai_video_providers':
-      return orderOf(v, AI_VIDEO_PROVIDERS)
+      return orderOf(v, AI_VIDEO_PROVIDERS, custom)
     case 'ai_stt_providers':
-      return orderOf(v, AI_STT_PROVIDERS)
+      return orderOf(v, AI_STT_PROVIDERS, custom)
     case 'ai_tts_providers':
-      return orderOf(v, AI_TTS_PROVIDERS)
+      return orderOf(v, AI_TTS_PROVIDERS, custom)
     case 'ai_models':
-      return modelsOf(v)
+      return modelsOf(v, custom)
     case 'ai_embed_provider':
-      return AI_EMBED_PROVIDERS.includes(v as AiEmbedProvider) ? v : null
+      return typeof v === 'string' && allowed(AI_EMBED_PROVIDERS, v, custom) ? v : null
     case 'ai_image_default_quality':
       return AI_IMAGE_QUALITIES.includes(v as AiImageQuality) ? v : null
     case 'voice_provider':
@@ -169,6 +190,12 @@ export function normalizeProviderValue(key: ProviderSettingKey, v: unknown): unk
     case 'sms_dlt_sender_ids':
       return normalizeSenderIds(v)
   }
+}
+
+/** normalizeProviderValue that also accepts registry providers; the registry is read only when a coded check fails. */
+export async function normalizeWithRegistry(key: ProviderSettingKey, v: unknown): Promise<unknown | null> {
+  const plain = normalizeProviderValue(key, v)
+  return plain !== null || !AI_KEYS.has(key) ? plain : normalizeProviderValue(key, v, await registryAiSlugs())
 }
 
 async function loadRows(tenantId: string | null): Promise<Rows> {
@@ -200,11 +227,13 @@ export async function getProviderPolicy(tenantId?: string | null): Promise<Provi
   const tid = asTenant(current ? await resolveTenantId().catch(() => null) : tenantId)
   const rows = await loadRows(tid)
   const source = {} as Record<ProviderSettingKey, PolicySource>
+  const stored = [...rows.tenant, ...rows.platform] as [ProviderSettingKey, unknown][]
+  const custom = stored.some(([k, v]) => AI_KEYS.has(k) && normalizeProviderValue(k, v) === null) ? await registryAiSlugs() : NO_SLUGS
 
   const pick = <T>(key: ProviderSettingKey): T | undefined => {
     for (const [scope, map] of [['tenant', rows.tenant], ['platform', rows.platform]] as const) {
       if (!map.has(key)) continue
-      const v = normalizeProviderValue(key, map.get(key))
+      const v = normalizeProviderValue(key, map.get(key), custom)
       if (v !== null) {
         source[key] = scope
         return v as T

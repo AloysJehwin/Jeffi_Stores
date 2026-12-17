@@ -57,6 +57,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
     <TabActionsHost>
       <div className="space-y-5">
         <PageHeader title={t('invoices.noun')} description={t('invoices.page.description')} />
+        <div data-tour="invoices.tabs">
         <Tabs
           tabs={[
             { id: 'overview', label: t('invoices.tabs.overview') },
@@ -67,6 +68,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
           value={tab}
           onChange={go}
         />
+        </div>
         {tab === 'overview' ? (
           <InvoicesOverview />
         ) : tab === 'addons' ? (

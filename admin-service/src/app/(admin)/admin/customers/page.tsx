@@ -60,6 +60,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <PageHeader title={t('customers.title')} description={t('customers.description')} />
 
       <TabActionsHost>
+      <div data-tour="customers.tabs">
       <OverviewTabs
         basePath={ap('/admin/customers', host)}
         active={tab}
@@ -67,17 +68,21 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         listLabel={t('customers.title')}
         hrefs={{ overview: href('overview'), list: href('list') }}
       />
+      </div>
 
       {tab === 'overview' ? (
+        <div data-tour="customers.overview">
         <Suspense fallback={null}>
           <CustomersOverview />
         </Suspense>
+        </div>
       ) : (
         <>
           <Suspense key={JSON.stringify(q)} fallback={<KpiRowSkeleton />}>
             <CustomersStats q={q} />
           </Suspense>
 
+          <div data-tour="customers.filters">
           <ListFilters
             entity="customers"
             fields={CUSTOMER_FIELDS}
@@ -86,8 +91,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             tab="list"
             exportable
           />
+          </div>
 
+          <div data-tour="customers.table">
           <CustomersListSection resolvedSearchParams={sp} />
+          </div>
         </>
       )}
       </TabActionsHost>

@@ -149,7 +149,7 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
   const router = useRouter()
   const [switching, setSwitching] = useState(false)
   const storeUrl = `https://${current.slug}.jeffistores.in`
-  const groups = navFor(current.service_types)
+  const groups = navFor(current.service_types, flags)
   const hasStore = current.service_types.includes('store')
   const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname.startsWith(item.href))
   const { folded, toggle } = useFolded(groups.find(g => g.items.some(isActive))?.title)

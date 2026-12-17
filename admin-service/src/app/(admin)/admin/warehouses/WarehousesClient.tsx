@@ -42,10 +42,10 @@ export default function WarehousesClient() {
 
   return (
     <div className="space-y-4">
-      {canWrite && <TabAction onClick={() => setEditing(editing === 'new' ? null : 'new')} icon={<Plus className="h-4 w-4" />} label={t('list.add')} />}
+      {canWrite && <TabAction onClick={() => setEditing(editing === 'new' ? null : 'new')} icon={<Plus className="h-4 w-4" />} label={t('list.add')} tour="warehouses.add" />}
       {editing === 'new' && <WarehouseForm onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} />}
       {rows.length === 0 && <Card>{<p className="text-sm text-foreground-muted">{t('list.empty')}</p>}</Card>}
-      <ul className="space-y-3">
+      <ul className="space-y-3" data-tour="warehouses.list">
         {rows.map(w => (
           <Fragment key={w.id}>
             <li className="rounded-xl border border-border-default bg-surface-elevated p-4">

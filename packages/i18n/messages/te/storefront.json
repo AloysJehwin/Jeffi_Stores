@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count} ఉత్పత్తి} other {{count} ఉత్పత్తులు}}",
     "pagination": {
       "range": "{total}లో {from}–{to}",
-      "prev": "మునుపటి"
+      "prev": "మునుపటి",
+      "label": "పేజీ సంఖ్యలు"
     },
     "percentOff": "{percent}% తగ్గింపు",
     "allProducts": "అన్ని ఉత్పత్తులు",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "ప్రకటన"
+    "label": "ప్రకటన",
+    "pause": "ప్రకటనలను ఆపండి",
+    "play": "ప్రకటనలను కొనసాగించండి"
   },
   "skeleton": {
     "cart": {

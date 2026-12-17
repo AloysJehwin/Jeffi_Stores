@@ -845,7 +845,9 @@
       "next": "{kind, select, offer {આગલી ઑફર} image {આગલી છબી} other {આગલી સ્લાઇડ}}",
       "goTo": "{kind, select, offer {ઑફર {number} પર જાઓ} image {છબી {number} પર જાઓ} other {સ્લાઇડ {number} પર જાઓ}}",
       "scrollLeft": "{label} ને ડાબી બાજુ સ્ક્રોલ કરો",
-      "scrollRight": "{label} ને જમણી બાજુ સ્ક્રોલ કરો"
+      "scrollRight": "{label} ને જમણી બાજુ સ્ક્રોલ કરો",
+      "pause": "સ્લાઇડશો થોભાવો",
+      "play": "સ્લાઇડશો ચલાવો"
     }
   },
   "sharedKit": {

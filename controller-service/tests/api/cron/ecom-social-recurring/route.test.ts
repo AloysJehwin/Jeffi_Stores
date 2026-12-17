@@ -33,14 +33,12 @@ describe('GET /api/cron/ecom-social-recurring', () => {
     expect(runRecurring).not.toHaveBeenCalled()
   })
 
-  it('runs ecom\'s recurring posts with a resolver built from its services', async () => {
-    const services = [{ id: 'plan:pro' }]
+  it('runs ecom\'s recurring posts with a resolver that loads its services per language', async () => {
     const resolveSubject = vi.fn()
-    lib.ecomServices.mockResolvedValue(services)
     lib.ecomSubject.mockReturnValue(resolveSubject)
     vi.mocked(runRecurring).mockResolvedValue({ queued: 1, skipped: 0, failed: 0 })
     expect(await call()).toEqual({ result: { queued: 1, skipped: 0, failed: 0 } })
-    expect(lib.ecomSubject).toHaveBeenCalledWith(services)
+    expect(lib.ecomSubject).toHaveBeenCalledWith(lib.ecomServices)
     expect(runRecurring).toHaveBeenCalledWith(OWNER, { resolveSubject })
   })
 })

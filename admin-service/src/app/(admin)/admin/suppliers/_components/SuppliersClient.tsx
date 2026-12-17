@@ -37,17 +37,19 @@ export default function SuppliersClient() {
   return (
     <TabActionsHost>
       <div className="space-y-5">
+        <div data-tour="suppliers.tabs">
         <Tabs
           tabs={tabs}
           value={tab}
           onChange={go}
           actions={
             <RequireWrite scope="inventory">
-              <TabAction href={ap('/admin/suppliers/new')} icon={<Plus className="w-4 h-4" />} label={t('suppliers.newSupplier')} />
+              <TabAction href={ap('/admin/suppliers/new')} icon={<Plus className="w-4 h-4" />} label={t('suppliers.newSupplier')} tour="suppliers.add" />
             </RequireWrite>
           }
         />
-        {tab === 'overview' ? <SuppliersOverview /> : tab === 'drafts' ? <PageDrafts type="supplier" /> : <SuppliersTab />}
+        </div>
+        {tab === 'overview' ? <div data-tour="suppliers.overview"><SuppliersOverview /></div> : tab === 'drafts' ? <PageDrafts type="supplier" /> : <SuppliersTab />}
       </div>
     </TabActionsHost>
   )

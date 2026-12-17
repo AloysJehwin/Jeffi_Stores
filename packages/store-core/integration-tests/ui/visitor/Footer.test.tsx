@@ -18,7 +18,18 @@ describe('Footer', () => {
       identity: { name: 'Halo Audio', email: 'hi@halo.test', logoUrl: null },
       storefront: { metaTagline: 'Sound, sorted' },
       chrome: undefined,
+      flags: { poweredBy: false },
+      slug: 'halo',
+      ecomOrigin: 'https://ecom.test',
     }
+  })
+
+  it('links back to ecom with the store slug when the plan shows it', () => {
+    cfg.flags = { poweredBy: true }
+    render(<Footer />)
+    const a = document.querySelector('a[href^="https://ecom.test"]')!
+    expect(a.getAttribute('href')).toContain('ref=halo&utm_source=jeffi_store&utm_medium=powered_by&utm_campaign=halo')
+    expect(a).toHaveAttribute('rel', 'nofollow noopener')
   })
 
   it('shows brand initials, tagline, contact email, default link columns and the copyright', () => {

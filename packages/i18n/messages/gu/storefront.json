@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count} પ્રોડક્ટ} other {{count} પ્રોડક્ટ}}",
     "pagination": {
       "range": "{total} માંથી {from}–{to}",
-      "prev": "પાછલું"
+      "prev": "પાછલું",
+      "label": "પૃષ્ઠ ક્રમાંક"
     },
     "percentOff": "{percent}% છૂટ",
     "allProducts": "બધી પ્રોડક્ટ",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "જાહેરાત"
+    "label": "જાહેરાત",
+    "pause": "જાહેરાતો થોભાવો",
+    "play": "જાહેરાતો ફરી ચલાવો"
   },
   "skeleton": {
     "cart": {

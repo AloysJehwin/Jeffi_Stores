@@ -73,7 +73,7 @@ export function StockBadgeMark({
   const t = useTranslations('storefront.siteProduct.card')
   const inStock = p.inStock !== false
   if (inStock && !always) return null
-  return <span className={className || (inStock ? 'text-xs font-medium text-green-600' : 'text-xs font-medium text-red-600')}>{cardWord(inStock ? inStockText : soldOut, t)}</span>
+  return <span className={className || (inStock ? 'text-xs font-medium text-green-700 dark:text-green-400' : 'text-xs font-medium text-red-600')}>{cardWord(inStock ? inStockText : soldOut, t)}</span>
 }
 
 export function RatingStarsMark({ product: p, count = true, className }: { product: MarkProduct; count?: boolean; className?: string }) {

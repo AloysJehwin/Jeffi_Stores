@@ -70,9 +70,11 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
 
   if (!connected) {
     return (
+      <div data-tour="merchant.notConnected">
       <Banner ok={false}>
         {t('merchant.console.notConnected')}
       </Banner>
+      </div>
     )
   }
 
@@ -80,6 +82,7 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
     <TabActionsHost>
     <div className="space-y-4">
       {/* i18n-keys: admin.marketing.merchant.tabs.* */}
+      <div data-tour="merchant.tabs">
       <Tabs
         tabs={MERCHANT_TABS.map(id => ({ id, label: t(`merchant.tabs.${id}`) }))}
         value={tab}
@@ -93,9 +96,10 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
           )
         }
       />
+      </div>
       {RANGED.has(tab) && (
         <TabActionsPortal>
-          <div className="shrink-0">
+          <div data-tour="merchant.period" className="shrink-0">
             <RangePresets value={range} onChange={setRange} endOffset={1} />
           </div>
         </TabActionsPortal>
@@ -105,7 +109,9 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
       ) : DATA_TABS.has(tab) && !data ? (
         <MerchantTabLoading tab={tab} />
       ) : (
+        <div data-tour="merchant.report">
         <Body tab={tab} data={data} range={range} onChanged={reload} />
+        </div>
       )}
     </div>
     </TabActionsHost>

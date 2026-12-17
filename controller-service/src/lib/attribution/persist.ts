@@ -36,13 +36,17 @@ export async function saveOwnerAttribution(
   return (r.rowCount ?? 0) > 0
 }
 
-/** After an owner is created or signs in: save the ad attribution once and queue the signup conversion. */
+/** After an owner is created or signs in: save the ad attribution once, record a referral, and queue the signup conversion. */
 export async function recordOwnerSignIn(
   owner: { id: string; created_at?: Date | string | null },
   req: Pick<NextRequest, 'cookies'>
 ): Promise<void> {
   const a = attributionFromRequest(req)
-  if (!(await saveOwnerAttribution(owner, a))) return
+  const saved = await saveOwnerAttribution(owner, a)
+  // Referral link of a new owner, and rewards this owner's referrals were waiting on; never throws.
+  const { onOwnerSignIn } = await import('@controller/lib/referrals/signin')
+  await onOwnerSignIn(owner, a)
+  if (!saved) return
   const { enqueueOwnerConversion } = await import('@controller/lib/google-ads/ecom-conversions')
   await enqueueOwnerConversion(owner.id, 'ecom_signup')
 }

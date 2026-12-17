@@ -1936,6 +1936,7 @@
       "subjectSearch": "Search",
       "brief": "Brief",
       "briefPlaceholder": "What the posts should say, the tone, any offer",
+      "postLanguage": "Post language",
       "sharedImage": "Image (optional)",
       "sharedLink": "Link (optional)",
       "linkAuto": "Blank: the featured item's page",

@@ -76,5 +76,11 @@
       "useCall": "{name} left no email: call them on {phone}.",
       "useWhatsapp": "{name} left no email: WhatsApp them on {phone}."
     }
+  },
+  "poweredBy": "Made with Jeffi Commerce · Create your store",
+  "accessibility": {
+    "link": "Accessibility",
+    "back": "Back to {name}",
+    "backLabel": "Site"
   }
 }

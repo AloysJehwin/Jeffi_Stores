@@ -845,7 +845,9 @@
       "next": "{kind, select, offer {Next offer} image {Next image} other {Next slide}}",
       "goTo": "{kind, select, offer {Go to offer {number}} image {Go to image {number}} other {Go to slide {number}}}",
       "scrollLeft": "Scroll {label} left",
-      "scrollRight": "Scroll {label} right"
+      "scrollRight": "Scroll {label} right",
+      "pause": "Pause slideshow",
+      "play": "Play slideshow"
     }
   },
   "sharedKit": {

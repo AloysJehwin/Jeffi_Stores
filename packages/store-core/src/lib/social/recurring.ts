@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { z } from 'zod'
+import { LOCALES, DEFAULT_LOCALE, type Locale } from '@jeffi/i18n'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { enqueueSocialPost, type SocialPlatform } from '@/lib/tenant-registry'
 import { PLATFORMS } from './posts'
@@ -53,6 +54,7 @@ export const RecurringSchema = z
       items: z.array(ItemSchema).max(50).nullish(),
       brief: z.string().max(1000).nullish(),
       subject: SubjectSchema.nullish(),
+      language: z.enum(LOCALES as [Locale, ...Locale[]]).nullish(),
       imageUrl: url.nullish(),
       linkUrl: url.nullish(),
     }),
@@ -251,7 +253,7 @@ export interface ResolvedSubject {
   imageUrl?: string | null
   productId?: string | null
 }
-export type SubjectResolver = (subject: Subject, index: number) => Promise<ResolvedSubject | null>
+export type SubjectResolver = (subject: Subject, index: number, language?: Locale) => Promise<ResolvedSubject | null>
 
 const LEAD_MS = 15 * 60_000
 const APPROVAL_LEAD_MS = 24 * 60 * 60_000
@@ -277,10 +279,11 @@ export async function postForRun(owner: string | null, rule: RecurringPost, reso
     }
     return null
   }
-  const subject = c.subject ? await resolve(c.subject, rule.runsCount) : null
+  const language = c.language ?? DEFAULT_LOCALE
+  const subject = c.subject ? await resolve(c.subject, rule.runsCount, language) : null
   const about = await socialAbout(isEcomSocialOwner(owner))
   const what = subject ? [subject.name, subject.description?.slice(0, 400), subject.url ? `Link: ${subject.url}` : null].filter(Boolean).join(' — ') : c.subject?.label
-  const [idea] = await suggestPostIdeas({ about, subject: what, brief: c.brief, count: 1 })
+  const [idea] = await suggestPostIdeas({ about, subject: what, brief: c.brief, language, count: 1 })
   if (!idea) throw new Error('AI wrote no post')
   return {
     caption: idea.caption,

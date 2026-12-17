@@ -9,16 +9,19 @@ const accent = { 50: '#f2f7e8', 100: '#e0edc5', 200: '#c8de97', 300: '#aecf63', 
 const schemes = {
   light: {
     surface: '#f9fafb', surfaceElevated: '#ffffff', surfaceSecondary: '#f3f4f6',
-    foreground: '#111827', foregroundSecondary: '#4b5563', foregroundMuted: '#6b7280',
-    border: '#d1d5db', borderSecondary: '#9ca3af',
+    foreground: '#111827', foregroundSecondary: '#4b5563', foregroundMuted: '#646b78',
+    border: '#d1d5db', borderSecondary: '#868b98',
     primary500: '#f59e0b', primary600: '#d97706', accent500: '#7cb900', accent600: '#5a8a00',
+    // Brand colours as text: 4.5:1 on every light surface (WCAG 1.4.3).
+    primaryText: '#b45309', accentText: '#4a7200',
     cardShadow: '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
   },
   dark: {
     surface: '#1a1b23', surfaceElevated: '#24252f', surfaceSecondary: '#2e303b',
     foreground: '#f3f4f6', foregroundSecondary: '#d1d5db', foregroundMuted: '#aeb4c0',
-    border: '#3f4150', borderSecondary: '#6a6c82',
+    border: '#3f4150', borderSecondary: '#8084a0',
     primary500: '#d97706', primary600: '#b45309', accent500: '#74a800', accent600: '#4a7200',
+    primaryText: '#fbbf24', accentText: '#97c238',
     cardShadow: '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
   },
 }
@@ -40,6 +43,7 @@ function cssVars(scheme) {
     '--color-foreground': s.foreground, '--color-foreground-secondary': s.foregroundSecondary, '--color-foreground-muted': s.foregroundMuted,
     '--color-border': s.border, '--color-border-secondary': s.borderSecondary, '--color-card-shadow': s.cardShadow,
     '--primary-500': s.primary500, '--primary-600': s.primary600, '--accent-500': s.accent500, '--accent-600': s.accent600,
+    '--primary-text': s.primaryText, '--accent-text': s.accentText,
   }
 }
 

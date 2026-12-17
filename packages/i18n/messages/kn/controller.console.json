@@ -52,7 +52,8 @@
     "team": "ತಂಡ ಮತ್ತು ಪ್ರವೇಶ",
     "teamDevCredentials": "ಡೆವ್ ಕ್ರೆಡೆನ್ಶಿಯಲ್‌ಗಳು",
     "audit": "ಆಡಿಟ್",
-    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "home": "ಮುಖಪುಟ"
   },
   "navGroups": {
     "stores": "ಸ್ಟೋರ್‌ಗಳು",
@@ -5623,5 +5624,55 @@
     "wa_inbox_summary": "WhatsApp ಇನ್‌ಬಾಕ್ಸ್: ಚಾಟ್ ಸಾರಾಂಶ",
     "wa_inbox_followup": "WhatsApp ಇನ್‌ಬಾಕ್ಸ್: ಫಾಲೋ-ಅಪ್‌ಗಳು",
     "wa_inbox_quote": "WhatsApp ಇನ್‌ಬಾಕ್ಸ್: ಚಾಟ್‌ನಿಂದ ಕೊಟೇಶನ್"
+  },
+  "home": {
+    "greeting": {
+      "morning": "ಶುಭೋದಯ, {name}",
+      "afternoon": "ಶುಭ ಮಧ್ಯಾಹ್ನ, {name}",
+      "evening": "ಶುಭ ಸಂಜೆ, {name}"
+    },
+    "day": {
+      "approvals": "{count, plural, one {{count} ಅನುಮೋದನೆ ಕಾಯುತ್ತಿದೆ} other {{count} ಅನುಮೋದನೆಗಳು ಕಾಯುತ್ತಿವೆ}}",
+      "payments": "{count, plural, one {{count} ಪಾವತಿ ವಿಫಲವಾಗಿದೆ} other {{count} ಪಾವತಿಗಳು ವಿಫಲವಾಗಿವೆ}}",
+      "down": "{count, plural, one {{count} ಸ್ಟೋರ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ} other {{count} ಸ್ಟೋರ್‌ಗಳು ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ}}",
+      "setups": "{count, plural, one {{count} ಸೆಟಪ್ ಸಿಲುಕಿಕೊಂಡಿದೆ} other {{count} ಸೆಟಪ್‌ಗಳು ಸಿಲುಕಿಕೊಂಡಿವೆ}}",
+      "wallets": "{count, plural, one {{count} ವಾಲೆಟ್‌ನಲ್ಲಿ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ} other {{count} ವಾಲೆಟ್‌ಗಳಲ್ಲಿ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ}}"
+    },
+    "end": ".",
+    "caughtUp": "ಎಲ್ಲವೂ ಮುಗಿದಿದೆ. ಈಗ ನಿಮಗಾಗಿ ಏನೂ ಕಾಯುತ್ತಿಲ್ಲ.",
+    "otherWaiting": "{count, plural, one {ಇನ್ನೂ {count} ವಿಷಯ ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿದೆ.} other {ಇನ್ನೂ {count} ವಿಷಯಗಳು ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿವೆ.}}",
+    "ask": "ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಗ್ಗೆ ಏನು ಬೇಕಾದರೂ ಕೇಳಿ",
+    "prompts": {
+      "title": {
+        "approvals": "{count, plural, one {{count} ಅನುಮೋದನೆಯನ್ನು ನೋಡಿ} other {{count} ಅನುಮೋದನೆಗಳನ್ನು ನೋಡಿ}}",
+        "payments": "{count, plural, one {ವಿಫಲವಾದ {count} ಪಾವತಿಯನ್ನು ನೋಡಿ} other {ವಿಫಲವಾದ {count} ಪಾವತಿಗಳನ್ನು ನೋಡಿ}}",
+        "down": "{count, plural, one {ಕೆಲಸ ಮಾಡದ {count} ಸ್ಟೋರ್ ನೋಡಿ} other {ಕೆಲಸ ಮಾಡದ {count} ಸ್ಟೋರ್‌ಗಳನ್ನು ನೋಡಿ}}",
+        "setups": "{count, plural, one {ಸಿಲುಕಿರುವ {count} ಸೆಟಪ್ ನೋಡಿ} other {ಸಿಲುಕಿರುವ {count} ಸೆಟಪ್‌ಗಳನ್ನು ನೋಡಿ}}",
+        "wallets": "{count, plural, one {ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇರುವ {count} ವಾಲೆಟ್ ನೋಡಿ} other {ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇರುವ {count} ವಾಲೆಟ್‌ಗಳನ್ನು ನೋಡಿ}}",
+        "week": "ಈ ವಾರ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಹೇಗೆ ನಡೆಯಿತು?",
+        "ai": "ಯಾವ ಸ್ಟೋರ್‌ಗಳು AI ಗೆ ಹೆಚ್ಚು ಖರ್ಚು ಮಾಡುತ್ತಿವೆ?",
+        "attention": "ಗಮನ ಬೇಕಾದ ಸ್ಟೋರ್‌ಗಳು ಇವೆಯೇ?",
+        "newStores": "ಈ ತಿಂಗಳ ಹೊಸ ಸ್ಟೋರ್‌ಗಳನ್ನು ತೋರಿಸಿ"
+      },
+      "caption": {
+        "approvals": "ಅರ್ಜಿಗಳು, KYC ಮತ್ತು ಸೇವೆಗಳು",
+        "payments": "ಚಂದಾ ಪಾವತಿಗಳು",
+        "down": "ಇನ್‌ಸ್ಟೆನ್ಸ್ ನಿಂತಿದೆ",
+        "setups": "ಪ್ರೊವಿಷನಿಂಗ್ ಅಥವಾ ಬಿಡುಗಡೆ",
+        "wallets": "ಕನಿಷ್ಠಕ್ಕಿಂತ ಕಡಿಮೆ",
+        "week": "ಆದಾಯ ಮತ್ತು ಹೊಸ ಸ್ಟೋರ್‌ಗಳು",
+        "ai": "ಈ ತಿಂಗಳು ಹೆಚ್ಚು ಖರ್ಚು ಮಾಡಿದವು",
+        "attention": "ಇಡೀ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನಲ್ಲಿ",
+        "newStores": "ಪ್ರತಿಯೊಂದೂ ಎಷ್ಟು ದೂರ ಬಂದಿದೆ"
+      }
+    },
+    "glance": {
+      "revenue": "ಇಂದಿನ ಆದಾಯ {amount}",
+      "newStores": "{count, plural, one {{count} ಹೊಸ ಸ್ಟೋರ್} other {{count} ಹೊಸ ಸ್ಟೋರ್‌ಗಳು}}",
+      "needs": "{count, plural, one {{count} ವಿಷಯಕ್ಕೆ ನಿಮ್ಮ ಗಮನ ಬೇಕು} other {{count} ವಿಷಯಗಳಿಗೆ ನಿಮ್ಮ ಗಮನ ಬೇಕು}}",
+      "needsTitle": "ನಿಮ್ಮ ಗಮನ ಬೇಕಾದವು",
+      "overview": "ಓವರ್‌ವ್ಯೂ ನೋಡಿ"
+    },
+    "jump": "ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು"
   }
 }

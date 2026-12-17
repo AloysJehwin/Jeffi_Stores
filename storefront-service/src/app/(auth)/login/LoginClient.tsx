@@ -380,7 +380,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
           )}
 
           {error && (
-            <div className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
+            <div role="alert" className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
               {error}
             </div>
           )}
@@ -428,6 +428,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedChannel(opt.id)}
+                      aria-pressed={selectedChannel === opt.id}
                       className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-colors ${
                         selectedChannel === opt.id
                           ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/20 text-accent-600 dark:text-accent-400'
@@ -455,16 +456,21 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       id="login-phone"
                       type="tel"
                       inputMode="numeric"
-                      maxLength={10}
+                      autoComplete="tel-national"
+                      aria-invalid={loginPhone.length > 0 && loginPhone.length !== 10}
+                      aria-describedby={loginPhone.length > 0 && loginPhone.length !== 10 ? 'login-phone-error' : undefined}
                       value={loginPhone}
-                      onChange={e => setLoginPhone(e.target.value.replace(/\D/g, ''))}
+                      onChange={e => {
+                        const d = e.target.value.replace(/\D/g, '')
+                        setLoginPhone(d.length > 10 ? (d.length === 12 && d.startsWith('91') ? d.slice(2) : d.slice(0, 10)) : d)
+                      }}
                       className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       placeholder={t('login.mobilePlaceholder')}
                       autoFocus
                     />
                   </div>
                   {loginPhone.length > 0 && loginPhone.length !== 10 && (
-                    <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
+                    <p id="login-phone-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
                   )}
                 </div>
               )}
@@ -505,10 +511,9 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   id="otp"
                   type="text"
                   required
-                  maxLength={6}
                   value={otp}
                   ref={otpInputRef}
-                  onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
+                  onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
                     otp.length === 6
                       ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'

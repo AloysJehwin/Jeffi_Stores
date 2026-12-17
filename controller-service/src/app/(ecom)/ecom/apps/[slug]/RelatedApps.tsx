@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import Link from '../../EcomLink'
 import { useReducedMotion } from 'motion/react'
 import { Marquee } from '@controller/app/(ecom)/ecom/_ui/motion'
 import { Medallion, type MedallionTone } from '../AppIcon'

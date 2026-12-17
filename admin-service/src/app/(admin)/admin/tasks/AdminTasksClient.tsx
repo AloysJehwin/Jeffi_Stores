@@ -275,7 +275,9 @@ export default function AdminTasksClient() {
 
   return (
     <div className="space-y-4">
+      <div data-tour="tasks.filters">
       <ListFilters entity="tasks" fields={TASK_FIELDS} search={TASK_SEARCH} noun={t('tasks.noun')} tab="list" exportable />
+      </div>
 
       {!loading && total > 0 && (
         <p className="text-xs text-foreground-muted">
@@ -310,7 +312,7 @@ export default function AdminTasksClient() {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div data-tour="tasks.list" className="space-y-4">
           {BUCKETS.map(
             b =>
               grouped[b] &&

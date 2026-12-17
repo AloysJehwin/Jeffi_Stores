@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count} தயாரிப்பு} other {{count} தயாரிப்புகள்}}",
     "pagination": {
       "range": "{total} இல் {from}–{to}",
-      "prev": "முந்தைய"
+      "prev": "முந்தைய",
+      "label": "பக்க எண்கள்"
     },
     "percentOff": "{percent}% தள்ளுபடி",
     "allProducts": "அனைத்துத் தயாரிப்புகள்",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "அறிவிப்பு"
+    "label": "அறிவிப்பு",
+    "pause": "அறிவிப்புகளை இடைநிறுத்து",
+    "play": "அறிவிப்புகளைத் தொடர்"
   },
   "skeleton": {
     "cart": {

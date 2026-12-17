@@ -6,8 +6,8 @@ import { useAdminAgent } from '@/contexts/AdminAgentContext'
 
 export default function AdminAgentTrigger() {
   const t = useTranslations('admin.core')
-  const { enabled, open, onAgentPage, toggleAgent } = useAdminAgent()
-  if (!enabled || onAgentPage) return null
+  const { enabled, open, onAgentPage, inlineChat, toggleAgent } = useAdminAgent()
+  if (!enabled || onAgentPage || inlineChat) return null
 
   return (
     <button

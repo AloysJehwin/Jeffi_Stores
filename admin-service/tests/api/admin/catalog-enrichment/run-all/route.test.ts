@@ -16,7 +16,9 @@ vi.mock('@/lib/auth/scopes', () => ({
   hasScope: vi.fn(),
 }))
 
-vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
+vi.mock('@/lib/ai/enrich-client', () => ({ aiEnrich: vi.fn() }))
+const gate = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null))
+vi.mock('@/lib/ai/enrichment-gate', () => ({ refuseWhenEnrichmentOff: gate, enrichmentStatus: vi.fn(async () => Response.json({ enabled: false })) }))
 vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn(async () => 'Test Store, an online store') }))
 vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/tenancy/tenant-context')>()),
@@ -26,7 +28,7 @@ vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({
 import { POST } from '@admin/app/api/(admin)/admin/catalog-enrichment/run-all/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import * as db from '@/lib/shared/db'
 
@@ -34,7 +36,7 @@ const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
 const mockQueryMany = vi.mocked(db.queryMany)
 const mockQuery = vi.mocked(db.query)
-const mockAiChat = vi.mocked(aiChat)
+const mockAiChat = vi.mocked(aiEnrich)
 
 function aiReply(content: string) {
   return { content, provider: 'ollama', model: 'gemma3:4b', latencyMs: 1, fallbackUsed: false } as any
@@ -346,5 +348,18 @@ describe('POST /api/admin/catalog-enrichment/run-all', () => {
     await new Promise(r => setTimeout(r, 0))
     // cleanArr returns [] for non-array → 'not enough use cases' thrown → swallowed
     expect(mockQuery).not.toHaveBeenCalled()
+  })
+})
+
+describe('when the store has AI enrichment off', () => {
+  it('refuses with 403 before any AI call', async () => {
+    vi.clearAllMocks()
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    gate.mockResolvedValueOnce(Response.json({ error: 'off', code: 'enrichment_off' }, { status: 403 }))
+    const res = await POST(makeReq())
+    expect(res.status).toBe(403)
+    expect((await res.json()).code).toBe('enrichment_off')
+    expect(aiEnrich).not.toHaveBeenCalled()
   })
 })

@@ -94,14 +94,16 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
   return (
     <TabActionsHost>
     <div className="space-y-5">
+      <div data-tour="financial.tabs">
       <Tabs
         // i18n-keys: admin.commerce.financial.tabs.*
         tabs={TABS.filter(x => validTabs.includes(x.key)).map(x => ({ id: x.key, label: x.key === 'razorpay' && razorpayTab?.route ? t('financial.tabs.settlements') : t(`financial.tabs.${x.labelKey}`) }))}
         value={tab}
         onChange={handleTabChange}
       />
+      </div>
 
-      <div>
+      <div data-tour="financial.content">
         {tab === 'overview' && <OverviewTab />}
         {tab === 'receivables' && <ReceivablesTab />}
         {tab === 'payables' && <PayablesTab initialData={allData.payables ?? null} />}

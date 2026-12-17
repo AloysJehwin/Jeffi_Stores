@@ -1,0 +1,1565 @@
+{
+  "ui": {
+    "pageTour": "Page tour",
+    "tourMenu": "Tour options",
+    "restartAll": "Restart all tours",
+    "next": "Next",
+    "back": "Back",
+    "done": "Done",
+    "skip": "Skip tour",
+    "dontShow": "Don't show tours",
+    "stepOf": "{current} of {total}",
+    "siteControlsTitle": "Page tours",
+    "siteControlsDescription": "Short guided tours of each admin page.",
+    "siteControlsLabel": "Page tours for new admins",
+    "siteControlsHint": "Start a tour by itself when someone opens a page for the first time in a new store, or in their first weeks on the team. Anyone can still start a tour from the Page tour button."
+  },
+  "dashboard": {
+    "1": {
+      "title": "Your dashboard",
+      "body": "This is how your store is doing at a glance. Take a minute to see what is on this page."
+    },
+    "2": {
+      "title": "Key numbers",
+      "body": "Orders, average order value, customers and conversion for the period you pick, each compared with the period before."
+    },
+    "3": {
+      "title": "Finish setting up",
+      "body": "These are the steps left before your store is ready. Open one to carry on where you stopped."
+    },
+    "4": {
+      "title": "Revenue",
+      "body": "Your sales over time. Use it to spot your good and slow days."
+    },
+    "5": {
+      "title": "Needs your attention",
+      "body": "Things waiting for you, such as orders to ship, low stock and customer questions. Click one to deal with it."
+    },
+    "6": {
+      "title": "Quick actions",
+      "body": "Jump straight to what you do most, like adding a product or making a cash sale."
+    }
+  },
+  "orders": {
+    "1": {
+      "title": "Your orders",
+      "body": "Every order from your store lands here. Use this page to follow each order from new to delivered."
+    },
+    "2": {
+      "title": "Overview and all orders",
+      "body": "Overview shows how your orders are doing. All orders is the full list that you can search and filter."
+    },
+    "3": {
+      "title": "How orders are going",
+      "body": "Orders, revenue, dispatch and delivery times, cancellations and sales by channel, at a glance."
+    },
+    "4": {
+      "title": "Find orders fast",
+      "body": "Search by order number or customer, then narrow the list by status, payment or date. You can also export what you see."
+    },
+    "5": {
+      "title": "The orders list",
+      "body": "Each row is one order. Open one to see its items, update its status, print a packing slip or message the customer."
+    }
+  },
+  "products": {
+    "1": {
+      "title": "Your products",
+      "body": "Everything you sell is kept here. Add products, change prices and check stock."
+    },
+    "2": {
+      "title": "Overview, list and drafts",
+      "body": "Overview gives a summary, the list shows every product, and drafts holds changes that are not published yet."
+    },
+    "3": {
+      "title": "Search and filter",
+      "body": "Look up a product by name or SKU, or narrow the list by category, brand or status."
+    },
+    "4": {
+      "title": "The product list",
+      "body": "Each row is one product. Open one to edit its details, price and stock."
+    },
+    "5": {
+      "title": "Add a product",
+      "body": "Start here whenever you have something new to sell."
+    }
+  },
+  "productForm": {
+    "1": {
+      "title": "Add a product",
+      "body": "Fill in the basics first. The other parts of the form are in the tabs, so you can come back to them."
+    },
+    "2": {
+      "title": "Product name",
+      "body": "Use the name customers would search for. It shows on your store and on orders."
+    },
+    "3": {
+      "title": "SKU",
+      "body": "A short code that identifies the product in orders and stock. It fills in from the name, and you can change it."
+    },
+    "4": {
+      "title": "More sections",
+      "body": "Use these tabs to move between the sections of the form, such as pricing, photos and stock."
+    },
+    "5": {
+      "title": "Save your product",
+      "body": "Save when you are ready. Nothing goes live until you save."
+    }
+  },
+  "setup": {
+    "1": {
+      "title": "Setup guide",
+      "body": "A checklist that gets your store ready to take orders, from payments to shipping."
+    },
+    "2": {
+      "title": "Your progress",
+      "body": "See how many steps are done and how many are left."
+    },
+    "3": {
+      "title": "Filter the steps",
+      "body": "Show only the steps still to do, or the ones that need attention."
+    },
+    "4": {
+      "title": "Work through the steps",
+      "body": "Open a step to set it up. Each one explains why it matters and how to do it."
+    }
+  },
+  "drafts": {
+    "1": {
+      "title": "Your drafts",
+      "body": "Work you started but have not published, and requests to hand a draft over, are kept here in one place."
+    },
+    "2": {
+      "title": "Requests for your drafts",
+      "body": "When a teammate asks to take over a draft you hold, it shows here. Approve to hand it over, or decline."
+    },
+    "3": {
+      "title": "Requests you sent",
+      "body": "Follow the hand-over requests you made to others. You can cancel one you no longer need."
+    },
+    "4": {
+      "title": "Drafts you hold",
+      "body": "Everything you started and have not published, across the whole admin. Open one to carry on."
+    }
+  },
+  "traffic": {
+    "1": {
+      "title": "Your store traffic",
+      "body": "See who visits your store, where they come from and what they look at."
+    },
+    "2": {
+      "title": "Pick a report",
+      "body": "Switch between the overview, sources, pages, funnel, products, searches, audience and live visitors."
+    },
+    "3": {
+      "title": "Choose the dates",
+      "body": "Set the period you want to look at, refresh the numbers or export the report. Live visitors always show right now."
+    },
+    "4": {
+      "title": "The report",
+      "body": "Charts and tables for the report you picked. Use them to see what brings people in and where they drop off."
+    }
+  },
+  "packing": {
+    "1": {
+      "title": "Packing station",
+      "body": "Pack outgoing orders, seal the box and hand parcels to the courier, all from one screen."
+    },
+    "2": {
+      "title": "Pick your warehouse",
+      "body": "Choose the warehouse you are packing for. You will only see the orders that ship from it."
+    },
+    "3": {
+      "title": "Work in stages",
+      "body": "Overview shows the counts, Bench is where you pack, Dispatch hands parcels to the courier and On hold keeps orders waiting for a fix."
+    },
+    "4": {
+      "title": "Your work area",
+      "body": "The tab you pick opens here. On the bench you open an order and tick off each item as you pack it."
+    },
+    "5": {
+      "title": "Scan to start",
+      "body": "Scan an order code, the courier's AWB number, a SKU or a shelf bin, or type it in. A barcode scanner works without clicking first."
+    }
+  },
+  "quickScan": {
+    "1": {
+      "title": "QuickScan",
+      "body": "Scan a packing slip or a product code with your phone camera to open that order or product."
+    },
+    "2": {
+      "title": "Scanner and overview",
+      "body": "Scanner opens the camera. Overview shows barcodes and serial numbers across your products."
+    },
+    "3": {
+      "title": "Type it in",
+      "body": "No camera, or a smudged code? Type the order number from the packing slip instead."
+    },
+    "4": {
+      "title": "Start scanning",
+      "body": "Tap here to switch on the camera, then point it at a QR code or barcode."
+    }
+  },
+  "subscriptions": {
+    "1": {
+      "title": "Subscriptions",
+      "body": "Customers who pay you again and again, such as monthly or yearly plans, are managed here."
+    },
+    "2": {
+      "title": "Overview and list",
+      "body": "Overview shows how your subscriptions are doing. The list has every subscription to search and filter."
+    },
+    "3": {
+      "title": "How it is going",
+      "body": "New and cancelled subscriptions, renewals coming up and failed payments, so you can see what needs a nudge."
+    },
+    "4": {
+      "title": "Status at a glance",
+      "body": "How many are active, paused, failed or cancelled, plus your monthly recurring revenue (MRR)."
+    },
+    "5": {
+      "title": "Find a subscription",
+      "body": "Search, then narrow the list with filters such as status."
+    },
+    "6": {
+      "title": "The subscriptions list",
+      "body": "Each row shows the customer, plan, amount per cycle, next charge date and status. Open one to see its details."
+    }
+  },
+  "returns": {
+    "1": {
+      "title": "Returns",
+      "body": "When customers want to send something back, their requests come here for you to review."
+    },
+    "2": {
+      "title": "Overview and requests",
+      "body": "Overview shows your return rate and reasons. Return requests lists each request so you can follow it through."
+    },
+    "3": {
+      "title": "Spot problems early",
+      "body": "See the return rate, the most returned products and the requests that need your attention."
+    },
+    "4": {
+      "title": "Sort by stage",
+      "body": "All active are the open returns, Pending approval are waiting for you and History holds the finished ones."
+    },
+    "5": {
+      "title": "Search and filter",
+      "body": "Find a return by searching, or narrow the list with filters."
+    },
+    "6": {
+      "title": "Return requests",
+      "body": "Each card shows the order, reason and items. Open the order to approve it, and record the item's condition when it comes back."
+    }
+  },
+  "replacements": {
+    "1": {
+      "title": "Replacements",
+      "body": "When a customer wants a new item instead of a refund, the request comes here and a replacement order follows."
+    },
+    "2": {
+      "title": "Overview and requests",
+      "body": "Overview shows your replacement rate and reasons. Replacement requests lists each one to follow through."
+    },
+    "3": {
+      "title": "Spot problems early",
+      "body": "See how often you replace items, why, and which requests are waiting."
+    },
+    "4": {
+      "title": "Sort by stage",
+      "body": "All active are the open requests, Pending approval are waiting for you and History holds the finished ones."
+    },
+    "5": {
+      "title": "Search and filter",
+      "body": "Find a request by searching, or narrow the list with filters."
+    },
+    "6": {
+      "title": "Replacement requests",
+      "body": "Each card shows the order, reason and items. Once the returned item is checked, a replacement order is created for the customer."
+    }
+  },
+  "delhivery": {
+    "1": {
+      "title": "Pickup requests",
+      "body": "Ask the courier to collect your packed parcels from your warehouse."
+    },
+    "2": {
+      "title": "One tab per courier",
+      "body": "Overview comes first, then a tab for each courier you have connected."
+    },
+    "3": {
+      "title": "Shipments at a glance",
+      "body": "Shipments, deliveries, pickups and cash-on-delivery money collected by the courier, in one summary."
+    },
+    "4": {
+      "title": "Orders ready for pickup",
+      "body": "Parcels that have a tracking number but are not in a pickup request yet. Tick the ones to collect and choose the date."
+    },
+    "5": {
+      "title": "Request the pickup",
+      "body": "Send one pickup request for all the ticked orders. The courier collects them in the pickup slot."
+    }
+  },
+  "packingSlips": {
+    "1": {
+      "title": "Packing slips",
+      "body": "Print the packing slip, shipping label or invoice for any order."
+    },
+    "2": {
+      "title": "Overview and slips",
+      "body": "Overview shows what needs packing and what is late. Packing slips is the full list of orders."
+    },
+    "3": {
+      "title": "What needs packing",
+      "body": "Orders to pack now, orders running late and what shipped today."
+    },
+    "4": {
+      "title": "Find orders",
+      "body": "Search, or filter by status and date, to find the orders you need papers for."
+    },
+    "5": {
+      "title": "Choose the papers",
+      "body": "Pick which papers to download: slip, label, invoice or a set. Tick several orders to download them together."
+    },
+    "6": {
+      "title": "Download per order",
+      "body": "Use the icons on each row to download that order's slip, label or invoice."
+    }
+  },
+  "labels": {
+    "1": {
+      "title": "Labels",
+      "body": "Make labels with barcodes and QR codes to stick on your products."
+    },
+    "2": {
+      "title": "Overview and generator",
+      "body": "Overview tracks barcodes and serial numbers. The label generator is where you print."
+    },
+    "3": {
+      "title": "Barcode health",
+      "body": "See how many products have a barcode and how your serial-number units are doing."
+    },
+    "4": {
+      "title": "Pick a label size",
+      "body": "Choose the size that matches your label paper or sticker roll."
+    },
+    "5": {
+      "title": "Choose products",
+      "body": "Search by name, variant or SKU, or filter by category, then tick the products to print."
+    },
+    "6": {
+      "title": "Set up and download",
+      "body": "Choose barcode or QR, thermal roll or A4 sheet and the number of copies. Then download your labels."
+    }
+  },
+  "orderDetail": {
+    "1": {
+      "title": "Order details",
+      "body": "Everything about one order in one place: items, payment, customer and delivery."
+    },
+    "2": {
+      "title": "Print the paperwork",
+      "body": "Download or print the packing slip, shipping label and invoice for this order."
+    },
+    "3": {
+      "title": "Items ordered",
+      "body": "What the customer bought, with quantities and prices."
+    },
+    "4": {
+      "title": "Customer",
+      "body": "Who placed the order and how to reach them."
+    },
+    "5": {
+      "title": "Payment",
+      "body": "Whether the order is paid, how it was paid and any refunds."
+    },
+    "6": {
+      "title": "Update the status",
+      "body": "Move the order along as you confirm, pack, ship and deliver it. Every change is kept in the order history."
+    }
+  },
+  "categories": {
+    "1": {
+      "title": "Categories",
+      "body": "Group your products into categories and subcategories so shoppers can browse."
+    },
+    "2": {
+      "title": "Overview, list and drafts",
+      "body": "Overview shows how your categories do. The list is where you manage them and Drafts holds changes you have not published."
+    },
+    "3": {
+      "title": "Find a category",
+      "body": "Search by name, then narrow the list with filters."
+    },
+    "4": {
+      "title": "Your categories",
+      "body": "Each row is a category with its order and status. Open one to edit it."
+    },
+    "5": {
+      "title": "Add a category",
+      "body": "Create a new category or subcategory. You can keep it as a draft until you are ready to publish."
+    }
+  },
+  "brands": {
+    "1": {
+      "title": "Brands",
+      "body": "Keep the brands you sell in one place so shoppers can browse and filter by them."
+    },
+    "2": {
+      "title": "Overview, list and drafts",
+      "body": "Overview shows how your brands do. The list is where you manage them and Drafts holds changes you have not published."
+    },
+    "3": {
+      "title": "Find a brand",
+      "body": "Search by name, then narrow the list with filters."
+    },
+    "4": {
+      "title": "Your brands",
+      "body": "Each row is a brand with its website and status. Open one to edit it."
+    },
+    "5": {
+      "title": "Add a brand",
+      "body": "Create a new brand. You can keep it as a draft until you are ready to publish."
+    }
+  },
+  "catalogEnrichment": {
+    "1": {
+      "title": "AI enrichment",
+      "body": "AI writes fuller descriptions and use cases for your products. You approve or reject each suggestion."
+    },
+    "2": {
+      "title": "Three views",
+      "body": "Overview shows progress, Suggestions are the ones to review, and Brands & categories get the same treatment."
+    },
+    "3": {
+      "title": "Progress at a glance",
+      "body": "See how much of your catalogue is enriched and what is waiting for your review."
+    },
+    "4": {
+      "title": "Filter by status",
+      "body": "Show suggestions that are waiting, approved or rejected, or all of them. You can also export the list."
+    },
+    "5": {
+      "title": "Review suggestions",
+      "body": "Open a row to read what the AI wrote, then approve or reject it. Tick several to decide in one go."
+    },
+    "6": {
+      "title": "Run all",
+      "body": "Ask the AI to prepare suggestions for your products. They show up in the list for you to review."
+    }
+  },
+  "dataSource": {
+    "1": {
+      "title": "Data source",
+      "body": "Add or update many products at once from a spreadsheet or a Google Sheet."
+    },
+    "2": {
+      "title": "Four tabs",
+      "body": "Overview, Import file, Google Sheet, and History of everything you have imported."
+    },
+    "3": {
+      "title": "Start from the template",
+      "body": "Download the Excel template and fill in one product per row. A new SKU adds a product and a known SKU updates it."
+    },
+    "4": {
+      "title": "Drop your file here",
+      "body": "Drag in your Excel or CSV file, or click to choose it."
+    },
+    "5": {
+      "title": "Upload a spreadsheet",
+      "body": "Choose your filled-in file to import it. You can follow the result in History."
+    }
+  },
+  "drive": {
+    "1": {
+      "title": "Drive",
+      "body": "Keep your store's files, images and documents in one place, and share folders with your team."
+    },
+    "2": {
+      "title": "Places",
+      "body": "Switch between My Drive, Gallery and Trash. Documents made by your store, such as invoices, have their own places."
+    },
+    "3": {
+      "title": "Search and filter",
+      "body": "Search by name, filter by file type and switch between grid and list view."
+    },
+    "4": {
+      "title": "Upload files",
+      "body": "Add files to the folder you are in. You can also drag them straight onto the page."
+    }
+  },
+  "inventory": {
+    "1": {
+      "title": "Inventory",
+      "body": "Know how much stock you have, how it moved and what it is worth."
+    },
+    "2": {
+      "title": "Overview, ledger, valuation",
+      "body": "Overview shows your stock health, the stock ledger lists every movement and valuation shows what your stock is worth."
+    },
+    "3": {
+      "title": "Stock health",
+      "body": "Charts and alerts about your stock, such as low items and reorder suggestions."
+    },
+    "4": {
+      "title": "Filter the list",
+      "body": "Search by product, then narrow the list with filters."
+    },
+    "5": {
+      "title": "Stock records",
+      "body": "The ledger shows each time stock came in or went out. In Valuation, use Adjust on a row to correct a quantity."
+    }
+  },
+  "suppliers": {
+    "1": {
+      "title": "Suppliers",
+      "body": "Keep the details of the people and companies you buy stock from."
+    },
+    "2": {
+      "title": "Overview, list and drafts",
+      "body": "Overview summarises your buying, the list holds your suppliers and Drafts keeps unsaved ones."
+    },
+    "3": {
+      "title": "Buying at a glance",
+      "body": "Purchases received, money paid to suppliers, on-time delivery and late orders."
+    },
+    "4": {
+      "title": "Find a supplier",
+      "body": "Search by name, then narrow the list with filters."
+    },
+    "5": {
+      "title": "Your suppliers",
+      "body": "Name, contact, payment terms and number of purchase orders for each. Edit one or switch it off from its row."
+    },
+    "6": {
+      "title": "Add a supplier",
+      "body": "Save a new supplier with contact details and payment terms so you can raise purchase orders to them."
+    }
+  },
+  "purchaseOrders": {
+    "1": {
+      "title": "Purchase orders",
+      "body": "Order stock from your suppliers and record it when it arrives."
+    },
+    "2": {
+      "title": "Overview, orders and drafts",
+      "body": "Overview summarises your buying, Purchase orders lists every order and Drafts keeps unfinished ones."
+    },
+    "3": {
+      "title": "Orders at a glance",
+      "body": "Orders raised and received, what is still open or late and what you owe suppliers."
+    },
+    "4": {
+      "title": "Find an order",
+      "body": "Search, then narrow the list with filters."
+    },
+    "5": {
+      "title": "Your purchase orders",
+      "body": "Each row is an order to a supplier with its status. Mark a draft as sent, then use Receive when the goods arrive."
+    },
+    "6": {
+      "title": "New purchase order",
+      "body": "Choose a supplier and the items to buy, then save it as a draft or send it."
+    }
+  },
+  "shelving": {
+    "1": {
+      "title": "Shelving",
+      "body": "Give every shelf and bin a code so you can find stock fast."
+    },
+    "2": {
+      "title": "Overview and locations",
+      "body": "Overview shows how your shelf locations are used. Locations is where you set up shelves and print their labels."
+    },
+    "3": {
+      "title": "How shelves are used",
+      "body": "See how many locations you have, how full they are and which products are not shelved yet."
+    },
+    "4": {
+      "title": "Choose a warehouse",
+      "body": "Pick a warehouse, then go down through its aisles, racks and shelf bins one level at a time."
+    },
+    "5": {
+      "title": "Add a warehouse",
+      "body": "Add a new warehouse right here, then build its aisles, racks and shelves."
+    }
+  },
+  "warehouses": {
+    "1": {
+      "title": "Warehouses",
+      "body": "Set up where your stock ships from and how each order picks a warehouse."
+    },
+    "2": {
+      "title": "Four tabs",
+      "body": "Overview, Warehouses, Products (what each one holds) and Routing (how orders choose a warehouse)."
+    },
+    "3": {
+      "title": "The tab you picked",
+      "body": "Overview shows how orders are being routed. Switch tabs to change each part."
+    },
+    "4": {
+      "title": "Your warehouses",
+      "body": "Each card shows the address, products, open orders and shelf locations. Edit it, make it the default or switch it off."
+    },
+    "5": {
+      "title": "Add a warehouse",
+      "body": "Add a warehouse with its address so orders can ship from it."
+    }
+  },
+  "amazon": {
+    "1": {
+      "title": "Amazon on your store",
+      "body": "Keep an eye on your Amazon.in listings, orders, fees and payouts in one place."
+    },
+    "2": {
+      "title": "Connect your Amazon account",
+      "body": "Tap the gear to link your Amazon seller account. Nothing below works until it is connected."
+    },
+    "3": {
+      "title": "Tabs for each job",
+      "body": "Overview, sales and payouts, orders and stock, returns, listings, Buy Box and more. Open a tab to see that part."
+    },
+    "4": {
+      "title": "What you see now",
+      "body": "The details of the tab you picked, such as listing health, sales and payouts, or your fees and margin."
+    },
+    "5": {
+      "title": "Refresh your data",
+      "body": "These icons pull fresh data from Amazon: listing status, competing offers, fees and reports. Use them when numbers look old."
+    }
+  },
+  "flipkart": {
+    "1": {
+      "title": "Flipkart on your store",
+      "body": "Bring your Flipkart orders, stock and payouts together here. Connect your seller account first, then use the tabs."
+    },
+    "2": {
+      "title": "Tabs for each job",
+      "body": "Orders, returns, listings, stock, settlements and more each have a tab. Open one to work on it."
+    },
+    "3": {
+      "title": "What you see now",
+      "body": "On Overview you see if Flipkart is connected, the last event received and the web address Flipkart sends orders to. Other tabs show orders, returns and settlements."
+    },
+    "4": {
+      "title": "Connect Flipkart",
+      "body": "Tap the gear to enter your Flipkart seller details. Once it is connected, orders and updates start to show up."
+    }
+  },
+  "myntra": {
+    "1": {
+      "title": "Myntra on your store",
+      "body": "Bring your Myntra orders, stock and payouts together here. Connect your seller account first, then use the tabs."
+    },
+    "2": {
+      "title": "Tabs for each job",
+      "body": "Orders, returns, listings, stock, settlements and more each have a tab. Open one to work on it."
+    },
+    "3": {
+      "title": "What you see now",
+      "body": "On Overview you see if Myntra is connected, the last event received and the web address Myntra sends orders to. Other tabs show orders, returns and settlements."
+    },
+    "4": {
+      "title": "Connect Myntra",
+      "body": "Tap the gear to enter your Myntra seller details. Once it is connected, orders and updates start to show up."
+    }
+  },
+  "ajio": {
+    "1": {
+      "title": "AJIO on your store",
+      "body": "Bring your AJIO orders, stock and payouts together here. Connect your seller account first, then use the tabs."
+    },
+    "2": {
+      "title": "Tabs for each job",
+      "body": "Orders, returns, listings, stock, settlements and more each have a tab. Open one to work on it."
+    },
+    "3": {
+      "title": "What you see now",
+      "body": "AJIO has no live link, so you download reports from AJIO Seller Central and import them in the Import reports tab. Other tabs show orders, returns and settlements."
+    },
+    "4": {
+      "title": "Connect AJIO",
+      "body": "Tap the gear to enter your AJIO seller details. Once it is connected, orders and updates start to show up."
+    }
+  },
+  "financial": {
+    "1": {
+      "title": "Your money in one place",
+      "body": "See what customers owe you, what you owe suppliers, your profit and your cashflow."
+    },
+    "2": {
+      "title": "Tabs for each view",
+      "body": "Receivables, payables, transactions, profit and loss, cashflow, COD remittance and settlements each have a tab."
+    },
+    "3": {
+      "title": "Numbers for the period",
+      "body": "The tab you picked shows its figures here. Change the date range to compare a month or a year."
+    }
+  },
+  "paymentConfirmations": {
+    "1": {
+      "title": "Payments sent straight to you",
+      "body": "Customers who paid by UPI or bank transfer wait here until you confirm the money arrived."
+    },
+    "2": {
+      "title": "UPI or bank transfer",
+      "body": "Switch between UPI payments and bank transfer proofs. Each has its own list."
+    },
+    "3": {
+      "title": "Pick what to show",
+      "body": "Start with payments waiting for you. Switch to approved or rejected ones to look back."
+    },
+    "4": {
+      "title": "Check, then approve or reject",
+      "body": "Match each payment's UTR (the bank's reference number) and amount with your bank statement, then approve or reject it."
+    }
+  },
+  "invoices": {
+    "1": {
+      "title": "Your invoices",
+      "body": "Every online and offline invoice is kept here. Create, send and look up bills."
+    },
+    "2": {
+      "title": "Overview, list, drafts, add-ons",
+      "body": "Overview gives totals. The list holds every invoice. Drafts are bills not yet finalised, and add-ons are extra charges you can reuse."
+    },
+    "3": {
+      "title": "Search and filter",
+      "body": "Find an invoice by number or customer, narrow it by status or date, and export what you see."
+    },
+    "4": {
+      "title": "The invoice list",
+      "body": "Each row is one invoice. Open it to view it, download the PDF, email it or cancel it."
+    },
+    "5": {
+      "title": "Create an invoice",
+      "body": "Start a new invoice for a customer. Add items and save it as a draft or finalise it."
+    }
+  },
+  "quotations": {
+    "1": {
+      "title": "Your quotations",
+      "body": "Send price quotes to business customers before they buy, and track the ones they accept."
+    },
+    "2": {
+      "title": "Overview, list, drafts, add-ons",
+      "body": "Overview gives totals. The list holds every quotation. Drafts are quotes you are still writing, and add-ons are extra charges you can reuse."
+    },
+    "3": {
+      "title": "Search and filter",
+      "body": "Find a quotation by number or customer, narrow it by status or date, and export what you see."
+    },
+    "4": {
+      "title": "The quotation list",
+      "body": "Each row is one quotation. Open it to view it, edit it or turn it into an invoice."
+    },
+    "5": {
+      "title": "Create a quotation",
+      "body": "Start a new quote. Add the customer and the items, then save it."
+    }
+  },
+  "cashSale": {
+    "1": {
+      "title": "Cash sale for walk-in buyers",
+      "body": "Bill a customer standing in front of you, in cash or UPI, without an online order."
+    },
+    "2": {
+      "title": "Your past sales",
+      "body": "Every cash sale you made is listed here. Open one to see the bill or print it again."
+    },
+    "3": {
+      "title": "Start a new sale",
+      "body": "Tap here to begin a new bill for the next customer."
+    },
+    "4": {
+      "title": "Add the items",
+      "body": "Add the products the customer is buying, and set the quantity of each."
+    },
+    "5": {
+      "title": "Choose how they pay",
+      "body": "Pick cash, UPI or a UPI QR code for the customer to scan."
+    },
+    "6": {
+      "title": "Finish the sale",
+      "body": "Complete the sale to save the bill and reduce your stock. Use Hold bill to park it and serve someone else first."
+    }
+  },
+  "gst": {
+    "1": {
+      "title": "GST reports for your returns",
+      "body": "Get the sales and tax figures you need when you file your GST returns. This page only reports; it does not file for you."
+    },
+    "2": {
+      "title": "Choose the period",
+      "body": "Pick this month, last month or this quarter, or set your own dates. Press the fetch button to load that period."
+    },
+    "3": {
+      "title": "Totals at a glance",
+      "body": "Invoices, taxable value and CGST, SGST and IGST for the period you picked."
+    },
+    "4": {
+      "title": "Four reports",
+      "body": "GSTR-1 lists your sales invoices. GSTR-3B is the summary of tax you owe. e-Invoice status shows invoices with their IRN (the government's e-invoice number). ITC shows tax paid on your purchases."
+    },
+    "5": {
+      "title": "Export the report",
+      "body": "Download the report for the tab and period you are viewing, to share with your accountant."
+    }
+  },
+  "agent": {
+    "1": {
+      "title": "Your AI assistant",
+      "body": "Ask questions about your store in plain words, such as top products or stuck shipments. It can also make changes, but only after you approve."
+    },
+    "2": {
+      "title": "Chat, overview, commands, tools",
+      "body": "Chat is where you talk. Overview shows how it is being used. Slash and Tools list ready-made commands you can click."
+    },
+    "3": {
+      "title": "Old chats",
+      "body": "Open earlier conversations. Your chats are private unless you share one."
+    },
+    "4": {
+      "title": "Start a fresh chat",
+      "body": "Begin a new conversation when you change topic."
+    },
+    "5": {
+      "title": "Type your question",
+      "body": "Write what you need here. If the assistant wants to change something, it asks for your approval first."
+    }
+  },
+  "agentLogs": {
+    "1": {
+      "title": "What the assistant did",
+      "body": "A record of the actions the AI assistant took in your store, so you can always check."
+    },
+    "2": {
+      "title": "Filter the log",
+      "body": "Narrow the list by date or other details, and export it if you need a copy."
+    },
+    "3": {
+      "title": "Each assistant reply",
+      "body": "One row per reply that used a tool. Open a row to see what it asked for and what came back."
+    },
+    "4": {
+      "title": "Refresh",
+      "body": "Load the latest actions."
+    }
+  },
+  "siteBuilder": {
+    "1": {
+      "title": "Build your store pages",
+      "body": "Design each page of your online store from blocks. Changes stay in a draft until you publish."
+    },
+    "2": {
+      "title": "Start a draft",
+      "body": "Open or start a draft to edit safely. Customers do not see anything until you publish."
+    },
+    "3": {
+      "title": "Pick a page",
+      "body": "Choose which page to edit, such as home, product or a page of your own."
+    },
+    "4": {
+      "title": "Your blocks",
+      "body": "These are the sections of the page, top to bottom. Add, reorder or open one to change its words and pictures."
+    },
+    "5": {
+      "title": "Live preview",
+      "body": "See your page as customers will, updated as you edit."
+    },
+    "6": {
+      "title": "Publish when ready",
+      "body": "Publish sends your draft to your store."
+    }
+  },
+  "siteControls": {
+    "1": {
+      "title": "Run your store from here",
+      "body": "Branding, contact details, payments, delivery, notifications and more all live on this page."
+    },
+    "2": {
+      "title": "Pick a section",
+      "body": "Each tab groups related settings, such as Store, Payments and tax, Orders and delivery."
+    },
+    "3": {
+      "title": "Change and it saves",
+      "body": "Switches save as soon as you flip them, and text saves when you click away. Most changes take effect within about 30 seconds."
+    }
+  },
+  "productControls": {
+    "1": {
+      "title": "Change many products at once",
+      "body": "Filter your products, pick some, then apply one change to all of them, like a price or stock update."
+    },
+    "2": {
+      "title": "Step 1: filter",
+      "body": "Narrow down to the products you mean, by name, category, brand, status or stock."
+    },
+    "3": {
+      "title": "Step 2: select",
+      "body": "Tick the products to change. Only ticked ones are affected."
+    },
+    "4": {
+      "title": "Step 3: choose the change",
+      "body": "Pick what to do and enter the value. It stays greyed out until you select products."
+    },
+    "5": {
+      "title": "Apply to your selection",
+      "body": "Press apply to run it on every selected product."
+    },
+    "6": {
+      "title": "History and undo",
+      "body": "Every change is logged here, and you can undo it from this list."
+    }
+  },
+  "teamHub": {
+    "1": {
+      "title": "Chat with your team",
+      "body": "Message teammates, hold meetings and see who is online, all inside your admin."
+    },
+    "2": {
+      "title": "Chats, meetings, people",
+      "body": "Switch between conversations, meetings and your team list."
+    },
+    "3": {
+      "title": "Message one person",
+      "body": "Start a direct chat with a teammate."
+    },
+    "4": {
+      "title": "Start a group",
+      "body": "Create a group chat for a topic or a team."
+    }
+  },
+  "settingsHub": {
+    "1": {
+      "title": "Your settings",
+      "body": "Your account, team, providers, assistant and other store-wide options live here."
+    },
+    "2": {
+      "title": "Pick a section",
+      "body": "Use these tabs to move between account, team, numbers, providers and more. You only see what your role allows."
+    },
+    "3": {
+      "title": "Your account",
+      "body": "Your name, email, role and the areas you can access."
+    },
+    "4": {
+      "title": "Keep sign-in safe",
+      "body": "Set up two-factor sign-in and keep your recovery codes handy."
+    }
+  },
+  "customers": {
+    "1": {
+      "title": "Your customers",
+      "body": "Everyone who has an account with your store is listed here. Use this page to find a customer and see how they shop."
+    },
+    "2": {
+      "title": "Overview and list",
+      "body": "Overview shows how your customers are doing for the dates you pick. The Customers tab is the full list you can search and filter."
+    },
+    "3": {
+      "title": "Customer overview",
+      "body": "See new accounts, repeat buyers, revenue and the customers who need attention for the dates you choose."
+    },
+    "4": {
+      "title": "Search and filter",
+      "body": "Search by name, email or phone, then narrow the list by status, joining date and more. You can also export what you see."
+    },
+    "5": {
+      "title": "The customer list",
+      "body": "Each row is one customer. Tick rows to tag, flag, deactivate or reactivate several at once, or open a customer to see their orders and chats."
+    }
+  },
+  "customerDetail": {
+    "1": {
+      "title": "A customer at a glance",
+      "body": "Everything about one customer is on this page: their chats, orders, notes and account. Check it before you reply or call."
+    },
+    "2": {
+      "title": "Reach out and health",
+      "body": "Start a support chat or a WhatsApp message from here. The health score shows how likely this customer is to keep buying."
+    },
+    "3": {
+      "title": "Conversations",
+      "body": "Every chat, email and WhatsApp message with this customer, and how fast you usually reply. Use it so nobody is left waiting."
+    },
+    "4": {
+      "title": "Recent orders",
+      "body": "The latest orders from this customer with their payment and delivery status. Open one to see its items or fix a problem."
+    },
+    "5": {
+      "title": "Notes for your team",
+      "body": "Write down what you learn about this customer, like a size, a promise or a preference, so anyone on your team can see it later."
+    },
+    "6": {
+      "title": "Account actions",
+      "body": "Deactivate a customer who should not sign in, flag a suspicious account or erase their data on request. These change the account, so use them with care."
+    }
+  },
+  "crm": {
+    "1": {
+      "title": "Your customer dashboard",
+      "body": "The CRM shows who your customers are, who keeps coming back and who needs a nudge. Check it to decide who to talk to today."
+    },
+    "2": {
+      "title": "Pick the dates",
+      "body": "Choose the period to look at. Everything on this page is compared with the period just before it."
+    },
+    "3": {
+      "title": "Key numbers",
+      "body": "Total and new customers, active buyers and revenue, each compared with the earlier period. A quick way to tell if things are growing."
+    },
+    "4": {
+      "title": "Your best customers",
+      "body": "Who spends the most, and how healthy your customer relationships are. Look after these people first."
+    },
+    "5": {
+      "title": "Groups and tags",
+      "body": "Customers sorted into groups such as new, loyal or at risk, plus your most used tags. Use them to pick who to send an offer to."
+    },
+    "6": {
+      "title": "Act now",
+      "body": "Trends and people that need you today, like customers who stopped buying or tasks that are due. Start here each morning."
+    }
+  },
+  "tasks": {
+    "1": {
+      "title": "Follow-up tasks",
+      "body": "Tasks are reminders to follow up with a customer, like calling about a return. Some are created for you when something needs attention."
+    },
+    "2": {
+      "title": "Overview and tasks",
+      "body": "Overview shows how many tasks are open, overdue or done, and who has what. The Tasks tab is the list you work through."
+    },
+    "3": {
+      "title": "Team workload",
+      "body": "Open, overdue and finished tasks for the dates you pick, with each person's share. Spot who is stuck or has too much."
+    },
+    "4": {
+      "title": "Find your tasks",
+      "body": "Search tasks, or filter by who they are assigned to, their status, priority and due date. The list opens on your own open tasks."
+    },
+    "5": {
+      "title": "Work through the list",
+      "body": "Tasks are grouped by when they are due. Tick the box when a task is done, or change who it is assigned to. Click the customer's name to open them."
+    }
+  },
+  "reviews": {
+    "1": {
+      "title": "Customer reviews",
+      "body": "Reviews that customers leave on your products come here first. Read them, approve the good ones and remove the ones that do not belong."
+    },
+    "2": {
+      "title": "Overview and reviews",
+      "body": "Overview shows how your ratings are trending. The Reviews tab is the list where you approve or delete each review."
+    },
+    "3": {
+      "title": "Ratings at a glance",
+      "body": "Your average rating and how many reviews came in, for the dates you pick. Use it to spot products customers are unhappy with."
+    },
+    "4": {
+      "title": "Filter reviews",
+      "body": "Search, or narrow by approval status, star rating, product and date. The list opens on reviews waiting for approval."
+    },
+    "5": {
+      "title": "Approve or delete",
+      "body": "Read each review and approve it so it can show on your store, or delete it if it should not. Open the menu on a review for these actions."
+    }
+  },
+  "businessCustomers": {
+    "1": {
+      "title": "Business customers",
+      "body": "Shops and companies that buy from you in bulk can apply for a business account. Review who applied and manage the accounts you approved."
+    },
+    "2": {
+      "title": "Overview and accounts",
+      "body": "Overview shows business sales and the applications waiting for you. All accounts is the full list of business customers."
+    },
+    "3": {
+      "title": "Applications to review",
+      "body": "Business sales and orders, plus new applications waiting for a yes or no. Check these first so nobody waits long."
+    },
+    "4": {
+      "title": "Accounts by status",
+      "body": "How many accounts are pending, approved or rejected. Click a card to see only those."
+    },
+    "5": {
+      "title": "Search and filter",
+      "body": "Find an account by company, contact, GST number or industry, and narrow the list by status or date."
+    },
+    "6": {
+      "title": "The accounts list",
+      "body": "Each row is a company with its GST number, industry and status. Open one to approve or reject an application and see its orders."
+    }
+  },
+  "businessRfqs": {
+    "1": {
+      "title": "Quote requests (RFQs)",
+      "body": "An RFQ, or request for quotation, is when a business customer asks you for a price on items. Reply with your offer here and turn the accepted ones into orders."
+    },
+    "2": {
+      "title": "Overview, list and drafts",
+      "body": "Overview shows what is waiting. All RFQs is the full list. Draft replies holds replies you started but have not sent."
+    },
+    "3": {
+      "title": "What needs a reply",
+      "body": "RFQs received and converted, a count by status and the requests still waiting for your answer. Reply quickly, as buyers often ask several shops."
+    },
+    "4": {
+      "title": "RFQs by status",
+      "body": "Pending means not answered yet. In review means you are talking about price. Converted means it became an order. Click through the list to see each one."
+    },
+    "5": {
+      "title": "Search and filter",
+      "body": "Find an RFQ by its number, company or contact, and narrow the list by status or date."
+    },
+    "6": {
+      "title": "The RFQ list",
+      "body": "Each row is one request with its items and status. Open one to see what the customer asked for, send your price and move it forward."
+    }
+  },
+  "support": {
+    "1": {
+      "title": "Customer support",
+      "body": "Chats from your website, app, WhatsApp and email all land in one inbox. An assistant answers first, and anything it cannot handle comes to you."
+    },
+    "2": {
+      "title": "Find a chat",
+      "body": "Search by name, phone, email or ticket number to jump straight to a customer."
+    },
+    "3": {
+      "title": "Chats that need you",
+      "body": "Needs a person lists chats the assistant could not finish. Mine shows chats assigned to you. Use the channel buttons below to see one source at a time."
+    },
+    "4": {
+      "title": "Your inbox",
+      "body": "Each row is a customer chat with the latest message. Unread chats show a number. Click one to read it and reply."
+    },
+    "5": {
+      "title": "Reply to the customer",
+      "body": "Type your answer here. Switch to Note to write something only your team can see. If the assistant is still handling the chat, press Join first."
+    },
+    "6": {
+      "title": "Start a chat yourself",
+      "body": "Message a customer first on WhatsApp by entering their number. Useful when they called you or you want to follow up."
+    }
+  },
+  "whatsapp": {
+    "1": {
+      "title": "WhatsApp inbox",
+      "body": "Chat with customers and suppliers from your own WhatsApp number, right here. First link your number, then your chats appear."
+    },
+    "2": {
+      "title": "Two ways to link",
+      "body": "Keep using the WhatsApp Business app on your phone and scan a QR code, or use a number that is not on WhatsApp yet and confirm it with an OTP. With an OTP you chat only from this page."
+    },
+    "3": {
+      "title": "Link your number",
+      "body": "Press Link WhatsApp. A Meta window opens: sign in, choose your business, then scan the QR code or confirm the OTP. Only the store owner can do this."
+    },
+    "4": {
+      "title": "Your WhatsApp number",
+      "body": "This shows your linked number, its verified name and its quality rating from Meta. The gear opens settings for auto replies, quick replies and more."
+    },
+    "5": {
+      "title": "Your chats",
+      "body": "Search by name or number, and filter to Unread, Mine or Unassigned. Click a chat to read it and reply. Orders and payments of that customer show beside it."
+    },
+    "6": {
+      "title": "Start a new chat",
+      "body": "Press the plus button to message someone who has not written to you yet. Remember WhatsApp only allows a free-form first message inside its 24-hour window; otherwise use an approved template."
+    }
+  },
+  "campaigns": {
+    "1": {
+      "title": "Campaigns",
+      "body": "Campaigns are automatic emails and WhatsApp messages sent when a customer does something, like leaving items in the cart. Set one up once and it keeps running."
+    },
+    "2": {
+      "title": "Four views",
+      "body": "Overview shows results. Campaigns lists what you have. Scenarios are the triggers and audiences. Performance and logs show what was sent and how it did."
+    },
+    "3": {
+      "title": "How it is doing",
+      "body": "Messages sent, opened and clicked, and the orders that followed, for the dates you pick. A quick check that campaigns are working."
+    },
+    "4": {
+      "title": "Search and filter",
+      "body": "Find a campaign by name, or filter by channel, status and scenario to see only what you need."
+    },
+    "5": {
+      "title": "Your campaigns",
+      "body": "Each card is one campaign with its channel and results. Open one to edit the message, pause it or see who received it."
+    },
+    "6": {
+      "title": "Create a campaign",
+      "body": "Choose who it goes to, when it fires and what it says. You can start from a built-in scenario, such as abandoned cart, or make your own."
+    }
+  },
+  "customerPrograms": {
+    "1": {
+      "title": "Customer programs",
+      "body": "Programs reward customers for coming back, like loyalty points, referrals and gift cards. Here you see how each one is doing."
+    },
+    "2": {
+      "title": "Overview and programs",
+      "body": "Overview compares all programs together. The Programs tab breaks each one down on its own."
+    },
+    "3": {
+      "title": "All programs together",
+      "body": "See how much each program gives away and brings back, side by side. Use it to decide which ones are worth keeping."
+    },
+    "4": {
+      "title": "One program in detail",
+      "body": "Each program has its own section with its numbers. If one is switched off, turn it on in Site Controls first."
+    }
+  },
+  "messaging": {
+    "1": {
+      "title": "Messaging",
+      "body": "Send one-time emails, SMS or WhatsApp messages to a group of customers, like a sale announcement. Past sends and their results are listed here."
+    },
+    "2": {
+      "title": "Overview and sends",
+      "body": "Overview shows delivery and engagement. The list tab shows each message you sent or scheduled."
+    },
+    "3": {
+      "title": "Results at a glance",
+      "body": "How many messages were delivered, opened and clicked across all channels. Use it to see which kind of message works best."
+    },
+    "4": {
+      "title": "Search and filter",
+      "body": "Find a message by its name, or filter by channel, status and date."
+    },
+    "5": {
+      "title": "Your messages",
+      "body": "Each row is one send with its channel, status and results. Open it to see who got it, or to edit it if it is still a draft."
+    },
+    "6": {
+      "title": "Write a new message",
+      "body": "Pick the channel and the customers, write the message, then send it now or schedule it for later. WhatsApp messages need an approved template."
+    }
+  },
+  "messagingTemplates": {
+    "1": {
+      "title": "Message templates",
+      "body": "Templates are ready-made messages you reuse, with blanks like the customer name that fill in on their own. Make them once, send them many times."
+    },
+    "2": {
+      "title": "Channels",
+      "body": "Switch between email, SMS and WhatsApp templates. Each channel has its own rules and its own list."
+    },
+    "3": {
+      "title": "Find a template",
+      "body": "Search by name, or filter by status such as approved or pending, to find the one you need."
+    },
+    "4": {
+      "title": "Your templates",
+      "body": "Pick a template to open it in the editor. For WhatsApp, a status shows whether Meta has approved it, since only approved ones can be sent."
+    },
+    "5": {
+      "title": "Edit the message",
+      "body": "Write the text and add the blanks that fill in per customer. A preview shows how it will look. Changing an approved WhatsApp template sends it for approval again."
+    },
+    "6": {
+      "title": "Create a template",
+      "body": "Start a new template for the channel you are on. Keep it short and clear, and for WhatsApp expect Meta to review it before you can send."
+    }
+  },
+  "coupons": {
+    "1": {
+      "title": "Coupons",
+      "body": "Coupons are codes customers enter at checkout to get a discount. Create them here and see how often each one is used."
+    },
+    "2": {
+      "title": "Overview and list",
+      "body": "Overview shows how coupons are performing. The list tab holds every coupon so you can edit or switch them off."
+    },
+    "3": {
+      "title": "How coupons perform",
+      "body": "Discount given, orders that used a coupon and your most used codes, for the dates you pick. Check that discounts are bringing in orders."
+    },
+    "4": {
+      "title": "Search and filter",
+      "body": "Find a coupon by its code, or filter by type, status and expiry date."
+    },
+    "5": {
+      "title": "Your coupons",
+      "body": "Each row shows the code, its discount, how many times it was used and when it ends. Open one to change it or turn it off."
+    },
+    "6": {
+      "title": "Add a coupon",
+      "body": "Choose a code, the discount and the dates it works. Set a limit on uses and a minimum order if you need one."
+    }
+  },
+  "offers": {
+    "1": {
+      "title": "Offers",
+      "body": "Offers are deals shown on your store without a code, such as a themed sale on selected products, plus bank offers from your payment provider."
+    },
+    "2": {
+      "title": "Overview and offers",
+      "body": "Overview shows how offers perform. The other tabs hold product offers and bank offers."
+    },
+    "3": {
+      "title": "How offers perform",
+      "body": "Orders and sales that came with an offer, for the dates you pick. See which deals are worth running again."
+    },
+    "4": {
+      "title": "Bank offers",
+      "body": "These come from your payment provider, Razorpay, and are created in the Razorpay dashboard, not here. This page shows which ones are live on your store."
+    },
+    "5": {
+      "title": "Product offers",
+      "body": "A product offer groups products under a theme with start and end dates, like a festival sale. Customers see it on your store."
+    },
+    "6": {
+      "title": "Add an offer",
+      "body": "Name it, pick the products and set the dates. Go back to it later to extend or end it."
+    }
+  },
+  "reviewForms": {
+    "1": {
+      "title": "Review forms",
+      "body": "A review form is a shareable page where customers rate you and leave feedback. Happy customers can be sent on to leave a Google review and get a coupon as thanks."
+    },
+    "2": {
+      "title": "Overview and forms",
+      "body": "Overview shows how many forms were sent and answered. The Forms tab lists every form you created."
+    },
+    "3": {
+      "title": "Response at a glance",
+      "body": "Forms sent, answered and the ratings that came back. A low average is a prompt to look at what went wrong."
+    },
+    "4": {
+      "title": "Search and filter",
+      "body": "Find a form by name, or filter by status and date."
+    },
+    "5": {
+      "title": "Your forms",
+      "body": "Each row is one form with its link and answers. Copy the link to share it by WhatsApp, SMS or email."
+    },
+    "6": {
+      "title": "Create a form",
+      "body": "Name the form and choose the questions. You can offer a coupon to customers who finish it, so more of them reply."
+    }
+  },
+  "socialPosts": {
+    "1": {
+      "title": "Social posts",
+      "body": "Plan and publish posts to your social accounts from one place. A calendar shows what is scheduled and what already went out."
+    },
+    "2": {
+      "title": "Connect your accounts",
+      "body": "Link your Facebook, Instagram or other pages first. Posts can only go to accounts you have connected here."
+    },
+    "3": {
+      "title": "Sections",
+      "body": "Calendar shows what is planned. Compose writes a new post. Recurring repeats posts, Inbox and Insights cover replies and results, and Accounts holds your connections."
+    },
+    "4": {
+      "title": "Your posting calendar",
+      "body": "Each day shows the posts planned for it. Click a day to see them and add a new one. Use Previous and Next to move between months."
+    }
+  },
+  "googleAds": {
+    "1": {
+      "title": "Google Ads",
+      "body": "See and manage the ads that show your products on Google Search and Shopping. Ads spend real money, so check each change before you save it."
+    },
+    "2": {
+      "title": "Not connected yet",
+      "body": "This store has no Google Ads account linked, so there is nothing to show. Connect your account first."
+    },
+    "3": {
+      "title": "Connect your account",
+      "body": "Open this to link your Google Ads account or change which one is used."
+    },
+    "4": {
+      "title": "Sections",
+      "body": "Overview first, then Campaigns, Ad groups and ads, Keywords, Products and more. Recommendations and Change history help you see what Google suggests and what changed."
+    },
+    "5": {
+      "title": "Read the numbers",
+      "body": "Shows spend, clicks and conversions. ROAS, return on ad spend, is the sales an ad brings for each rupee it spends; higher is better."
+    },
+    "6": {
+      "title": "Create a campaign",
+      "body": "Opens a guided setup for a new campaign. It is saved as a draft first, so nothing goes live and nothing is spent until you publish it."
+    }
+  },
+  "merchant": {
+    "1": {
+      "title": "Google Merchant Center",
+      "body": "Merchant Center is where your products are listed for Google Shopping. This page syncs your catalogue and shows problems that stop products from showing."
+    },
+    "2": {
+      "title": "Not connected yet",
+      "body": "No Merchant Center account is linked to this store yet. Connect one to start syncing products."
+    },
+    "3": {
+      "title": "Connect or change account",
+      "body": "Open this to link your Merchant Center account or switch to a different one."
+    },
+    "4": {
+      "title": "Sections",
+      "body": "Products and sync shows what was sent to Google. Issues lists products Google rejected or warned about. Performance, Promotions and Shipping cover the rest."
+    },
+    "5": {
+      "title": "Choose the period",
+      "body": "Pick the dates the numbers cover, like the last 7 or 30 days."
+    },
+    "6": {
+      "title": "Read the report",
+      "body": "Each section shows a table or chart. Fix what is flagged under Issues first, as products with errors will not show on Google at all."
+    }
+  },
+  "metaAds": {
+    "1": {
+      "title": "Meta Ads",
+      "body": "See and manage your Facebook and Instagram ads here. Ads spend real money, so check each change before you save it."
+    },
+    "2": {
+      "title": "Not connected yet",
+      "body": "No Meta ad account is linked to this store yet, so there is nothing to show. Connect one first."
+    },
+    "3": {
+      "title": "Connect your account",
+      "body": "Open this to sign in with Facebook and choose the ad account to use. You can change it here later."
+    },
+    "4": {
+      "title": "Sections",
+      "body": "Overview first, then Campaigns, Ad sets and Ads. An ad set is a group of ads that share one audience. Audience and placement shows who saw them and where."
+    },
+    "5": {
+      "title": "Read the numbers",
+      "body": "Shows spend, reach, clicks and purchases for the dates you pick. Compare ad sets to see which audience gives you more sales for what it costs."
+    },
+    "6": {
+      "title": "Create a campaign",
+      "body": "Opens a guided setup for a new campaign. It is saved as a draft first, so nothing goes live and nothing is spent until you publish it."
+    }
+  },
+  "amazonAds": {
+    "1": {
+      "title": "Amazon Ads",
+      "body": "See how your sponsored ads on Amazon are doing. Ads spend real money, so check each change before you save it."
+    },
+    "2": {
+      "title": "Not connected yet",
+      "body": "No Amazon Ads account is linked to this store yet, so there is nothing to show. Connect one first."
+    },
+    "3": {
+      "title": "Connect your account",
+      "body": "Open this to sign in with Amazon and choose the advertising profile to use, one per country you sell in."
+    },
+    "4": {
+      "title": "Sections",
+      "body": "Overview, Campaigns, Keywords, Search terms and Products. Search terms are what shoppers actually typed before they saw or clicked your ad."
+    },
+    "5": {
+      "title": "Read the numbers",
+      "body": "ACoS is ad spend divided by the sales those ads brought; lower means the ads cost less per sale. TACoS compares ad spend with all your sales, ads or not."
+    },
+    "6": {
+      "title": "Refresh the data",
+      "body": "Press this to pull the latest numbers from Amazon. Reports can lag by a day or so, so recent days may still look low."
+    }
+  },
+  "flipkartAds": {
+    "1": {
+      "title": "Flipkart Ads",
+      "body": "See how your Flipkart Ads ads are doing here. Ads spend real money, so check anything you change on the marketplace itself before you save it."
+    },
+    "2": {
+      "title": "Flipkart has no ads API",
+      "body": "Flipkart gives sellers no campaign API, so campaigns are created in Seller Hub under Ads, then Campaign Manager. They spend from your Flipkart ad wallet, so make sure it is topped up there."
+    },
+    "3": {
+      "title": "Open the Flipkart Ads portal",
+      "body": "Download your advertising reports from the Flipkart Ads portal, then come back to import them. Campaigns and their budgets are managed there, not here."
+    },
+    "4": {
+      "title": "Create a campaign",
+      "body": "This opens Seller Hub on Flipkart, where campaigns are made. Nothing is created from this page."
+    },
+    "5": {
+      "title": "Sections",
+      "body": "Overview shows spend and sales by day. Campaigns and Products break them down. Import is where you add reports, and Alerts warns you when ACoS, ad spend divided by ad sales, gets too high."
+    },
+    "6": {
+      "title": "Import a report",
+      "body": "Download an advertising report from the portal as CSV or Excel and choose the file here. Importing the same report again replaces it, so nothing is counted twice."
+    }
+  },
+  "myntraAds": {
+    "1": {
+      "title": "Myntra Ads",
+      "body": "See how your Myntra Ads ads are doing here. Ads spend real money, so check anything you change on the marketplace itself before you save it."
+    },
+    "2": {
+      "title": "No ads API",
+      "body": "Myntra Ads gives sellers no ads API, so this page cannot create or change campaigns. The numbers here come from reports you import."
+    },
+    "3": {
+      "title": "Open the Myntra Ads console",
+      "body": "Download your advertising reports from the Myntra Ads console, then come back to import them. Campaigns and their budgets are managed there, not here."
+    },
+    "4": {
+      "title": "Sections",
+      "body": "Overview shows spend and sales by day. Campaigns and Products break them down. Import is where you add reports, and Alerts warns you when ACoS, ad spend divided by ad sales, gets too high."
+    },
+    "5": {
+      "title": "Import a report",
+      "body": "Download an advertising report from the portal as CSV or Excel and choose the file here. Importing the same report again replaces it, so nothing is counted twice."
+    }
+  },
+  "ajioAds": {
+    "1": {
+      "title": "AJIO Ads",
+      "body": "See how your AJIO Ads ads are doing here. Ads spend real money, so check anything you change on the marketplace itself before you save it."
+    },
+    "2": {
+      "title": "No ads API",
+      "body": "AJIO Ads gives sellers no ads API, so this page cannot create or change campaigns. The numbers here come from reports you import."
+    },
+    "3": {
+      "title": "Open the AJIO Seller Central",
+      "body": "Download your advertising reports from the AJIO Seller Central, then come back to import them. Campaigns and their budgets are managed there, not here."
+    },
+    "4": {
+      "title": "Sections",
+      "body": "Overview shows spend and sales by day. Campaigns and Products break them down. Import is where you add reports, and Alerts warns you when ACoS, ad spend divided by ad sales, gets too high."
+    },
+    "5": {
+      "title": "Import a report",
+      "body": "Download an advertising report from the portal as CSV or Excel and choose the file here. Importing the same report again replaces it, so nothing is counted twice. AJIO does not publish a report format, so check the columns match before you rely on the numbers."
+    }
+  },
+  "home": {
+    "1": {
+      "title": "Welcome to Home",
+      "body": "Start with a question or pick a suggestion. Your day, the things that need you and shortcuts are all one tap away."
+    },
+    "2": {
+      "title": "Your day in a line",
+      "body": "Counts of what is waiting, each a link to its page. Yesterday's sales are here too."
+    },
+    "3": {
+      "title": "Ask anything",
+      "body": "Type what you need or attach a file. The assistant asks for your approval before it changes anything."
+    },
+    "4": {
+      "title": "Suggestions for today",
+      "body": "Cards built from what is waiting right now. One tap starts the task."
+    },
+    "5": {
+      "title": "Things that need you",
+      "body": "Today's sales and your setup progress sit here too. Open the list to see every alert, red before amber."
+    },
+    "6": {
+      "title": "Shortcuts",
+      "body": "Jump to the pages you open most."
+    }
+  }
+}

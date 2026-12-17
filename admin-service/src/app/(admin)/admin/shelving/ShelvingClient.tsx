@@ -347,7 +347,7 @@ export default function ShelvingClient() {
           {/* Chip bar */}
           <div className="shrink-0 bg-surface border-b border-border-default px-4 sm:px-6 py-3 space-y-2.5 overflow-visible">
             {/* Warehouse chips */}
-            <div className="flex items-center gap-3 flex-wrap min-h-[28px]">
+            <div className="flex items-center gap-3 flex-wrap min-h-[28px]" data-tour="shelving.warehouses">
               <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide w-20 shrink-0 leading-7 self-center">
                 {t('shelving.chips.warehouse')}
               </span>
@@ -383,6 +383,7 @@ export default function ShelvingClient() {
                 )}
                 {canWrite && (
                   <button
+                    data-tour="shelving.add"
                     onClick={() => {
                       setEditWarehouse(null)
                       setShowWarehouseForm(!showWarehouseForm)

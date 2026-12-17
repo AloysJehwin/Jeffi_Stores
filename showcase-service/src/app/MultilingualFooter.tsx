@@ -1,7 +1,7 @@
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 /** The Multilingual add-on's footer: under the page, in the site's own colours and fonts (the vars its wrapper sets). */
-export default function MultilingualFooter({ name }: { name: string }) {
+export default function MultilingualFooter({ name, poweredBy }: { name: string; poweredBy?: { href: string; text: string } }) {
   return (
     <footer
       data-multilingual-footer
@@ -14,6 +14,13 @@ export default function MultilingualFooter({ name }: { name: string }) {
         </span>
         <LanguageSwitcher tone="site" showLabel />
       </div>
+      {poweredBy && (
+        <p className="mx-auto mt-3 max-w-5xl text-xs text-foreground-muted opacity-70">
+          <a href={poweredBy.href} target="_blank" rel="nofollow noopener">
+            {poweredBy.text}
+          </a>
+        </p>
+      )}
     </footer>
   )
 }

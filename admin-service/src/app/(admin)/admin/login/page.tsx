@@ -68,7 +68,7 @@ export default function AdminLogin() {
   const searchParams = useSearchParams()
   const requested = searchParams.get('callbackUrl') || ''
   // Same-site paths only; a full URL here would turn the login page into an open redirect.
-  const callbackUrl = sameSitePath(requested) ?? controllerNext(searchParams.get('next')) ?? ap('/admin/dashboard')
+  const callbackUrl = sameSitePath(requested) ?? controllerNext(searchParams.get('next')) ?? ap('/admin/home')
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)

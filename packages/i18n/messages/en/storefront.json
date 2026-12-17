@@ -72,7 +72,8 @@
     "groupCount": "{count} products",
     "pagination": {
       "range": "{from}–{to} of {total}",
-      "prev": "Prev"
+      "prev": "Prev",
+      "label": "Pagination"
     },
     "percentOff": "{percent}% off",
     "allProducts": "All Products",
@@ -1202,7 +1203,9 @@
     }
   },
   "announcement": {
-    "label": "Announcement"
+    "label": "Announcement",
+    "pause": "Pause announcements",
+    "play": "Resume announcements"
   },
   "skeleton": {
     "cart": {

@@ -1,11 +1,12 @@
 import { getTranslations } from 'next-intl/server'
+import { ecomMetadata } from '@controller/lib/ecom/seo'
 import AuthSplit from '@controller/app/(ecom)/ecom/AuthSplit'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
-  return { title: t('auth.signInTitle') }
+  return ecomMetadata({ path: '/signin', title: t('auth.signInTitle'), noindex: true })
 }
 
 export default async function EcomSignInPage({ searchParams }: { searchParams: Promise<{ plan?: string; interval?: string; next?: string }> }) {

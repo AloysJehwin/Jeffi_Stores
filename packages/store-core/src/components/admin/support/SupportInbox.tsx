@@ -232,6 +232,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 aria-pressed={newChat}
                 aria-label={t('support.newChat.title')}
                 title={t('support.newChat.title')}
+                data-tour="support.newChat"
                 className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
               >
                 <Plus className="h-5 w-5" />
@@ -243,7 +244,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
       />
       <div className="flex min-h-0 flex-1 flex-col bg-surface">
         <div className="space-y-2 px-3 pb-2 pt-2.5">
-          <div className="relative">
+          <div data-tour="support.search" className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={q}
@@ -258,7 +259,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               </button>
             )}
           </div>
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterConversations')}>
+          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterConversations')}>
             {TABS.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`${chip(filter === key)} inline-flex items-center`}>
                 {t(`support.filter.${key}`)}
@@ -287,7 +288,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             }}
           />
         )}
-        <ul className="min-h-0 flex-1 overflow-y-auto border-t border-border-default">
+        <ul data-tour="support.list" className="min-h-0 flex-1 overflow-y-auto border-t border-border-default">
           {loading && <SessionRowsLoading />}
           {!loading && visible.length === 0 && (
             <li className="p-8 text-center text-sm text-foreground-muted">

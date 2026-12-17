@@ -63,6 +63,39 @@ describe('validateSurface', () => {
     expect(errorsOf(surface({ kind: 't', origin: 'server', root: image('https://cdn.example/a.png') }), '')).toBe('')
   })
 
+  it('keeps check patterns to the portable regex dialect, written out', () => {
+    const field = (pattern: unknown) =>
+      raw(
+        [{ id: 'root', component: 'TextField', label: 'Code', value: bind('/v'), '@checks': [{ condition: { '@call': 'regex', args: { value: bind('/v'), pattern } }, message: 'Wrong' }] } as A2uiComponent],
+        'model',
+        { v: '' }
+      )
+    expect(errorsOf(field('^[A-Z]{3}-[0-9]{4}$'))).toBe('')
+    expect(errorsOf(field('(a+)+$'))).toMatch(/NESTED_QUANTIFIER/)
+    expect(errorsOf(field('(?<=a)b'))).toMatch(/UNSUPPORTED_SYNTAX/)
+    expect(errorsOf(field('(a)\\1'))).toMatch(/UNSUPPORTED_SYNTAX/)
+    expect(errorsOf(field('x'.repeat(300)))).toMatch(/PATTERN_TOO_LONG/)
+    expect(errorsOf(field(bind('/v')))).toMatch(/literal string/)
+  })
+
+  it('accepts the checks, date formatting and accessibility labels the blocks use', () => {
+    const messages = raw(
+      [
+        { id: 'root', component: 'Column', children: ['when', 'qty', 'open'] },
+        { id: 'when', component: 'Text', text: { '@call': 'formatDate', args: { value: '2026-11-02T16:00:00+05:30', format: 'd MMM yyyy, h:mm a' } }, variant: 'caption' },
+        {
+          id: 'qty', component: 'TextField', label: '', variant: 'number', value: bind('/q'), '@accessibility': { label: 'Drill (pcs)' },
+          '@checks': [{ condition: { '@call': 'or', args: { values: [{ '@call': 'not', args: { value: { '@call': 'required', args: { value: bind('/q') } } } }, { '@call': 'numeric', args: { value: bind('/q'), min: 0, max: 9 } }] } }, message: 'Drill must be between 0 and 9' }],
+        },
+        { id: 'open', component: 'Button', child: 'label', action: { event: { name: 'open_modal' } }, '@accessibility': { label: 'Front' } },
+        { id: 'label', component: 'Icon', name: 'photo' },
+      ],
+      'model',
+      { q: '' }
+    )
+    expect(validateSurface(messages)).toEqual([])
+  })
+
   it('matches whole URLs only', () => {
     expect(listedIn('see https://a.example/x.png now', 'https://a.example/x.png')).toBe(true)
     expect(listedIn('https://a.example/x.png', 'https://a.example/x')).toBe(false)

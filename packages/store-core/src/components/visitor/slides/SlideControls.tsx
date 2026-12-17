@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { motion, useTransform, type MotionValue } from 'motion/react'
 
@@ -187,5 +187,22 @@ export function SlideProgress({ count, index, progress, onSelect, label, classNa
         />
       ))}
     </div>
+  )
+}
+
+/** WCAG 2.2.2: a visible pause/play for an auto-advancing slider. */
+export function SlidePause({ paused, onToggle, className = 'absolute right-3 top-3 z-30' }: { paused: boolean; onToggle: () => void; className?: string }) {
+  const t = useTranslations('ui.showcaseParts.slides')
+  const Icon = paused ? Play : Pause
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={paused ? t('play') : t('pause')}
+      // theme-exempt: glass control over photos
+      className={`ui-btn ${className} inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-black/70`}
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+    </button>
   )
 }

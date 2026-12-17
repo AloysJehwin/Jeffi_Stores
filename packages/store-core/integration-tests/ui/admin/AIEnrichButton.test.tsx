@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 let aiAllowed = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ RequireAi: ({ children }: any) => (aiAllowed ? <>{children}</> : null) }))
+// Enrichment on for this store; the switch itself is tested in ai-enrich-button-gate.
+vi.mock('@/components/admin/ai/useEnrichmentEnabled', () => ({ useEnrichmentEnabled: () => true, invalidateEnrichmentStatus: () => {} }))
 
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 

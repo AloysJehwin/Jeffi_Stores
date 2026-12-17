@@ -481,7 +481,7 @@ function Wheel({
       className="relative mx-auto aspect-square w-full max-w-[320px] select-none"
     >
       <motion.div style={{ rotate: rotation }} className="h-full w-full will-change-transform">
-        <svg viewBox="0 0 320 320" className="h-full w-full drop-shadow-xl">
+        <svg viewBox="0 0 320 320" className="h-full w-full drop-shadow-xl" aria-hidden="true">
           <circle cx={C} cy={C} r={R + 8} className="fill-surface-elevated stroke-border-default" strokeWidth={2} />
           {prizes.map((p, i) => (
             <path key={p.id} d={wedge(i, seg)} className={`${tint(i, n)} stroke-surface-elevated`} strokeWidth={2} />

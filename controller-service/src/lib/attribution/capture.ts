@@ -1,4 +1,4 @@
-// Ad attribution on the ecom landing: the Google click ids and UTM tags in the URL go into a first-party cookie
+// Ad attribution on the ecom landing: the Google click ids, UTM tags and referral ?ref= in the URL go into a first-party cookie
 // (90 days) that signup reads. Pure helpers; the route sets the cookie, persist.ts saves it with the owner.
 
 export const ATTRIBUTION_COOKIE = 'jeffi_attr'
@@ -15,6 +15,8 @@ export interface Attribution {
   gbraid?: string
   wbraid?: string
   utm: Partial<Record<UtmKey, string>>
+  /** The ?ref= of a referral link (an owner code, a store or Showcase slug, or "flagship"). */
+  ref?: string
   landingPath?: string
   /** ISO time of the capture. */
   seenAt: string
@@ -22,6 +24,7 @@ export interface Attribution {
 
 const MAX_VALUE = 255
 const ID_RE = /^[A-Za-z0-9_\-.]+$/
+export const REF_RE = /^[A-Za-z0-9_-]{1,64}$/
 
 const clean = (v: unknown, max = MAX_VALUE): string | null => {
   const s = typeof v === 'string' ? v.trim() : ''
@@ -52,6 +55,11 @@ export function parseAttribution(
       any = true
     }
   }
+  const ref = clean(get('ref'), 64)
+  if (ref && REF_RE.test(ref)) {
+    out.ref = ref
+    any = true
+  }
   if (!any) return null
   const path = clean(landingPath, 500)
   if (path && path.startsWith('/')) out.landingPath = path
@@ -60,10 +68,11 @@ export function parseAttribution(
 
 export const hasClickId = (a: Pick<Attribution, ClickIdKey> | null | undefined): boolean => !!a && !!(a.gclid || a.gbraid || a.wbraid)
 
-/** A new landing replaces the cookie, except one without a click id never replaces one that has it. */
+/** A new landing replaces the cookie, except one without a click id never replaces one that has it; a ref is kept until a new one comes. */
 export function mergeAttribution(existing: Attribution | null, next: Attribution): Attribution {
-  if (existing && hasClickId(existing) && !hasClickId(next)) return existing
-  return next
+  const base = existing && hasClickId(existing) && !hasClickId(next) ? existing : next
+  const ref = next.ref ?? existing?.ref
+  return ref && base.ref !== ref ? { ...base, ref } : base
 }
 
 /** The cookie value; Next percent-encodes it when setting and decodes it when reading. */

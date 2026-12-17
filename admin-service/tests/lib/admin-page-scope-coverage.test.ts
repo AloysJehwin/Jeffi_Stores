@@ -15,6 +15,7 @@ const SPECIAL_CASED = new Set([
   '/admin/login', // pre-auth, deliberately null
   '/admin/team', // owner-only: the page redirects on !isPlatformOwner, which no scope expresses
   '/admin/plan-locked', // a plan-locked page is rewritten here by middleware; it carries no scope of its own
+  '/admin/offline', // the install app's offline page: public, no data, rendered from the service worker's cache
   '/admin/cli/authorize', // any signed-in admin approves their own CLI login; the token never exceeds their grant
 ])
 
@@ -44,8 +45,8 @@ describe('every admin page resolves to a scope middleware can enforce', () => {
     expect(ungated).toEqual([])
   })
 
-  it('still resolves the dashboard and refuses the login page', () => {
-    expect(getScopeForPath('/admin')).toBe('dashboard:read')
+  it('sends /admin to Home and refuses the login page', () => {
+    expect(getScopeForPath('/admin')).toBe('home:read')
     expect(getScopeForPath('/admin/login')).toBeNull()
   })
 })

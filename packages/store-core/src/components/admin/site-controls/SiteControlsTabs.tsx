@@ -23,9 +23,11 @@ export default function SiteControlsTabs({ tabs }: { tabs: SiteControlsTab[] }) 
   }
   return (
     <div className="space-y-6">
-      <Tabs tabs={tabs.map(t => ({ id: t.id, label: t.label }))} value={active} onChange={set} />
+      <div data-tour="siteControls.tabs">
+        <Tabs tabs={tabs.map(t => ({ id: t.id, label: t.label }))} value={active} onChange={set} />
+      </div>
       {tabs.map(t => (
-        <div key={t.id} role="tabpanel" className={t.id === active ? 'space-y-6' : 'hidden'}>
+        <div key={t.id} role="tabpanel" data-tour="siteControls.panel" className={t.id === active ? 'space-y-6' : 'hidden'}>
           {t.content}
         </div>
       ))}

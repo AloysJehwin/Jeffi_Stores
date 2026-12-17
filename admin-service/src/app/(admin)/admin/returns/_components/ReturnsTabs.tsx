@@ -23,8 +23,10 @@ export default function ReturnsTabs() {
   return (
     <TabActionsHost>
       <div className="space-y-5">
-        <Tabs tabs={tabs} value={tab} onChange={setTab} />
-        {tab === 'overview' ? <ReturnsOverview /> : <AdminReturnsClient />}
+        <div data-tour="returns.tabs">
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        </div>
+        {tab === 'overview' ? <div data-tour="returns.overview"><ReturnsOverview /></div> : <AdminReturnsClient />}
       </div>
     </TabActionsHost>
   )

@@ -12,12 +12,13 @@ export interface ControllerNavLink {
 }
 
 export const CONTROLLER_NAV: ControllerNavLink[] = [
-  { href: '/', label: 'Overview', exactMatch: true },
+  { href: '/', label: 'Home', exactMatch: true },
   { href: '/tenants', label: 'Stores', group: 'Stores' },
   { href: '/approvals', label: 'Approvals', group: 'Stores' },
   { href: '/store-status', label: 'Store status', group: 'Stores' },
   { href: '/support', label: 'Support', group: 'Stores' },
   { href: '/google-ads', label: 'Google Ads accounts', group: 'Stores', requiresManagedAds: true },
+  { href: '/overview', label: 'Overview', group: 'Billing & pricing' },
   { href: '/billing', label: 'Billing', group: 'Billing & pricing' },
   { href: '/spend', label: 'Spend', group: 'Billing & pricing' },
   { href: '/pricing', label: 'Pricing', group: 'Billing & pricing' },
@@ -30,8 +31,10 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/marketing/google-ads', label: 'Google Ads', group: 'Marketing' },
   { href: '/marketing/meta-ads', label: 'Meta Ads', group: 'Marketing' },
   { href: '/marketing/social', label: 'Social posts', group: 'Marketing' },
+  { href: '/marketing/partners', label: 'Partners', group: 'Marketing' },
   { href: '/providers', label: 'Providers', group: 'Providers', exactMatch: true },
   { href: '/providers/central', label: 'Central providers', group: 'Providers' },
+  { href: '/providers/registry', label: 'Provider registry', group: 'Providers' },
   { href: '/platform-apps', label: 'Platform apps', group: 'Providers' },
   { href: '/instances', label: 'Instances', group: 'Infrastructure' },
   { href: '/infrastructure', label: 'Clouds & nodes', group: 'Infrastructure' },

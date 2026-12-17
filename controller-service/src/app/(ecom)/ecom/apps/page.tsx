@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { ecomMetadata } from '@controller/lib/ecom/seo'
 import { APP_COUNT, APP_GROUPS, appPlanTags } from '@controller/app/(ecom)/ecom/apps'
 import { Eyebrow, Display, Pill } from '@controller/app/(ecom)/ecom/_ui'
 import { Reveal, CountUp } from '@controller/app/(ecom)/ecom/_ui/motion'
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
-  return { title: t('apps.title') }
+  return ecomMetadata({ path: '/apps', title: t('apps.title') })
 }
 
 export default async function AppsIndexPage() {

@@ -926,20 +926,22 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       <div className="space-y-5">
         {canWrite && (
           <TabActionsPortal>
-            <TabAction onClick={newQuotation} icon={<Plus className="w-4 h-4" />} label={t('quotations.newQuotation')} />
+            <TabAction onClick={newQuotation} icon={<Plus className="w-4 h-4" />} label={t('quotations.newQuotation')} tour="quotations.new" />
           </TabActionsPortal>
         )}
 
         {section === 'list' && (
-          <ListFilters
-            entity="quotations"
-            fields={QUOTATION_FIELDS}
-            aliases={QUOTATION_ALIASES}
-            search={QUOTATION_SEARCH}
-            noun={t('quotations.noun')}
-            tab="list"
-            exportable
-          />
+          <div data-tour="quotations.filters">
+            <ListFilters
+              entity="quotations"
+              fields={QUOTATION_FIELDS}
+              aliases={QUOTATION_ALIASES}
+              search={QUOTATION_SEARCH}
+              noun={t('quotations.noun')}
+              tab="list"
+              exportable
+            />
+          </div>
         )}
 
         {loading ? (
@@ -952,7 +954,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           )
         ) : (
           <>
-            <div className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
+            <div data-tour="quotations.table" className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>

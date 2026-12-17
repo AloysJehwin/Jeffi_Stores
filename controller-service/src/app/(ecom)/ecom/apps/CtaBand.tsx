@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '../EcomLink'
 import { Reveal, Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
 
 const button = 'inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full px-7 py-3 text-center text-base font-display font-bold focus-visible:outline-[var(--org-gold)]'

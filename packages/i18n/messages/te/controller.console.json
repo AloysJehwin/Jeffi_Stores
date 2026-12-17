@@ -52,7 +52,8 @@
     "team": "టీమ్ & యాక్సెస్",
     "teamDevCredentials": "డెవ్ క్రెడెన్షియల్స్",
     "audit": "ఆడిట్",
-    "settings": "సెట్టింగ్‌లు"
+    "settings": "సెట్టింగ్‌లు",
+    "home": "హోమ్"
   },
   "navGroups": {
     "stores": "స్టోర్‌లు",
@@ -5623,5 +5624,55 @@
     "wa_inbox_summary": "WhatsApp ఇన్‌బాక్స్: చాట్ సారాంశం",
     "wa_inbox_followup": "WhatsApp ఇన్‌బాక్స్: ఫాలో-అప్‌లు",
     "wa_inbox_quote": "WhatsApp ఇన్‌బాక్స్: చాట్ నుండి కొటేషన్"
+  },
+  "home": {
+    "greeting": {
+      "morning": "శుభోదయం, {name}",
+      "afternoon": "శుభ మధ్యాహ్నం, {name}",
+      "evening": "శుభ సాయంత్రం, {name}"
+    },
+    "day": {
+      "approvals": "{count, plural, one {{count} ఆమోదం వేచి ఉంది} other {{count} ఆమోదాలు వేచి ఉన్నాయి}}",
+      "payments": "{count, plural, one {{count} చెల్లింపు విఫలమైంది} other {{count} చెల్లింపులు విఫలమయ్యాయి}}",
+      "down": "{count, plural, one {{count} స్టోర్ పనిచేయడం లేదు} other {{count} స్టోర్లు పనిచేయడం లేదు}}",
+      "setups": "{count, plural, one {{count} సెటప్ ఆగిపోయింది} other {{count} సెటప్‌లు ఆగిపోయాయి}}",
+      "wallets": "{count, plural, one {{count} వాలెట్‌లో బ్యాలెన్స్ తక్కువగా ఉంది} other {{count} వాలెట్‌లలో బ్యాలెన్స్ తక్కువగా ఉంది}}"
+    },
+    "end": ".",
+    "caughtUp": "అన్నీ పూర్తయ్యాయి. ప్రస్తుతం మీ కోసం ఏదీ వేచి లేదు.",
+    "otherWaiting": "{count, plural, one {ఇంకా {count} విషయం మీ కోసం వేచి ఉంది.} other {ఇంకా {count} విషయాలు మీ కోసం వేచి ఉన్నాయి.}}",
+    "ask": "ప్లాట్‌ఫామ్ గురించి ఏదైనా అడగండి",
+    "prompts": {
+      "title": {
+        "approvals": "{count, plural, one {{count} ఆమోదాన్ని చూడండి} other {{count} ఆమోదాలను చూడండి}}",
+        "payments": "{count, plural, one {విఫలమైన {count} చెల్లింపును చూడండి} other {విఫలమైన {count} చెల్లింపులను చూడండి}}",
+        "down": "{count, plural, one {పనిచేయని {count} స్టోర్‌ను చూడండి} other {పనిచేయని {count} స్టోర్‌లను చూడండి}}",
+        "setups": "{count, plural, one {ఆగిపోయిన {count} సెటప్‌ను చూడండి} other {ఆగిపోయిన {count} సెటప్‌లను చూడండి}}",
+        "wallets": "{count, plural, one {బ్యాలెన్స్ తక్కువ ఉన్న {count} వాలెట్‌ను చూడండి} other {బ్యాలెన్స్ తక్కువ ఉన్న {count} వాలెట్‌లను చూడండి}}",
+        "week": "ఈ వారం ప్లాట్‌ఫామ్ ఎలా పనిచేసింది?",
+        "ai": "ఏ స్టోర్‌లు AI కోసం ఎక్కువ ఖర్చు చేస్తున్నాయి?",
+        "attention": "శ్రద్ధ అవసరమైన స్టోర్‌లు ఏమైనా ఉన్నాయా?",
+        "newStores": "ఈ నెల కొత్త స్టోర్‌లను చూపించు"
+      },
+      "caption": {
+        "approvals": "దరఖాస్తులు, KYC, సేవలు",
+        "payments": "సబ్‌స్క్రిప్షన్ చెల్లింపులు",
+        "down": "ఇన్‌స్టెన్స్ ఆగిపోయింది",
+        "setups": "ప్రొవిజనింగ్ లేదా విడుదల",
+        "wallets": "కనీస మొత్తం కంటే తక్కువ",
+        "week": "ఆదాయం మరియు కొత్త స్టోర్‌లు",
+        "ai": "ఈ నెల ఎక్కువ ఖర్చు చేసినవి",
+        "attention": "మొత్తం ప్లాట్‌ఫామ్‌లో",
+        "newStores": "ఒక్కొక్కటి ఎంత దూరం వచ్చింది"
+      }
+    },
+    "glance": {
+      "revenue": "నేటి ఆదాయం {amount}",
+      "newStores": "{count, plural, one {{count} కొత్త స్టోర్} other {{count} కొత్త స్టోర్‌లు}}",
+      "needs": "{count, plural, one {{count} విషయానికి మీ శ్రద్ధ కావాలి} other {{count} విషయాలకు మీ శ్రద్ధ కావాలి}}",
+      "needsTitle": "మీ శ్రద్ధ అవసరమైనవి",
+      "overview": "ఓవర్‌వ్యూ చూడండి"
+    },
+    "jump": "షార్ట్‌కట్‌లు"
   }
 }

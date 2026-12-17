@@ -14,6 +14,8 @@ vi.mock('@/lib/service-routing', () => ({ currentApp: () => null }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: (_tenant: unknown, run: () => unknown) => run() }))
 
 import { storefrontLocale } from '@/lib/i18n/middleware-locale'
+import { ecomLocale } from '@/lib/i18n/ecom-locale'
+import { ecomHref } from '@/lib/i18n/ecom-paths'
 
 const HOST = 'shop.example'
 const request = (path: string, init: { cookie?: string; method?: string } = {}) =>
@@ -78,5 +80,62 @@ describe('storefront language routing', () => {
     m.slug.mockReturnValue({ slug: 'gone', isCustomDomain: false })
     expect(await run('/ta/products')).toMatchObject({ locale: null, path: '/products' })
     expect(m.locales).not.toHaveBeenCalled()
+  })
+})
+
+describe('ecom language routing', () => {
+  const ECOM = 'ecom.shop.example'
+  const ecom = (path: string, init?: Parameters<typeof request>[1]) => ecomLocale(new NextRequest(`https://${ECOM}${path}`, { method: init?.method ?? 'GET', headers: init?.cookie ? { cookie: `jeffi_locale=${init.cookie}` } : {} }), ECOM)
+
+  it('only acts on the ecom host', () => {
+    expect(ecomLocale(request('/hi/pricing'), HOST)).toBeNull()
+  })
+
+  it('serves a prefixed marketing page from the plain route in that language', () => {
+    const result = ecom('/hi/apps/orders?x=1')!
+    expect(result).toMatchObject({ locale: 'hi', path: '/apps/orders' })
+    expect(result.request.nextUrl.pathname).toBe('/apps/orders')
+    expect(result.request.nextUrl.search).toBe('?x=1')
+  })
+
+  it('gives the tools hub and every tool page a language address', () => {
+    expect(ecom('/ta/tools/gst-calculator')).toMatchObject({ locale: 'ta', path: '/tools/gst-calculator' })
+    expect(ecom('/tools', { cookie: 'hi' })!.redirectTo).toBe('/hi/tools')
+    expect(ecomHref('/tools/upi-qr-code-generator?utm_source=x', 'ta')).toBe('/ta/tools/upi-qr-code-generator?utm_source=x')
+    expect(ecomHref('/tools/a/b', 'ta')).toBe('/tools/a/b')
+  })
+
+  it('gives the partners page a language address', () => {
+    expect(ecom('/hi/partners')).toMatchObject({ locale: 'hi', path: '/partners' })
+    expect(ecomHref('/partners', 'ta')).toBe('/ta/partners')
+    expect(ecomHref('/partners#apply', 'ta')).toBe('/ta/partners#apply')
+  })
+
+  it('gives the accessibility statement a language address', () => {
+    expect(ecom('/hi/accessibility')).toMatchObject({ locale: 'hi', path: '/accessibility' })
+    expect(ecomHref('/accessibility', 'ta')).toBe('/ta/accessibility')
+    expect(ecom('/accessibility', { cookie: 'hi' })!.redirectTo).toBe('/hi/accessibility')
+  })
+
+  it('serves an unprefixed marketing page in English whatever Accept-Language says', () => {
+    expect(ecom('/pricing')).toMatchObject({ locale: 'en' })
+    expect(ecom('/')).toMatchObject({ locale: 'en' })
+  })
+
+  it('sends English and its own cookie to the right address', () => {
+    expect(ecom('/en/pricing?q=1')!.redirectTo).toBe('/pricing?q=1')
+    expect(ecom('/signup', { cookie: 'ta' })!.redirectTo).toBe('/ta/signup')
+    expect(ecom('/', { cookie: 'ta' })!.redirectTo).toBe('/ta')
+    expect(ecom('/signup', { cookie: 'ta', method: 'POST' })!.redirectTo).toBeUndefined()
+  })
+
+  it('leaves the console, checkout and API pages unprefixed', () => {
+    for (const path of ['/onboard', '/dashboard/wallet', '/claim/abc', '/pay/x', '/legal/privacy-policy', '/api/ecom/auth/me', '/hi/dashboard']) {
+      expect(ecom(path, { cookie: 'ta' })).toMatchObject({ locale: null })
+      expect(ecom(path, { cookie: 'ta' })!.redirectTo).toBeUndefined()
+    }
+    expect(ecomHref('/dashboard', 'ta')).toBe('/dashboard')
+    expect(ecomHref('/#apis', 'ta')).toBe('/ta#apis')
+    expect(ecomHref('/apps/orders', 'en')).toBe('/apps/orders')
   })
 })

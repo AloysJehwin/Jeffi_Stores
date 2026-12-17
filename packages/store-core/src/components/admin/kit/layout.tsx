@@ -50,7 +50,7 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
             <h1 className={headerH1}>{title}</h1>
             {badges}
           </div>
-          {description && <p className="mt-0.5 break-words text-sm text-foreground-muted">{description}</p>}
+          {description && <p className="mt-0.5 break-words text-sm text-foreground-muted max-md:hidden">{description}</p>}
           {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
         </div>
       </div>

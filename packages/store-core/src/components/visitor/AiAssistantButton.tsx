@@ -29,8 +29,7 @@ export default function AiAssistantButton() {
         <svg
           className="w-5 h-5 relative text-purple-500 dark:text-purple-400 group-hover:scale-110 transition-transform"
           viewBox="0 0 24 24"
-          fill="currentColor"
-        >
+          fill="currentColor" aria-hidden="true">
           <path d="M12 2l1.9 5.8L20 10l-6.1 2.2L12 18l-1.9-5.8L4 10l6.1-2.2L12 2z" />
           <path d="M19 14l.7 2.1L22 17l-2.3.9L19 20l-.7-2.1L16 17l2.3-.9L19 14z" />
           <path d="M5 4l.5 1.5L7 6l-1.5.5L5 8l-.5-1.5L3 6l1.5-.5L5 4z" />

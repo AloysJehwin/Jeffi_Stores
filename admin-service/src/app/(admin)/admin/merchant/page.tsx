@@ -25,6 +25,7 @@ export default async function MerchantPage() {
         title="Google Merchant Center"
         description={connected ? t('merchant.page.account', { id: String(merchantId) }) : t('merchant.page.description')}
         actions={
+          <div data-tour="merchant.connect">
           <AdminIntegrationsPopup
             scope="merchant"
             integrations={integrations}
@@ -34,6 +35,7 @@ export default async function MerchantPage() {
               amazon_seller: await storeOAuthInfo('amazon_seller', owner),
             }}
           />
+          </div>
         }
       />
       <MerchantConsole connected={connected} />

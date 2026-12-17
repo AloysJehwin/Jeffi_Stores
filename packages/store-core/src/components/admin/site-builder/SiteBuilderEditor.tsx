@@ -806,7 +806,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
           <p className="text-xs text-foreground-muted mt-1">{t('siteBuilder.editor.draft.note')}</p>
         </div>
         {canWrite && (
-          <button type="button" disabled={busy} onClick={newDraft} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+          <button type="button" data-tour="siteBuilder.newDraft" disabled={busy} onClick={newDraft} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
             <Plus className="w-4 h-4" /> {t('siteBuilder.editor.draft.new')}
           </button>
         )}
@@ -841,7 +841,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const pagePicker = (withNew: boolean) => (
     <>
       {audience === 'business' && (
-        <div className="w-44">
+        <div data-tour="siteBuilder.pages" className="w-44">
           <AdminSelect
             sm
             value={BUSINESS_PAGES.includes(page) ? page : 'home'}
@@ -852,7 +852,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
         </div>
       )}
       {audience === 'store' && (
-        <div className="w-60">
+        <div data-tour="siteBuilder.pages" className="w-60">
           <AdminSelect
             sm
             disabled={busy}
@@ -996,7 +996,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             </button>
           )}
           {canWrite && (
-            <button type="button" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+            <button type="button" data-tour="siteBuilder.publish" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
               <Rocket className="w-4 h-4" /> {t('siteBuilder.editor.publish.button')}
             </button>
           )}
@@ -1016,7 +1016,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
         onDragCancel={dnd.onDragCancel}
       >
       <div className="grid grid-cols-1 xl:grid-cols-[260px_minmax(0,1fr)_340px] gap-3 items-start xl:items-stretch xl:h-[calc(100dvh-8.5rem)] xl:min-h-[34rem]">
-        <aside className="relative rounded-xl border border-border-default bg-surface-elevated p-3 space-y-2 min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
+        <aside data-tour="siteBuilder.blocks" className="relative rounded-xl border border-border-default bg-surface-elevated p-3 space-y-2 min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
           {busy && <div className="absolute inset-0 z-30 rounded-xl bg-[color-mix(in_srgb,var(--color-surface)_70%,transparent)]" aria-hidden />}
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('siteBuilder.editor.blocks.heading', { layout: isLinked ? t('siteBuilder.editor.blocks.desktopAndPhone') : surfaceName(surface) })}</p>
@@ -1042,7 +1042,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             {t('siteBuilder.editor.preview.signIn')}
           </p>
         )}
-        <div ref={frameBox} className="relative rounded-xl border border-border-default bg-surface-secondary overflow-hidden min-w-0">
+        <div ref={frameBox} data-tour="siteBuilder.preview" className="relative rounded-xl border border-border-default bg-surface-secondary overflow-hidden min-w-0">
           {previewable && token && (
             <button
               type="button"

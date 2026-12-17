@@ -9,6 +9,7 @@ import type { Redis } from 'ioredis'
 import type { StockImage, StockOrientation, StockProviderName, StockSearchRequest, StockSearchResponse, StockTestResponse } from '../../sdk/types'
 import { ValidationError, parseRequestedProviders } from './media'
 import { ProviderError, type StockProvider } from './providers/types'
+import { listOf, registry, resolveOrder } from './registry'
 
 export const STOCK_PROVIDER_ORDER: StockProviderName[] = ['pexels', 'pixabay']
 const STOCK_PROVIDER_SET = new Set<StockProviderName>(STOCK_PROVIDER_ORDER)
@@ -19,7 +20,7 @@ export const STOCK_CACHE_TTL_SEC = 24 * 3600
 
 export interface StockDeps {
   providers: Partial<Record<StockProviderName, StockProvider>>
-  order: StockProviderName[]
+  order: StockProviderName[] | (() => StockProviderName[])
   redis?: Pick<Redis, 'get' | 'set'> | null
   ttlSec?: number
 }
@@ -32,10 +33,8 @@ export interface ParsedStockReq {
   providers?: StockProviderName[]
 }
 
-export function parseStockProviders(raw: string | undefined): StockProviderName[] {
-  const out = (raw ?? '').split(',').map(p => p.trim()).filter((p, i, all): p is StockProviderName => STOCK_PROVIDER_SET.has(p as StockProviderName) && all.indexOf(p) === i)
-  return out.length ? out : STOCK_PROVIDER_ORDER
-}
+export const stockOrder = (raw: string | undefined) => resolveOrder('stock', raw, STOCK_PROVIDER_ORDER)
+export const parseStockProviders = (raw: string | undefined): StockProviderName[] => stockOrder(raw).order
 
 export function parseStockRequest(raw: unknown): ParsedStockReq {
   const r = (raw ?? {}) as Partial<StockSearchRequest>
@@ -64,7 +63,7 @@ async function readCache(redis: StockDeps['redis'], key: string): Promise<StockI
 
 export async function handleStockSearch(body: unknown, deps: StockDeps): Promise<StockSearchResponse> {
   const p = parseStockRequest(body)
-  const route = (p.providers ?? deps.order).filter(n => deps.providers[n]?.configured())
+  const route = (p.providers ?? listOf(deps.order)).filter(n => deps.providers[n]?.configured() && !registry.isDisabled(n))
   const tried: { provider: string; error: string }[] = []
   for (const name of route) {
     const key = stockCacheKey(name, p.query, p.orientation)
@@ -91,7 +90,7 @@ export async function handleStockTest(body: unknown, deps: StockDeps): Promise<S
   const name = (body as { provider?: unknown } | null)?.provider as StockProviderName
   if (!STOCK_PROVIDER_SET.has(name)) throw new ValidationError('provider must be pexels or pixabay')
   const provider = deps.providers[name]
-  if (!provider?.configured()) return { ok: false, configured: false }
+  if (!provider?.configured() || registry.isDisabled(name)) return { ok: false, configured: false }
   try {
     await provider.search({ query: 'tea', orientation: 'landscape', perPage: 3 })
     return { ok: true, configured: true }

@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count} उत्पादन} other {{count} उत्पादने}}",
     "pagination": {
       "range": "{total} पैकी {from}–{to}",
-      "prev": "मागील"
+      "prev": "मागील",
+      "label": "पृष्ठ क्रमांक"
     },
     "percentOff": "{percent}% सवलत",
     "allProducts": "सर्व उत्पादने",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "घोषणा"
+    "label": "घोषणा",
+    "pause": "घोषणा थांबवा",
+    "play": "घोषणा सुरू करा"
   },
   "skeleton": {
     "cart": {

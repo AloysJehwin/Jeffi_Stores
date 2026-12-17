@@ -175,6 +175,7 @@ export default function MetaAdsConsole() {
         title="Meta Ads"
         description={t('metaAds.page.description')}
         actions={
+          <div data-tour="metaAds.connect">
           <ConnectionsGear title={t('metaAds.connect.gearTitle')} scope="meta_ads" state={state} open={gearOpen} onOpenChange={setGearOpen}>
             {status ? (
               <ConnectPanel status={status} canWrite={canWrite} onChanged={onConnChanged} />
@@ -184,13 +185,14 @@ export default function MetaAdsConsole() {
               <LoadingLines lines={3} />
             )}
           </ConnectionsGear>
+          </div>
         }
       />
 
       {!status ? (
         error ? <ErrorState body={error} /> : <MetaAdsBodyLoading tab={tab} />
       ) : !status.connected ? (
-        <NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} />
+        <div data-tour="metaAds.notConnected"><NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} /></div>
       ) : (
         <TabActionsHost>
           <div className="space-y-1">
@@ -205,12 +207,14 @@ export default function MetaAdsConsole() {
             )}
           </div>
           {/* i18n-keys: admin.marketing.metaAds.tabs.* */}
+          <div data-tour="metaAds.tabs">
           <Tabs
             tabs={TABS.map(id => ({ id, label: id === 'drafts' ? <DraftsTabLabel type="meta_ads_campaign" label={t('metaAds.tabs.drafts')} /> : t(`metaAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
             actions={
               <>
+                <span data-tour="metaAds.new" className="inline-flex">
                 <NewCampaignButton
                   onCreated={() => {
                     setBanner({ ok: true, text: t('metaAds.wizard.created') })
@@ -224,6 +228,7 @@ export default function MetaAdsConsole() {
                     reload()
                   }}
                 />
+                </span>
                 {canManage && tab === 'ads' && <TabAction icon={<Plus className="w-4 h-4" />} label={t('metaAds.page.newAd')} onClick={() => setNewAd(true)} />}
                 {canWrite && (
                   <>
@@ -234,6 +239,7 @@ export default function MetaAdsConsole() {
               </>
             }
           />
+          </div>
           <TabActionsPortal>
             <div className="shrink-0">
               <RangePresets value={range} onChange={setRange} />
@@ -274,6 +280,7 @@ export default function MetaAdsConsole() {
           ) : DATA_TABS.has(tab) && !data ? (
             <MetaAdsTabLoading tab={tab} />
           ) : (
+            <div data-tour="metaAds.report">
             <Body
               tab={tab}
               d={data}
@@ -284,6 +291,7 @@ export default function MetaAdsConsole() {
                 loadStatus()
               }}
             />
+            </div>
           )}
         </TabActionsHost>
       )}

@@ -115,9 +115,9 @@ export default function BirthdayPage() {
               className="w-full"
             />
             {dob.length > 0 && !isValidDob(dob) && (
-              <p className="mt-1 text-xs text-red-500">{t('invalidDob')}</p>
+              <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('invalidDob')}</p>
             )}
-            {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+            {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
           </div>
           <button
             type="submit"

@@ -12,6 +12,8 @@ import { NotConfiguredError, UpstreamError, ValidationError } from './errors'
 import type { FileStore } from './files'
 import { parseModels, type ModelSource } from './models'
 import { costFor, round } from './pricing'
+import { listOf, registry, resolveOrder, type OrderSource, type RouteCap } from './registry'
+import { SLUG_RE } from './providers/registry/types'
 import { ProviderError, type BackgroundRemover, type GeneratedImage, type ImageGenInput, type MediaProvider, type VideoGenInput } from './providers/types'
 import { createVideoJobStore, resultFrom, toResponse, type VideoJobStore } from './video-jobs'
 
@@ -38,22 +40,21 @@ interface ParsedVideoReq extends VideoGenInput { provider?: VideoProviderName; p
 
 const TEXT_PROVIDER_SET = new Set<TextProviderName>(['anthropic', 'razer', 'azure'])
 const ANTHROPIC_READY = !!process.env.ANTHROPIC_API_KEY || !!(process.env.ANTHROPIC_ORGANIZATION_ID && process.env.ANTHROPIC_IDENTITY_TOKEN_FILE)
-/** AI_TEXT_PROVIDERS, else anthropic, razer, azure when Claude auth is configured, else razer, azure. */
-export function defaultTextOrder(raw = process.env.AI_TEXT_PROVIDERS, claude = ANTHROPIC_READY): TextProviderName[] {
-  return parseProviders(raw, claude ? ['anthropic', 'razer', 'azure'] : ['razer', 'azure'], TEXT_PROVIDER_SET)
+/** AI_TEXT_PROVIDERS, else the registry's priorities, else anthropic, razer, azure when Claude auth is configured,
+ *  else razer, azure. Computed per call: the registry changes at runtime. */
+export function textOrder(raw = process.env.AI_TEXT_PROVIDERS, claude = ANTHROPIC_READY): { order: TextProviderName[]; source: OrderSource } {
+  return resolveOrder('text', raw, claude ? ['anthropic', 'razer', 'azure'] : ['razer', 'azure'])
 }
-export const TEXT_PROVIDER_ORDER: TextProviderName[] = defaultTextOrder()
+export const defaultTextOrder = (raw = process.env.AI_TEXT_PROVIDERS, claude = ANTHROPIC_READY): TextProviderName[] => textOrder(raw, claude).order
 const IMAGE_PROVIDER_SET = new Set<ImageProviderName>(['razer', 'google', 'replicate', 'azure'])
 const VIDEO_PROVIDER_SET = new Set<VideoProviderName>(['google', 'replicate', 'azure'])
 const QUALITIES = new Set<ImageQuality>(['draft', 'standard', 'premium'])
 const VIDEO_ASPECTS = new Set<VideoAspect>(['9:16', '16:9', '1:1'])
 
-export function parseImageProviders(raw: string | undefined): ImageProviderName[] {
-  return parseProviders(raw, IMAGE_PROVIDER_ORDER, IMAGE_PROVIDER_SET)
-}
-export function parseVideoProviders(raw: string | undefined): VideoProviderName[] {
-  return parseProviders(raw, VIDEO_PROVIDER_ORDER, VIDEO_PROVIDER_SET)
-}
+export const imageOrder = (raw: string | undefined) => resolveOrder('image', raw, IMAGE_PROVIDER_ORDER)
+export const videoOrder = (raw: string | undefined) => resolveOrder('video', raw, VIDEO_PROVIDER_ORDER)
+export const parseImageProviders = (raw: string | undefined): ImageProviderName[] => imageOrder(raw).order
+export const parseVideoProviders = (raw: string | undefined): VideoProviderName[] => videoOrder(raw).order
 export function parseProviders<T extends string>(raw: string | undefined, def: T[], allow: Set<T>): T[] {
   if (!raw) return def
   const seen = new Set<T>()
@@ -64,16 +65,31 @@ export function parseProviders<T extends string>(raw: string | undefined, def: T
   return out.length ? out : def
 }
 
+const dropped = new Map<string, number>()
+function warnDropped(label: string, name: string): void {
+  const key = `${label}:${name}`
+  const now = Date.now()
+  if (now - (dropped.get(key) ?? 0) < 60_000) return
+  dropped.set(key, now)
+  console.warn(`[ai-gateway] requested ${label} provider "${name}" is unknown or switched off here; ignored`)
+}
+
+/** A coded provider of the capability that is not switched off, or a custom one serving it. */
+export const serves = (name: string, coded: ReadonlySet<string>, cap: RouteCap): boolean =>
+  (coded.has(name) && !registry.isDisabled(name)) || registry.customServes(name, cap)
+
 /**
  * A caller-supplied provider order (tenant policy). Undefined/empty = use the gateway default.
- * Anything that is not an array of known names is a 400 rather than a silent fallback.
+ * Not an array of well-formed names is a 400. A well-formed name the gateway does not serve (never heard of, deleted,
+ * switched off) is dropped, so a store's saved order survives a registry change; nothing left = the default.
  */
-export function parseRequestedProviders<T extends string>(raw: unknown, allow: Set<T>, label: string): T[] | undefined {
+export function parseRequestedProviders<T extends string>(raw: unknown, allow: Set<T>, label: string, cap: RouteCap = label as RouteCap): T[] | undefined {
   if (raw == null) return undefined
   if (!Array.isArray(raw)) throw new ValidationError(`${label} providers must be an array`)
   const out: T[] = []
   for (const p of raw) {
-    if (typeof p !== 'string' || !allow.has(p as T)) throw new ValidationError(`unknown ${label} provider: ${String(p)}`)
+    if (typeof p !== 'string' || !SLUG_RE.test(p)) throw new ValidationError(`unknown ${label} provider: ${String(p)}`)
+    if (!serves(p, allow, cap)) { warnDropped(label, p); continue }
     if (!out.includes(p as T)) out.push(p as T)
   }
   return out.length ? out : undefined
@@ -90,13 +106,13 @@ export function textRoute(req: { forceProvider?: string; providers?: unknown }):
   const within = (route: TextProviderName[]) => (order ? route.filter(p => order.includes(p)) : route)
   if (req.forceProvider === 'ollama') return within(['razer'])
   if (req.forceProvider === 'anthropic') return within(['anthropic', 'razer'])
-  return order ?? TEXT_PROVIDER_ORDER
+  return order ?? defaultTextOrder()
 }
 
 /** Chat: the route minus providers without credentials. razer is skipped while its breaker is open, unless nothing
  *  else is left (then it still serves a cached answer or fails fast). */
 export function chatRoute(route: TextProviderName[], ready: (p: TextProviderName) => boolean, razerUp: boolean): TextProviderName[] {
-  const usable = route.filter(p => p === 'razer' || ready(p))
+  const usable = route.filter(p => !registry.isDisabled(p) && (p === 'razer' || ready(p)))
   const live = razerUp ? usable : usable.filter(p => p !== 'razer')
   return live.length ? live : usable
 }
@@ -106,13 +122,14 @@ export function chatRoute(route: TextProviderName[], ready: (p: TextProviderName
 export function visionRoute(route: TextProviderName[], ready: (p: TextProviderName) => boolean, razerUp: boolean): TextProviderName[] {
   const out: TextProviderName[] = []
   for (const p of route) {
+    if (registry.isDisabled(p)) continue
     if (p === 'razer') {
       if (razerUp) { out.push(p); break }
       continue
     }
     if (ready(p)) out.push(p)
   }
-  return out.length || !route.includes('razer') ? out : ['razer']
+  return out.length || !route.includes('razer') || registry.isDisabled('razer') ? out : ['razer']
 }
 
 /** Status entries in the gateway's default order, then the rest. */
@@ -152,7 +169,7 @@ export function parseImageRequest(raw: unknown, source?: ModelSource): ParsedIma
   const height = clampDim(r.height ?? 1024)
   const n = clamp(Math.floor(Number(r.n ?? 1)), 1, 4)
   const quality = (QUALITIES.has(r.quality as ImageQuality) ? r.quality : 'standard') as ImageQuality
-  const provider = r.provider && IMAGE_PROVIDER_SET.has(r.provider as ImageProviderName) ? (r.provider as ImageProviderName) : undefined
+  const provider = typeof r.provider === 'string' && serves(r.provider, IMAGE_PROVIDER_SET, 'image') ? (r.provider as ImageProviderName) : undefined
   const providers = parseImageOrder(r.providers)
   const namespace = typeof r.namespace === 'string' && r.namespace ? r.namespace : 'platform'
   const negativePrompt = typeof r.negativePrompt === 'string' && r.negativePrompt ? r.negativePrompt : undefined
@@ -170,7 +187,7 @@ export function parseVideoRequest(raw: unknown, source?: ModelSource): ParsedVid
   if (!prompt) throw new ValidationError('prompt is required')
   const durationSec = clamp(Math.round(Number(r.durationSec ?? 5)), 2, 8)
   const aspect = (VIDEO_ASPECTS.has(r.aspect as VideoAspect) ? r.aspect : '16:9') as VideoAspect
-  const provider = r.provider && VIDEO_PROVIDER_SET.has(r.provider as VideoProviderName) ? (r.provider as VideoProviderName) : undefined
+  const provider = typeof r.provider === 'string' && serves(r.provider, VIDEO_PROVIDER_SET, 'video') ? (r.provider as VideoProviderName) : undefined
   const providers = parseVideoOrder(r.providers)
   const namespace = typeof r.namespace === 'string' && r.namespace ? r.namespace : 'platform'
   const imageUrl = typeof r.imageUrl === 'string' && r.imageUrl ? r.imageUrl : undefined
@@ -210,7 +227,8 @@ function clampDim(v: number): number {
 
 export interface ImageRouterDeps {
   providers: Partial<Record<ImageProviderName, MediaProvider>>
-  order: ImageProviderName[]
+  /** A function when the order follows the registry. */
+  order: ImageProviderName[] | (() => ImageProviderName[])
   files: FileStore
   redis?: Redis | null
   fileBaseUrl?: string
@@ -226,7 +244,7 @@ export interface ImageRouterDeps {
 export async function handleImageGenerate(req: ImageGenerateRequest, deps: ImageRouterDeps): Promise<ImageGenerateResponse> {
   const p = parseImageRequest(req, deps.models)
   const start = Date.now()
-  const configured = imageRoute(req, deps.order).filter(name => deps.providers[name]?.configured())
+  const configured = imageRoute(req, listOf(deps.order)).filter(name => deps.providers[name]?.configured() && !registry.isDisabled(name))
   if (!configured.length) throw new NotConfiguredError('no image provider configured')
   const route = configured.filter(name => deps.available?.(name) ?? true)
   if (!route.length) throw new NotConfiguredError(`no image provider available (${configured.join(', ')} down)`)
@@ -301,7 +319,7 @@ async function writeImageCache(redis: Redis, key: string, value: ImageGenerateRe
 // ── Video ────────────────────────────────────────────────────────────────────
 export interface VideoRouterDeps {
   providers: Partial<Record<VideoProviderName, MediaProvider>>
-  order: VideoProviderName[]
+  order: VideoProviderName[] | (() => VideoProviderName[])
   jobs: VideoJobStore
   files: FileStore
   fileBaseUrl?: string
@@ -310,7 +328,7 @@ export interface VideoRouterDeps {
 
 export async function handleVideoStart(req: VideoGenerateRequest, deps: VideoRouterDeps): Promise<VideoStartResponse> {
   const p = parseVideoRequest(req, deps.models)
-  const route = videoRoute(req, deps.order).filter(name => deps.providers[name]?.configured())
+  const route = videoRoute(req, listOf(deps.order)).filter(name => deps.providers[name]?.configured() && !registry.isDisabled(name))
   if (!route.length) throw new NotConfiguredError('no video provider configured')
   const tried: { provider: string; error: string }[] = []
   for (const name of route) {

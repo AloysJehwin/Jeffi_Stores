@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
+import { useAdminHost } from '@/contexts/AdminHostContext'
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 
@@ -22,6 +23,7 @@ export default function WalletBadge({
   initialUnlimited?: boolean
 }) {
   const t = useTranslations('admin.commerce')
+  const host = useAdminHost()
   const [balance, setBalance] = useState(initialBalance)
   const [minBalance, setMinBalance] = useState(initialMinBalance)
   const [unlimited, setUnlimited] = useState(initialUnlimited)
@@ -54,7 +56,7 @@ export default function WalletBadge({
   const low = !unlimited && balance < minBalance
   return (
     <Link
-      href={ap('/admin/wallet')}
+      href={ap('/admin/wallet', host)}
       title={low ? t('shared.walletBadge.low') : t('shared.walletBadge.balance')}
       className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
         low

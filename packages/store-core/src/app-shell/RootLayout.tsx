@@ -32,7 +32,10 @@ import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
 import { storeAlternates } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
+import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { PATH_HEADER } from '@jeffi/i18n'
+import { brandContrastCss } from '@/lib/a11y/brand-css'
 
 export async function generateMetadata() {
   const identity = await getStoreIdentity()
@@ -189,7 +192,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const photoCredits = themedStore ? await storePhotoCredits(storeSlug ?? 'flagship').catch(() => []) : []
   const consoleTheme = !siteTheme && (isControllerSubdomain || (app === 'admin' && !isFormsSubdomain && !isDocumentSubdomain && !isVaultSubdomain && !isCertPortalSubdomain && !isEcomSubdomain))
   const siteThemeCss = siteTheme
-    ? `${cssVarsRule('body.site-theme.site-theme', themeCssVars(siteTheme))}body.site-theme{font-family:var(--font-body),system-ui,sans-serif}`
+    ? `${cssVarsRule('body.site-theme.site-theme', themeCssVars(siteTheme))}${brandContrastCss(siteTheme)}body.site-theme{font-family:var(--font-body),system-ui,sans-serif}`
     : null
   const consentBootstrap = hasGoogleTag ? googleTag! : showAds || gtmId ? { tagIds: [], conversionSendTo: null } : null
   const initialStoreConfig: StoreConfig = {
@@ -218,7 +221,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       digitalProductsEnabled: c.flags.digitalProductsEnabled,
       subscriptionsEnabled: c.flags.subscriptionsEnabled,
       vaultDownloadsEnabled: c.flags.vaultDownloadsEnabled,
+      poweredBy: await currentPoweredByVisible(!c.flags.poweredByEnabled),
     },
+    ecomOrigin: ecomOrigin(),
     orderAutoCancelMinutes: c.values.orderAutoCancelMinutes,
     storefront: {
       featuredLimit: c.storefront.featuredLimit,

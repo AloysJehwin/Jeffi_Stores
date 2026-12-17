@@ -56,7 +56,7 @@ async function getFilteredBrands(q: FilterQuery, opts: { page?: number; limit?: 
 async function AddBrandButton() {
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
-  return <TabAction href={ap('/admin/brands/add', host)} icon={<Plus className="w-4 h-4" />} label={t('brands.addNew')} />
+  return <TabAction href={ap('/admin/brands/add', host)} icon={<Plus className="w-4 h-4" />} label={t('brands.addNew')} tour="brands.add" />
 }
 
 /** KPIs over every brand the filters match. */
@@ -212,6 +212,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
       <PageHeader title={t('brands.title')} description={t('brands.description')} />
 
       <TabActionsHost>
+      <div data-tour="brands.tabs">
       <TabLinks
         tabs={[
           { id: 'overview', label: t('brands.tabs.overview'), href: href('overview') },
@@ -233,6 +234,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
           </>
         }
       />
+      </div>
       <Suspense fallback={null}>
         <TabMemory storageKey="brand" tab={tab} explicit={typeof sp.tab === 'string'} />
       </Suspense>
@@ -253,6 +255,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
             <BrandsStats q={q} />
           </Suspense>
 
+          <div data-tour="brands.filters">
           <ListFilters
             entity="brands"
             fields={BRAND_FIELDS}
@@ -262,6 +265,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
             tab="list"
             exportable
           />
+          </div>
 
           <BrandsListSection resolvedSearchParams={sp} />
         </>
@@ -279,7 +283,9 @@ function BrandsListSection({ resolvedSearchParams }: { resolvedSearchParams: SP 
   const t = useTranslations('admin.commerce')
   return (
     <Suspense key={key} fallback={<LoadingTable columns={[t('brands.labels.brand'), t('brands.labels.slug'), t('brands.labels.website'), t('brands.labels.status'), '']} />}>
-      <BrandsListContent resolvedSearchParams={resolvedSearchParams} />
+      <div data-tour="brands.table">
+        <BrandsListContent resolvedSearchParams={resolvedSearchParams} />
+      </div>
     </Suspense>
   )
 }

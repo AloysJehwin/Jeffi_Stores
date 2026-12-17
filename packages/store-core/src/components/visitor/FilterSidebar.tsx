@@ -51,7 +51,7 @@ const PRICE_PRESETS: { label: string | null; min: number | null; max: number | n
 ]
 
 const CheckIcon = () => (
-  <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+  <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
     <path
       fillRule="evenodd"
       d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -73,15 +73,14 @@ function Section({
 }) {
   return (
     <div className="border-b border-border-default pb-4 mb-4 last:border-0 last:mb-0 last:pb-0">
-      <button type="button" onClick={onToggle} className="w-full flex items-center justify-between mb-3 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between mb-3 text-left">
         <span className="ui-heading font-semibold text-foreground text-sm">{title}</span>
         <svg
           className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
-          strokeWidth={2}
-        >
+          strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
@@ -102,14 +101,14 @@ function CheckboxRow({
   onToggle: () => void
 }) {
   return (
-    <button type="button" onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 text-left group">
+    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 text-left group">
       <span
         className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors ${
           active ? 'bg-accent-500 border-accent-500' : 'border-border-secondary group-hover:border-accent-300'
         }`}
       >
         {active && (
-          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         )}
@@ -333,6 +332,7 @@ export default function FilterSidebar({
                 <button
                   type="button"
                   onClick={() => apply({ category: null })}
+                  aria-pressed={activeCats.length === 0}
                   className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
                   {t('allCategories')}
@@ -345,6 +345,7 @@ export default function FilterSidebar({
                     <div key={cat.id}>
                       <button
                         type="button"
+                        aria-pressed={isActive || hasActiveChild}
                         onClick={() => {
                           const next = isActive
                             ? activeCats.filter(v => v !== cat.id && v !== cat.slug)
@@ -364,6 +365,7 @@ export default function FilterSidebar({
                             <button
                               key={sub.id}
                               type="button"
+                              aria-pressed={isSubActive}
                               onClick={() => {
                                 const next = isSubActive
                                   ? activeCats.filter(v => v !== sub.id && v !== sub.slug)
@@ -395,24 +397,26 @@ export default function FilterSidebar({
             type="number"
             inputMode="numeric"
             placeholder={t('min')}
+            aria-label={t('min')}
             value={minInput}
             onChange={e => setMinInput(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <span className="shrink-0 text-foreground-muted text-sm">–</span>
           <input
             type="number"
             inputMode="numeric"
             placeholder={t('max')}
+            aria-label={t('max')}
             value={maxInput}
             onChange={e => setMaxInput(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <button
             type="button"
@@ -431,6 +435,7 @@ export default function FilterSidebar({
               <button
                 key={`${preset.min}-${preset.max}`}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   setMinInput(preset.min === null ? '' : String(preset.min))
                   setMaxInput(preset.max === null ? '' : String(preset.max))
@@ -485,8 +490,7 @@ export default function FilterSidebar({
             stroke="currentColor"
             strokeWidth={1.5}
             strokeLinecap="round"
-            strokeLinejoin="round"
-          >
+            strokeLinejoin="round" aria-hidden="true">
             <path d="M1 1h5.5l6 6a1.5 1.5 0 0 1 0 2.1l-3.4 3.4a1.5 1.5 0 0 1-2.1 0L1 6.5V1Z" />
             <circle cx="4" cy="4" r="0.75" fill="currentColor" stroke="none" />
           </svg>
@@ -533,8 +537,7 @@ export default function FilterSidebar({
                         viewBox="0 0 10 10"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth={2}
-                      >
+                        strokeWidth={2} aria-hidden="true">
                         <path d="M1.5 5L4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     )}

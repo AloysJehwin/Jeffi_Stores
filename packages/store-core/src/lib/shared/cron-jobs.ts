@@ -910,6 +910,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     lockTtlMs: HOUR,
     tenantScope: null,
   },
+  {
+    // Platform job: owners who stopped part-way through onboarding get up to two reminder emails (controller-service
+    // lib/onboarding-reminders), sent 9:00 to 20:00 IST only, 200 a run.
+    id: 'onboarding_reminders',
+    name: 'Onboarding reminders',
+    path: '/api/cron/onboarding-reminders',
+    method: 'POST',
+    intervalMs: HOUR,
+    intervalLabel: 'hourly (sends 9:00 to 20:00 IST)',
+    startDelayMs: 320 * SEC,
+    lockTtlMs: HOUR - MIN,
+    tenantScope: null,
+  },
 ]
 
 export const CRON_JOB_IDS: readonly string[] = CRON_JOBS.map(j => j.id)

@@ -184,7 +184,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
     <div className="p-4 sm:p-6">
       {header}
 
-      <div className="mb-5 space-y-2">
+      <div className="mb-5 space-y-2" data-tour="packingSlips.filters">
         <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
         {windowed && (
           <p className="text-xs text-foreground-muted">
@@ -199,7 +199,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         </div>
       )}
 
-      <div className="bg-surface-elevated rounded-xl border border-border-default">
+      <div className="bg-surface-elevated rounded-xl border border-border-default" data-tour="packingSlips.orders">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
             {t('packingSlips.ordersHeading')}
@@ -207,7 +207,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
               {list.total != null && list.total > orders.length ? t('packingSlips.countOfTotal', { shown: orders.length, total: list.total }) : orders.length}
             </span>
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="packingSlips.documents">
             <DocumentSetPicker value={docSet} onChange={setDocSet} canOrders={canOrders} />
             {canBulk && selectedIds.size > 0 && (
               <button

@@ -38,6 +38,7 @@ export default async function SocialPostsPage() {
         description={t('socialPosts.page.description')}
         actions={
           canWrite && (
+            <div data-tour="social.connect">
             <AdminIntegrationsPopup
               scope="social"
               integrations={[]}
@@ -49,6 +50,7 @@ export default async function SocialPostsPage() {
               oauth={{ meta: metaOAuth }}
               meta={{ pickPending, missingPermissions }}
             />
+            </div>
           )
         }
       />

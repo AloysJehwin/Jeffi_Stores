@@ -52,6 +52,7 @@ export function groupShortLabel(group: string): string {
 }
 
 export const ADMIN_NAV: AdminNavLink[] = [
+  { href: '/admin/home', label: 'Home', scope: 'home:read' },
   { href: '/admin/setup', label: 'Setup guide', scope: 'setup_guide:read', bottom: true },
   { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/drafts', label: 'My drafts', scope: 'dashboard:read', group: 'Overview' },

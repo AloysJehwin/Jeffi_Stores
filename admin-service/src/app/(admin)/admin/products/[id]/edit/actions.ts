@@ -66,7 +66,7 @@ async function triggerEnrichment(productId: string) {
   const session = await getAdminSession()
   const { hasScope } = await import('@/lib/auth/scopes')
   if (!session || !hasScope(session.role, session.scopes, 'catalog_enrichment:write')) return
-  const { aiChat } = await import('@/lib/shared/ai-client')
+  const { aiEnrich } = await import('@/lib/ai/enrich-client')
   const { storeDescriptorForPrompt } = await import('@/lib/catalog/brand')
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
   const enr = await import('@/lib/catalog/enrichment')
@@ -84,10 +84,9 @@ async function triggerEnrichment(productId: string) {
         [productId]
       )
       if (!product) return
-      const r = await aiChat({
+      const r = await aiEnrich({
         feature: 'product_copy',
         cacheNamespace,
-        modelHint: 'copy',
         jsonMode: true,
         temperature: 0.3,
         messages: [

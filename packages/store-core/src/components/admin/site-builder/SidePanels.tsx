@@ -11,6 +11,7 @@ import AdminThemeToggle from './AdminThemeToggle'
 import { PanelSkeleton, WorkCard } from './SiteBuilderLoading'
 import IconButton from '@/components/ui/IconButton'
 import { Trash2 } from 'lucide-react'
+import { brandContrast } from '@/lib/a11y/contrast'
 
 // The library's groups, in the order shown.
 const CATEGORIES: BlockCategory[] = ['structure', 'content', 'commerce', 'interactive', 'page', 'business']
@@ -159,15 +160,24 @@ export function ThemePanel({ theme, canWrite, onChange }: { theme: ThemeTokens; 
   return (
     // Bottom room so the floating assistant button never covers the admin-theme switch.
     <div className="space-y-3 pb-16">
-      {(['primary', 'accent', 'neutral'] as const).map(k => (
-        <label key={k} className="flex items-center justify-between gap-3">
-          <span className="text-sm text-foreground capitalize">{k === 'neutral' ? t('siteBuilder.theme.darkTone') : k === 'primary' ? t('siteBuilder.theme.brandColour') : t('siteBuilder.theme.accentColour')}</span>
-          <span className="flex items-center gap-2">
-            <code className="text-xs text-foreground-muted">{theme[k]}</code>
-            <input type="color" disabled={!canWrite} value={theme[k]} onChange={e => set({ [k]: e.target.value })} className="h-8 w-10 rounded border border-border-default bg-transparent" />
-          </span>
-        </label>
-      ))}
+      {(['primary', 'accent', 'neutral'] as const).map(k => {
+        const contrast = k === 'neutral' ? null : brandContrast(theme[k])
+        return (
+          <div key={k}>
+            <label className="flex items-center justify-between gap-3">
+              <span className="text-sm text-foreground capitalize">{k === 'neutral' ? t('siteBuilder.theme.darkTone') : k === 'primary' ? t('siteBuilder.theme.brandColour') : t('siteBuilder.theme.accentColour')}</span>
+              <span className="flex items-center gap-2">
+                <code className="text-xs text-foreground-muted">{theme[k]}</code>
+                <input type="color" disabled={!canWrite} value={theme[k]} onChange={e => set({ [k]: e.target.value })} className="h-8 w-10 rounded border border-border-secondary bg-transparent" />
+              </span>
+            </label>
+            {/* WCAG 1.4.3 / 1.4.11: the storefront moves text and borders in this colour to a readable shade (lib/a11y/brand-css.ts). */}
+            {contrast && !contrast.passes && (
+              <p role="status" className="mt-1 text-xs text-amber-800 dark:text-amber-300">{t('siteBuilder.theme.lowContrast', { ratio: contrast.ratio.toFixed(1) })}</p>
+            )}
+          </div>
+        )
+      })}
       {pick(t('siteBuilder.theme.headingFont'), theme.fontDisplay, fonts, v => set({ fontDisplay: v }), !canWrite)}
       {pick(t('siteBuilder.theme.bodyFont'), theme.fontBody, fonts, v => set({ fontBody: v }), !canWrite)}
       {pick(t('siteBuilder.theme.corners'), theme.radius, [{ value: 'none', label: t('siteBuilder.theme.radius.none') }, { value: 'sm', label: t('siteBuilder.theme.radius.sm') }, { value: 'md', label: t('siteBuilder.theme.radius.md') }, { value: 'lg', label: t('siteBuilder.theme.radius.lg') }, { value: 'full', label: t('siteBuilder.theme.radius.full') }], v => set({ radius: v }), !canWrite)}

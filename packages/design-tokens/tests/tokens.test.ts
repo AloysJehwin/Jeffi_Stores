@@ -43,7 +43,7 @@ describe('schemes', () => {
     'surface', 'surfaceElevated', 'surfaceSecondary',
     'foreground', 'foregroundSecondary', 'foregroundMuted',
     'border', 'borderSecondary',
-    'primary500', 'primary600', 'accent500', 'accent600', 'cardShadow',
+    'primary500', 'primary600', 'accent500', 'accent600', 'primaryText', 'accentText', 'cardShadow',
   ] as const
 
   for (const scheme of ['light', 'dark'] as const) {
@@ -114,10 +114,10 @@ describe('cssVars()', () => {
     expect(cssVars('dark')['--color-surface']).not.toBe(cssVars('light')['--color-surface'])
   })
 
-  it('returns the same 13 keys for both schemes', () => {
+  it('returns the same 15 keys for both schemes', () => {
     const light = Object.keys(cssVars('light')).sort()
     const dark = Object.keys(cssVars('dark')).sort()
     expect(light).toEqual(dark)
-    expect(light).toHaveLength(13)
+    expect(light).toHaveLength(15)
   })
 })

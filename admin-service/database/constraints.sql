@@ -2129,3 +2129,5 @@ ALTER TABLE ONLY public.gtin_sync_runs ADD CONSTRAINT gtin_sync_runs_status_chec
 ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_pkey PRIMARY KEY (brand_id, prefix);
 ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_status_check CHECK (((status)::text = ANY ((ARRAY['trusted'::character varying, 'rejected'::character varying])::text[])));
 ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_source_check CHECK (((source)::text = ANY ((ARRAY['decision'::character varying, 'brand_sheet'::character varying, 'scan'::character varying, 'manual'::character varying, 'reviewed'::character varying])::text[])));
+ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_pkey PRIMARY KEY (admin_id, tour_id);
+ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_status_check CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'dismissed'::character varying])::text[])));

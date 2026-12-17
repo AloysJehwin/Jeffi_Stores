@@ -1866,20 +1866,22 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       <div className="space-y-5">
         {canWrite && (
           <TabActionsPortal>
-            <TabAction onClick={() => navigateView('create')} icon={<Plus className="w-4 h-4" />} label={t('invoices.form.newTitle')} />
+            <TabAction onClick={() => navigateView('create')} icon={<Plus className="w-4 h-4" />} label={t('invoices.form.newTitle')} tour="invoices.new" />
           </TabActionsPortal>
         )}
 
         {section === 'list' && (
-          <ListFilters
-            entity="invoices"
-            fields={INVOICE_FIELDS}
-            aliases={INVOICE_ALIASES}
-            search={INVOICE_SEARCH}
-            noun={t('invoices.noun')}
-            tab="list"
-            exportable
-          />
+          <div data-tour="invoices.filters">
+            <ListFilters
+              entity="invoices"
+              fields={INVOICE_FIELDS}
+              aliases={INVOICE_ALIASES}
+              search={INVOICE_SEARCH}
+              noun={t('invoices.noun')}
+              tab="list"
+              exportable
+            />
+          </div>
         )}
 
         {section === 'drafts' && !draftsLoading && drafts.length === 0 && (
@@ -2002,7 +2004,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           <EmptyState title={t('invoices.list.emptyTitle')} body={t('invoices.list.emptyBody')} />
         ) : (
           <>
-            <div className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
+            <div data-tour="invoices.table" className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>

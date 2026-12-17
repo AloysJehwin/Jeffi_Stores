@@ -4,14 +4,16 @@ import { NextRequest } from 'next/server'
 // ── Mocks (must precede imports) ───────────────────────────────────────────
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
+vi.mock('@/lib/ai/enrich-client', () => ({ aiEnrich: vi.fn() }))
+const gate = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null))
+vi.mock('@/lib/ai/enrichment-gate', () => ({ refuseWhenEnrichmentOff: gate, enrichmentStatus: vi.fn(async () => Response.json({ enabled: false })) }))
 vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn() }))
 
 // ── Imports ────────────────────────────────────────────────────────────────
 
-import { POST } from '@admin/app/api/(admin)/admin/ai-enrich-field/route'
+import { GET, POST } from '@admin/app/api/(admin)/admin/ai-enrich-field/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -35,7 +37,7 @@ function makeBadJsonReq() {
 }
 
 const mockAuth = vi.mocked(authenticateAdmin)
-const mockAiChat = vi.mocked(aiChat)
+const mockAiChat = vi.mocked(aiEnrich)
 
 function aiReply(content: string) {
   mockAiChat.mockResolvedValue({ content, provider: 'ollama', model: 'm', latencyMs: 1, fallbackUsed: false } as any)
@@ -76,7 +78,7 @@ describe('POST /api/admin/ai-enrich-field', () => {
 
   it('returns 403 when the plan does not include admin AI', async () => {
     mockAuth.mockResolvedValue({ adminId: 't1', role: 'super_admin', scopes: ['products:write'] } as any)
-    const res = await POST(makeReq({ value: 'some product', scope: 'products:write' }))
+    const res = await POST(makeReq({ fieldLabel: 'name', value: 'hex bolt m8' }))
     expect(res.status).toBe(403)
     expect((await res.json()).error).toBe('AI tools are not available for your plan or role')
     expect(mockAiChat).not.toHaveBeenCalled()
@@ -161,7 +163,7 @@ describe('POST /api/admin/ai-enrich-field', () => {
     expect(res.status).toBe(200)
     expect((await res.json()).result).toBe('M8 Hex Bolt, Grade 8.8')
     const req = mockAiChat.mock.calls[0][0]
-    expect(req).toMatchObject({ modelHint: 'enrich', jsonMode: true, noCache: true })
+    expect(req).toMatchObject({ feature: 'enrichment', jsonMode: true, noCache: true })
     expect(req.messages.find(m => m.role === 'system')!.content).toContain('Test Store, an online store')
     expect(req.messages.find(m => m.role === 'user')!.content).toContain('Current value: hex bolt m8')
   })
@@ -178,5 +180,26 @@ describe('POST /api/admin/ai-enrich-field', () => {
     const res = await POST(makeReq({ value: 'short desc here' }))
     expect(res.status).toBe(200)
     expect((await res.json()).result).toBe('Better description')
+  })
+})
+
+describe('when the store has AI enrichment off', () => {
+  it('refuses with 403 before any AI call', async () => {
+    vi.clearAllMocks()
+    mockAuth.mockResolvedValue(ADMIN as any)
+    gate.mockResolvedValueOnce(Response.json({ error: 'off', code: 'enrichment_off' }, { status: 403 }))
+    const res = await POST(makeReq({ fieldLabel: 'name', value: 'hex bolt m8' }))
+    expect(res.status).toBe(403)
+    expect((await res.json()).code).toBe('enrichment_off')
+    expect(aiEnrich).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/admin/ai-enrich-field', () => {
+  it('401s without a session, else reports the switch', async () => {
+    mockAuth.mockResolvedValue(null)
+    expect((await GET(new NextRequest('http://localhost/api/admin/ai-enrich-field'))).status).toBe(401)
+    mockAuth.mockResolvedValue(ADMIN as any)
+    expect(await (await GET(new NextRequest('http://localhost/api/admin/ai-enrich-field'))).json()).toEqual({ enabled: false })
   })
 })

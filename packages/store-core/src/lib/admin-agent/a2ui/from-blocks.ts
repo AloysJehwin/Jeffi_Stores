@@ -1,10 +1,12 @@
 // The tools' display blocks (also what old chats stored) turned into A2UI surfaces. Deterministic:
 // every value shown comes from the block, and every link is re-checked here.
 
+import { analyzeRegex } from '@a2ui/web_core'
 import { ENTITY_ROUTES, arr, fmtINR, fmtPct, fmtQty, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
 import type { QuotationResolverBlock } from './quotation-resolver-types'
 import {
-  audio, bind, button, card, col, divider, el, event, icon, image, list, modal, openUrl, requiredCheck, row, surface, tabs, text, video,
+  audio, bind, button, call, card, col, countNodes, divider, el, event, filledCheck, hlist, icon, image, labelled, list, modal, openUrl,
+  requiredCheck, row, surface, tabs, text, video,
   type Node,
 } from './build'
 import { isA2uiBlock, safeLinkUrl, safeMediaUrl, type A2uiBlock, type SurfaceOrigin, type Tone } from './protocol'
@@ -18,6 +20,14 @@ const LIST_MAX = 50
 const MODAL_MAX = 70
 const LINES_SHOWN = 8
 const ITEMS_SHOWN = 6
+const DETAILS_PAIRS = 8
+const DETAILS_BUDGET = 240
+const GALLERY_MAX = 24
+const CHECKLIST_MAX = 30
+const QUANTITIES_MAX = 40
+const COMPARE_MAX = 4
+const PRESETS_MAX = 6
+const FILTERS_MAX = 4
 
 const str = (v: unknown) => (v == null ? '' : String(v))
 /** Data as literal text: Text reads simple Markdown. */
@@ -49,9 +59,9 @@ const linked = (label: Node, url: string | null) => (url ? button(label, openUrl
 
 const weighted = (node: Node, weight: number): Node => ({ ...node, weight })
 
-const thumb = (src: unknown, fallback: string, variant = 'smallFeature') => {
+const thumb = (src: unknown, fallback: string, variant = 'smallFeature', alt?: unknown) => {
   const url = safeMediaUrl(src)
-  return url ? image(url, { variant }) : icon(fallback)
+  return url ? image(url, { variant, description: str(alt).trim() || undefined }) : icon(fallback)
 }
 
 const more = (left: number) => (left > 0 ? caption(`${left} more not shown`) : null)
@@ -101,19 +111,44 @@ function formatValue(value: unknown, format?: unknown): string {
 
 const pairRow = (key: unknown, value: Node) => row([weighted(caption(key), 1), weighted(value, 2)], { align: 'start' })
 
+/** Hands out "Details" Modals until the block's share of the component limit is used; `used` is what its rows already take. */
+function detailsMaker(used = 0) {
+  let left = Math.min(DETAILS_BUDGET, Math.max(0, 760 - used))
+  return (details: unknown, url: string | null, name: unknown): Node | null => {
+    const pairs = arr<any>(obj(details).pairs).filter(p => p?.key).slice(0, DETAILS_PAIRS)
+    if (!pairs.length) return null
+    const shown = str(name).trim()
+    const trigger = button('Details', event('open_modal'), { variant: 'borderless', label: shown ? `Details: ${shown}` : undefined })
+    const node = modal(trigger, col([list(pairs.map(p => pairRow(p.key, plain(p.value)))), url ? button('Open', openUrl(url), { variant: 'primary' }) : null]))
+    const size = countNodes(node)
+    if (size > left) return null
+    left -= size
+    return node
+  }
+}
+
 function tableNode(b: Record<string, any>): Node {
   const headers = arr<unknown>(b.headers)
   const rows = arr<unknown[]>(b.rows).filter(Array.isArray)
+  const details = arr<any>(b.details)
+  const hasDetails = details.some(d => arr(obj(d).pairs).length)
   const width = Math.min(12, Math.max(headers.length, ...rows.slice(0, ROWS_MAX).map(r => r.length), 1))
-  const max = Math.min(ROWS_MAX, Math.floor(CELLS_MAX / (width + 1)))
-  const cells = (values: unknown[], make: (v: unknown) => Node) =>
-    row(Array.from({ length: width }, (_, i) => weighted(make(values[i] ?? ''), 1)), { align: 'start' })
+  const max = Math.min(ROWS_MAX, Math.floor((CELLS_MAX - (hasDetails ? DETAILS_BUDGET : 0)) / (width + 1)))
+  const detailsFor = detailsMaker()
+  // The Details column is as narrow as a cell may be.
+  const cells = (values: unknown[], make: (v: unknown) => Node, extra?: Node | null) =>
+    row(
+      [...Array.from({ length: width }, (_, i) => weighted(make(values[i] ?? ''), 1)), hasDetails ? weighted(col([extra]), 0.1) : null],
+      { align: 'start' }
+    )
   return col([
     list(
       [
         headers.length ? cells(headers, v => text(bold(v), { caption: true })) : null,
         headers.length ? divider() : null,
-        ...rows.slice(0, max).map(r => cells(r, v => plain(v))),
+        ...rows.slice(0, max).map((r, i) =>
+          cells(r, v => plain(v), detailsFor(details[i], linkOf(obj(details[i]).href, obj(details[i]).entity), r[0]))
+        ),
       ],
       { layout: 'table' }
     ),
@@ -133,6 +168,7 @@ function stockText(p: Record<string, any>): Node {
 }
 
 function productsNode(b: Record<string, any>): Node {
+  const detailsFor = detailsMaker(12 * Math.min(LIST_MAX, arr(b.products).length))
   return capped(
     arr<any>(b.products),
     p => {
@@ -140,13 +176,14 @@ function productsNode(b: Record<string, any>): Node {
       return card(
         row(
           [
-            thumb(p?.image_url, 'shoppingCart'),
+            thumb(p?.image_url, 'shoppingCart', 'smallFeature', p?.name),
             weighted(
               col([
                 linked(text(bold(p?.name)), entityPath('product', p?.id)),
                 p?.sku ? text(code(p.sku), { caption: true }) : null,
                 row([text(price == null || price <= 0 ? 'Price on request' : fmtINR(price)), stockText(obj(p))], { justify: 'spaceBetween' }),
                 p?.subtitle ? caption(p.subtitle) : null,
+                detailsFor(p?.details, entityPath('product', p?.id), p?.name),
               ]),
               1
             ),
@@ -159,40 +196,47 @@ function productsNode(b: Record<string, any>): Node {
   )
 }
 
-function recordRow(o: { icon: string; title: unknown; url: string | null; detail: string[]; value?: string }): Node {
+function recordRow(o: { icon: string; title: unknown; url: string | null; detail: string[]; value?: string; details?: Node | null }): Node {
   return card(
     row(
       [
         icon(o.icon),
         weighted(col([linked(text(bold(o.title)), o.url), o.detail.length ? caption(o.detail.join(' · ')) : null]), 1),
         o.value ? text(bold(o.value)) : null,
+        o.details,
       ],
       { align: 'center' }
     )
   )
 }
 
-const ordersNode = (b: Record<string, any>) =>
-  capped(arr<any>(b.orders), o =>
+const ordersNode = (b: Record<string, any>) => {
+  const detailsFor = detailsMaker(10 * Math.min(LIST_MAX, arr(b.orders).length))
+  return capped(arr<any>(b.orders), o =>
     recordRow({
       icon: 'shoppingCart',
       title: [o?.order_number, o?.customer_name].filter(Boolean).join(' · '),
       url: entityPath('order', o?.id),
       detail: [str(o?.status), o?.created_at ? formatValue(o.created_at, 'date') : ''].filter(Boolean),
       value: o?.total !== undefined ? fmtINR(o.total) : undefined,
+      details: detailsFor(o?.details, entityPath('order', o?.id), o?.order_number),
     })
   )
+}
 
-const customersNode = (b: Record<string, any>) =>
-  capped(arr<any>(b.customers), c =>
+const customersNode = (b: Record<string, any>) => {
+  const detailsFor = detailsMaker(10 * Math.min(LIST_MAX, arr(b.customers).length))
+  return capped(arr<any>(b.customers), c =>
     recordRow({
       icon: 'person',
       title: c?.name || c?.email,
       url: entityPath('customer', c?.id),
       detail: [str(c?.email), str(c?.phone), c?.total_orders !== undefined ? `${c.total_orders} orders` : ''].filter(Boolean),
       value: c?.lifetime_value !== undefined ? fmtINR(c.lifetime_value) : undefined,
+      details: detailsFor(c?.details, entityPath('customer', c?.id), c?.name || c?.email),
     })
   )
+}
 
 // ── Records ──────────────────────────────────────────────────────────────────
 
@@ -207,7 +251,7 @@ function itemRow(it: Record<string, any>): Node {
   const img = safeMediaUrl(it.image_url)
   return row(
     [
-      img ? image(img, { variant: 'icon' }) : null,
+      img ? image(img, { variant: 'icon', description: str(it.title).trim() || undefined }) : null,
       weighted(col([linked(plain(it.title), linkOf(it.href, it.entity)), it.subtitle ? caption(it.subtitle) : null]), 1),
       it.badge?.label ? badge(it.badge.label, it.badge.tone) : null,
       it.value != null && it.value !== '' ? text(bold(formatValue(it.value, it.format))) : null,
@@ -235,7 +279,7 @@ function recordNode(c: Record<string, any>): Node {
 
   const header = row(
     [
-      thumb(c.image_url, RECORD_ICON[kind] ?? (stats.length ? 'info' : 'folder'), 'avatar'),
+      thumb(c.image_url, RECORD_ICON[kind] ?? (stats.length ? 'info' : 'folder'), 'avatar', c.title),
       weighted(
         col([
           c.eyebrow ? caption(c.eyebrow) : null,
@@ -435,7 +479,59 @@ export function pickerNode(p: Record<string, any>, data: Data, path = '/pick'): 
   ])
 }
 
-export const FORM_INPUTS = ['text', 'long_text', 'number', 'checkbox', 'choice', 'multi_choice', 'date', 'time', 'datetime', 'slider']
+export const FORM_INPUTS = ['text', 'long_text', 'number', 'email', 'phone', 'checkbox', 'choice', 'multi_choice', 'date', 'time', 'datetime', 'slider']
+
+// Indian mobile: 10 digits starting 6-9, with an optional +91. In the A2UI portable regex dialect.
+const PHONE_PATTERN = '^(\\+91[ -]?)?[6-9][0-9]{9}$'
+const TEXTUAL = ['text', 'long_text', 'number', 'email', 'phone']
+const LENGTHY = ['text', 'long_text', 'email', 'phone']
+
+const portable = (p: unknown) => (typeof p === 'string' && p ? (analyzeRegex(p).ok ? p : null) : null)
+const count = (v: unknown) => {
+  const n = parseNumber(v)
+  return n != null && Number.isInteger(n) && n >= 0 && n <= 5000 ? n : undefined
+}
+const rangeText = (min?: number, max?: number) =>
+  min != null && max != null ? `between ${min} and ${max}` : min != null ? `at least ${min}` : `at most ${max}`
+
+/** A field's checks beyond "required": each passes while the field is empty, so only a typed value can fail. */
+function fieldChecks(f: Record<string, any>, type: string, path: string, label: string): unknown[] {
+  const out: unknown[] = []
+  const pattern = TEXTUAL.includes(type) ? portable(f.pattern) : null
+  if (type === 'email') out.push(filledCheck(path, 'email', {}, `${label} must be a valid email address`))
+  if (pattern) out.push(filledCheck(path, 'regex', { pattern }, `${label} has the wrong format`))
+  else if (type === 'phone') out.push(filledCheck(path, 'regex', { pattern: PHONE_PATTERN }, `${label} must be a 10-digit mobile number`))
+
+  if (LENGTHY.includes(type)) {
+    const min = count(f.min_length)
+    const max = count(f.max_length)
+    if ((min != null || max != null) && !(min != null && max != null && min > max)) {
+      const need = min != null && max != null ? `${min} to ${max}` : min != null ? `at least ${min}` : `at most ${max}`
+      out.push(filledCheck(path, 'length', { min, max }, `${label} must be ${need} characters`))
+    }
+  }
+  if (type === 'number') {
+    const min = parseNumber(f.min) ?? undefined
+    const max = parseNumber(f.max) ?? undefined
+    if ((min != null || max != null) && !(min != null && max != null && min > max)) {
+      out.push(filledCheck(path, 'numeric', { min, max }, `${label} must be ${rangeText(min, max)}`))
+    }
+  }
+  return out
+}
+
+/** The card every answerable block shares: its inputs, then one button whose answers go back as the admin's next message. */
+function answerCard(b: Record<string, any>, inputs: Node[], send: Record<string, unknown>, checks: unknown[] = [], kind?: string): Node {
+  const intent = str(b.intent || b.title || 'Details')
+  return card(
+    col([
+      b.title ? text(bold(b.title)) : null,
+      b.note ? caption(b.note) : null,
+      ...inputs,
+      button(str(b.submit_label || 'Continue'), event('submit_form', { intent, ...(kind ? { kind } : {}), ...send }), { variant: 'primary', checks }),
+    ])
+  )
+}
 
 /** Questions the agent needs answered before it can propose a change; submitting sends them back as a message. */
 function formNode(b: Record<string, any>, data: Data, key: string): Node {
@@ -454,7 +550,7 @@ function formNode(b: Record<string, any>, data: Data, key: string): Node {
       typeof o === 'object' && o ? { label: str(o.label ?? o.value), value: str(o.value ?? o.label) } : { label: str(o), value: str(o) }
     )
     const value = bind(path)
-    const rules = f.required && type !== 'checkbox' && type !== 'slider' ? [requiredCheck(path, `${label} is required`)] : []
+    const rules = [...(f.required && type !== 'checkbox' && type !== 'slider' ? [requiredCheck(path, `${label} is required`)] : []), ...fieldChecks(f, type, path, label)]
     checks.push(...rules)
     labels.push(label)
     context[`f${i}`] = value
@@ -491,15 +587,200 @@ function formNode(b: Record<string, any>, data: Data, key: string): Node {
     })
   })
 
-  const intent = str(b.intent || b.title || 'Details')
-  return card(
-    col([
-      b.title ? text(bold(b.title)) : null,
-      b.note ? caption(b.note) : null,
-      ...inputs,
-      button(str(b.submit_label || 'Continue'), event('submit_form', { intent, labels, ...context }), { variant: 'primary', checks }),
+  return answerCard(b, inputs, { labels, ...context }, checks)
+}
+
+/** Ticks the admin confirms (a packing list, launch steps, what a campaign includes). */
+function checklistNode(b: Record<string, any>, data: Data, key: string): Node | null {
+  const items = arr<any>(b.items).filter(i => i?.label).slice(0, CHECKLIST_MAX)
+  if (!items.length) return null
+  const values: Data = {}
+  data[key] = values
+  const context: Record<string, unknown> = {}
+  const boxes = items.map((it, i) => {
+    values[`f${i}`] = it.checked === true || it.checked === 'true'
+    context[`f${i}`] = bind(`/${key}/f${i}`)
+    return el('CheckBox', { label: str(it.label), value: bind(`/${key}/f${i}`) })
+  })
+  return answerCard(b, boxes, { labels: items.map(i => str(i.label)), ...context }, [], 'checklist')
+}
+
+const clamp = (n: number, min: number, max?: number) => Math.min(max ?? Infinity, Math.max(min, n))
+
+/** A number per row to adjust before the agent proposes a change; it only reports the numbers back. */
+function quantitiesNode(b: Record<string, any>, data: Data, key: string): Node | null {
+  const items = arr<any>(b.items).filter(i => i?.label).slice(0, QUANTITIES_MAX)
+  if (!items.length) return null
+  const values: Data = {}
+  data[key] = values
+  const context: Record<string, unknown> = {}
+  const checks: unknown[] = []
+  const labels: string[] = []
+  const units: string[] = []
+
+  const rows = items.map((it, i) => {
+    const path = `/${key}/f${i}`
+    const label = str(it.label)
+    const unit = str(it.unit).trim()
+    const min = parseNumber(it.min) ?? 0
+    const top = parseNumber(it.max)
+    const max = top != null && top >= min ? top : undefined
+    const start = clamp(parseNumber(it.value) ?? min, min, max)
+    const step = parseNumber(it.step)
+    const steps = step && step > 0 && max != null ? Math.round((max - min) / step) : 0
+    const name = unit ? `${label} (${unit})` : label
+    labels.push(it.sublabel ? `${label} (${str(it.sublabel)})` : label)
+    units.push(unit)
+    context[`f${i}`] = bind(path)
+
+    let control: Node
+    if (max != null && max <= 50) {
+      values[`f${i}`] = start
+      control = el('Slider', { value: bind(path), min, max, steps: steps >= 1 && steps <= 500 ? steps : undefined })
+    } else {
+      values[`f${i}`] = str(start)
+      const rules = [filledCheck(path, 'numeric', { min, max }, `${label} must be ${rangeText(min, max)}`)]
+      checks.push(...rules)
+      control = el('TextField', { label: '', value: bind(path), variant: 'number', '@checks': rules })
+    }
+    return col([
+      row(
+        [
+          weighted(col([linked(text(bold(label)), linkOf(it.href, it.entity)), it.sublabel ? caption(it.sublabel) : null]), 1),
+          unit ? caption(unit) : null,
+        ],
+        { align: 'start' }
+      ),
+      labelled(control, name),
     ])
-  )
+  })
+  return answerCard(b, [sections(rows) as Node], { labels, units, ...context }, checks, 'quantities')
+}
+
+const isoDay = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v).trim()) ? str(v).trim() : '')
+const PRESET_UNIT: Record<string, string> = { d: 'day', w: 'week', m: 'month' }
+
+function presetOption(p: unknown): { label: string; value: string } | null {
+  if (typeof p === 'string') {
+    const m = /^(\d{1,3})([dwm])$/i.exec(p.trim())
+    if (!m || !Number(m[1])) return null
+    const label = `Last ${Number(m[1]) === 1 ? '' : `${Number(m[1])} `}${PRESET_UNIT[m[2].toLowerCase()]}${Number(m[1]) === 1 ? '' : 's'}`
+    return { label, value: label }
+  }
+  const label = str(obj(p).label).trim()
+  return label ? { label, value: label } : null
+}
+
+/** A period (and optional filters) for a report; the choice goes back as the admin's next message. */
+function dateRangeNode(b: Record<string, any>, data: Data, key: string): Node {
+  const presets = arr<unknown>(b.presets).map(presetOption).filter(Boolean).slice(0, PRESETS_MAX) as Array<{ label: string; value: string }>
+  const filters = arr<any>(b.filters)
+    .map(f => ({ label: str(f?.label), options: arr<any>(f?.options).map(o => (typeof o === 'object' && o ? str(o.label ?? o.value) : str(o))).filter(Boolean) }))
+    .filter(f => f.label && f.options.length)
+    .slice(0, FILTERS_MAX)
+  const values: Data = { f0: isoDay(b.from), f1: isoDay(b.to) }
+  data[key] = values
+  const path = (i: number) => `/${key}/f${i}`
+  const labels = [str(b.from_label) || 'From', str(b.to_label) || 'To']
+  const context: Record<string, unknown> = { f0: bind(path(0)), f1: bind(path(1)) }
+  const inputs: Node[] = [
+    row(
+      [
+        weighted(el('DateTimeInput', { label: labels[0], value: bind(path(0)), enableDate: true, enableTime: false }), 1),
+        weighted(el('DateTimeInput', { label: labels[1], value: bind(path(1)), enableDate: true, enableTime: false }), 1),
+      ],
+      { align: 'start' }
+    ),
+  ]
+  const picker = (i: number, options: Array<{ label: string; value: string }>, label?: string) => {
+    values[`f${i}`] = []
+    context[`f${i}`] = bind(path(i))
+    return el('ChoicePicker', {
+      label,
+      variant: 'mutuallyExclusive',
+      options,
+      value: bind(path(i)),
+      displayStyle: options.length <= 6 ? 'chips' : undefined,
+      filterable: options.length > 8 ? true : undefined,
+    })
+  }
+  if (presets.length) {
+    labels.push('Period')
+    inputs.push(picker(2, presets))
+  }
+  for (const f of filters) {
+    labels.push(f.label)
+    inputs.push(picker(labels.length - 1, f.options.map(o => ({ label: o, value: o })), f.label))
+  }
+  const dates = call('and', { values: [call('required', { value: bind(path(0)) }), call('required', { value: bind(path(1)) })] })
+  const condition = presets.length ? call('or', { values: [dates, call('required', { value: bind(path(2)) })] }) : dates
+  return answerCard(b, inputs, { labels, ...context }, [{ condition, message: `${str(b.title || b.intent || 'Period')} is required` }], 'date_range')
+}
+
+// ── Gallery, timeline, compare ───────────────────────────────────────────────
+
+/** Images a tool returned, side by side; tapping one opens it large. */
+function galleryNode(b: Record<string, any>): Node | null {
+  const pics = arr<any>(b.images)
+    .map(im => ({ im: obj(im), url: safeMediaUrl(obj(im).url) }))
+    .filter(p => p.url)
+    .slice(0, GALLERY_MAX)
+  if (!pics.length) return null
+  const title = str(b.title).trim()
+  return col([
+    title ? text(bold(title)) : null,
+    hlist(
+      pics.map(({ im, url }, i) => {
+        const cap = str(im.caption).trim()
+        const name = cap || (title ? `${title} ${i + 1}` : '')
+        const open = linkOf(im.href, im.entity)
+        const opener = button(image(url!, { variant: 'mediumFeature', description: name || undefined }), event('open_modal'), { variant: 'borderless', label: name })
+        const large = image(url!, { variant: 'largeFeature', fit: 'contain', description: name || undefined })
+        return col([modal(opener, col([large, cap ? plain(cap) : null, open ? button('Open', openUrl(open), { variant: 'primary' }) : null])), cap ? caption(cap) : null])
+      })
+    ),
+  ])
+}
+
+const IST_OFFSET_MS = 330 * 60_000
+
+/** When something happened, as a formatDate call in India time (Text reads it); the raw text when it is not a date. */
+function whenNode(at: unknown): Node | null {
+  const raw = str(at).trim()
+  if (!raw) return null
+  const format = (value: string, pattern: string) => text(call('formatDate', { value, format: pattern }), { caption: true })
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return format(raw, 'd MMM yyyy')
+  const d = new Date(raw)
+  const year = d.getUTCFullYear()
+  if (isNaN(d.getTime()) || year < 1970 || year > 2100) return caption(raw)
+  return format(new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 19) + '+05:30', 'd MMM yyyy, h:mm a')
+}
+
+/** What happened, in the order given: an icon, the event and when, with a Divider between events. */
+function timelineNode(b: Record<string, any>): Node | null {
+  const events = arr<any>(b.events).filter(e => e && (e.title || e.detail)).slice(0, LIST_MAX)
+  if (!events.length) return null
+  return col([
+    b.title ? text(bold(b.title)) : null,
+    sections(
+      events.map(e => {
+        const tone = toneOf(e.tone)
+        return row(
+          [
+            icon(RECORD_ICON[str(e.icon)] ?? TONE_ICON[tone ?? 'neutral'], tone ? { tone } : undefined),
+            weighted(col([linked(text(bold(e.title || e.detail)), linkOf(e.href, e.entity)), e.title && e.detail ? caption(e.detail) : null, whenNode(e.at)]), 1),
+          ],
+          { align: 'start' }
+        )
+      })
+    ),
+  ])
+}
+
+/** Two to four records side by side; the columns wrap on a narrow screen. */
+function compareNode(b: Record<string, any>): Node | null {
+  const cards = arr<any>(b.items).filter(c => c?.title).slice(0, COMPARE_MAX)
+  return cards.length ? el('Row', { children: cards.map(c => weighted(recordNode(c), 1)), align: 'start' }, { layout: 'compare' }) : null
 }
 
 function mediaNode(b: Record<string, any>): Node | null {
@@ -547,7 +828,7 @@ export function blockToNode(block: unknown, data: Data = {}, key = 'b0', depth =
       return card(
         row(
           [
-            thumb(b.image_url, 'photo'),
+            thumb(b.image_url, 'photo', 'smallFeature', b.title),
             weighted(col([b.title ? linked(text(bold(b.title)), linkOf(b.href)) : null, b.subtitle ? caption(b.subtitle) : null]), 1),
           ],
           { align: 'center' }
@@ -567,6 +848,18 @@ export function blockToNode(block: unknown, data: Data = {}, key = 'b0', depth =
       return changeNode(b)
     case 'form':
       return depth === 0 && arr(b.fields).length ? formNode(b, data, key) : null
+    case 'checklist':
+      return depth === 0 ? checklistNode(b, data, key) : null
+    case 'quantities':
+      return depth === 0 ? quantitiesNode(b, data, key) : null
+    case 'date_range':
+      return depth === 0 ? dateRangeNode(b, data, key) : null
+    case 'gallery':
+      return galleryNode(b)
+    case 'timeline':
+      return timelineNode(b)
+    case 'compare':
+      return compareNode(b)
     case 'media':
       return mediaNode(b)
     case 'tabs': {
@@ -587,6 +880,9 @@ export function blockToNode(block: unknown, data: Data = {}, key = 'b0', depth =
 }
 
 export type DisplayBlock = A2uiBlock | QuotationResolverBlock
+
+// What the admin answers once: each gets a surface of its own, so answering one does not lock another.
+const ANSWERABLE = new Set(['form', 'checklist', 'quantities', 'date_range', 'choice_picker'])
 
 /**
  * Turns blocks into what the chat draws: runs of blocks become one A2UI surface each, the quotation
@@ -612,6 +908,8 @@ export function toDisplayBlocks(blocks: unknown[], origin: SurfaceOrigin, id?: s
       out.push(block as DisplayBlock)
       return
     }
+    const answerable = ANSWERABLE.has(str(type))
+    if (answerable) flush()
     let node: Node | null = null
     try {
       node = blockToNode(block, data, `b${i}`)
@@ -619,6 +917,7 @@ export function toDisplayBlocks(blocks: unknown[], origin: SurfaceOrigin, id?: s
       node = caption('This block could not be shown')
     }
     if (node) nodes.push(node)
+    if (answerable) flush()
   })
   flush()
   return out

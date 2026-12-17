@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from '@/components/i18n/LocaleLink'
 import Toggle from '@/components/ui/Toggle'
 import { OPEN_COOKIE_SETTINGS_EVENT, readConsent, saveConsent, type ConsentChoice } from '@/lib/client/consent'
@@ -11,6 +11,15 @@ export default function CookieConsentBanner() {
   const [open, setOpen] = useState(false)
   const [customise, setCustomise] = useState(false)
   const [choice, setChoice] = useState<ConsentChoice>({ analytics: false, ads: false })
+  const panel = useRef<HTMLDivElement>(null)
+  const reopened = useRef(false)
+
+  // Reopened from the footer: keyboard users land on the banner; Esc dismisses it without changing the choice.
+  useEffect(() => {
+    if (!open || !reopened.current) return
+    reopened.current = false
+    panel.current?.querySelector<HTMLElement>('button, input, [role="switch"]')?.focus()
+  }, [open, customise])
 
   useEffect(() => {
     const stored = readConsent()
@@ -19,6 +28,7 @@ export default function CookieConsentBanner() {
     const reopen = () => {
       setChoice(readConsent() ?? { analytics: false, ads: false })
       setCustomise(true)
+      reopened.current = true
       setOpen(true)
     }
     window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen)
@@ -39,9 +49,13 @@ export default function CookieConsentBanner() {
 
   return (
     <div
+      ref={panel}
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-consent-title"
+      onKeyDown={e => {
+        if (e.key === 'Escape' && readConsent()) setOpen(false)
+      }}
       className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
     >
       <div className="ui-raised pointer-events-auto mx-auto max-w-3xl bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">

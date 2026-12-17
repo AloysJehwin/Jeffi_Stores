@@ -32,7 +32,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
 
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">
-              {t('reviewPage.yourRating')} <span className="text-red-500">*</span>
+              {t('reviewPage.yourRating')} <span className="text-red-600 dark:text-red-400">*</span>
             </p>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
@@ -65,7 +65,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
 
           <div>
             <span className="block text-sm font-medium text-gray-700 mb-1">
-              {t('reviewPage.yourReview')} <span className="text-red-500">*</span>
+              {t('reviewPage.yourReview')} <span className="text-red-600 dark:text-red-400">*</span>
             </span>
             <div className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-400 h-[6.5rem]">
               {t('reviewPage.commentPlaceholder')}

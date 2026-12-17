@@ -18,7 +18,8 @@
     "wishlist": "विशलिस्ट",
     "wishlistCount": "विशलिस्ट, {count} वस्तू",
     "openMenu": "मेनू उघडा",
-    "openMenuInCart": "मेनू उघडा, कार्टमध्ये {count}"
+    "openMenuInCart": "मेनू उघडा, कार्टमध्ये {count}",
+    "primaryNav": "मुख्य नेव्हिगेशन"
   },
   "cart": {
     "label": "कार्ट",
@@ -42,6 +43,9 @@
   "footer": {
     "links": "दुवे",
     "rights": "© {year} {name}. सर्व हक्क राखीव.",
-    "cookieSettings": "कुकी सेटिंग्ज"
-  }
+    "cookieSettings": "कुकी सेटिंग्ज",
+    "poweredBy": "Jeffi Commerce ने बनवलेले · तुमचे स्टोअर तयार करा",
+    "accessibility": "सुलभता"
+  },
+  "skipToContent": "मजकुराकडे जा"
 }

@@ -958,6 +958,31 @@
       "kicker": "Support",
       "title": "{author} replied",
       "continue": "Reply to this email to continue the conversation."
+    },
+    "onboardingReminder": {
+      "subject": "{count, plural, one {Your store is {count} step away} other {Your store is {count} steps away}}",
+      "subjectLast": "{count, plural, one {Still {count} step to go on your store} other {Still {count} steps to go on your store}}",
+      "preheader": "Your details are saved. Pick up right where you stopped.",
+      "title": "Pick up where you left off",
+      "titleLast": "Your setup is still saved",
+      "stoppedAt": "You stopped at: <strong>{step}</strong>.",
+      "left": "{count, plural, one {That is {count} step left, this one included.} other {That is {count} steps left, this one included.}}",
+      "saved": "Everything you entered is saved, so you can continue whenever you are ready.",
+      "good": "Good to know: the Showcase website is free for its first month, and Basic has no platform fee.",
+      "last": "This is the last reminder we will send. Reply to this email if you are stuck and we will help.",
+      "cta": "Continue setting up",
+      "unsubscribe": "Unsubscribe from setup reminders",
+      "step": {
+        "plan": "Plan",
+        "store": "Store details",
+        "site": "Your site",
+        "business": "Business details",
+        "gst": "GST details",
+        "warehouse": "Pickup address",
+        "bank": "Payout account",
+        "branding": "Branding and consent",
+        "review": "Final review"
+      }
     }
   },
   "controllerStaff": {
@@ -1363,5 +1388,6 @@
     "view": "View Your Order",
     "thanks": "Thank you for shopping with us,",
     "team": "The {brand} team"
-  }
+  },
+  "poweredBy": "Made with Jeffi Commerce · Create your store"
 }

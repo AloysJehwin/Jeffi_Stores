@@ -41,10 +41,12 @@ export default async function EcomLayout({ children }: { children: React.ReactNo
     uaPlatform: h.get('sec-ch-ua-platform'),
   }
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
+  const tc = await getTranslations('storefront.chrome')
 
   return (
     <IntlProvider namespaces={['controller.ecom']}>
       <div className={`ecom-scope ${display.variable} min-h-screen bg-surface flex flex-col`}>
+        <a href="#main-content" className="skip-link">{tc('skipToContent')}</a>
         <AttributionCapture />
         <EcomVisitTracker />
         <EcomNav owner={owner ? { email: owner.email, name: owner.name } : null} />

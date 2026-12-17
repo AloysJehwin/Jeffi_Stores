@@ -24,7 +24,7 @@ export default function Pagination({
   const from = (page - 1) * pageSize + 1
   const to = Math.min(total, page * pageSize)
   return (
-    <div className="mt-4 flex items-center justify-between gap-3 border-t border-border-default pt-3">
+    <nav aria-label={t('label')} className="mt-4 flex items-center justify-between gap-3 border-t border-border-default pt-3">
       <p className="text-xs text-foreground-muted">
         {t('range', { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total) })}
       </p>
@@ -37,7 +37,7 @@ export default function Pagination({
         >
           {t('prev')}
         </button>
-        <span className="text-xs text-foreground-muted tabular-nums">
+        <span className="text-xs text-foreground-muted tabular-nums" aria-live="polite">
           {page} / {pages}
         </span>
         <button
@@ -49,6 +49,6 @@ export default function Pagination({
           {tc('actions.next')}
         </button>
       </div>
-    </div>
+    </nav>
   )
 }

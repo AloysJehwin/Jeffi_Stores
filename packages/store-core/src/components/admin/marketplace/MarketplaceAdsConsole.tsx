@@ -91,24 +91,26 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
         actions={
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
-              {portalLink}
-              <a href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${phoneIcon}`}>
+              <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
+              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${phoneIcon}`}>
                 <ExternalLink className="w-4 h-4 max-md:hidden" />
                 <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
               </a>
             </div>
           ) : (
-            portalLink
+            <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
           )
         }
       />
       {/* None of these marketplaces has an ads API for sellers: say so on every page. */}
-      <div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
+      <div role="note" data-tour="marketplaceAds.note" className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
         <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
         <p className="min-w-0">{channel === 'flipkart_ads' ? t('marketplace.adsConsole.flipkartWallet') : t(`marketplace.adsConsole.noApi.${channel}`)}</p>
       </div>
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
+      <div data-tour="marketplaceAds.tabs">
       <Tabs tabs={TAB_IDS.map(id => ({ id, label: t(`marketplace.adsConsole.tabs.${id}`) }))} value={tab} onChange={setTab} />
+      </div>
       {DATA_TABS.has(tab) && (
         <TabActionsPortal>
           <div className="shrink-0">
@@ -159,7 +161,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
             actionNode={
               <div className="flex flex-wrap justify-center gap-2">
                 {onImport && (
-                  <button type="button" className={btnPrimary} onClick={onImport}>
+                  <button type="button" data-tour="marketplaceAds.import" className={btnPrimary} onClick={onImport}>
                     <Upload className="w-4 h-4" /> {t('marketplace.adsConsole.importReport')}
                   </button>
                 )}
@@ -376,7 +378,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
                 {t('marketplace.adsConsole.howTo', { portal: portalName(t, channel) })}
               </p>
               {info.unknownFormat && <p className="text-xs text-foreground-muted">{t('marketplace.adsConsole.ajioNote')}</p>}
-              <label className={`${btnPrimary} cursor-pointer w-fit`}>
+              <label data-tour="marketplaceAds.import" className={`${btnPrimary} cursor-pointer w-fit`}>
                 <Upload className="w-4 h-4" /> {t('marketplace.adsConsole.chooseFile')}
                 <input ref={inputRef} type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" className="sr-only" onChange={e => choose(e.target.files?.[0] ?? null)} />
               </label>

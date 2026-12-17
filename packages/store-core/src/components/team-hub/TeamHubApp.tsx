@@ -140,10 +140,10 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
           {actions}
           {view === 'chat' && (
             <>
-              <button type="button" aria-label="New message" title="New message" aria-pressed={compose === 'dm'} onClick={() => setCompose(c => (c === 'dm' ? 'closed' : 'dm'))} className={headBtn(compose === 'dm')}>
+              <button type="button" data-tour="teamHub.newMessage" aria-label="New message" title="New message" aria-pressed={compose === 'dm'} onClick={() => setCompose(c => (c === 'dm' ? 'closed' : 'dm'))} className={headBtn(compose === 'dm')}>
                 <MessageSquarePlus className="h-4 w-4" />
               </button>
-              <button type="button" aria-label="New group" title="New group" aria-pressed={compose === 'group'} onClick={() => setCompose(c => (c === 'group' ? 'closed' : 'group'))} className={headBtn(compose === 'group')}>
+              <button type="button" data-tour="teamHub.newGroup" aria-label="New group" title="New group" aria-pressed={compose === 'group'} onClick={() => setCompose(c => (c === 'group' ? 'closed' : 'group'))} className={headBtn(compose === 'group')}>
                 <Users className="h-4 w-4" />
               </button>
             </>
@@ -159,7 +159,7 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
   )
 
   const tabs = shown.length > 1 && (
-    <div role="tablist" aria-label="Team hub" className="flex shrink-0 gap-1 border-b border-border-default px-2 py-1.5">
+    <div role="tablist" aria-label="Team hub" data-tour="teamHub.tabs" className="flex shrink-0 gap-1 border-b border-border-default px-2 py-1.5">
       {shown.map(v => {
         const on = v.id === view
         const Icon = v.icon

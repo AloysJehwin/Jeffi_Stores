@@ -4,6 +4,7 @@ export type Scheme = {
   foreground: string; foregroundSecondary: string; foregroundMuted: string
   border: string; borderSecondary: string
   primary500: string; primary600: string; accent500: string; accent600: string
+  primaryText: string; accentText: string
   cardShadow: string
 }
 export const primary: Scale

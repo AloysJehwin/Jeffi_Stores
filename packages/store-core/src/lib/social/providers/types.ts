@@ -151,6 +151,6 @@ export function fitText(text: string, max: number): string {
 
 /** Hashtags kept to the network's cap, de-duplicated, each a single #word. */
 export function fitHashtags(tags: string, max: number | undefined): string {
-  const list = [...new Set((tags.match(/#[\p{L}\p{N}_]+/gu) ?? []).map(t => t.toLowerCase()))]
+  const list = [...new Set((tags.match(/#[\p{L}\p{M}\p{N}_]+/gu) ?? []).map(t => t.toLowerCase()))]
   return (max == null ? list : list.slice(0, max)).join(' ')
 }

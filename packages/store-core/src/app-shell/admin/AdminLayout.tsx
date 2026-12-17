@@ -5,6 +5,7 @@ import { logoutAction } from './logout-action'
 import { hasScope } from '@/lib/auth/scopes'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import AdminShell from '@/components/admin/AdminShell'
+import InstallAppMenuItem from '@/components/admin/pwa/InstallAppMenuItem'
 import AdminShortcutHandler from '@/components/admin/AdminShortcutHandler'
 import DesktopRequiredBanner from '@/components/admin/DesktopRequiredBanner'
 import PaymentDowntimeBanner from '@/components/admin/PaymentDowntimeBanner'
@@ -69,8 +70,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const displayName = ownName || t('layout.adminName')
   const usernameInitial = (ownName && ownName !== 'Admin' ? ownName : session?.email || 'A')[0].toUpperCase()
 
+  // A review session may not run server actions (middleware), so it signs out through the API.
   const logoutForm = (
-    // A review session may not run server actions (middleware), so it signs out through the API.
+    <>
+      <InstallAppMenuItem compact />
     <form key="admin-logout" {...(session.review ? { method: 'post', action: '/api/admin/logout' } : { action: logoutAction })}>
       <button
         type="submit"
@@ -81,15 +84,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <span className="hidden sm:inline">{t('layout.logout')}</span>
       </button>
     </form>
+    </>
   )
 
   const logoutMenuItem = (
+    <>
+    <InstallAppMenuItem />
     <form action={logoutAction}>
       <button type="submit" className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white">
         <LogOut className="w-5 h-5" />
         {t('layout.logOut')}
       </button>
     </form>
+    </>
   )
 
   const sidebarCollapsed = cookieStore.get('sidebar_collapsed')?.value === 'true'

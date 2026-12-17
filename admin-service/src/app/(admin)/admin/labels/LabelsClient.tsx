@@ -296,7 +296,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
           {/* ── Left panel ── */}
           <div className="flex-1 min-w-0 space-y-4">
             {/* Size selector */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5" data-tour="labels.size">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('labelPreview.labelSize')}</h2>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {labelSizes
@@ -340,7 +340,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
             </div>
 
             {/* Output + copies */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-3">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-3" data-tour="labels.output">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                 <CodesToggle value={codes} onChange={setCodes} />
                 <div className="flex items-center gap-2">
@@ -404,7 +404,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
             </div>
 
             {/* Category filter + product search */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5" data-tour="labels.pick">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('labels.selectProducts')}</h2>
 
               {/* Category filters */}

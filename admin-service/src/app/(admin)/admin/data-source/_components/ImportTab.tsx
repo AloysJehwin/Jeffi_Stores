@@ -105,6 +105,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
                 setDrag(false)
                 if (!disabled) upload(e.dataTransfer.files?.[0])
               }}
+              data-tour="dataSource.drop"
               className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors ${
                 disabled ? 'opacity-60 cursor-not-allowed border-border-default' : drag ? 'border-accent-500 bg-accent-500/5 cursor-copy' : 'border-border-default hover:border-accent-500/60 cursor-pointer'
               }`}

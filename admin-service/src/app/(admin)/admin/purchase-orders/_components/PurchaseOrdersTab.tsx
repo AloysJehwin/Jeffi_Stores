@@ -1491,6 +1491,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         <Kpi label={t('purchaseOrders.list.pendingValue')} value={formatINR(pendingValue)} highlight />
       </KpiGrid>
 
+      <div data-tour="purchaseOrders.filters">
       <ListFilters
         entity="purchase-orders"
         fields={PO_FIELDS}
@@ -1500,11 +1501,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         tab="orders"
         exportable
       />
+      </div>
 
       {loading ? (
         <LoadingTable columns={[...sortCols.map(c => c.label), t('purchaseOrders.mobile.actions')]} numeric={sortCols.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
-        <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+        <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="purchaseOrders.table">
           <div className="md:hidden p-4 space-y-3">
             <MobileSort cols={sortCols} />
             {pos.length === 0 ? (

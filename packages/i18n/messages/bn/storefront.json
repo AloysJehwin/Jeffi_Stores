@@ -72,7 +72,8 @@
     "groupCount": "{count, plural, one {{count}টি পণ্য} other {{count}টি পণ্য}}",
     "pagination": {
       "range": "{total}-এর মধ্যে {from}–{to}",
-      "prev": "আগের"
+      "prev": "আগের",
+      "label": "পৃষ্ঠা সংখ্যা"
     },
     "percentOff": "{percent}% ছাড়",
     "allProducts": "সব পণ্য",
@@ -1189,7 +1190,9 @@
     }
   },
   "announcement": {
-    "label": "ঘোষণা"
+    "label": "ঘোষণা",
+    "pause": "ঘোষণা থামান",
+    "play": "ঘোষণা চালু করুন"
   },
   "skeleton": {
     "cart": {

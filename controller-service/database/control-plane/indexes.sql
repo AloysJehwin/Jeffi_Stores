@@ -132,6 +132,9 @@ CREATE INDEX IF NOT EXISTS idx_tcd_showcase_site ON public.tenant_custom_domains
 CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tenant_domain_orders USING btree (showcase_site_id) WHERE (showcase_site_id IS NOT NULL);
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
+-- Referrals: a referrer's list and monthly cap, and the pending rows a sign-in or charge retries.
+CREATE INDEX IF NOT EXISTS idx_owner_referrals_referrer ON public.owner_referrals USING btree (referrer_owner_id, created_at DESC) WHERE (referrer_owner_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_referrals_pending ON public.owner_referrals USING btree (referrer_owner_id) WHERE (status = 'pending');
 CREATE INDEX IF NOT EXISTS idx_ecom_ads_change_log_created ON public.ecom_ads_change_log USING btree (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_meta_ads_change_log_created ON public.ecom_meta_ads_change_log USING btree (created_at DESC);
 -- Owner inbox: the list by status and recency, an owner's or store's conversations, matching a contact, and webhook retries.
@@ -160,3 +163,14 @@ CREATE INDEX IF NOT EXISTS idx_ecom_sessions_seen ON public.ecom_sessions USING 
 CREATE INDEX IF NOT EXISTS idx_ecom_sessions_visitor ON public.ecom_sessions USING btree (visitor_key, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_events_created ON public.ecom_events USING btree (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_events_session ON public.ecom_events USING btree (session_id);
+CREATE INDEX IF NOT EXISTS idx_onboarding_reminders_sent ON public.onboarding_reminders USING btree (sent_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_partner_applications_open_email ON public.partner_applications USING btree (email) WHERE (status = 'pending');
+CREATE INDEX IF NOT EXISTS idx_partner_applications_created ON public.partner_applications USING btree (created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_partners_owner ON public.partners USING btree (owner_id) WHERE (owner_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_partner_payouts_partner ON public.partner_payouts USING btree (partner_id, paid_at DESC);
+CREATE INDEX IF NOT EXISTS idx_partner_commissions_partner ON public.partner_commissions USING btree (partner_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_partner_commissions_merchant ON public.partner_commissions USING btree (merchant_owner_id);
+CREATE INDEX IF NOT EXISTS idx_controller_agent_conversations_user ON public.controller_agent_conversations USING btree (user_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv ON public.controller_agent_messages USING btree (conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_provider_registry_kind ON public.provider_registry USING btree (kind, enabled, priority);
+CREATE INDEX IF NOT EXISTS idx_provider_registry_models_provider ON public.provider_registry_models USING btree (provider_id, sort);

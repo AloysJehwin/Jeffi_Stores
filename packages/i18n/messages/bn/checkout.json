@@ -93,7 +93,8 @@
     "contactEmail": "ইমেল",
     "contactPhone": "ফোন",
     "haveCoupon": "কুপন আছে? <link>আপনার কার্টে প্রয়োগ করুন</link>",
-    "subtotal": "উপমোট"
+    "subtotal": "উপমোট",
+    "quantityLabel": "{name}-এর পরিমাণ"
   },
   "trustBadges": {
     "secure": {

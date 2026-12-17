@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -233,6 +234,9 @@ export default function AddressFormModal({
     }
   }
 
+  const panelRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(isOpen, panelRef, onClose)
+
   if (!isOpen) return null
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -272,14 +276,14 @@ export default function AddressFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-black/30 animate-fade-in">
-      <div className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="modal_address_title" className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
         <div className="p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="ui-heading text-lg font-bold text-foreground">
+            <h3 id="modal_address_title" className="ui-heading text-lg font-bold text-foreground">
               {editAddress ? t('address.editTitle') : t('address.addTitle')}
             </h3>
-            <button onClick={onClose} className="p-1 text-foreground-muted hover:text-foreground transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <button type="button" onClick={onClose} aria-label={tCommon('actions.close')} className="p-1 min-w-[24px] min-h-[24px] text-foreground-muted hover:text-foreground transition-colors">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -306,6 +310,7 @@ export default function AddressFormModal({
                 <input
                   id="modal_full_name"
                   type="text"
+                  autoComplete="name"
                   value={formData.full_name}
                   onChange={e => setFormData({ ...formData, full_name: e.target.value })}
                   className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
@@ -325,6 +330,9 @@ export default function AddressFormModal({
                 <input
                   id="modal_phone"
                   type="tel"
+                  autoComplete="tel-national"
+                  aria-invalid={!!formData.phone && formData.phone.length !== 10}
+                  aria-describedby={formData.phone && formData.phone.length !== 10 ? 'modal_phone_error' : undefined}
                   inputMode="numeric"
                   maxLength={10}
                   value={formData.phone}
@@ -335,7 +343,7 @@ export default function AddressFormModal({
                 />
               </div>
               {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
-                <p className="mt-1 text-xs text-red-500">{t('address.invalidPhone')}</p>
+                <p id="modal_phone_error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('address.invalidPhone')}</p>
               )}
             </div>
 
@@ -354,7 +362,7 @@ export default function AddressFormModal({
                 onInput={e => (e.target as HTMLInputElement).setCustomValidity('')}
                 className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder={t('address.line1Placeholder')}
-                autoComplete="off"
+                autoComplete={mapsBlocked ? 'address-line1' : 'off'}
                 required
               />
             </div>
@@ -367,6 +375,9 @@ export default function AddressFormModal({
                 <input
                   id="modal_postal_code"
                   type="text"
+                  autoComplete="postal-code"
+                  aria-invalid={pinLookupState === 'error'}
+                  aria-describedby={pinLookupState === 'error' ? 'modal_pincode_error' : undefined}
                   inputMode="numeric"
                   maxLength={6}
                   value={formData.postal_code}
@@ -377,10 +388,10 @@ export default function AddressFormModal({
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
                   {pinLookupState === 'loading' && (
-                    <div className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full" />
+                    <div role="status" aria-label={tCommon('status.loading')} className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full" />
                   )}
                   {pinLookupState === 'found' && (
-                    <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                       <path
                         fillRule="evenodd"
                         d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -389,7 +400,7 @@ export default function AddressFormModal({
                     </svg>
                   )}
                   {pinLookupState === 'error' && (
-                    <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-4 h-4 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                       <path
                         fillRule="evenodd"
                         d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -400,7 +411,7 @@ export default function AddressFormModal({
                 </div>
               </div>
               {pinLookupState === 'error' && (
-                <p className="mt-1 text-xs text-red-500">{t('address.pincodeNotFound')}</p>
+                <p id="modal_pincode_error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('address.pincodeNotFound')}</p>
               )}
             </div>
 
@@ -412,6 +423,7 @@ export default function AddressFormModal({
                 <input
                   id="modal_city"
                   type="text"
+                  autoComplete="address-level2"
                   value={formData.city}
                   readOnly={pinLookupDone}
                   onChange={e => !pinLookupDone && setFormData({ ...formData, city: e.target.value })}
@@ -429,6 +441,7 @@ export default function AddressFormModal({
                 <input
                   id="modal_state"
                   type="text"
+                  autoComplete="address-level1"
                   value={formData.state}
                   readOnly={pinLookupDone}
                   onChange={e => !pinLookupDone && setFormData({ ...formData, state: e.target.value })}
@@ -462,6 +475,7 @@ export default function AddressFormModal({
                   <input
                     id="modal_address_line2"
                     type="text"
+                    autoComplete="address-line2"
                     value={formData.address_line2}
                     onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
                     className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"

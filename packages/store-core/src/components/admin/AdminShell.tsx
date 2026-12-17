@@ -7,6 +7,8 @@ import AdminMobileNav from './AdminMobileNav'
 import AdminAgentTrigger from './AdminAgentTrigger'
 import AgentDock from './agent/AgentDock'
 import NotificationBell from './NotificationBell'
+import PageTour from './tour/PageTour'
+import TourHelpButton from './tour/TourHelpButton'
 import WalletBadge from './WalletBadge'
 import ScanActionPopup from './ScanActionPopup'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -164,6 +166,7 @@ export default function AdminShell({
                 <p className="truncate text-[10px] text-white/60 capitalize">{role}</p>
               </div>
             </div>
+            <TourHelpButton />
             <NotificationBell />
             <div className="hidden md:contents">
               {walletBadge()}
@@ -184,6 +187,7 @@ export default function AdminShell({
           </main>
         </div>
 
+        <PageTour />
         <StepUpGuard endpoint="/api/admin/account/security/step-up" />
         <AgentDock />
         <AdminSessionController />

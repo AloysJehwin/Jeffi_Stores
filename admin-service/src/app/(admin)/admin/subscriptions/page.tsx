@@ -35,9 +35,11 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
       <SubscriptionsTabBar value={tab} />
 
       {tab === 'overview' ? (
-        <Suspense fallback={<SubscriptionsOverviewSkeleton />}>
-          <SubscriptionsOverview />
-        </Suspense>
+        <div data-tour="subscriptions.overview">
+          <Suspense fallback={<SubscriptionsOverviewSkeleton />}>
+            <SubscriptionsOverview />
+          </Suspense>
+        </div>
       ) : (
         <>
           <Suspense
@@ -47,14 +49,16 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
             <SubscriptionStats q={q} />
           </Suspense>
 
-          <ListFilters
-            entity="subscriptions"
-            fields={SUBSCRIPTION_FIELDS}
-            search={SUBSCRIPTION_SEARCH}
-            noun={t('subscriptions.title')}
-            tab="list"
-            exportable
-          />
+          <div data-tour="subscriptions.filters">
+            <ListFilters
+              entity="subscriptions"
+              fields={SUBSCRIPTION_FIELDS}
+              search={SUBSCRIPTION_SEARCH}
+              noun={t('subscriptions.title')}
+              tab="list"
+              exportable
+            />
+          </div>
 
           <SubscriptionsListSection sp={sp} />
         </>
@@ -70,7 +74,7 @@ async function SubscriptionStats({ q }: { q: FilterQuery }) {
   const t = await getTranslations('admin.commerce')
   const { inr } = formatters(await getLocale())
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in" data-tour="subscriptions.kpis">
       <KpiGrid>
         <Kpi label={t('subscriptions.status.active')} value={String(s.active)} highlight />
         <Kpi label={t('subscriptions.status.paused')} value={String(s.paused)} />
@@ -102,14 +106,16 @@ async function SubscriptionsListContent({ sp }: { sp: SP }) {
     return { rows: res.items, total: res.total }
   }
   return (
-    <SubscriptionsTable
-      loadPage={loadPage}
-      items={items}
-      total={total}
-      page={page}
-      pageSize={pageSize}
-      status={sp.status}
-      search={sp.search}
-    />
+    <div data-tour="subscriptions.table">
+      <SubscriptionsTable
+        loadPage={loadPage}
+        items={items}
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        status={sp.status}
+        search={sp.search}
+      />
+    </div>
   )
 }

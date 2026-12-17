@@ -73,6 +73,7 @@ describe('AddressFormModal address autocomplete', () => {
   it('keeps the address field usable when Google refuses the key', async () => {
     await renderModal()
     const refused = addressInput()
+    refused.focus()
     fireEvent.change(refused, { target: { value: '12 Anna Salai' } })
 
     googleRefusesTheKey(refused)

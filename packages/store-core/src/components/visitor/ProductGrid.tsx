@@ -169,7 +169,7 @@ function CategoryBannerRow({
             className="flex items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold transition-colors"
           >
             {t('allCategoriesLink')}
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>
@@ -271,7 +271,7 @@ function TableRow({
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <svg className="w-4 h-4 text-foreground-muted/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-4 h-4 text-foreground-muted/30" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -321,8 +321,7 @@ function TableRow({
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
-        strokeWidth={2}
-      >
+        strokeWidth={2} aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
       </svg>
     </a>
@@ -433,8 +432,7 @@ export default function ProductGrid({
             fill="none"
             stroke="currentColor"
             strokeWidth={1.8}
-            strokeLinejoin="round"
-          >
+            strokeLinejoin="round" aria-hidden="true">
             <rect x="1" y="1" width="6" height="6" rx="1" />
             <rect x="9" y="1" width="6" height="6" rx="1" />
             <rect x="1" y="9" width="6" height="6" rx="1" />
@@ -455,8 +453,7 @@ export default function ProductGrid({
             <svg
               viewBox="0 0 16 16"
               className={`w-4 h-4 ${viewMode === 'grid' ? 'text-accent-500' : 'text-foreground-muted'}`}
-              fill="currentColor"
-            >
+              fill="currentColor" aria-hidden="true">
               <rect x="1" y="1" width="6" height="6" rx="1" />
               <rect x="9" y="1" width="6" height="6" rx="1" />
               <rect x="1" y="9" width="6" height="6" rx="1" />
@@ -476,8 +473,7 @@ export default function ProductGrid({
               className={`w-4 h-4 ${viewMode === 'table' ? 'text-accent-500' : 'text-foreground-muted'}`}
               fill="none"
               stroke="currentColor"
-              strokeWidth={1.8}
-            >
+              strokeWidth={1.8} aria-hidden="true">
               <path d="M1 4h14M1 8h14M1 12h14M5 2v12M11 2v12" strokeLinecap="round" />
             </svg>
           </button>

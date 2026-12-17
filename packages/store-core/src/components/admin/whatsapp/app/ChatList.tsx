@@ -397,7 +397,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
   const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-surface">
+    <div data-tour="whatsapp.chats" className="flex min-h-0 flex-1 flex-col bg-surface">
       <div className="space-y-2 px-3 pb-2 pt-2.5">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
@@ -423,6 +423,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
               aria-pressed={newChat}
               aria-label={t('waApp.list.newChat')}
               title={t('waApp.list.newChat')}
+              data-tour="whatsapp.newChat"
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
             >
               <Plus className="h-5 w-5" />

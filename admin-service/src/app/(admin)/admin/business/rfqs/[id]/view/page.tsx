@@ -17,7 +17,7 @@ export default async function BusinessRFQDetailPage({ params }: { params: Promis
   if (!token) redirect(ap('/admin/login', host))
   const session = await verifyToken(token.value).catch(() => null)
   if (!session || !hasScope(session.role, session.scopes || [], 'business_rfqs:read'))
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
 
   return <RFQDetailClient id={id} />
 }

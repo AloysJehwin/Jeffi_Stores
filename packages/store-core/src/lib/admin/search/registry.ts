@@ -54,7 +54,8 @@ export const QUICK_ACTIONS: QuickAction[] = [
 /** Synonyms for sidebar pages, so "stock" finds Inventory. */
 export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/setup': ['onboarding', 'getting started'],
-  '/admin/dashboard': ['home', 'overview'],
+  '/admin/home': ['home', 'start', 'today', 'assistant'],
+  '/admin/dashboard': ['overview', 'analytics'],
   '/admin/drafts': ['draft requests', 'handover', 'approve', 'who is editing', 'locks'],
   '/admin/products': ['catalogue', 'catalog', 'items', 'sku'],
   '/admin/catalog-enrichment': ['ai', 'descriptions'],
@@ -118,6 +119,8 @@ export const NOT_SEARCHABLE: string[] = [
   '/admin/inventory/po/new',
   // The locked screen a plan-locked page is rewritten to; never a destination of its own.
   '/admin/plan-locked',
+  // The installed app's offline fallback; the service worker serves it, nobody navigates to it.
+  '/admin/offline',
 ]
 
 export interface SearchIndexOptions {

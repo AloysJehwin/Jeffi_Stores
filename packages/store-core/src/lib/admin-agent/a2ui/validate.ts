@@ -3,6 +3,7 @@
 // for the schema and component graph. The chat applies both again before drawing.
 // See docs/adr/0003-admin-agent.md.
 
+import { analyzeRegex } from '@a2ui/web_core'
 import { MessageProcessor, STRICT_VALIDATION } from '@a2ui/web_core/processing'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
 import {
@@ -101,6 +102,13 @@ function checkComponent(c: A2uiComponent, origin: SurfaceOrigin, data: unknown, 
     if (!isObject(v)) return
     const fn = v['@call']
     if (typeof fn === 'string' && !VALUE_FUNCTIONS.has(fn)) errors.push(`${at}: function ${fn} is not allowed here`)
+    // A check's pattern runs against what the admin types: only the portable, backtracking-safe dialect, and written out.
+    if (fn === 'regex') {
+      const pattern = isObject(v.args) ? v.args.pattern : undefined
+      const found = typeof pattern === 'string' ? analyzeRegex(pattern) : null
+      if (!found) errors.push(`${at}: a regex pattern must be a literal string`)
+      else if (!found.ok) errors.push(`${at}: regex pattern refused (${found.reason})`)
+    }
     if ('@catalogId' in v) errors.push(`${at}: @catalogId is not allowed`)
     Object.values(v).forEach(x => walk(x, template || fn === 'formatString'))
   }

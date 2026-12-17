@@ -854,6 +854,7 @@ function StockTab({ view }: { view: StockView }) {
     <div className="space-y-5">
       {view === 'ledger' ? (
         <div className="space-y-4">
+          <div data-tour="inventory.filters">
           <ListFilters
             entity="inventory.ledger"
             fields={LEDGER_FIELDS}
@@ -863,6 +864,7 @@ function StockTab({ view }: { view: StockView }) {
             tab="ledger"
             exportable
           />
+          </div>
           {(ledgerMeta?.window || ledgerMeta?.capped) && (
             <p className="text-xs text-foreground-muted">
               {ledgerMeta.window
@@ -875,7 +877,7 @@ function StockTab({ view }: { view: StockView }) {
           {loading ? (
             <LoadingTable columns={LEDGER_SORT_COLS.map(c => c.label)} numeric={LEDGER_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
           ) : (
-            <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+            <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-surface-secondary border-b border-border-default">
@@ -1422,6 +1424,7 @@ function StockTab({ view }: { view: StockView }) {
         </div>
       ) : (
         <div className="space-y-4">
+          <div data-tour="inventory.filters">
           <ListFilters
             entity="inventory.valuation"
             fields={VALUATION_FIELDS}
@@ -1431,6 +1434,7 @@ function StockTab({ view }: { view: StockView }) {
             tab="valuation"
             exportable
           />
+          </div>
 
           {loading ? (
             <>
@@ -1461,7 +1465,7 @@ function StockTab({ view }: { view: StockView }) {
                   sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.acrossAll')}
                 />
               </div>
-              <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+              <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
                 <div className="overflow-x-auto">
                   {/* Below md: price, GST % and incl.-GST value are hidden so quantity, value and Adjust fit on a phone. */}
                   <table className="w-full text-sm tabular-nums max-md:[&>*>tr>:nth-child(6)]:hidden max-md:[&>*>tr>:nth-child(7)]:hidden max-md:[&>*>tr>:nth-child(9)]:hidden">
@@ -1747,9 +1751,11 @@ export default function InventoryClient() {
 
   return (
     <div className="space-y-5">
-      <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
+      <div data-tour="inventory.tabs">
+        <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
+      </div>
       <div>
-        {tab === 'overview' && <InventoryOverviewTab />}
+        {tab === 'overview' && <div data-tour="inventory.overview"><InventoryOverviewTab /></div>}
         {tab !== 'overview' && <StockTab key={tab} view={tab} />}
       </div>
     </div>

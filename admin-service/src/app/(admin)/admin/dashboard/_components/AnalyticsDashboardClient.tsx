@@ -233,7 +233,7 @@ export default function AnalyticsDashboardClient({
           <div className="min-w-0">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
             <h1 className="mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground">{t('dashboard.title')}</h1>
-            <p className="mt-1 text-sm text-foreground-muted">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
+            <p className="mt-1 text-sm text-foreground-muted max-md:hidden">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>
         <div className="contents md:flex md:flex-wrap md:items-center md:gap-2">
@@ -248,7 +248,7 @@ export default function AnalyticsDashboardClient({
 
       <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div data-tour="dashboard.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard label={t('dashboard.kpi.orders')} value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} vsLabel={vsLabel} href={ap('/admin/orders', host)} />
             <KpiCard label={t('dashboard.kpi.aov')} value={rs(k.aov)} pct={k.aovPct} spark={data.spark.aov} vsLabel={vsLabel} href={canFinancial ? ap('/admin/financial', host) : undefined} />
             <KpiCard label={t('dashboard.kpi.customers')} value={numStr(k.customers)} pct={k.customersPct} spark={data.spark.customers} vsLabel={vsLabel} href={ap('/admin/customers', host)} />
@@ -270,7 +270,7 @@ export default function AnalyticsDashboardClient({
           </div>
         </div>
 
-        <section className="space-y-3">
+        <section data-tour="dashboard.revenue" className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">
             {t('dashboard.revenue.title')} <span className="text-[11px] font-normal text-foreground-muted">{data.range === 'today' ? t('dashboard.revenue.comparedYesterday') : t('dashboard.revenue.comparedPeriod')}</span>
           </h2>

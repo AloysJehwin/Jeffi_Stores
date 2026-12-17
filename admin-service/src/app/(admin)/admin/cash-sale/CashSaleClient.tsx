@@ -902,7 +902,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           <LockedFieldset readOnly={lock.readOnly}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2 space-y-4">
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+              <div data-tour="cashSale.items" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <LineItemsSection
                   writeScope="invoices:write"
                   items={items}
@@ -945,7 +945,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 />
               </div>
 
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+              <div data-tour="cashSale.payment" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground">{t('cashSale.editor.paymentMode')}</h2>
                 <div className="flex flex-wrap gap-2">
                   {paymentModes.map(m => (
@@ -1015,6 +1015,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       />
                       <button
                         type="submit"
+                        data-tour="cashSale.complete"
                         disabled={submitting || holding}
                         className="w-full rounded-xl bg-accent-500 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-600 disabled:opacity-50"
                       >
@@ -1062,6 +1063,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             }}
             icon={<Plus className="w-4 h-4" />}
             label={t('cashSale.newCashSale')}
+            tour="cashSale.new"
           />
         </TabActionsPortal>
       )}
@@ -1076,7 +1078,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         exportable
       />
 
-      <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
+      <div data-tour="cashSale.table" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
         {loading ? (
           <LoadingTable bare columns={[...sortCols.map(c => c.label), t('cashSale.columns.actions')]} />
         ) : sales.length === 0 ? (

@@ -21,7 +21,9 @@ export default function PaymentConfirmationsTabs() {
 
   return (
     <div className="space-y-5">
-      <Tabs tabs={tabs} value={tab} onChange={next => router.replace(next === 'bank' ? `${pathname}?tab=bank` : pathname, { scroll: false })} />
+      <div data-tour="upi.tabs">
+        <Tabs tabs={tabs} value={tab} onChange={next => router.replace(next === 'bank' ? `${pathname}?tab=bank` : pathname, { scroll: false })} />
+      </div>
       {tab === 'bank' ? <BankProofsClient /> : <UpiConfirmationsClient />}
     </div>
   )

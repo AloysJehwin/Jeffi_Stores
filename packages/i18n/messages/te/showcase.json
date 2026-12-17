@@ -76,5 +76,11 @@
       "useCall": "{name} ఇమెయిల్ ఇవ్వలేదు: {phone}కు కాల్ చేయండి.",
       "useWhatsapp": "{name} ఇమెయిల్ ఇవ్వలేదు: {phone}కు WhatsApp చేయండి."
     }
+  },
+  "poweredBy": "Jeffi Commerce తో రూపొందించబడింది · మీ స్టోర్‌ను సృష్టించండి",
+  "accessibility": {
+    "link": "యాక్సెసిబిలిటీ",
+    "back": "{name}కు తిరిగి వెళ్లండి",
+    "backLabel": "సైట్"
   }
 }

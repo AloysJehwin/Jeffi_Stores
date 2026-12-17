@@ -30,6 +30,7 @@ vi.mock('@/lib/tenant-registry', async () => {
 import { middleware } from '@/middleware'
 import { adminCookieNameForHost } from '@/lib/auth/admin-cookie'
 import { ap } from '@/lib/shared/admin-path'
+import { verifyTenantClientCert } from '@/lib/tenancy/tenant-mtls'
 
 const ACTIVE = {
   tenantId: 't-1',
@@ -96,6 +97,31 @@ describe('an admin host serves the panel at the root, never under /admin', () =>
     mockResolveTenant.mockResolvedValue(ACTIVE)
     const res = await middleware(req('https://admin-acme.jeffistores.in/', 'admin-acme.jeffistores.in'))
     expect(res.headers.get('location')).toBe('https://admin-acme.jeffistores.in/login')
+  })
+
+  it('serves the install files signed out, without reading the session', async () => {
+    mockResolveTenant.mockResolvedValue(ACTIVE)
+    for (const path of ['/app.webmanifest', '/sw.js', '/offline', '/app-icon/192', '/app-icon/maskable']) {
+      const res = await middleware(req(`https://admin-acme.jeffistores.in${path}`, 'admin-acme.jeffistores.in'))
+      expect(res.headers.get('x-middleware-rewrite'), path).toBe(`https://admin-acme.jeffistores.in/admin${path}`)
+      expect(res.headers.get('location'), path).toBeNull()
+    }
+    expect(mockVerifyToken).not.toHaveBeenCalled()
+  })
+
+  it('still asks a tenant admin host for its client certificate before the install files', async () => {
+    mockResolveTenant.mockResolvedValue(ACTIVE)
+    vi.mocked(verifyTenantClientCert).mockResolvedValueOnce({ ok: false, reason: 'no_cert' } as never)
+    const res = await middleware(req('https://admin-acme.jeffistores.in/app.webmanifest', 'admin-acme.jeffistores.in'))
+    expect(res.status).toBe(403)
+  })
+
+  it('does not serve the install files from a POST, or the sizes it does not draw', async () => {
+    mockResolveTenant.mockResolvedValue(ACTIVE)
+    const post = new NextRequest('https://admin-acme.jeffistores.in/sw.js', { method: 'POST', headers: { host: 'admin-acme.jeffistores.in', 'x-client-cert': 'pem' } })
+    expect((await middleware(post)).headers.get('x-middleware-rewrite')).toBeNull()
+    const odd = await middleware(req('https://admin-acme.jeffistores.in/app-icon/64', 'admin-acme.jeffistores.in'))
+    expect(odd.headers.get('x-middleware-rewrite') ?? '').not.toContain('/admin/app-icon')
   })
 
   it('leaves /api/admin/* alone', async () => {

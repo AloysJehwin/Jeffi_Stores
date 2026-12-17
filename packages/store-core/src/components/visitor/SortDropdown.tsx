@@ -1,7 +1,7 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { useState, useRef, useEffect, useCallback, useTransition } from 'react'
+import { useState, useRef, useEffect, useCallback, useId, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Popover from '@/components/ui/Popover'
@@ -21,6 +21,9 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
   const [isPending, startTransition] = useTransition()
   const containerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const uid = useId()
+  const listId = `${uid}-list`
+  const labelId = `${uid}-label`
 
   const currentValue = productSortKey(searchParams.get('sort'), searchParams.get('dir') ?? searchParams.get('order'))
   const selectedOption = SORT_OPTIONS.find(o => o.value === currentValue) || SORT_OPTIONS[0]
@@ -82,7 +85,22 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
           setHighlightedIndex(prev => Math.max(prev - 1, 0))
         }
         break
+      case 'Home':
+        if (isOpen) {
+          e.preventDefault()
+          setHighlightedIndex(0)
+        }
+        break
+      case 'End':
+        if (isOpen) {
+          e.preventDefault()
+          setHighlightedIndex(SORT_OPTIONS.length - 1)
+        }
+        break
       case 'Escape':
+        if (isOpen) e.stopPropagation()
+        setIsOpen(false)
+        break
       case 'Tab':
         setIsOpen(false)
         break
@@ -91,13 +109,16 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
 
   return (
     <div className="flex items-center gap-2">
-      <label className="text-sm text-foreground-secondary whitespace-nowrap">{t('sort.label')}</label>
+      <span id={labelId} className="text-sm text-foreground-secondary whitespace-nowrap">{t('sort.label')}</span>
       <div ref={containerRef} className="relative">
         <button
           type="button"
           role="combobox"
           aria-expanded={isOpen}
           aria-haspopup="listbox"
+          aria-labelledby={labelId}
+          aria-controls={isOpen ? listId : undefined}
+          aria-activedescendant={isOpen && highlightedIndex >= 0 ? `${listId}-${highlightedIndex}` : undefined}
           onClick={() => {
             setIsOpen(!isOpen)
             if (!isOpen) {
@@ -117,8 +138,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
-            strokeWidth={2}
-          >
+            strokeWidth={2} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
@@ -132,12 +152,14 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
           className="ui-raised min-w-[210px] bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
           style={{ animation: 'sortFadeIn 0.15s ease-out' }}
         >
-            <ul ref={listRef} role="listbox" className="py-1">
+            <ul ref={listRef} id={listId} role="listbox" aria-labelledby={labelId} className="py-1">
               {SORT_OPTIONS.map((option, index) => (
                 <li key={option.value}>
                   <button
                     type="button"
                     role="option"
+                    id={`${listId}-${index}`}
+                    tabIndex={-1}
                     aria-selected={option.value === currentValue}
                     onClick={() => handleSelect(option.value)}
                     onMouseEnter={() => setHighlightedIndex(index)}
@@ -153,8 +175,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
+                        strokeWidth={2.5} aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
                     )}

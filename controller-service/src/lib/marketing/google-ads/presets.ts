@@ -67,7 +67,7 @@ function searchSpec(origin: string, s: SearchSeed): CampaignSpec {
     ],
     extensions: {
       sitelinks: [
-        { linkText: 'See the plans', description1: 'Pick a plan that fits', description2: 'Start with a free trial', finalUrl: utmUrl(origin, '/pricing', s.id) },
+        { linkText: 'See the plans', description1: 'Pick a plan that fits', description2: 'Basic has no platform fee', finalUrl: utmUrl(origin, '/pricing', s.id) },
         { linkText: 'Browse the apps', description1: 'Billing, stock, marketing', description2: 'Add what you need', finalUrl: utmUrl(origin, '/apps', s.id) },
         { linkText: 'Create your account', description1: 'Sign up in minutes', description2: 'Then pick your apps', finalUrl: utmUrl(origin, '/signup', s.id) },
       ],
@@ -95,7 +95,7 @@ export function buildEcomAdsPresets(origin: string, brand: string): EcomAdsPrese
       descriptions: [
         'Launch your own online store with payments, delivery and GST invoices. Sign up today.',
         `Products, orders and customers in one place. Create your store on ${brand}.`,
-        'Sell to customers across India with your own store and checkout. Start a free trial.',
+        'Sell to customers across India with your own store and checkout. No platform fee on Basic.',
       ],
       path: ['online-store', 'india'],
       page: '/',
@@ -131,7 +131,7 @@ export function buildEcomAdsPresets(origin: string, brand: string): EcomAdsPrese
       headlines: ['GST Billing Software', 'GST Invoices in Seconds', 'Billing and Stock Together', 'Track Stock as You Sell', 'Made for Indian Businesses', brand],
       descriptions: [
         'Make GST invoices, track stock and get paid online. Built for Indian businesses.',
-        'Billing, inventory and your online store in one place. Start a free trial today.',
+        'Billing, inventory and your online store in one place. No platform fee on Basic.',
       ],
       path: ['gst-billing', 'software'],
       page: '/apps',
@@ -162,9 +162,9 @@ export function buildEcomAdsPresets(origin: string, brand: string): EcomAdsPrese
       adGroup: 'Pricing',
       exact: ['ecommerce website cost india', 'online store price', 'ecommerce platform pricing'],
       phrase: ['cheap ecommerce website', 'online store monthly plan', 'ecommerce website price'],
-      headlines: ['Plans for Every Business', 'Start With a Free Trial', 'Clear Monthly Pricing', 'Upgrade as You Grow', brand],
+      headlines: ['Plans for Every Business', 'No Platform Fee on Basic', 'Clear Monthly Pricing', 'Upgrade as You Grow', brand],
       descriptions: [
-        'Clear monthly plans for your online store and business apps. Start with a free trial.',
+        'Clear monthly plans for your online store and business apps. No platform fee on Basic.',
         'Pick a plan that fits today and upgrade as you grow. Pay monthly.',
       ],
       path: ['pricing', 'plans'],
@@ -218,7 +218,7 @@ export function buildEcomAdsPresets(origin: string, brand: string): EcomAdsPrese
         ],
         descriptions: [
           'Store, billing and marketplaces in one place.',
-          'Launch your store with payments, delivery and GST invoices. Start a free trial today.',
+          'Launch your store with payments, delivery and GST invoices. No platform fee on Basic.',
         ],
         businessName: brand.slice(0, 25),
         imageIds: [],
@@ -249,7 +249,7 @@ export function buildEcomAdsPresets(origin: string, brand: string): EcomAdsPrese
         finalUrl: utmUrl(origin, '/signup', 'ecom_youtube_video'),
         headlines: ['Start Your Online Store', 'Sell on Amazon and Flipkart', 'GST Billing Built In', brand],
         longHeadline: `Your own online store, GST billing and marketplace sync with ${brand}`,
-        descriptions: ['Store, billing and marketplaces in one place.', 'Launch your store with payments, delivery and GST invoices. Start a free trial.'],
+        descriptions: ['Store, billing and marketplaces in one place.', 'Launch your store with payments, delivery and GST invoices. No platform fee on Basic.'],
         businessName: brand.slice(0, 25),
         callToAction: 'Sign up',
         imageIds: [],

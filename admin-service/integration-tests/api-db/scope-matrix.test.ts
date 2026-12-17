@@ -141,6 +141,7 @@ const WRITES: Array<[string, string, string, string]> = [
 // Scopes with no representative route here, and why.
 const SKIPPED: Record<string, string> = {
   'notifications:read': 'hasScope grants it to every authenticated admin',
+  'home:read': 'hasScope grants it to every authenticated admin; Home reads through each card\'s own scope',
   'setup_guide:read': 'hasScope grants it to every authenticated admin',
   'setup_guide:write': 'hasScope grants it to the store owner role only; the routes use the setup-guide gate',
   'templates:read': 'messaging-templates proxies to messaging-service, which is not running here',

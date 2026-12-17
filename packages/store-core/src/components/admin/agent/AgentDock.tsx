@@ -73,13 +73,13 @@ function suggestionsFor(pc: PageContext | null, filters: number, t: Translate): 
 }
 
 export default function AgentDock() {
-  const { chat, enabled, showButton, open, onAgentPage, pageContext, openAgent, closeAgent, toggleAgent, expandToFull } = useAdminAgent()
+  const { chat, enabled, showButton, open, onAgentPage, inlineChat, pageContext, openAgent, closeAgent, toggleAgent, expandToFull } = useAdminAgent()
   const [showHistory, setShowHistory] = useState(false)
   const [filters, setFilters] = useState(0)
   const t = useTranslations('admin.core')
   const locale = useLocale()
   const dialogRef = useRef<HTMLDivElement>(null)
-  const buttonShown = enabled && showButton && !open && !onAgentPage
+  const buttonShown = enabled && showButton && !open && !onAgentPage && !inlineChat
 
   // Toasts sit above the floating button while it shows. Phones have no floating button (top bar only).
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function AgentDock() {
     return () => document.removeEventListener('keydown', onEsc)
   }, [open, closeAgent])
 
-  if (!enabled || onAgentPage) return null
+  if (!enabled || onAgentPage || inlineChat) return null
 
   const { info } = chat
   const title = chat.conversationId || chat.turns.length ? chatTitle(info.title, t) : t('agent.newChat')

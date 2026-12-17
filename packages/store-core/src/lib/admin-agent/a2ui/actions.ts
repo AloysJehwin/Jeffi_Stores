@@ -27,15 +27,21 @@ function message(text: unknown): string | null {
   return t && t.length <= MAX_MESSAGE && !t.includes(RESERVED) ? t : null
 }
 
+// What the answerable blocks call themselves in the message (a plain form is just "Form").
+const KINDS = new Map([['checklist', 'Checklist'], ['quantities', 'Quantities'], ['date_range', 'Period']])
+
 function formMessage(context: Record<string, unknown>): string | null {
+  const units = strings(context.units)
   const lines = (Array.isArray(context.labels) ? context.labels : []).flatMap((label, i) => {
     const value = context[`f${i}`]
     const shown =
       typeof value === 'boolean' ? (value ? 'yes' : 'no') : Array.isArray(value) ? value.join(', ') : String(value ?? '')
-    return shown.trim() ? [`- ${oneLine(label)}: ${shown.trim().replace(/\r?\n/g, '\n  ')}`] : []
+    const unit = oneLine(units[i])
+    return shown.trim() ? [`- ${oneLine(label)}: ${shown.trim().replace(/\r?\n/g, '\n  ')}${unit ? ` ${unit}` : ''}`] : []
   })
   if (!lines.length) return null
-  const text = `Form "${oneLine(context.intent) || 'Details'}" filled in:\n${lines.join('\n')}`
+  const kind = KINDS.get(String(context.kind)) ?? 'Form'
+  const text = `${kind} "${oneLine(context.intent) || 'Details'}" filled in:\n${lines.join('\n')}`
   return message(text.slice(0, MAX_MESSAGE))
 }
 

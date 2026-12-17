@@ -9,7 +9,12 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   invalidateSiteControlsCache: vi.fn(),
 }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null) }))
-vi.mock('@/lib/shipping/providers', () => ({ enabledProviders: async () => [{ id: 'delhivery', label: 'Delhivery' }] }))
+vi.mock('@/lib/shipping/providers', () => ({
+  enabledProviders: async () => [{ id: 'delhivery', label: 'Delhivery' }],
+  isProviderId: (v: unknown) => v === 'delhivery' || v === 'shiprocket',
+}))
+const courierRow = vi.hoisted(() => vi.fn(async (_slug: string): Promise<any> => null))
+vi.mock('@/lib/shipping/providers/registry', () => ({ courierRow }))
 vi.mock('@/lib/shipping/delhivery', () => ({
   listDelhiveryPickupLocations: vi.fn(),
   setDefaultPickupLocation: vi.fn(),
@@ -90,6 +95,8 @@ describe('PUT /api/admin/edd-settings', () => {
     const res = await put({ settings: { ...EDD_DEFAULTS, source: 'shiprocket' } })
     expect(res.status).toBe(200)
     expect(JSON.parse(vi.mocked(query).mock.calls[0][1]![0] as string).source).toBe('shiprocket')
+    courierRow.mockResolvedValueOnce({ slug: 'ups', builtin: false })
+    expect((await put({ settings: { ...EDD_DEFAULTS, source: 'ups' } })).status).toBe(200)
   })
   it('switches the default warehouse when a different one is picked', async () => {
     vi.mocked(setDefaultPickupLocation).mockResolvedValueOnce({ ok: true })

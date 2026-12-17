@@ -18,7 +18,8 @@
     "wishlist": "విష్‌లిస్ట్",
     "wishlistCount": "{count, plural, one {విష్‌లిస్ట్, {count} వస్తువు} other {విష్‌లిస్ట్, {count} వస్తువులు}}",
     "openMenu": "మెనూ తెరవండి",
-    "openMenuInCart": "మెనూ తెరవండి, కార్ట్‌లో {count}"
+    "openMenuInCart": "మెనూ తెరవండి, కార్ట్‌లో {count}",
+    "primaryNav": "ప్రధాన నావిగేషన్"
   },
   "cart": {
     "label": "కార్ట్",
@@ -42,6 +43,9 @@
   "footer": {
     "links": "లింక్‌లు",
     "rights": "© {year} {name}. అన్ని హక్కులూ ప్రత్యేకించబడినవి.",
-    "cookieSettings": "కుకీ సెట్టింగ్‌లు"
-  }
+    "cookieSettings": "కుకీ సెట్టింగ్‌లు",
+    "poweredBy": "Jeffi Commerce తో రూపొందించబడింది · మీ స్టోర్‌ను సృష్టించండి",
+    "accessibility": "యాక్సెసిబిలిటీ"
+  },
+  "skipToContent": "కంటెంట్‌కు వెళ్లండి"
 }

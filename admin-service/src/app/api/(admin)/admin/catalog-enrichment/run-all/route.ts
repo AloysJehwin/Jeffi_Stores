@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
+import { refuseWhenEnrichmentOff } from '@/lib/ai/enrichment-gate'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import {
   ENRICH_JOINS, ENRICH_SELECT, buildEnrichmentPrompt, enrichmentSystemPrompt, insertEnrichmentProposal, parseEnrichment,
@@ -22,6 +23,8 @@ export async function POST(req: NextRequest) {
   if (!hasScope(admin.role, admin.scopes, 'catalog_enrichment:write')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
+  const off = await refuseWhenEnrichmentOff()
+  if (off) return off
 
   // Resolve the tenant's descriptor inside the request: the loop below outlives the response.
   const SYSTEM_PROMPT = enrichmentSystemPrompt(await storeDescriptorForPrompt())
@@ -58,10 +61,9 @@ export async function POST(req: NextRequest) {
         if (wait > 0) await new Promise(r => setTimeout(r, wait))
         lastAt = Date.now()
 
-        const r = await aiChat({
+        const r = await aiEnrich({
           feature: 'enrichment',
           cacheNamespace,
-          modelHint: 'copy',
           jsonMode: true,
           temperature: 0.3,
           messages: [

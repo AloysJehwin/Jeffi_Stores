@@ -29,7 +29,7 @@ export default async function QuotationsPage() {
   }
 
   if (!hasScope(session?.role || '', session?.scopes || [], 'quotations:read')) {
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
   }
 
   const h = await headers()

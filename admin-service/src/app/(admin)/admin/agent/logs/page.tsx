@@ -71,6 +71,7 @@ export default function AgentLogsPage() {
             type="button"
             onClick={list.reload}
             disabled={loading}
+            data-tour="agentLogs.refresh"
             className={`control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 ${phoneIcon}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 max-md:h-4 max-md:w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -79,7 +80,9 @@ export default function AgentLogsPage() {
         }
       />
 
-      <ListFilters entity="agent.actions" fields={AGENT_LOG_FIELDS} noun={t('agent.logs.noun')} exportable={canExport} />
+      <div data-tour="agentLogs.filters">
+        <ListFilters entity="agent.actions" fields={AGENT_LOG_FIELDS} noun={t('agent.logs.noun')} exportable={canExport} />
+      </div>
       {(meta?.window || meta?.capped) && (
         <p className="text-xs text-foreground-muted">
           {meta.window ? t('agent.logs.window', { days: meta.window.days }) : ''}
@@ -103,7 +106,7 @@ export default function AgentLogsPage() {
         />
       ) : (
         <>
-          <div className="space-y-2">
+          <div data-tour="agentLogs.list" className="space-y-2">
             {toolLogs.map(msg => {
               const isExpanded = expandedId === msg.id
               const adminName =

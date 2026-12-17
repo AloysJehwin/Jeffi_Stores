@@ -69,6 +69,7 @@ export default async function CustomerProgramsPage({
       />
 
       <TabActionsHost>
+      <div data-tour="programs.tabs">
       <TabLinks
         tabs={TABS.map(key => ({
           id: key,
@@ -77,11 +78,14 @@ export default async function CustomerProgramsPage({
         }))}
         value={tab}
       />
+      </div>
 
       {tab === 'overview' && (
+        <div data-tour="programs.overview">
         <Suspense fallback={null}>
           <ProgramsOverview />
         </Suspense>
+        </div>
       )}
       {tab === 'loyalty' && <LoyaltyProgram host={host} query={{ page, tier: params.tier || '', search, sort: params.sort, dir: params.dir }} />}
       {tab === 'referrals' && <ReferralProgram host={host} query={{ page, status: params.status || '', search, sort: params.sort, dir: params.dir }} />}

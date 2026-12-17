@@ -117,7 +117,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
+      <div data-tour="offers.intro" className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <p className="text-sm text-foreground">
           {t('offers.list.intro')}
         </p>
@@ -139,7 +139,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
           <>
             <ExportButton exportKey="offers.list" />
             <RequireWrite scope="coupons:write">
-              <button type="button" onClick={addOffer} disabled={creating} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
+              <button type="button" data-tour="offers.add" onClick={addOffer} disabled={creating} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
                 <Plus className="w-4 h-4" />
                 {creating ? t('offers.list.adding') : t('offers.list.add')}
               </button>

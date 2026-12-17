@@ -1,7 +1,7 @@
 // AI proposals for brand / category profile fields (docs/BRAND_CATEGORY_PLAN.md §3.4). The model only
 // fills empty fields; an admin approves each field, and approval writes live with a revision.
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { BRAND_PROFILE_FIELDS } from './brand-fields'
@@ -160,10 +160,9 @@ export async function proposeEntityEnrichment(type: EnrichEntity, id: string, ct
   if (!keys.length && !wantFaqs) return null
 
   const { system, cacheNamespace } = ctx ?? (await entityEnrichmentContext())
-  const r = await aiChat({
+  const r = await aiEnrich({
     feature: 'enrichment',
     cacheNamespace,
-    modelHint: 'copy',
     jsonMode: true,
     temperature: 0.2,
     messages: [

@@ -365,7 +365,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
 
   return (
     <div className="admin-split grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]" style={DRIVE_SPLIT}>
-      <nav aria-label={t('drive.drive')} className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
+      <nav aria-label={t('drive.drive')} data-tour="drive.places" className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
         <Place icon={<HardDrive className="h-4 w-4" />} active={!showGoogle && !trash && !inGallery && !inDocs} onClick={() => go('root')}>
           {t('drive.myDrive')}
         </Place>
@@ -451,7 +451,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
             </button>
           )}
           {canUploadHere && (
-            <button type="button" onClick={() => fileInput.current?.click()} className="control-md inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
+            <button type="button" onClick={() => fileInput.current?.click()} data-tour="drive.upload" className="control-md inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
               <Upload className="h-4 w-4" /> {t('drive.upload')}
             </button>
           )}
@@ -468,7 +468,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2.5">
+        <div data-tour="drive.search" className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2.5">
           <div className="relative min-w-[12rem] flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input

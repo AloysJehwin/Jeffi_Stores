@@ -421,7 +421,7 @@ export default function AdminReplacementsClient() {
     <div className="space-y-4">
       {/* Tabs */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex w-fit h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible">
+        <div className="flex w-fit h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible" data-tour="replacements.buckets">
           {STATUS_TABS.map(tab => (
             <button
               key={tab.key}
@@ -463,7 +463,7 @@ export default function AdminReplacementsClient() {
         )}
       </div>
 
-      <ListFilters entity="replacements" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable />
+      <div data-tour="replacements.filters"><ListFilters entity="replacements" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable /></div>
 
       {list.loading ? (
         <RequestCardsLoading />
@@ -482,7 +482,7 @@ export default function AdminReplacementsClient() {
               : t('replacements.empty.active')}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour="replacements.list">
           {replacements.map(row => (
             <ReplacementCard key={row.id} row={row} onValuated={list.reload} />
           ))}

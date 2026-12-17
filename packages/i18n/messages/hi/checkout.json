@@ -93,7 +93,8 @@
     "contactEmail": "ईमेल",
     "contactPhone": "फ़ोन",
     "haveCoupon": "कूपन है? <link>इसे अपने कार्ट में लागू करें</link>",
-    "subtotal": "उप-योग"
+    "subtotal": "उप-योग",
+    "quantityLabel": "{name} की मात्रा"
   },
   "trustBadges": {
     "secure": {

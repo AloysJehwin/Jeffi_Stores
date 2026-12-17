@@ -34,7 +34,7 @@ export default async function LabelsPage() {
   }
 
   if (!hasScope(session?.role || '', session?.scopes || [], 'labels:read')) {
-    redirect(ap('/admin/dashboard', host))
+    redirect(ap('/admin/home', host))
   }
 
   const categories = (await getAllCategories()) || []

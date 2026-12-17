@@ -234,7 +234,7 @@ export default function ReviewPage() {
           {/* Stars */}
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">
-              {t('reviewPage.yourRating')} <span className="text-red-500">*</span>
+              {t('reviewPage.yourRating')} <span className="text-red-600 dark:text-red-400">*</span>
             </p>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
@@ -320,7 +320,7 @@ export default function ReviewPage() {
           {/* Comment */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('reviewPage.yourReview')} <span className="text-red-500">*</span>
+              {t('reviewPage.yourReview')} <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <textarea
               value={comment}
@@ -332,7 +332,7 @@ export default function ReviewPage() {
             />
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
           <button
             type="button"
