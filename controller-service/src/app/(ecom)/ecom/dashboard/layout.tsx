@@ -11,6 +11,7 @@ import { complianceAttention } from '@controller/lib/catalog/compliance-docs'
 import { kybUnready } from '@controller/lib/ecom/service-states'
 import { listLines } from '@controller/lib/billing/lines'
 import { RISE, rise } from './_components/rise'
+import { partnerForOwner } from '@controller/lib/partners/queries'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const t = await getTranslations('controller.ecom')
   const locale = await getLocale()
   const billingLines = listLines(tenant.id).catch(() => [])
+  const isPartner = (await partnerForOwner(owner.id)) !== null
   const review = (await listServiceApprovals(tenant.id).catch(() => [])).filter(a => a.status !== 'approved')
   // Jeffi can't approve a service until its business verification is complete.
   const unverified = await kybUnready(tenant, owner.id, review.map(r => r.service))
@@ -52,7 +54,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const lite = (w: typeof tenant) => ({ slug: w.slug, display_name: w.display_name, status: w.status, service_types: w.service_types ?? ['store'] })
   return (
     <div>
-      <ConsoleShell owner={{ email: owner.email, name: owner.name }} tenants={tenants.map(lite)} current={lite(tenant)} flags={computeSpecEnabled() ? ['compute'] : []}>
+      <ConsoleShell owner={{ email: owner.email, name: owner.name }} tenants={tenants.map(lite)} current={lite(tenant)} flags={[...(computeSpecEnabled() ? ['compute'] : []), ...(isPartner ? ['partner'] : [])]}>
         {review.length > 0 && (
           <Banner icon={review.some(r => r.status === 'rejected') ? AlertTriangle : Clock} tone={review.some(r => r.status === 'rejected') ? URGENT : 'org-gold-soft'}>
             {review.map(r => r.status === 'pending'

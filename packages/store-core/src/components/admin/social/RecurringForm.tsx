@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, type Locale } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
@@ -88,6 +89,7 @@ export default function RecurringForm({
   const [brief, setBrief] = useState(c?.brief ?? '')
   const [subject, setSubject] = useState<Subject>(c?.subject ?? { kind: ecom ? 'service' : 'any' })
   const [subjectText, setSubjectText] = useState(c?.subject?.label ?? '')
+  const [language, setLanguage] = useState<Locale>(c?.language ?? DEFAULT_LOCALE)
   const [sharedImage, setSharedImage] = useState(c?.imageUrl ?? '')
   const [sharedLink, setSharedLink] = useState(c?.linkUrl ?? '')
   const [requireApproval, setRequireApproval] = useState(initial?.requireApproval ?? false)
@@ -129,6 +131,7 @@ export default function RecurringForm({
         items: mode === 'rotate' ? items : null,
         brief: mode === 'ai' ? n(brief) : null,
         subject: mode === 'ai' ? subject : null,
+        language: mode === 'ai' && language !== DEFAULT_LOCALE ? language : null,
         imageUrl: mode !== 'same' ? n(sharedImage) : null,
         linkUrl: mode !== 'same' ? n(sharedLink) : null,
       },
@@ -435,6 +438,10 @@ export default function RecurringForm({
                     )}
                   </div>
                 )}
+              </div>
+              <div className="sm:max-w-xs">
+                <label className={lbl}>{t('socialPosts.recurring.postLanguage')}</label>
+                <AdminSelect sm value={language} options={LOCALES.map(l => ({ value: l, label: LOCALE_INFO[l].label }))} onChange={v => setLanguage(v as Locale)} />
               </div>
               <div>
                 <label className={lbl}>{t('socialPosts.recurring.brief')}</label>

@@ -7,6 +7,7 @@ import { useToast } from '@/contexts/ToastContext'
 import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
+import { useEcomHref } from './EcomLink'
 
 // OTP + Google auth form for ecom owners. mode 'signup' collects a name; 'signin'
 // doesn't. Both hit the same ecom auth endpoints (findOrCreateOwner upserts).
@@ -14,6 +15,7 @@ import { useLeaveTo } from '@/components/auth/useLeaveTo'
 // (a claim link, validated server-side) sends them back there.
 export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null }: { mode: 'signup' | 'signin'; planQuery?: string | null; returnTo?: string | null }) {
   const t = useTranslations('controller.ecom')
+  const localize = useEcomHref()
   const router = useRouter()
   const { showToast } = useToast()
   const [step, setStep] = useState<'email' | 'otp'>('email')
@@ -210,14 +212,14 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
           {mode === 'signup' ? (
             <>
               {t('auth.haveAccount')}{' '}
-              <a href={authHref('/signin', planQuery, returnTo)} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
+              <a href={localize(authHref('/signin', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
                 {t('auth.signIn')}
               </a>
             </>
           ) : (
             <>
               {t('auth.newHere')}{' '}
-              <a href={authHref('/signup', planQuery, returnTo)} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
+              <a href={localize(authHref('/signup', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
                 {t('auth.getStarted')}
               </a>
             </>

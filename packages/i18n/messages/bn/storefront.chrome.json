@@ -42,6 +42,7 @@
   "footer": {
     "links": "লিঙ্ক",
     "rights": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।",
-    "cookieSettings": "কুকি সেটিংস"
+    "cookieSettings": "কুকি সেটিংস",
+    "poweredBy": "Jeffi Commerce দিয়ে তৈরি · আপনার স্টোর তৈরি করুন"
   }
 }

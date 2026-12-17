@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from './EcomLink'
 import { CheckMark } from './Shapes'
 import { Reveal, Stagger, StaggerItem, Zari } from './_ui/motion'
 

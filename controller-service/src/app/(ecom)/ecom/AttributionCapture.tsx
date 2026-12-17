@@ -2,10 +2,10 @@
 
 import { useEffect } from 'react'
 
-// Posts the Google click ids and UTM tags of an ad landing to /api/ecom/attribution, which keeps them in a first-party
+// Posts the Google click ids, UTM tags and referral ref of a landing to /api/ecom/attribution, which keeps them in a first-party
 // cookie for signup. Renders nothing; a URL without them does nothing.
 
-const KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']
+const KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref']
 
 export default function AttributionCapture() {
   useEffect(() => {

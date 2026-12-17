@@ -76,5 +76,6 @@
       "useCall": "{name} यांनी ईमेल दिलेला नाही: त्यांना {phone} वर कॉल करा.",
       "useWhatsapp": "{name} यांनी ईमेल दिलेला नाही: त्यांना {phone} वर WhatsApp करा."
     }
-  }
+  },
+  "poweredBy": "Jeffi Commerce ने बनवलेले · तुमचे स्टोअर तयार करा"
 }

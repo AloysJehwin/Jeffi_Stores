@@ -14,6 +14,6 @@ export async function GET(req: NextRequest) {
   return channelCron(
     req,
     async () => ((await hasSocialAccounts(ECOM_SOCIAL_OWNER)) ? null : 'not_connected'),
-    async () => runRecurring(ECOM_SOCIAL_OWNER, { resolveSubject: ecomSubject(await ecomServices()) })
+    async () => runRecurring(ECOM_SOCIAL_OWNER, { resolveSubject: ecomSubject(ecomServices) })
   )
 }

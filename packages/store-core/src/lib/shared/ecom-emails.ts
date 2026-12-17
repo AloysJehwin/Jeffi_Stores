@@ -570,3 +570,59 @@ export async function sendEcomMarketingEmail(mail: { to: string; subject: string
     headers: { 'List-Unsubscribe': `<${mail.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   })
 }
+
+export interface OnboardingReminderContent {
+  locale: Locale
+  subject: string
+  preheader: string
+  title: string
+  lines: string[]
+  cta: { href: string; label: string }
+  unsubscribeUrl: string
+  unsubscribeLabel: string
+  /** A 1x1 open-tracking image, appended to the body when given. */
+  openPixelUrl?: string
+}
+
+/** The reminder's HTML, as sent; the Campaigns preview renders it with sample data. */
+export async function renderOnboardingReminderEmail(mail: OnboardingReminderContent): Promise<string> {
+  const chrome = await getTranslator(mail.locale, 'email.platform')
+  const shell = await getTranslator(mail.locale, 'email.shell')
+  const pixel = mail.openPixelUrl ? `<img src="${escHtml(mail.openPixelUrl)}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">` : ''
+  return mailShell({
+    brand: PLATFORM_BRAND,
+    lang: mail.locale,
+    replyHintText: shell('replyHint'),
+    kicker: chrome('kicker'),
+    title: mail.title,
+    preheader: mail.preheader,
+    content: `${mail.lines.map(l => `<p style="margin:0 0 14px;">${l}</p>`).join('')}${button(escHtml(mail.cta.href), mail.cta.label)}${pixel}`,
+    footerLines: [
+      SITE_LINE,
+      chrome.markup('footerReply', { email: SUPPORT_ADDRESS, link: mailTo(SUPPORT_ADDRESS) }),
+      `<a href="${escHtml(mail.unsubscribeUrl)}" style="color:#666;">${mail.unsubscribeLabel}</a>`,
+    ],
+  })
+}
+
+/**
+ * A "finish setting up" nudge to an owner who stopped onboarding, in their language, from ecom's own sender. `lines` are
+ * HTML (the caller escaped them). Marketing in kind, so the footer carries the unsubscribe link and the headers allow
+ * one-click unsubscribe. Throws when SES refuses, so the caller can try again on its next run.
+ */
+export async function sendOnboardingReminderEmail(mail: OnboardingReminderContent & { to: string; ownerId: string }): Promise<{ messageId?: string }> {
+  const html = await renderOnboardingReminderEmail(mail)
+  return sendAuditedMail({
+    kind: 'ecom_onboarding_reminder',
+    entityType: 'owner',
+    entityId: mail.ownerId,
+    from: PLATFORM_FROM,
+    replyTo: PLATFORM_ADDRESS,
+    to: mail.to,
+    subject: mail.subject,
+    html,
+    text: toText(html),
+    locale: mail.locale,
+    headers: { 'List-Unsubscribe': `<${mail.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  })
+}

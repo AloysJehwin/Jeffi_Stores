@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import Link from '../EcomLink'
 import clsx from 'clsx'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'

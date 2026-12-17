@@ -1,6 +1,10 @@
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { asLocale } from '@jeffi/i18n'
+import { ecomMetadata, ecomOrigin, faqLd, organizationLd, websiteLd } from '@controller/lib/ecom/seo'
+import JsonLd from '../JsonLd'
+import { faqs } from '../_sections/faq-items'
 import DemoStage from '../_demo/DemoStage'
 import { FilmRow, FilmSound, HeroFilm } from '../_demo/DemoVideos'
 import { DEMO_VIDEOS_READY, FEATURE_FILMS, HERO_FILM } from '../_demo/demo-videos'
@@ -16,6 +20,8 @@ import { HeroShapes, WordReveal } from './Hero'
 import ServicesStrip from './ServicesStrip'
 
 export const dynamic = 'force-dynamic'
+
+export const generateMetadata = () => ecomMetadata({ path: '/' })
 
 function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
   const t = useTranslations('controller.ecom')
@@ -109,8 +115,12 @@ export default async function EcomLandingPage() {
   const { plans, matrix, fromInr } = await loadPlanFacts()
   const t = await getTranslations('controller.ecom')
   const facts = plansLine(t, fromInr)
+  const [origin, locale] = [await ecomOrigin(), asLocale(await getLocale())]
+  const domain = domainAnswer(t, plans)
+  const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
   return (
     <div className="bg-surface text-foreground relative isolate overflow-hidden">
+      <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(faqs(t, domain, pricingNote))]} />
       {/* ── Hero ── */}
       <section className="relative">
         <HeroShapes />
@@ -143,10 +153,7 @@ export default async function EcomLandingPage() {
       <ApiServices />
       <PricingTeaser fromInr={fromInr} plans={plans.length} />
 
-      <Faq
-        domainAnswer={domainAnswer(t, plans)}
-        pricingNote={fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')}
-      />
+      <Faq domainAnswer={domain} pricingNote={pricingNote} />
     </div>
   )
 }

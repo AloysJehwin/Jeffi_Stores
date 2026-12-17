@@ -1793,6 +1793,9 @@
       "queuing": "வரிசையில் சேர்க்கிறது...",
       "post": "போஸ்ட் செய்",
       "saveDraft": "வரைவாகச் சேமி"
+    },
+    "recurring": {
+      "postLanguage": "இடுகையின் மொழி"
     }
   },
   "messaging": {

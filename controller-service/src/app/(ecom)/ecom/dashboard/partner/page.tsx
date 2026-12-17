@@ -1,0 +1,107 @@
+import { getLocale, getTranslations } from 'next-intl/server'
+import { notFound } from 'next/navigation'
+import { Handshake, Wallet } from 'lucide-react'
+import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { ensureOwnerCode } from '@controller/lib/referrals/code'
+import { partnerDashboard, partnerForOwner } from '@controller/lib/partners/queries'
+import PageHeader from '../_components/PageHeader'
+import { Card, StatTile } from '../_components/Card'
+import { EmptyState } from '../_components/EmptyState'
+import { fmt, fmtDate } from '../_components/finance'
+import ReferClient from '../refer/ReferClient'
+
+export const dynamic = 'force-dynamic'
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('partnerConsole.title') }
+}
+
+const th = 'px-4 py-3 font-semibold'
+
+// The partner's page: their referral link (the refer page's link and copy buttons), their terms, the merchants they
+// brought (names masked) with months of commission left, commission totals and payouts. Only for a signed-in partner.
+export default async function PartnerPage() {
+  const { owner } = await loadOwnerContext()
+  const partner = await partnerForOwner(owner.id)
+  if (!partner) notFound()
+  const [code, board] = await Promise.all([ensureOwnerCode(owner.id), partnerDashboard(partner)])
+  const t = await getTranslations('controller.ecom')
+  const locale = await getLocale()
+  const link = `${ecomOrigin()}/?ref=${code}`
+  const waHref = `https://wa.me/?text=${encodeURIComponent(t('partnerConsole.shareText', { link }))}`
+  const rupees = (paise: number) => fmt(paise / 100)
+  return (
+    <>
+      <PageHeader eyebrow={t('partnerConsole.eyebrow')} title={t('partnerConsole.title')} description={t('partnerConsole.description')} />
+      <div className="space-y-6">
+        {partner.status === 'paused' && <p role="status" className="rounded-2xl org-gold-soft px-5 py-3 text-sm">{t('partnerConsole.paused')}</p>}
+        <Card zari>
+          <ReferClient link={link} waHref={waHref} />
+        </Card>
+        <Card title={t('partnerConsole.termsTitle')}>
+          <p className="text-sm text-foreground-secondary">{t('partnerConsole.terms', { pct: partner.commissionPct, months: partner.commissionMonths })}</p>
+        </Card>
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
+          <StatTile label={t('partnerConsole.stats.accrued')} value={rupees(board.totals.accruedPaise)} />
+          <StatTile label={t('partnerConsole.stats.paid')} value={rupees(board.totals.paidPaise)} />
+          <StatTile label={t('partnerConsole.stats.outstanding')} value={rupees(board.totals.outstandingPaise)} accent />
+        </div>
+        <Card title={t('partnerConsole.merchantsTitle')}>
+          {board.merchants.length === 0 ? (
+            <EmptyState bare icon={Handshake} title={t('partnerConsole.emptyMerchantsTitle')}>{t('partnerConsole.emptyMerchantsBody')}</EmptyState>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
+                    <th className={th}>{t('partnerConsole.col.merchant')}</th>
+                    <th className={th}>{t('partnerConsole.col.signedUp')}</th>
+                    <th className={th}>{t('partnerConsole.col.firstPaid')}</th>
+                    <th className={`${th} text-right`}>{t('partnerConsole.col.monthsLeft')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {board.merchants.map((m, i) => (
+                    <tr key={i} className="border-b border-border-default/60 last:border-0">
+                      <td className="px-4 py-3 font-medium break-all">{m.label}</td>
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(m.signedUpAt, locale)}</td>
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale) : t('partnerConsole.notPaidYet')}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{m.monthsLeft == null ? '-' : m.monthsLeft === 0 ? t('partnerConsole.ended') : m.monthsLeft}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+        <Card title={t('partnerConsole.payoutsTitle')}>
+          {board.payouts.length === 0 ? (
+            <EmptyState bare icon={Wallet} title={t('partnerConsole.emptyPayoutsTitle')}>{t('partnerConsole.emptyPayoutsBody')}</EmptyState>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
+                    <th className={th}>{t('partnerConsole.col.paidOn')}</th>
+                    <th className={th}>{t('partnerConsole.col.reference')}</th>
+                    <th className={`${th} text-right`}>{t('partnerConsole.col.amount')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {board.payouts.map(p => (
+                    <tr key={p.id} className="border-b border-border-default/60 last:border-0">
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(p.paidAt, locale)}</td>
+                      <td className="px-4 py-3 break-all">{p.reference}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{rupees(p.amountPaise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
+  )
+}

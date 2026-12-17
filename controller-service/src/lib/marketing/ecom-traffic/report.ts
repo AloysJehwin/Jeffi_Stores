@@ -256,7 +256,7 @@ export async function ecomOverview(p: Period, ctx: EcomReportContext): Promise<E
        FROM ecom_events WHERE ${EVENTS_IN} AND type = 'pageview' GROUP BY 1 ORDER BY 2 DESC LIMIT 6`,
       bounds(p)
     ),
-    one(`WITH ${S} SELECT COUNT(*)::int AS sessions, (COUNT(*) FILTER (WHERE NOT engaged))::int AS bounced FROM s WHERE landing_path = '/pricing'`, bounds(p)),
+    one(`WITH ${S} SELECT COUNT(*)::int AS sessions, (COUNT(*) FILTER (WHERE NOT engaged))::int AS bounced FROM s WHERE landing_path ~ '^(/[a-z]{2})?/pricing$'`, bounds(p)),
   ])
   const ch = channels(cur, ctx.selfHosts)
   return {

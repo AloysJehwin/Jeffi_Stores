@@ -1,18 +1,20 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from './EcomLink'
 import { useTranslations } from 'next-intl'
 import { useRouter, usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { splitLocalePrefix } from '@jeffi/i18n'
+import EcomLanguage from './EcomLanguage'
 
 // Custom top nav for the ecom control-plane surface (ecom.jeffistores.in).
 // Distinct from the storefront + admin nav. Shows Sign in/Get started when
 // logged out; Dashboard + Sign out when an owner is signed in.
 // Self-hides on full-page auth routes (client-reactive so it updates instantly
 // on in-app navigation, not just on hard reload).
-const HIDE_ON = ['/signin', '/signup', '/ecom/signin', '/ecom/signup']
+const HIDE_ON = ['/signin', '/signup']
 
 const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-left text-base font-semibold text-foreground ecom-hover'
 
@@ -40,7 +42,9 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
     return () => window.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
-  if (HIDE_ON.includes(pathname) || pathname.startsWith('/dashboard')) return null
+  // The page's own path: no /ecom, no language prefix.
+  const bare = splitLocalePrefix(pathname.replace(/^\/ecom(?=\/|$)/, '') || '/').pathname
+  if (HIDE_ON.includes(bare) || bare.startsWith('/dashboard')) return null
 
   const close = () => setMenuOpen(false)
 
@@ -51,10 +55,10 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
     router.refresh()
   }
 
-  const bare = pathname.replace(/^\/ecom(?=\/|$)/, '') || '/'
   const links = [
     { href: '/#apis', label: t('site.nav.apis'), active: false },
     { href: '/apps', label: t('site.footer.apps'), active: bare.startsWith('/apps') },
+    { href: '/tools', label: t('site.nav.tools'), active: bare.startsWith('/tools'), lgOnly: true },
     { href: '/pricing', label: t('site.nav.pricing'), active: bare.startsWith('/pricing') },
   ]
   const underlineOn = hover ?? links.find(l => l.active)?.href ?? null
@@ -82,7 +86,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
                 onFocus={() => setHover(l.href)}
                 onBlur={() => setHover(null)}
                 aria-current={l.active ? 'page' : undefined}
-                className={`relative px-3 py-2 ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
+                className={`relative px-3 py-2 ${l.lgOnly ? 'max-lg:hidden' : ''} ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
               >
                 {l.label}
                 {underlineOn === l.href && (
@@ -96,6 +100,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
               </Link>
             ))}
           </div>
+          <EcomLanguage className="hidden sm:block" />
           {owner ? (
             <>
               <Link href="/dashboard" className="text-foreground-secondary hover:text-foreground px-2 max-sm:inline-flex max-sm:h-11 max-sm:items-center">
@@ -157,6 +162,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
                       <button key="out" type="button" onClick={signOut} className={menuRow}>{t('site.nav.signOut')}</button>,
                     ]
                   : [<Link key="in" href="/signin" onClick={close} className={menuRow}>{t('site.nav.signIn')}</Link>]),
+                <EcomLanguage key="lang" inline className="px-3 pt-1" />,
               ].map((el, i) => (
                 <motion.div
                   key={el.key}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { History, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { LOCALE_INFO } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -141,6 +142,7 @@ function RuleRow({
             {/* i18n-keys: admin.marketing.socialPosts.recurring.status.* */}
             <Badge tone={RULE_TONE[rule.status]}>{t(`socialPosts.recurring.status.${rule.status}`)}</Badge>
             {rule.requireApproval && <Badge tone="blue">{t('socialPosts.recurring.approval')}</Badge>}
+            {rule.contentMode === 'ai' && rule.content.language && rule.content.language !== 'en' && <Badge tone="muted">{LOCALE_INFO[rule.content.language].label}</Badge>}
           </div>
           <p className="text-xs text-foreground-muted mt-0.5">
             {cadenceText(t, rule)} · {rule.platforms.map(label).join(', ')} · {/* i18n-keys: admin.marketing.socialPosts.recurring.mode.* */}

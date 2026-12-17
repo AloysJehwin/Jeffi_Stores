@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { LayoutDashboard, Globe, Truck, Receipt, BookOpen, Landmark, CreditCard, Building2, Wallet, KeyRound, MessageSquare, FileText, Store, LayoutGrid, Server, PanelsTopLeft, BadgeCheck, User } from 'lucide-react'
+import { LayoutDashboard, Globe, Truck, Receipt, BookOpen, Landmark, CreditCard, Building2, Wallet, KeyRound, MessageSquare, FileText, Store, LayoutGrid, Server, PanelsTopLeft, BadgeCheck, User, Gift, Handshake } from 'lucide-react'
 import type { ServiceType } from '@/lib/tenant-registry'
 
 export interface NavItem {
@@ -10,6 +10,7 @@ export interface NavItem {
   exact?: boolean
   requires?: ServiceType      // shown only when the tenant has this service ('store' pages also call requireStore())
   hideWhen?: ServiceType      // shown only when the tenant does NOT have this service
+  flag?: string               // shown only when the console is given this flag (the layout passes 'partner' to partners)
 }
 export interface NavGroup {
   title?: string
@@ -54,6 +55,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/transactions', label: 'console.nav.transactions', icon: Receipt, requires: 'store' },
       { href: '/dashboard/ledger', label: 'console.nav.ledger', icon: BookOpen, requires: 'store' },
       { href: '/dashboard/payouts', label: 'console.nav.payouts', icon: Landmark },
+      { href: '/dashboard/refer', label: 'console.nav.refer', icon: Gift },
+      { href: '/dashboard/partner', label: 'console.nav.partner', icon: Handshake, flag: 'partner' },
     ],
   },
   {
@@ -67,7 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-export function navFor(serviceTypes: string[]): NavGroup[] {
+export function navFor(serviceTypes: string[], flags: string[] = []): NavGroup[] {
   const has = (s?: ServiceType) => !s || serviceTypes.includes(s)
-  return NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(i => has(i.requires) && !(i.hideWhen && serviceTypes.includes(i.hideWhen))) })).filter(g => g.items.length)
+  return NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(i => has(i.requires) && !(i.hideWhen && serviceTypes.includes(i.hideWhen)) && (!i.flag || flags.includes(i.flag))) })).filter(g => g.items.length)
 }

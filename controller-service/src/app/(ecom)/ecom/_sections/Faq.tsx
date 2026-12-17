@@ -7,22 +7,7 @@ import { ChevronDown } from 'lucide-react'
 import clsx from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Reveal } from '../_ui/motion'
-
-interface QA {
-  q: string
-  a: string
-}
-
-// The domain and pricing answers come from the plans (the page passes them in).
-const faqs = (t: (key: any, values?: any) => string, domainAnswer: string, pricingNote: string): QA[] => [
-  { q: t('site.faq.domainQ'), a: domainAnswer },
-  { q: t('site.faq.pricingQ'), a: t('site.faq.pricingA', { note: pricingNote }) },
-  { q: t('site.faq.paymentsQ'), a: t('site.faq.paymentsA') },
-  { q: t('site.faq.invoicesQ'), a: t('site.faq.invoicesA') },
-  { q: t('site.faq.deliveryQ'), a: t('site.faq.deliveryA') },
-  { q: t('site.faq.catalogueQ'), a: t('site.faq.catalogueA') },
-  { q: t('site.faq.supportQ'), a: t('site.faq.supportA') },
-]
+import { faqs } from './faq-items'
 
 export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: string; pricingNote: string }) {
   const t = useTranslations('controller.ecom')

@@ -32,6 +32,8 @@ import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
 import { storeAlternates } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
+import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { PATH_HEADER } from '@jeffi/i18n'
 
 export async function generateMetadata() {
@@ -218,7 +220,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       digitalProductsEnabled: c.flags.digitalProductsEnabled,
       subscriptionsEnabled: c.flags.subscriptionsEnabled,
       vaultDownloadsEnabled: c.flags.vaultDownloadsEnabled,
+      poweredBy: await currentPoweredByVisible(!c.flags.poweredByEnabled),
     },
+    ecomOrigin: ecomOrigin(),
     orderAutoCancelMinutes: c.values.orderAutoCancelMinutes,
     storefront: {
       featuredLimit: c.storefront.featuredLimit,

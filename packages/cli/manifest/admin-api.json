@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "f731a97348fb2918f01d4b4d53396df25169a4ffb113d0e881e7214479343b87",
+ "manifestHash": "43c172e7c2bc516454a206fbba53427a159f1fb2baeaf0294d90f4df94df2635",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -52518,6 +52518,16 @@
          }
         ]
        },
+       "language": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "imageUrl": {
         "anyOf": [
          {
@@ -52993,6 +53003,16 @@
           "required": [
            "kind"
           ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "language": {
+        "anyOf": [
+         {
+          "type": "string"
          },
          {
           "type": "null"

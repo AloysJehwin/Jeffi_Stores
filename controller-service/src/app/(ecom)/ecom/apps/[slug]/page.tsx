@@ -1,7 +1,8 @@
-import Link from 'next/link'
+import Link from '../../EcomLink'
 import { notFound } from 'next/navigation'
 import clsx from 'clsx'
 import { getTranslations } from 'next-intl/server'
+import { ecomMetadata } from '@controller/lib/ecom/seo'
 import { Check, Minus } from 'lucide-react'
 import { appKey, appPlans, appPlanTags, findApp, relatedApps } from '@controller/app/(ecom)/ecom/apps'
 import { Medallion, GROUP_TONE } from '@controller/app/(ecom)/ecom/apps/AppIcon'
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const t = await getTranslations('controller.ecom')
   const app = findApp((await params).slug)
   if (!app) return { title: t('apps.title') }
-  return { title: t(`apps.items.${appKey(app.slug)}.name`), description: t(`apps.items.${appKey(app.slug)}.blurb`) }
+  return ecomMetadata({ path: `/apps/${app.slug}`, title: t(`apps.items.${appKey(app.slug)}.name`), description: t(`apps.items.${appKey(app.slug)}.blurb`) })
 }
 
 function Heading({ eyebrow, title, body }: { eyebrow: string; title: string; body?: string }) {

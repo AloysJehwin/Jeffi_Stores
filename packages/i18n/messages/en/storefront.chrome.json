@@ -42,6 +42,7 @@
   "footer": {
     "links": "Links",
     "rights": "© {year} {name}. All rights reserved.",
-    "cookieSettings": "Cookie settings"
+    "cookieSettings": "Cookie settings",
+    "poweredBy": "Made with Jeffi Commerce · Create your store"
   }
 }

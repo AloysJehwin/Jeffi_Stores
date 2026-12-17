@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), enqueue: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn(), enqueue: vi.fn(), signIn: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/google-ads/ecom-conversions', () => ({ enqueueOwnerConversion: h.enqueue }))
+vi.mock('@controller/lib/referrals/signin', () => ({ onOwnerSignIn: h.signIn }))
 
 import { NextRequest } from 'next/server'
 import { ATTRIBUTION_COOKIE, encodeAttribution, parseAttribution } from '@controller/lib/attribution/capture'
@@ -21,6 +22,7 @@ const reqWith = (a?: ReturnType<typeof parseAttribution>) => {
 beforeEach(() => {
   h.query.mockReset().mockResolvedValue({ rows: [], rowCount: 1 })
   h.enqueue.mockReset().mockResolvedValue(true)
+  h.signIn.mockReset().mockResolvedValue(undefined)
 })
 
 describe('saveOwnerAttribution', () => {
@@ -54,6 +56,7 @@ describe('recordOwnerSignIn', () => {
     await recordOwnerSignIn({ id: 'o-1', created_at: new Date() }, reqWith({ ...attr, seenAt: new Date().toISOString() }))
     expect(h.query).toHaveBeenCalledTimes(1)
     expect(h.enqueue).toHaveBeenCalledWith('o-1', 'ecom_signup')
+    expect(h.signIn).toHaveBeenCalledTimes(1)
   })
 
   it('queues nothing when there is no cookie or the owner already has attribution', async () => {

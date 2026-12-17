@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../EcomLink'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, FileText, Globe, Mail, MessageCircle, MessageSquareText, Server, LayoutTemplate, type LucideIcon } from 'lucide-react'
 import { Eyebrow, Display, Pill } from '../_ui'

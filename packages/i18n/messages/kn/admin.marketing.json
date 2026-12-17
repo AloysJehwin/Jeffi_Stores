@@ -1793,6 +1793,9 @@
       "queuing": "ಸರದಿಗೆ ಸೇರಿಸಲಾಗುತ್ತಿದೆ...",
       "post": "ಪೋಸ್ಟ್ ಮಾಡಿ",
       "saveDraft": "ಕರಡಾಗಿ ಉಳಿಸಿ"
+    },
+    "recurring": {
+      "postLanguage": "ಪೋಸ್ಟ್ ಭಾಷೆ"
     }
   },
   "messaging": {

@@ -1,0 +1,135 @@
+// Search-engine pages of ecom.jeffistores.in: canonical and hreflang, Open Graph, robots, sitemap and JSON-LD.
+import type { Metadata } from 'next'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { DEFAULT_LOCALE, LOCALES, asLocale, type Locale } from '@jeffi/i18n'
+import { siteOrigin } from '@/app-shell/site-origin'
+import { ecomHref } from '@/lib/i18n/ecom-paths'
+import { APP_GROUPS } from '@controller/app/(ecom)/ecom/apps'
+import { TOOLS } from '@controller/app/(ecom)/ecom/tools/registry'
+
+export const SITE_NAME = 'Jeffi Commerce'
+
+/** The languages search engines are offered: trim this list to stop indexing the others. */
+export const INDEXED_LOCALES: readonly Locale[] = LOCALES
+
+/** Jeffi Commerce's own profiles, for the Organization's sameAs and the footer. Empty entries render nothing. */
+export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [
+  { key: 'instagram', label: 'Instagram', url: '' },
+  { key: 'facebook', label: 'Facebook', url: '' },
+  { key: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@JeffiStores' },
+  { key: 'linkedin', label: 'LinkedIn', url: '' },
+  { key: 'x', label: 'X', url: '' },
+  { key: 'pinterest', label: 'Pinterest', url: 'https://www.pinterest.com/jeffistores/' },
+]
+export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith('https://'))
+
+/** The pages in the sitemap (no language prefix): home, pricing, the apps index and every app, the tools hub and every tool. */
+export function publicPaths(): string[] {
+  return ['/', '/pricing', '/partners', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
+}
+
+export const ecomOrigin = siteOrigin
+
+const url = (origin: string, path: string, locale: Locale) => origin + ecomHref(path, locale)
+
+/** Every indexed language of a page plus x-default (English), as hreflang values. */
+export function languageUrls(origin: string, path: string): Record<string, string> {
+  return {
+    ...Object.fromEntries(INDEXED_LOCALES.map(l => [l, url(origin, path, l)])),
+    'x-default': url(origin, path, DEFAULT_LOCALE),
+  }
+}
+
+/** Metadata for a public ecom page. `path` carries no language prefix. */
+export async function ecomMetadata({ path, title, description, noindex = false }: { path: string; title?: string; description?: string; noindex?: boolean }): Promise<Metadata> {
+  const [origin, current, t] = await Promise.all([siteOrigin(), getLocale(), getTranslations('controller.ecom')])
+  const locale = asLocale(current)
+  const indexed = INDEXED_LOCALES.includes(locale)
+  // A language that is not indexed points search engines at the English page.
+  const canonical = url(origin, path, indexed ? locale : DEFAULT_LOCALE)
+  const text = description ?? t('meta.description')
+  return {
+    ...(title ? { title } : {}),
+    description: text,
+    alternates: { canonical, languages: languageUrls(origin, path) },
+    openGraph: { type: 'website', siteName: SITE_NAME, title: title ?? SITE_NAME, description: text, url: canonical, locale: `${locale}_IN` },
+    ...(noindex || !indexed ? { robots: { index: false, follow: true } } : {}),
+  }
+}
+
+export function organizationLd(origin: string) {
+  const sameAs = socialProfiles().map(p => p.url)
+  return { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: origin, ...(sameAs.length ? { sameAs } : {}) }
+}
+
+export function websiteLd(origin: string, locale: Locale) {
+  return { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: origin, inLanguage: locale }
+}
+
+/** One Offer per plan whose price is known: the monthly price before GST, as the pricing page shows it. */
+export function softwareLd({ origin, locale, description, plans }: { origin: string; locale: Locale; description: string; plans: { name: string; monthlyInr: number | null | undefined }[] }) {
+  const offers = plans
+    .filter((p): p is { name: string; monthlyInr: number } => typeof p.monthlyInr === 'number' && p.monthlyInr > 0)
+    .map(p => ({
+      '@type': 'Offer',
+      name: p.name,
+      url: url(origin, '/pricing', locale),
+      price: String(p.monthlyInr),
+      priceCurrency: 'INR',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: String(p.monthlyInr), priceCurrency: 'INR', unitCode: 'MON', valueAddedTaxIncluded: false },
+    }))
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: SITE_NAME,
+    url: origin,
+    description,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web',
+    inLanguage: locale,
+    ...(offers.length ? { offers } : {}),
+  }
+}
+
+/** A free browser tool: WebApplication with a zero-price Offer. */
+export function toolLd({ origin, locale, path, name, description }: { origin: string; locale: Locale; path: string; name: string; description: string }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name,
+    description,
+    url: url(origin, path, locale),
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web',
+    inLanguage: locale,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+    provider: { '@type': 'Organization', name: SITE_NAME, url: origin },
+  }
+}
+
+export function faqLd(items: { q: string; a: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map(i => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })),
+  }
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** sitemap.xml: each public page once per indexed language, every entry listing the others. */
+export function sitemapXml(origin: string): string {
+  const entries = publicPaths().flatMap(path => {
+    const alternates = Object.entries(languageUrls(origin, path)).map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${esc(href)}"/>`).join('')
+    return INDEXED_LOCALES.map(l => `<url><loc>${esc(url(origin, path, l))}</loc>${alternates}</url>`)
+  })
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`
+}
+
+/** robots.txt: the public pages are open; the account and checkout paths, in every language, are not. */
+export function robotsTxt(origin: string): string {
+  // Sign-in and sign-up stay crawlable so their noindex tag is seen.
+  const closed = ['/api/', '/onboard', '/dashboard', '/claim', '/pay']
+  return ['User-agent: *', 'Allow: /', ...closed.map(p => `Disallow: ${p}`), '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n')
+}

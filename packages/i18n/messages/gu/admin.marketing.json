@@ -1793,6 +1793,9 @@
       "queuing": "કતારમાં મૂકી રહ્યા છીએ...",
       "post": "પોસ્ટ કરો",
       "saveDraft": "ડ્રાફ્ટ તરીકે સાચવો"
+    },
+    "recurring": {
+      "postLanguage": "પોસ્ટની ભાષા"
     }
   },
   "messaging": {

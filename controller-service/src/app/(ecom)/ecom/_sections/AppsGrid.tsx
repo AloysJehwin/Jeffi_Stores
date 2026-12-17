@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../EcomLink'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'

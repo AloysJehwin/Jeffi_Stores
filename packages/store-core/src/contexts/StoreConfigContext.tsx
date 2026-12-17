@@ -32,7 +32,11 @@ export interface StoreConfig {
     digitalProductsEnabled: boolean
     subscriptionsEnabled: boolean
     vaultDownloadsEnabled: boolean
+    /** Show the 'Made with Jeffi Commerce' footer link: the plan allows it and the store has not hidden it. */
+    poweredBy: boolean
   }
+  /** ecom origin for the footer link (a client component cannot read it). */
+  ecomOrigin?: string
   orderAutoCancelMinutes: number
   storefront: {
     featuredLimit: number
@@ -78,6 +82,7 @@ const DEFAULT_CONFIG: StoreConfig = {
     digitalProductsEnabled: true,
     subscriptionsEnabled: true,
     vaultDownloadsEnabled: false,
+    poweredBy: false,
   },
   orderAutoCancelMinutes: 10,
   storefront: {
@@ -119,6 +124,7 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
             orderAutoCancelMinutes: data.orderAutoCancelMinutes ?? prev.orderAutoCancelMinutes,
             storefront: { ...prev.storefront, ...(data.storefront || {}) },
             chrome: prev.chrome,
+            ecomOrigin: prev.ecomOrigin,
           }
           // Only replace state if something actually changed — avoids a needless
           // re-render (and any flicker) when SSR and the API agree.

@@ -1,7 +1,8 @@
-import Link from 'next/link'
+import Link from './EcomLink'
 import { getTranslations } from 'next-intl/server'
 import { Zari } from './_ui/motion'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { socialProfiles } from '@controller/lib/ecom/seo'
 
 // The operator and address as published in the legal pages (lib/legals/policies.ts, Grievance Redressal).
 const OPERATOR = 'Jeffi Stores'
@@ -29,6 +30,7 @@ export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
   const t = await getTranslations('controller.ecom')
   const link = 'hover:text-white hover:underline'
+  const social = socialProfiles()
   const head = 'text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]'
   return (
     <footer className="org-band-burgundy text-sm">
@@ -40,8 +42,19 @@ export default async function EcomFooter() {
           <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
             <Link href="/apps" className={link}>{t('site.footer.apps')}</Link>
+            <Link href="/tools" className={link}>{t('site.footer.tools')}</Link>
+            <Link href="/partners" className={link}>{t('site.footer.partners')}</Link>
             <Link href="/signup" className={link}>{t('site.footer.startStore')}</Link>
           </nav>
+          {social.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+              {social.map(p => (
+                <li key={p.key}>
+                  <a href={p.url} target="_blank" rel="noopener noreferrer me" aria-label={p.label} className={link}>{p.label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div>
           <div className={head}>{t('site.footer.contact')}</div>

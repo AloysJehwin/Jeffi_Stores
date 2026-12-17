@@ -10,6 +10,10 @@ import {
 } from './shared'
 import { orderUrlById } from '@/lib/shared/customer-links'
 import { mailFor } from './recipient'
+import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
+
+// Shipping and delivery updates carry the "Made with Jeffi Commerce" line; the rest stay clean.
+const SHIPPING_STATES = new Set(['shipped', 'out_for_delivery', 'delivered', 'granted'])
 
 export async function sendOrderStatusUpdate(
   customerEmail: string,
@@ -137,7 +141,7 @@ export async function sendOrderStatusUpdate(
 
       <p>${t('orderStatus.questions')}</p>
     `,
-    footerLines: [address, contactLine],
+    footerLines: [address, contactLine, SHIPPING_STATES.has(newStatus) ? await poweredByEmailLine(m) : ''],
   })
   const attachments = invoicePdfBuffer
     ? [

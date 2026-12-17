@@ -4532,7 +4532,10 @@
       "about": "About section copy",
       "aboutHint": "Default story for the homepage About section; Settings > Homepage > About can replace it. Leave empty for the default.",
       "stats": "Homepage stats (JSON)",
-      "statsHint": "Default About stats, an array like {example}; Settings > Homepage > About can replace them. Leave empty for defaults."
+      "statsHint": "Default About stats, an array like {example}; Settings > Homepage > About can replace them. Leave empty for defaults.",
+      "poweredBy": "Show 'Made with Jeffi Commerce' in the footer",
+      "poweredByHint": "A small link at the very bottom of your store and in order emails.",
+      "poweredByLock": "Paid plans (Growth and above) can hide this link."
     },
     "media": {
       "title": "Product media",

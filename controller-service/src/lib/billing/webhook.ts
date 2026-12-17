@@ -252,6 +252,22 @@ function queuePaidConversion(tenantId: string, valueInr: number): void {
   })
 }
 
+/** A referred owner's first paid charge (store plan or Showcase) pays their referral: both wallets, once; never blocks billing. */
+function queueReferralReward(tenantId: string, valueInr: number): void {
+  fireAndForget('referral_reward', async () => {
+    const { rewardReferralsForTenant } = await import('@controller/lib/referrals/reward')
+    await rewardReferralsForTenant(tenantId, valueInr)
+  })
+}
+
+/** A charge of a partner's merchant books the partner's commission once; never blocks billing. Refunds are not adjusted: void by hand. */
+function queuePartnerCommission(tenantId: string, chargeId: string, amountPaise: number): void {
+  fireAndForget('partner_commission', async () => {
+    const { accruePartnerCommission } = await import('@controller/lib/partners/accrual')
+    await accruePartnerCommission(tenantId, chargeId, amountPaise)
+  })
+}
+
 async function onCharged(sub: BillingSubscription, entity: any, payment: any): Promise<void> {
   const pool = controlPlanePool()
   // A replaced (or abandoned) subscription charged anyway: its replacement pays for this period, so all of it goes back.
@@ -288,6 +304,8 @@ async function onCharged(sub: BillingSubscription, entity: any, payment: any): P
   const chargeId = await insertCharge(sub, payment, periodStart, periodEnd)
   if (!chargeId) return
   queuePaidConversion(sub.tenantId, (Number(payment.amount) || 0) / 100)
+  queueReferralReward(sub.tenantId, (Number(payment.amount) || 0) / 100)
+  queuePartnerCommission(sub.tenantId, chargeId, Number(payment.amount) || 0)
 
   // Lines whose end or lower price has come, then everything this subscription charges for that hadn't started
   // (waiting lines, and chosen trials: the amount includes them from the first charge).

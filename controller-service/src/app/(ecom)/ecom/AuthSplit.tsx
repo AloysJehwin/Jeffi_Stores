@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from './EcomLink'
 import { getTranslations } from 'next-intl/server'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'

@@ -103,6 +103,12 @@ ALTER TABLE ONLY public.owner_attribution ADD CONSTRAINT owner_attribution_owner
     FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion_uploads_owner_id_fkey
     FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_referred_owner_id_fkey
+    FOREIGN KEY (referred_owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_referrer_owner_id_fkey
+    FOREIGN KEY (referrer_owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_owner_id_fkey
     FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_tenant_id_fkey
@@ -126,3 +132,21 @@ ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_re
 ALTER TABLE ONLY public.ecom_campaign_recipients ADD CONSTRAINT ecom_campaign_recipients_contact_id_fkey
     FOREIGN KEY (contact_id) REFERENCES public.ecom_campaign_contacts(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.ecom_events ADD CONSTRAINT ecom_events_session_fkey FOREIGN KEY (session_id) REFERENCES public.ecom_sessions(session_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.partners ADD CONSTRAINT partners_application_id_fkey
+    FOREIGN KEY (application_id) REFERENCES public.partner_applications(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.partner_payouts ADD CONSTRAINT partner_payouts_partner_id_fkey
+    FOREIGN KEY (partner_id) REFERENCES public.partners(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_partner_id_fkey
+    FOREIGN KEY (partner_id) REFERENCES public.partners(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_charge_id_fkey
+    FOREIGN KEY (charge_id) REFERENCES public.billing_charges(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_merchant_owner_id_fkey
+    FOREIGN KEY (merchant_owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.partner_commissions ADD CONSTRAINT partner_commissions_payout_id_fkey
+    FOREIGN KEY (payout_id) REFERENCES public.partner_payouts(id) ON DELETE SET NULL;

@@ -11,6 +11,7 @@ import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { currentSite, liveView, siteOrigin } from '@showcase/lib/site'
 import { localBusinessJsonLd, siteMetadata } from '@showcase/lib/seo'
 import { multilingualFor } from '@showcase/lib/multilingual'
+import { poweredByHref } from '@/lib/branding/powered-by'
 import MultilingualFooter from './MultilingualFooter'
 import Paused from './Paused'
 import SiteSections, { siteSectionNodes } from './SiteSections'
@@ -65,6 +66,11 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
     const liveData = showcaseSiteData(liveView(live))
     return runWithSiteData(liveData, () => siteSectionNodes(ids, normalizeDoc(live.page), liveData))
   }
+  // The "Made with Jeffi Commerce" line, in the language the page is shown in; every published site carries it.
+  const poweredBy = {
+    href: poweredByHref({ surface: 'showcase', slug: site.slug, locale: ml.locale }),
+    text: (await getTranslations({ locale: ml.locale, namespace: 'showcase' }))('poweredBy'),
+  }
   const load = (await isCrawler()) ? undefined : loadSections
   const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} load={load} />)
 
@@ -79,7 +85,15 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
         <LeadNotice state={lead} why={why} />
         <main>{body}</main>
         <PhotoCredits credits={[...pictureCredits(site.content.pictures), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
-        {ml.active && <MultilingualFooter name={site.business.name} />}
+        {ml.active ? (
+          <MultilingualFooter name={site.business.name} poweredBy={poweredBy} />
+        ) : (
+          <p className="px-4 pb-4 text-center text-xs text-foreground-muted opacity-70" style={{ fontFamily: 'var(--font-body), system-ui, sans-serif' }}>
+            <a href={poweredBy.href} target="_blank" rel="nofollow noopener" className="hover:opacity-100">
+              {poweredBy.text}
+            </a>
+          </p>
+        )}
       </div>
       <Tracker />
     </>

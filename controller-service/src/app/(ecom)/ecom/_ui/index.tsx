@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../EcomLink'
 import type { ReactNode, ComponentProps } from 'react'
 
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {

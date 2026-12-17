@@ -1793,6 +1793,9 @@
       "queuing": "रांगेत लावत आहे...",
       "post": "पोस्ट करा",
       "saveDraft": "मसुदा म्हणून सेव्ह करा"
+    },
+    "recurring": {
+      "postLanguage": "पोस्टची भाषा"
     }
   },
   "messaging": {
