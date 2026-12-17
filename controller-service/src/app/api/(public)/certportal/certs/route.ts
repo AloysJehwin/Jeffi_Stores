@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   if (!session) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const { rows } = await controlPlanePool().query(
-    `SELECT serial, tenant_id::text, common_name, role, store_name, expires_at, downloaded_at, revoked_at
+    `SELECT serial, tenant_id::text, common_name, role, store_name, expires_at, downloaded_at, revoked_at, label
        FROM portal_certs
       WHERE lower(issued_to) = lower($1)
       ORDER BY created_at DESC`,
@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
     return {
       serial: r.serial,
       commonName: r.common_name,
+      label: r.label ?? null,
       role: r.role,
       storeName: r.store_name,
       adminHost: r.role === 'controller' ? controllerHost() : r.tenant_id ? hosts.get(r.tenant_id) ?? null : platformAdminHost(),

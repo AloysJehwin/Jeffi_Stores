@@ -12,24 +12,15 @@ interface Props {
   admins: any[]
   currentAdminId: string
   scopeLabels: Record<string, string>
+  /** By admin id, computed on the server (team-members certStatus). */
+  certStatuses: Record<string, string>
 }
 
 function displayName(admin: any) {
   return admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.username
 }
 
-function certStatus(admin: any): string {
-  const certs = admin.certificates as any[] | null
-  if (!certs || certs.length === 0) return 'No Certificate'
-  const latest = certs[0]
-  if (latest.is_revoked) return 'Revoked'
-  if (new Date(latest.expires_at) < new Date()) return 'Expired'
-  if (latest.downloaded_at) return 'Active'
-  if (isPlatformOwner(admin.role)) return 'Active'
-  return 'Pending Download'
-}
-
-export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: Props) {
+export default function TeamMobileList({ admins, currentAdminId, scopeLabels, certStatuses }: Props) {
   const [selected, setSelected] = useState<any>(null)
   const t = useTranslations('admin.core')
   const locale = useLocale()
@@ -117,7 +108,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <div>
                 <p className="text-xs text-foreground-muted">{t('team.columns.certificate')}</p>
-                <p className="text-sm text-foreground font-medium">{certLabels[certStatus(selected)]}</p>
+                <p className="text-sm text-foreground font-medium">{certLabels[certStatuses[selected.id] ?? 'No Certificate']}</p>
               </div>
               <div>
                 <p className="text-xs text-foreground-muted">2FA</p>
@@ -134,6 +125,23 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
                 </p>
               </div>
             </div>
+            {((selected.certificates as any[]) || []).some(c => !c.is_revoked && new Date(c.expires_at) >= new Date()) && (
+              <div className="border-t border-border-default pt-4">
+                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('team.certs.title')}</p>
+                <ul className="space-y-1">
+                  {(selected.certificates as any[])
+                    .filter(c => !c.is_revoked && new Date(c.expires_at) >= new Date())
+                    .map(c => (
+                      <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
+                        <span className="truncate text-foreground">{c.label || t('team.certs.unnamed')}</span>
+                        <span className="shrink-0 text-xs text-foreground-muted">
+                          {c.downloaded_at ? t('team.certs.downloadedOn', { date: formatDate(c.downloaded_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('team.certs.notDownloaded')}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
             <div className="border-t border-border-default pt-4">
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('team.columns.scopes')}</p>
               <div className="flex flex-wrap gap-1">

@@ -25,6 +25,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 
 import AdminUserActions from '@/components/admin/AdminUserActions'
 import { isPlatformOwner } from '@/lib/auth/scopes'
+import type { MemberCert } from '@/components/admin/AdminCertificatesDialog'
 
 const admin = {
   id: 'a2',
@@ -39,6 +40,7 @@ const admin = {
   last_login: null,
   created_at: '2026-01-01T00:00:00Z',
   idle_timeout_minutes: 120,
+  certificates: undefined as MemberCert[] | undefined,
 }
 
 const ok = (body: unknown = {}) => ({ ok: true, json: async () => body })
@@ -57,6 +59,21 @@ describe('AdminUserActions', () => {
     mount({ id: 'a1' })
     expect(screen.getByText('You')).toBeInTheDocument()
     expect(screen.queryByTitle('Delete')).toBeNull()
+  })
+
+  it('opens the certificates for a member; an owner row only once they hold one', () => {
+    const cert = { id: 'c1', label: 'Laptop', serial_number: 'aa', issued_at: '2026-01-01T00:00:00Z', expires_at: '2099-01-01T00:00:00Z', is_revoked: false, downloaded_at: null }
+    const row = mount({ certificates: [cert] })
+    fireEvent.click(screen.getByTitle('Certificates: issue another or revoke one'))
+    expect(screen.getByText('Laptop')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Issue certificate' })).toBeInTheDocument()
+    row.unmount()
+    const self = mount({ id: 'a1', role: 'super_admin', certificates: [] })
+    expect(screen.queryByTitle('Certificates: issue another or revoke one')).toBeNull()
+    self.unmount()
+    mount({ id: 'a1', role: 'super_admin', certificates: [cert] })
+    expect(screen.getByTitle('Certificates: issue another or revoke one')).toBeInTheDocument()
+    expect(screen.getByText('You')).toBeInTheDocument()
   })
 
   it('shows Super Admin for an owner and no actions', () => {

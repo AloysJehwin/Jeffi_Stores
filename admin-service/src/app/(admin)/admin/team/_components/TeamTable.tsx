@@ -10,6 +10,8 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import TeamMobileList from './TeamMobileList'
 
 const name = (a: any) => (a.first_name && a.last_name ? `${a.first_name} ${a.last_name}` : a.username)
+// One certificate per device: the live ones (newest first, as the server orders them).
+const liveCerts = (a: any) => ((a.certificates as any[]) || []).filter(c => !c.is_revoked && new Date(c.expires_at) >= new Date())
 
 /** Members table of the Team tab; cert statuses are computed on the server and passed by id. */
 export default function TeamTable({
@@ -86,19 +88,32 @@ export default function TeamTable({
     { key: 'status', label: t('team.columns.status'), sort: a => (a.is_active !== false ? 0 : 1), render: a => <StatusBadge status={a.is_active !== false ? 'true' : 'false'} map={{ true: { label: tc('status.active'), tone: 'green' }, false: { label: tc('status.inactive'), tone: 'muted' } }} /> },
     { key: 'mfa', label: '2FA', sort: a => (a.mfa_enabled ? 0 : 1), render: a => <span className={badgeCls(a.mfa_enabled ? 'green' : 'amber')}>{a.mfa_enabled ? t('team.on') : t('team.off')}</span> },
     { key: 'mobile', label: t('team.columns.mobile'), sort: a => a.mobile_hint ?? '~', hideBelow: 'lg', render: a => <span className="text-xs text-foreground-secondary whitespace-nowrap">{a.mobile_hint ?? '—'}</span> },
-    { key: 'cert', label: t('team.columns.certificate'), sort: a => certStatuses[a.id] ?? 'No Certificate', render: a => <StatusBadge status={certStatuses[a.id] ?? 'No Certificate'} map={certMap} /> },
+    {
+      key: 'cert',
+      label: t('team.columns.certificate'),
+      sort: a => certStatuses[a.id] ?? 'No Certificate',
+      render: a => {
+        const live = liveCerts(a).length
+        return (
+          <div className="flex items-center gap-1.5 whitespace-nowrap">
+            <StatusBadge status={certStatuses[a.id] ?? 'No Certificate'} map={certMap} />
+            {live > 1 && <span className="text-xs text-foreground-muted">{t('team.certs.devices', { count: live })}</span>}
+          </div>
+        )
+      },
+    },
     {
       key: 'expiry',
       label: t('team.columns.expiry'),
       sortType: 'date',
       sort: a => {
-        const cert = (a.certificates as any[])?.[0]
-        return cert && !cert.is_revoked ? new Date(cert.expires_at).getTime() : 0
+        const cert = liveCerts(a)[0]
+        return cert ? new Date(cert.expires_at).getTime() : 0
       },
       hideBelow: 'xl',
       render: a => {
-        const cert = (a.certificates as any[])?.[0]
-        return <span className="text-xs text-foreground-secondary whitespace-nowrap">{cert && !cert.is_revoked ? formatDate(cert.expires_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '—'}</span>
+        const cert = liveCerts(a)[0]
+        return <span className="text-xs text-foreground-secondary whitespace-nowrap">{cert ? formatDate(cert.expires_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '—'}</span>
       },
     },
     {
@@ -135,7 +150,7 @@ export default function TeamTable({
       paged
       noun={t('team.noun')}
       empty={t('team.empty')}
-      mobile={rows => <TeamMobileList admins={rows} currentAdminId={currentAdminId} scopeLabels={scopeLabels} />}
+      mobile={rows => <TeamMobileList admins={rows} currentAdminId={currentAdminId} scopeLabels={scopeLabels} certStatuses={certStatuses} />}
       bare
     />
   )
