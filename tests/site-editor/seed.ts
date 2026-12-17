@@ -25,6 +25,9 @@ export interface Seeded {
   /** The store had no Site Builder pages (or theme) before: down takes away what up published. */
   emptyBefore: { pages: boolean; theme: boolean }
   blocks: { hero: string; classic: string }
+  adminId: string
+  /** up turned the admin's page tours off ('*' dismissed): down turns them back on. */
+  toursOff: boolean
 }
 
 async function up() {
@@ -41,6 +44,11 @@ async function up() {
 
   const admin = await queryOne<{ id: string; role: string }>(`SELECT id, role FROM admins WHERE is_active = true AND role = 'super_admin' ORDER BY created_at LIMIT 1`)
   if (!admin) throw new Error('no active store owner (super_admin) in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
+
+  // A new admin's page tour opens by itself and dims the page; turn tours off as the admin's own opt-out does.
+  const hadOptOut = !!(await queryOne(`SELECT 1 FROM admin_tour_progress WHERE admin_id = $1::uuid AND tour_id = '*'`, [admin.id]))
+  const toursOff = prior?.toursOff ?? !hadOptOut
+  if (!hadOptOut) await query(`INSERT INTO admin_tour_progress (admin_id, tour_id, version, status) VALUES ($1::uuid, '*', 1, 'dismissed')`, [admin.id])
 
   const doc = await editorHomeDoc()
   const classic = 'ed-classic'
@@ -73,6 +81,8 @@ async function up() {
     flagBefore: before,
     emptyBefore,
     blocks: { hero: 'ed-hero', classic },
+    adminId: admin.id,
+    toursOff,
   }
   fs.mkdirSync(path.dirname(SEED_PATH), { recursive: true })
   fs.writeFileSync(SEED_PATH, JSON.stringify(seeded, null, 2))
@@ -92,6 +102,7 @@ async function down() {
   // The AI spec's calls (tests/site-editor/ai-mock.ts) as the store's AI usage.
   await query(`DELETE FROM ai_usage WHERE model = 'mock-claude'`)
   await revokeSession(s.sid).catch(() => {})
+  if (s.toursOff && s.adminId) await query(`DELETE FROM admin_tour_progress WHERE admin_id = $1::uuid AND tour_id = '*'`, [s.adminId])
   if (s.emptyBefore?.pages) {
     await query(`DELETE FROM site_versions`)
     await query(`DELETE FROM site_pages`)
