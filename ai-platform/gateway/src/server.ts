@@ -18,6 +18,8 @@ import {
 import { embedDefault, handleEmbed, type EmbedDeps } from './embed'
 import { InstalledModels, modelSource, parseModels, razerModels, withRegistry } from './models'
 import { registry } from './registry'
+import { handleEnrich, rejectEnrichment, type EnrichDeps } from './enrich'
+import { CodedHttpError } from './errors'
 import { customImageProviders, customSttProviders, customTtsProviders } from './registry-wrap'
 import { handleRegistryReload, handleRegistryTest, registryReport, type RegistryHttpDeps } from './registry-http'
 import { providersReport } from './providers-report'
@@ -180,10 +182,12 @@ async function readiness(): Promise<{ ok: boolean; reason?: string; queue: boole
 // ── Chat: providers in route order; each answer goes through the two-tier cache ──────────────
 type Emit = (e: AiChatStreamEvent) => void
 
-async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
-  const req: AiChatRequest = { ...raw, models: parseModels(raw.models, 'text', models) }
-  const ready = (p: TextProviderName) => (p === 'anthropic' ? anthropicAvailable(req) : p === 'azure' ? azureProvider.chatConfigured() : p === 'razer' ? true : registry.customServes(p, 'text'))
-  const route = chatRoute(textRoute(req), ready, razer.up('text'))
+// `opts.route` (enrichment): providers in order with their registry models already on the request, served as 'enrich'.
+async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal, opts: { route?: TextProviderName[]; cap?: 'text' | 'enrich' } = {}): Promise<AiChatResponse> {
+  const cap = opts.cap ?? 'text'
+  const req: AiChatRequest = opts.route ? raw : { ...raw, models: parseModels(raw.models, 'text', models) }
+  const ready = (p: TextProviderName) => (p === 'anthropic' ? anthropicAvailable(req) : p === 'azure' ? azureProvider.chatConfigured() : p === 'razer' ? true : registry.customServes(p, cap))
+  const route = chatRoute(opts.route ?? textRoute(req), ready, razer.up('text'))
   if (!route.length) throw new NotConfiguredError('no text provider in the requested order is available')
   const failures: string[] = []
   for (const provider of route) {
@@ -194,7 +198,7 @@ async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal)
       const r = provider === 'anthropic' ? await chatAnthropic(req, tracked, signal)
         : provider === 'azure' ? await chatAzure(req, tracked, signal)
           : provider === 'razer' ? await chatRazer(req, tracked)
-            : await chatCustom(provider, req, tracked, signal)
+            : await chatCustom(provider, req, tracked, signal, cap)
       return failures.length ? { ...r, fallbackUsed: true } : r
     } catch (err) {
       // Partial output already reached the client, or nothing left to try: surface the error.
@@ -256,10 +260,10 @@ async function chatAzure(req: AiChatRequest, emit?: Emit, signal?: AbortSignal):
 }
 
 // A custom provider from the registry: its adapter answers, with the same two-tier cache (keyed by slug and model).
-async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
+async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?: AbortSignal, cap: 'text' | 'enrich' = 'text'): Promise<AiChatResponse> {
   const start = Date.now()
   const cp = registry.custom(slug)
-  const model = registry.pickModel(slug, 'text', req.models?.[slug])
+  const model = registry.pickModel(slug, cap, req.models?.[slug])
   if (!cp?.chat || !model) throw new NotConfiguredError(`text provider ${slug} is not configured`)
   const keyed = `${slug}:${model}`
   const hit = await cached(req, keyed, slug, start)
@@ -460,7 +464,7 @@ function json(res: import('node:http').ServerResponse, status: number, body: unk
 }
 
 function errorStatus(err: unknown): number {
-  return err instanceof HttpError || err instanceof ValidationError || err instanceof UpstreamError || err instanceof NotConfiguredError
+  return err instanceof HttpError || err instanceof ValidationError || err instanceof UpstreamError || err instanceof NotConfiguredError || err instanceof CodedHttpError
     ? err.status : 500
 }
 
@@ -494,6 +498,7 @@ const registryDeps: RegistryHttpDeps = {
   razerHealthy: () => razer.up('text'),
 }
 registry.start(pgPool, CONFIG.registryRefreshMs)
+const enrichDeps: EnrichDeps = { pool: pgPool, chat: (req, route) => handleChat(req, undefined, undefined, route ? { route, cap: 'enrich' } : {}) }
 
 const server = createServer(async (req, res) => {
   try {
@@ -520,10 +525,17 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && path === '/v1/registry/reload') return json(res, 200, await handleRegistryReload(registryDeps))
     if (req.method === 'POST' && path === '/v1/registry/test') return json(res, 200, await handleRegistryTest(await readBody(req, 64 * 1024), registryDeps))
     if (req.method === 'POST' && path === '/v1/chat') {
-      return json(res, 200, await handleChat(await readBody(req)))
+      const body = await readBody(req)
+      rejectEnrichment(body)
+      return json(res, 200, await handleChat(body))
     }
     if (req.method === 'POST' && path === '/v1/chat/stream') {
-      return await streamChat(await readBody(req), res)
+      const body = await readBody(req)
+      rejectEnrichment(body)
+      return await streamChat(body, res)
+    }
+    if (req.method === 'POST' && path === '/v1/enrich') {
+      return json(res, 200, await handleEnrich(await readBody(req), enrichDeps))
     }
     if (req.method === 'POST' && path === '/v1/embed') {
       return json(res, 200, await handleEmbed(await readBody(req), embedDeps))
@@ -584,6 +596,7 @@ const server = createServer(async (req, res) => {
     const status = errorStatus(err)
     const body: Record<string, unknown> = { error: err instanceof Error ? err.message : 'internal error' }
     if (err instanceof UpstreamError) body.tried = err.tried
+    if (err instanceof CodedHttpError) body.code = err.code
     json(res, status, body)
   }
 })

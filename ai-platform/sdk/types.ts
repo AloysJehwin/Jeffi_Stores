@@ -87,6 +87,8 @@ export interface TokenUsage {
   cacheWriteTokens?: number
   /** Input tokens weighted to the uncached input price (cache reads/writes scaled); bill on this. */
   billedPromptTokens?: number
+  /** Flat-priced work (enrichment): one 'call' per request, costInr is that call's price. */
+  units?: { type: string; qty: number }[]
 }
 
 export type TextResponseProvider = 'openai' | 'ollama' | 'anthropic' | 'azure' | (string & {})
@@ -105,6 +107,12 @@ export interface AiChatResponse {
   providerState?: ProviderState
   stopReason?: string
 }
+
+/** POST /v1/enrich: a chat request; feature and modelHint are fixed by the gateway. */
+export type EnrichRequest = Omit<AiChatRequest, 'modelHint' | 'forceProvider'> & { feature?: string }
+
+/** POST /v1/enrich answer: the chat response plus the capability that served it. */
+export type EnrichResponse = AiChatResponse & { capability: 'enrich' }
 
 /** NDJSON frames from POST /v1/chat/stream, one JSON object per line. */
 export type AiChatStreamEvent =

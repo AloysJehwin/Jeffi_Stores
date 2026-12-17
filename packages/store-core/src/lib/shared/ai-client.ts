@@ -49,6 +49,8 @@ export interface AiChatUsage {
   cacheWriteTokens?: number
   /** Input tokens weighted to the uncached input price; tenant billing uses this. */
   billedPromptTokens?: number
+  /** Priced units when not tokens (POST /v1/enrich on a per-call price). */
+  units?: { type: 'call'; qty: number }[]
 }
 
 export interface AiChatResponse {
@@ -245,18 +247,23 @@ const chatHold = (req: AiChatRequest) => (req.billing === false ? Promise.resolv
 const chatResult = (req: AiChatRequest, res: AiChatResponse): HoldResult => ({
   provider: res.provider || 'ollama',
   model: res.model || '',
-  units: chatUnits(req, res),
+  units: res.usage?.units?.length ? res.usage.units : chatUnits(req, res),
   costInr: Number(res.usage?.costInr ?? 0),
   latencyMs: res.latencyMs,
   cache: res.cache ?? null,
 })
 
 export async function aiChat(req: AiChatRequest): Promise<AiChatResponse> {
+  return aiChatAt('/v1/chat', req)
+}
+
+/** aiChat against another chat-shaped gateway route (POST /v1/enrich: lib/ai/enrich-client.ts). */
+export async function aiChatAt(path: '/v1/chat' | '/v1/enrich', req: AiChatRequest): Promise<AiChatResponse> {
   const hold = await chatHold(req)
   let res: AiChatResponse
   try {
     const ctx = await gatewayContext(req.cacheNamespace)
-    res = (await gatewayPost('/v1/chat', { ...req, ...ctx }, '', true)) as AiChatResponse
+    res = (await gatewayPost(path, { ...req, ...ctx }, '', true)) as AiChatResponse
   } catch (err) {
     if (hold) await releaseHold(hold, err)
     throw err

@@ -3,7 +3,8 @@ export const maxDuration = 120
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
+import { refuseWhenEnrichmentOff } from '@/lib/ai/enrichment-gate'
 import { resolveAiScope, parseAiJson, aiDenial } from '@/lib/auth/ai-scope'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 
@@ -43,6 +44,8 @@ export async function POST(request: NextRequest) {
   }
   const denied = aiDenial(admin.role, admin.scopes, scope)
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
+  const off = await refuseWhenEnrichmentOff()
+  if (off) return off
 
   const { scenario, fields } = body
   if (!scenario || typeof scenario !== 'string' || scenario.trim().length < 3) {
@@ -66,9 +69,8 @@ Return JSON matching this schema exactly:
 ${schema}`
 
   try {
-    const r = await aiChat({
+    const r = await aiEnrich({
       feature: 'form_fill',
-      modelHint: 'enrich',
       jsonMode: true,
       temperature: 0.3,
       noCache: true,

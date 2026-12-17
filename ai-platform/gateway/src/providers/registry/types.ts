@@ -4,8 +4,8 @@
 import type { AiChatRequest, AiChatStreamEvent, AiToolCall, TokenUsage, VisionRequest } from '../../../../sdk/types'
 import type { ImageGenInput, ImageGenOutput, SpeakInput, SpeakOutput, TranscribeInput, TranscribeOutput } from '../types'
 
-export type RegistryCapability = 'text' | 'vision' | 'image' | 'video' | 'stt' | 'tts' | 'embed'
-export const REGISTRY_CAPABILITIES: readonly RegistryCapability[] = ['text', 'vision', 'image', 'video', 'stt', 'tts', 'embed']
+export type RegistryCapability = 'text' | 'vision' | 'image' | 'video' | 'stt' | 'tts' | 'embed' | 'enrich'
+export const REGISTRY_CAPABILITIES: readonly RegistryCapability[] = ['text', 'vision', 'image', 'video', 'stt', 'tts', 'embed', 'enrich']
 
 export type RegistryAdapter = 'openai_compatible' | 'anthropic' | 'gemini'
 export const REGISTRY_ADAPTERS: readonly RegistryAdapter[] = ['openai_compatible', 'anthropic', 'gemini']

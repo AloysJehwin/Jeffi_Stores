@@ -75,6 +75,35 @@ Store routing: Settings → Providers may order or pick a custom provider; `norm
 `lib/providers/policy.ts`) accepts a slug the registry lists. The gateway's AI_*_PROVIDERS env vars are unset in the
 manifests, so the registry priorities apply; setting one pins that capability's order again (`orderSource: 'env'`).
 
+### Enrichment
+
+AI enrichment (the "AI enrich" field button, catalog enrichment, product copy, SEO/entity copy, Google taxonomy,
+product FAQs, AI form fill) has its own gateway endpoint, `POST /v1/enrich`, and its own capability, `enrich`.
+
+- Routing: registry providers with a model that has the `enrich` capability, by priority (the model marked default for
+  `enrich`, else the first); with none, the request's own provider order. A coded provider joins only through a
+  registry row with an enrich model.
+- Price: an `ai_price_list` row `capability = 'text'`, `unit_type = 'call'` for the serving provider and model bills a
+  flat per-call cost (Providers › Registry, "Cost per call"); without one the call is billed by its tokens.
+- `/v1/chat` and `/v1/chat/stream` refuse an enrichment request (400 `use_enrich_endpoint`).
+
+Store code calls `aiEnrich` (store-core `lib/ai/enrich-client.ts`), never `aiChat`, for enrichment.
+
+Each store switches enrichment on in its own admin, Settings › Providers › AI enrichment (control-plane
+`tenant_ai_enrichment`; no row = off, so every store, the flagship included, starts off). Turning it on shows the
+price first: ₹ per call from the per-call price above (× the AI margin), else "up to" a typical call's tokens at the
+dearest text price, plus the store's own 30-day average. `PUT /api/admin/settings/ai-enrichment` needs that price back
+(`confirmPerCallInr`) and answers 409 with the new quote if it moved. While it is off, nothing is called or charged:
+
+| Layer | While off |
+| --- | --- |
+| Admin UI | `AIEnrichButton` hides its button (GET on its endpoint returns `{ enabled }`) |
+| Store routes | `refuseWhenEnrichmentOff` answers 403 `enrichment_off` before any AI work (admin, ecom and controller enrich routes, ai-fill-form, ai-faqs, catalog-enrichment run-all) |
+| Store client | `aiEnrich` throws `EnrichmentOffError` (403) before the wallet hold |
+| Gateway | `/v1/enrich` reads `tenant_ai_enrichment` for the request's store and answers 403 `enrichment_off`; it fails closed |
+
+The ecom console's enrich button checks the workspace being billed; the controller's checks the flagship's switch.
+
 ## Couriers
 
 Coded rows (`delhivery`, `shiprocket`) carry a switch and a priority; added couriers use the `generic_http` adapter.

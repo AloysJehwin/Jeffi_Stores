@@ -2,7 +2,8 @@ export const maxDuration = 120
 
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
+import { refuseWhenEnrichmentOff } from '@/lib/ai/enrichment-gate'
 import { aiDenial, parseAiJson } from '@/lib/auth/ai-scope'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 
@@ -12,6 +13,8 @@ export async function POST(req: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const denied = aiDenial(admin.role, admin.scopes, 'products:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
+  const off = await refuseWhenEnrichmentOff()
+  if (off) return off
 
   const body = await req.json().catch(() => null)
   const context = String(body?.context || '').trim()
@@ -21,9 +24,8 @@ export async function POST(req: NextRequest) {
   const count = Math.min(8, Math.max(1, Number(body?.count) || 5))
 
   try {
-    const r = await aiChat({
+    const r = await aiEnrich({
       feature: 'enrichment',
-      modelHint: 'enrich',
       jsonMode: true,
       temperature: 0.4,
       noCache: true,

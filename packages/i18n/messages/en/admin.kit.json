@@ -1141,6 +1141,29 @@
       "description": "The photo libraries searched before AI generation, for every store. The AI gateway holds their keys, from the platform's secrets.",
       "loading": "Loading…",
       "libraries": "Stock photo libraries"
+    },
+    "enrichment": {
+      "title": "AI enrichment",
+      "description": "Every \"AI enrich\" button and catalog enrichment call is charged to this store's wallet. It stays off until you turn it on here.",
+      "loading": "Loading...",
+      "loadFailed": "Could not load the AI enrichment setting.",
+      "saveFailed": "Could not save the AI enrichment setting.",
+      "on": "On: AI enrichment is available",
+      "off": "Off: AI enrich buttons are hidden",
+      "toggle": "AI enrichment",
+      "changed": "Changed by {by} on {at}",
+      "needsWrite": "You need settings write access to change this.",
+      "dialogTitle": "Turn on AI enrichment?",
+      "dialogBody": "Each enrichment call is charged to your store wallet. Check the price before you accept.",
+      "cancel": "Cancel",
+      "accept": "Turn on and accept the charges",
+      "priceMoved": "The price changed. Review the new price and confirm again.",
+      "perCall": "{price} per call",
+      "perCallUpTo": "Up to {price} per call",
+      "tokensNote": "This is an upper-bound estimate from a typical call; the actual charge can be lower.",
+      "estimate": "{calls} calls = about {total}",
+      "estimateUpTo": "{calls} calls = up to about {total}",
+      "recent": "Your last 30 days: {avg} on average per call, {count} calls."
     }
   },
   "stepUp": {

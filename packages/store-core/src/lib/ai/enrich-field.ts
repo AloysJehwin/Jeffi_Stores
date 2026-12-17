@@ -1,4 +1,4 @@
-import { aiChat } from '@/lib/shared/ai-client'
+import { aiEnrich } from '@/lib/ai/enrich-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { BUILTIN_TEMPLATE_VARIABLES, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 import { AD_CRAFT, COPY_CRAFT } from './copy-craft'
@@ -187,9 +187,8 @@ export async function enrichField(i: EnrichInput): Promise<string> {
   let strict = ''
   let lastRaw = ''
   for (let attempt = 0; attempt < 4; attempt++) {
-    const r = await aiChat({
+    const r = await aiEnrich({
       feature: 'enrichment',
-      modelHint: 'enrich',
       jsonMode: true,
       temperature: i.value.trim() ? 0.3 : 0.6,
       noCache: true,

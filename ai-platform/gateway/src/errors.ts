@@ -6,3 +6,7 @@ export class UpstreamError extends Error {
   readonly status = 502
 }
 export class NotConfiguredError extends Error { readonly status = 503 }
+/** A refusal the client branches on: `code` rides in the JSON body next to `error`. */
+export class CodedHttpError extends Error {
+  constructor(readonly status: number, message: string, readonly code: string) { super(message) }
+}

@@ -219,7 +219,7 @@ export function costFor(provider: string, model: string, units: PriceCells): num
 }
 
 /** Claude usage: prompt split into uncached, cache-write and cache-read tokens, each at its own price. */
-export function anthropicUsage(model: string, u: { input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }): Required<TokenUsage> {
+export function anthropicUsage(model: string, u: { input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }): Required<Omit<TokenUsage, 'units'>> {
   const n = (x: number | null | undefined) => Math.max(0, Math.floor(x || 0))
   const uncached = n(u.input_tokens), out = n(u.output_tokens), read = n(u.cache_read_input_tokens), write = n(u.cache_creation_input_tokens)
   const inPrice = unitPrice('anthropic', model, 'token_1k_in')

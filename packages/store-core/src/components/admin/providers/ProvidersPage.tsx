@@ -11,6 +11,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { CAPS, PROVIDERS_URL, type ProvidersData, type TenantRow } from './model'
 import ChannelProviders from './ChannelProviders'
 import AiRouting from './AiRouting'
+import AiEnrichmentCard from './AiEnrichmentCard'
 import Integrations from './Integrations'
 import SecretsStatus from './SecretsStatus'
 import StockImagesCard from './StockImagesCard'
@@ -123,6 +124,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
               })}
             </p>
           )}
+          {readOnly && <AiEnrichmentCard />}
           <ChannelProviders data={data} flagship={flagship} canWrite={canWrite} onSaved={reload} />
           <AiRouting data={data} canWrite={canWrite} onSaved={reload} />
           {/* Secret status and tests: the controller only. */}

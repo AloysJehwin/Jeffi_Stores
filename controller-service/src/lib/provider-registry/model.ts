@@ -6,7 +6,7 @@ import { COURIER_TEMPLATE } from '@/lib/shipping/providers/generic/config'
 export const PROVIDER_KINDS = ['ai', 'courier', 'sms', 'whatsapp'] as const
 export type ProviderKind = (typeof PROVIDER_KINDS)[number]
 
-export const AI_CAPABILITIES = ['text', 'vision', 'image', 'video', 'stt', 'tts', 'embed'] as const
+export const AI_CAPABILITIES = ['text', 'vision', 'image', 'video', 'stt', 'tts', 'embed', 'enrich'] as const
 export type AiCapability = (typeof AI_CAPABILITIES)[number]
 
 /** Adapters a custom provider of each kind can use. SMS and WhatsApp have none yet (DLT sender ids, Meta templates
@@ -47,11 +47,14 @@ export const PRICE_UNITS: Record<AiCapability, readonly string[]> = {
   video: ['video_second'],
   stt: ['audio_minute'],
   tts: ['tts_1k_chars'],
+  // Enrichment (POST /v1/enrich) is priced per call; a model without a call price is billed by its tokens.
+  enrich: ['call'],
 }
 
 /** ai_price_list.capability for a unit (the price list predates stt/tts and groups them as audio). */
 export const PRICE_CAPABILITY: Record<string, string> = {
   token_1k_in: 'text', token_1k_out: 'text', image: 'image', video_second: 'video', audio_minute: 'audio', tts_1k_chars: 'audio',
+  call: 'text',
 }
 
 /** The env var a custom provider's key is read from, suggested from its slug. */

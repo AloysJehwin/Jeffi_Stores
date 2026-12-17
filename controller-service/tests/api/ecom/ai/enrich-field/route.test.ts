@@ -14,8 +14,10 @@ vi.mock('@/lib/tenant-registry', () => ({
   blockedServices: (rows: Array<{ service: string; status: string }>) => new Map(rows.filter(r => r.status !== 'approved').map(r => [r.service, r.status])),
 }))
 vi.mock('@/lib/ai/enrich-field', () => ({ enrichField: mockEnrich, parseEnrichBody: (b: object) => b }))
+const gate = vi.hoisted(() => ({ refuse: vi.fn(async (_t?: string | null): Promise<Response | null> => null), status: vi.fn(async (_t?: string | null) => Response.json({ enabled: true })) }))
+vi.mock('@/lib/ai/enrichment-gate', () => ({ refuseWhenEnrichmentOff: gate.refuse, enrichmentStatus: gate.status }))
 
-import { POST } from '@controller/app/api/(ecom)/ecom/ai/enrich-field/route'
+import { GET, POST } from '@controller/app/api/(ecom)/ecom/ai/enrich-field/route'
 import { billedTenantId } from '@/lib/ai/billing'
 
 const TENANT = { id: 't-1', display_name: 'Acme', service_types: ['messaging'] }
@@ -64,5 +66,33 @@ describe('POST /api/ecom/ai/enrich-field', () => {
     const res = await POST(req({ field: 'desc' }))
     expect(res.status).toBe(402)
     expect((await res.json()).error).toBe('wallet empty')
+  })
+})
+
+describe('AI enrichment switch on /api/ecom/ai/enrich-field', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockOwnerApi.mockResolvedValue({ owner: { id: 'o-1' }, tenant: TENANT, tenants: [TENANT] })
+    mockApprovals.mockResolvedValue([])
+  })
+
+  it("refuses with 403 before any AI work when the workspace's switch is off", async () => {
+    gate.refuse.mockResolvedValueOnce(Response.json({ error: 'off', code: 'enrichment_off' }, { status: 403 }))
+    const res = await POST(req({ field: 'x' }))
+    expect(res.status).toBe(403)
+    expect((await res.json()).code).toBe('enrichment_off')
+    expect(gate.refuse).toHaveBeenCalledWith('t-1')
+    expect(mockEnrich).not.toHaveBeenCalled()
+  })
+
+  it("GET reports the workspace's switch", async () => {
+    const res = await GET(new NextRequest('https://ecom.jeffistores.in/api/ecom/ai/enrich-field'))
+    expect(await res.json()).toEqual({ enabled: true })
+    expect(gate.status).toHaveBeenCalledWith('t-1')
+  })
+
+  it('GET returns the guard response when not signed in', async () => {
+    mockOwnerApi.mockResolvedValue(NextResponse.json({ error: 'Not signed in' }, { status: 401 }))
+    expect((await GET(new NextRequest('https://ecom.jeffistores.in/api/ecom/ai/enrich-field'))).status).toBe(401)
   })
 })

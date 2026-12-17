@@ -354,5 +354,6 @@ ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_adapt
 ALTER TABLE ONLY public.provider_registry ADD CONSTRAINT provider_registry_health_check CHECK (health_status IS NULL OR health_status IN ('ok','failed'));
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_provider_model_key UNIQUE (provider_id, model_id);
+ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment_pkey PRIMARY KEY (tenant_id);
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
     CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);

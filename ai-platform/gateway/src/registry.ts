@@ -47,7 +47,7 @@ const METADATA_HOSTS = new Set(['metadata.google.internal', 'metadata', '[fd00:e
 const LINK_LOCAL = /^169\.254\.\d{1,3}\.\d{1,3}$/
 /** Capability -> the adapter method that serves it. */
 const METHOD: Record<RegistryCapability, keyof CustomProvider> = {
-  text: 'chat', vision: 'vision', image: 'generateImage', video: 'chat', stt: 'transcribe', tts: 'speak', embed: 'embed',
+  text: 'chat', vision: 'vision', image: 'generateImage', video: 'chat', stt: 'transcribe', tts: 'speak', embed: 'embed', enrich: 'chat',
 }
 
 const warnedOnce = new Set<string>()

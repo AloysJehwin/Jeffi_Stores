@@ -260,7 +260,8 @@
         "video": "Video",
         "stt": "Speech to text",
         "tts": "Text to speech",
-        "embed": "Embeddings"
+        "embed": "Embeddings",
+        "enrich": "Enrichment"
       },
       "skipped": "The gateway skips this row: {reason}",
       "switch": "Use {name}",
@@ -312,7 +313,8 @@
         "image": "Cost per image (INR)",
         "video_second": "Cost per second of video (INR)",
         "audio_minute": "Cost per audio minute (INR)",
-        "tts_1k_chars": "Cost per 1,000 characters (INR)"
+        "tts_1k_chars": "Cost per 1,000 characters (INR)",
+        "call": "Cost per call (INR)"
       },
       "form": {
         "addTitle": "Add a provider: {kind}",

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { RequireAi } from '@/contexts/AdminScopesContext'
 import type { AiActionScope } from '@/lib/auth/ai-scope'
 import type { EnrichFormat } from '@/lib/ai/enrich-field'
+import { invalidateEnrichmentStatus, useEnrichmentEnabled } from './ai/useEnrichmentEnabled'
 
 export const ECOM_ENRICH_ENDPOINT = '/api/ecom/ai/enrich-field'
 export const ECOM_SCENARIO_ENDPOINT = '/api/ecom/ai/template-scenario'
@@ -74,6 +75,8 @@ export default function AIEnrichButton({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [prev, setPrev] = useState<string | null>(null)
+  const enabled = useEnrichmentEnabled(endpoint)
+  const hidden = !aiFill && enabled !== true
 
   async function handleEnrich() {
     if (loading || aiBusy) return
@@ -98,8 +101,9 @@ export default function AIEnrichButton({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fieldLabel, value, context, scope, format, variables, maxLength, write, broadcast, literal }),
       })
-      const data = (await res.json()) as { result?: string; error?: string }
+      const data = (await res.json()) as { result?: string; error?: string; code?: string }
       if (!res.ok || !data.result) {
+        if (res.status === 403 && data.code === 'enrichment_off') invalidateEnrichmentStatus()
         setError(data.error || t('shared.aiEnrich.failed'))
         return
       }
@@ -124,7 +128,7 @@ export default function AIEnrichButton({
   const canRun = !busy && (aiFill ? true : !!value.trim() || !!write)
   // The ecom console has no admin scope context and the controller has its own roles: their routes check instead.
   const ownGate = endpoint === ECOM_ENRICH_ENDPOINT || endpoint.startsWith(CONTROLLER_ENRICH_ENDPOINT)
-  const gate = (node: React.ReactNode) => (ownGate ? node : <RequireAi scope={scope}>{node}</RequireAi>)
+  const gate = (node: React.ReactNode) => (hidden ? null : ownGate ? node : <RequireAi scope={scope}>{node}</RequireAi>)
   const buttons = (
     <>
       {prev !== null && !aiFill && (
@@ -172,9 +176,9 @@ export default function AIEnrichButton({
   }
 
   if (placement === 'inline') {
-    return gate(
+    return (
       <>
-        <div className="flex items-center gap-1 self-center">{buttons}</div>
+        {gate(<div className="flex items-center gap-1 self-center">{buttons}</div>)}
         {error && <p className="text-[11px] text-red-500 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
       </>
     )
