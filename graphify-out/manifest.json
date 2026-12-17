@@ -62785,8 +62785,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/visitor/AccessibilityStatement.tsx": {
-    "mtime": 1797489204.3909712,
-    "ast_hash": "3013ebae779d986cfd319850509d1c0c",
+    "mtime": 1797504475.5054574,
+    "ast_hash": "f4227859c4acf2cce3f0dfe1f255bb0c",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/a11y/brand-css.ts": {
@@ -62990,8 +62990,8 @@
     "semantic_hash": ""
   },
   "showcase-service/src/app/accessibility/page.tsx": {
-    "mtime": 1797489240.3757956,
-    "ast_hash": "ac87e3138753f1e05497f20aafeeb8a0",
+    "mtime": 1797504153.964891,
+    "ast_hash": "992881d96b072bb83dec375a63fb4a9b",
     "semantic_hash": ""
   },
   "showcase-service/tests/app/accessibility.axe.test.tsx": {
@@ -63269,14 +63269,14 @@
     "ast_hash": "994242b8332fc091d2547f9650bed791",
     "semantic_hash": ""
   },
-  "storefront-service/tests/api/webhooks/courier/route.test.ts": {
-    "mtime": 1797503595.5563672,
-    "ast_hash": "71254cf170639f1d1aed89dedaa461b2",
-    "semantic_hash": ""
-  },
   "docs/PROVIDER_REGISTRY.md": {
     "mtime": 1797503595.4673967,
     "ast_hash": "60c44c865dca70ca4f57e4f3e0d18173",
+    "semantic_hash": ""
+  },
+  "storefront-service/tests/api/webhooks/courier/[slug]/route.test.ts": {
+    "mtime": 1797503595.5563672,
+    "ast_hash": "71254cf170639f1d1aed89dedaa461b2",
     "semantic_hash": ""
   }
 }
