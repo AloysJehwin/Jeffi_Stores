@@ -21,7 +21,7 @@ export type LoadFeed = (cursor: unknown) => Promise<FeedBatch>
 
 /** Loads that start on scroll; after these a button asks for more, so the footer can be reached. */
 export const FEED_AUTO_LOADS = 8
-// Rows start loading about a screen and a half before the shopper reaches them.
+// Rows start loading about a screen and a half before the shopper reaches their skeletons.
 export const FEED_ROOT_MARGIN = '0px 0px 150% 0px'
 const FIRST_SHAPES: FeedShape[] = ['products', 'products', 'products']
 
@@ -143,8 +143,10 @@ export default function HomeFeedClient({ load }: { load: LoadFeed }) {
       {rows.map(r => (
         <FeedItem key={r.key} node={r.node} />
       ))}
-      <div ref={sentinel} aria-hidden="true" className="h-px" />
-      {skeletons && shapes.map((shape, i) => <FeedSkeleton key={`${loads}-${i}`} shape={shape} index={rows.length + i} />)}
+      {/* Watched instead of a marker above it: a shopper who jumps past the skeletons still gets them filled. */}
+      <div ref={sentinel} className="min-h-px">
+        {skeletons && shapes.map((shape, i) => <FeedSkeleton key={`${loads}-${i}`} shape={shape} index={rows.length + i} />)}
+      </div>
       <p className="sr-only" aria-live="polite">
         {loading ? t('loading') : ''}
       </p>
