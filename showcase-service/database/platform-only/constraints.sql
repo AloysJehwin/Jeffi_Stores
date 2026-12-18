@@ -8,6 +8,9 @@ ALTER TABLE ONLY public.showcase_sites ADD CONSTRAINT showcase_sites_slug_check 
 
 ALTER TABLE ONLY public.showcase_leads ADD CONSTRAINT showcase_leads_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_status_check CHECK (((status)::text = ANY ((ARRAY['building'::character varying, 'ready'::character varying, 'failed'::character varying, 'published'::character varying, 'discarded'::character varying])::text[])));
+
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_site_session_key UNIQUE (site_id, session_id);
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_max_scroll_check CHECK (((max_scroll >= 0) AND (max_scroll <= 100)));

@@ -153,10 +153,25 @@ describe('a call about another business than the lead row', () => {
     expect(h.query.mock.calls.some(([sql, p]) => /UPDATE outreach_contacts SET[\s\S]*business_name =/.test(sql) && (p as unknown[]).includes('Apple Store'))).toBe(true)
   })
 
-  it('on a site its owner claimed, the agent is told no redesign is coming', async () => {
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true })
+  it('on a site its owner claimed, the agent is told a new version is made for them to review and publish from their dashboard', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'started' })
     const r = await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Sweets across Karnataka' })
-    expect(r.data).toMatchObject({ designNote: expect.stringContaining('cannot change or rebuild') })
+    expect(r.data).toMatchObject({ designNote: expect.stringContaining('A new version of it is being made') })
+    expect((r.data as { designNote: string }).designNote).toMatch(/does not go live by itself.*Showcase dashboard.*publish it or discard it/)
+    expect(r.detail).toMatchObject({ revision: 'started' })
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'ready' })
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('is ready on their Showcase dashboard') })
+  })
+
+  it('on a claimed site where no new version can be made, the agent promises none', async () => {
+    for (const revision of ['limit', 'ai_down', null]) {
+      h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision })
+      const note = ((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data as { designNote: string }).designNote
+      expect(note).toContain('Do not promise a redesign')
+      expect(note).not.toContain('is being made')
+    }
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'discarded' })
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('set aside a new version') })
   })
 })
 

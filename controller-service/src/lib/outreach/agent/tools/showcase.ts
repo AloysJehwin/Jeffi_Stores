@@ -4,6 +4,7 @@ import * as build from '../../build'
 import { missingOf, readBrief } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { readFacts } from '../../build/facts'
+import type { RevisionAsk } from '../../build/revision'
 import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
 import { jobName, otherBusinessThan, setFacts, toolSource } from '../../lead-facts'
@@ -115,9 +116,23 @@ export function cleanNumber(raw: string): string | null {
 /** Words for the number being called, said instead of digits. */
 const CALLED_WORDS = /\b(this|same|that|current|called|calling|dialled|dialed|whatsapp)\b[^.]*\b(number|mobile|phone|one|call)\b|\bthe one (you|i|we)\b/i
 
+const OWNED = 'The site is theirs now (they claimed it), so it does not change from this call.'
+const DASHBOARD = 'It does not go live by itself: they review it on their Showcase dashboard and publish it or discard it there. Do not say the site has changed.'
+
+/** For a site its owner claimed: what came of what they said (build/revision.ts), in the agent's words. */
+function ownedNote(revision: RevisionAsk | null | undefined): string {
+  if (revision === 'started' || revision === 'building') return `${OWNED} A new version of it is being made from what they said, for them to review. ${DASHBOARD}`
+  if (revision === 'ready') return `${OWNED} A new version made from what they said is ready on their Showcase dashboard. ${DASHBOARD}`
+  if (revision === 'same') return `${OWNED} What they said is saved; it needs no new design, so no new version is being made. They can change the site from their Showcase dashboard.`
+  if (revision === 'discarded') return `${OWNED} They set aside a new version made from the same details, so no new one is being made. If they want something different, save what they want now and a new version is made for them to review.`
+  if (revision === 'not_ready') return `${OWNED} What they said is saved. A new version for them to review is made once you know what their business does.`
+  if (revision === 'limit') return `${OWNED} What they said is saved, but no more new versions can be made for it today. Do not promise a redesign; they can change it from their Showcase dashboard.`
+  return `${OWNED} What they said is saved for the team, but no new version can be made right now. Do not promise a redesign; they can change it from their Showcase dashboard, and the team will follow up.`
+}
+
 /** What the agent can rely on about the design, in its own words. */
-function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean): string {
-  if (owned) return 'The site is theirs now (they claimed it), so this call cannot change or rebuild it: what they said is saved for the team. Do not promise a redesign or say it is being made; they can change it from their dashboard, and the team will follow up.'
+function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean, revision?: RevisionAsk | null): string {
+  if (owned) return ownedNote(revision)
   if (design === 'designing') return 'The full design is being made now and will show on the preview.'
   if (design === 'ready') return 'The full design is on the preview.'
   if (aiDown) return 'AI design is unavailable right now. The preview shows the ready-made design with their details, which can go live as it is. Do not promise the full design.'
@@ -211,14 +226,14 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
     const r = await build.mergeBrief(contact.id, given, undefined, { unlimited, source: toolSource({ channel, actor }) })
-    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned) }
+    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
     const voiceData = design && (design.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
     return {
       ok: true,
       ...again,
       ...(channel === 'voice' ? voiceData : { data: { building: r.building, missing: r.missing, ...design } }),
-      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(dropped.length ? { dropped } : {}) },
+      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.owned ? { revision: r.revision ?? null } : {}), ...(dropped.length ? { dropped } : {}) },
     }
   },
 }

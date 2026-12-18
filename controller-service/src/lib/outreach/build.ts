@@ -21,6 +21,7 @@ import { dropSketchPhotos, fillSketch } from './build/sketch-content'
 import { contactFacts, currentFacts, factStatsOf, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
 import { corrections, joinPlans, nameOf, personSaid, planFacts, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
 import { applyChange, noteChange, SORRY } from './build/change'
+import { requestRevision, type RevisionAsk } from './build/revision'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
 //   startDraft    a draft held by the outreach owner, wearing a ready-made theme at once (the sketch), and its preview link
@@ -215,9 +216,11 @@ async function ownedSite(c: OutreachContact): Promise<boolean> {
 /**
  * `partial` is what its `source` says (an input unless an agent tool names the caller or the chat); `seed` fills gaps.
  * `hold` saves the brief without starting the design and `sketch: false` leaves the sketch alone: the Business facts step (build/steps.ts).
- * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner), never built.
+ * On a site its owner claimed the brief is saved and the change logged for the team (change_for_owner); what they say on
+ * a call or chat is built as a new version beside the site for them to publish from their dashboard (build/revision.ts,
+ * `revision`), never onto it.
  */
-export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean }> {
+export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; revision?: RevisionAsk | null }> {
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
@@ -240,11 +243,18 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
     return { contact: row, brief, plan, newTrade: told.newTrade }
   })
-  // The sketch's photos were searched for the old trade.
-  if (r.newTrade && !r.plan.next.builtAt && r.contact.showcase_site_id) await dropSketchPhotos(r.contact.showcase_site_id).catch(err => console.warn(`[outreach-build] old photos not dropped for ${contactId}: ${errText(err)}`))
+  // The sketch's photos were searched for the old trade (a claimed site's new version drops them instead).
+  if (r.newTrade && !owned && !r.plan.next.builtAt && r.contact.showcase_site_id) await dropSketchPhotos(r.contact.showcase_site_id).catch(err => console.warn(`[outreach-build] old photos not dropped for ${contactId}: ${errText(err)}`))
   if (opts?.sketch !== false && !owned) await updateSketch(r.contact, r.brief, r.plan.next, seed).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
-  return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned }
+  const asked = owned && !opts?.hold && (opts?.source === 'call' || opts?.source === 'chat')
+  const revision = asked
+    ? await requestRevision(contactId, opts?.source).catch(err => {
+        console.warn(`[outreach-build] new version not started for ${contactId}: ${errText(err)}`)
+        return null
+      })
+    : null
+  return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(owned ? { revision } : {}) }
 }
 
 export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<{ ok: boolean; summary: string }> {

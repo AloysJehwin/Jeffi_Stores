@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { BarChart3, CreditCard, ExternalLink, Globe, Inbox, Pencil } from 'lucide-react'
+import { BarChart3, CreditCard, ExternalLink, Globe, Inbox, Pencil, Sparkles } from 'lucide-react'
 import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
+import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
 import { hostingView, type HostingKind } from '@controller/lib/showcase/hosting'
 import HostText from '../_components/HostText'
 import { Reveal, Zari } from '../../_ui/motion'
@@ -31,8 +32,15 @@ const NEXT: Partial<Record<HostingKind, string>> = {
   legacy: 'showcase.actions.moveToSubscription',
 }
 
-/** The owner's Showcase sites, newest first: each as it looks, with its pages. */
-export default function SitesList({ sites, tenantSlug }: { sites: ShowcaseConsoleState[]; tenantSlug: string }) {
+// i18n-keys: controller.ecom.showcaseRevision.*
+const REVISION: Record<RevisionView['status'], string> = {
+  building: 'showcaseRevision.listBuilding',
+  ready: 'showcaseRevision.listReady',
+  failed: 'showcaseRevision.listFailed',
+}
+
+/** The owner's Showcase sites, newest first: each as it looks, with its pages (and a new version from a call, when one is open). */
+export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites: ShowcaseConsoleState[]; tenantSlug: string; revisions?: Record<string, RevisionView> }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const query = `?tenant=${encodeURIComponent(tenantSlug)}`
@@ -45,6 +53,7 @@ export default function SitesList({ sites, tenantSlug }: { sites: ShowcaseConsol
         const words = hostingText(t, locale, s, hosting.kind)
         const next = NEXT[hosting.kind]
         const nextHref = hosting.kind === 'approve' && s.checkoutUrl ? s.checkoutUrl : hosting.kind === 'legacy' ? `/dashboard/billing/subscribe${query}` : `${base}${query}`
+        const rev = revisions[s.id]
         return (
           <Reveal as="li" key={s.id} delay={Math.min(i, 5) * 0.07} className="min-w-0">
             <article className={`ecom-lift h-full overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated ${solo ? 'xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'flex flex-col'}`}>
@@ -86,6 +95,11 @@ export default function SitesList({ sites, tenantSlug }: { sites: ShowcaseConsol
                           <span className={`font-semibold ${hosting.tone === 'warn' ? 'org-burgundy-text' : 'text-foreground'}`}>{words.label}</span>
                           {words.detail && <span className="text-foreground-secondary"> · {words.detail}</span>}
                         </p>
+                      )}
+                      {rev && (
+                        <Link href={`${base}${query}`} className="mt-1.5 inline-flex max-w-full items-center gap-1.5 text-sm font-semibold ecom-accent-text hover:underline">
+                          <Sparkles className="h-4 w-4 shrink-0" /> <Truncate>{t(REVISION[rev.status])}</Truncate>
+                        </Link>
                       )}
                     </div>
                     <StatusChip status={s.status}>{t(siteBadge(s))}</StatusChip>

@@ -19,6 +19,8 @@ import Truncate from '../Truncate'
 import { Reveal } from '../../../_ui/motion'
 import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
 import MultilingualCard from './MultilingualCard'
+import RevisionCard from './RevisionCard'
+import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
 import SiteHero from './SiteHero'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
@@ -141,7 +143,7 @@ function HostingAction({
 }
 
 /** One Showcase site's console page: its address, whether it is online, and its hosting. */
-export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null }) {
+export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null, revision = null }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null; revision?: RevisionView | null }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const { showToast } = useToast()
@@ -238,6 +240,12 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
 
       <div className="space-y-6">
         {keep && <KeepOnline site={s} plans={plans} tenantSlug={tenantSlug} busy={busy === 'resume' || busy === 'autopay'} onKeep={() => act(s.status === 'paused' ? 'resume' : 'autopay', t('showcase.site.onSubscription'))} />}
+
+        {revision && (
+          <Reveal>
+            <RevisionCard siteId={s.id} tenantSlug={tenantSlug} initial={revision} />
+          </Reveal>
+        )}
 
         <SiteHero s={s} />
 

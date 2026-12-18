@@ -5,6 +5,7 @@ import { showcaseConsoleState, storePlanOffers } from '@controller/lib/showcase/
 import { getOwnedShowcase } from '@/lib/showcase/store'
 import { needsKeepOnline } from '@controller/lib/showcase/hosting'
 import { multilingualState } from '@controller/lib/ecom/multilingual-state'
+import { openRevision } from '@controller/lib/showcase-builder/revisions'
 import ShowcaseClient from './ShowcaseClient'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +25,6 @@ export default async function ShowcaseSitePage({ params, searchParams }: { param
   if (!site) notFound()
   const initial = await showcaseConsoleState(site)
   const plans = needsKeepOnline(initial) ? await storePlanOffers(owner.id) : null
-  const multilingual = site.status === 'draft' ? null : await multilingualState(site).catch(() => null)
-  return <ShowcaseClient initial={initial} tenantSlug={tenant.slug} plans={plans} multilingual={multilingual} />
+  const [multilingual, revision] = await Promise.all([site.status === 'draft' ? null : multilingualState(site).catch(() => null), openRevision(site.id).catch(() => null)])
+  return <ShowcaseClient initial={initial} tenantSlug={tenant.slug} plans={plans} multilingual={multilingual} revision={revision} />
 }
