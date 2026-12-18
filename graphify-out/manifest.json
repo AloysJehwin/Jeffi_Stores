@@ -63320,8 +63320,8 @@
     "semantic_hash": ""
   },
   "admin-service/database/migrations/2026-12-18_price_history_baseline.sql": {
-    "mtime": 1797592558.3088033,
-    "ast_hash": "7901c324e24d85893a3d8703bf8b229f",
+    "mtime": 1797608808.0949185,
+    "ast_hash": "99cf5b69b84e60bbd3f2bae65df11b9e",
     "semantic_hash": ""
   },
   "admin-service/database/tables/price-history.sql": {
