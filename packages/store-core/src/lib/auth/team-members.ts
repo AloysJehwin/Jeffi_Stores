@@ -14,9 +14,13 @@ export async function getAllAdmins() {
       u.first_name, u.last_name,
       COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name), ''), u.email) AS username,
       (SELECT json_agg(json_build_object(
+        'id', ac.id,
+        'label', ac.label,
         'serial_number', ac.serial_number,
+        'issued_at', COALESCE(ac.issued_at, ac.created_at),
         'expires_at', ac.expires_at,
         'is_revoked', ac.is_revoked,
+        'revoked_at', ac.revoked_at,
         'downloaded_at', ac.downloaded_at
       ) ORDER BY ac.created_at DESC) FROM admin_certificates ac WHERE ac.admin_id = a.id) AS certificates
     FROM admins a
@@ -56,13 +60,14 @@ export async function overlayPortalState(admins: any[]): Promise<void> {
   }
 }
 
+/** A member may hold one certificate per device: Active once any live one is downloaded, else the newest's state. */
 export function certStatus(admin: any): string {
   const certs = admin.certificates as any[] | null
   if (!certs || certs.length === 0) return 'No Certificate'
-  const latest = certs[0]
-  if (latest.is_revoked) return 'Revoked'
-  if (new Date(latest.expires_at) < new Date()) return 'Expired'
-  if (latest.downloaded_at) return 'Active'
+  const now = new Date()
+  const live = certs.filter(c => !c.is_revoked && new Date(c.expires_at) >= now)
+  if (live.length === 0) return certs[0].is_revoked ? 'Revoked' : 'Expired'
+  if (live.some(c => c.downloaded_at)) return 'Active'
   // The store owner (super_admin) and a controller session administer directly and are treated as
   // provisioned — their certificate is not gated on a portal download.
   if (isPlatformOwner(admin.role)) return 'Active'

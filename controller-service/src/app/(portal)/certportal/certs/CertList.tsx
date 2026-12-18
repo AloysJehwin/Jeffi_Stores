@@ -8,6 +8,8 @@ import CertsLoading from './CertsLoading'
 interface Cert {
   serial: string
   commonName: string
+  /** The device it was issued for (Laptop, Phone), when the admin issued one per device. */
+  label?: string | null
   role: string | null
   storeName: string | null
   /** The admin panel the certificate opens, e.g. admin-<slug>.jeffistores.in or admin.<store domain>. */
@@ -118,6 +120,7 @@ export default function CertList() {
               )}
               <p className="text-sm text-foreground-secondary">
                 {c.commonName}
+                {c.label ? ` · ${c.label}` : ''}
                 {c.role ? ` · ${c.role}` : ''}
               </p>
               <p className="text-xs text-foreground-muted mt-1">

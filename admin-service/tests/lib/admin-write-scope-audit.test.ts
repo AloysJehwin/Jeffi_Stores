@@ -70,6 +70,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'users/[id]',
   'users/[id]/revoke-sessions',
   'users/[id]/resend-certificate',
+  'users/[id]/certificates',
+  'users/[id]/certificates/[certId]',
   // Platform control plane: gated by host and isPlatformAdmin in middleware.
   'ecom/kyc/[tenantId]/approve',
   'ecom/kyc/[tenantId]/reject',

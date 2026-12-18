@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "6ce51884cf63b2c9205ce50fcf348e97863351b1ac08c1e8fa588e95e57f8de8",
+ "manifestHash": "f3fa0284e49144e9960d57bec3ad78260ad8502127e53f47f80b622f8ebaf9b6",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -58025,6 +58025,71 @@
    "noBody": true,
    "summary": "Delete a user",
    "command": "users delete"
+  },
+  {
+   "id": "admin POST /api/admin/users/{id}/certificates",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/users/{id}/certificates",
+   "gatewayPath": "/v1/admin/users/{id}/certificates",
+   "file": "admin-service/src/app/api/(admin)/admin/users/[id]/certificates/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "auth",
+   "platform": "owner",
+   "body": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Issue another certificate to a member, for another device. Their existing certificates stay live.",
+   "command": "users-certificates create"
+  },
+  {
+   "id": "admin DELETE /api/admin/users/{id}/certificates/{certId}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/users/{id}/certificates/{certId}",
+   "gatewayPath": "/v1/admin/users/{id}/certificates/{certId}",
+   "file": "admin-service/src/app/api/(admin)/admin/users/[id]/certificates/[certId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "certId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "auth",
+   "platform": "owner",
+   "body": null,
+   "noBody": true,
+   "summary": "Revoke one of a member's certificates (a lost phone, say). Their other certificates stay live.",
+   "command": "users-certificates delete"
   },
   {
    "id": "admin POST /api/admin/users/{id}/resend-certificate",

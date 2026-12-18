@@ -75,6 +75,8 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Owner-only: gated on isPlatformOwner, which no tenant scope expresses.
   'packages/store-core/src/components/admin/CreateAdminForm.tsx',
   'packages/store-core/src/components/admin/AdminUserActions.tsx',
+  // Opened only from AdminUserActions; its issue and revoke routes check isPlatformOwner.
+  'packages/store-core/src/components/admin/AdminCertificatesDialog.tsx',
   'packages/store-core/src/components/admin/ServiceAccountRevokeButton.tsx',
   // Owner-only revoke rendered only for owners by service-accounts/_components/ServiceAccountsPanel.tsx (replaced the button above).
   'packages/store-core/src/components/admin/ServiceAccountRowActions.tsx',
