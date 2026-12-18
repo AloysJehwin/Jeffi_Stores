@@ -297,7 +297,8 @@ function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
 /** The system prompt for one channel: code supplies identity, language, safety and state; the skill fills the middle. */
 export function renderSystemPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const base = ctx.channel === 'voice' ? voicePrompt(skill, ctx) : ctx.channel === 'whatsapp' ? whatsappPrompt(skill, ctx) : followUpPrompt(skill, ctx)
-  const listed = ctx.channel === 'voice' && !shopper(ctx) && !ownerAud(ctx) && !ctx.confirmed
-  const extra = factsBlock(ctx.facts, ctx.instruction, listed ? LISTED : '')
+  const lead = !shopper(ctx) && !ownerAud(ctx)
+  const listed = ctx.channel === 'voice' && lead && !ctx.confirmed
+  const extra = factsBlock(ctx.facts, ctx.instruction, listed ? LISTED : '', lead ? { listing: ctx.listingConfirmed ? 'confirmed' : 'unconfirmed' } : {})
   return extra ? `${base}\n\n${extra}` : base
 }

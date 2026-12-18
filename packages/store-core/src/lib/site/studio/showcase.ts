@@ -3,7 +3,7 @@ import { pictureFor, searchTerms } from '@/lib/ai/stock'
 import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseFaq, type ShowcasePagePicture, type ShowcaseService } from '../../showcase/types'
 import { cleanStarter, reachText } from '../../showcase/starter'
 import { askJson, newSeed, orNull, str, studioBudgetLeft } from './ai'
-import { cleanAnswers, readRefs } from './brief'
+import { aboutText, cleanAnswers, inferredText, readRefs } from './brief'
 import { factsText, shownFacts } from './facts'
 import type { StudioAnswers, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
@@ -30,10 +30,10 @@ export async function showcaseBrief(input: StudioAnswers | Record<string, unknow
 {"storeName": the business's name (keep theirs), "summary": one sentence on the business, "category": what they do in a few words, "vocabulary": [8-12 specific words their clients use, e.g. "candid, pre-wedding, haldi" rather than "quality services"], "audience": who their clients are and why they come, "priceTier": "value"|"mid"|"premium"|"luxury", "voice": the copy voice in a few words, "mood": the visual mood in a few words, "artDirection": one sentence on the look of every picture (light, setting, colours), "stockQueries": [3 stock-photo searches of 2-4 plain words, in order: the kind of place this business works in, a close detail of its craft (tools, materials), the setting where its clients enjoy the result; places and objects only, never people or brand names, e.g. "bakery counter", "flour dough", "cafe table"]}.
 Be specific to this business; never generic.`,
     `Business name: ${a.storeName || '(not given)'}
-${a.tagline ? `Their tagline: ${a.tagline}\n` : ''}${a.about ? `About the business, in their words: ${a.about}\n` : ''}What they do: ${a.sell || '(not given)'}
+${a.tagline ? `Their tagline: ${a.tagline}\n` : ''}${aboutText(a, 'business')}What they do: ${a.sell || '(not given)'}
 Their clients: ${a.audience || '(not given)'}
 Mood: ${a.mood || '(not given)'}
-${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n` : ''}${a.notes ? `Notes: ${a.notes}\n` : ''}${factsText(a.facts) ? `${factsText(a.facts)}\n` : ''}${references.length ? `Sites they like (their feel only, never their words):\n${references.map(r => `- ${r.url}: ${r.feel} Density ${r.density}${r.imageLed ? ', image-led' : ''}. Sections: ${r.patterns.slice(0, 10).join(', ')}`).join('\n')}` : ''}`,
+${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n` : ''}${a.notes ? `Notes: ${a.notes}\n` : ''}${inferredText(a.inferred)}${factsText(a.facts) ? `${factsText(a.facts)}\n` : ''}${references.length ? `Sites they like (their feel only, never their words):\n${references.map(r => `- ${r.url}: ${r.feel} Density ${r.density}${r.imageLed ? ', image-led' : ''}. Sections: ${r.patterns.slice(0, 10).join(', ')}`).join('\n')}` : ''}`,
     { maxTokens: 1200, temperature: 0.6 }
   ).catch(orNull)
   const vocab = Array.isArray(out?.vocabulary) ? out.vocabulary : typeof out?.vocabulary === 'string' ? out.vocabulary.split(',') : []
@@ -53,6 +53,7 @@ ${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n
     logoUrl: a.logoUrl ?? null,
     tagline: a.tagline,
     about: a.about,
+    ...(a.about && a.aboutFrom === 'drafted' ? { aboutFrom: 'drafted' as const } : {}),
     contact: a.contact,
     socials: a.socials,
     seed: newSeed(),
@@ -94,7 +95,7 @@ Services are what a business of this kind usually offers (for a café, menu high
 Never state a fact you were not given: no price, number, duration, year, opening hours, days, address, area, brand, ingredient origin, award, certification, guarantee, delivery, offer or claim of being the best. When an answer depends on such a fact (prices, timings, availability, bookings, delivery), say how to ask instead: ${reachText(business)}.
 No quotes, reviews or client names. Indian English, no emoji.`,
     `Business: ${b.storeName}. ${b.summary}
-What they do: ${b.category}. Clients: ${b.audience || 'not given'}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}. Voice: ${b.voice}.${b.about ? `\nIn their words: ${b.about.slice(0, 600)}` : ''}`,
+What they do: ${b.category}. Clients: ${b.audience || 'not given'}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}. Voice: ${b.voice}.${b.about ? `\n${b.aboutFrom === 'drafted' ? 'About them, drafted (not their words)' : 'In their words'}: ${b.about.slice(0, 600)}` : ''}`,
     { maxTokens: 1500, temperature: 0.5, modelHint: 'copy' }
   ).catch(orNull)
   return cleanStarter(out)

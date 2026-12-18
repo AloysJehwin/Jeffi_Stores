@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
 import { LEAD_KEYS } from '@controller/lib/outreach/workflows/inputs'
-import { corrections, jobName, leadScope, otherBusinessThan, planFacts, saidBrief, setFacts, toolSource, unlessSaid, withPlan, type FactSource, type FactsRow, type LeadFacts } from '@controller/lib/outreach/lead-facts'
+import { corrections, forgetSaid, jobName, leadScope, otherBusinessThan, planFacts, sameBusinessFacts, saidBrief, setFacts, toolSource, unlessSaid, withPlan, type FactSource, type FactsRow, type LeadFacts } from '@controller/lib/outreach/lead-facts'
 
 // "Which value wins": staff > what they said (call or WhatsApp, the later one) > inputs, which only fill gaps.
 
@@ -22,6 +22,27 @@ describe('which value wins', () => {
     expect(write(listed, { whatTheyDo: 'Mostly second hand iPhones and Samsung, all checked properly before we hand them over to anyone at all' }, 'call').category).toBe('Electronics and mobiles')
     expect(corrections(write(listed, { businessName: 'Sri Ganesh Sweets' }, 'call')).name).toBe(true)
     expect(corrections(write({ ...listed, business_name: 'Sri Ganesh Sweets' }, { businessName: 'Ganesh Sweets' }, 'call')).name).toBe(false)
+  })
+
+  it('a workflow test forgets what a person said and puts back what each fact replaced', async () => {
+    const said = write(write(listed, { businessName: 'Refone', city: 'Whitefield', whatTheyDo: 'We sell refurbished phones', hours: '9-9' }, 'call'), { ownerName: 'Asha' }, 'input')
+    const calls: [string, unknown[]][] = []
+    const db = { query: async (sql: string, p?: unknown[]) => void calls.push([sql, p ?? []]) }
+    expect(await forgetSaid(db, { ...said, id: 'k1' })).toBe(true)
+    const [sql, p] = calls[0]
+    expect(sql).toContain("- 'brief' - 'inferred' - 'provenance'")
+    const set = Object.fromEntries([...sql.matchAll(/(\w+) = \$(\d+)/g)].map(m => [m[1], p[Number(m[2]) - 1]]))
+    expect(set).toMatchObject({ business_name: 'Apple Store', city: 'Madurai', category: 'Sweet shop' })
+    // An input's stamp is no person's word: it stays.
+    expect(Object.keys(JSON.parse(String(p.at(-1))))).toEqual(['ownerName'])
+    expect(await forgetSaid(db, { ...listed, id: 'k1' })).toBe(false)
+  })
+
+  it('a call named for another business than the row keeps no listing numbers or place', () => {
+    const facts = { business_name: 'Apple Store', google_rating: 4.6, review_count: 312, address: 'MG Road', city: 'Madurai' }
+    expect(sameBusinessFacts({ ...listed, business_name: 'Sri Ganesh Sweets' }, facts)).toEqual({ business_name: 'Apple Store', city: 'Madurai' })
+    expect(sameBusinessFacts(listed, facts)).toEqual(facts)
+    expect(sameBusinessFacts({ ...listed, business_name: '+919876543210' }, facts)).toEqual(facts)
   })
 
   it('a call about another business than the row is unconfirmed until a person names one', () => {

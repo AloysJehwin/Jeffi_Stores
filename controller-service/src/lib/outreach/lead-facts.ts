@@ -1,5 +1,6 @@
 import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
 import { deriveProfession, kindLabel, kindOf } from './build/sketch-copy'
+import { LISTING_FACTS, PLACE_FACTS } from './prompt'
 
 // Which value of a lead fact wins: staff, then what the person said (a call or WhatsApp, the later of the two), then an
 // input (list import, run inputs, node parameters). A lower source only fills an empty fact. Who set each one is kept in
@@ -97,7 +98,7 @@ function otherTrade(was: string, now: string): boolean {
   return !words(was).some(w => have.has(w))
 }
 // Two names of one business share a word ("Sri Ganesh Sweets", "Ganesh Sweets"); none in common is another business.
-function otherName(was: string, now: string): boolean {
+export function otherName(was: string, now: string): boolean {
   const have = new Set(words(now))
   const old = words(was)
   return !!old.length && !!have.size && !old.some(w => have.has(w))
@@ -140,6 +141,16 @@ export function jobName(facts: unknown): string {
  * yet: which of the two it is, is not confirmed, so the row's listing (rating, reviews, place) may be the other's. A row
  * named by its phone number (a job's new contact) names no business.
  */
+/** A call's facts without the listing's numbers and place when the call names another business than the lead row's. */
+export function sameBusinessFacts<T>(c: FactsRow, facts: Record<string, T>): Record<string, T> {
+  const row = nameOf(c)
+  const name = jobName(facts)
+  if (!name || !/\p{L}/u.test(row) || !otherName(row, name)) return facts
+  const out = { ...facts }
+  for (const k of [...LISTING_FACTS, ...PLACE_FACTS]) delete out[k]
+  return out
+}
+
 export function otherBusinessThan(c: FactsRow, name: string): boolean {
   const row = c.business_name ?? ''
   return !!name && /\p{L}/u.test(row) && !personSaid(c, 'businessName') && otherName(row, name)
@@ -267,6 +278,34 @@ export async function setFacts(db: Db, c: FactsRow & { id: string }, given: Lead
   const plan = planFacts(c, given, source, opts)
   await writeFacts(db, c.id, plan)
   return plan
+}
+
+/**
+ * A workflow test's contact as a stranger again: what a person said is forgotten (the brief, what was inferred from it,
+ * their stamps) and each column a person set goes back to the value it replaced, so the next test reads only its inputs.
+ */
+export async function forgetSaid(db: Db, c: FactsRow & { id: string }): Promise<boolean> {
+  const stamps = readStamps(c.extra)
+  const columns: Partial<Record<Column, string>> = {}
+  const kept: FactStamps = {}
+  for (const [k, st] of Object.entries(stamps) as [FactKey, FactStamp][]) {
+    if (!st || RANK[st.source] === 0) {
+      kept[k] = st
+      continue
+    }
+    // whatTheyDo's stamp holds the category it replaced.
+    const column = k === 'whatTheyDo' ? 'category' : (TEXT as Partial<Record<FactKey, { column?: Column }>>)[k]?.column
+    if (column && typeof st.was === 'string' && st.was.trim()) columns[column] = st.was
+  }
+  const extra = rec(c.extra)
+  if (Object.keys(kept).length === Object.keys(stamps).length && !('brief' in extra) && !('inferred' in extra)) return false
+  const params: unknown[] = [c.id]
+  const bind = (v: unknown) => `$${params.push(v)}`
+  const sets = Object.entries(columns).map(([column, v]) => `${column} = ${bind(v)}`)
+  const drop = ['brief', 'inferred', 'provenance'].map(k => ` - '${k}'`).join('')
+  sets.push(`extra = (COALESCE(extra, '{}'::jsonb)${drop}) || jsonb_build_object('provenance', ${bind(JSON.stringify(kept))}::jsonb)`)
+  await db.query(`UPDATE outreach_contacts SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params)
+  return true
 }
 
 /** Who is speaking through an agent tool: staff, the caller, a WhatsApp reply, or a workflow's own parameters. */

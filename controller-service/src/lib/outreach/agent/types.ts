@@ -412,6 +412,8 @@ export interface RenderContext {
   city: string | null
   /** They said what they do and where they are themselves: neither is a list guess. */
   confirmed?: boolean
+  /** They gave the business name themselves and the call is about it: the listing's numbers are theirs. */
+  listingConfirmed?: boolean
   status: ContactStatus
   now: Date
   /** A previous answered call with this contact. */

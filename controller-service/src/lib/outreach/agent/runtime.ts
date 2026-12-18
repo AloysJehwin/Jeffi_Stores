@@ -2,11 +2,11 @@ import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { corrections, jobName, otherBusinessThan, personSaid, saidBrief, type FactKey } from '../lead-facts'
+import { corrections, jobName, nameOf, otherBusinessThan, otherName, personSaid, saidBrief, type FactKey } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
-import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
+import { asLanguage, greeting, LINES, LISTING_FACTS, PLACE_FACTS, shopperGreeting } from '../prompt'
 import { hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
@@ -126,10 +126,6 @@ const isTestJob = (job: Pick<JobRow, 'context'> | null | undefined): boolean => 
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
 
-// A listing's facts that describe one business, trade and place: gone from the facts block once a person said another.
-const LISTING_FACTS = ['google_rating', 'rating', 'review_count', 'reviews', 'reviewCount', 'years_running', 'yearsRunning', 'notes']
-const PLACE_FACTS = ['address', 'google_maps_url', 'maps_url', 'mapsUrl']
-
 /**
  * The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block.
  * What they said themselves beats the call's facts. A business or trade they corrected, or a call about another business
@@ -159,7 +155,10 @@ export function callSlots(job: JobRow | null, contact: OutreachContact) {
   const category = pick(['category', 'business_type'], 'whatTheyDo', contact.category)
   const city = pick(['city'], 'city', contact.city)
   const confirmed = personSaid(contact, 'whatTheyDo') && personSaid(contact, 'city')
-  return { business, owner, category, city, confirmed, facts: left, instruction: jc.instruction }
+  // The listing is theirs once they gave the business name themselves and the call is about that same business.
+  const named = jobName(f)
+  const listingConfirmed = personSaid(contact, 'businessName') && !stale.name && !(named && otherName(nameOf(contact), named))
+  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction }
 }
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
@@ -210,6 +209,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       category: slots.category,
       city: slots.city,
       confirmed: slots.confirmed,
+      listingConfirmed: slots.listingConfirmed,
       status: contact.status,
       now,
       continuing,

@@ -1,6 +1,5 @@
 import { mergeVoiceSettings, VOICE_PROVIDERS, type VoiceProviderName, type VoiceSettings } from '@/lib/providers/voice-settings'
 import { outreachPool } from './db'
-import type { KnownBrief } from './prompt'
 import type { AgentLlm, CallSpeech, LlmToolSchema } from './agent/types'
 import type { OutreachCall, OutreachContact, OutreachLanguage } from './types'
 
@@ -36,40 +35,6 @@ export async function readVoiceSettings(): Promise<{ provider: VoiceProviderName
     provider: VOICE_PROVIDERS.includes(p as VoiceProviderName) ? (p as VoiceProviderName) : 'exotel',
     settings: mergeVoiceSettings(m.get('voice_config')),
   }
-}
-
-const text = (v: unknown, max = 500) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined)
-
-/** What the contact already told us on earlier calls: the args of every addDetails that succeeded, in order. */
-export async function knownBrief(contactId: string): Promise<KnownBrief> {
-  const r = await outreachPool().query(
-    `SELECT data FROM outreach_events
-      WHERE contact_id = $1 AND kind = 'tool_call' AND data->>'tool' = 'addDetails' AND data->>'ok' = 'true'
-      ORDER BY id`,
-    [contactId]
-  )
-  const out: KnownBrief = {}
-  for (const row of r.rows as { data: { args?: Record<string, unknown> } }[]) {
-    const a = row.data?.args ?? {}
-    const set = (k: 'whatTheyDo' | 'audience' | 'hours' | 'address' | 'style', v: unknown) => {
-      const t = text(v)
-      if (t) out[k] = t
-    }
-    set('whatTheyDo', a.what_they_do)
-    set('audience', a.audience)
-    set('hours', a.hours)
-    set('address', a.address)
-    set('style', a.style)
-    if (Array.isArray(a.highlights)) {
-      const all = [...(out.highlights ?? []), ...a.highlights.map(h => text(h, 200)).filter((h): h is string => !!h)]
-      out.highlights = [...new Set(all)].slice(0, 8)
-    }
-    if (a.contact && typeof a.contact === 'object') {
-      const c = a.contact as Record<string, unknown>
-      out.contact = { ...out.contact, ...Object.fromEntries(['phone', 'email', 'whatsapp'].map(f => [f, text(c[f], 120)]).filter(([, v]) => v)) }
-    }
-  }
-  return out
 }
 
 /** An earlier answered call with this contact (other than `exceptCallId`). */

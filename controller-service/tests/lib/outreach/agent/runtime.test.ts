@@ -483,6 +483,13 @@ describe('a call about another business than the lead row', () => {
     expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), said as any)).toMatchObject({ business: 'Apple Store', facts: {} })
   })
 
+  it('the listing is theirs only once they gave that same business name themselves', () => {
+    expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), sweets as any).listingConfirmed).toBe(false)
+    const own = contactRow({ business_name: 'Sri Ganesh Sweets', extra: { provenance: { businessName: { source: 'call', at: '2026-12-07T10:00:00Z', was: 'Sri Ganesh Sweets' } } } })
+    expect(callSlots(job({ ...listing, business_name: 'Ganesh Sweets' }), own as any).listingConfirmed).toBe(true)
+    expect(callSlots(job({ ...listing, business_name: 'Apple Store' }), own as any).listingConfirmed).toBe(false)
+  })
+
   it('a preview that never reached them after the call is noted with why', async () => {
     h.startPreviews.push({ ok: false, error: 'no_whatsapp_consent' })
     h.previewLinkSent.mockResolvedValue(false)

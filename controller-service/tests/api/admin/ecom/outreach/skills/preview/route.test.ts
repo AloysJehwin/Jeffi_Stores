@@ -1,13 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ getVersion: vi.fn(), getContact: vi.fn(), known: vi.fn(), query: vi.fn() }))
+const m = vi.hoisted(() => ({ getVersion: vi.fn(), getContact: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/catalog', async () => await import('../../../../../../lib/outreach/agent/skill-fake-catalog'))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getVersion: m.getVersion }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: m.getContact }))
-vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: m.known }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: m.query }) }))
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/outreach/skills/preview/route'
@@ -23,10 +22,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'administrator', scopes: [] } as any)
   vi.mocked(isPlatformAdmin).mockReturnValue(true)
-  m.known.mockResolvedValue({ whatTheyDo: 'Sweets' })
   m.query.mockResolvedValue({ rows: [] })
   m.getContact.mockResolvedValue({
     id: CID, business_name: 'Ravi Stores', owner_name: 'Ravi', category: 'Grocery', city: 'Chennai', status: 'interested', language: 'hi', consent_whatsapp_at: '2026-11-20T00:00:00Z', showcase_site_id: null,
+    extra: { brief: { whatTheyDo: 'Sweets', hours: '9-9' }, provenance: { whatTheyDo: { source: 'call', at: '2026-11-20T00:00:00Z' } } },
   })
 })
 
@@ -88,12 +87,13 @@ describe('/api/admin/ecom/outreach/skills/preview', () => {
     m.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
     const j = await (await post({ content: CONTENT, channel: 'voice', contactId: CID })).json()
     expect(m.getContact).toHaveBeenCalledWith(CID)
-    expect(m.known).toHaveBeenCalledWith(CID)
     expect(j.language).toBe('hi')
     expect(j.systemPrompt).toContain('Ravi Stores (owner: Ravi), Grocery, Chennai')
     expect(j.systemPrompt).toContain('You have spoken with them before')
     expect(j.systemPrompt).toContain('- WhatsApp consent: already given')
     expect(j.systemPrompt).toContain('- What they do: Sweets')
+    // Only what a person said is known: the hours came from a workflow's inputs.
+    expect(j.systemPrompt).not.toContain('- Hours: 9-9')
     expect(j.greeting).toContain('फिर से')
     expect(j.greeting).not.toContain('Ravi Stores')
     m.getContact.mockResolvedValueOnce(null)
