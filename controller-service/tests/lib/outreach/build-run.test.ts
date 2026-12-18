@@ -30,6 +30,7 @@ const h = vi.hoisted(() => ({
   recordShowcaseGeneration: vi.fn(),
   directions: vi.fn(),
   qa: vi.fn(),
+  reconcile: vi.fn(),
 }))
 
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
@@ -43,6 +44,7 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: async () => structuredClone(h.contact) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: async (_c: string, kind: string, o: { data?: unknown }) => void h.events.push({ kind, data: o?.data }) }))
 vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: any) => c?.owner_id ?? SYSTEM.id }))
+vi.mock('@controller/lib/outreach/build/reconcile', () => ({ reconcileBrief: h.reconcile }))
 vi.mock('@controller/lib/outreach/build/auto-publish', () => ({ publishWhenBuilt: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/build/state', async orig => ({
   ...(await orig<typeof import('@controller/lib/outreach/build/state')>()),
@@ -117,6 +119,7 @@ beforeEach(() => {
   h.runPageRebuild.mockResolvedValue({ status: 'ready' })
   h.recordShowcaseGeneration.mockResolvedValue(2)
   h.copyStudioPage.mockResolvedValue(true)
+  h.reconcile.mockResolvedValue(null)
 })
 
 describe('the background generation', () => {

@@ -26,6 +26,8 @@ const h = vi.hoisted(() => ({
   agentCallQuota: vi.fn(),
   resolveSkill: vi.fn(),
   loadRunSkill: vi.fn(),
+  previewLinkSent: vi.fn(),
+  startPreviews: [] as unknown[],
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -43,7 +45,7 @@ vi.mock('@controller/lib/outreach/session', () => ({
   readVoiceSettings: h.readVoiceSettings,
   knownBrief: h.knownBrief,
   hadAnsweredCall: h.hadAnsweredCall,
-  previewLinkSent: async () => true,
+  previewLinkSent: h.previewLinkSent,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,
 }))
@@ -74,9 +76,11 @@ vi.mock('@controller/lib/outreach/agent/skill/store', async orig => ({
 
 import {
   buildVoiceSession,
+  callSlots,
   dialAgentCall,
   dialJobCall,
   ensureRun,
+  notePendingPreview,
   onCallEnded,
   planFirstTouch,
   runAgentTurn,
@@ -144,6 +148,7 @@ beforeEach(() => {
     if (sql.startsWith('SELECT id, contact_id, answered_at FROM outreach_calls') || sql.startsWith('SELECT id, status, outcome, summary')) return { rows: callRow ? [callRow] : [] }
     if (sql.includes("kind = 'agent_call'")) return { rows: agentCallEvent ? [{}] : [] }
     if (sql.startsWith('SELECT 1 FROM outreach_calls WHERE contact_id')) return { rows: liveCall ? [{}] : [] }
+    if (sql.includes("data->>'tool' = 'startPreview'")) return { rows: h.startPreviews.slice(-1).map(data => ({ data })) }
     return { rows: [], rowCount: 1 }
   })
   h.getOpenRun.mockImplementation(async () => openRun)
@@ -168,6 +173,8 @@ beforeEach(() => {
   h.finishTask.mockResolvedValue(undefined)
   h.recordTurn.mockResolvedValue(undefined)
   h.handOff.mockResolvedValue(undefined)
+  h.previewLinkSent.mockResolvedValue(true)
+  h.startPreviews.length = 0
   setAgentModel(null)
 })
 afterEach(() => {
@@ -232,9 +239,9 @@ describe('buildVoiceSession', () => {
   })
 
   it('a follow-up call greets again, carries over what is known and promises WhatsApp only with consent', async () => {
-    h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', consent_whatsapp_at: '2026-11-26T05:00:00Z' }) })
+    const said = { brief: { whatTheyDo: 'silk sarees', highlights: ['handloom'] }, provenance: { whatTheyDo: { source: 'call', at: '2026-11-26T05:00:00Z' }, highlights: { source: 'call', at: '2026-11-26T05:00:00Z' } } }
+    h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', consent_whatsapp_at: '2026-11-26T05:00:00Z', extra: said }) })
     h.hadAnsweredCall.mockResolvedValue(true)
-    h.knownBrief.mockResolvedValue({ whatTheyDo: 'silk sarees', highlights: ['handloom'] })
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya'))
     expect(s.apology).toBe(LINES.ta.apologyWhatsApp)
@@ -454,6 +461,38 @@ describe('runAgentTurn: follow_up', () => {
     expect(await follow(FU)).toEqual({ action: 'fallback', tools: [] })
     expect(h.sendText).not.toHaveBeenCalled()
     expect(kinds()).toContain('whatsapp_assistant_failed')
+  })
+})
+
+// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): the lead row is Sri Ganesh Sweets with its
+// Google listing; a workflow call about "Apple Store" quoted that listing's 4.6 stars from 312 reviews.
+describe('a call about another business than the lead row', () => {
+  const job = (facts: Record<string, unknown>) => ({ id: 'j1', context: { facts } }) as any
+  const sweets = contactRow({ business_name: 'Sri Ganesh Sweets', category: 'Sweet shop', city: 'Bengaluru', extra: {} })
+  const listing = { business_name: 'Apple Store', google_rating: 4.6, review_count: 312, address: '12 MG Road', city: 'Bengaluru' }
+
+  it('quotes no listing numbers or place until someone confirms which business it is', () => {
+    const slots = callSlots(job(listing), sweets as any)
+    expect(slots.business).toBe('Apple Store')
+    expect(slots.facts).toEqual({})
+    expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), sweets as any).facts).toMatchObject({ google_rating: 4.6, review_count: 312 })
+  })
+
+  it('once they confirm the call\'s name, the old row\'s listing is another business\'s', () => {
+    const said = contactRow({ business_name: 'Apple Store', category: 'Sweet shop', extra: { provenance: { businessName: { source: 'call', at: '2026-12-07T10:00:00Z', was: 'Sri Ganesh Sweets' } } } })
+    expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), said as any)).toMatchObject({ business: 'Apple Store', facts: {} })
+  })
+
+  it('a preview that never reached them after the call is noted with why', async () => {
+    h.startPreviews.push({ ok: false, error: 'no_whatsapp_consent' })
+    h.previewLinkSent.mockResolvedValue(false)
+    expect(await notePendingPreview(CALL, 'k1')).toBe(true)
+    expect(h.event).toHaveBeenCalledWith('k1', 'preview_pending', expect.objectContaining({ callId: CALL, data: expect.objectContaining({ reason: 'no_whatsapp_consent' }) }))
+    h.startPreviews.push({ ok: true, detail: { siteId: 's1', messageId: 'm1' } })
+    expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    h.startPreviews.push({ ok: true, detail: { previewReady: true, linkSent: false, whatsapp: 'failed' } })
+    h.previewLinkSent.mockResolvedValue(true)
+    expect(await notePendingPreview(CALL, 'k1')).toBe(false)
   })
 })
 

@@ -162,7 +162,9 @@ beforeEach(() => {
   h.createClaimToken.mockResolvedValue({ token: 'claim-tok', expiresAt: '2026-12-08T00:00:00.000Z', url: 'https://ecom.jeffistores.in/claim/claim-tok' })
 })
 
-// The live run of 2026-12-07: the inputs said a sweet shop in Madurai; the owner said refurbished phones in Whitefield.
+// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): a lead row for a sweet shop, a call about
+// "Apple Store" where the owner said refurbished phones in Whitefield (7 Dec), then, the site claimed, a call asking for
+// a redesign as a sweet shop (9 Dec).
 describe('what the caller says wins over the run’s inputs', () => {
   const inputs = { businessName: 'Apple Store', whatTheyDo: 'Sweet shop', city: 'Madurai' }
 
@@ -178,6 +180,20 @@ describe('what the caller says wins over the run’s inputs', () => {
     expect(JSON.stringify([h.site.business, h.site.content.services ?? []])).not.toMatch(/Madurai|sweet/i)
     expect(photoQueries(row().category, row().extra.brief.whatTheyDo)!.flat().join(' ')).toMatch(/smartphones|electronics/i)
   })
+
+  it('a site its owner claimed is theirs: a redesign asked on a call is saved and logged for the team, never built', async () => {
+    h.db.contacts.set(CONTACT, contact({ status: 'claimed', owner_id: 'owner-1', business_name: 'Apple Store', category: 'Refurbished phone seller', city: 'Whitefield, Bangalore', language: 'en', showcase_site_id: SITE }))
+    h.site = { ...h.site, ownerId: 'owner-1', status: 'live', business: { name: 'Apple Store', profession: 'Refurbished phone seller', city: 'Whitefield, Bangalore' } }
+    const before = JSON.stringify(h.site)
+    const r = await mergeBrief(CONTACT, { whatTheyDo: 'Sweets across Karnataka', style: 'simple and clear' }, undefined, { source: 'call' })
+    expect(r).toMatchObject({ owned: true, building: false })
+    expect(row().extra.brief).toMatchObject({ whatTheyDo: 'Sweets across Karnataka', style: 'simple and clear' })
+    expect(events('build_started')).toHaveLength(0)
+    expect(events('change_for_owner')[0].data).toMatchObject({ keys: ['whatTheyDo', 'style'], site_id: SITE })
+    expect(h.startRun).not.toHaveBeenCalled()
+    expect(h.createShowcaseDraft).not.toHaveBeenCalled()
+    expect(JSON.stringify(h.site)).toBe(before)
+  })
 })
 
 describe('startDraft', () => {
@@ -192,15 +208,19 @@ describe('startDraft', () => {
     expect(events('status_change')[0].data).toMatchObject({ from: 'interested', to: 'building' })
   })
 
-  it('is idempotent per contact: the same site, a fresh link, the name kept up to date', async () => {
+  it('is idempotent per contact: the same site, a fresh link, the name the contact\'s (the one its messages use)', async () => {
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })
+    // A name passed in does not rename the site away from the contact; one the caller gave (startPreview sets it first) does.
+    await startDraft(CONTACT, { businessName: 'Lens and Light Studio', language: 'ta' })
+    expect(h.updateShowcase).not.toHaveBeenCalled()
+    h.db.contacts.set(CONTACT, { ...row(), business_name: 'Lens and Light Studio' })
     const again = await startDraft(CONTACT, { businessName: 'Lens and Light Studio', language: 'ta' })
     expect(again.siteId).toBe(SITE)
     expect(h.createShowcaseDraft).toHaveBeenCalledTimes(1)
     expect(h.applyTheme).toHaveBeenCalledTimes(1)
     expect(h.updateShowcase).toHaveBeenCalledWith(SITE, { business: expect.objectContaining({ name: 'Lens and Light Studio' }) })
-    expect(events('preview_link')).toHaveLength(1)
-    expect(h.mintPreview).toHaveBeenCalledTimes(2)
+    expect(events('preview_link')).toHaveLength(2)
+    expect(h.mintPreview).toHaveBeenCalledTimes(3)
   })
 
   it('moves a contact still in its call through interested', async () => {
@@ -227,7 +247,7 @@ describe('mergeBrief', () => {
 
   it('fills the sketch at once, says what to ask next, and starts the design as soon as it knows what they do', async () => {
     const r = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography in Chennai.', hours: 'Mon-Sat 10-7', contact: { phone: '9840012345' } })
-    expect(r).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false })
+    expect(r).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false, owned: false })
     expect(row().extra.brief).toEqual({ whatTheyDo: 'Wedding photography in Chennai.', hours: 'Mon-Sat 10-7', contact: { phone: '9840012345' } })
     expect(h.site.business).toMatchObject({ name: 'Lens & Light', tagline: 'Wedding photography in Chennai', hours: 'Mon-Sat 10-7', phone: '9840012345' })
     expect(h.syncShowcaseStudio).toHaveBeenCalled()

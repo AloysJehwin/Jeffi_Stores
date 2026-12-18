@@ -41,10 +41,10 @@ const objectOf = (s: string) => upTo(s).replace(/\s+(?:and|&|or)\s+.*$/i, '').re
 const singular = (w: string) => (/ies$/i.test(w) && w.length > 4 ? w.slice(0, -3) + 'y' : /(?:sses|xes|ches|shes)$/i.test(w) ? w.slice(0, -2) : /(?:ss|us|is)$/i.test(w) || !/s$/i.test(w) || w.length < 4 ? w : w.slice(0, -1))
 
 const BE = /^(?:we(?:'re|\s+are|\s+run|\s+own|\s+operate|\s+have|\s+manage)|i(?:'m|\s+am|\s+run|\s+own|\s+operate|\s+have)|this is|it(?:'s|\s+is))\s+(?:(?:a|an|the|your|our)\s+)?(.+)$/i
-const SUBJECT = /^(?:we|i|they)\s+(?:(?:also|mainly|mostly|currently|proudly)\s+)?/i
+const SUBJECT = /^(?:we|i|they)\s+(?:(?:also|mainly|mostly|currently|proudly|basically|primarily|just|actually|only|specifically|really|generally|usually|largely)\s+){0,2}/i
 const VERB = /^(re-?sell(?:s|ing)?|sell(?:s|ing)?|trad(?:e|es|ing)(?: in)?|deal(?:s|ing)? in|buy(?:s|ing)? (?:and|&) sell(?:s|ing)?|mak(?:e|es|ing)|manufactur(?:e|es|ing)|bak(?:e|es|ing)|craft(?:s|ing)?|repair(?:s|ing)?|fix(?:es|ing)?|servic(?:e|es|ing)|rent(?:s|ing)?(?: out)?|hir(?:e|es|ing)(?: out)?|teach(?:es|ing)?|train(?:s|ing)?|coach(?:es|ing)?)\s+(.+)$/i
-// A bare base verb with no subject is read as a verb only when it cannot be a noun ("Repair shop").
-const SAFE_BARE = /^(?:re-?sell|sell|deal in|buy (?:and|&) sell|bake|manufacture|teach)$/i
+// A bare verb with no subject is read as a verb only when it cannot be a noun ("Repair shop"); "Sells phones" can't.
+const SAFE_BARE = /^(?:re-?sells?|sells?|deals? in|buys? (?:and|&) sells?|bakes?|manufactures?|teach(?:es)?|makes|trades in)$/i
 
 function verbNoun(verb: string): string | null {
   const v = verb.toLowerCase()
@@ -185,20 +185,24 @@ export interface SketchCopy {
 
 /**
  * The sketch's words. `english` false (a site in another language) skips what reads English patterns: the profession
- * is the category's, the tagline a short first sentence, the services only the highlights.
+ * is the category's, the tagline a short first sentence, the services only the highlights. The profession is the
+ * category's unless it names another kind of business than what they said, else the one their words give. A `tagline`
+ * given (the one inferred from the call, build/reconcile.ts) is used as it is.
  */
-export function sketchCopy(b: OutreachBrief, o: { category?: string | null; city?: string | null; english?: boolean } = {}): SketchCopy {
+export function sketchCopy(b: OutreachBrief, o: { category?: string | null; city?: string | null; english?: boolean; tagline?: string | null } = {}): SketchCopy {
   const english = o.english !== false
   const what = clean(b.whatTheyDo)
-  const profession = categoryName(o.category) || (what && english ? deriveProfession(what) : '')
+  const cat = categoryName(o.category)
+  const derived = what && english ? deriveProfession(what) : ''
+  const profession = clashes(cat, what) ? derived : cat || derived
   const hl = (b.highlights ?? []).map(parseHighlight)
   const stats = hl.flatMap(h => (h.stat ? [h.stat] : [])).filter((s, i, a) => a.findIndex(x => x.label.toLowerCase() === s.label.toLowerCase()) === i).slice(0, 4)
   const features = hl.flatMap(h => (!h.stat && h.title ? [h.title] : []))
   const leftovers = hl.filter(h => !h.stat && !h.title && h.raw).map(h => sentence(h.raw))
   const services = dedupe([...(english && what ? offerings(what) : []), ...features]).slice(0, 8)
 
-  let tagline = ''
-  const aud = english ? cutEnd(clean(b.audience).replace(/^(?:for|to)\s+/i, '')) : ''
+  let tagline = cutEnd(clean(o.tagline))
+  const aud = english && !tagline ? cutEnd(clean(b.audience).replace(/^(?:for|to)\s+/i, '')) : ''
   if (aud && aud.length <= 80 && !/^(?:we|our|i)\b/i.test(aud)) tagline = `For ${lowerFirst(aud)}`
   const first = what ? cutEnd(firstSentence(what)) : ''
   const firstAsTagline = !tagline && !!first && first.length <= 70 && norm(first) !== norm(profession)
@@ -233,7 +237,7 @@ const KINDS: Kind[] = [
   { test: /\b(?:clinics?|dental|dentists?|doctors?|hospitals?|physio\w*|diagnostics?|pharmac\w*|medical|dermat\w*)\b/i, palette: 'ocean', photos: ['medical clinic reception', 'dental clinic', 'stethoscope desk', 'pharmacy shelves'] },
   { test: /\b(?:school|coaching|tuition|classes|academy|institute|tutors?|training|learning|college)\b/i, palette: 'ocean', photos: ['classroom desks', 'books and notebooks', 'library shelves', 'school building'] },
   { test: /\b(?:furniture|interiors?|carpent\w*|timber|woodwork|sofas?|mattress\w*|handicrafts?|decor|curtains?)\b/i, palette: 'sand', photos: ['furniture showroom', 'wooden furniture', 'living room interior', 'carpenter workshop'] },
-  { test: /\b(?:electronics|mobiles?|phones?|laptops?|computers?|appliances?|cctv)\b/i, palette: 'mono-ink', photos: ['electronics store', 'smartphones display', 'laptop desk', 'workshop tools'] },
+  { test: /\b(?:electronics|mobiles?|(?:smart|cell|i-?)?phones?|laptops?|computers?|appliances?|cctv|ipads?|gadgets?|refurbished|televisions?|tvs?|chargers?)\b/i, palette: 'mono-ink', photos: ['electronics store', 'smartphones display', 'laptop desk', 'workshop tools'] },
   { test: /\b(?:nursery|plants?|garden\w*|florists?|flowers?)\b/i, palette: 'sage', photos: ['plant nursery', 'garden plants', 'flower shop', 'potted plants'] },
   { test: /\b(?:grocery|groceries|kirana|supermarket|vegetables?|fruits?|provisions?|organic|farm\w*|dairy)\b/i, palette: 'sage', photos: ['grocery store shelves', 'fresh vegetables', 'fruit market', 'organic produce'] },
   { test: /\b(?:photograph\w*|videograph\w*|studio|events?|decorators?)\b/i, palette: 'mono-ink', photos: ['photography studio', 'camera equipment', 'wedding decor', 'event stage'] },
@@ -246,7 +250,40 @@ const KINDS: Kind[] = [
   { test: /\b(?:hardware|paints?|tiles?|sanitary|cement|steel|building materials)\b/i, palette: 'mono-ink', photos: ['hardware store', 'power tools', 'building materials', 'paint cans'] },
 ]
 
-export const kindOf = (text: string): Kind | null => KINDS.find(k => k.test.test(text)) ?? null
+// Broad names for the kinds above, in the same order: a contact's category when their words give no profession.
+const KIND_LABELS = ['Vehicles', 'Bakery and sweets', 'Food and drink', 'Beauty and salon', 'Fashion and clothing', 'Jewellery', 'Fitness and wellness', 'Healthcare', 'Education and coaching', 'Furniture and interiors', 'Electronics and mobiles', 'Plants and flowers', 'Grocery', 'Photography and events', 'Home services', 'Real estate', 'Professional services', 'Travel', 'Pets', 'Books and gifts', 'Hardware']
+
+/** The kind `text` names most often (the first of a tie), -1 for none. */
+function kindIndex(text: string): number {
+  let best = -1
+  let most = 0
+  KINDS.forEach((k, i) => {
+    const n = text.match(new RegExp(k.test.source, 'gi'))?.length ?? 0
+    if (n > most) {
+      best = i
+      most = n
+    }
+  })
+  return best
+}
+
+export const kindOf = (text: string): Kind | null => KINDS[kindIndex(text)] ?? null
+
+/** A broad name for the kind of business `text` names ("Electronics and mobiles"), '' for none. */
+export const kindLabel = (text: string): string => KIND_LABELS[kindIndex(clean(text))] ?? ''
+
+/** The category names another kind of business than what they said ("Sweet shop" for one that sells phones). */
+export function clashes(category: string | null | undefined, what: string | null | undefined): boolean {
+  const a = kindIndex(categoryName(category))
+  const b = kindIndex(clean(what))
+  return a >= 0 && b >= 0 && a !== b
+}
+
+/** The words that say what kind of business it is: what they said when it names one, else the category with it. */
+export function kindText(category: string | null | undefined, what: string | null | undefined): string {
+  const w = clean(what)
+  return kindIndex(w) >= 0 ? w : `${categoryName(category)} ${w}`.trim()
+}
 
 // The UI styles (lib/site/studio/ui-styles.ts) that suit each kind above, in the same order; one is picked per lead.
 const KIND_STYLES: UiStyleId[][] = [
@@ -275,10 +312,7 @@ const KIND_STYLES: UiStyleId[][] = [
 const DEFAULT_STYLES: UiStyleId[] = ['soft', 'crafted', 'minimalist']
 
 /** The styles that suit the kind of business in `text` (a default set when it is no known kind). */
-export const stylesFor = (text: string): UiStyleId[] => {
-  const i = KINDS.findIndex(k => k.test.test(text))
-  return KIND_STYLES[i] ?? DEFAULT_STYLES
-}
+export const stylesFor = (text: string): UiStyleId[] => KIND_STYLES[kindIndex(text)] ?? DEFAULT_STYLES
 
 /** One of the fitting styles, fixed for this seed (the lead's id), so neighbouring shops of one kind are not all alike. */
 export function uiStyleFor(text: string, seed: string): UiStyleId {
@@ -291,12 +325,13 @@ export const kindPalette = (text: string): string | null => kindOf(text)?.palett
 
 /**
  * Four stock searches (hero, story, two more), each a list of fallbacks, best first; null when there is nothing to
- * search for. A known kind has its own; otherwise the category or what they do, plain.
+ * search for. A known kind has its own (what they said first, then the category); otherwise the category or what they
+ * do, plain.
  */
 export function photoQueries(category: string | null | undefined, whatTheyDo: string | undefined): string[][] | null {
   const cat = categoryName(category)
   const what = clean(whatTheyDo)
-  const kind = kindOf(`${cat} ${what}`)
+  const kind = kindOf(kindText(category, what))
   if (kind) {
     const p = kind.photos
     return [[p[0], p[2]], [p[1]], [p[2]], [p[3]]]
