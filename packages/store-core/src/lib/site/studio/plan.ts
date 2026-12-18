@@ -629,7 +629,7 @@ const SHOWCASE: PageSpec[] = [
     pool: [
       ['The header: the logo or name, links to the sections below and a call or WhatsApp button; compact on phones'],
       ['Hero: what the business does in one bold line, the tagline, calls to action to get in touch, and the page\'s picture', 'Split hero: the headline and calls to action beside the page\'s picture', 'Typographic hero: the profession set large with the business name, one contact button and a band with the page\'s picture'],
-      ['About: the story in their words, what they do and where', 'About beside the numbers they are proud of'],
+      ['About: their story, what they do and where', 'About beside the numbers they are proud of'],
       ['Services as cards with their prices', 'Services as a numbered list with descriptions', 'Services in an accordion, quick to scan'],
       ['A gallery of their work', 'Their work as a carousel of large pictures', 'Their work as a bento grid with one large tile'],
       ['The numbers they are proud of in a bold band', 'Numbers beside a short line on why clients choose them'],
