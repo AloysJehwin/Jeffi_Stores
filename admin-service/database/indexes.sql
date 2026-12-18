@@ -2058,3 +2058,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_field_maps_field ON public.channel
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
 CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
 CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
+
+
+--
+-- Name: idx_product_price_history_product; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_product_price_history_product ON public.product_price_history USING btree (product_id, variant_id, sub_variant_id, recorded_at DESC);

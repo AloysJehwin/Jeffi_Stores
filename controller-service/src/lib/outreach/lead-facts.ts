@@ -1,5 +1,6 @@
 import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
-import { deriveProfession, kindOf } from './build/sketch-copy'
+import { deriveProfession, kindLabel, kindOf } from './build/sketch-copy'
+import { LISTING_FACTS, PLACE_FACTS } from './prompt'
 
 // Which value of a lead fact wins: staff, then what the person said (a call or WhatsApp, the later of the two), then an
 // input (list import, run inputs, node parameters). A lower source only fills an empty fact. Who set each one is kept in
@@ -96,6 +97,18 @@ function otherTrade(was: string, now: string): boolean {
   const have = new Set(words(now))
   return !words(was).some(w => have.has(w))
 }
+// Two names of one business share a word ("Sri Ganesh Sweets", "Ganesh Sweets"); none in common is another business.
+export function otherName(was: string, now: string): boolean {
+  const have = new Set(words(now))
+  const old = words(was)
+  return !!old.length && !!have.size && !old.some(w => have.has(w))
+}
+// A short kind from an account no profession could be read from: the kind's broad name, else its first words.
+function shortKind(account: string): string {
+  const first = account.split(/(?<=[.!?])\s/)[0] ?? ''
+  const cut = first.length <= 60 ? first : first.slice(0, 60).replace(/\s+\S*$/, '')
+  return kindLabel(account) || cut.replace(/[\s.,;:!?]+$/, '')
+}
 function otherPlace(was: string, now: string): boolean {
   const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   const a = norm(was)
@@ -103,15 +116,52 @@ function otherPlace(was: string, now: string): boolean {
   return !!a && !!b && !a.includes(b) && !b.includes(a)
 }
 
-/** A person moved the lead off the input: another trade or another place. The input's other details describe the old one. */
-export function corrections(c: FactsRow): { trade: boolean; place: boolean } {
+/** A person moved the lead off the input: another business, trade or place. The input's other details describe the old one. */
+export function corrections(c: FactsRow): { name: boolean; trade: boolean; place: boolean } {
   const s = readStamps(c.extra)
+  const n = s.businessName
   const t = s.whatTheyDo
   const p = s.city
   return {
+    name: !!n?.was && RANK[n.source] > 0 && otherName(n.was, nameOf(c)),
     trade: !!t?.was && RANK[t.source] > 0 && otherTrade(t.was, [c.category, readBrief(c.extra).whatTheyDo].filter(Boolean).join(' ')),
     place: !!p?.was && RANK[p.source] > 0 && otherPlace(p.was, c.city ?? ''),
   }
+}
+
+/** The business name a workflow call's facts give (business_name, store_name or business), '' when none. */
+export function jobName(facts: unknown): string {
+  const f = rec(facts)
+  for (const k of ['business_name', 'store_name', 'business']) if (typeof f[k] === 'string' && f[k].trim()) return clean(f[k], 120)
+  return ''
+}
+
+/**
+ * A call about `name` while the lead row names another business (no word in common) and no person has given a name
+ * yet: which of the two it is, is not confirmed, so the row's listing (rating, reviews, place) may be the other's. A row
+ * named by its phone number (a job's new contact) names no business.
+ */
+/** A call's facts without the listing's numbers and place when the call names another business than the lead row's. */
+export function sameBusinessFacts<T>(c: FactsRow, facts: Record<string, T>): Record<string, T> {
+  const row = nameOf(c)
+  const name = jobName(facts)
+  if (!name || !/\p{L}/u.test(row) || !otherName(row, name)) return facts
+  const out = { ...facts }
+  for (const k of [...LISTING_FACTS, ...PLACE_FACTS]) delete out[k]
+  return out
+}
+
+export function otherBusinessThan(c: FactsRow, name: string): boolean {
+  const row = c.business_name ?? ''
+  return !!name && /\p{L}/u.test(row) && !personSaid(c, 'businessName') && otherName(row, name)
+}
+
+/** The stored brief's parts a person gave (a call, WhatsApp or staff): what the agent may say they told us. */
+export function saidBrief(c: FactsRow): Omit<OutreachBrief, 'language'> {
+  const b = readBrief(c.extra)
+  const out: Omit<OutreachBrief, 'language'> = {}
+  for (const k of ['whatTheyDo', 'audience', 'highlights', 'contact', 'hours', 'address', 'style'] as const) if (b[k] !== undefined && personSaid(c, k)) Object.assign(out, { [k]: b[k] })
+  return out
 }
 
 /** The one rule. Pure: what writing `given` from `source` changes on `c`. `refresh` lets an input replace an input. */
@@ -130,13 +180,13 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
   }
 
   for (const key of ORDER) {
-    if ((stale?.trade && (key === 'audience' || key === 'highlights')) || (stale?.place && key === 'address')) continue
+    if (((stale?.trade || stale?.name) && (key === 'audience' || key === 'highlights')) || ((stale?.place || stale?.name) && key === 'address')) continue
     const had = rankOf(c.extra, key)
     const wins = RANK[source] > had || (RANK[source] === had && (had > 0 || !!opts.refresh))
 
     if (key === 'whatTheyDo') {
       const account = clean(given.whatTheyDo)
-      const short = clean(given.category, 120) || deriveProfession(account) || account.slice(0, 120)
+      const short = clean(given.category, 120) || deriveProfession(account) || shortKind(account)
       if (!short) continue
       const kind = c.category ?? ''
       const told = before.whatTheyDo ?? ''
@@ -230,6 +280,34 @@ export async function setFacts(db: Db, c: FactsRow & { id: string }, given: Lead
   return plan
 }
 
+/**
+ * A workflow test's contact as a stranger again: what a person said is forgotten (the brief, what was inferred from it,
+ * their stamps) and each column a person set goes back to the value it replaced, so the next test reads only its inputs.
+ */
+export async function forgetSaid(db: Db, c: FactsRow & { id: string }): Promise<boolean> {
+  const stamps = readStamps(c.extra)
+  const columns: Partial<Record<Column, string>> = {}
+  const kept: FactStamps = {}
+  for (const [k, st] of Object.entries(stamps) as [FactKey, FactStamp][]) {
+    if (!st || RANK[st.source] === 0) {
+      kept[k] = st
+      continue
+    }
+    // whatTheyDo's stamp holds the category it replaced.
+    const column = k === 'whatTheyDo' ? 'category' : (TEXT as Partial<Record<FactKey, { column?: Column }>>)[k]?.column
+    if (column && typeof st.was === 'string' && st.was.trim()) columns[column] = st.was
+  }
+  const extra = rec(c.extra)
+  if (Object.keys(kept).length === Object.keys(stamps).length && !('brief' in extra) && !('inferred' in extra)) return false
+  const params: unknown[] = [c.id]
+  const bind = (v: unknown) => `$${params.push(v)}`
+  const sets = Object.entries(columns).map(([column, v]) => `${column} = ${bind(v)}`)
+  const drop = ['brief', 'inferred', 'provenance'].map(k => ` - '${k}'`).join('')
+  sets.push(`extra = (COALESCE(extra, '{}'::jsonb)${drop}) || jsonb_build_object('provenance', ${bind(JSON.stringify(kept))}::jsonb)`)
+  await db.query(`UPDATE outreach_contacts SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params)
+  return true
+}
+
 /** Who is speaking through an agent tool: staff, the caller, a WhatsApp reply, or a workflow's own parameters. */
 export function toolSource(ctx: { channel: string; actor?: string | null }): FactSource {
   if (ctx.actor?.startsWith('admin:')) return 'staff'
@@ -255,11 +333,11 @@ export function leadScope(c: FactsRow | null, input: unknown): Record<string, st
     category: pick(row.category, given.category),
     what_they_do: pick(brief.whatTheyDo, row.category, given.category),
     city: pick(row.city, given.city),
-    address: stale.place && !personSaid(row, 'address') ? pick(brief.address) : pick(brief.address, row.address, given.address),
+    address: (stale.place || stale.name) && !personSaid(row, 'address') ? pick(brief.address) : pick(brief.address, row.address, given.address),
     hours: pick(brief.hours, given.hours),
     language: pick(row.language, given.language),
     audience: brief.audience ?? '',
     highlights: (brief.highlights ?? []).join('\n'),
-    notes: stale.trade ? '' : pick(rec(extra.facts).notes, extra.notes, given.notes),
+    notes: stale.trade || stale.name ? '' : pick(rec(extra.facts).notes, extra.notes, given.notes),
   }
 }

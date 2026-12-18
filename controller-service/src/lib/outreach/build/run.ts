@@ -14,8 +14,11 @@ import { claimBuild, claimRebuild, getStudioSession, getStudioSessionById, updat
 import { siteHolderId } from '../claim'
 import { getContact } from '../contacts'
 import { recordEvent } from '../events'
-import { briefHash, readBrief, studioAnswersOf } from './brief'
+import { briefHash, readBrief, readInferred, studioAnswersOf } from './brief'
 import { finishRun, readBuild, withContact, writeExtra } from './state'
+import { reconcileBrief } from './reconcile'
+import { kindText, stylesFor } from './sketch-copy'
+import type { UiStyleId } from '@/lib/site/studio/ui-styles'
 import { directionOf, pickTheme, wornTheme } from './sketch'
 import { contactFacts, factStatsOf, studioFactsOf, writeFactStats } from './facts'
 
@@ -74,18 +77,32 @@ export async function checkPage(contactId: string, siteId: string, session: Stud
 type RunResult = { ok: boolean; kind: 'first' | 'follow_up'; error?: string; spentInr?: number; aiDown?: boolean }
 
 async function runOnce(contactId: string): Promise<RunResult> {
-  const contact = await getContact(contactId)
-  const site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
-  if (!contact || !site) return { ok: false, kind: 'first', error: 'no site to build' }
-  if (site.ownerId !== (await siteHolderId(contact)) || contact.status === 'claimed') return { ok: false, kind: 'first', error: 'the site was claimed' }
+  const contact0 = await getContact(contactId)
+  const site0 = contact0?.showcase_site_id ? await getShowcaseById(contact0.showcase_site_id) : null
+  if (!contact0 || !site0) return { ok: false, kind: 'first', error: 'no site to build' }
+  if (site0.ownerId !== (await siteHolderId(contact0)) || contact0.status === 'claimed') return { ok: false, kind: 'first', error: 'the site was claimed' }
+  const session0 = (await getStudioSession(site0.ownerId, 'showcase', site0.id)) ?? (await startShowcaseStudio(site0.ownerId, site0))
+  // The brief checked against what they said: corrections onto the contact, the site's details and the sketch follow
+  // them (build.ts updateSketch), what the call missed inferred. Then everything is read again.
+  const checked = await reconcileBrief(contactId, session0.id)
+  const contact = (checked && (await getContact(contactId))) || contact0
   const brief = readBrief(contact.extra)
-  const session = (await getStudioSession(site.ownerId, 'showcase', site.id)) ?? (await startShowcaseStudio(site.ownerId, site))
-  // The lead's real numbers and the look for its kind of business, fixed per lead (an earlier choice stays across runs).
+  if (checked) await import('../build').then(m => m.updateSketch(contact, brief, readBuild(contact.extra))).catch(err => console.warn(`[outreach-build] sketch not updated after the check for ${contactId}: ${errText(err)}`))
+  const site = (checked && (await getShowcaseById(site0.id))) || site0
+  const session = (checked && (await getStudioSession(site.ownerId, 'showcase', site.id))) || session0
+  // The lead's real numbers and the look for its kind of business, fixed per lead (an earlier choice stays across runs
+  // while it suits the kind of business, which a correction may have changed).
   const city = contact.city || site.business.city
   const facts = contactFacts(contact)
-  const own = studioAnswersOf(brief, { seed: contactId, category: contact.category, facts: studioFactsOf(facts, city) })
-  const kept = typeof session.answers?.uiStyle === 'string' && session.answers.uiStyle ? { uiStyle: session.answers.uiStyle } : {}
-  const answers = cleanAnswers({ ...session.answers, ...detailsAnswers(site), ...own, ...kept, ...(brief.style && own.uiStyle ? { uiStyle: own.uiStyle } : {}) }) as unknown as Record<string, unknown>
+  const inferred = readInferred(contact.extra, brief)
+  const own = studioAnswersOf(brief, { seed: contactId, category: contact.category, facts: studioFactsOf(facts, city), inferred })
+  const was = typeof session.answers?.uiStyle === 'string' ? session.answers.uiStyle : ''
+  const kept = was && stylesFor(kindText(contact.category, brief.whatTheyDo)).includes(was as UiStyleId) ? { uiStyle: was } : {}
+  // The tagline on the site is ours (the sketch's or inferred), never theirs, and so is an inferred about: the studio
+  // reads both as the owner's words, so it gets neither (the inferred ones reach it marked, in the notes).
+  const details = detailsAnswers(site)
+  const guessed = !!inferred.about && details.about === inferred.about
+  const answers = cleanAnswers({ ...session.answers, ...details, tagline: undefined, ...(guessed ? { about: undefined } : {}), ...own, ...kept, ...(brief.style && own.uiStyle ? { uiStyle: own.uiStyle } : {}) }) as unknown as Record<string, unknown>
   // The theme the sketch wears, unless the owner asked for another look or colour. A direction the studio offered
   // (not a ready-made theme) stays across follow-ups.
   const worn = wornTheme(session.direction)

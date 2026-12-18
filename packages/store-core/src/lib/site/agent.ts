@@ -16,7 +16,8 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { pictureFor, searchTerms, seedOf, type StockShape } from '@/lib/ai/stock'
 import { platformFunding } from '@/lib/ai/billing'
-import { metered } from '@/lib/ai/cost-meter'
+import { holdMeter, metered } from '@/lib/ai/cost-meter'
+import { callEstimateInr } from './studio/cost'
 import { isSectionBlock, siteRegistry } from './blocks'
 import { SECTION_TILE_DEFAULTS } from '@/lib/catalog/homepage-sections'
 import { sitePacks } from './packs'
@@ -61,8 +62,14 @@ const MAX_IMAGES = 6
 const budgetLeft = () => Math.min(platformFunding()?.remainingInr ?? Infinity, metered()?.remainingInr ?? Infinity)
 
 async function ask<T = Record<string, unknown>>(system: string, user: string, modelHint: 'copy' | 'deep', maxTokens: number): Promise<T | null> {
-  const r = await aiChat({ feature: 'site_builder', modelHint, maxTokens, jsonMode: true, temperature: 0.5, noCache: true, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
-  return parseAiJson<T>(r.content)
+  // Held on a metered run's budget while it runs, so the pages written in parallel see what is really left.
+  const release = holdMeter(callEstimateInr(modelHint, maxTokens, Math.ceil((system.length + user.length) / 3.5)))
+  try {
+    const r = await aiChat({ feature: 'site_builder', modelHint, maxTokens, jsonMode: true, temperature: 0.5, noCache: true, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
+    return parseAiJson<T>(r.content)
+  } finally {
+    release()
+  }
 }
 
 /** The store's catalogue in a few lines, so copy and blocks speak about what it really sells. */

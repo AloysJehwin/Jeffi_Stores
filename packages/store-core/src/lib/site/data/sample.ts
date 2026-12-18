@@ -1,5 +1,5 @@
 import { offerHref } from '@/lib/catalog/product-offers-shared'
-import { money, stars } from './format'
+import { money, priorView, stars } from './format'
 import type { ProductDetailView, ProductQuery, ProductView, SampleCatalog, SiteData } from './types'
 import { mapsUrl, phoneUrl } from '@/lib/site/hours'
 
@@ -66,6 +66,7 @@ export function sampleSiteData(catalog: SampleCatalog): SiteData {
       price: money(p.price),
       mrp: mrp ? money(mrp) : null,
       discountPct: pct,
+      prior: mrp ? priorView({ price: mrp, since: null }) : null,
       badge: p.badge ?? (pct >= 5 ? `${pct}% off` : p.featured ? 'Featured' : null),
       brand: p.brand ? (brandBySlug.get(p.brand)?.name ?? null) : null,
       category: catBySlug.get(p.category)?.name ?? null,

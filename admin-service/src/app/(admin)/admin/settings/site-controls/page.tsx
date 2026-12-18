@@ -28,6 +28,7 @@ import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
 import DeliveryEstimateCard from '@/components/admin/site-controls/DeliveryEstimateCard'
+import SameDayDeliveryCard from '@/components/admin/site-controls/SameDayDeliveryCard'
 import GoogleTagCard from '@/components/admin/site-controls/GoogleTagCard'
 import SignInMethodsCard from '@/components/admin/site-controls/SignInMethodsCard'
 import { listSignInMethodsAdmin } from '@/lib/auth/social/config'
@@ -556,6 +557,9 @@ export default async function SiteControlsPage({
                   <div>
                     <DeliveryEstimateCard />
                   </div>
+                  <div>
+                    <SameDayDeliveryCard />
+                  </div>
                 </>
               ),
             },
@@ -741,6 +745,15 @@ export default async function SiteControlsPage({
                             hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
                             initial={c.storefront.statsJson}
                             rows={4}
+                          />
+                        </FullSpan>
+                        <FullSpan>
+                          <ToggleControl
+                            settingKey="storefront_home_feed_enabled"
+                            label={t('siteControls.storefront.homeFeed')}
+                            hint={t('siteControls.storefront.homeFeedHint')}
+                            initial={c.storefront.homeFeedEnabled}
+                            stacked
                           />
                         </FullSpan>
                         <FullSpan>

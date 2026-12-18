@@ -1,4 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
+import PriorPriceText from '../product/PriorPriceText'
+import { announcesReduction } from '../../lib/prior-price'
 import { Linking, View, type HostInstance } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Check, CircleCheck, CircleX, FileText, ShoppingCart, Zap } from 'lucide-react-native'
@@ -158,6 +160,7 @@ export default function ProductActions({
             <Text className="text-xl text-foreground-muted line-through">₹{inr(p.effectiveMrp)}</Text>
           ) : null}
         </View>
+        {announcesReduction(p.effectivePrice, p.effectiveMrp, p.discountPct) ? <PriorPriceText prior={p.priorPrice} className="mb-2" /> : null}
         {p.showPerBasePrice ? (
           <Text className="mb-1 text-base font-semibold text-foreground">
             ₹{inr(p.effectivePrice * p.unitFactor)} / {unitText(unitLabel)}

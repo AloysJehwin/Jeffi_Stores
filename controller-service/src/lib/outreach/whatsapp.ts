@@ -125,6 +125,9 @@ async function saveOut(contactId: string, slug: string | null, body: string, pro
 const CLAIM_MASK = '[claim link]'
 const URL_RE = /^https?:\/\/\S+$/i
 
+// A send with no body back: the slug, and why it failed, so the contact's messages say it.
+const sentText = (slug: string, error: string | null) => (!error ? `[${slug}]` : error.includes(slug) ? error : `[${slug}] ${error}`)
+
 /** One approved outreach template, in the conversation's or contact's language, with its URL button. */
 export async function sendOutreachTemplate(contactId: string, input: TemplateSendInput, now: Date = new Date()): Promise<SendOutcome> {
   const actor = input.actor ?? 'system'
@@ -163,9 +166,10 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   const language = res.locale ?? locale
   const sent = { ...base, language, variables: language === 'en' ? english : own }
   const ok = res.status !== 'failed' && res.status !== 'skipped'
-  const body = claim ? (res.body || `[${slug}]`).split(input.url).join(CLAIM_MASK) : res.body || `[${slug}]`
-  const messageId = await saveOut(contact.id, slug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
   const error = ok ? null : noteRefusal(slug, res.code) ?? res.error ?? res.status
+  const text = res.body || sentText(slug, error)
+  const body = claim ? text.split(input.url).join(CLAIM_MASK) : text
+  const messageId = await saveOut(contact.id, slug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
   await recordEvent(contact.id, 'whatsapp_out', {
     actor, callId: input.callId,
     data: { ...sent, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error },
@@ -177,16 +181,19 @@ export interface LibrarySendInput {
   channel: 'whatsapp' | 'sms'
   /** An approved messaging-library template (messaging-service catalog), e.g. chat/followup. */
   slug: string
-  /** The template's {{1}}, {{2}}… values; other keys are dropped ({{brand_name}} is messaging-service's). */
+  /** The template's values: WhatsApp's {{1}}, {{2}}…, an SMS body's {{names}}; other keys are dropped ({{brand_name}} is messaging-service's). */
   variables?: Record<string, unknown>
   actor?: string
   sender?: WaSender
   /** WhatsApp: where the template's URL button goes. */
   buttonUrl?: string
+  /** WhatsApp: the image or document a media header carries. */
+  mediaUrl?: string
 }
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_/.-]{0,99}$/i
 const VAR_RE = /^\d{1,2}$/
+const SMS_VAR_RE = /^[A-Za-z0-9_]{1,40}$/
 
 /** Any library template with the caller's values: the outreach gates (SMS skips the WhatsApp consent), capture mode, the audit row. */
 export async function sendLibraryTemplate(contactId: string, input: LibrarySendInput, now: Date = new Date()): Promise<SendOutcome> {
@@ -203,7 +210,8 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
   if (reason) return refuse(contact, contactId, reason, what, actor)
 
   const variables: Record<string, string> = {}
-  for (const [k, v] of Object.entries(input.variables ?? {})) if (VAR_RE.test(k) && v != null && String(v).trim()) variables[k] = String(v).trim().slice(0, 500)
+  const keyRe = sms ? SMS_VAR_RE : VAR_RE
+  for (const [k, v] of Object.entries(input.variables ?? {})) if (keyRe.test(k) && v != null && String(v).trim()) variables[k] = String(v).trim().slice(0, 500)
   const logSlug = sms ? `sms:${slug}` : slug
   const kind = sms ? 'sms_out' : 'whatsapp_out'
   // A store owner's language is their account's; a lead's is on the contact, else the account saved under the phone (both found by sendByTemplate).
@@ -218,13 +226,14 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
   const res = await sendByTemplate({
     channel: input.channel, slug, to: contact.phone, variables, locale, localize: (t, f) => localValues(variables, t, f),
     ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
+    ...(!sms && input.mediaUrl ? { mediaUrl: input.mediaUrl } : {}),
     ...(sms ? {} : { requireUtility: true }),
     asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
-  const body = res.body || `[${logSlug}]`
-  const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
   const error = ok ? null : noteRefusal(slug, res.code) ?? res.error ?? res.status
+  const body = res.body || sentText(logSlug, error)
+  const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
   await recordEvent(contact.id, kind, { actor, data: { ...base, ...(res.locale ? { language: res.locale } : {}), body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error } })
   return error === null ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error, messageId }
 }

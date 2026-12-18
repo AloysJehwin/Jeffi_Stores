@@ -110,6 +110,16 @@ describe('merchant/mapper', () => {
       expect(items[0].productAttributes.salePrice).toBeUndefined()
     })
 
+    it('uses the 30-day low, not mrp, as the reference when one is recorded', () => {
+      const prior = (price: number) => ({ ':': { price, priceExGst: null, since: null } })
+      const cut = productToGmcItems(makeProduct({ base_price: 199, mrp: 249, prior_prices: prior(229) }), BASE)
+      expect(cut[0].productAttributes.price.amountMicros).toBe('229000000')
+      expect(cut[0].productAttributes.salePrice?.amountMicros).toBe('199000000')
+      const steady = productToGmcItems(makeProduct({ base_price: 199, mrp: 249, prior_prices: prior(199) }), BASE)
+      expect(steady[0].productAttributes.price.amountMicros).toBe('199000000')
+      expect(steady[0].productAttributes.salePrice).toBeUndefined()
+    })
+
     it('advertises the selling price, not a lower mrp', () => {
       const items = productToGmcItems(makeProduct({ base_price: 300, mrp: 200 }), BASE)
       expect(items[0].productAttributes.price.amountMicros).toBe('300000000')

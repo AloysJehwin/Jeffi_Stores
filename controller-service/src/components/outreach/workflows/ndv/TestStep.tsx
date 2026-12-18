@@ -23,7 +23,7 @@ interface TestAnswer {
  * "Test step": runs this one node of the draft in dry mode against the picked run's context (or edited JSON) and shows
  * { port, output, logs }. Sends nothing; AI nodes run for real. The output can be pinned. Mounted by the node panel's actions slot.
  */
-export default function TestStep({ workflowId, node, runId, input, disabled, onPin }: { workflowId: string; node: WorkflowNode; runId: string | null; /** The input item sent when no run is picked: the pinned test data or an example row. */ input?: Record<string, unknown>; disabled?: boolean; onPin?: (output: Record<string, unknown>, port?: string) => void }) {
+export default function TestStep({ workflowId, node, runId, input, disabled, onPin }: { workflowId: string; node: WorkflowNode; runId: string | null; /** The input item sent when no run is picked: the pinned test data; examples are never sent. */ input?: Record<string, unknown>; disabled?: boolean; onPin?: (output: Record<string, unknown>, port?: string) => void }) {
   const t = useTranslations('controller.workflows')
   const canWrite = useCanWrite('ecom_outreach:write')
   const [scopeOpen, setScopeOpen] = useState(false)

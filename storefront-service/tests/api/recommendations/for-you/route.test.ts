@@ -7,6 +7,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizedCards: async (rows: unknown) => rows }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateUser: vi.fn() }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ gstEnabled: true })) }))
 vi.mock('@/lib/catalog/recommendations', () => ({
   getFeaturedForUser: vi.fn(),
   getBestSellerCards: vi.fn(),

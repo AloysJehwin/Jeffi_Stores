@@ -331,6 +331,7 @@ export function ToggleControl({
   locked,
   lockedHint,
   refreshOnSave,
+  stacked,
 }: {
   settingKey: string
   label: string
@@ -340,6 +341,8 @@ export function ToggleControl({
   lockedHint?: string
   /** Re-render the page after a save, for toggles that lock or unlock others. */
   refreshOnSave?: boolean
+  /** Label and hint on the lines above the switch. */
+  stacked?: boolean
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -365,17 +368,28 @@ export function ToggleControl({
     }
   }
 
+  const note = locked && lockedHint ? (
+    <p className="text-xs text-foreground-muted mt-0.5">{lockedHint}</p>
+  ) : (
+    hint && <p className="text-xs text-foreground-muted mt-0.5">{hint}</p>
+  )
+  if (stacked)
+    return (
+      <div className={`p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}>
+        <span className="block text-sm font-semibold text-foreground">{label}</span>
+        {note}
+        <div className="mt-3">
+          <Toggle checked={checked} onChange={onChange} ariaLabel={label} disabled={saving || !!locked || !canWrite} />
+        </div>
+      </div>
+    )
   return (
     <div
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{label}</p>
-        {locked && lockedHint ? (
-          <p className="text-xs text-foreground-muted mt-0.5">{lockedHint}</p>
-        ) : (
-          hint && <p className="text-xs text-foreground-muted mt-0.5">{hint}</p>
-        )}
+        {note}
       </div>
       <Toggle checked={checked} onChange={onChange} disabled={saving || !!locked || !canWrite} />
     </div>

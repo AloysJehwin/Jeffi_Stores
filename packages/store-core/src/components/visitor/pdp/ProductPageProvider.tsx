@@ -1,5 +1,6 @@
 'use client'
 
+import type { PriorPrice } from '@/lib/catalog/prior-price-shared'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -157,6 +158,8 @@ export interface PdpProduct {
   /** Active services and warranty plans. */
   addons?: ProductAddon[]
   owned_in_vault?: boolean | null
+  /** Rule 4(13) prior prices of the product and each variant / sub-variant, keyed by priorKey(). */
+  prior_prices?: Record<string, PriorPrice> | null
 }
 
 export interface PolicyProps {
@@ -375,6 +378,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     subscriptionIntervals: product.subscription_intervals ?? null,
     addons: product.addons,
     addonsPlaced,
+    priorPrices: product.prior_prices,
   })
 
   return {

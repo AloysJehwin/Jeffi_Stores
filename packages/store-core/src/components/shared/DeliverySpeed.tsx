@@ -1,0 +1,182 @@
+'use client'
+
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatMoney } from '@jeffi/i18n'
+
+// Fast (same-day / next-day) delivery at checkout and on orders. The quote comes from /api/shipping/same-day;
+// the order routes re-quote it, so a stale choice is refused there (409 sameDayUnavailable).
+
+export type FastSpeed = 'same_day' | 'next_day'
+
+export interface FastQuote {
+  speed: FastSpeed
+  charge: number
+  promiseAt: string
+  cutoffAt: string
+}
+
+export interface FastQuoteItem {
+  productId?: string | null
+  variantId?: string | null
+  subVariantId?: string | null
+  quantity: number
+  buyUnit?: string | null
+}
+
+const IST = 'Asia/Kolkata'
+/** YYYY-MM-DD in India (fixed +05:30). */
+const istDay = (at: string | number) => new Date(new Date(at).getTime() + 330 * 60_000).toISOString().slice(0, 10)
+
+/** Live fast-delivery quote for a pincode and cart; `chosen` falls back to false when the offer goes away. */
+export function useFastDelivery(input: { pin?: string | null; items: FastQuoteItem[]; isCod: boolean; skip?: boolean }) {
+  const [quote, setQuote] = useState<FastQuote | null>(null)
+  const [chosen, setChosen] = useState(false)
+  const [nonce, setNonce] = useState(0)
+  const items = input.items.filter(i => i.productId && i.quantity > 0)
+  const key = JSON.stringify(items)
+
+  useEffect(() => {
+    const pin = input.pin ?? ''
+    if (input.skip || !/^\d{6}$/.test(pin) || !items.length) {
+      setQuote(null)
+      return
+    }
+    let live = true
+    fetch('/api/shipping/same-day', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ destinationPin: pin, cartItems: items, isCod: input.isCod }),
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (live) setQuote(d?.available ? { speed: d.speed === 'same_day' ? 'same_day' : 'next_day', charge: Number(d.charge), promiseAt: d.promiseAt, cutoffAt: d.cutoffAt } : null)
+      })
+      .catch(() => live && setQuote(null))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [input.pin, key, input.isCod, input.skip, nonce])
+
+  // The offer ends at the cut-off even while the page stays open.
+  useEffect(() => {
+    if (!quote) {
+      setChosen(false)
+      return
+    }
+    const ms = Date.parse(quote.cutoffAt) - Date.now()
+    if (!(ms > 0)) {
+      setQuote(null)
+      return
+    }
+    const id = setTimeout(() => setQuote(null), Math.min(ms, 2_000_000_000))
+    return () => clearTimeout(id)
+  }, [quote])
+
+  return {
+    quote,
+    chosen: chosen && !!quote,
+    choose: setChosen,
+    /** After the order route refused the fast choice: back to standard and ask again. */
+    reset: () => {
+      setChosen(false)
+      setNonce(n => n + 1)
+    },
+  }
+}
+
+/** "Arrives today by 9 pm" / "Arrives tomorrow by 9 pm" / "Arrives Mon, 21 Dec by 9 pm". */
+export function usePromiseText() {
+  const t = useTranslations('checkout')
+  const locale = useLocale()
+  return (promiseAt: string, now = Date.now()) => {
+    const time = formatDate(promiseAt, locale, { hour: 'numeric', minute: '2-digit' }, IST)
+    const days = Math.round((Date.parse(`${istDay(promiseAt)}T00:00:00Z`) - Date.parse(`${istDay(now)}T00:00:00Z`)) / 86_400_000)
+    if (days === 0) return t('speed.arrivesToday', { time })
+    if (days === 1) return t('speed.arrivesTomorrow', { time })
+    return t('speed.arrivesOn', { time, date: formatDate(promiseAt, locale, { weekday: 'short', day: 'numeric', month: 'short' }, IST) })
+  }
+}
+
+function Countdown({ until }: { until: string }) {
+  const t = useTranslations('checkout')
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+  const mins = Math.max(1, Math.ceil((Date.parse(until) - now) / 60_000))
+  const h = Math.floor(mins / 60)
+  const left = h > 0 ? t('speed.countdownHm', { h, m: mins % 60 }) : t('speed.countdownM', { m: mins })
+  return <span className="text-xs text-accent-600 dark:text-accent-400">{t('speed.orderWithin', { time: left })}</span>
+}
+
+const money = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
+
+/** Standard vs fast delivery choice for the checkout page. */
+export function DeliverySpeedPicker({
+  quote,
+  chosen,
+  onChoose,
+  standardPrice,
+  standardHint,
+  disabled,
+}: {
+  quote: FastQuote
+  chosen: boolean
+  onChoose: (fast: boolean) => void
+  standardPrice: ReactNode
+  standardHint?: ReactNode
+  disabled?: boolean
+}) {
+  const t = useTranslations('checkout')
+  const promise = usePromiseText()
+  const option = (fast: boolean, title: string, sub: ReactNode, price: ReactNode, extra?: ReactNode) => {
+    const on = chosen === fast
+    return (
+      <label
+        className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+          on ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20' : 'border-border-default hover:border-border-strong'
+        } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+      >
+        <input
+          type="radio"
+          name="delivery-speed"
+          className="mt-1 accent-accent-500"
+          checked={on}
+          disabled={disabled}
+          onChange={() => onChoose(fast)}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-medium text-foreground">{title}</span>
+            <span className="text-sm font-medium text-foreground whitespace-nowrap">{price}</span>
+          </span>
+          {sub && <span className="block text-sm text-foreground-secondary">{sub}</span>}
+          {extra}
+        </span>
+      </label>
+    )
+  }
+  return (
+    <fieldset className="mt-4 space-y-2" aria-label={t('speed.title')}>
+      {option(false, t('speed.standard'), standardHint, standardPrice)}
+      {option(true, t(quote.speed === 'same_day' ? 'speed.sameDay' : 'speed.nextDay'), promise(quote.promiseAt), money(quote.charge), <Countdown until={quote.cutoffAt} />)}
+    </fieldset>
+  )
+}
+
+/** One line on an order: "Next-day delivery: promised by Fri, 19 Dec, 9:00 pm". Nothing for standard orders. */
+export function DeliveryPromise({ speed, promiseAt, className }: { speed?: string | null; promiseAt?: string | null; className?: string }) {
+  const t = useTranslations('checkout')
+  const locale = useLocale()
+  if ((speed !== 'same_day' && speed !== 'next_day') || !promiseAt) return null
+  const when = formatDate(promiseAt, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, IST)
+  return (
+    <p className={className ?? 'text-sm font-medium text-accent-600 dark:text-accent-400'}>
+      {t('speed.promised', { speed: t(speed === 'same_day' ? 'speed.sameDay' : 'speed.nextDay'), when })}
+    </p>
+  )
+}

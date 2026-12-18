@@ -237,7 +237,9 @@ export async function startEventTriggeredRuns(now: Date = new Date()): Promise<E
       for (const c of found.filter(c => !known.has(`${event}:${c.sourceRef}`)).slice(0, PER_WORKFLOW_EVENTS)) {
         const { phone, first_name, ...data } = c.inputs
         const contact = await upsertRecipient(String(phone ?? ''), { kind: 'shopper', display: { name: typeof first_name === 'string' ? first_name : null } })
-        const r = await startRun({ workflowId: wf.id, startNodeId: trigger.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `${event}:${c.sourceRef}`, triggerData: data, advance: sum.started < INLINE_START })
+        // phone and name are inputs of the event too (trigger-inputs.ts), as a test run supplies them.
+        const triggerData = { ...data, phone: contact.phone ?? String(phone ?? ''), name: typeof first_name === 'string' ? first_name : '' }
+        const r = await startRun({ workflowId: wf.id, startNodeId: trigger.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `${event}:${c.sourceRef}`, triggerData, advance: sum.started < INLINE_START })
         if ('run' in r) sum.started++
         else sum.skipped++
       }

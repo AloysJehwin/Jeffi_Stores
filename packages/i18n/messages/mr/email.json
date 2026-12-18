@@ -1162,7 +1162,8 @@
     "unsubscribe": "मार्केटिंग ईमेलमधून <link>अनसबस्क्राइब करा</link>.",
     "qty": "नग: {qty}",
     "testNote": "— हा चाचणी मेल आहे. ट्रॅकिंग पिक्सेल आणि अनसबस्क्राइब फूटर वगळले आहेत.",
-    "fallbackSubject": "संदेश"
+    "fallbackSubject": "संदेश",
+    "priorPrice": "गेल्या 30 दिवसांतील सर्वात कमी किंमत: {price}"
   },
   "briefing": {
     "subject": "ऑप्स ब्रीफिंग: {date}, {orders} ऑर्डर, {revenue}",

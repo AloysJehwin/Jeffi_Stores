@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { CARD_PAGE, CARD_PRODUCT } from '@/lib/site/code/ast'
 import { inertCss } from '@/lib/site/code/allow'
-import { money } from '@/lib/site/data/format'
+import { money, priorView } from '@/lib/site/data/format'
 import type { ProductView, SiteCardSection, SiteData } from '@/lib/site/data/types'
 import { ProductTile } from './tiles'
 
@@ -83,6 +83,7 @@ const STAND_IN: ProductView = {
   price: money(1299),
   mrp: money(1599),
   discountPct: 19,
+  prior: priorView({ price: 1599, since: null }),
   badge: '19% off',
   brand: 'Brand',
   category: 'Category',

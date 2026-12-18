@@ -1,6 +1,6 @@
 import { normalizePhone } from '../phone'
 import { graphTools, nodeById, triggerNode } from './graph'
-import { exampleRow, subjectInput, workflowInputs } from './inputs'
+import { subjectInput } from './inputs'
 import { NODE_HOOKS, hooksOf } from './library/hooks'
 import { DRY, maskedPhone } from './library/dry'
 import { NODE_MANIFEST, nodePorts, nodeSpec, nodeWaits } from './node-manifest'
@@ -128,7 +128,7 @@ const TEST_TIMEOUT_MS = 30_000
 /**
  * Runs one node of the workflow's draft in dry mode against a picked run's context (or the given input and scope) and says
  * what it did. No run row is created or changed. Without a run the input is `input`, else the trigger's first sample row,
- * else an example row of the declared inputs. AI nodes run for real (billed) unless the node skips AI in dry runs.
+ * else empty: an input's example is a placeholder, never a value. AI nodes run for real (billed) unless the node skips AI in dry runs.
  */
 export async function testStep(input: { workflowId: string; nodeId: string; runId?: string | null; input?: Record<string, unknown>; scope?: TestScope }): Promise<TestStepResult> {
   const { getWorkflowRow } = await import('./store')
@@ -151,7 +151,7 @@ export async function testStep(input: { workflowId: string; nodeId: string; runI
     base = found.run
   }
   const sample = (triggerNode(graph)?.config?.sample as Record<string, unknown>[] | undefined)?.[0]
-  const row = input.input ?? (base ? undefined : sample ?? exampleRow(workflowInputs(graph)))
+  const row = input.input ?? (base ? undefined : sample)
   const now = new Date()
   const run: WorkflowRunRow = {
     ...(base ?? {

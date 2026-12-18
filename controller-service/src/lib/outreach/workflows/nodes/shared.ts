@@ -2,6 +2,7 @@ import { getTool, MANDATORY_TOOLS } from '../../agent/catalog'
 import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
 import { effectiveLimits, UNLIMITED_LIMITS } from '../../agent/limits'
 import { outreachPool } from '../../db'
+import { sameBusinessFacts } from '../../lead-facts'
 import { asLanguage } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { normalizePhone } from '../../phone'
@@ -174,5 +175,6 @@ export function callContext(ctx: NodeContext): JobContext {
   }
   const instruction = String(ctx.config.instruction ?? '').trim().slice(0, INSTRUCTION_CAP)
   const language = (LANGUAGES as readonly string[]).includes(ctx.config.language) ? (ctx.config.language as string) : undefined
-  return { facts, ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true } : {}) }
+  // A call named for another business than the lead row takes no listing numbers or place: they may be the row's.
+  return { facts: sameBusinessFacts(ctx.contact, facts), ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true } : {}) }
 }

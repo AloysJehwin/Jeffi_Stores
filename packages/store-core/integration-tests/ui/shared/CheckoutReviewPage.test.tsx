@@ -107,10 +107,16 @@ describe('CheckoutReviewPage', () => {
     expect(screen.getByText('10% off')).toBeInTheDocument()
   })
 
+  // Only that URL fails: the shipping and delivery-date fetches may still be in flight and must not take the error.
+  const failOn = (path: string, status: number, error: string) => {
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === path ? { ok: false, status, json: async () => ({ error }) } : base(url, init)))
+  }
+
   it('shows an invalid coupon error', async () => {
     render(<CheckoutReviewPage />)
     await screen.findByText('Priya Shah')
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'Coupon expired' }) })
+    failOn('/api/coupons/apply', 400, 'Coupon expired')
     fireEvent.change(screen.getByPlaceholderText('Enter code'), { target: { value: 'old' } })
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     expect(await screen.findByText('Coupon expired')).toBeInTheDocument()
@@ -134,7 +140,7 @@ describe('CheckoutReviewPage', () => {
     await screen.findByText('Priya Shah')
     const place = await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })
     await waitFor(() => expect(place).toBeEnabled())
-    fetchMock.mockImplementationOnce(async () => ({ ok: false, status: 500, json: async () => ({ error: 'Out of stock' }) }))
+    failOn('/api/orders/create', 500, 'Out of stock')
     fireEvent.click(place)
     expect(await screen.findByText('Out of stock')).toBeInTheDocument()
     expect(router.push).not.toHaveBeenCalledWith(expect.stringContaining('/account/orders'))

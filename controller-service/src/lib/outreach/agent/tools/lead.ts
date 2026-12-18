@@ -1,9 +1,8 @@
 import { z } from 'zod'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
-import { setFacts, toolSource } from '../../lead-facts'
+import { saidBrief, setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
-import { knownBrief } from '../../session'
 import { windowOpen } from '../../whatsapp'
 import { LANGUAGES } from '../../types'
 import { maskPhone } from '../guards'
@@ -42,8 +41,8 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
         },
       }
     }
-    const [known, last, site] = await Promise.all([
-      knownBrief(contact.id).catch(() => ({})),
+    const known = saidBrief(contact)
+    const [last, site] = await Promise.all([
       outreachPool()
         .query(`SELECT outcome, status FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NOT NULL AND id IS DISTINCT FROM $2 ORDER BY created_at DESC LIMIT 1`, [contact.id, call?.id ?? null])
         .then(r => r.rows[0] as { outcome: string | null; status: string } | undefined)

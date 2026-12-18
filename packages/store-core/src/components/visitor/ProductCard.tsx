@@ -15,6 +15,8 @@ import { digitalActive } from '@/lib/catalog/digital'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { bp } from '@/lib/shared/business-path'
 
 interface ProductCardProps {
@@ -25,6 +27,8 @@ interface ProductCardProps {
   displayPrice: number
   mrp: number | null
   mrpDiscount: number
+  /** Rule 4(13) prior price, shown with any reduction. */
+  priorPrice?: ShownPrior | null
   effectiveStock: number
   primaryImage?: { image_url: string; thumbnail_url?: string; blurhash?: string | null } | null
   brandName?: string | null
@@ -47,7 +51,10 @@ interface ProductCardProps {
 
 // Two columns on phones, two or three beside the filters on wider screens.
 const CARD_SIZES = '(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw'
-const IMAGE_BOX = 'ui-media border-2 border-border-default overflow-hidden rounded-lg mx-3 mt-3'
+// Phones: tall enough that the corner buttons' hit areas stay apart, whatever the aspect.
+const IMAGE_BOX = 'ui-media border-2 border-border-default overflow-hidden rounded-lg max-sm:min-h-24'
+// Buttons over the picture: 32px faces 12px apart, so their 44px hit areas don't overlap.
+const CORNER_BTN = 'ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted transition-all hover:scale-110 active:scale-95'
 
 export default function ProductCard({
   id,
@@ -57,6 +64,7 @@ export default function ProductCard({
   displayPrice,
   mrp,
   mrpDiscount,
+  priorPrice,
   effectiveStock,
   primaryImage,
   brandName,
@@ -189,154 +197,139 @@ export default function ProductCard({
         className="ui-card relative bg-surface-elevated rounded-[20px] sm:rounded-lg shadow sm:shadow-sm border border-transparent dark:border-border-default sm:border-border-default overflow-hidden transition-all duration-300 ease-out max-sm:active:scale-[0.98] hover:shadow-xl hover:-translate-y-1 hover:border-accent-300 dark:hover:border-accent-500 h-full flex flex-col"
         style={{ WebkitTouchCallout: 'none', userSelect: 'none' } as React.CSSProperties}
       >
-        {/* Image */}
-        <div
-          className={imageAspect ? `relative ${IMAGE_BOX}` : `relative aspect-[5/3] ${IMAGE_BOX}`}
-          style={imageAspect ? { aspectRatio: imageAspect } : undefined}
-        >
-          {primaryImage ? (
-            <>
-              <img
-                {...backdropImg(primaryImage.image_url)}
-                loading={deferred ? 'lazy' : undefined}
-                onError={onImgError}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60 transition-opacity duration-300 group-hover:opacity-80"
-              />
-              <div className="relative w-full h-full">
-                <ImgWithSkeleton
-                  src={primaryImage.image_url}
-                  alt={name}
-                  blurhash={primaryImage.blurhash}
-                  sizes={CARD_SIZES}
+        {/* Image, with the card's buttons over it so the title gets the card's full width. */}
+        <div className="relative mx-3 mt-3">
+          <div
+            className={imageAspect ? `relative ${IMAGE_BOX}` : `relative aspect-[5/3] ${IMAGE_BOX}`}
+            style={imageAspect ? { aspectRatio: imageAspect } : undefined}
+          >
+            {primaryImage ? (
+              <>
+                <img
+                  {...backdropImg(primaryImage.image_url)}
                   loading={deferred ? 'lazy' : undefined}
-                  className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+                  onError={onImgError}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60 transition-opacity duration-300 group-hover:opacity-80"
                 />
+                <div className="relative w-full h-full">
+                  <ImgWithSkeleton
+                    src={primaryImage.image_url}
+                    alt={name}
+                    blurhash={primaryImage.blurhash}
+                    sizes={CARD_SIZES}
+                    loading={deferred ? 'lazy' : undefined}
+                    className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <svg className="w-20 h-20 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1}
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
               </div>
-            </>
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <svg className="w-20 h-20 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            )}
+
+            {(bizDiscountPct > 0 || shownMrpDiscount > 0 || badge || digital || discountPct > 0) && (
+              <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
+                {/* A business offer is the only offer label; SALE only when no % pill says it already. */}
+                {bizDiscountPct > 0 ? (
+                  <div className="ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                    {t('card.businessOffer')}
+                  </div>
+                ) : shownMrpDiscount > 0 ? (
+                  <div className="ui-badge bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                    {t('product.price.off', { percent: shownMrpDiscount })}
+                  </div>
+                ) : (
+                  discountPct > 0 && (
+                    <div className="ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                      {t('card.sale')}
+                    </div>
+                  )
+                )}
+                {digital && (
+                  <div className="ui-badge bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">{t('card.digital')}</div>
+                )}
+                {badge && (
+                  <div className="ui-badge bg-primary-500 dark:bg-primary-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                    {badge}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="absolute bottom-2 left-2 flex flex-col gap-0.5">
+              <ProductWarningBadges fragile={fragile} hazardous={hazardous} flammable={flammable} size="xs" />
+            </div>
+          </div>
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-3">
+            {!isBusiness && (
+              <button
+                onClick={handleWishlist}
+                disabled={wishlistLoading}
+                aria-label={isInWishlist ? t('product.wishlist.remove') : t('product.wishlist.add')}
+                className={`${CORNER_BTN} hover:text-red-500 hover:border-red-300 disabled:opacity-60`}
+              >
+                {wishlistIcon}
+              </button>
+            )}
+            <button
+              onClick={handleShare}
+              aria-label={t('share.product')}
+              className={`${CORNER_BTN} max-sm:hidden hover:text-accent-500 hover:border-accent-400`}
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={1}
-                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
                 />
               </svg>
-            </div>
-          )}
-
-          {/* Business-offer ribbon takes precedence over SALE; SALE only when no % pill says it already.
-                Phones keep the corner for the wishlist button instead. */}
-          {bizDiscountPct > 0 ? (
-            <div className="hidden sm:block absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-600 to-orange-700 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
-              {t('card.businessOffer')}
-            </div>
-          ) : (
-            discountPct > 0 &&
-            shownMrpDiscount <= 0 && (
-              <div className="hidden sm:block absolute top-4 right-[-16px] w-20 rotate-45 bg-gradient-to-r from-rose-600 to-orange-700 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
-                {t('product.gallery.sale')}
-              </div>
-            )
-          )}
-
-          {(bizDiscountPct > 0 || shownMrpDiscount > 0 || badge || digital || discountPct > 0) && (
-            <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
-              {/* A business offer is the only offer label; phones get it here instead of the ribbon. */}
-              {bizDiscountPct > 0 ? (
-                <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  {t('card.businessOffer')}
-                </div>
-              ) : shownMrpDiscount > 0 ? (
-                <div className="ui-badge bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  {t('product.price.off', { percent: shownMrpDiscount })}
-                </div>
-              ) : (
-                discountPct > 0 && (
-                  <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                    {t('card.sale')}
-                  </div>
-                )
-              )}
-              {digital && (
-                <div className="ui-badge bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">{t('card.digital')}</div>
-              )}
-              {badge && (
-                <div className="ui-badge bg-primary-500 dark:bg-primary-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  {badge}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="absolute bottom-2 left-2 flex flex-col gap-0.5">
-            <ProductWarningBadges fragile={fragile} hazardous={hazardous} flammable={flammable} size="xs" />
+            </button>
           </div>
-
+          <div className="absolute bottom-2 right-2 z-10">
+            <QuickAddButton
+              productId={id}
+              productName={name}
+              slug={slug}
+              hasVariants={hasVariants}
+              inStock={inStock}
+              imageUrl={primaryImage?.thumbnail_url || primaryImage?.image_url || null}
+              brandName={brandName}
+              categoryName={categoryName}
+              displayPrice={shownPrice}
+              mrp={mrp}
+              discountPct={bizDiscountPct > 0 ? shownMrpDiscount : (discountPct ?? mrpDiscount)}
+              priorPrice={isBusiness ? undefined : priorPrice}
+              openSignal={quickAddSignal}
+              isDigital={digital}
+              portal={portal}
+            />
+          </div>
         </div>
 
         {/* Info */}
         <div className="p-2.5 sm:p-5 flex flex-col flex-grow">
-          <div className="flex items-start justify-between gap-2 mb-1.5 sm:mb-2">
-            <h3 className="ui-heading font-semibold text-sm sm:text-base text-foreground mb-1.5 sm:mb-2 group-hover:text-accent-600 transition-colors line-clamp-2 min-h-[2.5rem] sm:min-h-[3rem]">
-              {/* Stretched link: the whole card opens the product; the buttons sit above it. */}
-              <Link
-                href={productHref}
-                prefetch={deferred ? false : undefined}
-                onPointerEnter={deferred ? () => router.prefetch(productHref) : undefined}
-                onFocus={deferred ? () => router.prefetch(productHref) : undefined}
-                className="ui-card-link after:absolute after:inset-0 after:rounded-[20px] sm:after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent-500"
-              >
-                {name}
-              </Link>
-            </h3>
-            <div className="relative z-10 flex-shrink-0 flex items-center gap-2 mt-0.5">
-              <QuickAddButton
-                productId={id}
-                productName={name}
-                slug={slug}
-                hasVariants={hasVariants}
-                inStock={inStock}
-                imageUrl={primaryImage?.thumbnail_url || primaryImage?.image_url || null}
-                brandName={brandName}
-                categoryName={categoryName}
-                displayPrice={shownPrice}
-                mrp={mrp}
-                discountPct={bizDiscountPct > 0 ? shownMrpDiscount : (discountPct ?? mrpDiscount)}
-                openSignal={quickAddSignal}
-                isDigital={digital}
-                portal={portal}
-              />
-              <div className="flex items-center gap-2">
-                {!isBusiness && (
-                  <button
-                    onClick={handleWishlist}
-                    disabled={wishlistLoading}
-                    aria-label={isInWishlist ? t('product.wishlist.remove') : t('product.wishlist.add')}
-                    className="ui-btn hit-44 relative w-7 h-7 rounded-full bg-surface-secondary border border-border-default flex items-center justify-center text-foreground-muted hover:text-red-500 hover:border-red-300 transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
-                  >
-                    {wishlistIcon}
-                  </button>
-                )}
-                <button
-                  onClick={handleShare}
-                  aria-label={t('share.product')}
-                  className="ui-btn hit-44 relative hidden sm:flex w-7 h-7 rounded-full bg-surface-secondary border border-border-default items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
+          <h3 className="ui-heading font-semibold text-sm sm:text-base text-foreground mb-2 sm:mb-3 group-hover:text-accent-600 transition-colors line-clamp-2 min-h-[2.5rem] sm:min-h-[3rem]">
+            {/* Stretched link: the whole card opens the product; the buttons sit above it. */}
+            <Link
+              href={productHref}
+              prefetch={deferred ? false : undefined}
+              onPointerEnter={deferred ? () => router.prefetch(productHref) : undefined}
+              onFocus={deferred ? () => router.prefetch(productHref) : undefined}
+              className="ui-card-link after:absolute after:inset-0 after:rounded-[20px] sm:after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent-500"
+            >
+              {name}
+            </Link>
+          </h3>
           <div className="text-xs text-foreground-muted mb-2 sm:mb-3 space-y-0.5">
             {brandName && (
               <div className="truncate">{t('card.brand', { name: brandName })}</div>
@@ -360,6 +353,9 @@ export default function ProductCard({
                 </span>
               ) : null}
             </div>
+            {!isBusiness && announcesReduction(displayPrice, mrp, discountPct) && (
+              <PriorPriceNote compact prior={priorPrice} className="mb-0.5" />
+            )}
             {businessPrice && (
               <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">{t('card.businessPrice')}</p>
             )}

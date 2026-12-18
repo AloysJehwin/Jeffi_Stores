@@ -20,6 +20,7 @@ import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
 import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
+import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -47,6 +48,7 @@ const CreateDirectOrderSchema = z.object({
   // never silently diverges from what the customer saw.
   shippingAmount: z.number().nonnegative().nullish(),
   codFeeAmount: z.number().nonnegative().nullish(),
+  deliverySpeed: z.enum(['standard', 'same_day', 'next_day']).nullish(),
 })
 
 async function post(request: NextRequest) {
@@ -247,7 +249,23 @@ async function post(request: NextRequest) {
         })
       : { shipping: 0, codFee: 0 }
     const quoteResolved = quoted.shipping > 0
-    const appliedShipping = quoteResolved ? quoted.shipping : clientShipping != null ? round2(clientShipping) : 0
+    // Same-day is re-checked now (cut-off, stock, lane) and its price replaces the standard charge.
+    const sameDay = await sameDayForOrder(
+      parsed.data.deliverySpeed,
+      String(destinationPin || ''),
+      [{ productId: resolved.item.productId, variantId: resolved.item.variantId, subVariantId: resolved.item.subVariantId, quantity: resolved.item.qty, buyUnit: resolved.item.buyUnit }],
+      isCod
+    )
+    if (sameDay && !sameDay.available) {
+      return NextResponse.json({ error: t('errors.order.sameDayUnavailable'), sameDayUnavailable: true }, { status: 409 })
+    }
+    const appliedShipping = sameDay?.available
+      ? sameDay.charge
+      : quoteResolved
+        ? quoted.shipping
+        : clientShipping != null
+          ? round2(clientShipping)
+          : 0
     const appliedCodFee = !isCod ? 0 : quoteResolved ? quoted.codFee : clientCodFee != null ? round2(clientCodFee) : 0
 
     const gstRate = parseFloat(product.gst_percentage || '0')
@@ -389,6 +407,7 @@ async function post(request: NextRequest) {
       )
 
       const createdOrder = orderResult.rows[0]
+      if (sameDay?.available) await recordDeliverySpeed(client, createdOrder.id, sameDay)
 
       let gstForItem = null
       if (isGSTEnabled) {

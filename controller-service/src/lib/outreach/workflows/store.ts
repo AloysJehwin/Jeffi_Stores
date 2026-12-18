@@ -10,6 +10,8 @@ import { graphAgentIds, graphListedAgents, triggerNode } from './graph'
 import { resolveAgent } from './nodes/agent-pick'
 import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
 import { upgradeGraph } from './migrate'
+import type { TemplateSlots } from './message-checks'
+import { templateSlots } from './template-slots'
 import { validateGraph } from './validate'
 import {
   EDGE_KINDS,
@@ -88,6 +90,9 @@ export function toVersion(r: any): WorkflowVersionRow & VersionNote {
 }
 
 const validate = (graph: WorkflowGraph) => validateGraph(graph, { toolNames: TOOL_NAMES })
+
+/** Before a graph may run (publish, activate): template steps must also fill the chosen template. */
+const validateToRun = (graph: WorkflowGraph, templates: TemplateSlots | undefined) => validateGraph(graph, { toolNames: TOOL_NAMES, templates })
 
 /** A graph from the editor: nodes and edges, bounded, with the fields the engine reads; notes and builders for the canvas. */
 export function cleanGraph(raw: unknown): WorkflowGraph {
@@ -558,6 +563,8 @@ const stable = (v: unknown): string =>
  */
 export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { note?: string } = {}): Promise<{ workflow: WorkflowRowFull & DraftRev; version: WorkflowVersionRow & VersionNote; unchanged?: boolean }> {
   const note = opts.note?.trim().slice(0, 200) || null
+  // Read before the row lock, so the transaction does not wait on it.
+  const templates = await templateSlots()
   const client = await outreachPool().connect()
   let out: { workflow: WorkflowRowFull & DraftRev; version: WorkflowVersionRow & VersionNote; unchanged?: boolean }
   try {
@@ -574,7 +581,7 @@ export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { 
         return { workflow: cur, version: toVersion(v.rows[0]), unchanged: true }
       }
     }
-    const validation = validate(cur.draft_graph)
+    const validation = validateToRun(cur.draft_graph, templates)
     if (!validation.ok) throw new WorkflowError('Fix the problems in the workflow before publishing', 422, validation)
     // An active workflow runs the new version at once, so it gets the same agent check as activating.
     if (cur.status === 'active') {
@@ -609,7 +616,7 @@ export async function setWorkflowStatus(id: string, status: WorkflowStatus, acto
     if (!cur.current_version_id) throw new WorkflowError('Publish the workflow before activating it', 409)
     const version = await getVersion(cur.current_version_id)
     if (!version) throw new WorkflowError('The published version is missing', 409)
-    const validation = validate(version.graph)
+    const validation = validateToRun(version.graph, await templateSlots())
     if (!validation.ok) throw new WorkflowError('The published version has problems; fix and publish again', 422, validation)
     const bad = await inactiveAgents(version.graph)
     if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)

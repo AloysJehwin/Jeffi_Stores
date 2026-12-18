@@ -2077,6 +2077,7 @@ ALTER TABLE ONLY public.warehouse_provider_locations ADD CONSTRAINT warehouse_pr
 ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_stock_check CHECK (stock_quantity IS NULL OR stock_quantity >= 0);
 ALTER TABLE public.orders ADD CONSTRAINT orders_warehouse_assigned_by_check CHECK (warehouse_assigned_by IS NULL OR warehouse_assigned_by IN ('auto','manual'));
+ALTER TABLE public.orders ADD CONSTRAINT orders_delivery_speed_check CHECK (delivery_speed IN ('standard','same_day','next_day'));
 
 -- Packing station (tables/packing.sql).
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_pkey PRIMARY KEY (id);
@@ -2131,3 +2132,13 @@ ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_s
 ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_source_check CHECK (((source)::text = ANY ((ARRAY['decision'::character varying, 'brand_sheet'::character varying, 'scan'::character varying, 'manual'::character varying, 'reviewed'::character varying])::text[])));
 ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_pkey PRIMARY KEY (admin_id, tour_id);
 ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_status_check CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'dismissed'::character varying])::text[])));
+
+
+--
+-- Name: product_price_history product_price_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_price_history
+    ADD CONSTRAINT product_price_history_pkey PRIMARY KEY (id);
+
+ALTER TABLE public.product_price_history ADD CONSTRAINT product_price_history_level_check CHECK (sub_variant_id IS NULL OR variant_id IS NOT NULL);

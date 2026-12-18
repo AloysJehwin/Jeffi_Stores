@@ -751,7 +751,7 @@ describe('starting runs from the cron', () => {
       NOW
     )
     expect(h.upsert).toHaveBeenCalledWith('9876543210', { kind: 'shopper', display: { name: 'Asha' } })
-    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w2', startNodeId: 't', subject: { type: 'contact', id: 'c9' }, source: 'event', sourceRef: 'order.placed_cod:JS-1', triggerData: { order: 'JS-1', total: 500 }, advance: true })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w2', startNodeId: 't', subject: { type: 'contact', id: 'c9' }, source: 'event', sourceRef: 'order.placed_cod:JS-1', triggerData: { order: 'JS-1', total: 500, phone: '9876543210', name: 'Asha' }, advance: true })
   })
 
   it('never starts the same occurrence twice, and polls every store-event workflow whatever its audience', async () => {

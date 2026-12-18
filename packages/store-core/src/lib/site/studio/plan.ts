@@ -34,35 +34,53 @@ const STORE: PageSpec[] = [
   {
     page: 'home',
     label: 'Home',
-    sections: [5, 8],
+    sections: [8, 10],
     must: [],
+    // Groups 1 (categories), 2 (products), 4 (story) and 5 (reviews) are what an approach may lead with (fallbackSections).
+    // Every group draws on real data or the brief: no typed reviews, numbers or promises.
     pool: [
       ['Full-bleed campaign hero: one bold line, two calls to action', 'Split hero: big headline beside a collage of product pictures', 'Typographic hero: oversized headline over a thin strip of new products', 'Hero carousel of three campaign slides', 'Hero that opens with the store promise and a single hero product'],
-      ['Category tiles as a mosaic', 'Shop by category as a row of circles', 'Shop-by-occasion tabs, each with its products', 'Collections as tall image cards in a horizontal scroller'],
-      ['New arrivals carousel', 'Best sellers as a bento grid with one large card', 'Tabs: new in / best sellers / on sale', 'One product in the spotlight with its story', 'Deal of the day with a countdown'],
-      ['Brands as a logo marquee', 'A strip of promises: delivery, returns, secure payment', 'Why shop here: three reasons with icons'],
-      ['The maker story: picture and words side by side', 'How it is made in three steps', 'What the store stands for as a values grid', 'A lookbook grid of looks'],
-      ['A wall of customer reviews', 'A testimonial carousel with ratings'],
-      ['A closing call to shop the collection', 'An offer banner for the live offers'],
+      ['Category tiles from <Categories> as a mosaic', 'Shop by category from <Categories> as a row of circles', 'Collections from <Categories> as tall image cards in a horizontal scroller'],
+      ['New arrivals from <Products> in a carousel', 'Best sellers from <Products> as a bento grid with one large card', 'Tabs over <Products>: new in / best sellers / on sale', 'One product from <Products> in the spotlight with its story'],
+      ['The brands carried, from <Brands>, as a logo marquee', 'The brands from <Brands> as a wall of logos'],
+      ['The maker story in words beside a picture of their products', 'How it is made in three steps', 'What the store stands for as a values grid'],
+      ['A wall of real customer reviews from <Reviews> (the band hides when there are none)', 'Real reviews from <Reviews> in a carousel with their ratings'],
+      ['The live offers from <Offers> as banners (the band hides when there are none)', 'An offer strip: the live offers from <Offers> as cards with their codes'],
+      ['Price drops: products on sale from <Products> in a dense row', 'Deals from <Products> (on sale) in a horizontal scroller'],
+      ['Featured products from <Products> shown large, with room around them', 'A lookbook: featured products from <Products> as big pictures in a loose grid'],
+      ["Pick up where you left off: the shopper's recently viewed products from <RecentlyViewed> (the band shows only once they have some)"],
+      ['Shopping help in a slim strip: track an order (/account/orders), returns (/return-policy) and help (/support), with no promise the store has not made'],
+      ["Visit or call: the store's address, hours, phone and WhatsApp from <Store>, with a map link", 'A band to talk to the store: call and WhatsApp buttons from <Store>'],
+      ['A closing call to shop the collection', 'A closing band with a picture from <Products> and a call to shop'],
     ],
     // The hero's picture is always there (an offer's, else a product's or category's photo, else a designed fill).
-    parts: [['HeroPicture']],
+    parts: [['HeroPicture'], ['Categories'], ['Products'], ['Brands'], [], ['Reviews'], ['Offers'], ['Products'], ['Products'], ['RecentlyViewed'], [], ['Store'], []],
   },
   {
     page: 'products',
     label: 'Product listing',
-    sections: [1, 3],
+    sections: [3, 4],
     must: ['ProductResults'],
-    pool: [['A short title band for the listing with the result count'], ['Filters and sort beside or above the product results'], ['Shop-by-category chips above the results', 'A promise strip under the results']],
-    parts: [[], ['Filters', 'SortMenu', 'ProductResults']],
-    groupLayouts: [['a band in the brand colour with light text', 'an oversized word or number as the graphic'], ['filters in a column on the left, the grid on the right'], ['horizontal scroller with the next card peeking', 'three equal columns with thin dividers', 'an edge-to-edge marquee strip']],
+    pool: [
+      ['A short title band for the listing with breadcrumbs and the result count'],
+      ['Shop-by-category chips from <Categories> above the results', 'Categories from <Categories> as a row of small picture circles'],
+      ['Filters and sort beside or above the product results'],
+      ['Deals worth a look: products on sale from <Products> in a horizontal scroller', 'Best sellers from <Products> in a slim row'],
+    ],
+    parts: [['Breadcrumbs', 'ResultCount'], ['Categories'], ['Filters', 'SortMenu', 'ProductResults'], ['Products']],
+    groupLayouts: [
+      ['a band in the brand colour with light text', 'an oversized word or number as the graphic'],
+      ['horizontal scroller with the next card peeking', 'an edge-to-edge marquee strip'],
+      ['filters in a column on the left, the grid on the right'],
+      ['horizontal scroller with the next card peeking', 'three equal columns with thin dividers'],
+    ],
   },
   // Every category page wears this design, filled with its own category: never one category's name or picture. A plan
   // that falls back to the pool takes its first `sections[0]` groups, so those hold what the page needs.
   {
     page: 'category',
     label: 'Category pages',
-    sections: [2, 4],
+    sections: [3, 4],
     must: ['Category', 'Breadcrumbs', 'SubCategories', 'ProductResults'],
     pool: [
       [
@@ -71,13 +89,15 @@ const STORE: PageSpec[] = [
       ],
       ['Products and filters: filters and sort beside or above the product results', 'Products under a toolbar: the result count and sort over the results, the filters in a drawer'],
       ["Questions and more: the category's questions from <CategoryFaqs> beside its longer copy from <SeoText>, quiet and easy to read (each hides when empty)"],
+      ["Keep exploring: the store's other categories from <Categories> as a row of picture tiles", 'More to explore: categories from <Categories> in a horizontal scroller'],
     ],
-    parts: [['Category', 'Breadcrumbs', 'SubCategories'], ['Filters', 'SortMenu', 'ProductResults'], ['CategoryFaqs', 'SeoText']],
-    layouts: ['a full-width band with the words over the picture', 'two columns: words on one side, picture or list on the other', 'a slim band under a thin rule', 'filters in a column on the left, the grid on the right', 'a centred narrow column with generous space'],
+    parts: [['Category', 'Breadcrumbs', 'SubCategories'], ['Filters', 'SortMenu', 'ProductResults'], ['CategoryFaqs', 'SeoText'], ['Categories']],
+    layouts: ['a full-width band with the words over the picture', 'two columns: words on one side, picture or list on the other', 'a slim band under a thin rule', 'filters in a column on the left, the grid on the right', 'a centred narrow column with generous space', 'horizontal scroller with the next card peeking'],
     groupLayouts: [
       ['a full-width band with the words over the picture', 'two columns: words on one side, picture or list on the other', 'a slim band under a thin rule'],
       ['filters in a column on the left, the grid on the right'],
       ['two columns: words on one side, picture or list on the other', 'a centred narrow column with generous space', 'a slim band under a thin rule'],
+      ['horizontal scroller with the next card peeking', 'a heading pinned beside a list', 'three equal columns with thin dividers'],
     ],
   },
   {
@@ -106,7 +126,7 @@ const STORE: PageSpec[] = [
     page: 'search',
     label: 'Search results',
     optional: true,
-    sections: [1, 2],
+    sections: [2, 3],
     must: ['SearchQuery', 'ProductResults'],
     pool: [
       [
@@ -114,29 +134,55 @@ const STORE: PageSpec[] = [
         'Search band: the term and result count from <SearchQuery> and the search box in a slim band, the filters beside the matching products below',
       ],
       ["Other categories: the store's categories from <Categories> for shoppers who did not find what they wanted"],
+      ['Popular picks: best sellers from <Products> in a horizontal scroller', 'Fresh in: new products from <Products> as a row of cards'],
     ],
-    parts: [['SearchQuery', 'SearchBox', 'Filters', 'SortMenu', 'ProductResults'], ['Categories']],
-    groupLayouts: [['filters in a column on the left, the grid on the right'], ['horizontal scroller with the next card peeking', 'bento grid with one large tile', 'a heading pinned beside a list']],
+    parts: [['SearchQuery', 'SearchBox', 'Filters', 'SortMenu', 'ProductResults'], ['Categories'], ['Products']],
+    groupLayouts: [['filters in a column on the left, the grid on the right'], ['horizontal scroller with the next card peeking', 'bento grid with one large tile', 'a heading pinned beside a list'], ['horizontal scroller with the next card peeking', 'three equal columns with thin dividers']],
   },
   {
     page: 'product',
     label: 'Product page',
-    sections: [2, 4],
+    sections: [6, 7],
     must: ['ProductGallery', 'ProductTitle', 'ProductPrice', 'VariantPicker', 'AddToCart'],
-    pool: [['Gallery beside the buy box: title, rating, price, options, quantity, paid services and warranty, add to cart, buy now, delivery check'], ['Description and specifications in tabs or an accordion'], ['Customer reviews'], ['Related products in a carousel']],
-    parts: [['ProductGallery', 'ProductTitle', 'ProductPrice', 'VariantPicker', 'ProductAddons', 'AddToCart'], ['ProductDescription', 'ProductSpecs'], ['ProductReviews'], ['RelatedProducts']],
-    layouts: ['gallery left, sticky buy box right', 'a large gallery on top, details in two columns below', 'a thumbnail rail, the big picture, then the buy box', 'a full-width band with a centred heading over a card grid'],
+    pool: [
+      ['Gallery beside the buy box: title, rating, price, options, quantity, paid services and warranty, add to cart, buy now and wishlist', 'A large gallery over the buy box: title, rating, price, options, quantity, add-ons, add to cart, buy now and wishlist'],
+      ['Frequently bought together: this product with what is bought with it, from <ProductBundle>, its total and one add to cart (the band hides when there is no bundle)'],
+      ['Description and specifications in tabs or an accordion', 'The description beside a specifications table'],
+      ["Delivery and returns: the pincode check with its policies, links to the return policy (/return-policy) and help (/support), and the store's phone and WhatsApp from <Store>"],
+      ['Customer reviews with the rating summary'],
+      ['Complete the look: related products in a carousel', 'Related products as a grid'],
+      ['More to love: featured products from <Products> in a horizontal scroller', 'On sale now: products on sale from <Products> as a row of cards'],
+      ["Keep exploring: the store's categories from <Categories> as picture tiles"],
+      ["Recently viewed: the shopper's own recently viewed products from <RecentlyViewed>, else ones like this (the band shows only once there are some)"],
+    ],
+    parts: [
+      ['ProductGallery', 'ProductTitle', 'ProductRating', 'ProductPrice', 'VariantPicker', 'QuantityPicker', 'ProductAddons', 'AddToCart', 'BuyNow', 'WishlistButton'],
+      ['ProductBundle'],
+      ['ProductDescription', 'ProductSpecs'],
+      ['DeliveryCheck', 'Store'],
+      ['ProductReviews'],
+      ['RelatedProducts'],
+      ['Products'],
+      ['Categories'],
+      ['RecentlyViewed'],
+    ],
+    layouts: ['gallery left, sticky buy box right', 'a large gallery on top, details in two columns below', 'a thumbnail rail, the big picture, then the buy box', 'a full-width band with a centred heading over a card grid', 'horizontal scroller with the next card peeking'],
     groupLayouts: [
       ['gallery left, sticky buy box right', 'a large gallery on top, details in two columns below', 'a thumbnail rail, the big picture, then the buy box'],
+      ['a slim band under a thin rule', 'a centred readable column'],
       ['tabs over a centred readable column', 'a heading pinned beside the details'],
+      ['three equal columns with thin dividers', 'a slim band under a thin rule'],
       ['the rating summary pinned beside the reviews', 'a centred readable column'],
-      ['a full-width band with a centred heading over a card grid'],
+      ['a full-width band with a centred heading over a card grid', 'horizontal scroller with the next card peeking'],
+      ['horizontal scroller with the next card peeking', 'a full-width band with a centred heading over a card grid'],
+      ['three equal columns with thin dividers', 'horizontal scroller with the next card peeking'],
+      ['horizontal scroller with the next card peeking'],
     ],
   },
   {
     page: 'cart',
     label: 'Cart',
-    sections: [1, 3],
+    sections: [3, 3],
     must: ['CartLines', 'CheckoutButton'],
     pool: [['Free shipping progress above the cart'], ['Cart lines beside the summary, coupon and checkout button'], ['Products to add before checkout']],
     parts: [['FreeShippingProgress'], ['CartLines', 'CartSummary', 'CouponBox', 'CheckoutButton'], ['CartUpsell']],
@@ -146,32 +192,62 @@ const STORE: PageSpec[] = [
   {
     page: 'checkout',
     label: 'Checkout',
-    sections: [1, 2],
+    sections: [2, 2],
     must: ['ContactForm', 'AddressForm', 'DeliveryOptions', 'PaymentStep', 'OrderSummary'],
     pool: [['Contact, address, delivery and the payment step beside the order summary'], ['Trust badges and help under the checkout']],
     parts: [['ContactForm', 'AddressForm', 'DeliveryOptions', 'PaymentStep', 'OrderSummary'], ['TrustBadges']],
     layouts: ['form steps left, a sticky order summary right', 'the summary first on phones, two columns on desktop', 'a quiet centred band with three columns'],
     groupLayouts: [['form steps left, a sticky order summary right', 'the summary first on phones, two columns on desktop'], ['a quiet centred band with three columns']],
   },
-  { page: 'about', label: 'About', optional: true, sections: [3, 5], must: [], pool: [['An opening statement over a large picture', 'A typographic opening with the founding year'], ['The story in words and pictures', 'A timeline of milestones'], ['How the products are made', 'The people behind the store'], ['What customers say'], ['A call to shop the collection']] },
-  { page: 'contact', label: 'Contact', optional: true, sections: [2, 3], must: [], pool: [['How to reach the store: phone, email, WhatsApp, address'], ['Questions shoppers ask, in an accordion'], ['A band inviting a visit or a call']] },
+  {
+    page: 'about',
+    label: 'About',
+    optional: true,
+    sections: [4, 5],
+    must: [],
+    pool: [
+      ["An opening statement over the store's picture from <HeroPicture>", "A typographic opening with the founding year from <Store> beside the store's picture from <HeroPicture>"],
+      ['The story from <Store> (its about text) beside pictures of their products from <Products>', 'The story in short chapters, each beside a product picture from <Products>'],
+      ['How the products are made, in three steps', 'What the store stands for, as a values grid'],
+      ['What customers say: real reviews from <Reviews> (the band hides when there are none)'],
+      ["What they sell: the store's categories from <Categories> as picture tiles"],
+      ['Find the store: its address, hours, phone and WhatsApp from <Store>, with a map link'],
+      ['A call to shop the collection'],
+    ],
+    parts: [['HeroPicture'], ['Store', 'Products'], [], ['Reviews'], ['Categories'], ['Store'], []],
+  },
+  {
+    page: 'contact',
+    label: 'Contact',
+    optional: true,
+    sections: [3, 3],
+    must: [],
+    pool: [
+      ['How to reach the store: phone, email, WhatsApp and address from <Store>, each a tap away', 'Reach-us cards: call, WhatsApp and email from <Store> as large buttons'],
+      ['Questions shoppers ask, in an accordion, pointing to help (/support), returns (/return-policy) and order tracking (/account/orders)'],
+      ['Visit the store: its address, opening hours and a map link from <Store>', 'A band inviting a call or a WhatsApp message, with the buttons from <Store>'],
+    ],
+    parts: [['Store'], [], ['Store']],
+  },
   {
     page: 'categories',
     label: 'All categories',
     optional: true,
-    sections: [1, 2],
+    sections: [2, 3],
     must: ['AllCategories'],
     pool: [
       [
         'All categories: every category from <AllCategories> under a heading with breadcrumbs, as a visual grid of picture cards with their subcategories and product counts',
         'Category mosaic: every category from <AllCategories> as large picture tiles under a big heading with breadcrumbs, its subcategories listed under each',
       ],
+      ['Popular right now: best sellers from <Products> in a horizontal scroller'],
       ['Browse everything: a closing band inviting shoppers to browse every product'],
     ],
-    parts: [['Breadcrumbs', 'AllCategories'], []],
-    layouts: ['a slim title band over a wide grid', 'a centred heading over a mosaic with one large tile', 'a heading pinned beside the list'],
+    parts: [['Breadcrumbs', 'AllCategories'], ['Products'], []],
+    layouts: ['a slim title band over a wide grid', 'a centred heading over a mosaic with one large tile', 'a heading pinned beside the list', 'horizontal scroller with the next card peeking'],
     groupLayouts: [
       ['a slim title band over a wide grid', 'a centred heading over a mosaic with one large tile', 'a heading pinned beside the list'],
+      ['horizontal scroller with the next card peeking', 'three equal columns with thin dividers'],
       ['a band in the brand colour with light text', 'a centered card floating over a tinted background'],
     ],
   },
@@ -179,19 +255,21 @@ const STORE: PageSpec[] = [
     page: 'brands',
     label: 'All brands',
     optional: true,
-    sections: [1, 2],
+    sections: [2, 3],
     must: ['AllBrands'],
     pool: [
       [
         'All brands: every brand from <AllBrands> under a heading with breadcrumbs, as a grid of logo cards with taglines and product counts',
         'Brand wall: the featured brands from <AllBrands> large first, then every brand as a dense logo wall, under a heading with breadcrumbs',
       ],
+      ['Popular right now: best sellers from <Products> in a horizontal scroller'],
       ['Browse everything: a closing band inviting shoppers to browse every product'],
     ],
-    parts: [['Breadcrumbs', 'AllBrands'], []],
-    layouts: ['a slim title band over a wide grid', 'a centred heading over a logo wall', 'a heading pinned beside the list'],
+    parts: [['Breadcrumbs', 'AllBrands'], ['Products'], []],
+    layouts: ['a slim title band over a wide grid', 'a centred heading over a logo wall', 'a heading pinned beside the list', 'horizontal scroller with the next card peeking'],
     groupLayouts: [
       ['a slim title band over a wide grid', 'a centred heading over a logo wall', 'a heading pinned beside the list'],
+      ['horizontal scroller with the next card peeking', 'three equal columns with thin dividers'],
       ['a band in the brand colour with light text', 'a centered card floating over a tinted background'],
     ],
   },
@@ -202,20 +280,23 @@ const BUSINESS: PageSpec[] = [
   {
     page: 'home',
     label: 'Business home',
-    sections: [4, 6],
+    sections: [5, 6],
     must: [],
     pool: [
-      ['A trade hero: who the portal serves and a request-a-quote call', 'A split hero with the trade promise and key numbers'],
-      ['Categories for trade buyers', 'Best-selling lines for repeat orders'],
-      ['How ordering works in steps: browse, quote, order, deliver', 'Why buy wholesale here: pricing tiers, GST invoices, credit'],
-      ['Brands carried as a logo strip', 'Trade promises: GST invoices, credit terms, delivery across India'],
+      ["A trade hero: who the portal serves and a request-a-quote call, with the store's picture from <HeroPicture>", "A split hero with the trade promise beside the store's picture from <HeroPicture>"],
+      ['Categories for trade buyers from <Categories>'],
+      ['Best-selling lines for repeat orders from <Products>'],
+      ['Brands carried, from <Brands>, as a logo strip'],
+      ['How ordering works in steps: browse, quote, order, deliver', 'Why buy wholesale here: tier pricing and GST invoices'],
+      ['The trade desk: phone, WhatsApp and email from <Store> to talk about an order'],
       ['A call to request a quote or talk to the trade desk'],
     ],
+    parts: [['HeroPicture'], ['Categories'], ['Products'], ['Brands'], [], ['Store'], []],
   },
   {
     page: 'catalog',
     label: 'Trade catalogue',
-    sections: [1, 3],
+    sections: [2, 3],
     must: ['ProductResults'],
     pool: [['A title band for the trade catalogue'], ['Filters and sort beside the catalogue results'], ['A note on tier pricing and minimum order']],
     parts: [[], ['Filters', 'SortMenu', 'ProductResults']],
@@ -267,6 +348,9 @@ export const LAYOUTS = [
 ] as const
 
 const specsFor = (audience: SiteAudience) => (audience === 'business' ? BUSINESS : STORE)
+/** The spec a planned page was made from. */
+const specOf = (p: Pick<PlannedPage, 'audience' | 'page'>): PageSpec | undefined =>
+  (p.page === 'showcase' ? SHOWCASE : [...specsFor(p.audience), ...(p.audience === 'store' ? UTILITY_SPECS : [])]).find(s => s.page === p.page)
 
 /** The parts the page must contain: what the page needs to work (those the library has) plus what it marks required. */
 function mustFor(spec: PageSpec): string[] {
@@ -449,7 +533,7 @@ Return JSON {"approach": id, "pages": {"<page>": [sections]}}.`,
 ${b.references.length ? `Sites they like (patterns only): ${b.references.map(x => x.patterns.slice(0, 8).join(', ')).join(' | ')}\n` : ''}Layout ideas to draw on: ${shuffle(r, LAYOUTS).slice(0, 8).join('; ')}.
 Pages (key: sections min-max; must contain; ideas):
 ${specs.map(({ audience, spec }) => `- ${audience === 'business' ? 'business_' : ''}${spec.page}: ${spec.sections[0]}-${spec.sections[1]}; must contain ${mustFor(spec).join(', ') || 'nothing in particular'}; ${ideasText(spec)}; parts available: ${partsFor(spec.page).slice(0, 40).join(', ')}`).join('\n')}`,
-          { maxTokens: 7000, temperature: 0.9 }
+          { maxTokens: 9000, temperature: 0.9 }
         ).catch(orNull)
       : null
   const approach = APPROACHES.find(a => a.id === out?.approach) ?? candidates[0]
@@ -471,6 +555,7 @@ ${specs.map(({ audience, spec }) => `- ${audience === 'business' ? 'business_' :
       approach: approach.description,
       sections: assignParts(sections, spec, spec.page).map((s, i) => ({ ...s, id: `s${i + 1}` })),
       required: mustFor(spec),
+      minSections: min,
     }
   })
   return { approach: { ...approach }, pages, themed: themedPages(auds) }
@@ -480,7 +565,7 @@ ${specs.map(({ audience, spec }) => `- ${audience === 'business' ? 'business_' :
 export async function replanPage(b: StudioBrief, current: StudioPlan, key: string): Promise<PlannedPage | null> {
   const page = current.pages.find(p => p.key === key)
   const showcase = page?.page === 'showcase'
-  const spec = page && (showcase ? SHOWCASE : [...specsFor(page.audience), ...(page.audience === 'store' ? UTILITY_SPECS : [])]).find(s => s.page === page.page)
+  const spec = page && specOf(page)
   if (!page || !spec) return null
   const r = rng(b.seed ^ Date.now(), key)
   const out =
@@ -489,7 +574,7 @@ export async function replanPage(b: StudioBrief, current: StudioPlan, key: strin
           `You plan ${showcase ? "the one page of an Indian business's website" : "one page of an Indian online store's website"} again, differently from before. Return JSON {"sections": [{"label", "intent", "layout", "parts"}]} with ${spec.sections[0]}-${spec.sections[1]} sections. It must contain ${mustFor(spec).join(', ') || 'nothing in particular'}. Parts available: ${partsFor(spec.page).join(', ')}.`,
           `${showcase ? 'Business' : 'Store'}: ${b.storeName}. ${b.summary} Approach: ${current.approach.description}
 The page was: ${page.sections.map(s => `${s.label} (${s.layout})`).join('; ')}. Make it different. ${replanIdeas(spec, r)}.`,
-          { maxTokens: 1500, temperature: 1 }
+          { maxTokens: 2500, temperature: 1 }
         ).catch(orNull)
       : null
   let sections = readSections(out, r, spec).slice(0, spec.sections[1])
@@ -498,13 +583,14 @@ The page was: ${page.sections.map(s => `${s.label} (${s.layout})`).join('; ')}. 
     if (shownFacts(b.facts)) sections = withStatsBand(sections, spec.sections[1])
     sections = fillRhythm(sections, r)
   }
-  return { ...page, sections: assignParts(sections, spec, page.page).map((s, i) => ({ ...s, id: `s${i + 1}` })) }
+  return { ...page, sections: assignParts(sections, spec, page.page).map((s, i) => ({ ...s, id: `s${i + 1}` })), minSections: spec.sections[0] }
 }
 
-/** The plan's page for a key (`store:home`), a bare page key (store), or a PlannedPage itself. */
+/** The plan's page for a key (`store:home`), a bare page key (store), or a PlannedPage itself, with its fewest sections (from its spec on a plan made before). */
 export function plannedPage(p: StudioPlan, page: PlannedPage | string): PlannedPage | null {
-  if (typeof page !== 'string') return page
-  return p.pages.find(x => x.key === page) ?? p.pages.find(x => x.audience === 'store' && x.page === page) ?? null
+  const found = typeof page !== 'string' ? page : (p.pages.find(x => x.key === page) ?? p.pages.find(x => x.audience === 'store' && x.page === page) ?? null)
+  if (!found || found.minSections != null) return found
+  return { ...found, minSections: specOf(found)?.sections[0] ?? found.sections.length }
 }
 
 /**
@@ -527,6 +613,7 @@ export function specPage(b: StudioBrief, audience: SiteAudience, page: PageKey, 
     approach: approach.description,
     sections: assignParts(sections, spec, page).map((s, i) => ({ ...s, id: `s${i + 1}` })),
     required: mustFor(spec),
+    minSections: spec.sections[0],
   }
 }
 
@@ -542,7 +629,7 @@ const SHOWCASE: PageSpec[] = [
     pool: [
       ['The header: the logo or name, links to the sections below and a call or WhatsApp button; compact on phones'],
       ['Hero: what the business does in one bold line, the tagline, calls to action to get in touch, and the page\'s picture', 'Split hero: the headline and calls to action beside the page\'s picture', 'Typographic hero: the profession set large with the business name, one contact button and a band with the page\'s picture'],
-      ['About: the story in their words, what they do and where', 'About beside the numbers they are proud of'],
+      ['About: their story, what they do and where', 'About beside the numbers they are proud of'],
       ['Services as cards with their prices', 'Services as a numbered list with descriptions', 'Services in an accordion, quick to scan'],
       ['A gallery of their work', 'Their work as a carousel of large pictures', 'Their work as a bento grid with one large tile'],
       ['The numbers they are proud of in a bold band', 'Numbers beside a short line on why clients choose them'],
@@ -599,6 +686,7 @@ ${spec.sections[0]}-${spec.sections[1]} sections; must contain ${mustFor(spec).j
     approach: approach.description,
     sections: assignParts(sections, spec, spec.page).map((s, i) => ({ ...s, id: `s${i + 1}` })),
     required: mustFor(spec),
+    minSections: spec.sections[0],
   }
   return { approach: { ...approach }, pages: [page], themed: [] }
 }

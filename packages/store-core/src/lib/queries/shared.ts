@@ -95,6 +95,9 @@ export const VARIANT_MIN_MRP_SQL = `
   ) AS combined_mrps)
 `
 
+// Prior price (rule 4(13)) of the card's shown price; product_prior_price() is in admin-service/database/functions.sql.
+export const PRIOR_PRICE_SQL = `public.product_prior_price(p.id, NULL, NULL)`
+
 export const EFFECTIVE_STOCK_SQL = `
   CASE
     WHEN p.has_variants = true THEN ${VARIANT_INVENTORY_TOTAL_SQL}

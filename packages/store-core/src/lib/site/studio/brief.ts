@@ -2,7 +2,7 @@ import { readReferenceProfile } from '../reference'
 import { cleanSocials, whatsappDigits } from '@/lib/catalog/store-socials'
 import { cleanFacts } from './facts'
 import { askJson, newSeed, orNull, str, studioBudgetLeft } from './ai'
-import type { BriefReference, StudioAnswers, StudioBrief, StudioContact } from './types'
+import type { BriefReference, StudioAnswers, StudioBrief, StudioContact, StudioInferred } from './types'
 import { uiStyle } from './ui-styles'
 
 // The brief: the owner's answers read into what the store is, who it is for, its voice and vocabulary, plus the
@@ -26,6 +26,34 @@ function cleanContact(v: unknown): StudioContact | undefined {
   return Object.keys(out).length ? out : undefined
 }
 
+function cleanInferred(v: unknown): StudioInferred | undefined {
+  const r = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  const t = (k: string, max: number) => (typeof r[k] === 'string' ? (r[k] as string).trim().slice(0, max) : '')
+  const list = (k: string, max: number, n: number) => (Array.isArray(r[k]) ? (r[k] as unknown[]) : []).filter((x): x is string => typeof x === 'string' && !!x.trim()).map(x => x.trim().slice(0, max)).slice(0, n)
+  const out: StudioInferred = {}
+  for (const [k, max] of [['kind', 60], ['audience', 200], ['mood', 120], ['tagline', 90]] as const) if (t(k, max)) out[k] = t(k, max)
+  for (const [k, max, n] of [['offerings', 60, 6], ['standout', 160, 4]] as const) if (list(k, max, n).length) out[k] = list(k, max, n)
+  return Object.keys(out).length ? out : undefined
+}
+
+/** The brief prompt's lines for what was inferred, labelled so the writer never quotes it as theirs or as fact. */
+export function inferredText(i: StudioInferred | undefined): string {
+  if (!i) return ''
+  const parts = [
+    i.kind ? `the business is a ${i.kind.toLowerCase()}` : '',
+    i.audience ? `likely clients: ${i.audience}` : '',
+    i.mood ? `a fitting feel: ${i.mood}` : '',
+    i.offerings?.length ? `what they offer: ${i.offerings.join(', ')}` : '',
+    i.standout?.length ? `what may stand out: ${i.standout.join('; ')}` : '',
+    i.tagline ? `a tagline that could fit: ${i.tagline}` : '',
+  ].filter(Boolean)
+  return parts.length ? `Inferred, not the owner's words and not facts (shape the page with it; never quote it or state it as a fact): ${parts.join('; ')}.\n` : ''
+}
+
+/** The brief prompt's line for `about`: theirs, or drafted for them. */
+export const aboutText = (a: { about?: string; aboutFrom?: 'owner' | 'drafted' }, what: string): string =>
+  a.about ? `${a.aboutFrom === 'drafted' ? `About the ${what}, drafted for them (not their words)` : `About the ${what}, in their words`}: ${a.about}\n` : ''
+
 /** Answers from any client shape (aliases accepted), trimmed and capped. */
 export function cleanAnswers(a: StudioAnswers | Record<string, unknown>): StudioAnswers {
   const r = a as Record<string, unknown>
@@ -43,9 +71,11 @@ export function cleanAnswers(a: StudioAnswers | Record<string, unknown>): Studio
     notes: s('notes', 'extra', 'other')?.trim().slice(0, 800),
     tagline: s('tagline')?.trim().slice(0, 120),
     about: s('about')?.trim().slice(0, 600),
+    ...(r.aboutFrom === 'drafted' ? { aboutFrom: 'drafted' as const } : {}),
     contact: cleanContact(r.contact),
     socials: Object.keys(socials).length ? socials : undefined,
     facts: cleanFacts(r.facts),
+    inferred: cleanInferred(r.inferred),
     language: typeof r.language === 'string' && /^[a-z]{2}$/.test(r.language.trim().toLowerCase()) && r.language.trim().toLowerCase() !== 'en' ? r.language.trim().toLowerCase() : undefined,
   }
 }
@@ -66,10 +96,10 @@ export async function brief(input: StudioAnswers | Record<string, unknown>): Pro
 {"storeName": the store's name (keep theirs; invent a short fitting one only if none is given), "summary": one sentence on the store, "category": what it sells in a few words, "vocabulary": [8-12 specific words its shoppers use, e.g. "Kanjivaram, zari, organza" rather than "premium products"], "audience": who buys and why, "priceTier": "value"|"mid"|"premium"|"luxury", "voice": the copy voice in a few words, "mood": the visual mood in a few words, "artDirection": one sentence on photography for every picture (light, setting, props, colours)}.
 Be specific to this store; never generic.`,
     `Store name: ${a.storeName || '(not given)'}
-${a.tagline ? `Their tagline: ${a.tagline}\n` : ''}${a.about ? `About the store, in their words: ${a.about}\n` : ''}What they sell: ${a.sell || '(not given)'}
+${a.tagline ? `Their tagline: ${a.tagline}\n` : ''}${aboutText(a, 'store')}What they sell: ${a.sell || '(not given)'}
 Who for: ${a.audience || '(not given)'}
 Mood: ${a.mood || '(not given)'}
-${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n` : ''}${a.notes ? `Notes: ${a.notes}\n` : ''}${references.length ? `Sites they like (their feel only, never their words):\n${references.map(r => `- ${r.url}: ${r.feel} Density ${r.density}${r.imageLed ? ', image-led' : ''}. Sections: ${r.patterns.slice(0, 10).join(', ')}`).join('\n')}` : ''}`,
+${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n` : ''}${a.notes ? `Notes: ${a.notes}\n` : ''}${inferredText(a.inferred)}${references.length ? `Sites they like (their feel only, never their words):\n${references.map(r => `- ${r.url}: ${r.feel} Density ${r.density}${r.imageLed ? ', image-led' : ''}. Sections: ${r.patterns.slice(0, 10).join(', ')}`).join('\n')}` : ''}`,
     { maxTokens: 1200, temperature: 0.6 }
   ).catch(orNull)
   const vocab = Array.isArray(out?.vocabulary) ? out.vocabulary : typeof out?.vocabulary === 'string' ? out.vocabulary.split(',') : []

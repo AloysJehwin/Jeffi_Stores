@@ -1,14 +1,14 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { showcasePictures, showcaseStarter, StudioAiDownError, type StudioBrief } from '@/lib/site/studio'
-import { starterFill } from '@/lib/showcase/starter'
+import { bareServices, starterFill } from '@/lib/showcase/starter'
 import { workViews } from '@/lib/showcase/views'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 
 // What a Showcase build adds for a business that gave little, alongside its page and within the same budget: starter
 // services and questions (AI-suggested, marked for the owner to check; lib/showcase/starter.ts) and a few mood
-// pictures for BusinessPicture. Only lists that are still empty are filled, in one statement, so nothing the owner
-// saved meanwhile is overwritten. It never fails the build.
+// pictures for BusinessPicture. Only lists that are still empty (or hold only an outreach sketch's bare titles) are
+// filled, in one statement, so nothing the owner saved meanwhile is overwritten. It never fails the build.
 
 /** Mood pictures a build makes when the owner has fewer than two work photos (0 turns them off). */
 const MOOD_PICTURES = Math.max(0, Math.min(3, Number(process.env.SHOWCASE_MOOD_PICTURES ?? 3)))
@@ -17,13 +17,15 @@ const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').s
 
 // A list already holding something stays as it is.
 const filled = (key: string) => `(CASE WHEN jsonb_typeof(content->'${key}') = 'array' THEN jsonb_array_length(content->'${key}') ELSE 0 END) > 0`
+// Bare suggested titles (an outreach sketch's) do not count either: the build describes them (starterFill).
+const ownServices = `(CASE WHEN jsonb_typeof(content->'services') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(content->'services') e WHERE e->>'ai' IS DISTINCT FROM 'true' OR COALESCE(e->>'description', '') <> '' OR COALESCE(e->>'price', '') <> '' OR COALESCE(e->>'image', '') <> '') ELSE 0 END) > 0`
 // Pictures an outreach sketch put there (marked sketch) do not count: the design's own pictures replace them.
 const ownPictures = `(CASE WHEN jsonb_typeof(content->'pictures') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(content->'pictures') e WHERE e->>'sketch' IS DISTINCT FROM 'true') ELSE 0 END) > 0`
 
 export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrief): Promise<{ services: number; faqs: number; pictures: number }> {
   try {
     const c = site.content
-    const wantText = !c.services?.length || !c.faqs?.length
+    const wantText = !c.services?.length || bareServices(c.services) || !c.faqs?.length
     const wantPictures = MOOD_PICTURES > 0 && (!c.pictures?.length || c.pictures.every(p => p.sketch)) && workViews(c).length < 2
     const [suggested, moods] = await Promise.all([
       wantText
@@ -40,7 +42,7 @@ export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrie
     if (!fill.services && !fill.faqs && !pictures.length) return { services: 0, faqs: 0, pictures: 0 }
     await controlPlanePool().query(
       `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb)
-         || CASE WHEN $2::jsonb IS NULL OR ${filled('services')} THEN '{}'::jsonb ELSE jsonb_build_object('services', $2::jsonb) END
+         || CASE WHEN $2::jsonb IS NULL OR ${ownServices} THEN '{}'::jsonb ELSE jsonb_build_object('services', $2::jsonb) END
          || CASE WHEN $3::jsonb IS NULL OR ${filled('faqs')} THEN '{}'::jsonb ELSE jsonb_build_object('faqs', $3::jsonb) END
          || CASE WHEN $4::jsonb IS NULL OR ${ownPictures} THEN '{}'::jsonb ELSE jsonb_build_object('pictures', $4::jsonb) END,
          updated_at = now()

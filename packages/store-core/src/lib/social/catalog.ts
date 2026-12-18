@@ -1,4 +1,6 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
+import { attachPriorPrices } from '@/lib/catalog/prior-price'
+import { feedPrior } from '@/lib/catalog/prior-price-shared'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
 import { authFor } from './accounts'
@@ -170,8 +172,8 @@ export function mapProductsToItems(products: any[], baseUrl: string, mediaByProd
     const brand = p.brands?.name || undefined
     const active = p.is_active !== false
     const common = { description, condition: 'new', ...(brand ? { brand } : {}) }
-    const price = (selling: number, mrp: number | null) => {
-      const l = listedPrices(selling, mrp)
+    const price = (selling: number, mrp: number | null, prior?: number | null) => {
+      const l = listedPrices(selling, mrp, prior)
       return { price: `${l.price.toFixed(2)} INR`, ...(l.salePrice != null ? { sale_price: `${l.salePrice.toFixed(2)} INR` } : {}) }
     }
     const variants = p.has_variants ? (p.product_variants ?? []) : []
@@ -186,7 +188,7 @@ export function mapProductsToItems(products: any[], baseUrl: string, mediaByProd
           link: `${baseUrl}/products/${p.slug}?sku=${encodeURIComponent(v.sku)}`,
           image_link: own,
           availability: active && v.stock_status !== 'Out of Stock' ? 'in stock' : 'out of stock',
-          ...price(Number(v.price), v.mrp ? Number(v.mrp) : p.mrp ? Number(p.mrp) : null),
+          ...price(Number(v.price), v.mrp ? Number(v.mrp) : p.mrp ? Number(p.mrp) : null, feedPrior(p, v.id)),
           ...common,
         })
       }
@@ -197,7 +199,7 @@ export function mapProductsToItems(products: any[], baseUrl: string, mediaByProd
         link: `${baseUrl}/products/${p.slug}`,
         image_link: image,
         availability: active && p.stock_status !== 'Out of Stock' ? 'in stock' : 'out of stock',
-        ...price(Number(p.base_price), p.mrp ? Number(p.mrp) : null),
+        ...price(Number(p.base_price), p.mrp ? Number(p.mrp) : null, feedPrior(p)),
         ...common,
       })
     }
@@ -222,7 +224,7 @@ export async function loadCatalogItems(productIds?: string[]): Promise<Array<Rec
     [ids.length > 0, ids]
   )
   const gate = await loadBrandGate('meta_ads')
-  const products = rows.filter((p: any) => gate.allows(p.brand_id))
+  const products = await attachPriorPrices(rows.filter((p: any) => gate.allows(p.brand_id)))
   const [baseUrl, media] = await Promise.all([catalogBaseUrl(), loadProductMediaMany(products.map((p: any) => p.id))])
   return mapProductsToItems(products, baseUrl, media)
 }

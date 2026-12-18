@@ -26,7 +26,7 @@ vi.mock('@controller/lib/outreach/lead-facts', () => ({ unlessSaid: (_t: string,
 
 import { PlacesError } from '@controller/lib/outreach/places/client'
 import { addFromSearch, classify, known, ownWebsite, previewSearch, sweepPlacesCache, type Known } from '@controller/lib/outreach/places/leads'
-import { clampResults, estimatePlacesCost, placesCost, placesRequests, placesSuggestions, type PlaceHit } from '@controller/lib/outreach/places/model'
+import { clampResults, estimatePlacesCost, placeCategory, placesCost, placesRequests, placesSuggestions, type PlaceHit } from '@controller/lib/outreach/places/model'
 import { OUTREACH_CONTACTS_ENTITY } from '@/lib/filters/entities/outreach-contacts'
 
 const PROGRAM = 'showcase-offer'
@@ -69,6 +69,15 @@ describe('model', () => {
     expect(placesSuggestions('shop').every(s => s.includes('shop'))).toBe(true)
     expect(placesSuggestions('tailor')).not.toContain('tailor')
     expect(placesSuggestions('zzz')).toEqual([])
+  })
+
+  it("names the category from the place's own type, the query only when it has none", () => {
+    expect(placeCategory({ types: ['cell_phone_store', 'store'], primaryType: 'cell_phone_store', primaryTypeLabel: 'Cell phone store' }, 'sweet shops')).toBe('Cell phone store')
+    expect(placeCategory({ types: ['store'], primaryType: 'cell_phone_store' }, 'sweet shops')).toBe('Cell phone store')
+    expect(placeCategory({ types: ['point_of_interest', 'establishment', 'store', 'sweet_shop'] }, 'bakery')).toBe('Sweet shop')
+    expect(placeCategory({ types: ['store', 'electronics_store'], primaryType: 'store', primaryTypeLabel: 'Store' }, 'q')).toBe('Electronics store')
+    expect(placeCategory({ types: ['point_of_interest', 'establishment'], primaryType: null, primaryTypeLabel: null }, 'sweet shops')).toBe('sweet shops')
+    expect(placeCategory({ types: [] }, 'sweet shops')).toBe('sweet shops')
   })
 })
 
@@ -197,6 +206,18 @@ describe('addFromSearch', () => {
     expect(h.client.query).toHaveBeenCalledWith('COMMIT')
     expect(h.recordSync).toHaveBeenCalledWith('l1', expect.objectContaining({ new: 1, errors: 3 }))
     expect(h.client.release).toHaveBeenCalled()
+  })
+
+  it("stores the place's own type as the category, not the query", async () => {
+    const phoneStore = hit(6, { types: ['cell_phone_store', 'store'], primaryType: 'cell_phone_store', primaryTypeLabel: 'Cell phone store' })
+    h.pool.query.mockImplementation(answer([
+      [/FROM outreach_place_searches WHERE id/, () => ({ rows: [searchRow({ query: 'sweet shops', area: 'Bengaluru', results: [phoneStore, hit(7)] })] })],
+      [/SELECT phone, place_id, status/, () => ({ rows: [] })],
+    ]))
+    await addFromSearch({ searchId: SEARCH, placeIds: [id(6), id(7)], listId: 'l1', actor })
+    const inserts = sqlOf(h.client.query, /INSERT INTO outreach_contacts/)
+    expect(inserts.map(c => (c[1] as unknown[])[4])).toEqual(['Cell phone store', 'sweet shops'])
+    expect(inserts.map(c => (c[1] as unknown[])[5])).toEqual(['Bengaluru', 'Bengaluru'])
   })
 
   it('reports a business another admin added meanwhile as already a contact', async () => {

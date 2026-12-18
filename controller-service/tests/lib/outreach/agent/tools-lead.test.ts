@@ -14,11 +14,13 @@ import { LINES } from '@controller/lib/outreach/prompt'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
 
 const NOW = new Date('2026-11-27T06:00:00Z')
+// What they said on a call, and a list's hours (an input): only what a person said is known.
+const SAID = { brief: { whatTheyDo: 'sarees', hours: '9-9' }, provenance: { whatTheyDo: { source: 'call', at: '2026-11-26T05:00:00Z' } } }
 const ctx = (o: Record<string, unknown> = {}, contact: Record<string, unknown> = {}) =>
   ({
     channel: 'whatsapp',
     actor: 'outreach:agent',
-    contact: { id: 'k1', phone: '+919876543210', business_name: 'Ravi Stores', owner_name: 'Ravi Kumar', category: 'saree shop', city: 'Madurai', language: 'ta', status: 'interested', attempts: 1, consent_whatsapp_at: '2026-11-26T05:00:00Z', opted_out_at: null, handoff_at: null, showcase_site_id: null, wa_window_expires_at: '2026-11-28T00:00:00Z', extra: {}, ...contact },
+    contact: { id: 'k1', phone: '+919876543210', business_name: 'Ravi Stores', owner_name: 'Ravi Kumar', category: 'saree shop', city: 'Madurai', language: 'ta', status: 'interested', attempts: 1, consent_whatsapp_at: '2026-11-26T05:00:00Z', opted_out_at: null, handoff_at: null, showcase_site_id: null, wa_window_expires_at: '2026-11-28T00:00:00Z', extra: SAID, ...contact },
     call: null,
     run: { id: 'r1' },
     language: 'ta',
@@ -34,7 +36,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.query.mockResolvedValue({ rows: [], rowCount: 1 })
   h.transition.mockResolvedValue({})
-  h.knownBrief.mockResolvedValue({ whatTheyDo: 'sarees' })
   h.getShowcaseById.mockResolvedValue(null)
 })
 
@@ -141,7 +142,6 @@ describe('getLead for a store owner', () => {
     expect(r.data).toMatchObject({ store: 'Asha Saris', firstName: 'Asha', language: 'en', phone: '••••3210', optedOut: false })
     expect(r.data).not.toHaveProperty('business')
     expect(r.data).not.toHaveProperty('site')
-    expect(h.knownBrief).not.toHaveBeenCalled()
     expect(h.getShowcaseById).not.toHaveBeenCalled()
     expect(JSON.stringify(r)).not.toContain('9876543210')
   })

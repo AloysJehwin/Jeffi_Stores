@@ -6,6 +6,9 @@ import { formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 
 interface Product {
   id: string
@@ -15,12 +18,14 @@ interface Product {
   mrp: number | null
   variant_min_price: number | null
   has_variants: boolean
+  prior_price?: unknown
   product_images: Array<{ image_url?: string; thumbnail_url: string | null; is_primary: boolean }>
 }
 
 export default function FeaturedProducts() {
   const [products, setProducts] = useState<Product[]>([])
   const t = useTranslations('storefront')
+  const { gstEnabled } = useStoreConfig().flags
 
   useEffect(() => {
     fetch('/api/products?sort=popular&limit=4')
@@ -90,6 +95,8 @@ export default function FeaturedProducts() {
                     </span>
                   )}
                 </div>
+                {/* variant_min_price follows the GST flag; base_price is GST-inclusive */}
+                {discount > 0 && <PriorPriceNote compact prior={rowPrior(p, p.has_variants && p.variant_min_price ? gstEnabled : true, Number(price))} />}
               </div>
             </Link>
           )

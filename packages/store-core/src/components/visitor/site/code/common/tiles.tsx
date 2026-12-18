@@ -135,6 +135,7 @@ export function ProductTile({ product, aspect, deferred }: { product: ProductVie
       displayPrice={product.price?.value ?? 0}
       mrp={product.mrp?.value ?? null}
       mrpDiscount={product.discountPct ?? 0}
+      priorPrice={product.prior ? { price: product.prior.value, since: product.prior.since } : undefined}
       effectiveStock={product.inStock ? 1 : 0}
       primaryImage={product.image ? { image_url: product.image } : null}
       brandName={product.brand}

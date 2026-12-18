@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "6372e90b7de538175c37074348f1ab4da529e04f54a2d56097e303042fb1bc8b",
+ "manifestHash": "b27411a72ddc95395aa3b83c1c62f4ec6487963e36b6d492c1ee145c7455311a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -40347,6 +40347,33 @@
    "command": "products offers-update"
   },
   {
+   "id": "admin GET /api/admin/products/{id}/price-history",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/{id}/price-history",
+   "gatewayPath": "/v1/admin/products/{id}/price-history",
+   "file": "admin-service/src/app/api/(admin)/admin/products/[id]/price-history/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The product's 30-day price history and the prior price shoppers see next to a discount (rule 4(13)).",
+   "command": "products price-history"
+  },
+  {
    "id": "admin POST /api/admin/products/{id}/publish",
    "host": "admin",
    "method": "POST",
@@ -45379,6 +45406,127 @@
    "body": null,
    "summary": "Get overview (reviews)",
    "command": "reviews overview"
+  },
+  {
+   "id": "admin GET /api/admin/same-day-settings",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/same-day-settings",
+   "gatewayPath": "/v1/admin/same-day-settings",
+   "file": "admin-service/src/app/api/(admin)/admin/same-day-settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get same day settings",
+   "command": "same-day-settings get"
+  },
+  {
+   "id": "admin PUT /api/admin/same-day-settings",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/same-day-settings",
+   "gatewayPath": "/v1/admin/same-day-settings",
+   "file": "admin-service/src/app/api/(admin)/admin/same-day-settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "settings": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "speed": {
+        "type": "string",
+        "enum": [
+         "same_day",
+         "next_day"
+        ],
+        "default": "next_day"
+       },
+       "warehouseId": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uuid"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "cutoff": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       },
+       "deliverBy": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       },
+       "markupFlat": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 10000
+       },
+       "markupPercent": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 500
+       },
+       "allowCod": {
+        "type": "boolean"
+       },
+       "maxWeightKg": {
+        "type": "number",
+        "minimum": 0.1,
+        "maximum": 100
+       },
+       "pincodes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^\\d{6}$"
+        },
+        "maxItems": 2000
+       }
+      },
+      "required": [
+       "enabled",
+       "warehouseId",
+       "cutoff",
+       "deliverBy",
+       "markupFlat",
+       "markupPercent",
+       "allowCod",
+       "maxWeightKg",
+       "pincodes"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update same day settings",
+   "command": "same-day-settings update"
   },
   {
    "id": "admin GET /api/admin/saved-views",
@@ -70712,7 +70860,8 @@
       "type": "string",
       "enum": [
        "wa_templates",
-       "wa_template_params"
+       "wa_template_params",
+       "sms_template_params"
       ]
      }
     },

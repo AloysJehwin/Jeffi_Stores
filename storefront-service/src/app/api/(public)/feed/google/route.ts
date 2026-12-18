@@ -1,4 +1,6 @@
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { attachPriorPrices } from '@/lib/catalog/prior-price'
+import { feedPrior } from '@/lib/catalog/prior-price-shared'
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
 import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-media'
@@ -23,8 +25,8 @@ function escapeXml(str: string): string {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const idList = (v: string | null) => [...new Set((v ?? '').split(',').map(x => x.trim()).filter(x => UUID.test(x)))].slice(0, 500)
 
-function priceXml(selling: number, mrp: number | null): string {
-  const { price, salePrice } = listedPrices(selling, mrp)
+function priceXml(selling: number, mrp: number | null, prior?: number | null): string {
+  const { price, salePrice } = listedPrices(selling, mrp, prior)
   return (
     `\n      <g:price>${price.toFixed(2)} INR</g:price>` +
     (salePrice != null ? `\n      <g:sale_price>${salePrice.toFixed(2)} INR</g:sale_price>` : '')
@@ -80,7 +82,7 @@ export async function GET(request: NextRequest) {
       AND (cardinality($2::uuid[]) = 0 OR p.category_id IN (SELECT id FROM picked))
     ORDER BY p.created_at DESC
   `, [brandIds, categoryIds])
-  const products = rows.filter((p: any) => gate.allows(p.brand_id))
+  const products = await attachPriorPrices(rows.filter((p: any) => gate.allows(p.brand_id)))
 
   const items: string[] = []
   // product_media images (primary first), with variant / sub-variant inheritance.
@@ -157,7 +159,7 @@ export async function GET(request: NextRequest) {
       <title>${escapeXml(clipTitle(`${product.name} - ${variant.variant_name}`))}</title>
       <description>${escapeXml(description)}</description>
       <link>${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(variant.sku)}</link>
-      <g:image_link>${escapeXml(vImage)}</g:image_link>${vAdditionalXml}${priceXml(Number(sellingPrice), variantMrp)}
+      <g:image_link>${escapeXml(vImage)}</g:image_link>${vAdditionalXml}${priceXml(Number(sellingPrice), variantMrp, feedPrior(product, variant.id))}
       <g:availability>${availability}</g:availability>
       <g:condition>${condition}</g:condition>
       <g:identifier_exists>${hasIdentifiers(variantGtin, variantMpn, brandName) ? 'yes' : 'no'}</g:identifier_exists>${
@@ -193,7 +195,7 @@ export async function GET(request: NextRequest) {
       <title>${escapeXml(clipTitle(product.name || ''))}</title>
       <description>${escapeXml(description)}</description>
       <link>${baseUrl}/products/${product.slug}</link>
-      <g:image_link>${escapeXml(imageUrl)}</g:image_link>${additionalImagesXml}${priceXml(Number(sellingPrice), productMrp)}
+      <g:image_link>${escapeXml(imageUrl)}</g:image_link>${additionalImagesXml}${priceXml(Number(sellingPrice), productMrp, feedPrior(product))}
       <g:availability>${availability}</g:availability>
       <g:condition>${condition}</g:condition>
       <g:identifier_exists>${hasIdentifiers(product.gtin, productMpn, brandName) ? 'yes' : 'no'}</g:identifier_exists>${

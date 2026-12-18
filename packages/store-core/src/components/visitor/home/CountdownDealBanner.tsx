@@ -5,6 +5,7 @@ import { Package } from 'lucide-react'
 import StoreImage from '@/components/visitor/StoreImage'
 import DealCountdown from './DealCountdown'
 import type { CardProps } from '@/lib/catalog/product-card-props'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 
 const IMAGE_BOX = 'relative block w-full mx-auto rounded-xl bg-surface-elevated overflow-hidden'
 const SQUARE_BOX = 'relative block w-full max-w-sm mx-auto aspect-square rounded-xl bg-surface-elevated overflow-hidden'
@@ -91,6 +92,7 @@ export default function CountdownDealBanner({
                   </span>
                 )}
               </div>
+              {(showMrp || product.mrpDiscount > 0) && <PriorPriceNote prior={product.priorPrice} />}
               {endsAt && (
                 <div className="flex flex-col items-center md:items-start gap-1.5">
                   <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">

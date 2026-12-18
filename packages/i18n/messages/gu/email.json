@@ -1162,7 +1162,8 @@
     "unsubscribe": "માર્કેટિંગ ઇમેઇલથી <link>અનસબ્સ્ક્રાઇબ કરો</link>.",
     "qty": "નંગ: {qty}",
     "testNote": "— આ ટેસ્ટ મેઇલ છે. ટ્રૅકિંગ પિક્સેલ અને અનસબ્સ્ક્રાઇબ ફૂટર કાઢી નાખ્યાં છે.",
-    "fallbackSubject": "સંદેશ"
+    "fallbackSubject": "સંદેશ",
+    "priorPrice": "છેલ્લા 30 દિવસમાં સૌથી ઓછી કિંમત: {price}"
   },
   "briefing": {
     "subject": "દૈનિક અહેવાલ: {date}, {orders} ઑર્ડર, {revenue}",

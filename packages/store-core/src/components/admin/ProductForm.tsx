@@ -59,6 +59,7 @@ import { AiInsightsPanel, ExtraFieldsGroup, FaqEditor, type FaqRow } from './pro
 import MediaManager, { type MediaVariant } from './product-form/MediaManager'
 import { usePackageTypeOptions } from './product-form/usePackageTypeOptions'
 import ChannelsTab from './product-form/ChannelsTab'
+import PriceHistoryPanel from './product-form/PriceHistoryPanel'
 import { isAxisKind } from '@/lib/channel-standard/axes'
 import type { FormPlace } from '@/lib/channel-standard/types'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
@@ -4468,6 +4469,7 @@ export default function ProductForm({
                 )}
               </div>
             </section>
+            {productId && <PriceHistoryPanel productId={productId} active={shownTab === 'pricing'} />}
           </div>
           <div data-pf-tab="media" role="tabpanel" hidden={shownTab !== 'media'}>
             {useMediaTab && productId ? (

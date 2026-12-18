@@ -74,9 +74,20 @@ describe('createJob with a call context', () => {
 
 describe('renderSystemPrompt facts', () => {
   it('lists the facts humanized and the instruction', () => {
-    const p = render({ facts: { google_rating: 4.6, years_running: 12 }, instruction: 'Mention the reviews' })
-    expect(p).toContain('## What we know about them (from the lead list, not confirmed)\n- Google rating: 4.6\n- Years running: 12')
+    const p = render({ facts: { source: 'google_maps', open_now: true }, instruction: 'Mention the reviews' })
+    expect(p).toContain('## What we know about them (from the lead list, not confirmed)\n- Source: google_maps\n- Open now: true')
     expect(p).toContain('## For this call\nMention the reviews')
+  })
+
+  // The live case of 7 Dec: the agent quoted "4.6 stars from 312 reviews" that were another business's.
+  it('holds a listing\'s numbers and place back until they agree it is their business', () => {
+    const facts = { google_rating: 4.6, review_count: 312, address: '12 MG Road', source: 'google_maps' }
+    const p = render({ facts })
+    expect(p).toContain('## What we know about them (from the lead list, not confirmed)\n- Source: google_maps\n\n')
+    expect(p).toContain('## From a public listing, not confirmed\n- Google rating: 4.6\n- Review count: 312\n- Address: 12 MG Road\nThese come from a public listing')
+    const ok = render({ facts, listingConfirmed: true })
+    expect(ok).not.toContain('From a public listing')
+    expect(ok).toContain('- Google rating: 4.6')
   })
 
   it('drops the unconfirmed mark once they have said it themselves', () => {

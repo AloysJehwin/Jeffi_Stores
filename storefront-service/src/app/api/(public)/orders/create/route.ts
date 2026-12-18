@@ -25,6 +25,7 @@ import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
+import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 
 const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
@@ -40,6 +41,7 @@ const CreateOrderSchema = z.object({
   // Client-quoted COD handling fee (shown as its own line at checkout). Server
   // re-quotes; this is the fallback when the live quote is unavailable.
   codFeeAmount: z.number().nonnegative().nullish(),
+  deliverySpeed: z.enum(['standard', 'same_day', 'next_day']).nullish(),
 })
 
 async function post(request: NextRequest) {
@@ -282,7 +284,23 @@ async function post(request: NextRequest) {
     // otherwise fall back to the client-quoted values so the charged total matches
     // what the customer saw instead of silently dropping shipping to 0.
     const quoteResolved = quote.shipping > 0
-    const appliedShipping = quoteResolved ? quote.shipping : clientShipping != null ? round2(clientShipping) : 0
+    // Same-day is re-checked now (cut-off, stock, lane) and its price replaces the standard charge.
+    const sameDay = await sameDayForOrder(
+      parsed.data.deliverySpeed,
+      destinationPin,
+      cartItems.map((c: any) => ({ productId: c.product_id, variantId: c.variant_id, subVariantId: c.sub_variant_id, quantity: Number(c.quantity) })),
+      isCod
+    )
+    if (sameDay && !sameDay.available) {
+      return NextResponse.json({ error: t('errors.order.sameDayUnavailable'), sameDayUnavailable: true }, { status: 409 })
+    }
+    const appliedShipping = sameDay?.available
+      ? sameDay.charge
+      : quoteResolved
+        ? quote.shipping
+        : clientShipping != null
+          ? round2(clientShipping)
+          : 0
     // COD fee only ever applies to COD orders. Prefer the live quote's codFee when the
     // quote resolved; else fall back to the client value (still gated on isCod).
     const appliedCodFee = !isCod ? 0 : quoteResolved ? quote.codFee : clientCodFee != null ? round2(clientCodFee) : 0
@@ -465,6 +483,7 @@ async function post(request: NextRequest) {
       )
 
       const createdOrder = orderResult.rows[0]
+      if (sameDay?.available) await recordDeliverySpeed(client, createdOrder.id, sameDay)
       const orderItemIds: string[] = []
 
       for (const { item, unitPrice, gstRate, itemTotal, gst, itemTax } of itemsWithGST) {

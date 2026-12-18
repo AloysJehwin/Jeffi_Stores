@@ -41,6 +41,7 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_EX_GST_SQL: 'VMIN_PRICE_EX',
   VARIANT_MIN_MRP_SQL: 'VMIN_MRP',
   VARIANT_STOCK_TOTAL_SQL: 'VSTOCK',
+  PRIOR_PRICE_SQL: 'NULL',
 }))
 
 // ── Import after mocks ────────────────────────────────────────────────────────

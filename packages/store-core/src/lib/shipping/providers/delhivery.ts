@@ -112,6 +112,8 @@ async function createShipment(req: CreateShipmentRequest): Promise<CreateShipmen
   if (!token) return { ok: false, status: 503, error: 'Delhivery API key not configured' }
   const parcel = aggregatePackages(req.packages)
   const c = req.consignee
+  // Fast orders book Express with NDD (transport_speed F), the quickest speed Delhivery's API offers.
+  const fast = req.speed === 'same_day' || req.speed === 'next_day'
   const shipmentPayload = {
     shipments: [
       {
@@ -144,6 +146,7 @@ async function createShipment(req: CreateShipmentRequest): Promise<CreateShipmen
         shipment_height: String(parcel.heightCm),
         shipment_length: String(parcel.lengthCm),
         weight: String(parcel.weightKg),
+        ...(fast ? { shipping_mode: 'Express', transport_speed: 'F' } : {}),
         ...(req.ewayBill ? { ewbn: req.ewayBill } : {}),
       },
     ],
@@ -184,8 +187,9 @@ async function createShipment(req: CreateShipmentRequest): Promise<CreateShipmen
   if (!awb) return { ok: false, status: 502, error: 'No AWB returned by Delhivery' }
 
   // Courier TAT (read-only, non-fatal): recorded as the courier EDD until tracking supplies its own.
+  // Fast orders keep the promise made at checkout; tracking still reports Delhivery's own date.
   let estimatedDeliveryDate: string | null = null
-  try {
+  if (!fast) try {
     const tatRes = await resilientFetch(
       'delhivery',
       `${BASE}/api/dc/expected_tat?origin_pin=${req.origin.pin}&destination_pin=${c.pin}&mot=S&pdt=B2C`,
@@ -202,6 +206,35 @@ async function createShipment(req: CreateShipmentRequest): Promise<CreateShipmen
   }
 
   return { ok: true, awb, sortCode: pkg.sort_code ?? null, courierName: 'Delhivery', estimatedDeliveryDate }
+}
+
+/** Delhivery's expected delivery for a lane (mot N = NDD), with the pickup at `pickupAt` ('YYYY-MM-DD HH:mm' IST).
+ *  Null when the lane or the account does not offer that speed, or the call fails. */
+export async function delhiveryExpectedDelivery(
+  input: { originPin: string; destPin: string; mot: 'S' | 'E' | 'N'; pickupAt: string },
+  tenantId?: string
+): Promise<{ tat: number; date: string | null } | null> {
+  try {
+    const token = await resolveDelhiveryToken(tenantId).catch(() => '')
+    if (!token) return null
+    const params = new URLSearchParams({
+      origin_pin: input.originPin,
+      destination_pin: input.destPin,
+      mot: input.mot,
+      pdt: 'B2C',
+      expected_pickup_date: input.pickupAt,
+    })
+    const res = await resilientFetch('delhivery', `${BASE}/api/dc/expected_tat?${params}`, { headers: { Authorization: `Token ${token}` }, next: { revalidate: 0 } }, { retries: 0 })
+    if (!res.ok) return null
+    const data = await res.json()
+    if (data?.success === false) return null
+    const tat = Number(data?.data?.tat ?? data?.tat ?? NaN)
+    const raw = String(data?.data?.expected_delivery_date ?? '')
+    const date = /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : null
+    return Number.isFinite(tat) && tat >= 0 ? { tat, date } : null
+  } catch {
+    return null
+  }
 }
 
 export const delhiveryProvider: DeliveryProvider = {
@@ -225,7 +258,7 @@ export const delhiveryProvider: DeliveryProvider = {
       const params = new URLSearchParams({
         origin_pin: input.originPin,
         destination_pin: input.destPin,
-        mot: 'S',
+        mot: input.mode === 'express' ? 'E' : 'S',
         pdt: 'B2C',
         expected_pickup_date: new Date().toISOString().slice(0, 10),
       })
@@ -270,7 +303,7 @@ export const delhiveryProvider: DeliveryProvider = {
     if (!token) throw new Error('Delhivery API key not configured')
     const cgm = Number(input.actualWeightGrams) > 0 ? Number(input.actualWeightGrams) : input.chargedWeightGrams
     const params = new URLSearchParams({
-      md: 'S',
+      md: input.mode === 'express' ? 'E' : 'S',
       ss: 'Delivered',
       d_pin: input.destinationPin,
       o_pin: input.originPin,

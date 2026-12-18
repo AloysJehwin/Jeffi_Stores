@@ -3395,7 +3395,7 @@
       "usePickedRun": "Use the picked run",
       "editInput": "Edit the input",
       "againstRun": "Against the picked run. Sends nothing.",
-      "noRunPicked": "No run picked: uses the saved test data or an example. Sends nothing.",
+      "noRunPicked": "No run picked: uses the saved test data, else no input. Sends nothing.",
       "inputScope": "Input scope (JSON)",
       "result": "Test result",
       "exit": "Exit: <b>{port}</b>",

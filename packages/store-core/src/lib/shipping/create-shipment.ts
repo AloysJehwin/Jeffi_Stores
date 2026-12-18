@@ -61,7 +61,12 @@ export async function createOrderShipment(
 
   // Platform-account tenants (Jeffi Stores included) pay from the prepaid wallet; own-account tenants don't.
   const tenantId = await billingTenantId()
-  const booking = await carrierForBooking(tenantId, { cod: order.payment_mode === 'cod' && order.payment_status !== 'cod_collected', requested: opts.provider })
+  // A same-day or next-day order books Delhivery Express (NDD) unless staff pick another carrier for it.
+  const fast = (order.delivery_speed === 'same_day' || order.delivery_speed === 'next_day') && (!opts.provider || opts.provider === 'delhivery')
+  const booking = await carrierForBooking(tenantId, {
+    cod: order.payment_mode === 'cod' && order.payment_status !== 'cod_collected',
+    requested: opts.provider ?? (fast ? 'delhivery' : null),
+  })
   if (!booking.ok) return { ok: false, status: 409, body: { error: booking.error } }
   const provider = booking.provider
   const account = await resolveShippingAccount(tenantId, provider.id)
@@ -193,6 +198,7 @@ export async function createOrderShipment(
     })),
     productDesc,
     ewayBill: order.eway_bill_no || null,
+    speed: fast ? (order.delivery_speed as 'same_day' | 'next_day') : 'standard',
   })
   if (!created.ok) {
     return { ok: false, status: created.status, body: { error: created.error, ...(created.code ? { code: created.code } : {}), ...(created.details ? { details: created.details } : {}) } }

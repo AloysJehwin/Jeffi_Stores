@@ -41,14 +41,23 @@ export function readFacts(src: unknown): BuildFacts {
 /** `over` on top of `base`: a value that is there replaces. */
 export const mergeFacts = (base: BuildFacts, over: BuildFacts): BuildFacts => ({ ...base, ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined && v !== '')) })
 
-type FactsContact = { address?: string | null; category?: string | null; city?: string | null; extra?: unknown }
+type FactsContact = { phone?: string | null; business_name?: string | null; address?: string | null; category?: string | null; city?: string | null; extra?: unknown }
 
-/** Without what described the trade or place a person has since corrected: the notes, or the address and map link. */
+/**
+ * Without what described the business, trade or place a person has since corrected: another business or trade drops
+ * the listing's numbers and notes (they were another lead's, or a template's example), another business or place its
+ * address and map link.
+ */
 export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
   const stale = corrections(c)
   const out = { ...f }
-  if (stale.trade) delete out.notes
-  if (stale.place) {
+  if (stale.trade || stale.name) {
+    delete out.notes
+    delete out.rating
+    delete out.reviewCount
+    delete out.yearsRunning
+  }
+  if (stale.place || stale.name) {
     delete out.mapsUrl
     if (!personSaid(c, 'address')) delete out.address
   }
@@ -76,6 +85,9 @@ export function mergeStats(facts: ShowcaseStat[], own: ShowcaseStat[]): Showcase
   const rest = own.filter(s => !(hasYears && /year/i.test(s.label)) && !facts.some(f => f.label.toLowerCase() === s.label.toLowerCase()))
   return [...facts, ...rest].slice(0, 4)
 }
+
+/** A stat the listing's numbers made (factStats), not the owner's own. */
+export const isFactStat = (s: ShowcaseStat) => s.label === 'on Google' || s.label === 'Google reviews' || /^years in /.test(s.label)
 
 /** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
 export async function writeFactStats(siteId: string, stats: ShowcaseStat[]): Promise<void> {

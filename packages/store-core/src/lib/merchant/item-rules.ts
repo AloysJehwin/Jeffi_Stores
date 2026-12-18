@@ -7,10 +7,13 @@ export function hasIdentifiers(gtin: unknown, mpn: unknown, brand: string): bool
   return !!(gtin || (mpn && brand))
 }
 
-// The MRP is the listed price only when it is a real markdown; otherwise the selling price
-// (an MRP below the selling price, e.g. ex-GST, must never become the advertised price).
-export function listedPrices(selling: number, mrp: number | null): { price: number; salePrice: number | null } {
-  const price = mrp != null && mrp > selling ? mrp : selling
+// The struck "was" price of a sale. Rule 4(13) (E-Commerce Rules, from 2027-01-01) wants the item's lowest price
+// of the last 30 days beside any reduction, and a feed carries one reference price, so a recorded `prior` is the
+// reference and a sale shows only below it; without one, MRP.
+// A reference at or below the selling price is never advertised.
+export function listedPrices(selling: number, mrp: number | null, prior?: number | null): { price: number; salePrice: number | null } {
+  const ref = prior !== undefined ? prior : mrp
+  const price = ref != null && ref > selling ? ref : selling
   return { price, salePrice: price > selling ? selling : null }
 }
 

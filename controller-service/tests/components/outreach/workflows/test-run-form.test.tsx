@@ -74,13 +74,35 @@ describe('TestRunForm (a test of the draft)', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('prefills from the sample, else from the example values', () => {
+  it('prefills from the sample; without one an example is only a placeholder', () => {
     render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
     expect((screen.getByLabelText('Business name') as HTMLInputElement).value).toBe('Sri Ganesh Sweets')
     expect((screen.getByLabelText('Google rating') as HTMLInputElement).value).toBe('4.6')
     cleanup()
     render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" />)
-    expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('+919000000012')
+    const phone = screen.getByLabelText('Phone') as HTMLInputElement
+    expect(phone.value).toBe('')
+    expect(phone.placeholder).toBe('+919000000012')
+    expect((screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('never sends an example: an empty field is left out of the row', async () => {
+    routes = { [`POST ${API}/executions`]: () => ({ execution: EXEC }), [`GET ${API}/executions/x1`]: () => ({ execution: EXEC, runs: [] }) }
+    const inputs: WorkflowInput[] = [
+      { name: 'phone', type: 'phone', required: true, example: '+919000000012' },
+      { name: 'business_name', type: 'text', example: 'Apple Store' },
+      { name: 'city', type: 'text', example: 'Madurai' },
+      { name: 'google_rating', type: 'number', example: '4.6' },
+    ]
+    render(<TestRunForm workflowId="w1" inputs={inputs} subject="phone" />)
+    const name = screen.getByLabelText('Business name') as HTMLInputElement
+    expect(name.value).toBe('')
+    expect(name.placeholder).toBe('Apple Store')
+    fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '9000000012' } })
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Whitefield' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
+    expect(body('POST').source.rows).toEqual([{ phone: '9000000012', city: 'Whitefield' }])
   })
 
   it('adds up to 5 rows and removes one', () => {

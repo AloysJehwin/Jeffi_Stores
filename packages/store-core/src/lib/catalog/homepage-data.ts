@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { PRIOR_PRICE_SQL } from '@/lib/queries/shared'
 import {
   forSurface,
   rowAudience,
@@ -127,7 +128,7 @@ export function buildProductCardSql(
       ) AS product_images,
       ${deps.variantStockTotalSql} AS variant_stock_total,
       ${deps.minPriceSql} AS variant_min_price,
-      ${deps.variantMinMrpSql} AS variant_min_mrp,
+      ${deps.variantMinMrpSql} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${deps.totalSoldSql} AS total_sold
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id

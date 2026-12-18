@@ -38,6 +38,9 @@ async function build(slug: ShopperTemplate, ctx: ToolContext): Promise<Built | s
   const link = () => orderUrlById(order.id)
   const base = { order_number: ref.number }
   switch (slug) {
+    case 'order/cod_confirm':
+      if (order.payment_mode !== 'cod') return 'not_cod'
+      return { wa: { '1': ctx.contact.owner_name?.trim() || 'there', '2': ref.number }, sms: base }
     case 'order/confirmed':
       return { wa: { '1': ref.number, '2': ref.total }, sms: { ...base, total: new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Number(order.total_amount)), short_url: await link() } }
     case 'order/shipped':

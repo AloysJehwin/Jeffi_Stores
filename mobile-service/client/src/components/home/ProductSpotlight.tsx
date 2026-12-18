@@ -1,4 +1,6 @@
 import { useCallback, useRef } from 'react'
+import { announcesReduction } from '../../lib/prior-price'
+import PriorPriceText from '../product/PriorPriceText'
 import { View, useWindowDimensions, type HostInstance } from 'react-native'
 import { Badge, Button, IconButton, Text } from '../../ui'
 import { Image } from 'expo-image'
@@ -121,6 +123,7 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
             {showMrp ? <Text className="text-base text-foreground-muted line-through">₹{inr(product.mrp)}</Text> : null}
             {product.mrpDiscount > 0 ? <Badge label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" solid /> : null}
           </View>
+          {announcesReduction(product.displayPrice, product.mrp, product.discountPct) ? <PriorPriceText prior={product.priorPrice} className="mt-1" /> : null}
         </View>
 
         {callouts.length > 0 ? (

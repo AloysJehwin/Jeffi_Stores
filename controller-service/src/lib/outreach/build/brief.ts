@@ -1,8 +1,8 @@
 import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
-import type { StudioFacts } from '@/lib/site/studio'
-import { sketchCopy, uiStyleFor } from './sketch-copy'
+import type { StudioFacts, StudioInferred } from '@/lib/site/studio'
+import { clashes, kindText, sketchCopy, uiStyleFor } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
 // redial or a WhatsApp follow-up carries it over. Pure: merging, what is still missing, and what the sketch and the
@@ -18,6 +18,22 @@ export interface OutreachBrief {
   style?: string
   /** The language the site's words are written in (English when unset). */
   language?: string
+}
+
+/**
+ * What the consistency pass (build/reconcile.ts) inferred for what the call did not collect, kept apart from the brief
+ * (outreach_contacts.extra.inferred): never a fact and never the owner's words, and only for the brief it was made from
+ * (`brief`, its briefHash). What a person said always wins over it.
+ */
+export interface InferredBrief {
+  profession?: string
+  audience?: string
+  mood?: string
+  tagline?: string
+  about?: string
+  offerings?: { title: string; description?: string }[]
+  standout?: string[]
+  brief?: string
 }
 
 /** What is stored: the brief, change requests made before the full design (folded into the next build), and the name and place a person gave (lead-facts.ts). */
@@ -80,6 +96,22 @@ export function mergeBriefs(base: StoredBrief, partial: Partial<StoredBrief>): S
   return out
 }
 
+/** The inferred brief on the contact's extra, only when it was made from `brief` as it is now. */
+export function readInferred(extra: unknown, brief: StoredBrief): InferredBrief {
+  const r = rec(rec(extra).inferred)
+  if (!r.brief || r.brief !== briefHash(brief)) return {}
+  const out: InferredBrief = { brief: String(r.brief) }
+  for (const [k, max] of [['profession', 60], ['audience', 200], ['mood', 120], ['tagline', 90], ['about', 400]] as const) {
+    const v = text(r[k], max)
+    if (v) out[k] = v
+  }
+  const offerings = (Array.isArray(r.offerings) ? r.offerings : []).map(rec).map(o => ({ title: text(o.title, 60), description: text(o.description, 200) })).filter(o => o.title.length >= 3)
+  if (offerings.length) out.offerings = offerings.slice(0, 6).map(o => (o.description ? o : { title: o.title }))
+  const standout = union([], r.standout, 160, 4)
+  if (standout.length) out.standout = standout
+  return out
+}
+
 export function missingOf(b: OutreachBrief): (keyof OutreachBrief)[] {
   return ASK_ORDER.filter(k => (k === 'highlights' ? !b.highlights?.length : k === 'contact' ? !Object.keys(b.contact ?? {}).length : !b[k]))
 }
@@ -119,20 +151,35 @@ const NAMED_STYLE: [RegExp, string][] = [
   [/\b(warm|traditional|heritage|homely|cosy|cozy|rustic|handmade|welcoming)\b/i, 'crafted'],
 ]
 
+/** The inferred brief as one line for the studio's notes, marked as a guess; '' when there is none. */
+// What the studio labels as inferred: the call's guesses, under what the owner said.
+function studioInferred(i: InferredBrief, b: StoredBrief): StudioInferred | undefined {
+  const out: StudioInferred = {
+    ...(i.profession ? { kind: i.profession } : {}),
+    ...(!b.audience && i.audience ? { audience: i.audience } : {}),
+    ...(!b.style && i.mood ? { mood: i.mood } : {}),
+    ...(i.offerings?.length ? { offerings: i.offerings.map(o => o.title) } : {}),
+    ...(i.standout?.length ? { standout: i.standout } : {}),
+    ...(i.tagline ? { tagline: i.tagline } : {}),
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
 /**
  * The studio's answers from the brief (merged over what the Details already give). With `o` (the lead's id as the seed,
  * its category, the real facts) the design style is set too: the one the owner's words name, else one of those that suit
- * the kind of business, fixed per lead.
+ * the kind of business (what they said before the category), fixed per lead. `inferred` goes in the notes, marked.
  */
-export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: string | null; facts?: StudioFacts }): Record<string, unknown> {
+export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: string | null; facts?: StudioFacts; inferred?: InferredBrief }): Record<string, unknown> {
   const lang = siteLanguage(b)
   const code = siteLanguageCode(b)
-  const style = o?.seed ? (NAMED_STYLE.find(([re]) => re.test(b.style ?? ''))?.[1] ?? uiStyleFor(`${o.category ?? ''} ${b.whatTheyDo ?? ''}`, o.seed)) : null
+  const style = o?.seed ? (NAMED_STYLE.find(([re]) => re.test(b.style ?? ''))?.[1] ?? uiStyleFor(kindText(o.category, b.whatTheyDo), o.seed)) : null
   const notes = [
     b.highlights?.length ? `What stands out, in the owner's words: ${b.highlights.join('; ')}.` : '',
     b.changes?.length ? `The owner asked for: ${b.changes.join('; ')}.` : '',
     lang ? `Write every word on the page in ${lang}.` : '',
   ].filter(Boolean)
+  const inferred = o?.inferred ? studioInferred(o.inferred, b) : undefined
   return {
     ...(b.whatTheyDo ? { sell: b.whatTheyDo } : {}),
     ...(b.audience ? { audience: b.audience } : {}),
@@ -141,21 +188,33 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
     ...(o?.facts ? { facts: o.facts } : {}),
     ...(code ? { language: code } : {}),
     ...(notes.length ? { notes: notes.join(' ').slice(0, 800) } : {}),
+    ...(inferred ? { inferred } : {}),
+    // The site's about is written for them from the call, never their own words.
+    aboutFrom: 'drafted',
   }
 }
 
-/** The site's details with the brief's on top (cleaned as the Details step cleans them). The name and city stay unless a person gave them. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one shown, undefined only fills an empty one. */
-export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null): ShowcaseBusiness {
+/**
+ * The site's details with the brief's on top (cleaned as the Details step cleans them). The name and city stay unless a
+ * person gave them. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one
+ * shown, undefined only fills an empty one; a profession that names another kind of business than what they said goes
+ * either way. `inferred` (English sites only) gives the tagline, and the about when their words give none.
+ */
+export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
   const c = b.contact ?? {}
   const city = b.said?.city || current.city
-  const copy = sketchCopy(b, { category, city, english: siteLanguage(b) === null })
+  const english = siteLanguage(b) === null
+  const guess: InferredBrief = english ? inferred : {}
+  const copy = sketchCopy(b, { category, city, english, tagline: guess.tagline })
+  const stale = !!current.profession && clashes(current.profession, b.whatTheyDo)
+  const about = copy.about || (b.whatTheyDo ? (guess.about ?? '') : '')
   return cleanBusiness({
     ...current,
     ...(b.said?.businessName ? { name: b.said.businessName } : {}),
     ...(b.said?.city ? { city: b.said.city } : {}),
     ...(copy.tagline ? { tagline: copy.tagline } : {}),
-    ...(b.whatTheyDo || copy.about ? { about: copy.about } : {}),
-    ...(copy.profession && (category !== undefined || !current.profession) ? { profession: copy.profession } : {}),
+    ...(b.whatTheyDo || about ? { about } : {}),
+    ...(copy.profession && (category !== undefined || !current.profession || stale) ? { profession: copy.profession } : stale ? { profession: '' } : {}),
     ...(c.phone ? { phone: c.phone } : {}),
     ...(c.email ? { email: c.email } : {}),
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),

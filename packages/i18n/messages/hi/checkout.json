@@ -419,7 +419,8 @@
       "created": "ऑर्डर सफलतापूर्वक बन गया",
       "unknownItem": "अज्ञात",
       "itemsUnavailable": "आपके कार्ट के कुछ आइटम अब उपलब्ध नहीं हैं: {products}। ऑर्डर देने से पहले कृपया इन्हें हटा दें।",
-      "bankUnavailable": "अभी बैंक ट्रांसफ़र उपलब्ध नहीं है।"
+      "bankUnavailable": "अभी बैंक ट्रांसफ़र उपलब्ध नहीं है।",
+      "sameDayUnavailable": "इस ऑर्डर के लिए तेज़ डिलीवरी अब उपलब्ध नहीं है। स्टैंडर्ड डिलीवरी चुनें और फिर से कोशिश करें।"
     },
     "payment": {
       "unauthorized": "अनुमति नहीं है",
@@ -797,5 +798,18 @@
     },
     "razorpayTitle": "आपके बैंक ट्रांसफ़र का इंतज़ार है",
     "razorpayBody": "Razorpay ने जो खाता दिखाया था उसमें {amount} भेजें। पैसा पहुँचते ही ऑर्डर {number} अपने आप पक्का हो जाएगा।"
+  },
+  "speed": {
+    "title": "डिलीवरी स्पीड",
+    "standard": "स्टैंडर्ड डिलीवरी",
+    "sameDay": "उसी दिन डिलीवरी",
+    "nextDay": "अगले दिन डिलीवरी",
+    "arrivesToday": "आज {time} तक पहुँचेगा",
+    "arrivesTomorrow": "कल {time} तक पहुँचेगा",
+    "arrivesOn": "{date} को {time} तक पहुँचेगा",
+    "orderWithin": "{time} के अंदर ऑर्डर करें",
+    "countdownHm": "{h} घंटे {m} मिनट",
+    "countdownM": "{m} मिनट",
+    "promised": "{speed}: {when} तक पहुँचाने का वादा"
   }
 }

@@ -27,6 +27,8 @@ export interface CartLine {
   sub_variant_id: string | null
   quantity: number
   price_at_addition: number
+  /** Rule 4(13) prior price per base unit (both GST bases); none for business buyers. */
+  prior_price?: unknown
   buy_mode: string
   buy_unit: string | null
   is_digital?: boolean | null

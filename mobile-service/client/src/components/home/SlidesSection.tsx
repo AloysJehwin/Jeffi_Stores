@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { announcesReduction } from '../../lib/prior-price'
+import PriorPriceText from '../product/PriorPriceText'
 import { Pressable, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -264,6 +266,7 @@ function ProductFoot({ slide, product, inStock }: { slide: SlideCard; product: C
           {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
         </Text>
         {mrp != null && mrp > price ? <Text className="text-xs text-white/60 line-through">₹{inr(mrp)}</Text> : null}
+        {slide.price == null && announcesReduction(price, mrp, product.discountPct) ? <PriorPriceText compact prior={product.priorPrice} className="w-full text-white/70" /> : null}
       </View>
       <QuickAddButton product={product} inStock={inStock} />
     </View>

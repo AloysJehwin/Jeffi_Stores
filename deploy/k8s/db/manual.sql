@@ -30,6 +30,24 @@ DO $$ BEGIN
 END $$;
 ALTER TABLE public.order_adjustment_lines VALIDATE CONSTRAINT order_adjustment_lines_adjustment_id_fkey;
 DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_price_history_product_id_fkey' AND conrelid = 'public.product_price_history'::regclass) THEN
+    ALTER TABLE ONLY public.product_price_history ADD CONSTRAINT product_price_history_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.product_price_history VALIDATE CONSTRAINT product_price_history_product_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_price_history_variant_id_fkey' AND conrelid = 'public.product_price_history'::regclass) THEN
+    ALTER TABLE ONLY public.product_price_history ADD CONSTRAINT product_price_history_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.product_price_history VALIDATE CONSTRAINT product_price_history_variant_id_fkey;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_price_history_sub_variant_id_fkey' AND conrelid = 'public.product_price_history'::regclass) THEN
+    ALTER TABLE ONLY public.product_price_history ADD CONSTRAINT product_price_history_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
+ALTER TABLE public.product_price_history VALIDATE CONSTRAINT product_price_history_sub_variant_id_fkey;
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_adjustments_order_id_fkey' AND conrelid = 'public.order_adjustments'::regclass) THEN
     ALTER TABLE ONLY public.order_adjustments ADD CONSTRAINT order_adjustments_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE NOT VALID;
   END IF;

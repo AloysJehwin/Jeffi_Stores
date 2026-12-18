@@ -168,7 +168,8 @@ describe('startPreview', () => {
     h.send.mockResolvedValue({ ok: false, reason: 'failed', error: 'template not approved' })
     const r = await run('startPreview', { business_name: 'Ravi Stores' })
     // The preview is ready; only the link is still to come.
-    expect(r.body).toEqual({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason: 'failed' } })
+    expect(r.body).toEqual({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason: 'failed', error: 'template not approved' } })
+    expect(events().at(-1)!.data).toMatchObject({ tool: 'startPreview', detail: { whatsapp: 'failed', error: 'template not approved' } })
     expect(moves()).not.toContain('preview_sent')
   })
 })
@@ -224,9 +225,12 @@ describe('publishSite', () => {
 
   it('live but links not sent: says so honestly', async () => {
     setup({ consent_whatsapp_at: '2026-11-25T05:59:00Z', status: 'preview_sent' })
-    h.publish.mockResolvedValue({ liveUrl: 'l', claimUrl: 'c' })
-    h.send.mockResolvedValueOnce({ ok: true, mode: 'sent', messageId: 'm', providerMessageId: 'p' }).mockResolvedValueOnce({ ok: false, reason: 'failed' })
+    h.publish.mockResolvedValue({ liveUrl: 'l', claimUrl: 'https://ecom/claim/zz' })
+    h.send.mockResolvedValueOnce({ ok: true, mode: 'sent', messageId: 'm', providerMessageId: 'p' }).mockResolvedValueOnce({ ok: false, reason: 'failed', error: 'rejected https://ecom/claim/zz' })
     expect((await run('publishSite')).body).toEqual({ ok: true, say: LINES.en.publishedNoLinks })
+    // The link that did not go is on the timeline with why, the claim link masked.
+    expect(events().find(e => e.kind === 'publish_links_failed')!.data).toEqual({ failed: [{ template: 'claim', reason: 'failed', error: 'rejected [claim link]' }] })
+    expect(events().at(-1)!.data).toMatchObject({ tool: 'publishSite', detail: { linksSent: false, linksFailed: [{ template: 'claim' }] } })
   })
 })
 

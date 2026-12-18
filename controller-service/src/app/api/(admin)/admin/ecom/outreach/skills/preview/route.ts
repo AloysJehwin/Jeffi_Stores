@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { outreachPool } from '@controller/lib/outreach/db'
 import { getContact } from '@controller/lib/outreach/contacts'
-import { knownBrief } from '@controller/lib/outreach/session'
+import { saidBrief } from '@controller/lib/outreach/lead-facts'
 import { greeting, shopperGreeting, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { allowedTools, llmSchemas } from '@controller/lib/outreach/agent/catalog'
 import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from '@controller/lib/outreach/agent/skill/render'
@@ -64,10 +64,9 @@ export async function POST(req: NextRequest) {
     if (body.contactId) {
       const c = await getContact(body.contactId)
       if (!c) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
-      const [known, answered] = await Promise.all([
-        knownBrief(c.id),
-        outreachPool().query(`SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND answered_at IS NOT NULL LIMIT 1`, [c.id]),
-      ])
+      // What a person said, as the live agent reads it; a workflow's inputs are not theirs.
+      const known = saidBrief(c)
+      const answered = await outreachPool().query(`SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND answered_at IS NOT NULL LIMIT 1`, [c.id])
       ctx = {
         business: c.business_name,
         owner: c.owner_name,

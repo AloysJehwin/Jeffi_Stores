@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { getPriorPrices } from '@/lib/catalog/prior-price'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
@@ -196,6 +197,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     const factor = (100 - params.priceDropThresholdPct) / 100
     const items = await queryMany<{
       product_id: string
+      variant_id: string | null
       product_slug: string | null
       name: string
       old_price: number
@@ -203,7 +205,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
       image_url: string | null
     }>(
       `
-      SELECT p.id::text AS product_id, p.slug AS product_slug, p.name,
+      SELECT p.id::text AS product_id, ci.variant_id::text AS variant_id, p.slug AS product_slug, p.name,
              ci.price_at_addition::float AS old_price,
              COALESCE(pv.price, p.base_price)::float AS new_price,
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
@@ -220,12 +222,14 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
     const lines = await customerLines(items, user)
+    const priors = await getPriorPrices(items.map(i => ({ productId: i.product_id, variantId: i.variant_id })))
     const itemsHtml = renderItemRows(
-      lines.items.map(i => ({
+      lines.items.map((i, n) => ({
         name: i.name,
         price: i.new_price,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,
+        priorPrice: priors[n]?.price ?? i.new_price,
       }))
     )
 

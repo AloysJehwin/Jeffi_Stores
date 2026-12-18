@@ -88,6 +88,8 @@ interface PolicyRef {
 
 /** The /api/products/slug/:slug row (p.* plus the joined arrays); numeric columns may arrive as strings. */
 export interface PdpProduct {
+  /** Rule 4(13) prior prices of the product and each variant / sub-variant, keyed `${variantId}:${subVariantId}`. */
+  prior_prices?: Record<string, unknown> | null
   id: string
   /** Every media kind and scope; resolvePdpMedia picks what the selection shows. */
   media?: PdpMedia[]

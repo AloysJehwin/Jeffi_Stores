@@ -60,6 +60,12 @@ describe('startPreview off a call', () => {
       const r = await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })
       expect(r).toMatchObject({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason }, detail: { siteId: 's1' } })
     }
+    // Why it failed reaches the agent and the run detail, not only "failed".
+    h.send.mockResolvedValueOnce({ ok: false, reason: 'failed', error: 'WhatsApp template outreach/preview_ready was not sent: it is not approved on the sending WhatsApp number yet' })
+    const why = await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })
+    expect(why).toMatchObject({ data: { reason: 'failed', error: expect.stringContaining('not approved') }, detail: { whatsapp: 'failed', error: expect.stringContaining('not approved') } })
+    h.send.mockRejectedValueOnce(new Error('network'))
+    expect((await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })).detail).toMatchObject({ whatsapp: 'failed', error: 'network' })
     expect(h.transition).not.toHaveBeenCalled()
   })
 })
@@ -121,6 +127,51 @@ describe('publishSite twice', () => {
     release({ queued: true, started: false })
     await first
     expect(h.publishOrQueue).toHaveBeenCalledTimes(1)
+  })
+})
+
+// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): a workflow call opened "Is this Apple Store?"
+// on a lead row for Sri Ganesh Sweets; the owner gave details, the link never went, and the row kept the other name.
+describe('a call about another business than the lead row', () => {
+  const job = { id: 'j1', context: { facts: { business_name: 'Apple Store', google_rating: 4.6 } } }
+  const sweets = { business_name: 'Sri Ganesh Sweets', category: 'Sweet shop' }
+  const opts = { unlimited: undefined, source: 'call' }
+
+  it('details given on it confirm the name the call opened on; a name they give wins', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    await addDetails.run(ctx({ channel: 'voice', job }, sweets), { what_they_do: 'We sell refurbished phones' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Apple Store', whatTheyDo: 'We sell refurbished phones' }, undefined, opts)
+    await addDetails.run(ctx({ channel: 'voice', job }, sweets), { business_name: 'Refone', what_they_do: 'Phones' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Refone', whatTheyDo: 'Phones' }, undefined, opts)
+    await addDetails.run(ctx({ channel: 'voice', job }, { business_name: 'Apple Store' }), { hours: '9-9' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { hours: '9-9' }, undefined, opts)
+  })
+
+  it('startPreview saves the confirmed name even when the link cannot go', async () => {
+    const r = await startPreview.run(ctx({ channel: 'voice', job }, { ...sweets, consent_whatsapp_at: null }), { business_name: 'Apple Store' })
+    expect(r).toMatchObject({ ok: false, error: 'no_whatsapp_consent' })
+    expect(h.query.mock.calls.some(([sql, p]) => /UPDATE outreach_contacts SET[\s\S]*business_name =/.test(sql) && (p as unknown[]).includes('Apple Store'))).toBe(true)
+  })
+
+  it('on a site its owner claimed, the agent is told a new version is made for them to review and publish from their dashboard', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'started' })
+    const r = await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Sweets across Karnataka' })
+    expect(r.data).toMatchObject({ designNote: expect.stringContaining('A new version of it is being made') })
+    expect((r.data as { designNote: string }).designNote).toMatch(/does not go live by itself.*Showcase dashboard.*publish it or discard it/)
+    expect(r.detail).toMatchObject({ revision: 'started' })
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'ready' })
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('is ready on their Showcase dashboard') })
+  })
+
+  it('on a claimed site where no new version can be made, the agent promises none', async () => {
+    for (const revision of ['limit', 'ai_down', null]) {
+      h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision })
+      const note = ((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data as { designNote: string }).designNote
+      expect(note).toContain('Do not promise a redesign')
+      expect(note).not.toContain('is being made')
+    }
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'discarded' })
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('set aside a new version') })
   })
 })
 

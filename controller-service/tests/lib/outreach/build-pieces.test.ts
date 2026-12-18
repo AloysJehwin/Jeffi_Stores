@@ -55,6 +55,19 @@ describe('the progressive brief', () => {
     expect(answers.notes).toContain('in Hindi')
     expect([siteLanguage({ language: 'en' }), siteLanguage({}), siteLanguage({ language: 'Tamil' }), siteLanguage({ language: 'ta' })]).toEqual([null, null, 'Tamil', 'Tamil'])
   })
+  it('gives the studio what was inferred as its own labelled field, and the about as drafted, never their words', async () => {
+    const { aboutText, cleanAnswers, inferredText } = await import('@/lib/site/studio/brief')
+    const inferred = { profession: 'Refurbished phone seller', audience: 'Students', mood: 'clean', offerings: [{ title: 'Refurbished iPhones' }], tagline: 'Phones, checked', brief: 'h' }
+    const a = studioAnswersOf({ whatTheyDo: 'We sell refurbished phones', audience: 'General public' }, { inferred })
+    expect(a.notes).toBeUndefined()
+    expect(a).toMatchObject({ aboutFrom: 'drafted', inferred: { kind: 'Refurbished phone seller', mood: 'clean', offerings: ['Refurbished iPhones'], tagline: 'Phones, checked' } })
+    // What they said beats a guess: their audience is not repeated as inferred.
+    expect((a.inferred as { audience?: string }).audience).toBeUndefined()
+    const clean = cleanAnswers({ ...a, about: 'Refone sells checked phones.' })
+    expect(inferredText(clean.inferred)).toMatch(/^Inferred, not the owner's words and not facts .*the business is a refurbished phone seller/)
+    expect(aboutText(clean, 'business')).toBe('About the business, drafted for them (not their words): Refone sells checked phones.\n')
+    expect(aboutText({ about: 'We bake.' }, 'business')).toBe('About the business, in their words: We bake.\n')
+  })
 })
 
 describe('a look for the kind of business', () => {
@@ -87,6 +100,15 @@ describe('real data from the lead', () => {
     const c = { address: 'Old Rd', extra: { google_rating: 4.2, notes: 'raw note', facts: { rating: 4.7, reviewCount: 80 } } }
     expect(contactFacts(c)).toEqual({ address: 'Old Rd', rating: 4.7, reviewCount: 80, notes: 'raw note' })
     expect(mergeFacts(contactFacts(c), { rating: 4.9, address: '' })).toMatchObject({ rating: 4.9, address: 'Old Rd' })
+  })
+
+  it('drops the listing\'s numbers once a person names another trade or business', () => {
+    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, mapsUrl: 'https://maps.google.com/?cid=1' } }
+    const at = '2026-12-07T18:20:00Z'
+    const trade = { business_name: 'Apple Store', category: 'Refurbished phone seller', extra: { ...facts, provenance: { whatTheyDo: { source: 'call', at, was: 'Sweet shop' } } } }
+    expect(contactFacts(trade)).toEqual({ mapsUrl: 'https://maps.google.com/?cid=1' })
+    const name = { business_name: 'Apple Store', extra: { ...facts, provenance: { businessName: { source: 'call', at, was: 'Sri Ganesh Sweets' } } } }
+    expect(contactFacts(name)).toEqual({})
   })
 
   it('writes the numbers as stats, only the ones worth showing', () => {

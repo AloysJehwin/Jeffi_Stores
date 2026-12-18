@@ -35,6 +35,7 @@ import { isFlagship } from '@/lib/payments/webhook-tenant'
 import { routePayoutsFor } from '@/lib/payments/route-settlement'
 import CreateShipmentButton from '@admin/app/(admin)/admin/orders/[id]/_components/CreateShipmentButton'
 import DelhiveryTracking from '@/components/DelhiveryTracking'
+import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductAdjustments from '@admin/app/(admin)/admin/orders/[id]/_components/ProductAdjustments'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AddressChangeReview from '@admin/app/(admin)/admin/orders/[id]/_components/AddressChangeReview'
@@ -986,6 +987,11 @@ export default async function OrderDetailsPage({
                             <p className={`text-xs font-medium ${eddLabelColor}`}>{eddLabel}</p>
                             <p className="font-bold text-foreground">{edd}</p>
                             {courierEddNote && <p className="text-xs text-foreground-muted">{courierEddNote}</p>}
+                            <DeliveryPromise
+                              speed={order.delivery_speed}
+                              promiseAt={order.delivery_promise_at ? new Date(order.delivery_promise_at).toISOString() : null}
+                              className="text-xs font-medium text-accent-600 dark:text-accent-400"
+                            />
                           </div>
                         </div>
                       ) : (

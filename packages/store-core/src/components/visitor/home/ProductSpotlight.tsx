@@ -8,6 +8,7 @@ import { ArrowRight, Check, Package } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import StoreImage from '@/components/visitor/StoreImage'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { CardProps } from '@/lib/catalog/product-card-props'
 
 // Points (0–1 across the pinned scroll) where each part settles on desktop.
@@ -110,6 +111,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                   </>
                 )}
               </div>
+              {mrp != null && <PriorPriceNote prior={product.priorPrice} />}
 
               {callouts.length > 0 && (
                 <ul className="flex flex-col gap-3">
@@ -154,6 +156,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                     displayPrice={product.displayPrice}
                     mrp={product.mrp}
                     discountPct={product.discountPct > 0 ? product.discountPct : product.mrpDiscount}
+                    priorPrice={product.priorPrice}
                     openSignal={signal}
                     isDigital={product.isDigital}
                   />

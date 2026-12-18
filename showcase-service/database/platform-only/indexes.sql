@@ -11,6 +11,10 @@ CREATE INDEX IF NOT EXISTS idx_showcase_leads_site ON public.showcase_leads (sit
 CREATE INDEX IF NOT EXISTS idx_showcase_leads_unread ON public.showcase_leads (site_id) WHERE read_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_showcase_leads_session ON public.showcase_leads (site_id, session_id) WHERE session_id IS NOT NULL;
 
+-- One open new version per site; a site's versions newest first (the day's count, the latest's brief).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_showcase_site_revisions_open ON public.showcase_site_revisions (site_id) WHERE status IN ('building', 'ready', 'failed');
+CREATE INDEX IF NOT EXISTS idx_showcase_site_revisions_site ON public.showcase_site_revisions (site_id, created_at DESC);
+
 -- The analytics page's period scans, Real-time's last 30 minutes, and the new-visitor and enquiry-to-visit lookups.
 CREATE INDEX IF NOT EXISTS idx_showcase_sessions_started ON public.showcase_sessions (site_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_showcase_sessions_seen ON public.showcase_sessions (site_id, last_seen_at DESC);

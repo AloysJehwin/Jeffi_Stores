@@ -43,3 +43,28 @@ CREATE TABLE IF NOT EXISTS public.showcase_leads (
     read_at     timestamp with time zone,
     session_id  character varying(64)                -- the showcase_sessions visit it came from, when one matched
 );
+
+-- showcase_site_revisions: a new version of a claimed Showcase, built beside it from a redesign asked for on an outreach
+-- call or chat (controller-service/src/lib/outreach/build/revision.ts); its owner publishes or discards it from the
+-- dashboard (controller-service/src/lib/showcase-builder/revisions.ts). One open (building, ready, failed) per site.
+CREATE TABLE IF NOT EXISTS public.showcase_site_revisions (
+    id           uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    site_id      uuid NOT NULL,
+    contact_id   uuid,                                    -- outreach_contacts.id of who asked (no FK: the control-plane set loads after this one)
+    status       character varying(16) NOT NULL DEFAULT 'building', -- building|ready|failed|published|discarded
+    source       character varying(16),                   -- call|chat: where it was asked for
+    brief_hash   character varying(16),                   -- the outreach brief it was built from (build/brief.ts briefHash)
+    request      jsonb NOT NULL DEFAULT '{}'::jsonb,      -- what was asked: whatTheyDo, audience, style, highlights, language
+    page         jsonb,                                   -- PageDoc (key showcase:home), set when ready
+    theme        jsonb,                                   -- ThemeTokens
+    business     jsonb,                                   -- the ShowcaseBusiness fields it changes
+    content      jsonb,                                   -- the ShowcaseContent lists it replaces
+    studio       jsonb,                                   -- answers, brief, plan, direction: the owner's studio takes them on publish
+    error        text,
+    spent_inr    numeric(12,4) NOT NULL DEFAULT 0,         -- platform-funded AI spend
+    created_at   timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at   timestamp with time zone NOT NULL DEFAULT now(),
+    ready_at     timestamp with time zone,
+    decided_at   timestamp with time zone,                -- published or discarded (or replaced by a newer request)
+    decided_by   uuid                                     -- the owner who decided; null when a newer request replaced it
+);

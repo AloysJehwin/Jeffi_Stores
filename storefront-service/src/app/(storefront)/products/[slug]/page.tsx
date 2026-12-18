@@ -1,4 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation'
+import { getProductPriorPrices } from '@/lib/catalog/prior-price'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderPartsPage } from '@/components/visitor/site/code/parts/product/site-page'
@@ -10,6 +12,7 @@ import {
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -70,12 +73,13 @@ async function loadProduct(slug: string, gst?: boolean) {
   const product = await getProductRowBySlug(slug, gst)
   if (!product) return product
   // product_media drives the gallery (every kind, variant / sub-variant inheritance); FAQs show below.
-  const [media, faqs, addons] = await Promise.all([
+  const [media, faqs, addons, prior_prices] = await Promise.all([
     loadProductMedia(product.id),
     loadProductFaqs(product.id, { publishedOnly: true }),
     loadProductAddons(product.id, { activeOnly: true }),
+    getProductPriorPrices(product.id),
   ])
-  return { ...publicProduct(withBrandDefaults(product)), media, faqs, addons }
+  return { ...publicProduct(withBrandDefaults(product)), media, faqs, addons, prior_prices }
 }
 
 async function getProductRowBySlug(slug: string, gst?: boolean) {
@@ -126,7 +130,7 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
         '[]'::json
       ) AS product_variants,
       ${MIN_PRICE_SQL} AS variant_min_price,
-      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp,
+      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       COALESCE(
         (SELECT json_agg(
@@ -276,7 +280,7 @@ async function getRelatedProducts(productId: string, categoryId: string, product
     ) AS product_images,
     ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
     ${MIN_PRICE_SQL} AS variant_min_price,
-    ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
+    ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
   `
 
   const currentStem = nameStem(productName)
@@ -489,6 +493,7 @@ export default async function ProductDetailPage({
                     slug: product.slug,
                     price: displayPrice,
                     mrp,
+                    prior: rowPrior(product, gstEnabled, displayPrice),
                     image: primaryImage?.thumbnail_url || primaryImage?.image_url || null,
                     brandName: product.brands?.name || null,
                     categoryId: product.category_id || null,
@@ -530,6 +535,7 @@ export default async function ProductDetailPage({
                       slug: rp.slug,
                       price: rPrice,
                       mrp: rMrp,
+                      prior: rowPrior(rp, gstEnabled, rPrice),
                       image: rImg?.thumbnail_url || rImg?.image_url || null,
                       brandName: rp.brands?.name || null,
                       categoryId: rp.category_id || null,
@@ -627,6 +633,7 @@ export default async function ProductDetailPage({
                       displayPrice={relatedDisplayPrice}
                       mrp={relatedMrp}
                       mrpDiscount={relatedMrpDiscount}
+                      priorPrice={rowPrior(relatedProduct, gstEnabled, relatedDisplayPrice)}
                       effectiveStock={relatedStock}
                       isDigital={!!relatedProduct.is_digital}
                       primaryImage={relatedPrimaryImage || null}
@@ -660,6 +667,7 @@ export default async function ProductDetailPage({
         slug={product.slug}
         price={Number(displayPrice)}
         mrp={mrp}
+        prior={rowPrior(product, gstEnabled, Number(displayPrice))}
         brand={product.brands?.name || null}
         inStock={
           product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock'

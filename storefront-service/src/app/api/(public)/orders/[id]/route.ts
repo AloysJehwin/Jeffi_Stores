@@ -266,6 +266,8 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
           ? order.estimated_delivery_date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
           : String(order.estimated_delivery_date).slice(0, 10)
         : null,
+      deliverySpeed: order.delivery_speed || 'standard',
+      deliveryPromiseAt: order.delivery_promise_at ? new Date(order.delivery_promise_at).toISOString() : null,
       courierEdd: order.courier_edd
         ? order.courier_edd instanceof Date
           ? order.courier_edd.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })

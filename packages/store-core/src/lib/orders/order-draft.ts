@@ -35,6 +35,13 @@ export interface DraftBuyNowItem {
   addonIds?: string[]
 }
 
+/** Same-day chosen at checkout, carried to the commit after payment. */
+export interface DraftDelivery {
+  speed: 'same_day' | 'next_day'
+  promiseAt: string
+  warehouseId: string | null
+}
+
 export interface DraftPayload {
   userId: string
   mode: 'cart' | 'buyNow'
@@ -48,6 +55,7 @@ export interface DraftPayload {
   notes: string | null
   paymentMethod: 'razorpay'
   businessDiscountAmount: number
+  delivery?: DraftDelivery | null
 }
 
 export async function signDraftToken(payload: DraftPayload): Promise<string> {
@@ -82,10 +90,17 @@ export async function verifyDraftToken(token: string, opts: { ignoreExpiry?: boo
       notes: (payload.notes as string) || null,
       paymentMethod: 'razorpay',
       businessDiscountAmount: typeof payload.businessDiscountAmount === 'number' ? payload.businessDiscountAmount : 0,
+      delivery: draftDelivery(payload.delivery),
     }
   } catch {
     return null
   }
+}
+
+function draftDelivery(v: unknown): DraftDelivery | null {
+  const d = v as Partial<DraftDelivery> | null | undefined
+  if (!d || (d.speed !== 'same_day' && d.speed !== 'next_day') || typeof d.promiseAt !== 'string' || Number.isNaN(Date.parse(d.promiseAt))) return null
+  return { speed: d.speed, promiseAt: d.promiseAt, warehouseId: typeof d.warehouseId === 'string' ? d.warehouseId : null }
 }
 
 export function hashCartItems(items: DraftCartItem[]): string {

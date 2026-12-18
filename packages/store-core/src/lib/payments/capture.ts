@@ -521,6 +521,7 @@ export async function commitDraftFromCapture(
     couponId: draft.couponId,
     shippingAmount: draft.shippingAmount,
     codFeeAmount: draft.codFeeAmount,
+    delivery: draft.delivery ?? null,
     subtotal,
     taxAmount,
     appliedDiscount,

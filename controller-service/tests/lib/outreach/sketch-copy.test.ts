@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { businessWith } from '@controller/lib/outreach/build/brief'
 import { pickTheme } from '@controller/lib/outreach/build/sketch'
-import { categoryName, deriveProfession, kindPalette, offerings, parseHighlight, photoQueries, sketchCopy, statLine } from '@controller/lib/outreach/build/sketch-copy'
+import { categoryName, deriveProfession, kindPalette, kindText, offerings, parseHighlight, photoQueries, sketchCopy, statLine, stylesFor } from '@controller/lib/outreach/build/sketch-copy'
 
 // The sketch's words from the brief: no cut sentences, no repetition, nothing invented.
 
@@ -85,9 +85,36 @@ describe('businessWith', () => {
   })
 
   it('only fills an empty profession when the category is not given, and replaces it when it is', () => {
-    expect(businessWith({ name: 'X', profession: 'Photographer' }, CARS).profession).toBe('Photographer')
+    expect(businessWith({ name: 'X', profession: 'Prestige Motors' }, CARS).profession).toBe('Prestige Motors')
     expect(businessWith({ name: 'X' }, CARS).profession).toBe('Car reseller')
     expect(businessWith({ name: 'X', profession: 'Car reseller' }, { ...CARS, whatTheyDo: 'we sell bikes' }, null).profession).toBe('Bike seller')
+  })
+})
+
+// The live case: a template's "Sweet shop" left on a lead that sells refurbished phones.
+const PHONES = { whatTheyDo: 'we basically sell refurbished phones, mainly iPhones', audience: 'general public' }
+
+describe('what they said beats the category', () => {
+  it('reads the profession from how people say it', () => {
+    expect(deriveProfession(PHONES.whatTheyDo)).toBe('Refurbished phone seller')
+    expect(deriveProfession('Sells refurbished phones that come with a guarantee')).toBe('Refurbished phone seller')
+  })
+
+  it('gives the profession, photos, palette and styles of what they said', () => {
+    expect(sketchCopy(PHONES, { category: 'Sweet shop' }).profession).toBe('Refurbished phone seller')
+    expect(photoQueries('Sweet shop', PHONES.whatTheyDo)?.[0][0]).toBe('electronics store')
+    expect(kindPalette(kindText('Sweet shop', PHONES.whatTheyDo))).toBe('mono-ink')
+    expect(stylesFor(kindText('Sweet shop', PHONES.whatTheyDo))).toEqual(stylesFor('Electronics'))
+    expect(sketchCopy({ whatTheyDo: 'Fresh sweets and savouries' }, { category: 'Sweet shop' }).profession).toBe('Sweet shop')
+  })
+
+  it('replaces a profession that names another kind of business, even with no category given', () => {
+    expect(businessWith({ name: 'Apple Store', profession: 'Sweet shop' }, PHONES).profession).toBe('Refurbished phone seller')
+    expect(businessWith({ name: 'Apple Store', profession: 'Sweet shop' }, { whatTheyDo: 'We mostly deal with iPhones, checked properly before sale' }).profession).toBeFalsy()
+  })
+
+  it('takes an inferred tagline over the audience line', () => {
+    expect(businessWith({ name: 'Apple Store' }, PHONES, null, { tagline: 'Pre-owned iPhones, checked and ready' }).tagline).toBe('Pre-owned iPhones, checked and ready')
   })
 })
 

@@ -22,7 +22,7 @@ import {
 import { notifyPush } from '@/lib/push/notify'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { getTranslator } from '@jeffi/i18n/load'
-import type { MessageValues } from '@jeffi/i18n'
+import { formatDate, type MessageValues } from '@jeffi/i18n'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 
 // Unified order-notification dispatcher.
@@ -48,16 +48,26 @@ async function getRecipient(userId: string | null): Promise<Recipient | null> {
 function pushOrder(userId: string | null, orderNumber: string, type: string, event: string, values: MessageValues = {}): void {
   if (!userId) return
   ;(async () => {
-    const order = await queryOne<{ id: string; source: string | null }>('SELECT id, source FROM orders WHERE order_number = $1', [orderNumber]).catch(() => null)
+    const order = await queryOne<{ id: string; source: string | null; delivery_speed: string | null; delivery_promise_at: Date | string | null }>(
+      'SELECT id, source, delivery_speed, delivery_promise_at FROM orders WHERE order_number = $1',
+      [orderNumber]
+    ).catch(() => null)
     if (!mayContactBuyer(order?.source)) return
     const id = typeof order?.id === 'string' ? order.id : null
     const locale = await recipientLocale({ userId })
     const t = await getTranslator(locale, 'messaging')
+    let body = t(`push.order.${event}.body`, { orderNumber, ...values })
+    // Same-day / next-day orders repeat their promise while it is still ahead.
+    const speed = order?.delivery_speed
+    if ((event === 'confirmed' || event === 'shipped') && order?.delivery_promise_at && (speed === 'same_day' || speed === 'next_day')) {
+      const when = formatDate(order.delivery_promise_at, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, 'Asia/Kolkata')
+      body = `${body} ${t('push.order.promise', { speed: speed === 'same_day' ? t('push.order.speedSameDay') : t('push.order.speedNextDay'), when })}`
+    }
     await notifyPush(userId, {
       category: 'orders',
       type,
       title: t(`push.order.${event}.title`),
-      body: t(`push.order.${event}.body`, { orderNumber, ...values }),
+      body,
       locale,
       link: id ? `/account/orders/${id}` : '/account/orders',
       source: 'transactional',

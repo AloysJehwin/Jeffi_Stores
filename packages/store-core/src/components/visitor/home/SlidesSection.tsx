@@ -15,6 +15,7 @@ import {
 } from '@/components/visitor/slides/PromoCard'
 import { KEN_BURNS, RevealWords, headlineVariants, usePointerParallax } from '@/components/visitor/slides/slide-motion'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 import { formatINR } from '@/lib/shared/format'
 import type { SlideCard, SlidesAspect, SlidesData, SlidesLayout } from '@/lib/catalog/homepage-sections'
 
@@ -209,12 +210,15 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
     sub: slide.sub,
     ctaLabel: slide.ctaLabel,
     footer: price != null && (
-      <p className={`flex flex-wrap items-baseline gap-x-2 text-white ${wide ? 'mt-3' : 'mt-2 pr-10'}`}>
-        <span className={`font-black ${wide ? 'text-xl sm:text-2xl' : 'text-lg'}`}>
-          {priceText}
-        </span>
-        {mrp != null && <span className="text-sm text-white/60 line-through">{formatINR(mrp)}</span>}
-      </p>
+      <>
+        <p className={`flex flex-wrap items-baseline gap-x-2 text-white ${wide ? 'mt-3' : 'mt-2 pr-10'}`}>
+          <span className={`font-black ${wide ? 'text-xl sm:text-2xl' : 'text-lg'}`}>
+            {priceText}
+          </span>
+          {mrp != null && <span className="text-sm text-white/60 line-through">{formatINR(mrp)}</span>}
+        </p>
+        {(mrp != null || (product?.mrpDiscount ?? 0) > 0) && <PriorPriceNote compact prior={product?.priorPrice} className={`mt-0.5 !text-white/70 ${wide ? '' : 'pr-10'}`} />}
+      </>
     ),
     action: product && !preview && (
       <QuickAddButton
@@ -229,6 +233,7 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
         displayPrice={product.displayPrice}
         mrp={product.mrp}
         discountPct={product.discountPct > 0 ? product.discountPct : product.mrpDiscount}
+        priorPrice={product.priorPrice}
         isDigital={product.isDigital}
       />
     ),

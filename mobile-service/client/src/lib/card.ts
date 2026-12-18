@@ -1,5 +1,6 @@
 import type { Product } from '../types'
 import type { CardProduct } from '../types/home'
+import { rowPrior } from './prior-price'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -26,6 +27,7 @@ export function toCard(p: Product & Record<string, any>, gstEnabled: boolean): C
     displayPrice,
     mrp,
     mrpDiscount: mrp && mrp > displayPrice ? Math.round(((mrp - displayPrice) / mrp) * 100) : 0,
+    priorPrice: rowPrior(p, gstEnabled, displayPrice),
     effectiveStock,
     primaryImage: img?.image_url ? { image_url: img.image_url, thumbnail_url: img.thumbnail_url, blurhash: (img as any).blurhash ?? null } : null,
     brandName: p.brands?.name ?? null,

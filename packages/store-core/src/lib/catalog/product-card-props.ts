@@ -1,5 +1,6 @@
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 
 export function productCardProps(product: any, gstEnabled: boolean) {
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
@@ -25,6 +26,8 @@ export function productCardProps(product: any, gstEnabled: boolean) {
   const gstRate = Number(product.gst_percentage ?? 0)
   const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
   const mrpDiscount = mrp && mrp > displayPrice ? Math.round(((mrp - displayPrice) / mrp) * 100) : 0
+  // Rule 4(13) prior price of the shown price; undefined when the row's query did not select prior_price.
+  const priorPrice = rowPrior(product, gstEnabled, displayPrice)
   return {
     id: product.id,
     name: product.name,
@@ -33,6 +36,7 @@ export function productCardProps(product: any, gstEnabled: boolean) {
     displayPrice,
     mrp,
     mrpDiscount,
+    priorPrice,
     effectiveStock,
     primaryImage: primaryImage || null,
     brandName: product.brands?.name || null,

@@ -5,7 +5,7 @@ import { createClaimToken } from '../../claim'
 import { outreachPool } from '../../db'
 import { LINES } from '../../prompt'
 import { sendOutreachTemplate, sendOutreachText } from '../../whatsapp'
-import { isShopperTemplate, SHOPPER_TEMPLATES } from '../store/template-slugs'
+import { isShopperTemplate, SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../store/template-slugs'
 import { deniesBeingAi, sendQuota } from '../guards'
 import type { ToolDef, ToolResult } from '../types'
 import { advance, ALL, isPublished, lastMessages, linkFor, liveUrlOf, refusal, siteOf, str } from './common'
@@ -84,7 +84,7 @@ const sendTemplateArgs = z.object({ template: z.enum([...LEAD_TEMPLATES, ...SHOP
 export const sendWhatsAppTemplate: ToolDef<typeof sendTemplateArgs> = {
   name: 'sendWhatsAppTemplate',
   description:
-    'Send one of the approved WhatsApp messages. For a business lead: details_needed (what we still need for their site), callback (confirms the call back time we booked), trial_ending (their trial is about to end); the button link is added by the system. For a store customer: order/confirmed, order/shipped, order/out-for-delivery, order/delivered, order/payment-failed (about their order) or cart/abandoned (their cart); every detail is filled in by the system. Needs their WhatsApp consent.',
+    'Send one of the approved WhatsApp messages. For a business lead: details_needed (what we still need for their site), callback (confirms the call back time we booked), trial_ending (their trial is about to end); the button link is added by the system. For a store customer: order/confirmed, order/shipped, order/out-for-delivery, order/delivered, order/payment-failed, order/cod_confirm (about their order) or cart/abandoned (their cart); every detail is filled in by the system. Needs their WhatsApp consent.',
   channels: ALL,
   effect: 'send',
   group: 'messaging',
@@ -172,7 +172,7 @@ export const readMessages: ToolDef<typeof readMessagesArgs> = {
   },
 }
 
-const sendSmsArgs = z.object({ template: z.enum(SHOPPER_TEMPLATES) })
+const sendSmsArgs = z.object({ template: z.enum(SHOPPER_SMS_TEMPLATES) })
 export const sendSms: ToolDef<typeof sendSmsArgs> = {
   name: 'sendSms',
   description:
@@ -181,7 +181,7 @@ export const sendSms: ToolDef<typeof sendSmsArgs> = {
   effect: 'send',
   group: 'messaging',
   args: sendSmsArgs,
-  inputSchema: { type: 'object', properties: { template: { type: 'string', enum: [...SHOPPER_TEMPLATES], description: 'which approved SMS to send' } }, required: ['template'] },
+  inputSchema: { type: 'object', properties: { template: { type: 'string', enum: [...SHOPPER_SMS_TEMPLATES], description: 'which approved SMS to send' } }, required: ['template'] },
   async run(ctx, a) {
     if (!isShopperContact(ctx.contact)) return refusal('not_for_this_contact', ctx)
     const { sendShopperSms } = await import('../store/templates')
