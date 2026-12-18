@@ -399,9 +399,10 @@ export async function notePendingPreview(callId: string, contactId: string): Pro
     `SELECT data FROM outreach_events WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'tool' = 'startPreview' ORDER BY created_at DESC LIMIT 1`,
     [contactId, callId]
   )
-  const last = r.rows[0]?.data as { ok?: boolean; error?: string; detail?: { messageId?: string; alreadySent?: boolean; whatsapp?: string; siteId?: string } } | undefined
+  const last = r.rows[0]?.data as { ok?: boolean; error?: string; detail?: { messageId?: string; alreadySent?: boolean; whatsapp?: string; error?: string; siteId?: string } } | undefined
   if (!last || (last.ok && (last.detail?.messageId || last.detail?.alreadySent)) || (await previewLinkSent(contactId))) return false
-  await recordEvent(contactId, 'preview_pending', { callId, actor: AGENT_ACTOR, data: { reason: last.error ?? last.detail?.whatsapp ?? 'not_sent', siteId: last.detail?.siteId ?? null } })
+  const d = last.detail
+  await recordEvent(contactId, 'preview_pending', { callId, actor: AGENT_ACTOR, data: { reason: last.error ?? d?.whatsapp ?? 'not_sent', ...(d?.error ? { error: d.error } : {}), siteId: d?.siteId ?? null } })
   return true
 }
 

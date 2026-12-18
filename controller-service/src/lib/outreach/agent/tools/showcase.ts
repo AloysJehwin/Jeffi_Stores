@@ -4,11 +4,11 @@ import * as build from '../../build'
 import { missingOf, readBrief } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { readFacts } from '../../build/facts'
+import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
 import { jobName, otherBusinessThan, setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
-import { sendOutreachTemplate } from '../../whatsapp'
 import { sendQuota } from '../guards'
 import type { JobRow, ToolContext, ToolDef, ToolResult } from '../types'
 import { advance, ALL, isPublished, nv, s, setCall, siteOf, str } from './common'
@@ -85,16 +85,16 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
       const seed = previewSeed(job ?? null)
       const draft = seed ? await build.startDraft(contact.id, input, seed) : await build.startDraft(contact.id, input)
       // The draft is ready whatever WhatsApp does: a refused send is not a failed preview. The workflow's link step sends it later.
-      const later = (reason: string): ToolResult => ({
+      const later = (reason: string, error?: string): ToolResult => ({
         ok: true,
         say: L.previewLater,
-        data: { previewReady: true, linkSent: false, reason },
-        detail: { siteId: draft.siteId, previewReady: true, linkSent: false, whatsapp: reason },
+        data: { previewReady: true, linkSent: false, reason, ...(error ? { error } : {}) },
+        detail: { siteId: draft.siteId, previewReady: true, linkSent: false, whatsapp: reason, ...(error ? { error } : {}) },
       })
       const q = await sendQuota(contact.id, 'template', limits, now)
       if (q) return later(q)
-      const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null }).catch(() => ({ ok: false as const, reason: 'failed' as const }))
-      if (!sent.ok) return later(sent.reason)
+      const sent = await sendTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null })
+      if (!sent.ok) return later(sent.reason, sent.error)
       await advance(contact.id, 'preview_sent', call?.id ?? null, { siteId: draft.siteId }, actor)
       return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: true, kind: 'preview', mode: sent.mode }), detail: { siteId: draft.siteId, messageId: sent.messageId, mode: sent.mode } }
     } finally {
@@ -291,8 +291,8 @@ async function publishNow({ call, contact, language, actor, channel, limits, now
   // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
   if (call) await setCall(call.id, { outcome: 'published' })
   void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
-  const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, language, actor, callId: call?.id ?? null })
-  const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, language, actor, callId: call?.id ?? null }) : { ok: true as const }
-  const linksSent = !!live?.ok && !!claim?.ok
-  return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design } }
+  const links = quota ? null : await sendPublishLinks(contact.id, r, { language, actor, callId: call?.id ?? null })
+  const linksSent = !!links?.sent
+  const failed = links?.failed.length ? { linksFailed: links.failed } : quota ? { linksHeld: quota } : {}
+  return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design, ...failed }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design, ...failed } }
 }

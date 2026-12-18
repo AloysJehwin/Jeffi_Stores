@@ -60,6 +60,12 @@ describe('startPreview off a call', () => {
       const r = await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })
       expect(r).toMatchObject({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason }, detail: { siteId: 's1' } })
     }
+    // Why it failed reaches the agent and the run detail, not only "failed".
+    h.send.mockResolvedValueOnce({ ok: false, reason: 'failed', error: 'WhatsApp template outreach/preview_ready was not sent: it is not approved on the sending WhatsApp number yet' })
+    const why = await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })
+    expect(why).toMatchObject({ data: { reason: 'failed', error: expect.stringContaining('not approved') }, detail: { whatsapp: 'failed', error: expect.stringContaining('not approved') } })
+    h.send.mockRejectedValueOnce(new Error('network'))
+    expect((await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })).detail).toMatchObject({ whatsapp: 'failed', error: 'network' })
     expect(h.transition).not.toHaveBeenCalled()
   })
 })

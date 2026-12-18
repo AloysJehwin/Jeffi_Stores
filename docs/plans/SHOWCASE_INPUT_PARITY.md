@@ -29,6 +29,11 @@ shop", with that business's Google listing (4.6★, 312 reviews). Its site is ad
 **After the calls:** four `outreach/preview_ready` WhatsApp sends failed (7 to 8 Dec). On 15 Dec the WhatsApp agent
 asked for "any details about Sri Ganesh Sweets".
 
+**Why the preview link never went:** the flagship's customer WhatsApp sender was then the Meta inbox number, and the
+outreach templates are not approved there. That routing was fixed on 15 and 16 Dec. The sends now fall back to Twilio,
+where the `outreach/*` templates have no approved Content SID: they go as free text, which fails outside the 24-hour
+window. Approving them is a founder step, not code. The tools only said "failed", so nobody saw why.
+
 **Root causes, and what fixes each:**
 
 1. **The job's inputs and the contact row were never reconciled.** The name the call opened on, and the owner went on
@@ -56,6 +61,11 @@ asked for "any details about Sri Ganesh Sweets".
    - Fixed: the confirmed name is kept even when the tool fails at consent.
    - Fixed: after the call, a startPreview that sent no link is logged as `preview_pending` with its reason, for the
      workflow's link step, the follow-up turn and the team.
+   - Fixed: the send's own error (for example "not approved on the sending WhatsApp number yet") now reaches the agent
+     and the run detail, not only "failed".
+   - Fixed: the live and claim links after a publish (publishSite, and the publish queued for the end of a design) go
+     through one sender (`build/publish-links.ts`). A link that did not go is logged as `publish_links_failed` with why,
+     the claim link masked. A thrown send no longer fails the publish or skips the claim link.
    - Not done here: the link itself goes out through the workflow's link step and the `preview_ready` template, and
      those failed (§5).
 
@@ -141,8 +151,8 @@ Call: the agent fills `extra.brief` through tools, and `build/run.ts` builds una
    (`change_for_owner`). Building it as a draft revision the owner reviews and publishes needs a revision on
    `showcase_sites` (or a second studio session per site), a "new version ready" step in the ecom Showcase dashboard,
    and its strings in all 9 languages.
-2. **The `preview_ready` template:** it failed four times on this contact. The link step and the template belong to the
-   workflow templates work.
+2. **The `outreach/*` templates on Twilio:** they need approved Content SIDs (preview_ready, site_live, claim and the
+   rest). Until then a link outside the 24-hour window fails. This is a founder step.
 3. **Workflow call node facts:** the 7 Dec job carried a typed business name next to the row's listing numbers
    (`src/lib/outreach/workflows/nodes/voice.ts`). The node should take the listing only when it is the same business.
 4. **References and logo:** a call cannot collect either. A later WhatsApp step could ask for a logo photo.
