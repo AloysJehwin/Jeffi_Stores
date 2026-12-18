@@ -122,6 +122,10 @@ const utility = (c: Record<string, unknown>, key: string, err: Helpers['err']) =
 
 const whatsappTemplate: Rule = (_n, c, { err }) => utility(c, 'template', err)
 
+const whatsappNode: Rule = (n, c, h) => {
+  if (c.operation === 'send_template') whatsappTemplate(n, c, h)
+}
+
 const checkoutLink: Rule = (_n, c, { err }) => {
   if (c.via === 'whatsapp') err('via', `${UTILITY_ONLY_MESSAGE}: send the cart link by SMS`)
 }
@@ -395,6 +399,8 @@ export const CHECKS: Record<string, CheckFn> = {
   'flow.split': run(flowSplit),
   'flow.wait_until': run(flowWaitUntil),
   'email.send': run(emailSend),
+  send_email: run(emailSend),
+  whatsapp: run(whatsappNode),
   'message.send': run(messageSend),
   'whatsapp.template': run(whatsappTemplate),
   'store.checkout_link': run(checkoutLink),

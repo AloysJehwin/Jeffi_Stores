@@ -18,10 +18,10 @@ export interface LoadedOption {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 
-/** The route's rows, whatever it wraps them in: a bare array, or `options`, `items` or `rows`. A row's name is its value, name, key, slug or id. */
+/** The route's rows, whatever it wraps them in: a bare array, or `options`, `items`, `rows` or `params`. A row's name is its value, name, key, slug or id. */
 export function loadedRows(data: unknown): LoadedOption[] {
   const d = data as Record<string, unknown> | unknown[] | null
-  const list = Array.isArray(d) ? d : [d?.options, d?.items, d?.rows].find(Array.isArray)
+  const list = Array.isArray(d) ? d : [d?.options, d?.items, d?.rows, d?.params].find(Array.isArray)
   if (!Array.isArray(list)) return []
   return list.flatMap((row): LoadedOption[] => {
     if (typeof row === 'string') return [{ value: row, label: row }]

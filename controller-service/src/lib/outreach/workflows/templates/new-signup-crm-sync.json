@@ -146,7 +146,7 @@
           "config": {
             "operation": "send_message",
             "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
-            "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{input.plan}}, from {{input.source}}"
+            "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{= $input.plan ? $input.plan : 'not chosen' }}, from {{= $input.source ? $input.source : 'not given' }}"
           },
           "position": {
             "x": 840,
@@ -161,7 +161,7 @@
             "operation": "send_message",
             "botToken": "{{secrets.TELEGRAM_BOT_TOKEN}}",
             "chatId": "{{secrets.TELEGRAM_CHAT_ID}}",
-            "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{input.plan}}, from {{input.source}}"
+            "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{= $input.plan ? $input.plan : 'not chosen' }}, from {{= $input.source ? $input.source : 'not given' }}"
           },
           "position": {
             "x": 1120,
@@ -193,7 +193,7 @@
             "operation": "send",
             "to": "{{nodes.check.email}}",
             "subject": "Welcome to Jeffi Stores, {{input.name}}",
-            "body": "Hi {{input.name}}, welcome to Jeffi Stores. Your {{input.plan}} plan is ready. Reply to this email if you need anything."
+            "body": "Hi {{input.name}}, welcome to Jeffi Stores. Your {{= $input.plan ? $input.plan & ' plan' : 'account' }} is ready. Reply to this email if you need anything."
           },
           "position": {
             "x": 1680,

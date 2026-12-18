@@ -1,6 +1,7 @@
 import { TOOL_NAMES } from '../agent/catalog'
 import { outreachPool } from '../db'
 import { getWorkflowRow, WorkflowError } from './store'
+import { templateSlots } from './template-slots'
 import { validateGraph } from './validate'
 import type { WorkflowActor } from './types'
 
@@ -11,7 +12,7 @@ import type { WorkflowActor } from './types'
 export async function snapshotDraftForTest(workflowId: string, actor: WorkflowActor): Promise<{ versionId: string; version: number }> {
   const wf = await getWorkflowRow(workflowId)
   if (!wf) throw new WorkflowError('Workflow not found', 404)
-  const validation = validateGraph(wf.draft_graph, { toolNames: TOOL_NAMES })
+  const validation = validateGraph(wf.draft_graph, { toolNames: TOOL_NAMES, templates: await templateSlots() })
   if (!validation.ok) throw new WorkflowError('Fix the problems in the workflow before testing it', 409, validation)
   const client = await outreachPool().connect()
   try {

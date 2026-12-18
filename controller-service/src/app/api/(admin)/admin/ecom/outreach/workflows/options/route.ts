@@ -8,6 +8,7 @@ import { WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-m
 import { callableInputsByWorkflow } from '@controller/lib/outreach/workflows/nodes/callable'
 import { listConnections } from '@controller/lib/outreach/workflows/connections'
 import { listWorkflows } from '@controller/lib/outreach/workflows/store'
+import { slotsOf, templateSlots } from '@controller/lib/outreach/workflows/template-slots'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { getLibraryTemplate, messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { outreachPool } from '@controller/lib/outreach/db'
@@ -84,6 +85,15 @@ async function templateSource(slug: string): Promise<{ body: string; blocks: WaB
   return row ? { body: row.body ?? '', blocks: row.blocks ?? null } : null
 }
 
+/** An SMS template's {{names}}, one row each; the ones messaging-service fills are not asked for. */
+async function smsTemplateParams(slug: string) {
+  if (!TEMPLATE_SLUG.test(slug)) return { status: 400, body: { error: 'Pick a template' } }
+  const t = await getLibraryTemplate('sms', slug).catch(() => null)
+  const keys = t ? slotsOf('sms', t.body, null) : (await templateSlots())?.sms[slug]
+  if (!keys) return { status: 404, body: { error: 'Template not found' } }
+  return { status: 200, body: { params: keys.map(key => ({ key, kind: 'body', label: `{{${key}}}` })) } }
+}
+
 /**
  * The values a template takes, one row each, in the slot layout planSlots gives the send: the body's own {{1}}..{{k}} (keys are
  * the numbers the template stores), then the header media and the link button, whose variables are numbered after the body
@@ -95,13 +105,13 @@ async function templateParams(slug: string) {
   const src = await templateSource(slug)
   if (!src) return { status: 404, body: { error: 'Template not found' } }
   const plan = planSlots(src.body, src.blocks, src.blocks?.variables ?? {})
-  const params: { key: string; kind: 'body' | 'header' | 'button'; label: string; example?: string; help?: string }[] = plan.bodySlots.map(n => ({ key: n, kind: 'body', label: `{{${n}}}`, ...(plan.samples[n] ? { example: plan.samples[n] } : {}) }))
-  if (plan.media) params.push({ key: 'header', kind: 'header', label: 'Header media link', help: 'An https link to the image, video or document shown above the message.', ...(plan.samples[plan.media.to] ? { example: plan.samples[plan.media.to] } : {}) })
+  const params: { key: string; kind: 'body' | 'header' | 'button'; label: string; example?: string; description?: string }[] = plan.bodySlots.map(n => ({ key: n, kind: 'body', label: `{{${n}}}`, ...(plan.samples[n] ? { example: plan.samples[n] } : {}) }))
+  if (plan.media) params.push({ key: 'header', kind: 'header', label: 'Header media link', description: 'An https link to the image, video or document shown above the message.', ...(plan.samples[plan.media.to] ? { example: plan.samples[plan.media.to] } : {}) })
   const at = plan.links.findIndex(Boolean)
   if (at >= 0) {
     const link = plan.links[at]!
     const label = src.blocks?.buttons?.[at]?.label
-    params.push({ key: 'button', kind: 'button', label: label ? `Link button: ${label}` : 'Link button', help: 'The part of the address that follows the button’s fixed start.', ...(plan.samples[link.to] ? { example: plan.samples[link.to] } : {}) })
+    params.push({ key: 'button', kind: 'button', label: label ? `Link button: ${label}` : 'Link button', description: 'The page the button opens, as a full https address.', ...(plan.samples[link.to] ? { example: plan.samples[link.to] } : {}) })
   }
   return { status: 200, body: { params, preview: withBrandToken(src.body) } }
 }
@@ -118,12 +128,13 @@ export async function GET(req: NextRequest) {
       const picks = pickTemplates(rows.filter(utility), t => approvedOnProvider(t, active))
       return NextResponse.json({ options: picks.map(t => ({ value: t.slug, label: t.name, ...(t.approved ? {} : { description: 'Not approved yet' }) })) })
     }
-    if (load === 'wa_template_params') {
-      const r = await templateParams(String(req.nextUrl.searchParams.get('template') ?? '').trim())
+    if (load === 'wa_template_params' || load === 'sms_template_params') {
+      const slug = String(req.nextUrl.searchParams.get('template') ?? '').trim()
+      const r = await (load === 'sms_template_params' ? smsTemplateParams(slug) : templateParams(slug))
       return NextResponse.json(r.body, { status: r.status })
     }
     const provider = await activeWhatsAppProvider()
-    const [skills, workflows, callable, leadLists, shopperLists, whatsapp, sms, connections] = await Promise.all([
+    const [skills, workflows, callable, leadLists, shopperLists, whatsapp, sms, connections, slots] = await Promise.all([
       listSkills({ tenantId: null }),
       listWorkflows(),
       callableInputsByWorkflow().catch(() => new Map()),
@@ -132,6 +143,7 @@ export async function GET(req: NextRequest) {
       libraryTemplates('whatsapp'),
       libraryTemplates('sms'),
       listConnections().catch(() => []),
+      templateSlots(),
     ])
     const exclude = new Set(WORKFLOW_TOOL_EXCLUDE)
     const tools = Object.entries(TOOL_MANIFEST)
@@ -143,6 +155,7 @@ export async function GET(req: NextRequest) {
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
       whatsappTemplates: pickTemplates(whatsapp.filter(utility), t => approvedOnProvider(t, provider)),
       smsTemplates: pickTemplates(sms, () => true).map(({ slug, name }) => ({ slug, name })),
+      templateSlots: slots,
       whatsappProvider: provider,
       connections: connections.map(c => ({ id: c.id, name: c.name, kind: c.kind })),
       tools,

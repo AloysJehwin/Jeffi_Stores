@@ -278,7 +278,14 @@ const SMS: NodeSpec = {
     ...serviceFields({ operations: SMS_OPERATIONS }),
     TO,
     { key: 'template', label: 'SMS template', kind: 'sms_template', required: true },
-    { key: 'variables', label: 'Variables', kind: 'args', help: 'The template’s {{1}}, {{2}}… values, keyed 1, 2…; {{input.business_name}} and the like work. The few templates the system fills itself (order and cart messages) ignore them.' },
+    {
+      key: 'variables',
+      label: 'Template values',
+      kind: 'params',
+      loadOptions: 'sms_template_params',
+      dependsOn: ['template'],
+      help: 'One value for each {{name}} of the template; {{input.business_name}} and the like work. A store customer’s order and cart messages are filled by the store and ignore them.',
+    },
     ...TOOL_FIELDS,
   ],
 }

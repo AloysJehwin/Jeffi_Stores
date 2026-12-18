@@ -1,6 +1,6 @@
 import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
 import type { InvokeOutcome } from '../../agent/invoke'
-import { SHOPPER_TEMPLATES } from '../../agent/store/template-slugs'
+import { SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../../agent/store/template-slugs'
 import { noteRefusal, withRefusal } from '../../send-refusal'
 import type { OutreachContact } from '../../types'
 import { actorOf, callTool, errText } from './shared'
@@ -15,14 +15,14 @@ const isShopper = (c: Pick<OutreachContact, 'program' | 'kind'>) => c.program ==
 
 /** True when the outreach tool knows this template for this contact and fills it itself. */
 export function toolFills(channel: 'whatsapp' | 'sms', slug: string, c: Pick<OutreachContact, 'program' | 'kind'>): boolean {
-  if (isShopper(c)) return (SHOPPER_TEMPLATES as readonly string[]).includes(slug)
+  if (isShopper(c)) return (channel === 'sms' ? (SHOPPER_SMS_TEMPLATES as readonly string[]) : (SHOPPER_TEMPLATES as readonly string[])).includes(slug)
   return channel === 'whatsapp' && c.kind !== 'owner' && LEAD_TEMPLATES.includes(slug)
 }
 
 const plain = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 /** Sends one template on WhatsApp or SMS; the answer has the tools' shape so callers keep fromTool. */
-export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms', slug: string, variables: unknown, buttonUrl?: unknown): Promise<InvokeOutcome> {
+export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms', slug: string, variables: unknown, buttonUrl?: unknown, mediaUrl?: unknown): Promise<InvokeOutcome> {
   const vars = plain(variables)
   // The agent tools that fill a store template do not ask for utility only: marketing stops here, test mode included.
   if (channel === 'whatsapp' && NON_UTILITY_WA_SLUGS.includes(slug)) return { ok: false, status: 403, error: noteRefusal(slug, 'not_utility')! }
@@ -44,7 +44,8 @@ export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms'
     }
     const { sendLibraryTemplate } = await import('../../whatsapp')
     const button = typeof buttonUrl === 'string' && buttonUrl.trim() ? buttonUrl.trim() : undefined
-    out = await sendLibraryTemplate(ctx.contact.id, { channel, slug, variables: vars, actor: actorOf(ctx), ...(button ? { buttonUrl: button } : {}) }, ctx.now)
+    const media = typeof mediaUrl === 'string' && mediaUrl.trim() ? mediaUrl.trim() : undefined
+    out = await sendLibraryTemplate(ctx.contact.id, { channel, slug, variables: vars, actor: actorOf(ctx), ...(button ? { buttonUrl: button } : {}), ...(media ? { mediaUrl: media } : {}) }, ctx.now)
   } catch (e) {
     return { ok: false, status: 400, error: errText(e) }
   }
