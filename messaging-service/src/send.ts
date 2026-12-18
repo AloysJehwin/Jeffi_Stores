@@ -341,6 +341,8 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
       if (!isUtility(category)) throw notUtility(category ? `'${req.template}' is a ${category.toLowerCase()} template` : `'${req.template}' is not a known utility template`)
     }
     if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, t.metaSlug ?? req.template, t.locale)
+    // Twilio / AWS without an approved ref would send the body as free text, which fails outside the 24h window.
+    else if (utilityOnly && !providerRef) throw new SendError(422, 'template_not_approved', `'${req.template}' is not approved on your WhatsApp number yet`)
     dlt = { templateId: dlt.templateId ?? t.dlt?.dlt_template_id, header: t.dlt?.dlt_header || undefined, messageType: aws.smsMessageType(t.dlt?.dlt_route, t.category) }
     layout = req.layout ?? ((t as any).layout === 'none' ? 'none' : 'store')
     if (req.channel === 'whatsapp') {

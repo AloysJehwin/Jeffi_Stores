@@ -100,6 +100,38 @@ describe('requireUtility', () => {
     })
   })
 
+  describe('on Twilio or AWS without an approved ref', () => {
+    const unapproved = (over: Record<string, unknown> = {}) => {
+      const t = template('UTILITY')
+      vi.mocked(findBySlugWithDefaults).mockResolvedValue({ ...t, variant: { ...t.variant, provider_ref: null, approval_status: 'unsubmitted', ...over } } as any)
+    }
+    const notApproved = { status: 422, code: 'template_not_approved' }
+
+    it('says not approved before anything is charged or sent', async () => {
+      unapproved()
+      await expect(send('outreach/preview_ready')).rejects.toMatchObject(notApproved)
+      vi.mocked(tenantSender).mockResolvedValue({ provider: 'aws', sender: '+910000000000', config: {} } as any)
+      await expect(send('outreach/preview_ready')).rejects.toMatchObject(notApproved)
+      expect(wallet.debit).not.toHaveBeenCalled()
+      expect(callProvider).not.toHaveBeenCalled()
+    })
+
+    it("sends with the provider's own approved ref", async () => {
+      vi.mocked(tenantSender).mockResolvedValue({ provider: 'aws', sender: '+910000000000', config: {} } as any)
+      unapproved({ aws_ref: 'aws:outreach_preview_ready:en' })
+      await send('outreach/preview_ready')
+      expect(job().providerRef).toBe('aws:outreach_preview_ready:en')
+    })
+
+    it('sends as before without the flag, and free text is never checked', async () => {
+      unapproved()
+      await send('outreach/preview_ready', { requireUtility: undefined })
+      expect(job().providerRef).toBeUndefined()
+      await send('', { template: undefined, body: 'Thanks, noted.' })
+      expect(callProvider).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('sends English when the translated copy is not a utility one', async () => {
     vi.mocked(findBySlugWithDefaults).mockImplementation(async (_p, _t, _c, slug, locale) =>
       (slug === 'order/shipped' ? template(locale === 'hi' ? 'MARKETING' : 'UTILITY', locale, locale === 'hi' ? 'नमस्ते {{1}}' : 'Hello {{1}}') : null) as any)
