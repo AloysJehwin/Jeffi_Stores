@@ -44,7 +44,7 @@ import BuilderPanel from './BuilderPanel'
 import { blockPresets, instantiateBlock } from './block-presets'
 import Inspector, { type NodePatch } from './Inspector'
 import { useNodeText } from './node-text'
-import { fallbackInput } from './ndv/data'
+import { pinnedInput } from './ndv/data'
 import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
 import { decodeDrop, presetOf, type PaletteDrop } from './palette-model'
@@ -1237,7 +1237,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'assistant' ? (
             <AssistantPanel workflowId={workflowId} graph={graph} selected={selected} disabled={dis} onApply={g => edit(() => g, 'assistant')} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onSelectBuilder={() => selectBuilder(groupOf(graph, selected.id)!.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} itemsRun={itemsMode ? { runData: itemsRun.runData, onOpen: () => setNdvId(selected.id) } : undefined} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onSelectBuilder={() => selectBuilder(groupOf(graph, selected.id)!.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} itemsRun={itemsMode ? { runData: itemsRun.runData, onOpen: () => setNdvId(selected.id) } : undefined} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={pinnedInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : selectedBox ? (
             <BuilderPanel key={selectedBox.id} group={selectedBox} graph={graph} options={options} disabled={dis} collapsed={collapsed.has(selectedBox.id)} invalid={invalidIds} onChange={p => groupPatch(selectedBox.id, p)} onNodeChange={(id, config) => patchNode(id, { config })} onSelectNode={focusNode} onToggle={() => groupToggle(selectedBox.id)} onUngroup={() => groupUngroup(selectedBox.id)} onDelete={() => groupDelete(selectedBox.id)} />
           ) : (

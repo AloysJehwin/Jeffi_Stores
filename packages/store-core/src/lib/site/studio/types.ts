@@ -17,8 +17,21 @@ export interface StudioContact {
 export interface StudioStoreDetails {
   tagline?: string
   about?: string
+  /** Who wrote `about`: the owner (the default), or drafted for them from a call or a listing. */
+  aboutFrom?: 'owner' | 'drafted'
   contact?: StudioContact
   socials?: StoreSocials
+}
+
+/** Read from what they said (an outreach call) rather than said by them: guesses the brief may lean on, never their words or facts. */
+export interface StudioInferred {
+  /** The kind of business. */
+  kind?: string
+  audience?: string
+  mood?: string
+  offerings?: string[]
+  standout?: string[]
+  tagline?: string
 }
 
 /**
@@ -49,6 +62,7 @@ export interface StudioAnswers extends StudioStoreDetails {
   logoUrl?: string | null
   /** Anything else they said. */
   notes?: string
+  inferred?: StudioInferred
   /** Real numbers about the business, from data (see StudioFacts). */
   facts?: StudioFacts
   /** The language the site's words are written in, as a locale code ('hi', 'ta'); unset for English. */

@@ -12,12 +12,14 @@ const h = vi.hoisted(() => ({
   refusal: vi.fn(),
   isTest: vi.fn(),
   upsert: vi.fn(),
+  forget: vi.fn(),
   cancelJob: vi.fn(async (..._a: unknown[]) => undefined),
 }))
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: (...a: unknown[]) => h.getContact(...a) }))
+vi.mock('@controller/lib/outreach/lead-facts', () => ({ forgetSaid: (...a: unknown[]) => h.forget(...a) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: (...a: unknown[]) => h.suppressed(...a) }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ maskPhone: (p: string) => `••••${String(p).slice(-4)}` }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({ cancelJob: (...a: unknown[]) => h.cancelJob(...a) }))
@@ -37,6 +39,7 @@ vi.mock('@controller/lib/outreach/workflows/store', () => {
   return { WorkflowError, getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null, getVersion: async (id: string) => h.versions.get(id) ?? null }
 })
 
+import { recordEvent } from '@controller/lib/outreach/events'
 import { cancelRun, continueRun, listRuns, rerunRun, startRun } from '@controller/lib/outreach/workflows/runs'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
@@ -63,6 +66,7 @@ beforeEach(() => {
   h.refusal.mockResolvedValue(null)
   h.isTest.mockResolvedValue(false)
   h.upsert.mockImplementation(async (phone: string) => ({ ...CONTACT, phone }))
+  h.forget.mockResolvedValue(false)
 })
 
 const insertRow = (over: Record<string, unknown> = {}) => ({ id: 'r1', workflow_id: 'w1', version_id: 'v-w1', subject_type: 'contact', subject_id: 'c1', status: 'running', context: {}, started_at: new Date(), updated_at: new Date(), ...over })
@@ -252,6 +256,62 @@ describe('startRun: a phone subject', () => {
     expect(await startRun({ workflowId: 'w1', subject: { type: 'none' }, source: 'schedule' })).toHaveProperty('run')
     expect(h.upsert).not.toHaveBeenCalled()
     expect(h.query.mock.calls[0][1][2]).toBeNull()
+  })
+})
+
+describe('startRun: a test of a test number starts fresh', () => {
+  beforeEach(() => addWorkflow(g([node('t', 'trigger.manual')])))
+  const phoneSubject = { type: 'phone' as const, phone: '98765 43210', display: { business_name: 'Sri Ganesh Sweets' } }
+  const resets = () => vi.mocked(recordEvent).mock.calls.filter(c => c[1] === 'test_facts_reset')
+
+  it("forgets what a person said on an earlier test before the run is made, then applies this test's inputs", async () => {
+    h.isTest.mockResolvedValue(true)
+    h.forget.mockResolvedValue(true)
+    h.query.mockResolvedValue({ rows: [insertRow()] })
+    expect(await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual', isTest: true, executionId: 'e1', sourceRef: 'exec:e1:0', advance: false })).toHaveProperty('run')
+    expect(h.forget).toHaveBeenCalledTimes(1)
+    expect(h.forget.mock.calls[0][1]).toMatchObject({ id: 'c1', phone: PHONE })
+    expect(h.forget.mock.invocationCallOrder[0]).toBeLessThan(h.query.mock.invocationCallOrder[0])
+    expect(h.upsert).toHaveBeenCalledTimes(2)
+    expect(h.upsert).toHaveBeenLastCalledWith(PHONE, { display: { business_name: 'Sri Ganesh Sweets' }, overwrite: true })
+    expect(resets()).toEqual([['c1', 'test_facts_reset', { actor: 'workflow:w1', data: { workflowId: 'w1', executionId: 'e1' } }]])
+  })
+
+  it('records nothing when nothing was said; a contact subject and a dry test are reset too', async () => {
+    h.isTest.mockResolvedValue(true)
+    h.query.mockResolvedValue({ rows: [insertRow()] })
+    await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual', isTest: true, executionId: 'e1' })
+    expect(h.forget).toHaveBeenCalledTimes(1)
+    expect(h.upsert).toHaveBeenCalledTimes(1)
+    expect(resets()).toEqual([])
+    h.forget.mockResolvedValue(true)
+    await startRun({ workflowId: 'w1', subject: { type: 'contact', id: 'c1' }, source: 'manual', isTest: true, executionId: 'e1' })
+    expect(h.forget).toHaveBeenCalledTimes(2)
+    expect(h.upsert).toHaveBeenCalledTimes(1)
+    await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual', isTest: true, dry: true, executionId: 'e1' })
+    expect(h.upsert).toHaveBeenLastCalledWith(PHONE, expect.objectContaining({ overwrite: false }))
+    expect(resets()).toHaveLength(2)
+  })
+
+  it('never touches a live run, a child run or re-run, or a test of a number not on a test list', async () => {
+    h.query.mockResolvedValue({ rows: [insertRow()] })
+    h.isTest.mockResolvedValue(true)
+    await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual' })
+    await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'list', sourceRef: 'list:L:1' })
+    await startRun({ workflowId: 'w1', subject: { type: 'contact', id: 'c1' }, source: 'test', sourceRef: 'sub:p1:n1:3' })
+    await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual', isTest: true, parentRunId: 'p1' })
+    h.isTest.mockResolvedValue(false)
+    await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual', isTest: true, dry: true })
+    expect(h.forget).not.toHaveBeenCalled()
+    expect(resets()).toEqual([])
+  })
+
+  it('a failed reset is logged and never stops the test', async () => {
+    h.isTest.mockResolvedValue(true)
+    h.forget.mockRejectedValue(new Error('db down'))
+    h.query.mockResolvedValue({ rows: [insertRow()] })
+    expect(await startRun({ workflowId: 'w1', subject: phoneSubject, source: 'manual', isTest: true })).toHaveProperty('run')
+    expect(console.error).toHaveBeenCalledWith('[workflow] test facts reset failed:', 'db down')
   })
 })
 

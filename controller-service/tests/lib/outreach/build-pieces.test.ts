@@ -55,6 +55,19 @@ describe('the progressive brief', () => {
     expect(answers.notes).toContain('in Hindi')
     expect([siteLanguage({ language: 'en' }), siteLanguage({}), siteLanguage({ language: 'Tamil' }), siteLanguage({ language: 'ta' })]).toEqual([null, null, 'Tamil', 'Tamil'])
   })
+  it('gives the studio what was inferred as its own labelled field, and the about as drafted, never their words', async () => {
+    const { aboutText, cleanAnswers, inferredText } = await import('@/lib/site/studio/brief')
+    const inferred = { profession: 'Refurbished phone seller', audience: 'Students', mood: 'clean', offerings: [{ title: 'Refurbished iPhones' }], tagline: 'Phones, checked', brief: 'h' }
+    const a = studioAnswersOf({ whatTheyDo: 'We sell refurbished phones', audience: 'General public' }, { inferred })
+    expect(a.notes).toBeUndefined()
+    expect(a).toMatchObject({ aboutFrom: 'drafted', inferred: { kind: 'Refurbished phone seller', mood: 'clean', offerings: ['Refurbished iPhones'], tagline: 'Phones, checked' } })
+    // What they said beats a guess: their audience is not repeated as inferred.
+    expect((a.inferred as { audience?: string }).audience).toBeUndefined()
+    const clean = cleanAnswers({ ...a, about: 'Refone sells checked phones.' })
+    expect(inferredText(clean.inferred)).toMatch(/^Inferred, not the owner's words and not facts .*the business is a refurbished phone seller/)
+    expect(aboutText(clean, 'business')).toBe('About the business, drafted for them (not their words): Refone sells checked phones.\n')
+    expect(aboutText({ about: 'We bake.' }, 'business')).toBe('About the business, in their words: We bake.\n')
+  })
 })
 
 describe('a look for the kind of business', () => {

@@ -59,14 +59,18 @@ export interface NdvCtx {
 
 export const NdvContext = createContext<NdvCtx>({ scope: null, target: null, nodeKeys: {} })
 
-/** The input item to show when no run is picked: the pinned test data's first row, else an example row from the declared inputs. */
-export function fallbackInput(graph: WorkflowGraph | undefined): Record<string, unknown> {
-  if (!graph) return {}
-  const trigger = graph.nodes.find(n => n.type.startsWith('trigger.'))
+/** The pinned test data's first row: what Test step sends when no run is picked. */
+export function pinnedInput(graph: WorkflowGraph | undefined): Record<string, unknown> | undefined {
+  const trigger = graph?.nodes.find(n => n.type.startsWith('trigger.'))
   const sample = (trigger?.config as { sample?: unknown } | undefined)?.sample
   const first = Array.isArray(sample) ? sample[0] : null
-  if (first && typeof first === 'object' && !Array.isArray(first)) return first as Record<string, unknown>
-  return exampleRow(workflowInputs(graph))
+  return first && typeof first === 'object' && !Array.isArray(first) ? (first as Record<string, unknown>) : undefined
+}
+
+/** The input item previews read when no run is picked: the pinned row, else an example row (shown, never sent). */
+export function fallbackInput(graph: WorkflowGraph | undefined): Record<string, unknown> {
+  if (!graph) return {}
+  return pinnedInput(graph) ?? exampleRow(workflowInputs(graph))
 }
 
 /**

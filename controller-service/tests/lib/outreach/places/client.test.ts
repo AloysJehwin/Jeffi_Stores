@@ -9,7 +9,8 @@ const KEY = 'AIzaFAKEKEY0123456789'
 const ID = (n: number) => `ChIJplace${String(n).padStart(6, '0')}`
 const place = (n: number, o: Record<string, unknown> = {}) => ({
   id: ID(n), displayName: { text: `Shop ${n}` }, formattedAddress: `${n} MG Road, Raipur`, nationalPhoneNumber: '098765 43210',
-  types: ['hardware_store'], businessStatus: 'OPERATIONAL', userRatingCount: 12, googleMapsUri: `https://maps.google.com/?cid=${n}`, ...o,
+  types: ['hardware_store', 'store'], primaryType: 'hardware_store', primaryTypeDisplayName: { text: 'Hardware store', languageCode: 'en' },
+  businessStatus: 'OPERATIONAL', userRatingCount: 12, googleMapsUri: `https://maps.google.com/?cid=${n}`, ...o,
 })
 const page = (from: number, count: number, next?: string) => ({ places: Array.from({ length: count }, (_, i) => place(from + i)), ...(next ? { nextPageToken: next } : {}) })
 
@@ -46,15 +47,16 @@ describe('searchText', () => {
     expect(headers['X-Goog-FieldMask']).toBe(PLACES_FIELD_MASK)
     expect(PLACES_FIELD_MASK.split(',')).toEqual([
       'places.id', 'places.displayName', 'places.formattedAddress', 'places.nationalPhoneNumber', 'places.websiteUri',
-      'places.types', 'places.businessStatus', 'places.userRatingCount', 'places.googleMapsUri', 'nextPageToken',
+      'places.types', 'places.primaryType', 'places.primaryTypeDisplayName', 'places.businessStatus', 'places.userRatingCount',
+      'places.googleMapsUri', 'nextPageToken',
     ])
     expect(body).toEqual({ textQuery: 'hardware store in Raipur', pageSize: 20, regionCode: 'IN', languageCode: 'en' })
     expect(String(url) + JSON.stringify(body)).not.toContain(KEY)
     expect(out.requests).toBe(1)
     expect(out.places.map(p => p.placeId)).toEqual([ID(1), ID(2), ID(3)])
     expect(out.places[0]).toEqual({
-      placeId: ID(1), name: 'Shop 1', address: '1 MG Road, Raipur', phone: '098765 43210', website: null, types: ['hardware_store'],
-      businessStatus: 'OPERATIONAL', ratingCount: 12, mapsUrl: 'https://maps.google.com/?cid=1',
+      placeId: ID(1), name: 'Shop 1', address: '1 MG Road, Raipur', phone: '098765 43210', website: null, types: ['hardware_store', 'store'],
+      primaryType: 'hardware_store', primaryTypeLabel: 'Hardware store', businessStatus: 'OPERATIONAL', ratingCount: 12, mapsUrl: 'https://maps.google.com/?cid=1',
     })
   })
 
@@ -126,7 +128,7 @@ describe('toHit', () => {
     expect(h.ratingCount).toBeNull()
     expect(h.types).toHaveLength(10)
     expect(h).not.toHaveProperty('reviews')
-    expect(toHit({ id: ID(9) })).toMatchObject({ name: '', address: null, phone: null, website: null, businessStatus: null })
+    expect(toHit({ id: ID(9) })).toMatchObject({ name: '', address: null, phone: null, website: null, primaryType: null, primaryTypeLabel: null, businessStatus: null })
   })
 })
 

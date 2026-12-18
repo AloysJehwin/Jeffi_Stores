@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
-import type { StudioFacts } from '@/lib/site/studio'
+import type { StudioFacts, StudioInferred } from '@/lib/site/studio'
 import { clashes, kindText, sketchCopy, uiStyleFor } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
@@ -152,16 +152,17 @@ const NAMED_STYLE: [RegExp, string][] = [
 ]
 
 /** The inferred brief as one line for the studio's notes, marked as a guess; '' when there is none. */
-function inferredNote(i: InferredBrief, b: StoredBrief): string {
-  const parts = [
-    i.profession ? `the business is a ${i.profession.toLowerCase()}` : '',
-    !b.audience && i.audience ? `likely clients: ${i.audience}` : '',
-    !b.style && i.mood ? `a fitting feel: ${i.mood}` : '',
-    i.offerings?.length ? `what they offer: ${i.offerings.map(o => o.title).join(', ')}` : '',
-    i.standout?.length ? `what may stand out: ${i.standout.join('; ')}` : '',
-    i.tagline ? `a tagline that could fit: ${i.tagline}` : '',
-  ].filter(Boolean)
-  return parts.length ? `Inferred from the call, not the owner's words and not facts (shape the page with it; never quote it or state it as a fact): ${parts.join('; ')}.` : ''
+// What the studio labels as inferred: the call's guesses, under what the owner said.
+function studioInferred(i: InferredBrief, b: StoredBrief): StudioInferred | undefined {
+  const out: StudioInferred = {
+    ...(i.profession ? { kind: i.profession } : {}),
+    ...(!b.audience && i.audience ? { audience: i.audience } : {}),
+    ...(!b.style && i.mood ? { mood: i.mood } : {}),
+    ...(i.offerings?.length ? { offerings: i.offerings.map(o => o.title) } : {}),
+    ...(i.standout?.length ? { standout: i.standout } : {}),
+    ...(i.tagline ? { tagline: i.tagline } : {}),
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 /**
@@ -177,8 +178,8 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
     b.highlights?.length ? `What stands out, in the owner's words: ${b.highlights.join('; ')}.` : '',
     b.changes?.length ? `The owner asked for: ${b.changes.join('; ')}.` : '',
     lang ? `Write every word on the page in ${lang}.` : '',
-    o?.inferred ? inferredNote(o.inferred, b) : '',
   ].filter(Boolean)
+  const inferred = o?.inferred ? studioInferred(o.inferred, b) : undefined
   return {
     ...(b.whatTheyDo ? { sell: b.whatTheyDo } : {}),
     ...(b.audience ? { audience: b.audience } : {}),
@@ -187,6 +188,9 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
     ...(o?.facts ? { facts: o.facts } : {}),
     ...(code ? { language: code } : {}),
     ...(notes.length ? { notes: notes.join(' ').slice(0, 800) } : {}),
+    ...(inferred ? { inferred } : {}),
+    // The site's about is written for them from the call, never their own words.
+    aboutFrom: 'drafted',
   }
 }
 

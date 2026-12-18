@@ -163,11 +163,26 @@ export const humanizeKey = (k: string): string => {
   return t ? t[0].toUpperCase() + t.slice(1) : k
 }
 
-/** The "What we know about them" and "For this call" blocks of a prompt; '' when there is nothing to say. */
-export function factsBlock(facts?: Record<string, string | number | boolean>, instruction?: string, note = ''): string {
-  const rows = Object.entries(facts ?? {}).map(([k, v]) => `- ${humanizeKey(k)}: ${v}`)
+// A listing's facts that describe one business, trade and place.
+export const LISTING_FACTS = ['google_rating', 'rating', 'review_count', 'reviews', 'reviewCount', 'years_running', 'yearsRunning', 'notes']
+export const PLACE_FACTS = ['address', 'google_maps_url', 'maps_url', 'mapsUrl']
+const LISTING_KEYS = new Set([...LISTING_FACTS, ...PLACE_FACTS])
+
+const LISTING_RULE =
+  "These come from a public listing that may be another business's. Until they agree it is their business, do not mention any of them as theirs; to use one, ask first (for example whether that is them on Google Maps)."
+
+/**
+ * The "What we know about them" and "For this call" blocks of a prompt; '' when there is nothing to say. With
+ * `listing: 'unconfirmed'` a listing's numbers and place get their own block, held back until they agree it is theirs.
+ */
+export function factsBlock(facts?: Record<string, string | number | boolean>, instruction?: string, note = '', opts: { listing?: 'confirmed' | 'unconfirmed' } = {}): string {
+  const all = Object.entries(facts ?? {})
+  const held = opts.listing === 'unconfirmed' ? all.filter(([k]) => LISTING_KEYS.has(k)) : []
+  const row = ([k, v]: [string, string | number | boolean]) => `- ${humanizeKey(k)}: ${v}`
+  const rows = all.filter(e => !held.includes(e)).map(row)
   const parts: string[] = []
   if (rows.length) parts.push(`## What we know about them${note ? ` ${note}` : ''}\n${rows.join('\n')}`)
+  if (held.length) parts.push(`## From a public listing, not confirmed\n${held.map(row).join('\n')}\n${LISTING_RULE}`)
   if (instruction?.trim()) parts.push(`## For this call\n${instruction.trim()}`)
   return parts.join('\n\n')
 }

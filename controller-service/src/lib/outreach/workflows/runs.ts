@@ -2,6 +2,7 @@ import { maskPhone } from '../agent/guards'
 import { getContact } from '../contacts'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
+import { forgetSaid } from '../lead-facts'
 import { normalizePhone } from '../phone'
 import { isSuppressed } from '../suppress'
 import type { OutreachContact } from '../types'
@@ -147,14 +148,31 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   const typed = !input.startNodeId && input.startTypes?.length && version.graph.engine === 'items' ? version.graph.nodes.find(n => !n.disabled && input.startTypes!.includes(n.type)) : undefined
   const start = input.startNodeId ?? typed?.id ?? trigger.id
   if (!version.graph.nodes.some(n => n.id === start)) return { skipped: 'node_missing' }
+  let upsert: (() => Promise<OutreachContact>) | null = null
   if (phone) {
+    const e164 = phone
+    const { upsertRecipient } = await import('./recipient')
+    // A store event reaches a store customer, so a test of one does too.
+    const shopper = isStoreEventTrigger(trigger)
+    upsert = () => upsertRecipient(e164, { display: (subject as { display?: RecipientDisplay }).display, overwrite: !!input.isTest && !input.dry, ...(shopper ? { kind: 'shopper' as const } : {}) })
     try {
-      const { upsertRecipient } = await import('./recipient')
-      // A store event reaches a store customer, so a test of one does too.
-      const shopper = isStoreEventTrigger(trigger)
-      contact = await upsertRecipient(phone, { display: (subject as { display?: RecipientDisplay }).display, overwrite: !!input.isTest && !input.dry, ...(shopper ? { kind: 'shopper' as const } : {}) })
+      contact = await upsert()
     } catch {
       return { skipped: 'bad_phone' }
+    }
+  }
+  // A test of a test number starts fresh: what a person said on an earlier test gives way to this test's inputs.
+  // Child runs and re-runs carry a parent and keep what the run already learned.
+  let factsReset = false
+  if (input.isTest && !input.parentRunId && testNumber && contact) {
+    try {
+      factsReset = await forgetSaid(outreachPool(), contact)
+      if (factsReset) {
+        await recordEvent(contact.id, 'test_facts_reset', { actor: `workflow:${wf.id}`, data: { workflowId: wf.id, executionId: input.executionId ?? null } }).catch(() => {})
+        if (upsert) contact = await upsert()
+      }
+    } catch (e) {
+      console.error('[workflow] test facts reset failed:', (e as Error)?.message)
     }
   }
   const startType = version.graph.nodes.find(n => n.id === start)?.type
@@ -185,7 +203,7 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   await logRunEvent(run.id, wf.id, {
     kind: 'run',
     message: input.parentRunId ? `Re-run of ${input.parentRunId}${input.startNodeId ? ` from ${input.startNodeId}` : ''}` : 'Run started',
-    data: { source: input.source, version: version.version, test: !!input.isTest, dry: !!input.dry, executionId: input.executionId ?? null, trigger: input.triggerData ?? {}, ...(testNumber ? { testNumber: true } : {}) },
+    data: { source: input.source, version: version.version, test: !!input.isTest, dry: !!input.dry, executionId: input.executionId ?? null, trigger: input.triggerData ?? {}, ...(testNumber ? { testNumber: true } : {}), ...(factsReset ? { factsReset: true } : {}) },
   })
   if (input.advance !== false) {
     const { advanceRun } = await import('./engine')

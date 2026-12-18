@@ -62,6 +62,15 @@ describe('callContext', () => {
     expect(callContext(ctx({ instruction: 'z'.repeat(2000) })).instruction).toHaveLength(1000)
   })
 
+  // The live case of 7 Dec: a call named "Apple Store" on a lead row for Sri Ganesh Sweets quoted the sweet shop's 4.6★.
+  it('takes listing numbers and place only for the business the lead row names', () => {
+    const sweets = (config: Record<string, unknown>) => ({ ...ctx(config), contact: { id: 'c1', phone: '+919000000012', language: 'en', business_name: 'Sri Ganesh Sweets' } })
+    const listing = { google_rating: 4.6, review_count: 312, address: '12 MG Road', city: 'Madurai', source: 'google_maps' }
+    expect(callContext(sweets({ context: { business_name: 'Apple Store', ...listing } })).facts).toEqual({ business_name: 'Apple Store', city: 'Madurai', source: 'google_maps' })
+    expect(callContext(sweets({ context: { business_name: 'Ganesh Sweets', ...listing } })).facts).toMatchObject({ google_rating: 4.6, review_count: 312, address: '12 MG Road' })
+    expect(callContext(ctx({ context: { business_name: 'Apple Store', ...listing } })).facts).toMatchObject({ google_rating: 4.6 })
+  })
+
   it('masks other phone numbers but keeps the recipient\'s own', () => {
     const jc = callContext(ctx({ context: { own: '+919000000012', other: '+919876543210', text: 'call 98765 43210 now' } }))
     expect(jc.facts.own).toBe('+919000000012')

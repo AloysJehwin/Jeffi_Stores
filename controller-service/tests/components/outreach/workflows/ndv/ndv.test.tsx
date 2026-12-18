@@ -21,7 +21,7 @@ import NodeDataPanel from '@controller/components/outreach/workflows/ndv/NodeDat
 import RunPicker from '@controller/components/outreach/workflows/ndv/RunPicker'
 import SchemaView from '@controller/components/outreach/workflows/ndv/SchemaView'
 import TableView from '@controller/components/outreach/workflows/ndv/TableView'
-import { completionsFor, fallbackInput, NDV_MIME, NdvContext, scopeOfSample, schemaRows, tokenFor, type NdvTarget, type Sample } from '@controller/components/outreach/workflows/ndv/data'
+import { completionsFor, fallbackInput, NDV_MIME, NdvContext, pinnedInput, scopeOfSample, schemaRows, tokenFor, type NdvTarget, type Sample } from '@controller/components/outreach/workflows/ndv/data'
 import Inspector from '@controller/components/outreach/workflows/Inspector'
 import { nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 
@@ -127,6 +127,13 @@ describe('the scope a preview reads', () => {
     expect(fallbackInput(trigger({ sample: [{ phone: '+919000000012' }, { phone: 'b' }] }))).toEqual({ phone: '+919000000012' })
     expect(fallbackInput(trigger({ inputs: [{ name: 'city', type: 'text', example: 'Madurai' }] }))).toMatchObject({ city: 'Madurai' })
     expect(fallbackInput(undefined)).toEqual({})
+  })
+
+  it('Test step sends only the pinned row, never the examples', () => {
+    const trigger = (config: Record<string, unknown>) => ({ nodes: [{ id: 't', type: 'trigger.manual', config, position: { x: 0, y: 0 } }], edges: [] })
+    expect(pinnedInput(trigger({ sample: [{ phone: '+919000000012' }], inputs: [{ name: 'city', type: 'text', example: 'Madurai' }] }))).toEqual({ phone: '+919000000012' })
+    expect(pinnedInput(trigger({ inputs: [{ name: 'city', type: 'text', example: 'Madurai' }] }))).toBeUndefined()
+    expect(pinnedInput(undefined)).toBeUndefined()
   })
 })
 

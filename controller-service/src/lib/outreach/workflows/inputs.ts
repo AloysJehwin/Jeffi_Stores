@@ -19,7 +19,7 @@ export interface WorkflowInput {
   required?: boolean
   /** At most 200 characters, shown under the field. */
   description?: string
-  /** A placeholder; also prefills a new test row. */
+  /** A placeholder hint only: never filled in or sent as a value. */
   example?: string
   /** Type 'select' only, 1 to 50 values. */
   options?: string[]
@@ -232,7 +232,7 @@ export function coerceRow(inputs: WorkflowInput[], row: Record<string, unknown>)
   return { data, problems }
 }
 
-/** A row to prefill a new test with: each input's example, else its default. */
+/** Each input's example, else its default: for previews when no run is picked. Never sent as a run's input. */
 export function exampleRow(inputs: WorkflowInput[]): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const i of inputs) {

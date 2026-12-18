@@ -10,7 +10,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
-import { exampleRow, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
+import type { WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import ExecutionDetail, { skipReason } from '../executions/ExecutionDetail'
 import TypedInput from '../executions/TypedInput'
 import { textKey } from './node-text'
@@ -21,12 +21,13 @@ const issueText = (i: unknown) => (typeof i === 'string' ? i : ((i as { message?
 
 /**
  * A test runs the current draft for 1 to 5 rows of the trigger's inputs: the same nodes, channels and guards as
- * production. Dry (the default) sends nothing; a real test only reaches the program's test numbers.
+ * production. Dry (the default) sends nothing; a real test only reaches the program's test numbers. A new row starts
+ * blank (the pinned test data aside): an input's example is a placeholder, and an empty field sends nothing.
  */
 export default function TestRunForm({ workflowId, inputs, subject, sample, onSaveSample, disabled, onStarted }: { workflowId: string; inputs: WorkflowInput[]; subject: string | null; sample?: Record<string, unknown>[]; onSaveSample?: (rows: Record<string, unknown>[]) => void; disabled?: boolean; onStarted?: (executionId: string) => void }) {
   const toast = useActionToast()
   const tw = useTranslations('controller.workflows')
-  const [rows, setRows] = useState<InputRow[]>(() => (sample?.length ? sample.slice(0, TEST_MAX_ROWS).map(r => ({ ...r })) : [exampleRow(inputs)]))
+  const [rows, setRows] = useState<InputRow[]>(() => (sample?.length ? sample.slice(0, TEST_MAX_ROWS).map(r => ({ ...r })) : [blankRow()]))
   const [issues, setIssues] = useState<RowIssue[]>([])
   const [draftIssues, setDraftIssues] = useState<string[]>([])
   const [refusal, setRefusal] = useState<string | null>(null)
