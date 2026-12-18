@@ -3,6 +3,8 @@ import { CARD_PRODUCT, carouselList, type CodeNode, type CodeValue } from '../co
 import { splitClasses, taxonomyOf } from '../code/allow'
 import { checkGrid, gridTrouble, PHONE as PHONE_WIDTH } from '../code/grid'
 import { placeholderRows } from '../code/placeholders'
+import { responsiveNotes } from '../code/responsive'
+import { at, display, literalClass, MAX_W, pageWidth, utilOf } from '../code/screens'
 import { factNumbers } from './facts'
 import { lintSlide } from './slide-rules'
 import type { StudioFacts } from './types'
@@ -46,8 +48,6 @@ export const LINT = {
   anchor: 'Link only to the page\'s own sections: #top, #about, #services, #work, #reviews, #faq or #contact.',
   navMenu:
     'On phones and tablets <NavLinks> is a menu button (below lg, or the width its from= gives), and this header leaves it centred or alone on a row. It belongs at the left or right edge of the logo row: for links on a centred row of their own, pass mobile="scroll" (that row then keeps its links, scrolling on phones), or keep <NavLinks> at an edge of the logo row until the links move to their own row, with from set to that width (from="md" for a row that starts at md:).',
-  fixedWidth:
-    'A fixed width wider than a phone (about 360px) with no responsive prefix overflows the screen: size it from sm: or md: up (w-full md:w-[480px]) or give it w-full max-w-[…]. This covers w-[…px], w-[…rem], min-w-[…], basis-[…] and w-96, over 360px.',
 } as const
 
 /** The ids a Showcase section may take, and so the only in-page links its header and buttons may use. */
@@ -63,19 +63,6 @@ const DATA_LISTS = new Set(['Products', 'Categories', 'Brands', 'Reviews', 'Offe
 const LIMITS: Record<string, number> = { Reviews: 3, Offers: 3 }
 // Lists whose items always draw a picture (a photo, else a designed fill), so an opening built on them has one.
 const PICTURE_LISTS = new Set(['Categories', 'Products', 'SubCategories', 'AllCategories'])
-
-/** A literal class string, or null when the value is built at render (a ternary, a template with data). */
-const WIDE_PX = 360
-/** A fixed width over a phone's with no breakpoint prefix (`w-[480px]`, `min-w-[30rem]`, `basis-[400px]`, `w-96`). */
-function wideFixed(classes: string): boolean {
-  return splitClasses(classes).some(c => {
-    const m = /^(?:w|min-w|basis)-\[(\d+(?:\.\d+)?)(px|rem)\]$/.exec(c)
-    if (m) return Number(m[1]) * (m[2] === 'rem' ? 16 : 1) > WIDE_PX
-    return /^(?:w|min-w|basis)-96$/.test(c)
-  })
-}
-
-const literalClass = (v: CodeValue | undefined): string | null => (!v ? '' : v.k === 'lit' && typeof v.v === 'string' ? v.v : null)
 
 /** A data list's grid that goes wrong for some number of items (holes, spans past its columns, slivers). */
 function gridNote(node: Extract<CodeNode, { t: 'cmp' }>): string | null {
@@ -108,8 +95,8 @@ const SHOWCASE_LINT: Partial<Record<string, string>> = {
 /**
  * What a studio section gets wrong, as repair notes (none = fine), worded for its page: hard-coded store data, a home
  * opening (`first`, or the section holding the page's h1) without a picture that is always there, data grids that
- * break for some number of items, and layouts that squeeze cards or working parts, cut a carousel's last card or
- * strand the header's menu button (layoutNotes).
+ * break for some number of items, layouts that squeeze cards or working parts, cut a carousel's last card or
+ * strand the header's menu button (layoutNotes), and what breaks at 360 to 1536px wide (responsiveNotes).
  */
 export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: boolean; facts?: StudioFacts } = {}): string[] {
   const found = new Set<string>()
@@ -130,10 +117,6 @@ export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: 
         if (showcase && node.name === 'Link') anchorHref(lit(props.href))
         const grid = gridNote(node)
         if (grid) found.add(grid)
-        for (const k of ['className', 'itemClassName']) {
-          const c = lit(props[k])
-          if (typeof c === 'string' && wideFixed(c)) found.add(LINT.fixedWidth)
-        }
         for (const key of TAXONOMY_PROPS[node.name] ?? []) if (has(lit(props[key]))) found.add(LINT.taxonomy)
         const query = lit(props.query)
         if (node.name === 'Products' && query && typeof query === 'object' && !Array.isArray(query)) {
@@ -153,10 +136,6 @@ export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: 
       }
       case 'el':
         if (node.tag === 'a') checkHref(lit(node.props?.href))
-        {
-          const c = lit(node.props?.className)
-          if (typeof c === 'string' && wideFixed(c)) found.add(LINT.fixedWidth)
-        }
         if (node.tag === 'a' && showcase) anchorHref(lit(node.props?.href))
         if (showcase && (node.tag === 'blockquote' || node.tag === 'q') && typed(node.children)) found.add(LINT.quotes)
         if (node.tag === 'h1') h1 = true
@@ -214,6 +193,7 @@ export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: 
   }
   walk(ast)
   layoutNotes(ast, page, found)
+  for (const m of responsiveNotes(ast, page)) found.add(m)
   if (page === 'home' && (opts.first || h1) && !picture) found.add(LINT.hero)
   // A Showcase opens with its header (`first`); the opening is the section holding the page's h1.
   if (showcase && h1 && !opts.first && !businessPicture) found.add(LINT.showcaseHero)
@@ -243,40 +223,7 @@ function draws(n: unknown, depth = 0): boolean {
 
 // ── Layout, worked out from literal classes at a few widths ─────────────────────────────────────────────────────────
 
-const SCREEN: Record<string, number> = { sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 }
-
-/** A class's screen range and utility (`md:col-span-3` → from 768, col-span-3); null under hover:, dark: and other states. */
-function screenOf(token: string): { min: number; max: number; util: string } | null {
-  const parts = token.split(/:(?![^[]*\])/)
-  const util = parts.pop()!.replace(/^!/, '')
-  let min = 0
-  let max = Infinity
-  for (const v of parts) {
-    if (SCREEN[v]) min = Math.max(min, SCREEN[v])
-    else if (v.startsWith('max-') && SCREEN[v.slice(4)]) max = Math.min(max, SCREEN[v.slice(4)])
-    else return null
-  }
-  return { min, max, util }
-}
-
-/** What the winning class of one kind says at a width: a wider screen variant beats a narrower one, then the later class. */
-function at<T>(classes: string[], width: number, read: (util: string, token: string) => T | undefined): T | undefined {
-  let best: T | undefined
-  let from = -1
-  for (const c of classes) {
-    const s = screenOf(c)
-    if (!s || s.min > width || width >= s.max || s.min < from) continue
-    const v = read(s.util, c)
-    if (v !== undefined) {
-      best = v
-      from = s.min
-    }
-  }
-  return best
-}
-
-const DISPLAY = /^(block|inline-block|inline|flex|inline-flex|grid|inline-grid|table|flow-root|contents|hidden)$/
-const display = (c: string[], w: number) => at(c, w, u => (DISPLAY.test(u) ? u : undefined)) ?? 'block'
+// Reading classes at a width (at, display) lives in code/responsive.ts, which also checks every width for breakage.
 const isGrid = (c: string[], w: number) => /grid$/.test(display(c, w))
 
 /** Columns a grid-cols class makes: grid-cols-3, grid-cols-[auto_1fr_auto], grid-cols-[repeat(4,minmax(0,1fr))]. */
@@ -314,7 +261,7 @@ const fills = (c: string[], w: number) =>
 
 type Box = { cls: string[] | null; kids: number }
 const NAV_FROM: Record<string, number> = { md: 768, lg: 1024, xl: 1280 }
-const NAV_AT = [390, 700, 900, 1150]
+const NAV_AT = [360, 700, 900, 1150]
 
 /**
  * Below its `from` width NavLinks is a menu button: true when that button is left alone on a row (its row stacks, or
@@ -345,10 +292,8 @@ function navAlone(chain: Box[], from: number): boolean {
 }
 
 // The widths a section is laid out at; the card grids (squeeze) skip sm, the working parts and rails need it.
-const ROOM_AT = [390, 640, 768, 1024, 1280, 1440]
-const SQUEEZE_AT = new Set([390, 768, 1024, 1280, 1440])
-const pageWidth = (w: number) => Math.min(w - 32, 1280)
-const MAX_W: Record<string, number> = { xs: 320, sm: 384, md: 448, lg: 512, xl: 576, '2xl': 672, '3xl': 768, '4xl': 896, '5xl': 1024, '6xl': 1152, '7xl': 1280, prose: 600 }
+const ROOM_AT = [360, 640, 768, 1024, 1280, 1536]
+const SQUEEZE_AT = new Set([360, 768, 1024, 1280, 1536])
 
 /** The width a w-, basis- or max-w- class gives inside `base` px; undefined for auto, fit, 0 and other classes. */
 function sized(u: string, prop: 'w' | 'basis' | 'max-w', base: number, w: number): number | undefined {
@@ -393,7 +338,6 @@ function uneven(c: string[], w: number): boolean {
 // A rail's slide: kept from shrinking (or snapped to) at a share of the rail's width.
 const SLIDE = /^(snap-(start|center|end)|shrink-0|flex-shrink-0|flex-none)$/
 const SHARE = /^(min-w|w|basis)-(\d+\/\d+|\[\d+(\.\d+)?%\])$/
-const utilOf = (c: string) => screenOf(c)?.util ?? ''
 const slideOf = (cls: string[] | null) =>
   cls && cls.some(c => SLIDE.test(utilOf(c))) && cls.some(c => SHARE.test(utilOf(c))) ? `a rail's slide ("${cls.join(' ').slice(0, 80)}")` : null
 const CAROUSEL_SLIDE = 'one <Carousel> slide (each child of <Carousel> is a slide, so the whole list is one)'
@@ -500,7 +444,8 @@ type Narrow = { names: string[]; px: number; w: number; ratio: number }
 function narrowest(need: Need, room: Room): Omit<Narrow, 'names'> | null {
   let worst: Omit<Narrow, 'names'> | null = null
   for (const [i, w] of ROOM_AT.entries()) {
-    const want = need.share ? (w >= 1024 ? need.share * pageWidth(w) : 0) : (need.min ?? 0)
+    // A part given the whole page has all the room there is (a 360px phone has 328px).
+    const want = need.share ? (w >= 1024 ? need.share * pageWidth(w) : 0) : Math.min(need.min ?? 0, pageWidth(w))
     if (room.hidden[i] || room.rough[i] || room.px[i] + 1 >= want) continue
     const ratio = room.px[i] / want
     if (!worst || ratio < worst.ratio) worst = { px: room.px[i], w, ratio }
