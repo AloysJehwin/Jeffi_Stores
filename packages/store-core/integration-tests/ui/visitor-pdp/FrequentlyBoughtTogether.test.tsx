@@ -108,4 +108,12 @@ describe('FrequentlyBoughtTogether (render + branches)', () => {
     expect(screen.queryByRole('checkbox', { name: 'Include Variant Addon' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Choose options' }).length).toBeGreaterThan(0)
   })
+
+  it('takes a bundle read on the server without fetching, in the box look it is given', () => {
+    const fetch = mockFetch([])
+    const { container } = render(<FrequentlyBoughtTogether current={current} others={[addon]} className="my-box" />)
+    expect(screen.getByText('Addon One')).toBeInTheDocument()
+    expect(container.querySelector('section')?.className).toBe('my-box')
+    expect(fetch).not.toHaveBeenCalled()
+  })
 })

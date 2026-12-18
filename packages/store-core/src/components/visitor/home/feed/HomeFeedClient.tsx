@@ -6,6 +6,7 @@ import { ArrowUp } from 'lucide-react'
 import Link from '@/components/i18n/LocaleLink'
 import { settle } from '@/components/admin/kit/infinite'
 import type { FeedShape } from '@/lib/catalog/home-feed'
+import { readRecentIds } from '@/components/visitor/recent-ids'
 import FeedSkeleton from './FeedSkeleton'
 
 export interface FeedBatch {
@@ -23,17 +24,6 @@ export const FEED_AUTO_LOADS = 8
 // Rows start loading about a screen and a half before the shopper reaches them.
 export const FEED_ROOT_MARGIN = '0px 0px 150% 0px'
 const FIRST_SHAPES: FeedShape[] = ['products', 'products', 'products']
-const RECENT_KEY = 'jeffi_recently_viewed'
-
-/** The ids of the shopper's recently viewed products, as RecentlyViewed keeps them. */
-function recentIds(): string[] {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
-    return Array.isArray(list) ? list.map(p => (p as { id?: unknown })?.id).filter((id): id is string => typeof id === 'string').slice(0, 7) : []
-  } catch {
-    return []
-  }
-}
 
 // Rows keep their identity across appends, so earlier rows never re-render.
 const FeedItem = memo(function FeedItem({ node }: { node: ReactNode }) {
@@ -110,7 +100,7 @@ export default function HomeFeedClient({ load }: { load: LoadFeed }) {
     setLoading(true)
     setError(false)
     try {
-      const res = await load(cursor.current ?? { recent: recentIds() })
+      const res = await load(cursor.current ?? { recent: readRecentIds() })
       // JSX from a server action can still be streaming in (see infinite.tsx).
       await settle(res.rows)
       cursor.current = res.next ?? null

@@ -394,8 +394,10 @@ function imageNote(f: Frame, chain: Frame[]): string | null {
   if (!part && !(n.t === 'el' && n.tag === 'img')) return null
   const aspect = part ? lit(n.props?.aspect) : undefined
   if ((aspect != null && aspect !== 'auto') || !f.exact) return null
-  // An absolute picture fills its positioned box, whatever shape the box takes.
+  // An absolute picture fills its positioned box, whatever shape the box takes; so does one at full height in an
+  // absolute box close above it (a tile's or a hero's backdrop).
   if (f.cls.some(c => utilOf(c) === 'absolute')) return null
+  if (f.cls.some(c => /^(h|size)-full$/.test(utilOf(c))) && chain.slice(-4).some(b => b.cls.some(c => utilOf(c) === 'absolute'))) return null
   const own = f.cls.filter(c => !/^min-h-/.test(utilOf(c)))
   const boxes = chain.slice(-2)
   if (shaped(own) || boxes.some(b => !b.exact || shaped(b.cls))) return null

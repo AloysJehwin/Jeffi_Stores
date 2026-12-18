@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'async_hooks'
 import { aiChat, type AiChatMessage } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { platformFunding, runPlatformFunded } from '@/lib/ai/billing'
-import { metered } from '@/lib/ai/cost-meter'
+import { holdMeter, metered } from '@/lib/ai/cost-meter'
 import { AI_UNAVAILABLE_MESSAGE, noteSiteAiDown, siteAiKnownDown } from '../ai-status'
 import { callEstimateInr } from './cost'
 
@@ -60,19 +60,23 @@ const HELD_EPS = 1e-6
 const unhold = (held: number, estimate: number) => (held - estimate < HELD_EPS ? 0 : held - estimate)
 
 /**
- * Holds `estimate` in the run's and the page's budget; the returned release frees it and charges what the call cost.
+ * Holds `estimate` in the run's, the page's and a metered run's budget; the returned release frees it and charges what the call cost.
  * Short only because of calls still in flight, it waits for them; short with nothing held, it throws.
  */
 async function reserve(estimate: number): Promise<(costInr: number) => void> {
   const s = spend.getStore()
   const pg = pageSpend.getStore()
   while (studioBudgetLeft() < estimate) {
-    if ((s?.reservedInr ?? 0) < HELD_EPS && (pg?.reserved ?? 0) < HELD_EPS) throw new StudioBudgetError()
+    const held = (s?.reservedInr ?? 0) + (pg?.reserved ?? 0) + (metered()?.reservedInr ?? 0)
+    if (held < HELD_EPS) throw new StudioBudgetError()
     await new Promise<void>(r => settling.push(r))
   }
   if (s) s.reservedInr += estimate
   if (pg) pg.reserved += estimate
+  // A metered (paid) run holds on its own meter too; its cost reaches the meter from the gateway client.
+  const unmeter = holdMeter(estimate)
   return costInr => {
+    unmeter()
     if (s) {
       s.reservedInr = unhold(s.reservedInr, estimate)
       s.costInr += costInr

@@ -21,6 +21,10 @@ interface FrequentlyBoughtTogetherProps {
   current: PdpCard
   launchDate?: string | Date | null
   discontinueDate?: string | Date | null
+  /** The bundle, read on the server (the ProductBundle part); unset, the co-purchases are fetched. */
+  others?: PdpCard[]
+  /** Replaces the box's own look. */
+  className?: string
 }
 
 function Thumb({ product, dimmed }: { product: PdpCard; dimmed: boolean }) {
@@ -60,8 +64,10 @@ export default function FrequentlyBoughtTogether({
   current,
   launchDate,
   discontinueDate,
+  others: given,
+  className,
 }: FrequentlyBoughtTogetherProps) {
-  const [others, setOthers] = useState<PdpCard[]>([])
+  const [others, setOthers] = useState<PdpCard[]>(given ?? [])
   const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set())
   const [adding, setAdding] = useState(false)
   const { addToCart } = useCart()
@@ -70,13 +76,14 @@ export default function FrequentlyBoughtTogether({
   const t = useTranslations('storefront.product')
 
   useEffect(() => {
+    if (given) return
     const ctrl = new AbortController()
     fetch(`/api/products/affinity?kind=bought&ids=${encodeURIComponent(current.id)}&limit=3`, { signal: ctrl.signal })
       .then(res => (res.ok ? res.json() : null))
       .then(data => setOthers(Array.isArray(data?.products) ? data.products : []))
       .catch(() => {})
     return () => ctrl.abort()
-  }, [current.id])
+  }, [current.id, given])
 
   if (others.length === 0) return null
 
@@ -118,7 +125,7 @@ export default function FrequentlyBoughtTogether({
   return (
     <section
       aria-labelledby="fbt-heading"
-      className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4"
+      className={className || 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4'}
     >
       <h2 id="fbt-heading" className="ui-heading text-lg sm:text-xl font-bold text-foreground mb-4">
         {t('bundle.title')}
