@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { Plus } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { consoleShowcases, showcaseConsoleState } from '@controller/lib/showcase/state'
+import { openRevisions } from '@controller/lib/showcase-builder/revisions'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import PageHeader from '../_components/PageHeader'
 import SitesList from './SitesList'
@@ -39,7 +40,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
     )
   }
 
-  const states = await Promise.all(sites.map(showcaseConsoleState))
+  const [states, revisions] = await Promise.all([Promise.all(sites.map(showcaseConsoleState)), openRevisions(sites.map(s => s.id)).catch(() => undefined)])
   return (
     <>
       <PageHeader
@@ -52,7 +53,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
           </Link>
         }
       />
-      <SitesList sites={states} tenantSlug={tenant.slug} />
+      <SitesList sites={states} tenantSlug={tenant.slug} revisions={revisions} />
       <StudioTips />
     </>
   )

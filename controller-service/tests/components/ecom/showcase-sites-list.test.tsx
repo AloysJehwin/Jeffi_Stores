@@ -53,4 +53,12 @@ describe('SitesList', () => {
     expect(within(paused).getByRole('link', { name: /Keep it online/ }).getAttribute('href')).toBe('/dashboard/showcase/a1?tenant=ecom')
     expect(within(paused).getByRole('link', { name: /Edit/ }).getAttribute('href')).toBe('/dashboard/showcase/a1/edit?tenant=ecom')
   })
+
+  it('points a site with a new version from a call to its page, and says where it stands', () => {
+    const rev = { id: 'r1', status: 'ready' as const, source: 'call' as const, asked: [], createdAt: '2026-12-09T10:00:00Z', readyAt: '2026-12-09T10:03:00Z' }
+    render(<SitesList sites={[site({}), site({ id: 'b2', name: 'Beta' })]} tenantSlug="ecom" revisions={{ a1: rev, b2: { ...rev, status: 'building', readyAt: null } }} />)
+    const [first, second] = screen.getAllByRole('listitem')
+    expect(within(first).getByRole('link', { name: /New version ready to review/ }).getAttribute('href')).toBe('/dashboard/showcase/a1?tenant=ecom')
+    expect(within(second).getByRole('link', { name: /New version being made/ }).getAttribute('href')).toBe('/dashboard/showcase/b2?tenant=ecom')
+  })
 })

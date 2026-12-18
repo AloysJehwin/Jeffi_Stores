@@ -147,10 +147,15 @@ Call: the agent fills `extra.brief` through tools, and `build/run.ts` builds una
 
 ## 5. Gaps kept on purpose and follow-ups outside this change
 
-1. **A claimed site's redesign as a draft revision:** today a redesign asked on a call is saved and logged
-   (`change_for_owner`). Building it as a draft revision the owner reviews and publishes needs a revision on
-   `showcase_sites` (or a second studio session per site), a "new version ready" step in the ecom Showcase dashboard,
-   and its strings in all 9 languages.
+1. **A claimed site's redesign as a draft revision (done):** what the owner says on a call or WhatsApp for a claimed
+   site is built as a new version beside it (`showcase_site_revisions`, `outreach/build/revision.ts`), never onto the
+   site or their studio. It is the first design's generation on the 'deep' hint, platform-funded within the Showcase
+   free cap, 3 a day per site, one open at a time. The ecom Showcase dashboard shows it being made, ready (Preview,
+   Publish, Discard) or failed, in all 9 languages. Publish compiles its page onto the site, merges the details and
+   content it changes and moves the owner's studio to it. The agent tells the owner it is waiting on their dashboard
+   and never that the site changed. Left: no QA pass on a version (`qa.ts` writes to a studio session); a build cut
+   off by a pod restart shows as failed after 15 minutes and is not retried; `requestChange` still refuses claimed
+   sites rather than adding to the brief.
 2. **The `outreach/*` templates on Twilio:** they need approved Content SIDs (preview_ready, site_live, claim and the
    rest). Until then a link outside the 24-hour window fails. This is a founder step.
 3. **Workflow call node facts (done):** every call job's facts go through `callContext`

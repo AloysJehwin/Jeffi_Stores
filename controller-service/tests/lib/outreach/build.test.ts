@@ -74,6 +74,7 @@ const h = vi.hoisted(() => {
     createClaimToken: vi.fn(),
     startRun: vi.fn(),
     pushPage: vi.fn(),
+    requestRevision: vi.fn(),
     askJson: vi.fn(),
     tweakSection: vi.fn(),
     models: [] as string[],
@@ -105,6 +106,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: (_id: string, _budget: number, fn: () => unknown) => fn() }))
 vi.mock('@controller/lib/site-studio/build', () => ({ studioCtx: (s: { brief: unknown }) => ({ brief: s.brief }) }))
 vi.mock('@controller/lib/outreach/build/run', () => ({ startRun: h.startRun, pushPage: h.pushPage, outreachModel: () => 'agent', outreachTweakModel: () => 'agent' }))
+vi.mock('@controller/lib/outreach/build/revision', () => ({ requestRevision: h.requestRevision }))
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: h.askJson }))
 vi.mock('@/lib/site/ai-status', () => ({ siteAiKnownDown: () => h.ai.down, AI_UNAVAILABLE_MESSAGE: 'AI site generation isn’t available right now.' }))
 vi.mock('@/lib/site/studio', () => ({
@@ -159,6 +161,7 @@ beforeEach(() => {
   h.settleRebuild.mockResolvedValue({ ...h.session, status: 'ready' })
   h.updateStudioSession.mockImplementation(async (_id: string, patch: any) => (h.session = { ...h.session, ...patch }))
   h.pushPage.mockResolvedValue(true)
+  h.requestRevision.mockResolvedValue('started')
   h.createClaimToken.mockResolvedValue({ token: 'claim-tok', expiresAt: '2026-12-08T00:00:00.000Z', url: 'https://ecom.jeffistores.in/claim/claim-tok' })
 })
 
@@ -181,18 +184,33 @@ describe('what the caller says wins over the run’s inputs', () => {
     expect(photoQueries(row().category, row().extra.brief.whatTheyDo)!.flat().join(' ')).toMatch(/smartphones|electronics/i)
   })
 
-  it('a site its owner claimed is theirs: a redesign asked on a call is saved and logged for the team, never built', async () => {
+  it('a site its owner claimed is theirs: a redesign asked on a call starts a new version for them to review, the live site and their studio untouched', async () => {
     h.db.contacts.set(CONTACT, contact({ status: 'claimed', owner_id: 'owner-1', business_name: 'Apple Store', category: 'Refurbished phone seller', city: 'Whitefield, Bangalore', language: 'en', showcase_site_id: SITE }))
     h.site = { ...h.site, ownerId: 'owner-1', status: 'live', business: { name: 'Apple Store', profession: 'Refurbished phone seller', city: 'Whitefield, Bangalore' } }
     const before = JSON.stringify(h.site)
     const r = await mergeBrief(CONTACT, { whatTheyDo: 'Sweets across Karnataka', style: 'simple and clear' }, undefined, { source: 'call' })
-    expect(r).toMatchObject({ owned: true, building: false })
+    expect(r).toMatchObject({ owned: true, building: false, revision: 'started' })
     expect(row().extra.brief).toMatchObject({ whatTheyDo: 'Sweets across Karnataka', style: 'simple and clear' })
+    expect(h.requestRevision).toHaveBeenCalledWith(CONTACT, 'call')
     expect(events('build_started')).toHaveLength(0)
     expect(events('change_for_owner')[0].data).toMatchObject({ keys: ['whatTheyDo', 'style'], site_id: SITE })
     expect(h.startRun).not.toHaveBeenCalled()
     expect(h.createShowcaseDraft).not.toHaveBeenCalled()
+    expect(h.updateShowcase).not.toHaveBeenCalled()
+    expect(h.saveStudioPage).not.toHaveBeenCalled()
+    expect(h.updateStudioSession).not.toHaveBeenCalled()
     expect(JSON.stringify(h.site)).toBe(before)
+  })
+
+  it('on a claimed site only the caller or the chat starts a new version; the team\'s inputs and a held brief are only saved', async () => {
+    h.db.contacts.set(CONTACT, contact({ status: 'claimed', owner_id: 'owner-1', language: 'en', showcase_site_id: SITE }))
+    h.site = { ...h.site, ownerId: 'owner-1', status: 'live' }
+    expect(await mergeBrief(CONTACT, { style: 'warm' }, undefined, { source: 'staff' })).toMatchObject({ owned: true, revision: null })
+    expect(await mergeBrief(CONTACT, { style: 'bold' }, undefined, { source: 'chat', hold: true })).toMatchObject({ owned: true, revision: null })
+    expect(h.requestRevision).not.toHaveBeenCalled()
+    h.requestRevision.mockRejectedValueOnce(new Error('db down'))
+    expect(await mergeBrief(CONTACT, { style: 'calm' }, undefined, { source: 'chat' })).toMatchObject({ owned: true, revision: null })
+    expect(h.requestRevision).toHaveBeenCalledWith(CONTACT, 'chat')
   })
 })
 
