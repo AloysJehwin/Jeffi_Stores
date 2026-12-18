@@ -50,7 +50,7 @@
             "operation": "send_message",
             "messageType": "text",
             "to": "{{input.phone}}",
-            "text": "Hi {{input.name}}, what can we help you with about your order?"
+            "text": "Hi {{= $input.name ? $input.name : 'there' }}, what can we help you with about your order?"
           },
           "position": {
             "x": 280,

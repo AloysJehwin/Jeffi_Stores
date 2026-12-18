@@ -5,6 +5,7 @@ import { attachableAs, nodePorts, nodeSpec, nodeWaits, visibleFields, WORKFLOW_T
 import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
+import { messageIssues, type TemplateSlots } from './message-checks'
 import { checkExpression, collectExpressions } from './expr'
 import { usesFromAI } from './expr/from-ai'
 import { TOOL_MANIFEST } from '../agent/tool-manifest'
@@ -16,7 +17,13 @@ import { EDGE_KINDS, edgeKind, isMainEdge, NODE_ON_ERROR, type EdgeKind, type Gr
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Generic: per-type rules
 // live in library/checks.
 
-function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts: { toolNames?: string[] }) {
+export interface ValidateOptions {
+  toolNames?: string[]
+  /** The chosen templates' values (template-slots.ts): without them, unfilled ones are not flagged. */
+  templates?: TemplateSlots
+}
+
+function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts: ValidateOptions) {
   const v = node.config?.[f.key]
   const err = (message: string) => errors.push({ nodeId: node.id, field: f.key, message })
   if (empty(v)) {
@@ -243,7 +250,7 @@ const itemsInputs = (n: WorkflowNode): string[] => {
  * n8n rules for an items graph: one or more triggers, several wires may leave one output, multi-input nodes are wired by
  * slot, and nodes off every trigger's path only warn (n8n simply never runs them).
  */
-function validateItemsGraph(graph: WorkflowGraph, opts: { toolNames?: string[] }): GraphValidation {
+function validateItemsGraph(graph: WorkflowGraph, opts: ValidateOptions): GraphValidation {
   const errors: GraphIssue[] = []
   const warnings: GraphIssue[] = []
   const nodes = Array.isArray(graph?.nodes) ? graph.nodes : []
@@ -288,6 +295,9 @@ function validateItemsGraph(graph: WorkflowGraph, opts: { toolNames?: string[] }
     out.set(e.from, [...(out.get(e.from) ?? []), e.to])
   }
   subNodeIssues({ nodes, edges }, byId, errors)
+  const messages = messageIssues({ nodes, edges }, opts.templates)
+  errors.push(...messages.errors)
+  warnings.push(...messages.warnings)
   const seen = new Set(triggers.map(t => t.id))
   const stack = [...seen]
   while (stack.length) for (const to of out.get(stack.pop()!) ?? []) if (!seen.has(to)) (seen.add(to), stack.push(to))
@@ -296,7 +306,7 @@ function validateItemsGraph(graph: WorkflowGraph, opts: { toolNames?: string[] }
   return { ok: errors.length === 0, errors, warnings }
 }
 
-export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[] } = {}): GraphValidation {
+export function validateGraph(graph: WorkflowGraph, opts: ValidateOptions = {}): GraphValidation {
   if (graph?.engine === 'items') return validateItemsGraph(graph, opts)
   const errors: GraphIssue[] = []
   const warnings: GraphIssue[] = []
@@ -359,6 +369,9 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
   }
 
   subNodeIssues(whole, byId, errors)
+  const messages = messageIssues(whole, opts.templates)
+  errors.push(...messages.errors)
+  warnings.push(...messages.warnings)
   // $fromAI is filled only when the agent calls the node as its tool; anywhere else it gives its default.
   for (const n of nodes) if (!toolSteps.has(n.id) && usesFromAI(n.config ?? {})) warnings.push({ nodeId: n.id, message: 'Fields "defined by the model" are filled only when this node is an agent’s tool; here they use their default' })
 

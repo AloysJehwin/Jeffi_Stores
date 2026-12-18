@@ -63,7 +63,7 @@
             "operation": "send_message",
             "messageType": "text",
             "to": "{{input.phone}}",
-            "text": "Hi {{input.name}}, how can we help you today?"
+            "text": "Hi {{= $input.name ? $input.name : 'there' }}, how can we help you today?"
           },
           "position": {
             "x": 280,

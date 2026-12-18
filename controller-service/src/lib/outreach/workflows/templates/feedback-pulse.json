@@ -114,7 +114,7 @@
             "operation": "send_message",
             "messageType": "text",
             "to": "{{input.phone}}",
-            "text": "Hi {{input.name}}, how was your recent order? Tell us in your own words."
+            "text": "Hi {{= $input.name ? $input.name : 'there' }}, how was your recent order? Tell us in your own words."
           },
           "position": {
             "x": 840,

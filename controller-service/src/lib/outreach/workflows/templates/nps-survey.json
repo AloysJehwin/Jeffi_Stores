@@ -53,7 +53,7 @@
             "operation": "send_template",
             "template": "feedback/nps_request",
             "params": {
-              "1": "{{input.name}}"
+              "1": "{{= $input.name ? $input.name : 'there' }}"
             },
             "to": "{{input.phone}}"
           },
@@ -122,7 +122,7 @@
             "operation": "send_message",
             "messageType": "text",
             "to": "{{input.phone}}",
-            "text": "Thank you, {{input.name}}! If you know someone who would like us too, pass our name on and they can message us here."
+            "text": "Thank you{{= $input.name ? ', ' & $input.name : '' }}! If you know someone who would like us too, pass our name on and they can message us here."
           },
           "position": {
             "x": 1400,

@@ -58,13 +58,13 @@ async function sendMessage(ctx: NodeContext): Promise<NodeResult> {
   return failure('invalid_message_type')
 }
 
-/** The template's values: digit keys are its {{n}} body values, `button` is the link button's suffix, `header` the header media link. */
+/** The template's values: digit keys are its {{n}} body values, `button` is the link button's page, `header` the header media link. */
 async function sendTemplateOp(ctx: NodeContext): Promise<NodeResult> {
   const slug = String(ctx.config.template ?? '').trim()
   if (!slug) return failure('no_template')
   const params = plain(ctx.config.params)
   const variables = Object.fromEntries(Object.entries(params).filter(([k]) => k !== 'button' && k !== 'header'))
-  return toOut(await whatsappTemplate.execute({ ...ctx, config: { ...ctx.config, template: slug, variables, buttonUrl: params.button } }))
+  return toOut(await whatsappTemplate.execute({ ...ctx, config: { ...ctx.config, template: slug, variables, buttonUrl: params.button, mediaUrl: params.header } }))
 }
 
 async function sendAndWait(ctx: NodeContext): Promise<NodeResult> {

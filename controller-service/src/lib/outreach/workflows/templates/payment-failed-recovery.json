@@ -254,9 +254,6 @@
           "config": {
             "operation": "send",
             "template": "order/payment-failed",
-            "variables": {
-              "1": "{{input.order}}"
-            },
             "to": "{{input.phone}}"
           },
           "position": {

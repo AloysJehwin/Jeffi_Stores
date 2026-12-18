@@ -45,8 +45,8 @@
             "operation": "send_template",
             "template": "owner/kyb_pending",
             "params": {
-              "1": "{{input.owner_name}}",
-              "2": "{{input.store_name}}"
+              "1": "{{= $input.owner_name ? $input.owner_name : 'there' }}",
+              "2": "{{= $input.store_name ? $input.store_name : 'your store' }}"
             }
           },
           "position": {

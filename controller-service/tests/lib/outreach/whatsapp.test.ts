@@ -137,7 +137,7 @@ describe('sendOutreachTemplate', () => {
     vi.stubEnv('OUTREACH_TEST_MODE', '0')
     h.sendByTemplate.mockResolvedValue({ status: 'failed', error: 'template not approved' })
     expect(await sendOutreachTemplate(CONTACT.id, input)).toEqual({ ok: false, reason: 'failed', error: 'template not approved', messageId: 'm1' })
-    expect(db.messages[0].status).toBe('failed')
+    expect(db.messages[0]).toMatchObject({ status: 'failed', body: '[outreach/preview_ready] template not approved' })
     expect(db.events[0].data).toMatchObject({ mode: 'sent', status: 'failed', error: 'template not approved' })
   })
 
@@ -147,6 +147,7 @@ describe('sendOutreachTemplate', () => {
     const why = 'WhatsApp template outreach/preview_ready was not sent: it is not approved on the sending WhatsApp number yet'
     expect(await sendOutreachTemplate(CONTACT.id, input)).toMatchObject({ ok: false, reason: 'failed', error: why })
     expect(db.events[0].data).toMatchObject({ error: why })
+    expect(db.messages[0].body).toBe(why)
   })
 })
 

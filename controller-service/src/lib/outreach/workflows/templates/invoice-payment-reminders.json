@@ -51,7 +51,8 @@
               {
                 "name": "invoice_number",
                 "label": "Invoice number",
-                "type": "text"
+                "type": "text",
+                "required": true
               },
               {
                 "name": "amount",
