@@ -4587,6 +4587,8 @@
       "aboutHint": "Default story for the homepage About section; Settings > Homepage > About can replace it. Leave empty for the default.",
       "stats": "Homepage stats (JSON)",
       "statsHint": "Default About stats, an array like {example}; Settings > Homepage > About can replace them. Leave empty for defaults.",
+      "homeFeed": "Endless homepage",
+      "homeFeedHint": "After your homepage sections, keep loading rows of products (best sellers, deals, categories, brands) as shoppers scroll. Off: the homepage ends after your sections.",
       "poweredBy": "Show 'Made with Jeffi Commerce' in the footer",
       "poweredByHint": "A small link at the very bottom of your store and in order emails.",
       "poweredByLock": "Paid plans (Growth and above) can hide this link."

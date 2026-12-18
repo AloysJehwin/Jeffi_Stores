@@ -745,6 +745,15 @@ export default async function SiteControlsPage({
                         </FullSpan>
                         <FullSpan>
                           <ToggleControl
+                            settingKey="storefront_home_feed_enabled"
+                            label={t('siteControls.storefront.homeFeed')}
+                            hint={t('siteControls.storefront.homeFeedHint')}
+                            initial={c.storefront.homeFeedEnabled}
+                            stacked
+                          />
+                        </FullSpan>
+                        <FullSpan>
+                          <ToggleControl
                             settingKey="feature_powered_by_enabled"
                             label={t('siteControls.storefront.poweredBy')}
                             hint={t('siteControls.storefront.poweredByHint')}

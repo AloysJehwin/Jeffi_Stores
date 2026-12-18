@@ -129,6 +129,8 @@ export interface StorefrontContent {
   metaDescription: string
   /** Support-page hours, one "Label: value" per line. Flagship default only. */
   businessHours: string
+  /** After the homepage's own sections, keep loading showcase rows as the shopper scrolls. */
+  homeFeedEnabled: boolean
 }
 
 export interface KeyboardShortcuts {
@@ -288,6 +290,7 @@ const DEFAULTS: SiteControls = {
     metaTagline: 'Industrial Hardware & Tools',
     metaDescription: 'Your trusted hardware partner for industrial machinery parts, tools, and equipment',
     businessHours: 'Mon – Fri: 9 AM – 7 PM\nSaturday: 9 AM – 6 PM\nSunday: Closed',
+    homeFeedEnabled: true,
   },
   shortcuts: {
     newProduct: 'mod+shift+p',
@@ -393,6 +396,7 @@ const KEYS = [
   'storefront_new_arrivals_limit',
   'storefront_stats_json',
   'storefront_about_copy',
+  'storefront_home_feed_enabled',
   'shortcut_new_product',
   'shortcut_cash_sale',
   'shortcut_quotation',
@@ -637,6 +641,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         metaTagline: str('meta_tagline', tenantScoped ? '' : d.storefront.metaTagline),
         metaDescription: str('meta_description', tenantScoped ? '' : d.storefront.metaDescription),
         businessHours: str('business_hours', tenantScoped ? '' : d.storefront.businessHours),
+        homeFeedEnabled: bool('storefront_home_feed_enabled', d.storefront.homeFeedEnabled),
       },
       shortcuts: {
         newProduct: str('shortcut_new_product', d.shortcuts.newProduct),

@@ -1200,6 +1200,59 @@
         "gstin": "GSTIN {number}",
         "contact": "Your sales contact"
       }
+    },
+    "feed": {
+      "label": "More to explore",
+      "best": {
+        "eyebrow": "Popular right now",
+        "title": "Best sellers"
+      },
+      "new": {
+        "eyebrow": "Just in",
+        "title": "New arrivals"
+      },
+      "deals": {
+        "eyebrow": "Save more",
+        "title": "Deals and discounts"
+      },
+      "rated": {
+        "eyebrow": "Loved by shoppers",
+        "title": "Top rated"
+      },
+      "recent": {
+        "eyebrow": "Pick up where you left off",
+        "title": "Recently viewed"
+      },
+      "because": {
+        "eyebrow": "Inspired by your browsing",
+        "title": "Because you viewed {name}"
+      },
+      "category": {
+        "eyebrow": "Shop the range"
+      },
+      "picks": {
+        "eyebrow": "Most bought",
+        "title": "Top picks in {category}"
+      },
+      "price": {
+        "eyebrow": "Great value",
+        "title": "Under {price}"
+      },
+      "tiles": {
+        "eyebrow": "Browse",
+        "title": "Shop by category"
+      },
+      "brands": {
+        "eyebrow": "Trusted names",
+        "title": "Shop by brand"
+      },
+      "loading": "Loading more products",
+      "failed": "Couldn't load more.",
+      "retry": "Try again",
+      "end": "You've seen everything for now.",
+      "browseAll": "Browse all products",
+      "keepExploring": "Keep exploring",
+      "backToTop": "Back to top"
     }
   },
   "announcement": {
