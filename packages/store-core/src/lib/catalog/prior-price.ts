@@ -1,4 +1,5 @@
 import 'server-only'
+import type { QueryResultRow } from 'pg'
 import { queryMany } from '@/lib/shared/db'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import { parsePriorPrice, priorKey, type PriorPrice } from './prior-price-shared'
@@ -17,7 +18,7 @@ const TTL_MS = 2 * 60 * 1000
 const memo = new Map<string, { value: PriorPrice | null; expiresAt: number }>()
 
 // A missing table or function (a store DB before the schema release) must not break a page: no prior, no row.
-async function rowsOf<T>(sql: string, params: unknown[]): Promise<T[]> {
+async function rowsOf<T extends QueryResultRow>(sql: string, params: unknown[]): Promise<T[]> {
   try {
     return (await queryMany<T>(sql, params)) ?? []
   } catch {
