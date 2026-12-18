@@ -37,7 +37,7 @@ import { CORE_TRIGGER_NODES } from './node-manifest/core-triggers'
 
 export { NODE_CATEGORIES, type DisplayOptions, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec, type OperationSpec, type OptionSpec, type SubNodeKind } from './node-manifest/types'
 export { attachableAs, currentOperation, nodeWaits, refKind, fieldVisible, forOps, operationTitle, serviceFields, specPorts, TOOL_FIELDS, toolable, visibleFields } from './node-manifest/ops'
-export { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
+export { isOwnerEvent, isStoreEventTrigger, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
 
 export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = markRetired({
   ...TRIGGER_NODES,

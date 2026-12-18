@@ -1,7 +1,7 @@
 import { SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../agent/store/template-slugs'
 import { triggerNode } from './graph'
 import { hasTemplate } from './library/checks'
-import { isOwnerEvent } from './node-manifest'
+import { isStoreEventTrigger } from './node-manifest'
 import type { GraphIssue, WorkflowGraph, WorkflowNode } from './types'
 
 // Template steps checked against the chosen template (validate.ts). Browser-safe: the template values come in as `slots`.
@@ -27,7 +27,7 @@ export function messageIssues(graph: WorkflowGraph, slots?: TemplateSlots): { er
   const errors: GraphIssue[] = []
   const warnings: GraphIssue[] = []
   const trigger = triggerNode(graph)
-  const storeEvent = trigger?.type === 'trigger.event' && !isOwnerEvent(trigger.config?.event)
+  const storeEvent = isStoreEventTrigger(trigger)
   for (const n of graph.nodes) {
     const channel = channelOf(n)
     const slug = typeof n.config?.template === 'string' ? n.config.template.trim() : ''

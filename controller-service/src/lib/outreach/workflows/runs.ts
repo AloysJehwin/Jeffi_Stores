@@ -8,7 +8,7 @@ import type { OutreachContact } from '../types'
 import type { RecipientDisplay } from './recipient'
 import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { triggerNode } from './graph'
-import { isOwnerEvent } from './node-manifest'
+import { isStoreEventTrigger } from './node-manifest'
 import { isTestRecipient } from './test-numbers'
 import {
   type RunAnnotation,
@@ -151,7 +151,7 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
     try {
       const { upsertRecipient } = await import('./recipient')
       // A store event reaches a store customer, so a test of one does too.
-      const shopper = trigger.type === 'trigger.event' && !isOwnerEvent(trigger.config?.event)
+      const shopper = isStoreEventTrigger(trigger)
       contact = await upsertRecipient(phone, { display: (subject as { display?: RecipientDisplay }).display, overwrite: !!input.isTest && !input.dry, ...(shopper ? { kind: 'shopper' as const } : {}) })
     } catch {
       return { skipped: 'bad_phone' }

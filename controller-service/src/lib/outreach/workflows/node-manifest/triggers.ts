@@ -21,6 +21,9 @@ export const OWNER_TRIGGER_EVENTS = [
 ] as const
 export type OwnerTriggerEvent = (typeof OWNER_TRIGGER_EVENTS)[number]['value']
 export const isOwnerEvent = (v: unknown): v is OwnerTriggerEvent => OWNER_TRIGGER_EVENTS.some(e => e.value === v)
+/** A store event's trigger: its recipient is a store customer. */
+export const isStoreEventTrigger = (n: { type?: string; config?: Record<string, unknown> } | null | undefined): boolean =>
+  n?.type === 'trigger.event' && !isOwnerEvent(n.config?.event)
 
 // One select for store and platform events.
 const TRIGGER_EVENTS = [...STORE_TRIGGER_EVENTS, ...OWNER_TRIGGER_EVENTS.map(({ value, label }) => ({ value, label }))] as const
