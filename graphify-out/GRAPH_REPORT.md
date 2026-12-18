@@ -1,16 +1,16 @@
 # Graph Report - jeffi-stores  (2026-12-18)
 
 ## Corpus Check
-- 12489 files · ~12,736,984 words
+- 12489 files · ~12,737,021 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 77882 nodes · 227193 edges · 1680 communities (1345 shown, 335 thin omitted)
+- 77882 nodes · 227193 edges · 1680 communities (1347 shown, 333 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 7381 edges (avg confidence: 0.75)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a17ba4d1`
+- Built from commit: `82f6b178`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1479,8 +1479,11 @@
 - [[_COMMUNITY_Community 1554|Community 1554]]
 - [[_COMMUNITY_Community 1555|Community 1555]]
 - [[_COMMUNITY_Community 1556|Community 1556]]
+- [[_COMMUNITY_Community 1557|Community 1557]]
+- [[_COMMUNITY_Community 1558|Community 1558]]
 - [[_COMMUNITY_Community 1559|Community 1559]]
 - [[_COMMUNITY_Community 1560|Community 1560]]
+- [[_COMMUNITY_Community 1561|Community 1561]]
 - [[_COMMUNITY_Community 1564|Community 1564]]
 - [[_COMMUNITY_Community 1567|Community 1567]]
 - [[_COMMUNITY_Community 1568|Community 1568]]
@@ -1508,7 +1511,6 @@
 - [[_COMMUNITY_Community 1596|Community 1596]]
 - [[_COMMUNITY_Community 1597|Community 1597]]
 - [[_COMMUNITY_Community 1599|Community 1599]]
-- [[_COMMUNITY_Community 1600|Community 1600]]
 - [[_COMMUNITY_Community 1601|Community 1601]]
 - [[_COMMUNITY_Community 1602|Community 1602]]
 - [[_COMMUNITY_Community 1603|Community 1603]]
@@ -1552,8 +1554,6 @@
 - [[_COMMUNITY_Community 1648|Community 1648]]
 - [[_COMMUNITY_Community 1651|Community 1651]]
 - [[_COMMUNITY_Community 1652|Community 1652]]
-- [[_COMMUNITY_Community 1654|Community 1654]]
-- [[_COMMUNITY_Community 1656|Community 1656]]
 - [[_COMMUNITY_Community 1657|Community 1657]]
 - [[_COMMUNITY_Community 1659|Community 1659]]
 - [[_COMMUNITY_Community 1660|Community 1660]]
@@ -1638,59 +1638,59 @@
 - 1-file cycle: `voice-service/src/voice_service/app.py -> voice-service/src/voice_service/app.py`
 - 1-file cycle: `packages/list-filters/src/entities/purchase-orders.ts -> packages/list-filters/src/entities/purchase-orders.ts`
 
-## Communities (1680 total, 335 thin omitted)
+## Communities (1680 total, 333 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.05
-Nodes (73): businessDiscountPreview(), addToCart(), applyCoupon(), BuyNowIntent, CartItemUnit, CartLine, CartLineImage, CartResponse (+65 more)
+Cohesion: 0.04
+Nodes (85): businessDiscountPreview(), addToCart(), applyCoupon(), BuyNowIntent, CartItemUnit, CartLine, CartLineImage, CartResponse (+77 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.02
 Nodes (178): istDay(), readSetting(), InventoryResult, ListingTaskResult, SettlementRow, ChannelEndpoints, channelOverride, DEFAULTS (+170 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.03
-Nodes (96): BusinessProfileBlock(), CatalogRef, Commerce, label(), NameState, nameTone(), Profile, verticalName() (+88 more)
+Cohesion: 0.02
+Nodes (111): T, BusinessProfileBlock(), CatalogRef, Commerce, label(), NameState, nameTone(), Profile (+103 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.03
 Nodes (145): CASES, choose(), combo(), commit(), group(), input(), makeSection(), PRODUCTS (+137 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.02
-Nodes (128): POST(), POST(), ctx, POST(), CartLine, POST(), POST(), post() (+120 more)
+Cohesion: 0.03
+Nodes (110): POST(), POST(), ctx, POST(), CartLine, POST(), POST(), post() (+102 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.01
-Nodes (229): BusinessHome, ListingCard, BrandCard(), BusinessOffers(), LineThumb(), Row, COLUMN_BOX, TableRow() (+221 more)
+Nodes (241): BusinessHome, OfferCategory, PdpImage, ListingCard, BrandCard(), BusinessOffers(), Row, LineThumb() (+233 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.03
-Nodes (110): parseTags(), POST(), POST(), GET(), admin, hasPlanScope(), isStaffDenied(), requireStaff() (+102 more)
+Nodes (95): parseTags(), POST(), POST(), GET(), admin, hasPlanScope(), isStaffDenied(), requireStaff() (+87 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.01
-Nodes (245): deleteBrandRow(), deleteCategoryRow(), deleteCouponRow(), deleteMailerMessage(), deleteReviewFormRow(), discardCampaignDraft(), discarded, discardRefusal() (+237 more)
+Nodes (231): deleteBrandRow(), deleteCategoryRow(), deleteCouponRow(), deleteMailerMessage(), deleteReviewFormRow(), discardCampaignDraft(), discarded, discardRefusal() (+223 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.04
 Nodes (104): Call, CallRuntime, Directory, Exception, FrameType, JSONResponse, StrEnum, FakeWorker (+96 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.01
-Nodes (152): POST(), baseSession, chat, scopes, showToast, base, Preview(), ChatAppShell() (+144 more)
+Cohesion: 0.02
+Nodes (88): baseSession, chat, scopes, showToast, ai, base, chat, fetchMock (+80 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.07
 Nodes (54): meterAiCost(), billedTenantId, GATEWAY_REPLY, holdCall, mockFetch, releaseCall, settleCall, aiChatAt() (+46 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.02
-Nodes (52): applyAssist(), ariaLabel(), B, BooleanElement, Br, Caption, checkDimensions(), computeBbox() (+44 more)
+Cohesion: 0.08
+Nodes (7): B, Br, FontSelector, I, layoutText(), P, TextMeasure
 
 ### Community 12 - "Community 12"
 Cohesion: 0.01
-Nodes (717): BackgroundJob, BackgroundResult, clip(), finish(), prune(), resultText(), startBackground(), started (+709 more)
+Nodes (697): allowedTools(), catalogSummary(), getTool(), llmSchemas(), MANDATORY_TOOLS, ORDERED, ALL, TABLE (+689 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.03
@@ -1702,11 +1702,11 @@ Nodes (112): GET(), GET(), POST(), googleRange(), AdsAccountListing, AdsAccountO
 
 ### Community 15 - "Community 15"
 Cohesion: 0.01
-Nodes (201): EcomAccessibilityPage(), bob, AppIcon(), GROUP_TONE, ICONS, Medallion(), MedallionTone, PlanTag() (+193 more)
+Nodes (204): EcomAccessibilityPage(), bob, AppIcon(), GROUP_TONE, ICONS, Medallion(), MedallionTone, PlanTag() (+196 more)
 
 ### Community 16 - "Community 16"
 Cohesion: 0.02
-Nodes (145): Body, DELETE(), GET(), POST(), findMetaConfig(), ChangeActor, Listing, GET() (+137 more)
+Nodes (199): GET(), Body, DELETE(), GET(), POST(), findMetaConfig(), ChangeActor, Listing (+191 more)
 
 ### Community 17 - "Community 17"
 Cohesion: 0.03
@@ -1726,7 +1726,7 @@ Nodes (91): recentlyViewedProducts(), inertCss(), CardSamples(), firstStyles(), 
 
 ### Community 21 - "Community 21"
 Cohesion: 0.03
-Nodes (153): GET(), GET(), GET(), GET(), GET(), GET(), GET(), GET() (+145 more)
+Nodes (154): GET(), GET(), GET(), GET(), GET(), GET(), GET(), GET() (+146 more)
 
 ### Community 22 - "Community 22"
 Cohesion: 0.01
@@ -1746,7 +1746,7 @@ Nodes (52): advanceRedemption(), applyMandateState(), autopayAvailable(), Autopa
 
 ### Community 26 - "Community 26"
 Cohesion: 0.06
-Nodes (47): GEMINI_IMAGE_ASPECTS, GenCandidate, GenPart, GenResponse, GoogleProvider, IMAGEN_ASPECTS, ImagenPrediction, ImagenResponse (+39 more)
+Nodes (46): GEMINI_IMAGE_ASPECTS, GenCandidate, GenPart, GenResponse, GoogleProvider, IMAGEN_ASPECTS, ImagenPrediction, ImagenResponse (+38 more)
 
 ### Community 27 - "Community 27"
 Cohesion: 0.18
@@ -1754,7 +1754,7 @@ Nodes (6): composerProps, DELAY, fetchMock, LIST, ORDER, MailTarget
 
 ### Community 28 - "Community 28"
 Cohesion: 0.00
-Nodes (439): a, AbortException, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, addChildren(), AddSilentPrint (+431 more)
+Nodes (429): a, AbortException, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, addChildren(), AddSilentPrint (+421 more)
 
 ### Community 29 - "Community 29"
 Cohesion: 0.04
@@ -1770,7 +1770,7 @@ Nodes (54): GET(), GET(), GET(), admin, mockAuth, canSuggest(), DEFAULT_OPTS, es
 
 ### Community 32 - "Community 32"
 Cohesion: 0.03
-Nodes (100): useUpdateChannelsLabel(), addPdpToCart(), BuyNowResult, CartLine, checkDelivery(), getAffinity(), getCategoryRows(), getEddForPin() (+92 more)
+Nodes (86): useUpdateChannelsLabel(), addPdpToCart(), BuyNowResult, CartLine, checkDelivery(), getAffinity(), getCategoryRows(), getEddForPin() (+78 more)
 
 ### Community 33 - "Community 33"
 Cohesion: 0.08
@@ -1778,11 +1778,11 @@ Nodes (49): Body, POST(), POST(), short, POST(), COPY_KINDS, CopyContext, CopyKi
 
 ### Community 34 - "Community 34"
 Cohesion: 0.00
-Nodes (752): Body, POST(), GET(), conversationAccess, conversationMeta(), ConversationSummary, deleteConversation(), listConversations() (+744 more)
+Nodes (803): Body, POST(), bodySchema, GET(), POST(), conversationMeta(), pageProposedTools(), ProposedToolRow (+795 more)
 
 ### Community 35 - "Community 35"
 Cohesion: 0.00
-Nodes (760): AddServiceAccountForm(), ACTION_ICONS, ActionKind, BaseUnitForm(), BaseUnitRow(), BatchPickerModal(), CategoryFaqEditor(), ConnectionsGear() (+752 more)
+Nodes (690): ACTION_ICONS, ActionKind, BaseUnitForm(), BaseUnitRow(), BatchPickerModal(), ConnectionsGear(), CustomerNotes(), Color (+682 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.03
@@ -1798,7 +1798,7 @@ Nodes (259): clip(), CustomToolResult, declaredArgs(), DEFAULT_TIMEOUT_S, runCus
 
 ### Community 39 - "Community 39"
 Cohesion: 0.04
-Nodes (116): auditInsights(), subscribeTeamFrames(), agentInsights(), T, aiCostsInsights(), b2bCustomersInsights(), T, campaignsInsights() (+108 more)
+Nodes (116): auditInsights(), agentInsights(), T, aiCostsInsights(), b2bCustomersInsights(), T, campaignsInsights(), T (+108 more)
 
 ### Community 40 - "Community 40"
 Cohesion: 0.05
@@ -1806,7 +1806,7 @@ Nodes (40): Admin Panel, AWS EC2 t4g.micro, AWS S3, AWS SES, AWS CloudFront, Cer
 
 ### Community 41 - "Community 41"
 Cohesion: 0.01
-Nodes (324): Obj, exprData(), ExprScope, b64, ExprHost, quickjs(), Sandbox, SandboxError (+316 more)
+Nodes (292): Obj, exprData(), ExprScope, b64, ExprHost, quickjs(), Sandbox, SandboxError (+284 more)
 
 ### Community 42 - "Community 42"
 Cohesion: 0.10
@@ -1814,7 +1814,7 @@ Nodes (26): Body, DELETE(), GET(), POST(), adsApp, adsAppReady(), adsEnvReady(),
 
 ### Community 43 - "Community 43"
 Cohesion: 0.01
-Nodes (109): addHTML(), AppearanceFilter, Arc, Area, Barcode, BatchOutput, Bind, Border (+101 more)
+Nodes (150): addHTML(), AppearanceFilter, applyAssist(), Arc, Area, ariaLabel(), Barcode, BatchOutput (+142 more)
 
 ### Community 44 - "Community 44"
 Cohesion: 0.11
@@ -1830,15 +1830,15 @@ Nodes (30): gatewayError(), gatewayFetch(), searchStock(), GET(), mockFetch, sto
 
 ### Community 47 - "Community 47"
 Cohesion: 0.02
-Nodes (64): AnnotationFactory, AppearanceStreamEvaluator, ButtonWidgetAnnotation, Catalog, CFFDict, clearGlobalCaches(), _collectAction(), collectActions() (+56 more)
+Nodes (58): AnnotationFactory, AppearanceStreamEvaluator, ButtonWidgetAnnotation, Catalog, _collectAction(), collectActions(), _collectJS(), computeIDs() (+50 more)
 
 ### Community 48 - "Community 48"
-Cohesion: 0.02
-Nodes (137): Body, POST(), docOf(), Harness(), docWith(), home, attrKind(), bindData() (+129 more)
+Cohesion: 0.01
+Nodes (269): POST(), Body, POST(), GET(), POST(), docOf(), Harness(), docWith() (+261 more)
 
 ### Community 49 - "Community 49"
-Cohesion: 0.08
-Nodes (30): mockCompleteAutoTask, mockCreateAutoTask, mockGetHealth, mockQueryMany, mockRecomputeHealth, POST(), adminPayload, mockAuth (+22 more)
+Cohesion: 0.11
+Nodes (25): POST(), adminPayload, mockAuth, mockGetHealth, mockHasScope, mockRecomputeHealth, sampleHealth, mockQuery (+17 more)
 
 ### Community 50 - "Community 50"
 Cohesion: 0.04
@@ -1849,16 +1849,16 @@ Cohesion: 0.05
 Nodes (44): Admin Agent, admin_agent_actions Table, POST /api/admin/agent/actions/[id]/approve, POST /api/admin/agent/chat, admin_agent_messages Table, AdminAgentModal Component, src/lib/admin-agent/tools.ts, ADR-0002 MCP Server (+36 more)
 
 ### Community 52 - "Community 52"
-Cohesion: 0.03
-Nodes (146): brandContrastCss(), accessibleVariant(), brandContrast, contrastRatio(), DARK_SURFACES, LIGHT_SURFACES, mix(), parseHex() (+138 more)
+Cohesion: 0.02
+Nodes (158): brandContrastCss(), ShowcaseAccessibilityPage(), cleanStockCredit(), CreditGroup, creditGroups(), https(), pageCredits(), pictureCredits() (+150 more)
 
 ### Community 53 - "Community 53"
 Cohesion: 0.01
-Nodes (376): kybView, kybCall(), KybResult, putKyb(), BusinessClient(), described(), DETAIL_KEYS, DETAIL_RULES (+368 more)
+Nodes (347): kybCall(), KybResult, putKyb(), BusinessClient(), described(), DETAIL_KEYS, DETAIL_RULES, DetailKey (+339 more)
 
 ### Community 54 - "Community 54"
-Cohesion: 0.04
-Nodes (21): CFFCompiler, CFFFDSelect, CFFOffsetTracker, CFFParser, CFFStrings, Commands, compileCharString(), CompiledFont (+13 more)
+Cohesion: 0.03
+Nodes (23): BaseLocalCache, CFFCompiler, CFFDict, CFFFDSelect, CFFOffsetTracker, CFFParser, CFFPrivateDict, CFFStrings (+15 more)
 
 ### Community 55 - "Community 55"
 Cohesion: 0.03
@@ -1866,15 +1866,15 @@ Nodes (120): GET(), AttachPlan, ActionResult, adGroupName(), campaignName(), id,
 
 ### Community 56 - "Community 56"
 Cohesion: 0.03
-Nodes (110): cacheKey(), kvGet(), kvSet(), BY_HINT, CachePolicy, DEFAULT, policyFor(), semanticGet() (+102 more)
+Nodes (100): cacheKey(), kvGet(), kvSet(), BY_HINT, CachePolicy, DEFAULT, policyFor(), semanticGet() (+92 more)
 
 ### Community 57 - "Community 57"
-Cohesion: 0.04
-Nodes (97): existing, refresh, showToast, Channel, DELETE(), gate(), GET(), Params (+89 more)
+Cohesion: 0.02
+Nodes (138): existing, refresh, showToast, Channel, DELETE(), gate(), GET(), Params (+130 more)
 
 ### Community 58 - "Community 58"
 Cohesion: 0.02
-Nodes (178): GET(), Ctx, DELETE(), PATCH(), POST(), GET(), POST(), POST() (+170 more)
+Nodes (168): GET(), Ctx, DELETE(), PATCH(), POST(), GET(), POST(), POST() (+160 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.03
@@ -1885,16 +1885,16 @@ Cohesion: 0.06
 Nodes (26): AzureProvider, escapeXml(), speechContentType(), CODECS, DEFAULT_SPEAKERS, hardSplit(), joinWav(), SARVAM_STT_MODELS (+18 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.02
-Nodes (142): links, mqListeners, NavIcon(), base, ApprovalsPage(), access, page(), queries (+134 more)
+Cohesion: 0.01
+Nodes (220): links, mqListeners, NavIcon(), base, ApprovalsPage(), access, page(), queries (+212 more)
 
 ### Community 62 - "Community 62"
 Cohesion: 0.01
-Nodes (156): KPI_COLS, Loading(), Loading(), KPI_COLS, generateMetadata(), Loading(), AuditOverviewSkeleton(), BirthdayFormSkeleton() (+148 more)
+Nodes (159): KPI_COLS, Loading(), Loading(), KPI_COLS, generateMetadata(), Loading(), AuditOverviewSkeleton(), BirthdayFormSkeleton() (+151 more)
 
 ### Community 63 - "Community 63"
 Cohesion: 0.01
-Nodes (202): homeAuth, loadHomeSnapshot, AdminAgentTrigger(), ctx, toggleAgent, AdminMobileNav(), AdminMobileNavProps, isMobileNavActive() (+194 more)
+Nodes (189): homeAuth, loadHomeSnapshot, AdminAgentTrigger(), ctx, toggleAgent, AdminMobileNav(), AdminMobileNavProps, isMobileNavActive() (+181 more)
 
 ### Community 64 - "Community 64"
 Cohesion: 0.04
@@ -1910,7 +1910,7 @@ Nodes (17): call_admin_api Case, create_brand Case, create_category Case, create
 
 ### Community 67 - "Community 67"
 Cohesion: 0.03
-Nodes (94): POST(), POST(), POST(), POST(), GET(), POST(), POST(), GET() (+86 more)
+Nodes (105): POST(), POST(), POST(), POST(), GET(), POST(), POST(), GET() (+97 more)
 
 ### Community 68 - "Community 68"
 Cohesion: 0.06
@@ -1938,19 +1938,19 @@ Nodes (233): edgeCountsFrom(), fmtMs(), runLabel(), RunOverlay(), RunOverlayStat
 
 ### Community 74 - "Community 74"
 Cohesion: 0.02
-Nodes (115): POST(), rejectAgentAction(), storeTarget(), withApproveTarget(), AdminActor, loadAdminActor(), withInternalAdminSession(), AdminWhatsAppMessage (+107 more)
+Nodes (146): POST(), parseDecision(), GET(), POST(), postSchema, POST(), ADMIN, mockAuth (+138 more)
 
 ### Community 75 - "Community 75"
-Cohesion: 0.02
-Nodes (233): fireAndForget(), invalidatePlanCache(), extendEntitlements(), Q, iso(), line(), NOW, sub() (+225 more)
+Cohesion: 0.03
+Nodes (186): fireAndForget(), invalidatePlanCache(), extendEntitlements(), Q, iso(), line(), NOW, sub() (+178 more)
 
 ### Community 76 - "Community 76"
 Cohesion: 0.01
-Nodes (179): payload, showToast, pageHrefFrom(), pageUrls, SubscriptionOrderBadge(), actions, exportRows, props (+171 more)
+Nodes (175): payload, showToast, pageHrefFrom(), pageUrls, SubscriptionOrderBadge(), actions, exportRows, props (+167 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.04
-Nodes (85): serviceToken(), canManageWhatsApp(), ConnectInput, connectWhatsApp(), digits(), disconnectWhatsApp(), friendly(), MESSAGING_URL (+77 more)
+Cohesion: 0.03
+Nodes (125): serviceToken(), canManageWhatsApp(), ConnectInput, connectWhatsApp(), digits(), disconnectWhatsApp(), friendly(), MESSAGING_URL (+117 more)
 
 ### Community 78 - "Community 78"
 Cohesion: 0.02
@@ -1969,8 +1969,8 @@ Cohesion: 0.03
 Nodes (144): POST(), POST(), GET(), POST(), PUT(), GET(), POST(), POST() (+136 more)
 
 ### Community 83 - "Community 83"
-Cohesion: 0.03
-Nodes (123): getCategoryBySlug(), getSubcategories(), localizeHero(), getProducts(), gstFlag(), positiveInt(), PRODUCT_SORT_DEFAULT_DIR, productDiscountSql() (+115 more)
+Cohesion: 0.04
+Nodes (70): ComparePage(), getDefaultCompareIds(), getProductsByIds(), isPreviewRequest(), hasNonAsciiWord(), TranslationClause, translationMatchClause(), unicodePrefixTsQuery() (+62 more)
 
 ### Community 84 - "Community 84"
 Cohesion: 0.03
@@ -1981,8 +1981,8 @@ Cohesion: 0.03
 Nodes (81): Reveal(), RevealProps, h, review, tree, ComposeResult, converse(), emptyDataNodes() (+73 more)
 
 ### Community 86 - "Community 86"
-Cohesion: 0.03
-Nodes (102): AssistantOptions, AssistantTurn, buildUser(), catalog(), chat(), clip(), extract(), nodeJson() (+94 more)
+Cohesion: 0.02
+Nodes (98): contentFor(), CODE_ICON_NAMES, CODE_ICONS, ASPECTS, ItemsLayout(), AccordionItem(), Ctx, Countdown() (+90 more)
 
 ### Community 87 - "Community 87"
 Cohesion: 0.05
@@ -1990,7 +1990,7 @@ Nodes (94): GET(), GET(), GET(), GET(), GET(), GET(), Data, Data (+86 more)
 
 ### Community 88 - "Community 88"
 Cohesion: 0.02
-Nodes (48): addHex(), Ascii85Stream, AsciiHexStream, BinaryCMapReader, BinaryCMapStream, bytesToString(), CipherTransform, DecodeStream (+40 more)
+Nodes (74): addHex(), adjustMapping(), Ascii85Stream, BinaryCMapReader, BinaryCMapStream, bn, buildHuffmanTable(), buildToFontChar() (+66 more)
 
 ### Community 89 - "Community 89"
 Cohesion: 0.03
@@ -2006,7 +2006,7 @@ Nodes (30): Admin Panel — `/admin`, App, Auth / JWT / OAuth, AWS, Branches & P
 
 ### Community 92 - "Community 92"
 Cohesion: 0.01
-Nodes (123): CHANNELS, RANGES, admin, mockGet, WEEKS, GET(), GET(), mockAuth (+115 more)
+Nodes (219): CHANNELS, RANGES, admin, mockGet, WEEKS, props, GET(), GET() (+211 more)
 
 ### Community 93 - "Community 93"
 Cohesion: 0.07
@@ -2025,24 +2025,24 @@ Cohesion: 0.14
 Nodes (38): A4, AmountWords(), Body(), Col, columns(), Doc(), Footer(), hex() (+30 more)
 
 ### Community 98 - "Community 98"
-Cohesion: 0.01
-Nodes (298): generateMetadata(), ShowcaseAnalyticsPage(), contentFor(), Highlight, BusinessFields(), SOCIAL_HINT, ListKey, BusinessForm (+290 more)
+Cohesion: 0.02
+Nodes (205): generateMetadata(), ShowcaseAnalyticsPage(), Highlight, BusinessFields(), SOCIAL_HINT, ListKey, BusinessForm, businessFromForm() (+197 more)
 
 ### Community 99 - "Community 99"
 Cohesion: 0.02
-Nodes (99): FilterValueHelp(), Props, values, ValueRow, Client, SQL, TaskKey, BRAND_ALIASES (+91 more)
+Nodes (85): FilterValueHelp(), Props, values, ValueRow, Client, SQL, TaskKey, BRAND_ALIASES (+77 more)
 
 ### Community 100 - "Community 100"
 Cohesion: 0.02
-Nodes (164): AccountTabRow(), MosaicRow(), AccountNavItem, ShareCard(), TierCard(), isOlderVersion(), getRazorpayOffers(), PdpImage (+156 more)
+Nodes (166): AccountTabRow(), MosaicRow(), AccountNavItem, ShareCard(), TierCard(), isOlderVersion(), BounceDot(), AnimatedCircle (+158 more)
 
 ### Community 101 - "Community 101"
-Cohesion: 0.02
-Nodes (107): AdminImageProps, perms, showToast, AI, BaseUnitFormProps, BaseUnitRowProps, DIMENSIONS, ProductUnit (+99 more)
+Cohesion: 0.01
+Nodes (153): AdminImageProps, perms, showToast, AI, BaseUnitFormProps, BaseUnitRowProps, DIMENSIONS, ProductUnit (+145 more)
 
 ### Community 102 - "Community 102"
-Cohesion: 0.00
-Nodes (719): POST(), AUTH_USER, approveAgentAction(), ApproveOutcome, claim(), DecidedVia, executeAction(), FAILURE_STATUS (+711 more)
+Cohesion: 0.01
+Nodes (565): POST(), AUTH_USER, FAILURE_STATUS, handleDelete(), loadOwnedOrder(), notifyCustomer(), addr, admin (+557 more)
 
 ### Community 103 - "Community 103"
 Cohesion: 0.08
@@ -2053,12 +2053,12 @@ Cohesion: 0.20
 Nodes (12): EC2 EBS Volume 20GB, EC2 jeffi-stores-app, EC2 Security Group, Elastic IP 32.196.38.130, EventBridge Scheduler, Let's Encrypt SSL Certbot, RDS jeffi-stores-db, PostgreSQL 16.13 Engine (+4 more)
 
 ### Community 105 - "Community 105"
-Cohesion: 0.04
-Nodes (65): POST(), GET(), QrPaymentRecord, paiseToInr(), recordPaymentDetails(), createOrderUpiQr(), cropRazorpayQr(), opts (+57 more)
+Cohesion: 0.05
+Nodes (62): POST(), GET(), QrPaymentRecord, createOrderUpiQr(), cropRazorpayQr(), opts, order, isFlagship() (+54 more)
 
 ### Community 106 - "Community 106"
 Cohesion: 0.01
-Nodes (331): adjustInventory(), err(), ADMIN, GET(), POST(), GET(), Params, POST() (+323 more)
+Nodes (239): adjustInventory(), ADMIN, POST(), POST(), ADMIN, mockAuth, mockHasScope, mockQuery (+231 more)
 
 ### Community 107 - "Community 107"
 Cohesion: 0.18
@@ -2069,8 +2069,8 @@ Cohesion: 0.06
 Nodes (30): 0. What we have today (the honest starting point), 1.1 The tenant addressing collision (must decide first), 1.2 The four plans (feature tiering via the existing scope system), 1.3 Pricing model (AWS cost + 50%), 2.1 Tenant Registry (the new source of truth), 2.2 Request-scoped tenant context (the core code change), 2.3 Compute ladder (per the PDF), 2.4 CNAME, TLS & the S3 question (+22 more)
 
 ### Community 109 - "Community 109"
-Cohesion: 0.01
-Nodes (276): PATCH(), PatchSchema, auth, call(), keys, reg, GET(), GET() (+268 more)
+Cohesion: 0.02
+Nodes (223): PATCH(), PatchSchema, auth, call(), keys, reg, GET(), GET() (+215 more)
 
 ### Community 110 - "Community 110"
 Cohesion: 0.02
@@ -2082,7 +2082,7 @@ Nodes (47): GET(), KPIS, Loading(), AttentionCounts, buildAttention(), buildCoho
 
 ### Community 112 - "Community 112"
 Cohesion: 0.01
-Nodes (367): AccountClient(), AccountPage(), generateMetadata(), GET(), POST(), Schema, AddStoreClient(), AddStorePage() (+359 more)
+Nodes (302): AccountClient(), AccountPage(), generateMetadata(), AddStoreClient(), AddStorePage(), generateMetadata(), STAGE, EASE (+294 more)
 
 ### Community 113 - "Community 113"
 Cohesion: 0.11
@@ -2097,8 +2097,8 @@ Cohesion: 0.20
 Nodes (10): callInternal Helper, create_pickup_request Case, pay_payable Case, Delhivery External API, Delhivery Pickup Request Endpoint, Pay Payable Endpoint, NEXT_PUBLIC_SITE_URL Env Var, delhivery_pickup_requests Table (+2 more)
 
 ### Community 116 - "Community 116"
-Cohesion: 0.06
-Nodes (56): errText(), funded(), requestOf(), RevisionAsk, runRevision(), startRevisionRun(), BRIEF, DIRECTION (+48 more)
+Cohesion: 0.04
+Nodes (79): GET(), POST(), Schema, runBilledTo(), ApiKeysPage(), generateMetadata(), createSchema, GET() (+71 more)
 
 ### Community 117 - "Community 117"
 Cohesion: 0.08
@@ -2110,7 +2110,7 @@ Nodes (103): controllerViewer, fetchMock, nav, scopes, m, RANGE, billSources, in
 
 ### Community 119 - "Community 119"
 Cohesion: 0.02
-Nodes (247): callSlots(), seedOf(), errText(), publishWhenBuilt(), setFlag(), briefHash(), businessWith(), InferredBrief (+239 more)
+Nodes (303): callSlots(), seedOf(), errText(), publishWhenBuilt(), setFlag(), briefHash(), businessWith(), InferredBrief (+295 more)
 
 ### Community 120 - "Community 120"
 Cohesion: 0.04
@@ -2126,7 +2126,7 @@ Nodes (9): Docker Compose Production, .env.production File, Google Service Accou
 
 ### Community 123 - "Community 123"
 Cohesion: 0.03
-Nodes (99): Body, flagshipEdgeNamespace(), flagshipNamespace(), flagshipRegion(), InfraActor, InfrastructureNeed, infrastructurePageActor(), requireInfrastructure() (+91 more)
+Nodes (100): Body, flagshipEdgeNamespace(), flagshipNamespace(), flagshipRegion(), InfraActor, InfrastructureNeed, infrastructurePageActor(), requireInfrastructure() (+92 more)
 
 ### Community 124 - "Community 124"
 Cohesion: 0.02
@@ -2134,11 +2134,11 @@ Nodes (93): dependencies, @a2ui/react, @a2ui/web_core, @anthropic-ai/sdk, @aws-s
 
 ### Community 125 - "Community 125"
 Cohesion: 0.01
-Nodes (414): AddSchema, POST(), TOOL_NAMES, contactProgram(), getJobDetail(), JobError, Body, Ctx (+406 more)
+Nodes (427): AddSchema, POST(), TOOL_NAMES, contactProgram(), getJobDetail(), JobError, Body, Ctx (+419 more)
 
 ### Community 126 - "Community 126"
 Cohesion: 0.01
-Nodes (750): ConnectionState, DOT, NotConnectedState(), carriers, { replace }, fields, headers, history (+742 more)
+Nodes (754): ConnectionState, DOT, NotConnectedState(), carriers, { replace }, fields, headers, history (+746 more)
 
 ### Community 127 - "Community 127"
 Cohesion: 0.25
@@ -2166,11 +2166,11 @@ Nodes (23): Architecture, Backfill Script, Boot Chain (24/7 setup), Database, Di
 
 ### Community 133 - "Community 133"
 Cohesion: 0.01
-Nodes (180): ProductCard(), ProductCardProps, auth, base, flags, resolveEdd, showToast, DeliveryInfo() (+172 more)
+Nodes (155): ProductCard(), ProductCardProps, auth, base, flags, resolveEdd, showToast, DeliveryInfo() (+147 more)
 
 ### Community 134 - "Community 134"
 Cohesion: 0.02
-Nodes (170): GET(), Body, DELETE(), GET(), POST(), GET(), POST(), lib (+162 more)
+Nodes (186): GET(), Body, DELETE(), GET(), POST(), POST(), lib, Data (+178 more)
 
 ### Community 135 - "Community 135"
 Cohesion: 0.02
@@ -2189,20 +2189,20 @@ Cohesion: 0.29
 Nodes (7): AWS Infrastructure Doc, aloysjehwin.com Domain, jeffistores.in Domain, Razorpay Test Mode, Route53 Zone aloysjehwin.com, Route53 Zone jeffistores.in, SES jeffistores.in
 
 ### Community 139 - "Community 139"
-Cohesion: 0.04
-Nodes (21): ChoiceWidgetAnnotation, CMap, convertCidString(), ErrorFont, escapeString(), FakeUnicodeFont, Font, FreeTextAnnotation (+13 more)
+Cohesion: 0.03
+Nodes (70): ADMIN, GET(), admin, GET(), admin, mockAuth, mockGet, mockHasScope (+62 more)
 
 ### Community 140 - "Community 140"
-Cohesion: 0.07
-Nodes (66): buyer(), FLAGSHIP, issuePlatformInvoice(), PlatformCharge, seller(), POST(), mail(), ReminderRun (+58 more)
+Cohesion: 0.04
+Nodes (106): BANK, DRAFT, KYC, OWNER, TENANT, buyer(), FLAGSHIP, issuePlatformInvoice() (+98 more)
 
 ### Community 141 - "Community 141"
 Cohesion: 0.29
 Nodes (7): mark_invoice_paid Case, update_order_status Case, Order Status Flow, cash_sales paid-on-creation rule, cash_sales Table, orders Table, payments Table
 
 ### Community 142 - "Community 142"
-Cohesion: 0.20
-Nodes (12): GET(), GET(), ecomTrafficReport(), bucketKeys(), fillSeries(), NOW, trafficPeriod(), weekStart() (+4 more)
+Cohesion: 0.17
+Nodes (27): channelRows(), drillDowns(), bucketKeys(), fillSeries(), NOW, TrendBucket, weekStart(), acquisitionReport() (+19 more)
 
 ### Community 143 - "Community 143"
 Cohesion: 0.33
@@ -2218,7 +2218,7 @@ Nodes (90): ADMIN, params, generatePolicyPDF(), generateReceiptPDF(), ajioHeld()
 
 ### Community 146 - "Community 146"
 Cohesion: 0.02
-Nodes (302): settings(), view(), loadUsdInr(), store, loadMessagePricing(), saveMessagePricing(), Meter(), BillingPage() (+294 more)
+Nodes (282): settings(), view(), loadUsdInr(), store, Meter(), BillingPage(), generateMetadata(), storageUse() (+274 more)
 
 ### Community 147 - "Community 147"
 Cohesion: 0.07
@@ -2229,8 +2229,8 @@ Cohesion: 0.05
 Nodes (67): ATTACH_MODES, AttachMode, AudienceAttach, audienceAttachPlan(), AudienceAttachSchema, id, listAssetGroups(), MODE_LABEL (+59 more)
 
 ### Community 149 - "Community 149"
-Cohesion: 0.19
-Nodes (8): AreaInput(), AreaInputProps, DimStepper(), fmtQty(), LengthRuler(), QtyHint(), QuantityInputProps, base
+Cohesion: 0.03
+Nodes (64): getPerUnitRate(), MODE_KEYS, ProductActions(), ProductUnit, SubVariant, addToCart, auth, cart (+56 more)
 
 ### Community 150 - "Community 150"
 Cohesion: 0.33
@@ -2238,7 +2238,7 @@ Nodes (6): docker/setup-buildx-action@v3, docker/build-push-action@v5, docker/lo
 
 ### Community 151 - "Community 151"
 Cohesion: 0.02
-Nodes (152): getPerUnitRate(), MODE_KEYS, ProductActions(), ProductActionsProps, ProductUnit, SubVariant, addToCart, auth (+144 more)
+Nodes (132): ProductActionsProps, PriceHistoryLevel, PriorPrice, AddonLineInput, applyProductAddonsTx(), cartAddonsTotal(), cartLineAddonInput(), Db (+124 more)
 
 ### Community 152 - "Community 152"
 Cohesion: 0.04
@@ -2262,7 +2262,7 @@ Nodes (18): ADMIN_NAV, groupShortLabel(), keyOf(), localizedNavLabel(), Localize
 
 ### Community 157 - "Community 157"
 Cohesion: 0.02
-Nodes (162): POST(), POST(), POST(), BUILTIN_TEMPLATES, campaignMailFromAsync(), StepEditor(), GET(), bodyHtml() (+154 more)
+Nodes (161): POST(), POST(), POST(), BUILTIN_TEMPLATES, campaignMailFromAsync(), StepEditor(), GET(), bodyHtml() (+153 more)
 
 ### Community 158 - "Community 158"
 Cohesion: 0.11
@@ -2357,8 +2357,8 @@ Cohesion: 0.04
 Nodes (42): fetchMock, sent, view, BankTransferCard(), BankTransferClient(), BankTransferLoading(), BankTransferView, todayInIndia() (+34 more)
 
 ### Community 181 - "Community 181"
-Cohesion: 0.04
-Nodes (81): activity, exportProps, renderDrawer(), points, makeActivity(), makeDays(), makeIsoDays(), days (+73 more)
+Cohesion: 0.05
+Nodes (74): activity, exportProps, renderDrawer(), points, makeActivity(), makeDays(), makeIsoDays(), days (+66 more)
 
 ### Community 182 - "Community 182"
 Cohesion: 0.04
@@ -2386,7 +2386,7 @@ Nodes (29): align(), Box, FRACTIONS, Guides, guidesFor(), Handle, near(), snapMo
 
 ### Community 189 - "Community 189"
 Cohesion: 0.03
-Nodes (94): applyDiscount(), useBusiness(), deviceLabel(), SessionsScreen(), errMsg(), ApprovalStatus, BusinessDetails, BusinessHomeOrder (+86 more)
+Nodes (99): applyDiscount(), useBusiness(), deviceLabel(), SessionsScreen(), errMsg(), ApprovalStatus, BusinessDetails, BusinessHomeOrder (+91 more)
 
 ### Community 190 - "Community 190"
 Cohesion: 0.05
@@ -2398,7 +2398,7 @@ Nodes (55): AiRouting(), Chip(), EmbedRow(), ModelPicker(), ORDER_CAPS, OrderRow
 
 ### Community 192 - "Community 192"
 Cohesion: 0.05
-Nodes (70): Finish, GET(), POST(), GET(), Create, GET(), ctx, ctx (+62 more)
+Nodes (68): Finish, GET(), POST(), GET(), Create, GET(), ctx, ctx (+60 more)
 
 ### Community 193 - "Community 193"
 Cohesion: 0.06
@@ -2409,16 +2409,16 @@ Cohesion: 0.10
 Nodes (33): ajioTour, amazonTour, flipkartTour, myntraTour, businessCustomersTour, businessRfqsTour, crmTour, customerDetailTour (+25 more)
 
 ### Community 195 - "Community 195"
-Cohesion: 0.02
-Nodes (281): docs(), ctx, session, docServiceFetch(), getFileRow(), loadMatch(), findOrCreateWhatsAppChat(), renderTemplate() (+273 more)
+Cohesion: 0.01
+Nodes (285): docs(), ctx, session, docServiceFetch(), getFileRow(), loadMatch(), findOrCreateWhatsAppChat(), renderTemplate() (+277 more)
 
 ### Community 196 - "Community 196"
 Cohesion: 0.04
-Nodes (36): controllerEnrichEndpoint(), refresh, showToast, refresh, CampaignBuilder(), confirm, refresh, toast (+28 more)
+Nodes (29): refresh, showToast, refresh, refresh, confirm, refresh, toast, AccountModeToggle() (+21 more)
 
 ### Community 197 - "Community 197"
-Cohesion: 0.10
-Nodes (19): Call, AMBER, Card(), CentralProviders(), counted(), GREEN, Health, lastWebhook() (+11 more)
+Cohesion: 0.06
+Nodes (34): base(), GET(), mask(), NAME, POST(), PROVIDERS, status(), usage() (+26 more)
 
 ### Community 198 - "Community 198"
 Cohesion: 0.04
@@ -2442,7 +2442,7 @@ Nodes (47): DonutSegment, Line, MovementPoint, MovementTrendCard(), PAD, PoTrend
 
 ### Community 203 - "Community 203"
 Cohesion: 0.03
-Nodes (85): sweepDraftLocks(), POST(), admin, admin, mockAuth, controllerSessionAsAdmin(), fromControllerSession(), ResolveContext (+77 more)
+Nodes (93): sweepDraftLocks(), POST(), admin, admin, mockAuth, controllerSessionAsAdmin(), fromControllerSession(), ResolveContext (+85 more)
 
 ### Community 204 - "Community 204"
 Cohesion: 0.11
@@ -2450,11 +2450,11 @@ Nodes (18): 0. Compute & deploy model (the frame for everything below), A.1 Why 
 
 ### Community 205 - "Community 205"
 Cohesion: 0.01
-Nodes (317): attrAllowed(), BLOCKED_TAGS, codeRules(), FORBIDDEN_KEYS, GLOBAL_ATTRS, HTML_TAGS, isAriaAttr(), LIBRARY_MODULES (+309 more)
+Nodes (280): attrAllowed(), BLOCKED_TAGS, FORBIDDEN_KEYS, GLOBAL_ATTRS, HTML_TAGS, isAriaAttr(), LIBRARY_MODULES, safeClass() (+272 more)
 
 ### Community 206 - "Community 206"
-Cohesion: 0.04
-Nodes (44): AddressesPage(), InfiniteList, ReferralsPage(), RewardsPage(), AccountAddressesBusiness(), AccountAddressesVisitor(), confirmMock, current (+36 more)
+Cohesion: 0.03
+Nodes (53): AddressesPage(), InfiniteList, ReferralsPage(), RewardsPage(), AccountAddressesBusiness(), AccountAddressesVisitor(), confirmMock, current (+45 more)
 
 ### Community 207 - "Community 207"
 Cohesion: 0.06
@@ -2465,16 +2465,16 @@ Cohesion: 0.07
 Nodes (41): autopayCreds, AutopayFrequency, autopayOrderStatus, AutopayPayment, call(), cancelMandate(), epoch(), executeRedemption() (+33 more)
 
 ### Community 209 - "Community 209"
-Cohesion: 0.05
-Nodes (46): base, box(), chat, fetchMock, REPLIES, scope, toast, type() (+38 more)
+Cohesion: 0.02
+Nodes (114): COMMERCE, fetchMock, NAME, PROFILE, toast, BusinessHeader(), metaWord(), qualityDot() (+106 more)
 
 ### Community 210 - "Community 210"
 Cohesion: 0.01
-Nodes (304): BatchAssignment, BatchOption, BatchPickerItem, expiryColor(), initSelections(), ItemSelections, Props, batch() (+296 more)
+Nodes (321): BatchAssignment, BatchOption, BatchPickerItem, expiryColor(), initSelections(), ItemSelections, Props, batch() (+313 more)
 
 ### Community 211 - "Community 211"
-Cohesion: 0.03
-Nodes (90): POST(), BLOCK, CompileIssue, CODE_ICON_NAMES, CODE_ICONS, Body, AccordionItem(), Ctx (+82 more)
+Cohesion: 0.07
+Nodes (54): POST(), BLOCK, CompileIssue, Body, ALIGN, ASPECT_D, ASPECT_M, aspectClass() (+46 more)
 
 ### Community 213 - "Community 213"
 Cohesion: 0.03
@@ -2485,12 +2485,12 @@ Cohesion: 0.08
 Nodes (45): SyncLogRow, writeSettings(), MARKETPLACE_PROVIDER, MarketplaceCreds, AJIO_FILE_FIELDS, ajioDiscount(), ajioFileProblems(), AjioFill (+37 more)
 
 ### Community 216 - "Community 216"
-Cohesion: 0.02
-Nodes (110): isStockImageUrl(), SELLING_CATEGORIES, COURIER_RULES, KEYS, loadShippingSettings(), saveShippingSettings(), ShippingSettings, ShippingSettingsError (+102 more)
+Cohesion: 0.01
+Nodes (150): isStockImageUrl(), SELLING_CATEGORIES, __dirname, loadSecrets(), REPO_ROOT, shown(), why(), Init (+142 more)
 
 ### Community 217 - "Community 217"
 Cohesion: 0.01
-Nodes (509): InvokeOutcome, obj(), CHECKS, DryFn, NodeModule, agentSend(), chat(), DRY (+501 more)
+Nodes (503): InvokeOutcome, obj(), DryFn, NodeModule, agentSend(), chat(), DRY, obj() (+495 more)
 
 ### Community 218 - "Community 218"
 Cohesion: 0.09
@@ -2501,8 +2501,8 @@ Cohesion: 0.11
 Nodes (12): BusinessAboutPage(), CATEGORY_BRANDS, CATEGORY_COLORS, MyQuotesPage(), BusinessOrdersPage(), renderSitePage(), CategoryIcon(), CategoryIconProps (+4 more)
 
 ### Community 220 - "Community 220"
-Cohesion: 0.10
-Nodes (36): QuickAddPart(), WishlistTogglePart(), DiscountBadgeMark(), MarkProduct, PriceTagMark(), PriorMark(), QuickAddMark(), RatingStarsMark() (+28 more)
+Cohesion: 0.04
+Nodes (63): QuickAddPart(), WishlistTogglePart(), DiscountBadgeMark(), MarkProduct, PriceTagMark(), PriorMark(), QuickAddMark(), RatingStarsMark() (+55 more)
 
 ### Community 221 - "Community 221"
 Cohesion: 0.11
@@ -2510,23 +2510,23 @@ Nodes (18): A.1 Recommended path: **end-to-end IAM auth** (no Secrets Manager pa
 
 ### Community 222 - "Community 222"
 Cohesion: 0.03
-Nodes (116): Body, DELETE(), gate(), POST(), Body, POST(), cleanMetaId(), deleteOwnMetaApp() (+108 more)
+Nodes (104): Body, DELETE(), gate(), POST(), Body, POST(), cleanMetaId(), deleteOwnMetaApp() (+96 more)
 
 ### Community 223 - "Community 223"
-Cohesion: 0.03
-Nodes (49): adjustMapping(), adjustWidths(), amendFallbackToUnicode(), applyStandardFontGlyphMap(), bn, buildToFontChar(), CFF, CFFFont (+41 more)
+Cohesion: 0.04
+Nodes (29): adjustWidths(), amendFallbackToUnicode(), applyStandardFontGlyphMap(), ds, find(), FontFinder, FontInfo, generateFont() (+21 more)
 
 ### Community 224 - "Community 224"
 Cohesion: 0.06
 Nodes (32): byOwner, code(), controlPlane, copies, cpTables, decideOwners(), DECREED, describe() (+24 more)
 
 ### Community 225 - "Community 225"
-Cohesion: 0.03
-Nodes (88): GET(), admin, auth, classifyScan(), saveScannedBarcode(), ScanOutcome, BenchView(), headChip() (+80 more)
+Cohesion: 0.04
+Nodes (83): GET(), admin, auth, classifyScan(), saveScannedBarcode(), ScanOutcome, BenchView(), headChip() (+75 more)
 
 ### Community 226 - "Community 226"
 Cohesion: 0.08
-Nodes (28): ResendableEmail, Tenant360Step, Tenant360TrialLine, TenantActionRequest, TenantActionResponse, fetchMock, refresh, ConfirmRow() (+20 more)
+Nodes (33): ResendableEmail, STATUS_LABEL, Tenant360Step, Tenant360TrialLine, TenantActionRequest, TenantActionResponse, fetchMock, refresh (+25 more)
 
 ### Community 227 - "Community 227"
 Cohesion: 0.12
@@ -2549,8 +2549,8 @@ Cohesion: 0.06
 Nodes (48): Action, POST(), GET(), ADMIN, BUDGET, PAUSE, ADMIN, MadsControl (+40 more)
 
 ### Community 232 - "Community 232"
-Cohesion: 0.01
-Nodes (136): CardProps, BirthdayPage(), Stage, CouponNudgeProps, Nudge, CartLink(), AccountLinkPart(), AnnouncementTextPart() (+128 more)
+Cohesion: 0.02
+Nodes (118): CardProps, BirthdayPage(), Stage, CouponNudgeProps, Nudge, CartLink(), AccountLinkPart(), AnnouncementTextPart() (+110 more)
 
 ### Community 233 - "Community 233"
 Cohesion: 0.08
@@ -2562,11 +2562,11 @@ Nodes (43): AZURE_REGIONS, CallVoice(), CardProps, Dlt(), ENGINE_LABEL, Exotel()
 
 ### Community 235 - "Community 235"
 Cohesion: 0.05
-Nodes (90): complete, createProduct(), floatOrNull(), intOrNull(), money(), ProductActionResult, POST(), PATCH() (+82 more)
+Nodes (89): complete, createProduct(), floatOrNull(), intOrNull(), money(), ProductActionResult, POST(), PATCH() (+81 more)
 
 ### Community 236 - "Community 236"
-Cohesion: 0.05
-Nodes (9): arrayBuffersToBytes(), BasePDFStream, ChunkedStream, ChunkedStreamManager, MessageHandler, NetworkPdfManager, PDFWorkerStreamRangeReader, PDFWorkerStreamReader (+1 more)
+Cohesion: 0.04
+Nodes (12): arrayBuffersToBytes(), BasePDFStream, ChunkedStream, ChunkedStreamManager, fetchBinaryData(), JBig2CCITTFaxImage, MessageHandler, NetworkPdfManager (+4 more)
 
 ### Community 237 - "Community 237"
 Cohesion: 0.08
@@ -2617,16 +2617,16 @@ Cohesion: 0.08
 Nodes (37): asgi(), auth(), cluster(), echo_stream(), FakeRedis, place(), Pod, More than one replica: calls are routed to the pod that placed them (routing.py, (+29 more)
 
 ### Community 249 - "Community 249"
-Cohesion: 0.02
-Nodes (288): POST(), holdMeter(), Meter, metered(), runMetered(), PaidGenerationResult, runFreeGeneration(), Picture (+280 more)
+Cohesion: 0.01
+Nodes (308): POST(), holdMeter(), Meter, metered(), runMetered(), PaidGenerationResult, runFreeGeneration(), Picture (+300 more)
 
 ### Community 250 - "Community 250"
 Cohesion: 0.09
 Nodes (46): attribution(), bounds(), channels(), ecomAcquisition(), ecomAttention(), EcomAttentionInput, ecomAudience(), ecomBehaviour() (+38 more)
 
 ### Community 251 - "Community 251"
-Cohesion: 0.12
-Nodes (22): AGENT_ROLES, CALLER_ROLES, TranscriptTurn, PlaceCallInput, dialProblems(), sessionProblems(), STT_MODES, asVoiceTurns() (+14 more)
+Cohesion: 0.04
+Nodes (65): BackgroundJob, BackgroundResult, clip(), finish(), prune(), resultText(), startBackground(), started (+57 more)
 
 ### Community 252 - "Community 252"
 Cohesion: 0.15
@@ -2654,11 +2654,11 @@ Nodes (337): Body, POST(), POST(), POST(), Body, POST(), ADMIN, body (+329 more)
 
 ### Community 258 - "Community 258"
 Cohesion: 0.01
-Nodes (109): OFF, ON, refresh, AdminIntegrationsPopup(), AMAZON_EMPTY, AmazonCard(), ERROR_IDS, IntegrationRow (+101 more)
+Nodes (110): OFF, ON, refresh, AdminIntegrationsPopup(), AMAZON_EMPTY, AmazonCard(), ERROR_IDS, IntegrationRow (+102 more)
 
 ### Community 259 - "Community 259"
-Cohesion: 0.03
-Nodes (79): push, ALIASED_SPEC_KEYS, AliasedColumn, canonicalSpecKey(), isJunkSpecValue(), JUNK_VALUES, readsAsLabel(), readSpecifications() (+71 more)
+Cohesion: 0.05
+Nodes (59): ALIASED_SPEC_KEYS, AliasedColumn, canonicalSpecKey(), isJunkSpecValue(), JUNK_VALUES, readsAsLabel(), readSpecifications(), SpecEntry (+51 more)
 
 ### Community 260 - "Community 260"
 Cohesion: 0.07
@@ -2670,7 +2670,7 @@ Nodes (13): admin, mockAuth, mockGetClient, mockHasScope, mockLogStock, mockPars
 
 ### Community 262 - "Community 262"
 Cohesion: 0.02
-Nodes (154): BrandDetail, BrandWithCount, getBrand(), listBrands(), listBrandsWithCounts(), CategoryDetail, getCategory(), listCategories() (+146 more)
+Nodes (179): BrandDetail, BrandWithCount, getBrand(), listBrands(), listBrandsWithCounts(), CategoryDetail, getCategory(), listCategories() (+171 more)
 
 ### Community 263 - "Community 263"
 Cohesion: 0.07
@@ -2694,7 +2694,7 @@ Nodes (68): POST(), GET(), Ctx, DELETE(), GET(), POST(), admin, auth (+60 more)
 
 ### Community 268 - "Community 268"
 Cohesion: 0.01
-Nodes (336): POST(), reschedule(), call(), owner, pipeline, redis, reg, steps (+328 more)
+Nodes (347): POST(), reschedule(), call(), owner, pipeline, redis, reg, steps (+339 more)
 
 ### Community 269 - "Community 269"
 Cohesion: 0.08
@@ -2713,8 +2713,8 @@ Cohesion: 0.10
 Nodes (35): cashSaleSchema, HeldBillGoneError, POST(), VALID_PAYMENT_MODES, POST(), canHoldVaultFiles(), findDigitalProductIds(), isDigitalProduct() (+27 more)
 
 ### Community 273 - "Community 273"
-Cohesion: 0.01
-Nodes (277): AccountMobileHeader(), AddressesScreen(), AddAddressSheet(), AddressFormData, emptyAddressForm, PinState, TYPES, usePincodeLookup() (+269 more)
+Cohesion: 0.02
+Nodes (264): AccountMobileHeader(), AddressesScreen(), AddAddressSheet(), AddressFormData, emptyAddressForm, PinState, TYPES, usePincodeLookup() (+256 more)
 
 ### Community 274 - "Community 274"
 Cohesion: 0.05
@@ -2729,8 +2729,8 @@ Cohesion: 0.08
 Nodes (23): bin, jeffi, description, devDependencies, commander, esbuild, undici, engines (+15 more)
 
 ### Community 277 - "Community 277"
-Cohesion: 0.03
-Nodes (6): Builder, createDataNode(), DatasetXMLParser, XFAObject, XFAParser, XMLParserBase
+Cohesion: 0.02
+Nodes (19): Binder, clearGlobalCaches(), createDataNode(), createText(), DatasetReader, en(), encodeToXmlString(), GlobalColorSpaceCache (+11 more)
 
 ### Community 278 - "Community 278"
 Cohesion: 0.06
@@ -2741,8 +2741,8 @@ Cohesion: 0.07
 Nodes (46): CampaignOption, Data, fmt(), NewExperiment(), STRATEGY_KEY, BID_STRATEGIES, biddingFields(), BaseCampaign (+38 more)
 
 ### Community 280 - "Community 280"
-Cohesion: 0.07
-Nodes (39): isWithinWindow(), num(), RewardPlayLimit, RewardPrize, rewardsGameConfig, localizeOne(), get(), { queryMany, wonCouponLabels, localizeRows } (+31 more)
+Cohesion: 0.04
+Nodes (93): getCategoryBySlug(), getSubcategories(), localizeHero(), isWithinWindow(), num(), RewardPlayLimit, RewardPrize, rewardsGameConfig (+85 more)
 
 ### Community 281 - "Community 281"
 Cohesion: 0.16
@@ -2754,7 +2754,7 @@ Nodes (14): 1. What exists today, 2. Entities and parameters, by priority, 3. De
 
 ### Community 283 - "Community 283"
 Cohesion: 0.09
-Nodes (63): AgentDemo(), BarcodesDemo(), BrandApprovalsDemo(), BusinessDemo(), CampaignsDemo(), FAN, CrmDemo(), BARS (+55 more)
+Nodes (62): AgentDemo(), BarcodesDemo(), BrandApprovalsDemo(), BusinessDemo(), CampaignsDemo(), FAN, CrmDemo(), BARS (+54 more)
 
 ### Community 284 - "Community 284"
 Cohesion: 0.05
@@ -2770,7 +2770,7 @@ Nodes (21): AWS_REGION, az_db(), az_pgpass(), k8s_tunnel(), k8s_up(), listening(
 
 ### Community 287 - "Community 287"
 Cohesion: 0.01
-Nodes (352): AlignKind, alignRects(), ArrangeRect, boundsOf(), DistributeAxis, distributeRects(), FRAME_BOUNDS, groupBox() (+344 more)
+Nodes (288): splitClasses(), AlignKind, alignRects(), ArrangeRect, boundsOf(), DistributeAxis, distributeRects(), FRAME_BOUNDS (+280 more)
 
 ### Community 288 - "Community 288"
 Cohesion: 0.10
@@ -2782,11 +2782,11 @@ Nodes (75): GET(), C128, code128Symbols(), code128Widths(), Ecc, qrMatrix, Arran
 
 ### Community 290 - "Community 290"
 Cohesion: 0.03
-Nodes (34): AESBaseCipher, Binder, CFFIndex, createText(), DatasetReader, en(), encodeASCIIString(), encodeToXmlString() (+26 more)
+Nodes (33): AESBaseCipher, CFFIndex, ChoiceWidgetAnnotation, encodeASCIIString(), EquateRange, ErrorFont, escapeString(), FakeUnicodeFont (+25 more)
 
 ### Community 291 - "Community 291"
-Cohesion: 0.03
-Nodes (77): AgentToolAction, AgentToolDisplayHints, AgentToolMatchStatus, AgentToolResult, AgentToolResultErr, AgentToolResultOk, isAgentToolResult(), ok() (+69 more)
+Cohesion: 0.04
+Nodes (92): POST(), admin, bodySchema, GET(), listEntitlements(), POST(), ORDER, params (+84 more)
 
 ### Community 292 - "Community 292"
 Cohesion: 0.09
@@ -2842,7 +2842,7 @@ Nodes (16): Admin UI, App runtime changes (small, ship first), Architecture deta
 
 ### Community 306 - "Community 306"
 Cohesion: 0.02
-Nodes (166): routeAdminWhatsApp(), staffOnly(), POST(), ADMIN, mockAuth, mockBrand, mockDto, mockHasScope (+158 more)
+Nodes (175): rejectAgentAction(), storeTarget(), withApproveTarget(), AdminActor, loadAdminActor(), withInternalAdminSession(), AdminWhatsAppMessage, answer() (+167 more)
 
 ### Community 307 - "Community 307"
 Cohesion: 0.03
@@ -2865,24 +2865,24 @@ Cohesion: 0.04
 Nodes (83): POST(), POST(), GET(), GET(), admin, mockAuth, mockHasScope, mockQueryOne (+75 more)
 
 ### Community 312 - "Community 312"
-Cohesion: 0.07
-Nodes (29): GET(), ADMIN, mockAuth, mockHasScope, mockQuery, mockQueryMany, mockQueryOne, ADMIN (+21 more)
+Cohesion: 0.04
+Nodes (46): ctx, ctx, me, session, ctx, UpiConfirmError, ctx, me (+38 more)
 
 ### Community 313 - "Community 313"
 Cohesion: 0.01
-Nodes (254): POST(), GET(), GET(), GET(), PATCH(), ADMIN, mockAuth, mockEligible (+246 more)
+Nodes (251): POST(), GET(), GET(), GET(), PATCH(), ADMIN, mockAuth, mockEligible (+243 more)
 
 ### Community 316 - "Community 316"
 Cohesion: 0.25
 Nodes (4): confirmFn, fetchMock, onChanged, showToast
 
 ### Community 317 - "Community 317"
-Cohesion: 0.08
-Nodes (36): GET(), POST(), DELETE(), draftOf(), fail(), Params, PATCH(), productExists() (+28 more)
+Cohesion: 0.02
+Nodes (153): err(), GET(), GET(), POST(), GET(), Params, POST(), DELETE() (+145 more)
 
 ### Community 318 - "Community 318"
 Cohesion: 0.01
-Nodes (223): GET(), POST(), POST(), POST(), POST(), DELETE(), GET(), GET() (+215 more)
+Nodes (223): approveAgentAction(), ApproveOutcome, claim(), DecidedVia, executeAction(), GET(), POST(), POST() (+215 more)
 
 ### Community 323 - "Community 323"
 Cohesion: 0.14
@@ -2913,8 +2913,8 @@ Cohesion: 0.10
 Nodes (33): GET(), DELETE(), PATCH(), schema, ACTOR, ctx, DocRow, inr() (+25 more)
 
 ### Community 330 - "Community 330"
-Cohesion: 0.09
-Nodes (5): CalGrayCS, CalRGBCS, DeviceCmykCS, isDefaultDecodeHelper(), LabCS
+Cohesion: 0.04
+Nodes (14): buildMeshVertexData(), CalGrayCS, CalRGBCS, DeviceCmykCS, FunctionBasedShading, getB(), IndexedCS, isDefaultDecodeHelper() (+6 more)
 
 ### Community 331 - "Community 331"
 Cohesion: 0.06
@@ -2933,12 +2933,12 @@ Cohesion: 0.08
 Nodes (26): pingDb, redis, redis, db, GET(), pinnedStore(), redis, storeDb (+18 more)
 
 ### Community 335 - "Community 335"
-Cohesion: 0.07
-Nodes (27): defineCodeComponent(), StoreView, ACCOUNT_MENU, core(), three, ComparePreview(), CUSTOMER, day() (+19 more)
+Cohesion: 0.06
+Nodes (38): BASIC, { mockQuery, mockQueryOne, mockGetTenantPlan, mockPool, ca, mail, portal }, { mockQuery, mockGetCaCert }, decryptPortalSecret(), encrypt(), loadKey(), recordPortalCert(), RecordPortalCertInput (+30 more)
 
 ### Community 336 - "Community 336"
-Cohesion: 0.06
-Nodes (38): registry, CustomProvider, CustomProviderFactory, RegistryCapability, RegistryModel, RegistryProviderDef, ModelOption, RegistryPriceRow (+30 more)
+Cohesion: 0.05
+Nodes (41): registry, CustomProvider, CustomProviderFactory, RegistryCapability, RegistryModel, RegistryProviderDef, ModelOption, RegistryPriceRow (+33 more)
 
 ### Community 337 - "Community 337"
 Cohesion: 0.14
@@ -2977,8 +2977,8 @@ Cohesion: 0.12
 Nodes (15): Batch details, Cleanup, ESLint (existing `eslint-plugin-import` via `eslint-config-next`, no new deps), Goal, Migration batches, Naming and formatting, Naming (new files; existing files renamed only where a batch says so), Open questions (+7 more)
 
 ### Community 346 - "Community 346"
-Cohesion: 0.07
-Nodes (34): camel(), groupLabel(), groupShort(), navLabel(), pageKey(), pick(), Translate, overview() (+26 more)
+Cohesion: 0.03
+Nodes (62): adminImage, canvas, imgWithSkeleton, read(), storeImage, allSources(), DIR, EDITORS (+54 more)
 
 ### Community 347 - "Community 347"
 Cohesion: 0.05
@@ -2990,11 +2990,11 @@ Nodes (170): mockAuth, importJobRows(), importJobs(), access(), PLATFORM_SQL, re
 
 ### Community 349 - "Community 349"
 Cohesion: 0.02
-Nodes (166): AppLanguage(), Mosaic(), FeaturedProducts(), useSwitchStore(), CHANNELS, NotificationSettingsScreen(), PermissionNotice(), SignedOutSettings() (+158 more)
+Nodes (163): AppLanguage(), Mosaic(), FeaturedProducts(), useSwitchStore(), CHANNELS, NotificationSettingsScreen(), PermissionNotice(), SignedOutSettings() (+155 more)
 
 ### Community 350 - "Community 350"
-Cohesion: 0.01
-Nodes (162): alertUnsettled(), POST(), alert, call(), lib, HoldSweep, deliver(), GET() (+154 more)
+Cohesion: 0.02
+Nodes (139): alertUnsettled(), POST(), alert, call(), lib, HoldSweep, deliver(), GET() (+131 more)
 
 ### Community 351 - "Community 351"
 Cohesion: 0.11
@@ -3006,11 +3006,11 @@ Nodes (32): graph(), num(), AUDIO, businessVerification(), CAPTIONED, createTemp
 
 ### Community 353 - "Community 353"
 Cohesion: 0.01
-Nodes (354): cleanAuditI18n(), BusinessCustomerRow, listBusinessCustomers(), SORT, getRfqMonthly(), listBusinessRfqs(), RfqRow, SORT (+346 more)
+Nodes (392): AgentToolAction, AgentToolDisplayHints, AgentToolMatchStatus, AgentToolResult, AgentToolResultErr, AgentToolResultOk, isAgentToolResult(), ok() (+384 more)
 
 ### Community 354 - "Community 354"
-Cohesion: 0.13
-Nodes (22): ANY_POINT_VOICE(), BY_NAME, moduleBlocks(), ModuleIssue, MODULES, TALK_VOICE, TALK_WHATSAPP, CONSENT (+14 more)
+Cohesion: 0.09
+Nodes (43): Applied, applyOp(), applyOps(), Breakpoint, BREAKPOINTS, child(), classVariants(), cloneWithIds() (+35 more)
 
 ### Community 355 - "Community 355"
 Cohesion: 0.15
@@ -3021,12 +3021,12 @@ Cohesion: 0.07
 Nodes (53): POST(), POST(), POST(), CertGateResult, enforceCertGate(), resolveAdminByEmail(), ResolvedAdmin, serialToHex() (+45 more)
 
 ### Community 357 - "Community 357"
-Cohesion: 0.07
-Nodes (53): AUDIO_MIMES, audioDurationSeconds(), estimateSeconds(), failure(), FORMATS, handleSpeak(), handleTranscribe(), language() (+45 more)
+Cohesion: 0.09
+Nodes (38): AUDIO_MIMES, audioDurationSeconds(), estimateSeconds(), failure(), FORMATS, handleSpeak(), handleTranscribe(), language() (+30 more)
 
 ### Community 358 - "Community 358"
-Cohesion: 0.04
-Nodes (64): POST(), schema, mockLog, mockOnCustomer, mockPost, mockReceipts, mockSettle, USER (+56 more)
+Cohesion: 0.03
+Nodes (116): GET(), POST(), GET(), POST(), GET(), PATCH(), GET(), POST() (+108 more)
 
 ### Community 359 - "Community 359"
 Cohesion: 0.18
@@ -3050,15 +3050,15 @@ Nodes (15): showToast, p, ACTIVE, OUTCOMES, Payload, Seg, SOURCES, TONE (+7 more
 
 ### Community 364 - "Community 364"
 Cohesion: 0.02
-Nodes (150): postForm(), sendOtp(), BankTransferInfo, getBankTransfer(), ProofFile, sendBankProof(), api(), appFetch() (+142 more)
+Nodes (141): postForm(), sendOtp(), BankTransferInfo, getBankTransfer(), ProofFile, sendBankProof(), api(), appFetch() (+133 more)
 
 ### Community 365 - "Community 365"
 Cohesion: 0.14
 Nodes (11): mockCalculateGST, mockGenerateInvoiceNumber, mockGenerateInvoicePDF, mockGetFinancialYear, mockIsInterState, mockOrder, mockOrderItem, mockQueryMany (+3 more)
 
 ### Community 366 - "Community 366"
-Cohesion: 0.07
-Nodes (23): config, config, plugin, scaleDefaults, SCALES, tokens, config, accent (+15 more)
+Cohesion: 0.06
+Nodes (33): accessibleVariant(), brandContrast, contrastRatio(), DARK_SURFACES, LIGHT_SURFACES, mix(), parseHex(), readableForeground() (+25 more)
 
 ### Community 367 - "Community 367"
 Cohesion: 0.17
@@ -3090,7 +3090,7 @@ Nodes (25): describe(), isNetworkError(), NET_CODES, OllamaPool, OllamaUnavailab
 
 ### Community 374 - "Community 374"
 Cohesion: 0.00
-Nodes (518): actor, m, Params, safeJson(), admin, cases, props, GET() (+510 more)
+Nodes (376): actor, m, Params, safeJson(), admin, cases, GET(), POST() (+368 more)
 
 ### Community 375 - "Community 375"
 Cohesion: 0.11
@@ -3113,8 +3113,8 @@ Cohesion: 0.05
 Nodes (27): errors, films, local, types, adminLogin(), clearOtp(), codeFor(), freshWindow() (+19 more)
 
 ### Community 380 - "Community 380"
-Cohesion: 0.02
-Nodes (180): GET(), GET(), HorizontalTimeline(), ADMIN, BASE_ORDER, ORDER_ITEMS, PARAMS, RETURN_REQUEST (+172 more)
+Cohesion: 0.01
+Nodes (415): sendOrderDelayEmail(), GET(), POST(), GET(), GET(), handle(), settings, showToast (+407 more)
 
 ### Community 381 - "Community 381"
 Cohesion: 0.12
@@ -3122,7 +3122,7 @@ Nodes (15): 1. Standard page frame, 2. Draft / edit-session UX, 3. Form page sta
 
 ### Community 382 - "Community 382"
 Cohesion: 0.05
-Nodes (52): attributesOf(), BulkOp, bulkValue(), clamp(), columns(), CONTROLS_TOOLS, describeLogged(), EXTRA_KEYS (+44 more)
+Nodes (53): ALLOWED_GST_RATES, attributesOf(), BulkOp, bulkValue(), clamp(), columns(), CONTROLS_TOOLS, describeLogged() (+45 more)
 
 ### Community 383 - "Community 383"
 Cohesion: 0.09
@@ -3138,7 +3138,7 @@ Nodes (54): Path, BaseModel, get_ocr(), _load(), main(), ocr(), _ocr_buffer(), O
 
 ### Community 386 - "Community 386"
 Cohesion: 0.01
-Nodes (303): GET(), Row, queryMany, adminPayload, mockQueryMany, sampleEvents, pageProposedTools(), ProposedToolRow (+295 more)
+Nodes (297): GET(), Row, queryMany, adminPayload, mockQueryMany, sampleEvents, conversationAccess, ConversationSummary (+289 more)
 
 ### Community 387 - "Community 387"
 Cohesion: 0.09
@@ -3166,7 +3166,7 @@ Nodes (27): redirectUris, showToast, Ctx, DELETE(), PUT(), ctx(), del(), put() (
 
 ### Community 393 - "Community 393"
 Cohesion: 0.01
-Nodes (219): post(), blockersFor(), checkAccountDeletion(), Count, countFor(), deleteCustomerAccount(), DeletionBlocker, DeletionCheck (+211 more)
+Nodes (229): post(), blockersFor(), checkAccountDeletion(), Count, countFor(), deleteCustomerAccount(), DeletionBlocker, DeletionCheck (+221 more)
 
 ### Community 394 - "Community 394"
 Cohesion: 0.11
@@ -3181,8 +3181,8 @@ Cohesion: 0.14
 Nodes (13): Colors (done), Column model change, Cross-sheet auto-population, Files, Goal, Guardrails, Multi-sheet product template + scoped Google Sheets sync — plan, Open questions (decide before build) (+5 more)
 
 ### Community 397 - "Community 397"
-Cohesion: 0.08
-Nodes (16): ARCFourCipher, calculateMD5(), calculateSHA384(), calculateSHA512(), ch(), CipherTransformFactory, isArrayEqual(), littleSigma() (+8 more)
+Cohesion: 0.04
+Nodes (22): ARCFourCipher, calculateMD5(), calculateSHA384(), calculateSHA512(), ch(), CipherTransform, CipherTransformFactory, isArrayEqual() (+14 more)
 
 ### Community 398 - "Community 398"
 Cohesion: 0.20
@@ -3206,15 +3206,15 @@ Nodes (95): agentConfig(), agentVoice(), callAnswer, callCallback(), callLast(),
 
 ### Community 403 - "Community 403"
 Cohesion: 0.07
-Nodes (11): buildHuffmanTable(), CompositeGlyph, decodeScan(), DeviceRgbaCS, findNextFileMarker(), GlyfTable, Glyph, JpegImage (+3 more)
+Nodes (13): o, AlternateCS, CmykICCBasedCS, DefaultAppearanceEvaluator, DeviceRgbaCS, fetchSync(), getUint8ArrayMemory0(), IccColorSpace (+5 more)
 
 ### Community 404 - "Community 404"
 Cohesion: 0.02
 Nodes (148): POST(), POST(), POST(), GET(), GET(), GET(), isSameOriginRequest(), POST() (+140 more)
 
 ### Community 405 - "Community 405"
-Cohesion: 0.12
-Nodes (37): PostInput, postTeamMessage(), RetryResult, retryTeamMessage(), send(), target(), addTeamMessage(), assigneeNames() (+29 more)
+Cohesion: 0.15
+Nodes (31): PostInput, postTeamMessage(), RetryResult, retryTeamMessage(), send(), target(), addOwnerMessage(), addTeamMessage() (+23 more)
 
 ### Community 406 - "Community 406"
 Cohesion: 0.10
@@ -3229,8 +3229,8 @@ Cohesion: 0.06
 Nodes (34): devDependencies, babel-preset-expo, @types/react, typescript, typescript, devDependencies, @types/node, @types/nodemailer (+26 more)
 
 ### Community 409 - "Community 409"
-Cohesion: 0.10
-Nodes (16): MobileCheckoutBar(), CompareContext, CompareContextValue, CompareProduct, useCompare(), useCompare, CompareBar(), clearCompare (+8 more)
+Cohesion: 0.04
+Nodes (34): MobileCheckoutBar(), NumberInputWheelGuard(), PolicyConsentGate(), CompareContext, CompareContextValue, CompareProduct, CompareProvider(), useCompare() (+26 more)
 
 ### Community 410 - "Community 410"
 Cohesion: 0.08
@@ -3285,8 +3285,8 @@ Cohesion: 0.04
 Nodes (74): GET(), querySchema, GET(), get(), ALSO_VIEWED, becausePool(), feedBands(), FeedBrand (+66 more)
 
 ### Community 423 - "Community 423"
-Cohesion: 0.09
-Nodes (37): ctx, manual, PATCH(), POST(), GET(), autoMapping(), ContactRow, NO (+29 more)
+Cohesion: 0.08
+Nodes (47): ctx, manual, PATCH(), POST(), GET(), notFound(), autoMapping(), ContactRow (+39 more)
 
 ### Community 424 - "Community 424"
 Cohesion: 0.07
@@ -3321,8 +3321,8 @@ Cohesion: 0.09
 Nodes (20): Brand, BrochureModal(), BrochureProduct, Category, CoverPreviewCard(), familyKey(), IndexPreviewCard(), levenshtein() (+12 more)
 
 ### Community 432 - "Community 432"
-Cohesion: 0.08
-Nodes (45): ctx, TestSendPanel(), getCampaign(), Candidate, candidates(), candidateSql(), ChannelReach, claim() (+37 more)
+Cohesion: 0.09
+Nodes (44): TestSendPanel(), getCampaign(), Candidate, candidates(), candidateSql(), ChannelReach, claim(), DEST (+36 more)
 
 ### Community 433 - "Community 433"
 Cohesion: 0.20
@@ -3342,7 +3342,7 @@ Nodes (10): AI Platform package (Tier 1) — HA on Razer via k8s, portable to cl
 
 ### Community 437 - "Community 437"
 Cohesion: 0.01
-Nodes (351): maskPhone(), phoneHolder, cancelTasks(), handOff(), GET(), admit(), forTestNumber(), BranchRow (+343 more)
+Nodes (358): maskPhone(), phoneHolder, cancelTasks(), handOff(), GET(), admit(), forTestNumber(), BranchRow (+350 more)
 
 ### Community 438 - "Community 438"
 Cohesion: 0.05
@@ -3386,7 +3386,7 @@ Nodes (7): After, Go-live runbook: service pods, controller-service, control-pla
 
 ### Community 448 - "Community 448"
 Cohesion: 0.03
-Nodes (82): ADMIN, jsonReq(), patchReq(), SAMPLE_COUPON, GET(), GET(), GET(), admin (+74 more)
+Nodes (85): ADMIN, jsonReq(), patchReq(), SAMPLE_COUPON, GET(), GET(), GET(), ADMIN (+77 more)
 
 ### Community 449 - "Community 449"
 Cohesion: 0.18
@@ -3409,8 +3409,8 @@ Cohesion: 0.14
 Nodes (13): compilerOptions, esModuleInterop, lib, module, moduleResolution, outDir, resolveJsonModule, rootDir (+5 more)
 
 ### Community 454 - "Community 454"
-Cohesion: 0.07
-Nodes (48): cache, awsDown(), awsSmsConfigured(), awsTemplatesConfigured(), awsWhatsAppConfigured(), createTemplate(), credentials(), env() (+40 more)
+Cohesion: 0.08
+Nodes (47): cache, awsSmsConfigured(), awsTemplatesConfigured(), awsWhatsAppConfigured(), createTemplate(), credentials(), env(), guard() (+39 more)
 
 ### Community 455 - "Community 455"
 Cohesion: 0.22
@@ -3462,7 +3462,7 @@ Nodes (11): 1. Generic ledger categories (no breaking schema change), 2. Balance
 
 ### Community 467 - "Community 467"
 Cohesion: 0.17
-Nodes (9): Handler, PAGES, create(), rzp, NARROW_SCOPES, graph, FIXTURES, apiRequest() (+1 more)
+Nodes (9): seedUser(), Handler, PAGES, NARROW_SCOPES, graph, FIXTURES, requireTestDb(), uniqueSuffix() (+1 more)
 
 ### Community 468 - "Community 468"
 Cohesion: 0.13
@@ -3478,11 +3478,11 @@ Nodes (15): 1.1 Provider: PhonePe PG v2 (Standard Checkout), 1.2 Modes and crede
 
 ### Community 471 - "Community 471"
 Cohesion: 0.02
-Nodes (180): DELETE(), PATCH(), patchSchema, POST(), POST(), Ctx, DELETE(), PATCH() (+172 more)
+Nodes (181): DELETE(), PATCH(), patchSchema, POST(), POST(), Ctx, DELETE(), PATCH() (+173 more)
 
 ### Community 472 - "Community 472"
-Cohesion: 0.05
-Nodes (62): deliverPhoneOtp(), PhoneOtpChannel, sendWhatsAppPart(), POST(), getFeatureFlags, loadSms(), loadWhatsApp(), messagesCreate (+54 more)
+Cohesion: 0.16
+Nodes (14): sendWhatsAppPart(), fillActionSlots(), plainSlug(), whatsappTemplateApproved(), createShortLinkCode(), MESSAGING_URL, SHORT_LINK_BASE(), smsShortUrl() (+6 more)
 
 ### Community 473 - "Community 473"
 Cohesion: 0.17
@@ -3502,7 +3502,7 @@ Nodes (5): Checklist, Related issues, Summary, Test plan, Type of change
 
 ### Community 477 - "Community 477"
 Cohesion: 0.03
-Nodes (13): BasePdfManager, BasePDFStreamRangeReader, BasePDFStreamReader, BaseShading, BaseStream, ColorSpace, IdentityCMap, JBig2CCITTFaxImage (+5 more)
+Nodes (17): BasePdfManager, BasePDFStreamRangeReader, BasePDFStreamReader, BaseShading, BaseStream, CMap, ColorSpace, convertCidString() (+9 more)
 
 ### Community 478 - "Community 478"
 Cohesion: 0.10
@@ -3518,11 +3518,11 @@ Nodes (10): Authorized JavaScript origins, Authorized redirect URIs, Authorized 
 
 ### Community 481 - "Community 481"
 Cohesion: 0.01
-Nodes (198): paging, COST, flagship, infra, spec, d(), owner, tenant() (+190 more)
+Nodes (269): paging, COST, flagship, infra, spec, kybView, d(), owner (+261 more)
 
 ### Community 482 - "Community 482"
 Cohesion: 0.06
-Nodes (35): GET(), ConversationPatch, CannedReply, ConversationDetailResponse, ConversationListResponse, MessageKind, MessageSender, MessageStatus (+27 more)
+Nodes (35): GET(), fetchMock, helpButton(), open(), state, store, ConversationPatch, ListInput (+27 more)
 
 ### Community 483 - "Community 483"
 Cohesion: 0.35
@@ -3545,8 +3545,8 @@ Cohesion: 0.54
 Nodes (6): check(), fail(), flagship(), in_pod(), stores(), smoke.sh script
 
 ### Community 488 - "Community 488"
-Cohesion: 0.04
-Nodes (56): Gtag, planParams(), planPrice(), trackOwnerAuth(), trackStoreApplication(), trackSubscriptionCheckout(), trackSubscriptionPurchase(), EcomFunnelStep (+48 more)
+Cohesion: 0.03
+Nodes (76): Gtag, planParams(), planPrice(), trackOwnerAuth(), trackStoreApplication(), trackSubscriptionCheckout(), trackSubscriptionPurchase(), EcomFunnelStep (+68 more)
 
 ### Community 489 - "Community 489"
 Cohesion: 0.08
@@ -3709,12 +3709,12 @@ Cohesion: 0.11
 Nodes (8): CartItemRow(), CartSkeleton(), CheckoutReviewSkeleton(), CheckoutSkeleton(), SubscribeAddressesSkeleton(), SubscribeQuoteSkeleton(), SubscribeSkeleton(), TRUST
 
 ### Community 535 - "Community 535"
-Cohesion: 0.01
-Nodes (654): builderNode(), BuilderNodeOpts, builderStatus, COLLAPSED_SIZE, collapsedMembers(), collapseEdge(), EdgeEnds, graph (+646 more)
+Cohesion: 0.00
+Nodes (789): builderNode(), BuilderNodeOpts, builderStatus, COLLAPSED_SIZE, collapsedMembers(), collapseEdge(), EdgeEnds, graph (+781 more)
 
 ### Community 538 - "Community 538"
 Cohesion: 0.04
-Nodes (70): handleCancelledAnimations(), Callback, down(), Method, METHODS, BreakerPolicy, CircuitBreaker, Outcome (+62 more)
+Nodes (71): handleCancelledAnimations(), Callback, down(), Method, METHODS, awsDown(), BreakerPolicy, CircuitBreaker (+63 more)
 
 ### Community 539 - "Community 539"
 Cohesion: 0.10
@@ -3761,12 +3761,12 @@ Cohesion: 0.12
 Nodes (36): DriveError, DriveFileRow, classifyDriveUpload(), driveExt(), workspaceToken(), LinkRow, linksForFile(), linksForFolder() (+28 more)
 
 ### Community 553 - "Community 553"
-Cohesion: 0.07
-Nodes (58): GET(), EcomAttention, channelRows(), drillDowns(), TrendBucket, acquisitionReport(), attribution(), bounds() (+50 more)
+Cohesion: 0.09
+Nodes (35): GET(), EcomAttention, attribution(), ENGAGE_ORDER, FUNNEL_STEPS, funnelBy(), funnelRow(), GOOGLE_CLICKS (+27 more)
 
 ### Community 554 - "Community 554"
 Cohesion: 0.04
-Nodes (75): controllerLoginUrl(), controllerPageRefusal(), isPassiveAdminRequest(), PASSIVE_EXACT, PASSIVE_POST, PASSIVE_PREFIXES, isPlanLocked(), controllerStepUpVerdict() (+67 more)
+Nodes (67): controllerPageRefusal(), isPassiveAdminRequest(), PASSIVE_EXACT, PASSIVE_POST, PASSIVE_PREFIXES, isPlanLocked(), clientIp(), HeaderBag (+59 more)
 
 ### Community 555 - "Community 555"
 Cohesion: 0.29
@@ -3777,8 +3777,8 @@ Cohesion: 0.11
 Nodes (30): git(), unitOf(), added, addedLines(), adminScopes(), argv, changed, cwd (+22 more)
 
 ### Community 557 - "Community 557"
-Cohesion: 0.15
-Nodes (21): daysUntil(), ComplianceExpiryRun, DueRow, EXPIRY_REMINDER_DAYS, runComplianceExpiry(), CONSOLE_STATUSES, day(), Doc (+13 more)
+Cohesion: 0.09
+Nodes (33): POST(), POST(), mockQuery, mockQueryOne, adminPayload, mockRequireScope, mockSendApproved, mockSendRejected (+25 more)
 
 ### Community 558 - "Community 558"
 Cohesion: 0.25
@@ -3838,7 +3838,7 @@ Nodes (8): 1. The three features, 2. Decisions already made (yours), 3. Non-obvi
 
 ### Community 576 - "Community 576"
 Cohesion: 0.02
-Nodes (143): showToast, Props, back, mobile, Props, ImageUrlInput(), anchor, detail (+135 more)
+Nodes (123): showToast, Props, back, mobile, ImageUrlInput(), anchor, detail, list (+115 more)
 
 ### Community 578 - "Community 578"
 Cohesion: 0.33
@@ -3862,15 +3862,15 @@ Nodes (18): CardIcon, GENERAL, CardId, CardTone, dayGroups(), GeneralId, groupAt
 
 ### Community 584 - "Community 584"
 Cohesion: 0.02
-Nodes (202): issueOwnerSession(), ownerCookieOptions(), resolveOwnerSession(), setOwnerCookie(), bindingContext(), extractSessionSignals(), readCookie(), SignalRequest (+194 more)
+Nodes (236): issueOwnerSession(), ownerCookieOptions(), resolveOwnerSession(), setOwnerCookie(), bindingContext(), extractSessionSignals(), readCookie(), SignalRequest (+228 more)
 
 ### Community 586 - "Community 586"
-Cohesion: 0.02
-Nodes (119): AI_ENDPOINT, CampaignEditorClient(), EDITABLE, Form, fromCampaign(), newStep(), SAMPLE, Action (+111 more)
+Cohesion: 0.08
+Nodes (4): Builder, DatasetXMLParser, XFAParser, XMLParserBase
 
 ### Community 587 - "Community 587"
-Cohesion: 0.18
-Nodes (18): ai, msg, pool, store, bare(), handleOwnerChat(), handleOwnerEmail(), handleOwnerWhatsApp() (+10 more)
+Cohesion: 0.09
+Nodes (30): POST(), draftReply(), ai, msg, pool, store, bare(), handleOwnerChat() (+22 more)
 
 ### Community 588 - "Community 588"
 Cohesion: 0.18
@@ -3882,7 +3882,7 @@ Nodes (8): 1. Server AI (admin agent, storefront helpers) → the ai-platform ga
 
 ### Community 590 - "Community 590"
 Cohesion: 0.03
-Nodes (36): Harness(), useDialogA11y(), attachedInputs, FakeAutocomplete, renderModal(), AccountAddressForm(), AccountAddressFormProps, AddressFormData (+28 more)
+Nodes (48): push, Harness(), useDialogA11y(), attachedInputs, FakeAutocomplete, renderModal(), describeViolations(), expectNoViolations() (+40 more)
 
 ### Community 591 - "Community 591"
 Cohesion: 0.17
@@ -3923,10 +3923,6 @@ Nodes (7): cluster(), cost, ec2, k8s, NO_COST, server(), tenants
 ### Community 602 - "Community 602"
 Cohesion: 0.16
 Nodes (17): fetchImage(), buildImagePack(), encode(), fitUnder(), IMAGE_SPECS, ImageGroup, imageGroups(), ImagePack (+9 more)
-
-### Community 604 - "Community 604"
-Cohesion: 0.02
-Nodes (161): __dirname, loadSecrets(), REPO_ROOT, shown(), why(), Init, QueueRow, importStore() (+153 more)
 
 ### Community 606 - "Community 606"
 Cohesion: 0.31
@@ -4017,8 +4013,8 @@ Cohesion: 0.11
 Nodes (17): idle, KeyState, runTest(), SaveResult, SecretGroup, SecretRow, Panel(), SaveButton() (+9 more)
 
 ### Community 638 - "Community 638"
-Cohesion: 0.12
-Nodes (17): Brand, Category, Order, Product, ProductImage, ProductVariant, User, BrandProfile (+9 more)
+Cohesion: 0.09
+Nodes (23): POST(), POST(), call(), callsOk, lib, ok, prices, range (+15 more)
 
 ### Community 639 - "Community 639"
 Cohesion: 0.22
@@ -4082,7 +4078,7 @@ Nodes (4): integration-tests, Layout, Playwright (follow-up, not yet set up), Wh
 
 ### Community 662 - "Community 662"
 Cohesion: 0.02
-Nodes (129): FgFrame, MotionHeroSlide, sectionSides, SlidesAspect, SlidesLayout, StoryGroup, BannerSides(), PEEK_FADE (+121 more)
+Nodes (121): FgFrame, MotionHeroSlide, sectionSides, SlidesAspect, SlidesLayout, StoryGroup, BannerSides(), PEEK_FADE (+113 more)
 
 ### Community 663 - "Community 663"
 Cohesion: 0.04
@@ -4121,8 +4117,8 @@ Cohesion: 0.50
 Nodes (3): exclude, extends, include
 
 ### Community 683 - "Community 683"
-Cohesion: 0.03
-Nodes (74): CALL_EXITS, cut(), end(), h, position, draft(), endNode(), h (+66 more)
+Cohesion: 0.09
+Nodes (24): defaultChoices(), KIND_LABEL, matchRequirements(), PickOption, SetupChoice, SetupChoices, SetupItem, SetupSources (+16 more)
 
 ### Community 686 - "Community 686"
 Cohesion: 0.10
@@ -4182,7 +4178,7 @@ Nodes (27): VaultLibraryPage(), PILL_TONE, get(), clientNet(), json(), NO_STORE,
 
 ### Community 705 - "Community 705"
 Cohesion: 0.01
-Nodes (114): AccountShell(), BUSINESS_ACCOUNT_PATHS, PathnameClearer(), B, html(), { loadSitePage }, AUTH_POINTS, AuthPanelTheme (+106 more)
+Nodes (102): AccountShell(), BUSINESS_ACCOUNT_PATHS, PathnameClearer(), B, html(), { loadSitePage }, AUTH_POINTS, AuthPanelTheme (+94 more)
 
 ### Community 706 - "Community 706"
 Cohesion: 0.13
@@ -4242,8 +4238,8 @@ Cohesion: 0.29
 Nodes (6): Create, How the host resolves, Local tenant for testing, One-time env for the tenant admin, Open, Tear down
 
 ### Community 720 - "Community 720"
-Cohesion: 0.04
-Nodes (55): ACTIVITY_EVENTS, AdminSessionController(), ChannelMsg, Sync, confirmFn, counts, list, lock (+47 more)
+Cohesion: 0.03
+Nodes (71): ACTIVITY_EVENTS, AdminSessionController(), ChannelMsg, Sync, DraftConfirmModal(), HeldDraft, LOCK_TYPE, Props (+63 more)
 
 ### Community 721 - "Community 721"
 Cohesion: 0.29
@@ -4251,7 +4247,7 @@ Nodes (5): ADMIN, BASE_RFQ, BUSINESS_DISCOUNTS, QUOTATION_ROW, RFQ_ITEMS
 
 ### Community 723 - "Community 723"
 Cohesion: 0.01
-Nodes (366): MuteToggle(), isMuted(), playBlip(), setMuted(), subs, useAlertsMuted(), Opts, useUnreadTitle() (+358 more)
+Nodes (323): MuteToggle(), isMuted(), playBlip(), setMuted(), subs, useAlertsMuted(), Opts, useUnreadTitle() (+315 more)
 
 ### Community 724 - "Community 724"
 Cohesion: 0.25
@@ -4326,8 +4322,8 @@ Cohesion: 0.33
 Nodes (3): ADMIN, DRAFT_ORDER, VALID_PATCH_BODY
 
 ### Community 745 - "Community 745"
-Cohesion: 0.16
-Nodes (12): setParts, ProductPageInput, { queryOneMock }, Box, fallback, ProductPartsData, setProductParts(), ProductPageParts() (+4 more)
+Cohesion: 0.06
+Nodes (22): FieldState, PriceBreakdown(), ProductUnit, Props, QuoteItem, RequestQuoteButton(), resolveItemState(), SubVariantOption (+14 more)
 
 ### Community 746 - "Community 746"
 Cohesion: 0.33
@@ -4377,9 +4373,13 @@ Nodes (11): Props, GET(), mockSettings, mockQueryMany, ApplyDeliveryResult, appl
 Cohesion: 0.07
 Nodes (49): test_beep_is_what_voice_service_calls_a_beep(), FakeTTS, The pipeline's own decisions, with a fake worker: no audio, no network., Builds every Pipecat service, the turn strategies and the worker against the pin, Stands in for the TTS processor: what goes to it directly, bypassing the LLM., runtime(), test_a_background_result_goes_in_after_the_wait_unless_they_talk(), test_a_background_result_is_traced_when_it_arrives_and_again_when_told() (+41 more)
 
+### Community 759 - "Community 759"
+Cohesion: 0.13
+Nodes (27): refreshUsdInr(), SOURCES, startUsdInrRefresh(), applyRegistryPrices(), buildDefaults(), cellsFor(), claude(), CODED_PRICE_KEYS (+19 more)
+
 ### Community 761 - "Community 761"
-Cohesion: 0.09
-Nodes (26): AzureConfig, defaultEmbedProvider(), EMBED_PROVIDERS, embedCustom(), embedDefault(), embedServes(), handleEmbed(), parseEmbedRequest() (+18 more)
+Cohesion: 0.08
+Nodes (12): CannedReply, ConversationDetailResponse, SendMessageResponse, TenantOption, fetchMock, now, CLOCK, JSON_HDR (+4 more)
 
 ### Community 762 - "Community 762"
 Cohesion: 0.40
@@ -4405,10 +4405,6 @@ Nodes (21): cfg_for(), lang(), Engine choice per call: Sarvam by default, Azure 
 Cohesion: 0.12
 Nodes (16): Adding an entity, Admin, Backfill, Catalog, Cost, Edge cache, Engines, Messages and documents (+8 more)
 
-### Community 774 - "Community 774"
-Cohesion: 0.15
-Nodes (3): seedUser(), uniqueSuffix(), makeCustomerSession()
-
 ### Community 775 - "Community 775"
 Cohesion: 0.09
 Nodes (22): 1. Why this exists, 2.1 Test tiers per service, 2.2 Components, 2.3 API routes, 2.4 Component ownership (import-graph, same walk as `site-editor-imports.test.ts`), 2.5 CI today (`.github/workflows/ci.yml`, run 45339474642, a green PR run), 2. Current state (measured), 3.1 The "visible to a person" check (`tests/ui-kit/visible.ts`) (+14 more)
@@ -4426,8 +4422,8 @@ Cohesion: 0.50
 Nodes (3): exclude, extends, include
 
 ### Community 781 - "Community 781"
-Cohesion: 0.06
-Nodes (56): Ctx, DELETE(), GET(), POST(), POST(), GET(), GET(), Ctx (+48 more)
+Cohesion: 0.07
+Nodes (47): ctx, Ctx, DELETE(), GET(), POST(), POST(), GET(), GET() (+39 more)
 
 ### Community 786 - "Community 786"
 Cohesion: 0.02
@@ -4439,7 +4435,7 @@ Nodes (4): Theme, ThemeContext, ThemeContextType, ThemeProvider()
 
 ### Community 796 - "Community 796"
 Cohesion: 0.15
-Nodes (20): Dim, extractSpecs(), isInStock(), matchOne(), nameOverlap(), NUM, numOrNull(), resolveProducts() (+12 more)
+Nodes (19): GET(), run(), Row, staffByLocale(), mockListNotesSince, mockOwnerAdminEmails, mockSendAuditedMail, note (+11 more)
 
 ### Community 801 - "Community 801"
 Cohesion: 0.13
@@ -4487,7 +4483,7 @@ Nodes (6): PAD, RevenueTrendChart(), fetchMock, PAD, RfqTrendPoint, shortMonth()
 
 ### Community 818 - "Community 818"
 Cohesion: 0.02
-Nodes (176): adminUuid(), aiPricer(), aiTranslationAllowed(), BackfillEstimate, CALLS_PER_STEP, cancelRequest(), checkTarget(), entityWork() (+168 more)
+Nodes (190): getAdminSession, input, reconcileContentLocale, setContentLocale, setStoreLocales, saveContentLocale(), SaveContentLocaleResult, saveStoreLanguages() (+182 more)
 
 ### Community 821 - "Community 821"
 Cohesion: 0.07
@@ -4499,11 +4495,11 @@ Nodes (8): 1. Editing model, 2. Build vs adopt, 3. Data model, 4. AI, 5. Phases 
 
 ### Community 823 - "Community 823"
 Cohesion: 0.04
-Nodes (87): AdminSurface(), CampaignView(), CountUp(), CouponView(), DashboardView(), DocsView(), HEALTH, OrderView() (+79 more)
+Nodes (88): AdminSurface(), CampaignView(), CountUp(), CouponView(), DashboardView(), DocsView(), HEALTH, OrderView() (+80 more)
 
 ### Community 824 - "Community 824"
 Cohesion: 0.01
-Nodes (251): POST(), GET(), Add, POST, Query, uuid, PATCH, Create (+243 more)
+Nodes (214): POST(), GET(), Add, POST, Query, uuid, PATCH, Create (+206 more)
 
 ### Community 825 - "Community 825"
 Cohesion: 0.12
@@ -4514,8 +4510,8 @@ Cohesion: 0.03
 Nodes (111): MultiSelectField(), ProductsAdvancedFilters(), CASH_SQL, INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH, YES_NO, INVOICE_BRANCHES (+103 more)
 
 ### Community 829 - "Community 829"
-Cohesion: 0.10
-Nodes (22): traffic(), channelOf(), brand(), CHANNEL_GROUPS, ChannelGroup, ChannelInput, classifyChannel(), EMAIL_MED (+14 more)
+Cohesion: 0.08
+Nodes (30): GET(), GET(), traffic(), channelOf(), ecomTrafficReport(), brand(), CHANNEL_GROUPS, ChannelGroup (+22 more)
 
 ### Community 830 - "Community 830"
 Cohesion: 0.22
@@ -4534,8 +4530,8 @@ Cohesion: 0.23
 Nodes (18): dist(), acl(), attach_viewer_function(), behaviours(), cache_on(), describe(), find(), main() (+10 more)
 
 ### Community 835 - "Community 835"
-Cohesion: 0.09
-Nodes (11): OwnerConversation, Tenant360, fetchMock, now, fetchMock, list, tenant360(), gate (+3 more)
+Cohesion: 0.14
+Nodes (9): OwnerConversation, Tenant360, fetchMock, list, tenant360(), gate, h, fetchMock (+1 more)
 
 ### Community 838 - "Community 838"
 Cohesion: 0.50
@@ -4586,8 +4582,8 @@ Cohesion: 0.25
 Nodes (7): 1. Razorpay mechanics, 2. Data model, 3. Migrating existing customers (switch now), 4. Code changes, 5. Tests, 6. Decisions (recommended answer in bold), Recurring charges on one Razorpay subscription: plan (2026-11-24)
 
 ### Community 853 - "Community 853"
-Cohesion: 0.20
-Nodes (17): alreadyTracked(), AnalyticsItem, conversionSendTo(), Gtag, itemsValue(), markTracked(), offerIdFromSku(), PurchaseOrder (+9 more)
+Cohesion: 0.27
+Nodes (12): blockValue(), colonAt(), err(), Frontmatter, indentOf(), parseFrontmatter(), Row, scalar() (+4 more)
 
 ### Community 854 - "Community 854"
 Cohesion: 0.14
@@ -4674,8 +4670,8 @@ Cohesion: 0.14
 Nodes (13): 10. As built (2026-11-27), 11. Lead sources: Find businesses (2026-12-17), 1. Concepts, 2. The agent file, 3. Where jobs come from, 4. Tool catalog, 5. Safety (in code, never in the playbook), 6. Admin (+5 more)
 
 ### Community 891 - "Community 891"
-Cohesion: 0.02
-Nodes (91): src(), adminImage, canvas, imgWithSkeleton, read(), storeImage, allSources(), DIR (+83 more)
+Cohesion: 0.04
+Nodes (63): src(), liveRows(), devMode(), APPS, ROOT, trees, walk(), DIRS (+55 more)
 
 ### Community 892 - "Community 892"
 Cohesion: 0.25
@@ -4683,7 +4679,7 @@ Nodes (7): Access, Adding a source, Controller › Audit, How it is built, Tests
 
 ### Community 893 - "Community 893"
 Cohesion: 0.03
-Nodes (104): getAdminSession, input, reconcileContentLocale, setContentLocale, setStoreLocales, saveContentLocale(), SaveContentLocaleResult, saveStoreLanguages() (+96 more)
+Nodes (98): LanguagesPanel(), intl, props, ContactPage(), ON_DEMAND_KINDS, OnDemandKind, readsIn(), getContentLocaleSetting() (+90 more)
 
 ### Community 894 - "Community 894"
 Cohesion: 0.18
@@ -4699,7 +4695,7 @@ Nodes (7): GOOGLE_ADS, GST_PORTAL, HOW_TO, HowTo, META_BUSINESS, GuideLink, Reso
 
 ### Community 899 - "Community 899"
 Cohesion: 0.01
-Nodes (222): onStatus(), TeamHubPage(), FakeES, h, PageHeaderProps, ShareMenuProps, portalRoot(), AudioPlayer() (+214 more)
+Nodes (219): onStatus(), TeamHubPage(), FakeES, h, portalRoot(), AudioPlayer(), RATES, all (+211 more)
 
 ### Community 900 - "Community 900"
 Cohesion: 0.14
@@ -4787,11 +4783,11 @@ Nodes (7): ai-gateway-release.sh script, buildkit(), fetch(), gateway(), pin_ima
 
 ### Community 923 - "Community 923"
 Cohesion: 0.02
-Nodes (93): adminPayload, mockAuth, mockQueryMany, mockSendMail, superAdmins, POST(), ADMIN, mockAnnounce (+85 more)
+Nodes (88): POST(), ADMIN, mockAnnounce, mockAuth, mockDelay, mockGetClient, mockHasScope, mockQuery (+80 more)
 
 ### Community 925 - "Community 925"
-Cohesion: 0.16
-Nodes (13): POST(), draftReply(), listMessages(), ownerConversationRow(), OwnerMessage, Body, GET(), POST() (+5 more)
+Cohesion: 0.19
+Nodes (12): emptiness, exists, FILTER_OPS, FILTER_TYPES, FilterOp, FilterType, isSingleValue(), Condition (+4 more)
 
 ### Community 926 - "Community 926"
 Cohesion: 0.14
@@ -4806,8 +4802,8 @@ Cohesion: 0.38
 Nodes (6): audit, ctx(), del(), gate, patch(), store
 
 ### Community 930 - "Community 930"
-Cohesion: 0.01
-Nodes (308): logoDataUri(), POST(), GET(), DELETE(), GET(), POST(), PUT(), GET() (+300 more)
+Cohesion: 0.02
+Nodes (217): logoDataUri(), GET(), DELETE(), GET(), POST(), PUT(), GET(), POST() (+209 more)
 
 ### Community 931 - "Community 931"
 Cohesion: 0.29
@@ -4883,7 +4879,7 @@ Nodes (7): restore-dump.sh script, do_dump(), do_restore(), JEFFI_CLOUD, pgtool(
 
 ### Community 951 - "Community 951"
 Cohesion: 0.02
-Nodes (55): o, L, addCachedImageOps(), AlternateCS, Annotation, AnnotationBorderStyle, BaseLocalCache, BrotliStream (+47 more)
+Nodes (46): L, addCachedImageOps(), Annotation, AnnotationBorderStyle, buildPostScriptWasmFunction(), CheckedOperatorList, CircleAnnotation, DummyShading (+38 more)
 
 ### Community 952 - "Community 952"
 Cohesion: 0.13
@@ -4899,7 +4895,7 @@ Nodes (19): call(), covered, Handler, load(), LOADERS, MANAGER_ROUTES, MIDDLEWAR
 
 ### Community 957 - "Community 957"
 Cohesion: 0.01
-Nodes (253): GET(), POST(), GET(), POST(), GET(), POST(), POST(), POST() (+245 more)
+Nodes (226): GET(), POST(), GET(), POST(), GET(), POST(), POST(), POST() (+218 more)
 
 ### Community 958 - "Community 958"
 Cohesion: 0.33
@@ -4910,8 +4906,8 @@ Cohesion: 0.22
 Nodes (9): esc(), gh(), here, m, manifestFile, page(), server, state (+1 more)
 
 ### Community 960 - "Community 960"
-Cohesion: 0.03
-Nodes (90): { send, getProviderPolicy }, { billingTenantId, getTenantSender }, getProviderPolicy, messagingRows, awsSmsProvider, awsSmsProviderFor(), awsWhatsAppProvider, awsWhatsAppProviderFor() (+82 more)
+Cohesion: 0.15
+Nodes (10): calls(), CHAT, CTX, CUSTOMER, fetchMock, h, INFO, REVIEW (+2 more)
 
 ### Community 961 - "Community 961"
 Cohesion: 0.17
@@ -5023,7 +5019,7 @@ Nodes (4): Becoming a maintainer, Governance, How decisions are made, Roles
 
 ### Community 1004 - "Community 1004"
 Cohesion: 0.01
-Nodes (531): POST(), POST(), POST(), GET(), ADMIN, call(), ctx, req() (+523 more)
+Nodes (547): POST(), POST(), POST(), GET(), GET(), POST(), GET(), GET() (+539 more)
 
 ### Community 1005 - "Community 1005"
 Cohesion: 0.17
@@ -5074,8 +5070,8 @@ Cohesion: 0.25
 Nodes (6): kv, LOADER, Req, reqs, ROOT, sm
 
 ### Community 1018 - "Community 1018"
-Cohesion: 0.22
-Nodes (13): photos, CATEGORY, main(), main(), Product, arg(), jsonFiles(), loadEnv() (+5 more)
+Cohesion: 0.21
+Nodes (11): EcomCustomersTable(), prompt, push, refresh, toastError, toastSuccess, PurgeCustomerButton(), purgeCustomers() (+3 more)
 
 ### Community 1020 - "Community 1020"
 Cohesion: 0.33
@@ -5106,8 +5102,8 @@ Cohesion: 0.06
 Nodes (46): cache, invalidateProviderPolicy(), AI_EMBED_PROVIDERS, AI_IMAGE_PROVIDERS, AI_IMAGE_QUALITIES, AI_KEYS, AI_MODEL_CAPABILITIES, AI_STT_PROVIDERS (+38 more)
 
 ### Community 1027 - "Community 1027"
-Cohesion: 0.16
-Nodes (8): fetchMock, helpButton(), open(), state, store, CHANNEL_LABEL, HelpChatMessage, HelpChatResponse
+Cohesion: 0.36
+Nodes (9): GET(), call(), duplicateLine(), num(), parsePrefillLines(), PrefillLine, r2(), r3() (+1 more)
 
 ### Community 1028 - "Community 1028"
 Cohesion: 0.17
@@ -5178,8 +5174,8 @@ Cohesion: 0.22
 Nodes (8): 1. Background tools (runtime class), 2. Call events: start main-graph nodes mid-call, 3. Atomic Showcase nodes, 4. Template "Showcase, short calls" (`showcase-short-calls`), 5. Honest holds, Checks, Why, Workflow calls: background tools, call events and atomic Showcase nodes
 
 ### Community 1046 - "Community 1046"
-Cohesion: 0.22
-Nodes (4): ctxFor(), getLock(), listRequests(), post()
+Cohesion: 0.12
+Nodes (10): ctxFor(), getLock(), listRequests(), post(), NARROW_INV, NARROW_ORDERS, h, create() (+2 more)
 
 ### Community 1047 - "Community 1047"
 Cohesion: 0.33
@@ -5198,8 +5194,8 @@ Cohesion: 0.20
 Nodes (6): calls, can, detail(), job(), routes, toast
 
 ### Community 1051 - "Community 1051"
-Cohesion: 0.04
-Nodes (20): assert(), buildMeshVertexData(), CCITTFaxStream, convertBlackAndWhiteToRGBA(), convertToRGBA(), createImage(), createImageDict(), createPNGLikeImage() (+12 more)
+Cohesion: 0.02
+Nodes (26): AsciiHexStream, assert(), BrotliStream, CCITTFaxStream, CFF, CFFFont, convertBlackAndWhiteToRGBA(), convertToRGBA() (+18 more)
 
 ### Community 1052 - "Community 1052"
 Cohesion: 0.27
@@ -5231,7 +5227,7 @@ Nodes (8): admin, branches, catParams, mockQuery, mockQueryOne, publishCategoryD
 
 ### Community 1060 - "Community 1060"
 Cohesion: 0.00
-Nodes (664): Created, AdminSelectProps, SelectOption, AdvancedFilterTrigger(), CHIP_ENGLISH, chipLabel(), ChipWords, fieldIsActive() (+656 more)
+Nodes (739): AddServiceAccountForm(), Created, AdminSelectProps, SelectOption, AdvancedFilterTrigger(), CHIP_ENGLISH, chipLabel(), ChipWords (+731 more)
 
 ### Community 1061 - "Community 1061"
 Cohesion: 0.22
@@ -5266,8 +5262,8 @@ Cohesion: 0.39
 Nodes (7): nodeServiceName(), parseResourceAttributes(), sampling(), signalUrl(), telemetryConfig, trimSlashes(), config()
 
 ### Community 1070 - "Community 1070"
-Cohesion: 0.22
-Nodes (11): verifyMetaSignature(), GET(), hasCommentEvent(), lastSync, POST(), storeFor(), lookup, metaApp (+3 more)
+Cohesion: 0.17
+Nodes (8): admin, mockAuth, mockHasScope, mockOrder, mockQuery, mockQueryOne, mockSendStatus, routeParams
 
 ### Community 1072 - "Community 1072"
 Cohesion: 0.05
@@ -5366,8 +5362,8 @@ Cohesion: 0.23
 Nodes (8): drain(), sleep(), within(), DrainParts, redacted(), scrub(), shutdownOnSignals(), state
 
 ### Community 1097 - "Community 1097"
-Cohesion: 0.08
-Nodes (35): anthropicAvailable(), anthropicChat(), anthropicModels(), anthropicVision(), base(), buildParams(), clientFor(), clients (+27 more)
+Cohesion: 0.05
+Nodes (53): anthropicAvailable(), anthropicChat(), anthropicModels(), anthropicVision(), base(), buildParams(), clientFor(), clients (+45 more)
 
 ### Community 1098 - "Community 1098"
 Cohesion: 0.29
@@ -5382,12 +5378,12 @@ Cohesion: 0.29
 Nodes (5): allowlist(), COMPONENT, put(), repo, ROUTE
 
 ### Community 1101 - "Community 1101"
-Cohesion: 0.02
-Nodes (132): invalidateMessagingEntitlement(), messagingEntitlement, getComplianceDocument(), reviewComplianceDocument(), GET(), auth, call(), reg (+124 more)
+Cohesion: 0.18
+Nodes (6): Brand, Category, Product, ProductsSearch(), fetchMock, push
 
 ### Community 1102 - "Community 1102"
-Cohesion: 0.07
-Nodes (83): B2bPricingDemo(), TIER_PRICE, BRANDS, CashSaleDemo(), ITEMS, TOTAL, CategoriesDemo(), PRODUCTS (+75 more)
+Cohesion: 0.06
+Nodes (88): B2bPricingDemo(), TIER_PRICE, BRANDS, CashSaleDemo(), ITEMS, TOTAL, CategoriesDemo(), PRODUCTS (+80 more)
 
 ### Community 1103 - "Community 1103"
 Cohesion: 0.33
@@ -5395,7 +5391,7 @@ Nodes (5): ADMIN, CREDS, m, post(), req()
 
 ### Community 1105 - "Community 1105"
 Cohesion: 0.03
-Nodes (100): POST(), POST(), mockQuery, mockQueryOne, adminPayload, mockRequireScope, mockSendApproved, mockSendRejected (+92 more)
+Nodes (113): deliverPhoneOtp(), PhoneOtpChannel, headlineIn(), HEADLINES, isOwnHeadline(), dispatch(), POST(), getFeatureFlags (+105 more)
 
 ### Community 1106 - "Community 1106"
 Cohesion: 0.33
@@ -5406,8 +5402,8 @@ Cohesion: 0.12
 Nodes (17): accessToken(), BqResult, call(), gcpCategory(), gcpFetcher, parseBqRows(), postJson(), _setPollDelay() (+9 more)
 
 ### Community 1110 - "Community 1110"
-Cohesion: 0.05
-Nodes (64): templateParams(), APPLY, Row, APPLY, main(), maxPlaceholder(), Row, shiftBlocks() (+56 more)
+Cohesion: 0.06
+Nodes (58): templateParams(), APPLY, Row, APPLY, main(), maxPlaceholder(), Row, shiftBlocks() (+50 more)
 
 ### Community 1111 - "Community 1111"
 Cohesion: 0.13
@@ -5442,8 +5438,8 @@ Cohesion: 0.60
 Nodes (4): aws-roles.sh script, AWS_REGION, policy(), trust()
 
 ### Community 1119 - "Community 1119"
-Cohesion: 0.06
-Nodes (42): POST(), POST(), DELETE(), PATCH(), POST(), GET(), POST(), block() (+34 more)
+Cohesion: 0.14
+Nodes (10): CHAT_ROUTES, chatReq(), db, LOC, m, PARAMS, req(), row (+2 more)
 
 ### Community 1120 - "Community 1120"
 Cohesion: 0.25
@@ -5490,8 +5486,8 @@ Cohesion: 0.29
 Nodes (5): auth, kyb, mail, query, reg
 
 ### Community 1131 - "Community 1131"
-Cohesion: 0.27
-Nodes (10): publishSessionEvent(), SessionEvent, SessionLogoutReason, subscribeSessionEvents(), ensureSubscriber(), local, publish(), realRedis() (+2 more)
+Cohesion: 0.22
+Nodes (7): mockAuth, mockHasScope, mockQuery, mockQueryOne, proposedTool, regularAdminPayload, superAdminPayload
 
 ### Community 1132 - "Community 1132"
 Cohesion: 0.29
@@ -5506,8 +5502,8 @@ Cohesion: 0.29
 Nodes (5): otp, issueStaffToken, resolveAdminByEmail, resolveTenantId, setStaffCookie
 
 ### Community 1135 - "Community 1135"
-Cohesion: 0.28
-Nodes (10): BUSINESS_FACTS, El, factPath(), negated(), Path, standIn(), standInNode(), staticText() (+2 more)
+Cohesion: 0.22
+Nodes (6): PARAMS, ADMIN, mockAuth, mockHasScope, mockQueryOne, SHIPMENT_DATA
 
 ### Community 1136 - "Community 1136"
 Cohesion: 0.40
@@ -5738,8 +5734,8 @@ Cohesion: 0.25
 Nodes (7): Code style, Contributing, Database changes, Development setup, License of contributions, Pull requests, Reporting bugs and requesting features
 
 ### Community 1202 - "Community 1202"
-Cohesion: 0.24
-Nodes (8): applyEdgeCache(), bareHost(), edgeCacheControl(), EdgeRequest, LISTING_PARAMS, NEVER_CACHED_HEADERS, Opts, isTrackingParam()
+Cohesion: 0.22
+Nodes (6): admin, mockAuth, mockHasScope, mockQuery, mockQueryOne, params
 
 ### Community 1203 - "Community 1203"
 Cohesion: 0.15
@@ -5775,7 +5771,7 @@ Nodes (3): ADMIN, m, target
 
 ### Community 1211 - "Community 1211"
 Cohesion: 0.04
-Nodes (87): BatchRow, BatchSerialLabelPicker(), BatchSerialLabelPickerProps, fmtDate(), Mode, SerialProductRow, SerialRow, BatchSerialLabels() (+79 more)
+Nodes (91): BatchRow, BatchSerialLabelPicker(), BatchSerialLabelPickerProps, fmtDate(), Mode, SerialProductRow, SerialRow, batches (+83 more)
 
 ### Community 1212 - "Community 1212"
 Cohesion: 0.23
@@ -5786,8 +5782,8 @@ Cohesion: 0.83
 Nodes (3): exists(), read_secret(), store-secret.sh script
 
 ### Community 1214 - "Community 1214"
-Cohesion: 0.12
-Nodes (9): rz, rz, startRun, h, deliver, requireTestDb(), cleanupRows(), endPool() (+1 more)
+Cohesion: 0.15
+Nodes (6): rz, rz, startRun, deliver, endPool(), makeOwnerSession()
 
 ### Community 1217 - "Community 1217"
 Cohesion: 0.16
@@ -5918,16 +5914,16 @@ Cohesion: 0.20
 Nodes (10): diff(), editCancel, editSave, locked, push, refresh, setup(), showConfirm (+2 more)
 
 ### Community 1335 - "Community 1335"
-Cohesion: 0.04
-Nodes (46): AdminCertificatesDialog(), certState, MemberCert, laptop, old, phone, refresh, AdminShortcutHandler() (+38 more)
+Cohesion: 0.08
+Nodes (18): AdminCertificatesDialog(), certState, MemberCert, laptop, old, phone, refresh, AdminUser (+10 more)
 
 ### Community 1336 - "Community 1336"
 Cohesion: 0.25
 Nodes (7): 1. `drive.file`: Export to Google Sheets, 2. `drive`: Google Drive inside the admin, 3. `documents`: Edit in Google Docs, 4. `spreadsheets.readonly`: product import, 5. Disconnect (end of the video), Before recording, Google Workspace demo: what to record per scope
 
 ### Community 1338 - "Community 1338"
-Cohesion: 0.23
-Nodes (9): autoSubVariantSku(), DIMS_REQUIRED_TYPES, emptySubVariantDraft(), InheritedShipping, Props, SubVariantDraft, SubVariantEditor(), pkgs (+1 more)
+Cohesion: 0.22
+Nodes (6): admin, mockAuth, mockHasScope, mockQuery, mockQueryOne, params
 
 ### Community 1339 - "Community 1339"
 Cohesion: 0.29
@@ -5954,8 +5950,8 @@ Cohesion: 0.25
 Nodes (5): calls, canWrite, facets, push, routes
 
 ### Community 1348 - "Community 1348"
-Cohesion: 0.29
-Nodes (3): BIZ_USER, MOCK_ORDERS, USER
+Cohesion: 0.22
+Nodes (7): mockAuth, mockQueryOne, mockSendInvite, params, regularAdmin, sampleRow, superAdmin
 
 ### Community 1349 - "Community 1349"
 Cohesion: 0.33
@@ -5986,12 +5982,12 @@ Cohesion: 0.29
 Nodes (6): 1. The live case, 2. One source of truth, 3. The consistency check (build/reconcile.ts), 4. Field-by-field audit, 5. Gaps kept on purpose and follow-ups outside this change, Showcase input parity: call-built sites vs ecom-built sites
 
 ### Community 1358 - "Community 1358"
-Cohesion: 0.27
-Nodes (3): ProductInfo, ReviewPage(), REVIEW_TAGS
+Cohesion: 0.25
+Nodes (4): mockAuth, mockHasScope, mockQueryOne, adminPayload
 
 ### Community 1359 - "Community 1359"
 Cohesion: 0.02
-Nodes (134): AdvancedFilterPanel(), SampleCatalog, ADDRESS_NAMES, ORDER_STATES, Product, QUOTE_STATES, ThemedSample(), StudioSite (+126 more)
+Nodes (152): AdvancedFilterPanel(), photos, SampleCatalog, Body, POST(), ctx, SiteDocInvalid, ADDRESS_NAMES (+144 more)
 
 ### Community 1360 - "Community 1360"
 Cohesion: 0.21
@@ -6051,7 +6047,7 @@ Nodes (7): saveAuthPolicy(), GET(), PUT(), readSignInPolicy(), SignInPolicyView,
 
 ### Community 1378 - "Community 1378"
 Cohesion: 0.02
-Nodes (111): AdminTypeaheadProps, SuggestItem, items, AppState, EMPTY, fetchMock, stateOwn, statePlatform (+103 more)
+Nodes (107): AdminTypeaheadProps, SuggestItem, items, AdminScopesProvider(), networks, Agenda(), slotFor(), month (+99 more)
 
 ### Community 1379 - "Community 1379"
 Cohesion: 0.33
@@ -6066,8 +6062,8 @@ Cohesion: 0.33
 Nodes (3): confirm, refresh, showToast
 
 ### Community 1384 - "Community 1384"
-Cohesion: 0.36
-Nodes (4): productIdsFor(), searchCatalog(), toMatch(), withTimeout()
+Cohesion: 0.32
+Nodes (6): autoMessagesError(), AutoMessagesSettings(), Away, ERRORS, Greeting, intIn()
 
 ### Community 1385 - "Community 1385"
 Cohesion: 0.50
@@ -6095,15 +6091,15 @@ Nodes (5): auth, cart, identity, logout, user
 
 ### Community 1392 - "Community 1392"
 Cohesion: 0.03
-Nodes (197): PaidGenerationError, HELPABLE, POST(), m, post(), SESSION, studioAnswersOf(), studioInferred() (+189 more)
+Nodes (205): PaidGenerationError, HELPABLE, POST(), m, post(), SESSION, studioAnswersOf(), studioInferred() (+197 more)
 
 ### Community 1393 - "Community 1393"
 Cohesion: 0.60
 Nodes (5): collectRaw(), ensureFingerprintCookie(), readCookie(), sha256Hex(), writeCookie()
 
 ### Community 1394 - "Community 1394"
-Cohesion: 0.04
-Nodes (72): sendOrderDelayEmail(), GET(), POST(), GET(), POST(), CTX, authorize(), GET() (+64 more)
+Cohesion: 0.32
+Nodes (7): subscribeTeamFrames(), events(), REVIEW_FEATURES, REVIEW_VIEWS, TeamHubTabs(), viewFor(), VIEWS
 
 ### Community 1395 - "Community 1395"
 Cohesion: 0.29
@@ -6142,8 +6138,8 @@ Cohesion: 0.20
 Nodes (8): mergeStatus(), PLATFORM_ITEMS, STEPS, detectAll(), platformStatus(), RESOLVERS, StatusContext, visibleSteps()
 
 ### Community 1405 - "Community 1405"
-Cohesion: 0.29
-Nodes (5): COLOR_CLASSES, CustomerTags(), CustomerTagsProps, Tag, TagDefinition
+Cohesion: 0.32
+Nodes (3): FoldedCard(), ItemUnavailableCard(), UnavailableItem
 
 ### Community 1406 - "Community 1406"
 Cohesion: 0.50
@@ -6207,11 +6203,11 @@ Nodes (5): fetchMock, items, replace, showToast, sp
 
 ### Community 1433 - "Community 1433"
 Cohesion: 0.01
-Nodes (227): lockedByOther(), lockedOr(), cancelSession(), saveSession(), ADMIN, mockAuth, mockFetch, mockHasScope (+219 more)
+Nodes (241): lockedByOther(), lockedOr(), cancelSession(), saveSession(), ADMIN, mockAuth, mockFetch, mockHasScope (+233 more)
 
 ### Community 1435 - "Community 1435"
 Cohesion: 0.02
-Nodes (152): GET(), adminPayload, { queryMock, queryOneMock, queryManyMock, queryCountMock, authenticateAdminMock }, sampleBrand, sampleBrandList, adminPayload, { queryMock, queryManyMock, queryCountMock, authenticateAdminMock }, sampleCategories (+144 more)
+Nodes (166): GET(), adminPayload, { queryMock, queryOneMock, queryManyMock, queryCountMock, authenticateAdminMock }, sampleBrand, sampleBrandList, adminPayload, { queryMock, queryManyMock, queryCountMock, authenticateAdminMock }, sampleCategories (+158 more)
 
 ### Community 1437 - "Community 1437"
 Cohesion: 0.24
@@ -6250,8 +6246,8 @@ Cohesion: 0.49
 Nodes (9): _client(), _h(), test_events_validated_and_terminal_counted(), test_faults_down_and_until(), test_heard_serves_each_utterance_once(), test_session_needs_the_voice_token_for_that_call(), test_tools_return_scripted_replies_and_are_logged(), test_voice_config_matches_the_controller_shape_without_secrets() (+1 more)
 
 ### Community 1452 - "Community 1452"
-Cohesion: 0.29
-Nodes (4): CatalogueType, PackageTypeOption, STATIC_CODES, usePackageTypeOptions()
+Cohesion: 0.39
+Nodes (6): CallUsage, num(), obj(), readUsage(), recordCallUsage(), usageParts()
 
 ### Community 1454 - "Community 1454"
 Cohesion: 0.43
@@ -6293,25 +6289,29 @@ Nodes (3): confirmFn, rows, showToast
 Cohesion: 0.60
 Nodes (3): item(), overview(), plan()
 
+### Community 1523 - "Community 1523"
+Cohesion: 0.36
+Nodes (6): OrderDispute, orderDisputes(), OrderRefund, orderRefunds(), paidWith(), queryMany
+
 ### Community 1524 - "Community 1524"
 Cohesion: 0.22
 Nodes (8): Controller inventory, Fixed in this branch, For the founder (pricing decisions), For the main session (site-builder charges, not edited here), How a charge works, Money endpoints audit (15 Dec 2026), Noted, not fixed (low), Store-side inventory
 
 ### Community 1526 - "Community 1526"
 Cohesion: 0.03
-Nodes (138): GET(), GET(), on(), base(), GET(), mask(), NAME, POST() (+130 more)
+Nodes (123): GET(), GET(), on(), isGithubLogin(), GET(), listControllerSessions(), markRecoveryCodesSaved(), replaceRecoveryCodes() (+115 more)
 
 ### Community 1527 - "Community 1527"
-Cohesion: 0.33
-Nodes (3): { queryOne, queryMany }, session, user
+Cohesion: 0.29
+Nodes (4): AUTH_USER, CART_ITEM, CREATED_ORDER, MOCK_USER
 
 ### Community 1531 - "Community 1531"
 Cohesion: 0.40
 Nodes (3): loadBody, settings, showToast
 
 ### Community 1532 - "Community 1532"
-Cohesion: 0.40
-Nodes (3): lines(), ProductInfoSections(), Faq
+Cohesion: 0.29
+Nodes (4): capturedConfigs, importRegistry(), poolOn, poolQuery
 
 ### Community 1533 - "Community 1533"
 Cohesion: 0.25
@@ -6326,8 +6326,8 @@ Cohesion: 0.40
 Nodes (3): fetchMock, payload, thread
 
 ### Community 1536 - "Community 1536"
-Cohesion: 0.40
-Nodes (3): DeliveryDemo(), STOPS, Timeline()
+Cohesion: 0.29
+Nodes (5): bench, params, replace, scanSpy, WAREHOUSES
 
 ### Community 1538 - "Community 1538"
 Cohesion: 0.33
@@ -6354,8 +6354,8 @@ Cohesion: 0.14
 Nodes (23): ADMIN_PATH, clip(), DOMAIN_FAILED, DomainState, KybMissing, KybStatus, loadKybStatus(), loadPlanOptions() (+15 more)
 
 ### Community 1545 - "Community 1545"
-Cohesion: 0.29
-Nodes (4): batches, serialProducts, serials, showToast
+Cohesion: 0.47
+Nodes (4): authorized(), digest(), OPEN_PATHS, parseTokens()
 
 ### Community 1546 - "Community 1546"
 Cohesion: 0.36
@@ -6389,9 +6389,21 @@ Nodes (3): mockCookieStore, NEW_USER, VALID_BODY
 Cohesion: 0.40
 Nodes (3): apiMock, post, showToast
 
+### Community 1557 - "Community 1557"
+Cohesion: 0.40
+Nodes (3): handlers(), show(), tree
+
+### Community 1558 - "Community 1558"
+Cohesion: 0.33
+Nodes (4): empty, graph, next, validation
+
 ### Community 1559 - "Community 1559"
 Cohesion: 0.28
 Nodes (5): jsonResponse(), LWA_ENV, mockFetch, tokenResponse(), withToken()
+
+### Community 1561 - "Community 1561"
+Cohesion: 0.50
+Nodes (3): post(), req(), V
 
 ### Community 1567 - "Community 1567"
 Cohesion: 0.17
@@ -6486,8 +6498,8 @@ Cohesion: 0.29
 Nodes (4): calls, open, rows, scopes
 
 ### Community 1608 - "Community 1608"
-Cohesion: 0.08
-Nodes (31): cluster, http, installDrain(), lifecycle(), main(), os, { installDrain, graceMs }, setup() (+23 more)
+Cohesion: 0.07
+Nodes (37): cluster, http, installDrain(), lifecycle(), main(), os, { installDrain, graceMs }, setup() (+29 more)
 
 ### Community 1609 - "Community 1609"
 Cohesion: 0.29
@@ -6577,10 +6589,6 @@ Nodes (3): sync-production.sh script, push(), report()
 Cohesion: 0.67
 Nodes (3): japp(), JEFFI_CLOUD, pg-app-role.sh script
 
-### Community 1654 - "Community 1654"
-Cohesion: 0.40
-Nodes (4): replace, tabs, SiteControlsTab, SiteControlsTabs()
-
 ### Community 1662 - "Community 1662"
 Cohesion: 0.01
 Nodes (246): AccountCoupons(), STATUS_STYLES, AccountDeletionPanel(), useLeaveTo(), POPUP_KEYS, useSignInErrorText(), BusinessHeader(), AUTH_PAGES (+238 more)
@@ -6591,7 +6599,7 @@ Nodes (4): api, refresh, showConfirm, showToast
 
 ### Community 1670 - "Community 1670"
 Cohesion: 0.04
-Nodes (163): POST(), sendMailerBroadcast(), POST(), GET(), POWERED_BY_SOURCE, PoweredBySurface, currentPlanCanHidePoweredBy(), currentPoweredBySlug() (+155 more)
+Nodes (152): POST(), adminPayload, mockAuth, mockQueryMany, mockSendMail, superAdmins, sendMailerBroadcast(), POST() (+144 more)
 
 ### Community 1699 - "Community 1699"
 Cohesion: 0.25
@@ -6611,19 +6619,19 @@ Nodes (3): groups, jump, needs
 
 ### Community 1730 - "Community 1730"
 Cohesion: 0.01
-Nodes (640): createBrand(), createCategory(), createCoupon(), AddBrandPage(), AddCategoryPage(), AddCouponPage(), AddProductPage(), AddReviewFormPage() (+632 more)
+Nodes (660): createBrand(), createCategory(), createCoupon(), AddBrandPage(), AddCategoryPage(), AddCouponPage(), AddProductPage(), AddReviewFormPage() (+652 more)
 
 ## Knowledge Gaps
 - **20876 isolated node(s):** `post-commit-summary.sh script`, `pre-commit-validate.sh script`, `build-client-ca-bundle.sh script`, `Handler`, `NARROW_INV` (+20871 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **335 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **333 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `fn` connect `Community 74` to `Community 257`, `Community 390`, `Community 1670`, `Community 7`, `Community 135`, `Community 14`, `Community 279`, `Community 28`, `Community 285`, `Community 287`, `Community 32`, `Community 34`, `Community 1443`, `Community 423`, `Community 41`, `Community 173`, `Community 437`, `Community 438`, `Community 695`, `Community 824`, `Community 957`, `Community 318`, `Community 67`, `Community 581`, `Community 454`, `Community 205`, `Community 1101`, `Community 340`, `Community 216`, `Community 217`, `Community 604`, `Community 222`, `Community 607`, `Community 235`, `Community 109`, `Community 373`, `Community 1526`, `Community 119`, `Community 1016`, `Community 249`, `Community 374`?**
+- **Why does `fn` connect `Community 306` to `Community 0`, `Community 257`, `Community 390`, `Community 1670`, `Community 7`, `Community 135`, `Community 268`, `Community 14`, `Community 279`, `Community 1433`, `Community 28`, `Community 285`, `Community 287`, `Community 34`, `Community 1443`, `Community 423`, `Community 41`, `Community 173`, `Community 437`, `Community 438`, `Community 695`, `Community 824`, `Community 957`, `Community 318`, `Community 67`, `Community 581`, `Community 454`, `Community 205`, `Community 340`, `Community 216`, `Community 217`, `Community 222`, `Community 607`, `Community 354`, `Community 235`, `Community 109`, `Community 373`, `Community 1526`, `Community 119`, `Community 1016`, `Community 249`, `Community 374`, `Community 380`?**
   _High betweenness centrality (0.061) - this node is a cross-community bridge._
-- **Why does `queryMany()` connect `Community 386` to `Community 1`, `Community 4`, `Community 6`, `Community 7`, `Community 523`, `Community 14`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 23`, `Community 24`, `Community 25`, `Community 542`, `Community 31`, `Community 34`, `Community 35`, `Community 1060`, `Community 549`, `Community 552`, `Community 45`, `Community 49`, `Community 50`, `Community 52`, `Community 55`, `Community 58`, `Community 68`, `Community 72`, `Community 74`, `Community 77`, `Community 1105`, `Community 594`, `Community 83`, `Community 84`, `Community 82`, `Community 85`, `Community 87`, `Community 90`, `Community 92`, `Community 1119`, `Community 1122`, `Community 102`, `Community 105`, `Community 106`, `Community 109`, `Community 110`, `Community 111`, `Community 117`, `Community 133`, `Community 1670`, `Community 135`, `Community 136`, `Community 659`, `Community 148`, `Community 157`, `Community 164`, `Community 171`, `Community 179`, `Community 183`, `Community 695`, `Community 1211`, `Community 187`, `Community 703`, `Community 1730`, `Community 195`, `Community 709`, `Community 198`, `Community 201`, `Community 203`, `Community 210`, `Community 213`, `Community 215`, `Community 218`, `Community 219`, `Community 225`, `Community 230`, `Community 231`, `Community 233`, `Community 235`, `Community 239`, `Community 757`, `Community 246`, `Community 249`, `Community 255`, `Community 257`, `Community 264`, `Community 267`, `Community 268`, `Community 786`, `Community 279`, `Community 280`, `Community 281`, `Community 796`, `Community 291`, `Community 292`, `Community 293`, `Community 294`, `Community 299`, `Community 301`, `Community 818`, `Community 306`, `Community 308`, `Community 311`, `Community 312`, `Community 313`, `Community 824`, `Community 317`, `Community 318`, `Community 832`, `Community 326`, `Community 327`, `Community 329`, `Community 333`, `Community 1367`, `Community 856`, `Community 343`, `Community 858`, `Community 348`, `Community 353`, `Community 358`, `Community 872`, `Community 1384`, `Community 363`, `Community 370`, `Community 1394`, `Community 372`, `Community 374`, `Community 1401`, `Community 380`, `Community 893`, `Community 382`, `Community 390`, `Community 393`, `Community 909`, `Community 401`, `Community 404`, `Community 1433`, `Community 923`, `Community 1435`, `Community 416`, `Community 930`, `Community 1443`, `Community 422`, `Community 940`, `Community 430`, `Community 434`, `Community 440`, `Community 957`, `Community 448`, `Community 450`, `Community 963`, `Community 969`, `Community 970`, `Community 464`, `Community 471`, `Community 474`, `Community 481`, `Community 995`, `Community 1004`, `Community 1006`, `Community 1022`?**
+- **Why does `queryMany()` connect `Community 386` to `Community 1`, `Community 1027`, `Community 4`, `Community 6`, `Community 7`, `Community 523`, `Community 14`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 23`, `Community 24`, `Community 25`, `Community 542`, `Community 31`, `Community 34`, `Community 35`, `Community 1060`, `Community 549`, `Community 552`, `Community 45`, `Community 557`, `Community 48`, `Community 50`, `Community 52`, `Community 55`, `Community 58`, `Community 68`, `Community 72`, `Community 74`, `Community 77`, `Community 594`, `Community 83`, `Community 84`, `Community 82`, `Community 85`, `Community 87`, `Community 90`, `Community 92`, `Community 1119`, `Community 1122`, `Community 102`, `Community 105`, `Community 106`, `Community 109`, `Community 110`, `Community 111`, `Community 117`, `Community 133`, `Community 1670`, `Community 135`, `Community 136`, `Community 139`, `Community 659`, `Community 148`, `Community 157`, `Community 164`, `Community 171`, `Community 179`, `Community 183`, `Community 695`, `Community 1211`, `Community 187`, `Community 703`, `Community 1730`, `Community 195`, `Community 709`, `Community 198`, `Community 201`, `Community 203`, `Community 210`, `Community 213`, `Community 215`, `Community 218`, `Community 219`, `Community 225`, `Community 230`, `Community 231`, `Community 233`, `Community 235`, `Community 239`, `Community 757`, `Community 246`, `Community 249`, `Community 255`, `Community 257`, `Community 264`, `Community 267`, `Community 268`, `Community 786`, `Community 279`, `Community 280`, `Community 281`, `Community 291`, `Community 292`, `Community 293`, `Community 294`, `Community 299`, `Community 301`, `Community 306`, `Community 818`, `Community 308`, `Community 311`, `Community 824`, `Community 313`, `Community 312`, `Community 317`, `Community 318`, `Community 832`, `Community 326`, `Community 327`, `Community 329`, `Community 333`, `Community 1367`, `Community 856`, `Community 343`, `Community 858`, `Community 348`, `Community 353`, `Community 358`, `Community 872`, `Community 363`, `Community 370`, `Community 372`, `Community 374`, `Community 1401`, `Community 380`, `Community 893`, `Community 382`, `Community 390`, `Community 393`, `Community 909`, `Community 401`, `Community 404`, `Community 1433`, `Community 1435`, `Community 923`, `Community 416`, `Community 930`, `Community 1443`, `Community 422`, `Community 940`, `Community 430`, `Community 434`, `Community 440`, `Community 957`, `Community 448`, `Community 450`, `Community 963`, `Community 969`, `Community 970`, `Community 464`, `Community 471`, `Community 474`, `Community 481`, `Community 995`, `Community 1004`, `Community 1006`, `Community 1523`, `Community 1022`?**
   _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Why does `Client` connect `Community 99` to `Community 448`, `Community 641`, `Community 1730`, `Community 35`, `Community 1060`, `Community 899`, `Community 264`, `Community 202`, `Community 1195`, `Community 76`, `Community 1421`, `Community 13`, `Community 235`, `Community 210`, `Community 498`, `Community 126`?**
   _High betweenness centrality (0.042) - this node is a cross-community bridge._
@@ -6632,6 +6640,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `post-commit-summary.sh script`, `pre-commit-validate.sh script`, `build-client-ca-bundle.sh script` to the rest of the system?**
   _21089 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.04891089108910891 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.043758043758043756 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
   _Cohesion score 0.023348330570684347 - nodes in this community are weakly interconnected._

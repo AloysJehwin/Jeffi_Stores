@@ -37225,8 +37225,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/shared/CheckoutReviewPage.test.tsx": {
-    "mtime": 1797137825.8362405,
-    "ast_hash": "74eee04b7b796f19056f32a87c19c96f",
+    "mtime": 1797596652.1168132,
+    "ast_hash": "774a5ca999b337d0fc604fd20e952c00",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/shared/OrderAddressChange.test.tsx": {
