@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp } from '@/lib/auth/account-security'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { revokeAdminCertificate, signOutAdminSessions } from '@/lib/auth/admin-certificates'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string; certId: string }> }) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin || !isPlatformOwner(admin.role)) {
+    if (!admin || !hasScope(admin.role, admin.scopes, 'team:write')) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }

@@ -6,6 +6,7 @@ import { generateClientCertificate } from '@/lib/tenancy/certificates'
 import { issueTenantAdminCert, revokeTenantAdminCert } from '@/lib/tenancy/tenant-ca'
 import { recordPortalCert, revokePortalCerts } from '@/lib/tenancy/portal-certs'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { platformBrandName } from '@/lib/catalog/brand'
 
 // A member may hold several live certificates, one per device (laptop, phone). Each is issued, labelled and revoked
 // on its own; the sign-in gate (admin-identity.ts) accepts any live one of theirs.
@@ -67,7 +68,7 @@ export async function issueAdminCertificate(opts: { adminId: string; email: stri
     commonName,
     issuedTo: opts.email,
     role: opts.role,
-    storeName: tenant?.displayName ?? 'Jeffi Stores',
+    storeName: tenant?.displayName ?? platformBrandName(),
     p12Buffer: cert.p12Buffer,
     p12Password: cert.p12Password,
     expiresAt: cert.expiresAt,

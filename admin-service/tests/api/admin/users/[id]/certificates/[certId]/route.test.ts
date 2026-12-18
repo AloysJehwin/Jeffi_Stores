@@ -16,7 +16,7 @@ const mockSignOut = vi.mocked(signOutAdminSessions)
 
 const MEMBER = '11111111-1111-4111-8111-111111111111'
 const CERT = '22222222-2222-4222-8222-222222222222'
-const owner = { adminId: '33333333-3333-4333-8333-333333333333', email: 'owner@example.com', role: 'super_admin', scopes: [], sessionId: 'sess-owner' }
+const owner = { adminId: '33333333-3333-4333-8333-333333333333', email: 'owner@example.com', role: 'super_admin', scopes: ['team:write'], sessionId: 'sess-owner' }
 
 const del = (id = MEMBER, certId = CERT) =>
   DELETE(new NextRequest(`http://localhost/api/admin/users/${id}/certificates/${certId}`, { method: 'DELETE' }), {

@@ -25,7 +25,7 @@ const mockInvite = vi.mocked(sendCertInviteEmail)
 const mockIssue = vi.mocked(issueAdminCertificate)
 const mockLive = vi.mocked(liveCertCount)
 
-const owner = { adminId: 'owner-1', role: 'super_admin', scopes: [], sessionId: 's1' }
+const owner = { adminId: 'owner-1', role: 'super_admin', scopes: ['team:write'], sessionId: 's1' }
 const params = Promise.resolve({ id: 'admin-abc' })
 const member = { role: 'moderator', is_active: true, email: 'mod@example.com', name: 'Mod One' }
 

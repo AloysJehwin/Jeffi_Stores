@@ -14,6 +14,8 @@ import {
   PLACES_API, estimatePlacesCost, placesSuggestions, type PlaceVerdict, type PlacesSearchResult, type PlacesSettings,
 } from '@controller/lib/outreach/places/model'
 import { maskPhone } from './shared'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import Toggle from '@/components/ui/Toggle'
 
 // Outreach › Lists › Find businesses: a billed Google Places search, a preview to tick from, then the ticked new
 // businesses become contacts of a new or existing Find businesses list.
@@ -41,7 +43,7 @@ export default function FindBusinesses({
   mode,
   name,
   lists,
-  canWrite,
+  canWrite: canWriteProp,
   onAdded,
 }: {
   agentId: string
@@ -53,6 +55,7 @@ export default function FindBusinesses({
 }) {
   const t = useTranslations('controller.console')
   const toast = useActionToast()
+  const canWrite = useCanWrite('ecom_outreach:write') && canWriteProp
   const [settings, setSettings] = useState<PlacesSettings | null>(null)
   const [query, setQuery] = useState('')
   const [area, setArea] = useState('')
@@ -231,7 +234,7 @@ export default function FindBusinesses({
                 <thead>
                   <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
                     <th className="px-3 py-1.5 w-8">
-                      <input type="checkbox" aria-label={t('outreach.places.tickAll')} checked={allTicked} disabled={!addable.length || !canWrite} onChange={e => setTicked(e.target.checked ? new Set(addable.map(r => r.placeId)) : new Set())} />
+                      <div className="flex items-center"><Toggle size="sm" ariaLabel={t('outreach.places.tickAll')} checked={allTicked} disabled={!addable.length || !canWrite} onChange={on => setTicked(on ? new Set(addable.map(r => r.placeId)) : new Set())} /></div>
                     </th>
                     <th className="px-3 py-1.5">{t('outreach.places.business')}</th>
                     <th className="px-3 py-1.5">{t('outreach.lists.phone')}</th>
@@ -243,7 +246,7 @@ export default function FindBusinesses({
                   {result.rows.map(r => (
                     <tr key={r.placeId} className="border-t border-border-default/60 align-top">
                       <td className="px-3 py-1.5">
-                        {r.verdict === 'new' && <input type="checkbox" aria-label={t('outreach.places.tick', { name: r.name })} checked={ticked.has(r.placeId)} disabled={!canWrite} onChange={e => toggle(r.placeId, e.target.checked)} />}
+                        {r.verdict === 'new' && <div className="flex items-center"><Toggle size="sm" ariaLabel={t('outreach.places.tick', { name: r.name })} checked={ticked.has(r.placeId)} disabled={!canWrite} onChange={on => toggle(r.placeId, on)} /></div>}
                       </td>
                       <td className="px-3 py-1.5 min-w-0">
                         <div className="flex items-center gap-1.5 font-medium text-foreground">

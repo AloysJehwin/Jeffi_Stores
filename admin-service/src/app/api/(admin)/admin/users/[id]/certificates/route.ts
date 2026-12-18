@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp } from '@/lib/auth/account-security'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { certLabel, issueAdminCertificate, liveCertCount, MAX_LIVE_CERTS } from '@/lib/auth/admin-certificates'
 import { sendCertInviteEmail } from '@/lib/email'
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin || !isPlatformOwner(admin.role)) {
+    if (!admin || !hasScope(admin.role, admin.scopes, 'team:write')) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }

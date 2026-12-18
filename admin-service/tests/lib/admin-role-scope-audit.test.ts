@@ -22,6 +22,8 @@ const ROLE_CHECK_ALLOWED: Record<string, string> = {
 const OWNER_AREAS: Record<string, string[]> = {
   'users/route.ts': ['team:write'],
   'users/[id]/route.ts': ['team:write'],
+  'users/[id]/certificates/route.ts': ['team:write'],
+  'users/[id]/certificates/[certId]/route.ts': ['team:write'],
   'team/overview/route.ts': ['team:read'],
   'team/insights/route.ts': ['team:read'],
   'cli/tokens/route.ts': ['team:read'],
