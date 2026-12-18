@@ -1,6 +1,6 @@
 import 'server-only'
 import { query, queryMany } from '@/lib/shared/db'
-import { hasScope, isPlatformAdmin, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
@@ -49,7 +49,7 @@ export interface Viewer {
   scopes: string[]
 }
 
-export const canManageWhatsApp = (v: Viewer) => isPlatformOwner(v.role) && hasScope(v.role, v.scopes, 'whatsapp:write')
+export const canManageWhatsApp = (v: Viewer) => hasScope(v.role, v.scopes, 'credentials:write') && hasScope(v.role, v.scopes, 'whatsapp:write')
 
 export async function whatsappConnection(tenantId: string, viewer: Viewer): Promise<WhatsAppConnection> {
   const env = await metaWhatsAppEnv()

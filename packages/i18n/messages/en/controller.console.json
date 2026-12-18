@@ -238,7 +238,8 @@
         "ai": "AI",
         "courier": "Couriers",
         "sms": "SMS",
-        "whatsapp": "WhatsApp"
+        "whatsapp": "WhatsApp",
+        "places": "Lead sources"
       },
       "loadFailed": "Could not load the registry.",
       "saveFailed": "Could not save the change.",
@@ -702,7 +703,12 @@
       "downloading": "Downloading…",
       "download": "Download certificate (once)",
       "password": "Import password",
-      "passwordNote": "You will need this password when installing the certificate. It is shown only now — copy it before leaving this page."
+      "passwordNote": "You will need this password when installing the certificate. It is shown only now — copy it before leaving this page.",
+      "roles": {
+        "superAdmin": "Owner",
+        "admin": "Manager",
+        "moderator": "Staff"
+      }
     },
     "mobile": {
       "failed": "Something went wrong. Try again.",
@@ -720,7 +726,7 @@
       "windows": "Double-click the .p12 to open the Certificate Import Wizard, choose \"Current User\", enter the password, and let Windows select the store automatically.",
       "chrome": "Settings > Privacy and security > Security > Manage certificates > Your certificates > Import, then choose the .p12 and enter the password.",
       "troubleTitle": "Certificate not working?",
-      "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask a super admin to re-issue it."
+      "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask the store owner to re-issue it."
     }
   },
   "studioPreview": {
@@ -2383,7 +2389,7 @@
       "issuing": "Issuing…",
       "issue": "Issue",
       "email": "Email",
-      "notOwner": "Not the store owner: this creates another super_admin with full access to the store.",
+      "notOwner": "Not the store owner: this creates another owner with full access to the store.",
       "owner": "The store owner.",
       "revokeCurrent": "Revoke this admin's current certificates",
       "revokeHint": "They stop opening the admin panel once the new one is issued."
@@ -5829,6 +5835,54 @@
       "pinFor": "Pin version for {name}",
       "followCurrent": "Follow current",
       "pin": "Pin {version}"
+    },
+    "places": {
+      "tab": "Find businesses",
+      "intro": "Indian business listings from the official Google Places API. You see them first and tick the ones to add; nothing is added on its own.",
+      "off": "Google Places is switched off in Providers › Registry.",
+      "noKey": "{env} is not set, so searches cannot run. Add the key to both secret stores.",
+      "jobsAgent": "Find businesses adds contacts. Pick the Showcase agent, or one without inputs.",
+      "what": "Business",
+      "whatPlaceholder": "hardware store, boutique, tailor…",
+      "suggestions": "Suggestions and recent searches",
+      "recent": "Recent",
+      "recentItem": "{query} in {area}",
+      "area": "City or area",
+      "areaPlaceholder": "Raipur",
+      "max": "Max results",
+      "maxHint": "At most {max}; Google returns 20 per request.",
+      "estimate": "Up to {requests} billed requests: about ${usd} (₹{inr}).",
+      "estimateNote": "Phone, website and rating count are in Google's Enterprise field set, ${price} per 1,000 requests at list price. India billing and the monthly free calls cost less.",
+      "search": "Search Google Places",
+      "searching": "Searching…",
+      "searchFailed": "The search did not run.",
+      "spent": "{count} found with {requests} requests, about ${usd} (₹{inr})",
+      "canAdd": "{count} can be added",
+      "skipped": "{count} skipped",
+      "business": "Business",
+      "ratings": "Ratings",
+      "maps": "Open {name} in Google Maps",
+      "tickAll": "Tick every business that can be added",
+      "tick": "Add {name}",
+      "verdicts": {
+        "new": "Can be added",
+        "exists": "Already a contact",
+        "suppressed": "On the suppression list",
+        "no_mobile": "No mobile number",
+        "has_website": "Has a website",
+        "closed": "Closed",
+        "repeat": "Same number as above"
+      },
+      "addTo": "Add to",
+      "newList": "A new list (name it above)",
+      "newListNamed": "A new list: {name}",
+      "add": "Add {count} to the list",
+      "adding": "Adding…",
+      "addFailed": "Could not add the businesses.",
+      "added": "{count} added as contacts",
+      "nameFirst": "Name the new list above, or pick a Find businesses list.",
+      "listAdded": "Google Places, added {date}",
+      "policy": "Details from Google are kept {days} days: leads not called by then are removed, called leads keep only their number and history. Search again to refresh. The listings are for calling and are never exported."
     }
   },
   "provisioningSteps": {

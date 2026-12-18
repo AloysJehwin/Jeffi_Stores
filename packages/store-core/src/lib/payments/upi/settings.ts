@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { query } from '@/lib/shared/db'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { getIntegrationCredential, getTenantUpiId, setTenantUpiId } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { phonePeAccountFor, type PhonePeAccount, type PhonePeAccountInfo } from '@/lib/payments/phonepe-account'
@@ -23,7 +23,7 @@ export const phonePeWebhookUrl = (a: PhonePeAccount) => (a.kind === 'platform' ?
 
 type Admin = { role: string; scopes?: string[] | null }
 /** PhonePe credentials and the UPI ID decide whose account the money reaches: the owner only. */
-export const mayEditUpi = (admin: Admin) => isPlatformOwner(admin.role) && hasScope(admin.role, admin.scopes as any, 'financial:write')
+export const mayEditUpi = (admin: Admin) => hasScope(admin.role, admin.scopes as any, 'credentials:write') && hasScope(admin.role, admin.scopes as any, 'financial:write')
 
 export async function phonePeAccountInfo(account: PhonePeAccount, admin: Admin): Promise<PhonePeAccountInfo> {
   const [saved, row, upiId] = await Promise.all([
@@ -83,12 +83,12 @@ export async function handleUpiSettingsGet(request: NextRequest): Promise<NextRe
 
 const VpaBody = z.object({ vpa: z.string().trim().max(120).regex(/^[\w.\-]{2,}@[a-zA-Z][a-zA-Z0-9]{1,}$/, 'A UPI ID looks like name@bank') })
 
-/** PUT /api/admin/integrations/upi/vpa { vpa } — store owner / platform owner, financial:write. */
+/** PUT /api/admin/integrations/upi/vpa { vpa } — credentials:write (the owner) and financial:write. */
 export async function handleUpiVpaPut(request: NextRequest): Promise<NextResponse> {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'financial:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  if (!isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Only the owner can change the UPI ID.' }, { status: 403 })
+  if (!hasScope(admin.role, admin.scopes, 'credentials:write')) return NextResponse.json({ error: 'Only the owner can change the UPI ID.' }, { status: 403 })
   const parsed = VpaBody.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
   const vpa = parsed.data.vpa.toLowerCase()

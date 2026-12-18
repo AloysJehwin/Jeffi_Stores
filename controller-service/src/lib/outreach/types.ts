@@ -16,7 +16,7 @@ export type DndStatus = (typeof DND_STATUSES)[number]
 export const LANGUAGES = ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu'] as const
 export type OutreachLanguage = (typeof LANGUAGES)[number]
 
-export const LIST_SOURCES = ['upload', 'google_sheet'] as const
+export const LIST_SOURCES = ['upload', 'google_sheet', 'google_places'] as const
 export type ListSource = (typeof LIST_SOURCES)[number]
 
 export interface OutreachProgramState {
@@ -91,6 +91,9 @@ export interface OutreachContact {
   wa_window_expires_at: string | null
   handoff_at: string | null
   handoff_reason: string | null
+  /** source google_places: the Google place id, and when its details were fetched (null once dropped). */
+  place_id?: string | null
+  place_fetched_at?: string | null
   created_at: string
   updated_at: string
 }

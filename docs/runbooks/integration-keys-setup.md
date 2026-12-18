@@ -56,6 +56,7 @@ Keys for the services the platform provides to every store live only in the secr
 | Calls and speech | `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `SARVAM_API_KEY`, `AZURE_SPEECH_KEY` | `jeffi/production` (`voice-secret.sh` copies them to voice-service) |
 | AI providers | see `deploy/k8s/bootstrap/ai-gateway-secret.sh` | `jeffi/ai-gateway/production`, `jeffi/production` |
 | Stock photos | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | `jeffi/ai-gateway/production` or `jeffi/production`; then run `ai-gateway-secret.sh` by hand (`JEFFI_CLOUD=azure` reads the Key Vault copies) and restart the gateway (no release does it) |
+| Google Places (Outreach › Lists › Find businesses) | `GOOGLE_PLACES_API_KEY`: a Google Cloud key restricted to the Places API (New) | `jeffi/production` only (controller; `store-secret-exclude.txt` keeps it out of `jeffi/store`). `scripts/set-secret.sh GOOGLE_PLACES_API_KEY`, then `bash deploy/azure/kv-sync.sh` and `--apply`; Providers › Registry › Google Places › Test checks it for free |
 | Workflow secrets (`{{secrets.NAME}}`) | `WORKFLOW_SECRET_<NAME>` | `jeffi/production` only |
 
 `deploy/k8s/bootstrap/ensure-release-secrets.sh` warns when `META_APP_ID` or `META_APP_SECRET` is missing from `jeffi/production`.

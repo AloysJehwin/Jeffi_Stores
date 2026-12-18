@@ -87,6 +87,71 @@ describe('OutreachListsClient', () => {
   })
 })
 
+describe('Find businesses', () => {
+  const fields = ['business_name', 'phone', 'source'].map(name => ({ name, type: 'text', required: true, description: null, example: 'x', enum: null }))
+  const settings = (o: object = {}) => ({ enabled: true, configured: true, env: 'GOOGLE_PLACES_API_KEY', usdInr: 84, pricePer1000Usd: 35, maxResults: 60, pageSize: 20, cacheDays: 30, previewHours: 24, ...o })
+  const row = (n: number, verdict: string, o: object = {}) => ({
+    placeId: `ChIJplace00000${n}`, name: `Shop ${n}`, address: `${n} MG Road, Raipur`, phone: `098765 4321${n}`, website: null, types: [], businessStatus: 'OPERATIONAL',
+    ratingCount: 4, mapsUrl: `https://maps.google.com/?cid=${n}`, mobile: `+91987654321${n}`, verdict, ...o,
+  })
+  const base = (o: Record<string, (init?: RequestInit) => unknown> = {}) => ({
+    'GET /api/admin/ecom/outreach/lists/spec': () => ({ spec: { skillId: null, title: 'Showcase offer', mode: 'contacts', program: 'showcase-offer', fields, phoneField: 'phone' }, statusColumns: [] }),
+    'GET /api/admin/ecom/outreach/lists/sheet': () => ({ connected: false, kind: null, serviceAccountEmail: null, canCreate: false }),
+    'GET /api/admin/ecom/outreach/skills': () => ({ skills: [] }),
+    'POST /api/admin/ecom/outreach/lists/places/add': () => ({ list: { id: 'l2', name: 'Raipur hardware' }, summary: { total: 1, inserted: 1, updated: 0, rejected: 0, rejections: [] } }),
+    'POST /api/admin/ecom/outreach/lists/places': () => ({ searchId: 's1', fetchedAt: '', query: 'hardware store', area: 'Raipur', cost: { requests: 1, usd: 0.035, inr: 2.94 }, rows: [row(1, 'new'), row(2, 'exists'), row(3, 'no_mobile', { mobile: null, phone: null })] }),
+    'GET /api/admin/ecom/outreach/lists/places': () => settings(),
+    'GET /api/admin/ecom/outreach/lists': () => ({ lists: [{ id: 'l1', name: 'Pune', source: 'google_sheet', mode: 'contacts', row_count: 12, last_synced_at: null, created_at: '' }] }),
+    ...o,
+  })
+  const body = (key: string) => JSON.parse(String(calls.filter(c => `${c.init?.method ?? 'GET'} ${c.url}` === key).pop()?.init?.body))
+
+  it('shows the cost first, previews the search and adds only the ticked new businesses', async () => {
+    localStorage.clear()
+    routes = base()
+    render(<OutreachListsClient />)
+    await screen.findByText('Pune')
+    fireEvent.change(screen.getByLabelText('List name'), { target: { value: 'Raipur hardware' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Find businesses' }))
+    expect(await screen.findByText('Up to 1 billed requests: about $0.035 (₹2.94).')).toBeTruthy()
+    const searchBtn = screen.getByRole('button', { name: 'Search Google Places' }) as HTMLButtonElement
+    expect(searchBtn.disabled).toBe(true)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Business' }), { target: { value: 'hardware store' } })
+    fireEvent.change(screen.getByLabelText('City or area'), { target: { value: 'Raipur' } })
+    expect(searchBtn.disabled).toBe(false)
+    fireEvent.click(searchBtn)
+    expect(await screen.findByText('1 can be added')).toBeTruthy()
+    expect(body('POST /api/admin/ecom/outreach/lists/places')).toEqual({ query: 'hardware store', area: 'Raipur', maxResults: 20 })
+    expect(screen.getByText('2 skipped')).toBeTruthy()
+    expect(screen.getByText('Already a contact')).toBeTruthy()
+    expect(screen.getByText('••••3211')).toBeTruthy()
+    expect(screen.queryByRole('switch', { name: 'Add Shop 2' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open Shop 1 in Google Maps' }).getAttribute('rel')).toMatch(/noopener/)
+    const addBtn = screen.getByRole('button', { name: 'Add 0 to the list' }) as HTMLButtonElement
+    expect(addBtn.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('switch', { name: 'Add Shop 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 to the list' }))
+    await waitFor(() => expect(calls.some(c => c.url === '/api/admin/ecom/outreach/lists/places/add')).toBe(true))
+    expect(body('POST /api/admin/ecom/outreach/lists/places/add')).toMatchObject({ searchId: 's1', placeIds: ['ChIJplace000001'], name: 'Raipur hardware' })
+    expect(JSON.parse(localStorage.getItem('jeffi.outreach.places.recent') || '[]')).toEqual([{ query: 'hardware store', area: 'Raipur' }])
+  })
+
+  it('says why a search cannot run, and predicts business kinds in the field', async () => {
+    routes = base({ 'GET /api/admin/ecom/outreach/lists/places': () => settings({ configured: false }) })
+    render(<OutreachListsClient />)
+    await screen.findByText('Pune')
+    fireEvent.click(screen.getByRole('tab', { name: 'Find businesses' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/GOOGLE_PLACES_API_KEY is not set/)
+    const field = screen.getByRole('combobox', { name: 'Business' }) as HTMLInputElement
+    fireEvent.focus(field)
+    fireEvent.change(field, { target: { value: 'tai' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'tailor' }))
+    expect(field.value).toBe('tailor')
+    fireEvent.change(screen.getByLabelText('City or area'), { target: { value: 'Raipur' } })
+    expect((screen.getByRole('button', { name: 'Search Google Places' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
 describe('OutreachContactsClient', () => {
   it('shows the standard filter bar, passes the URL filters to the API and masks phones', async () => {
     routes = { 'GET /api/admin/ecom/outreach/contacts': () => ({ rows: [contact()], total: 1, page: 1, pageSize: 50 }) }

@@ -85,7 +85,7 @@ describe('POST /api/admin/ai/video', () => {
   it('gates homepage and offer videos on their own area scope', async () => {
     expect((await POST(post({ feature: 'homepage_video', prompt: 'a bolt spinning' }))).status).toBe(403)
     expect((await POST(post({ feature: 'offer_video', prompt: 'a bolt spinning' }))).status).toBe(403)
-    vi.mocked(authenticateAdmin).mockResolvedValue({ ...ADMIN, scopes: ['settings:write', 'coupons:write', 'catalog_enrichment:write'] } as any)
+    vi.mocked(authenticateAdmin).mockResolvedValue({ ...ADMIN, role: 'admin', scopes: ['settings:write', 'coupons:write', 'catalog_enrichment:write'] } as any)
     expect((await POST(post({ feature: 'homepage_video', prompt: 'a bolt spinning' }))).status).toBe(200)
     expect((await POST(post({ feature: 'offer_video', prompt: 'a bolt spinning' }))).status).toBe(200)
     expect((await POST(post({ feature: 'social_video', prompt: 'a bolt spinning' }))).status).toBe(403)

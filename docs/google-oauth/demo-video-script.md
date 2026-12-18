@@ -29,4 +29,4 @@ On every consent screen: pause on the address bar, then "Show all"/expand each s
 review@jeffistores.in + fixed code (`ADMIN_REVIEW_LOGIN_EMAIL/CODE`, live in prod secrets) reaches the pages in `REVIEW_PAGES` (`packages/store-core/src/lib/auth/admin-review.ts`), Team hub included since this release (Meetings only: no staff chats or directory).
 
 - Every Google sign-in the reviewer makes lands in the session's own review slot (Workspace, Sheets, Merchant, Ads, YouTube, Business Profile), so it never replaces the store's live connection and no cron ever runs on it. Meta flows are unchanged while Meta's review is open.
-- On live, the review account (moderator) must hold the scopes it uses on Settings > Team: social, Google Ads, Merchant sync, products, Drive and **Team hub read/write**. A review session only gets the granted ones.
+- On live, the review account (Staff, stored as `moderator`) must hold the scopes it uses on Settings > Team: social, Google Ads, Merchant sync, products, Drive and **Team hub read/write**. A review session only gets the granted ones.

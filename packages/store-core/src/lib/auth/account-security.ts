@@ -7,7 +7,7 @@ import { auditAuth, clearSecondFactorFailures, getAuthPolicy, loadFactorState, r
 import { markStepUp, sessionAuth, sessionAuthAvailable, stepUpFresh } from '@/lib/auth/admin-session-auth'
 import { maskMobile } from '@/lib/auth/admin-mobile'
 import { revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import {
   FACTOR_LABELS,
   normalizePreferences,
@@ -36,6 +36,7 @@ import {
 export interface SecurityAdmin {
   adminId: string
   role: string
+  scopes?: string[]
   sessionId?: string
   email?: string
 }
@@ -267,7 +268,7 @@ export async function regenerateRecoveryCodes(request: Req, admin: SecurityAdmin
 
 /** An owner resets another admin who lost their factors: passkeys, authenticator, recovery codes and sessions go. */
 export async function resetAdminFactors(request: Req, actor: SecurityAdmin, targetId: string): Promise<NextResponse> {
-  if (!isPlatformOwner(actor.role)) return json({ error: 'Unauthorized' }, 403)
+  if (!hasScope(actor.role, actor.scopes ?? [], 'team:write')) return json({ error: 'Unauthorized' }, 403)
   if (targetId === actor.adminId) return json({ error: 'Cannot reset your own MFA' }, 400)
   const target = await queryOne<{ id: string; role: string; email: string | null }>(
     `SELECT a.id, a.role, u.email FROM admins a LEFT JOIN users u ON u.id = a.user_id WHERE a.id = $1 AND a.is_active = true`,

@@ -6,6 +6,10 @@ export interface ScopeDefinition {
   group?: string
   /** SaaS control plane — meaningful only on the platform's own admin, never in a tenant. */
   platformOnly?: boolean
+  /** The lowest store role that may hold it (ROLE_RANK); unset: any role the owner ticks it for. */
+  minRole?: 'super_admin' | 'admin'
+  /** Granted by the role alone and sold on every plan: never plan-locked. */
+  everyPlan?: boolean
 }
 
 export const ADMIN_SCOPES: ScopeDefinition[] = [
@@ -832,6 +836,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'View bulk price adjustment history and logs',
     routes: ['/admin/inflation'],
     group: 'Settings',
+    minRole: 'admin',
   },
   {
     key: 'inflation:write',
@@ -839,6 +844,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'Run and rollback bulk price adjustments via inflation tool',
     routes: ['/admin/inflation'],
     group: 'Settings',
+    minRole: 'admin',
   },
   {
     key: 'settings:read',
@@ -850,9 +856,47 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
   {
     key: 'settings:write',
     label: 'Settings (Write)',
-    description: 'Edit system settings, admin accounts and configuration',
+    description: 'Edit store settings: Site controls, Site builder, Homepage, the admin assistant and the daily email',
     routes: ['/admin/settings'],
     group: 'Settings',
+    minRole: 'admin',
+  },
+  // Owner only, on every plan: the team, and the store's provider, payment and payout credentials.
+  {
+    key: 'team:read',
+    label: 'Team (Read)',
+    description: 'View team members, their roles and access, and everyone’s CLI tokens',
+    routes: ['/admin/team'],
+    group: 'Settings',
+    minRole: 'super_admin',
+    everyPlan: true,
+  },
+  {
+    key: 'team:write',
+    label: 'Team (Write)',
+    description: 'Invite, edit, deactivate and remove team members; change roles and access; reset their sign-in',
+    routes: ['/admin/team'],
+    group: 'Settings',
+    minRole: 'super_admin',
+    everyPlan: true,
+  },
+  {
+    key: 'credentials:read',
+    label: 'Credentials (Read)',
+    description: 'View the store’s providers and payment accounts',
+    routes: ['/admin/settings'], // the Providers tab; settings:read gates the hub page itself
+    group: 'Settings',
+    minRole: 'super_admin',
+    everyPlan: true,
+  },
+  {
+    key: 'credentials:write',
+    label: 'Credentials (Write)',
+    description: 'Change providers, payment gateway keys, the UPI ID and bank account, the store’s own app credentials and the WhatsApp number link',
+    routes: ['/admin/settings'], // the Providers tab; settings:read gates the hub page itself
+    group: 'Settings',
+    minRole: 'super_admin',
+    everyPlan: true,
   },
   // Site Controls — previously piggybacked on inflation:read. Dedicated key for tiering.
   {
@@ -861,6 +905,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'View site controls, feature flags and background job status',
     routes: ['/admin/controls'],
     group: 'Settings',
+    minRole: 'admin',
   },
   {
     key: 'controls:write',
@@ -868,6 +913,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'Toggle feature flags, site controls and run background jobs',
     routes: ['/admin/controls'],
     group: 'Settings',
+    minRole: 'admin',
   },
   {
     key: 'audit:read',
@@ -875,6 +921,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'View system audit logs, cron job history and agent tool call logs',
     routes: ['/admin/audit'],
     group: 'Settings',
+    minRole: 'admin',
   },
   {
     key: 'audit:write',
@@ -889,6 +936,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'View M2M service accounts and their status',
     routes: ['/admin/service-accounts'],
     group: 'Settings',
+    minRole: 'super_admin',
   },
   {
     key: 'service_accounts:write',
@@ -896,6 +944,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'Create, revoke and manage M2M service accounts and certificates',
     routes: ['/admin/service-accounts'],
     group: 'Settings',
+    minRole: 'super_admin',
   },
 
   // Ecom Store (SaaS control plane) — platform-operator only (superAdminOnly nav).
@@ -976,10 +1025,34 @@ export function assignableScopes(includePlatform: boolean): ScopeDefinition[] {
   return includePlatform ? ADMIN_SCOPES : ADMIN_SCOPES.filter(s => !s.platformOnly)
 }
 
-/** Store admin roles (admins.role): the store owner, then team members. */
+/** Store admin roles (admins.role), highest first. */
 export const STORE_ADMIN_ROLES = ['super_admin', 'admin', 'moderator'] as const
 /** Roles a store owner can give a team member. */
 export const TEAM_ROLES = ['admin', 'moderator'] as const
+/** English names of the store roles; the stored keys never show (the UI reads admin.core team.roles.*). */
+const STORE_ROLE_LABELS: Record<string, string> = { super_admin: 'Owner', admin: 'Manager', moderator: 'Staff', service_account: 'Service account' }
+export function storeRoleLabel(role: string): string {
+  return STORE_ROLE_LABELS[storeAdminRole(role)] ?? role.replace(/_/g, ' ')
+}
+
+// The one role → scope map. A role may hold a scope when its rank reaches the scope's minRole; the owner's ticks and
+// the plan narrow it further. Service accounts (and narrowed owner tokens, which act as 'admin') stop at Manager.
+const ROLE_RANK: Record<string, number> = { super_admin: 3, admin: 2, service_account: 2, moderator: 1 }
+const MIN_ROLE = new Map(ADMIN_SCOPES.filter(s => s.minRole).map(s => [s.key, s.minRole!]))
+
+/** Whether `role` may hold `scope` at all. The controller acting through the admin API holds everything. */
+export function roleMayHold(role: string, scope: string): boolean {
+  const min = MIN_ROLE.get(scope)
+  return !min || isPlatformAdmin(role) || (ROLE_RANK[role] ?? 0) >= ROLE_RANK[min]
+}
+
+/** The lowest store role that may hold `scope`, or null when any role may. */
+export function minRoleFor(scope: string): 'super_admin' | 'admin' | null {
+  return MIN_ROLE.get(scope) ?? null
+}
+
+/** Granted by the role and sold on every plan (never plan-locked). */
+export const EVERY_PLAN_SCOPE_KEYS = ADMIN_SCOPES.filter(s => s.everyPlan).map(s => s.key)
 
 /**
  * The role a controller.<root> session presents to handlers written for the admin API (admin-principal,
@@ -1009,7 +1082,7 @@ export function isPlatformAdmin(role: string): boolean {
 
 /** The admin's role grants `scope` but the store's plan doesn't sell it (`locked` = the session's lockedScopes). */
 export function isPlanLocked(locked: string[] | undefined, scope: string): boolean {
-  return !!locked?.length && hasScope('', locked, scope)
+  return !!locked?.length && scopeListed(locked, scope)
 }
 
 export function getScopeForPath(pathname: string): string | null {
@@ -1022,6 +1095,8 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname === '/admin/settings/ai-pricing' || pathname.startsWith('/admin/settings/ai-pricing/')) return 'ecom_billing:read'
   // Old Server Pricing URL; it redirects to /admin/ecom/configuration.
   if (pathname === '/admin/settings/compute-pricing' || pathname.startsWith('/admin/settings/compute-pricing/')) return 'ecom_billing:read'
+  // Store settings pages: Owner and Manager (settings:write), not every Settings reader.
+  if (/^\/admin\/settings\/(?:site-builder|site-controls|homepage)(?:\/|$)/.test(pathname)) return 'settings:write'
 
   for (const scope of ADMIN_SCOPES) {
     for (const route of scope.routes) {
@@ -1092,7 +1167,11 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/whatsapp')) return 'whatsapp:read'
   if (pathname.startsWith('/api/admin/support')) return 'customers:read'
   if (pathname.startsWith('/api/admin/drive')) return 'drive:read'
-  if (pathname.startsWith('/api/admin/users')) return 'settings:read'
+  // A customer's or business user's sessions: the handler checks customers:write / business_customers:write.
+  if (/^\/api\/admin\/users\/[^/]+\/revoke-sessions\/?$/.test(pathname)) return null
+  if (pathname.startsWith('/api/admin/users')) return 'team:read'
+  if (pathname.startsWith('/api/admin/team/')) return 'team:read'
+  if (pathname.startsWith('/api/admin/settings/providers') || pathname.startsWith('/api/admin/settings/ai-enrichment')) return 'credentials:read'
   if (pathname.startsWith('/api/admin/site-controls')) return 'settings:read'
   if (pathname.startsWith('/api/admin/certificates')) return 'settings:read'
   if (pathname.startsWith('/api/admin/reviews')) return 'reviews:read'
@@ -1194,6 +1273,13 @@ export function hasScope(role: string, scopes: string[], requiredScope: string):
   if (requiredScope === 'home:read') return true
   // The setup guide sells with every plan: every member reads it, the store owner marks steps.
   if (requiredScope === 'setup_guide:read' || (requiredScope === 'setup_guide:write' && role === 'super_admin')) return true
+  // Above the role: refused whatever was ticked or stored (scopeGrant drops it too).
+  if (!roleMayHold(role, requiredScope)) return false
+  return scopeListed(scopes, requiredScope)
+}
+
+/** `scopes` carries `requiredScope`: itself, its :write, or a legacy parent. No role check. */
+function scopeListed(scopes: string[], requiredScope: string): boolean {
   if (scopes.includes(requiredScope)) return true
   // write implies read for all namespaced scopes (e.g. products:write grants products:read)
   if (requiredScope.endsWith(':read')) {

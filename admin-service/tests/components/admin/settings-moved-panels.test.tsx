@@ -33,7 +33,7 @@ describe('Settings panels moved from Site Controls', () => {
   afterEach(cleanup)
 
   it('Admin assistant shows the assistant, replies, summaries and shortcuts cards for a settings writer', async () => {
-    queryOne.mockResolvedValue({ role: 'manager', scopes: ['settings:write'] })
+    queryOne.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     render(await AdminAssistantPanel())
     expect(screen.getByTestId('custom-shortcuts')).toBeTruthy()
     expect(screen.getAllByRole('region').length).toBeGreaterThanOrEqual(4)

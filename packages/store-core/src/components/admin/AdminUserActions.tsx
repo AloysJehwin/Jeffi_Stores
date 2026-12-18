@@ -4,10 +4,12 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { assignableScopes, isPlatformOwner } from '@/lib/auth/scopes'
+import { assignableScopes, isPlatformOwner, roleMayHold } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import ScopePresets from '@/components/admin/ScopePresets'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { KeyRound } from 'lucide-react'
+import AdminCertificatesDialog, { type MemberCert } from '@/components/admin/AdminCertificatesDialog'
 
 interface AdminUser {
   id: string
@@ -24,6 +26,7 @@ interface AdminUser {
   certificate_status?: string
   cert_expires_at?: string
   idle_timeout_minutes?: number | null
+  certificates?: MemberCert[] | null
 }
 
 // value '' = default (null on the server); other values are minutes as strings for AdminSelect.
@@ -57,6 +60,7 @@ export default function AdminUserActions({
 
   const [confirmAction, setConfirmAction] = useState<'toggle' | 'delete' | 'reset_mfa' | 'reset_mobile' | null>(null)
 
+  const [certsOpen, setCertsOpen] = useState(false)
   const [resending, setResending] = useState(false)
   const [resendMsg, setResendMsg] = useState<string | null>(null)
 
@@ -113,9 +117,23 @@ export default function AdminUserActions({
 
   const isSelf = admin.id === currentAdminId
   const isSuperAdmin = isPlatformOwner(admin.role)
+  const name = admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.username
+  // Owners (you, another super admin) only once they hold a certificate: one per device, like everyone else.
+  const showCerts = (!isSuperAdmin && !isSelf) || (admin.certificates?.length ?? 0) > 0
+  const certsButton = showCerts && (
+    <button
+      type="button"
+      onClick={() => setCertsOpen(true)}
+      title={t('team.certs.open')}
+      aria-label={t('team.certs.open')}
+      className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-accent-500 hover:bg-surface-secondary transition-colors"
+    >
+      <KeyRound className="w-4 h-4" aria-hidden />
+    </button>
+  )
 
   function openEdit() {
-    setScopes(admin.scopes || [])
+    setScopes((admin.scopes || []).filter(s => roleMayHold(admin.role, s)))
     setRole(admin.role)
     setIdleTimeout(admin.idle_timeout_minutes ?? null)
     setError(null)
@@ -183,7 +201,8 @@ export default function AdminUserActions({
     }
   }
 
-  const grantable = allowedScopeKeys ?? assignableScopes(false).map(s => s.key)
+  // Only what the chosen role may hold (roleMayHold): Staff never sees Manager scopes.
+  const grantable = (allowedScopeKeys ?? assignableScopes(false).map(s => s.key)).filter(k => roleMayHold(role, k))
   const allSelected = grantable.every(k => scopes.includes(k))
 
   return (
@@ -286,6 +305,8 @@ export default function AdminUserActions({
                     />
                   </svg>
                 </button>
+
+                {certsButton}
 
                 {/* Resend email */}
                 <button
@@ -393,9 +414,22 @@ export default function AdminUserActions({
             )}
           </>
         )}
+        {(isSelf || isSuperAdmin) && certsButton}
         {isSelf && <span className="text-xs text-foreground-muted">{t('team.actions.you')}</span>}
         {isSuperAdmin && !isSelf && <span className="text-xs text-foreground-muted">{t('team.actions.superAdmin')}</span>}
       </div>
+
+      {showCerts && (
+        <AdminCertificatesDialog
+          open={certsOpen}
+          onClose={() => setCertsOpen(false)}
+          adminId={admin.id}
+          name={name}
+          owner={isSuperAdmin}
+          active={admin.is_active !== false}
+          certificates={admin.certificates}
+        />
+      )}
 
       {editing &&
         typeof document !== 'undefined' &&
@@ -410,9 +444,7 @@ export default function AdminUserActions({
               <div className="flex items-center justify-between gap-2 px-6 py-4 border-b border-border-default shrink-0">
                 <div className="min-w-0 break-words">
                   <h3 className="font-semibold text-foreground text-base">{t('team.actions.editAdmin')}</h3>
-                  <p className="text-xs text-foreground-muted mt-0.5">
-                    {admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.username}
-                  </p>
+                  <p className="text-xs text-foreground-muted mt-0.5">{name}</p>
                 </div>
                 <button
                   type="button"
@@ -433,7 +465,10 @@ export default function AdminUserActions({
                       <button
                         key={r}
                         type="button"
-                        onClick={() => setRole(r)}
+                        onClick={() => {
+                          setRole(r)
+                          setScopes(prev => prev.filter(s => roleMayHold(r, s)))
+                        }}
                         className={`flex-1 px-3 h-control rounded-lg border text-sm font-medium transition-colors ${
                           role === r
                             ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400'
@@ -475,8 +510,8 @@ export default function AdminUserActions({
                       {allSelected ? t('team.actions.deselectAll') : t('team.actions.selectAll')}
                     </button>
                   </div>
-                  <ScopePresets onApply={setScopes} allowedKeys={allowedScopeKeys} />
-                  <ScopeGrid selected={scopes} onToggle={toggleScope} variant="button" allowedKeys={allowedScopeKeys} />
+                  <ScopePresets onApply={setScopes} allowedKeys={grantable} />
+                  <ScopeGrid selected={scopes} onToggle={toggleScope} variant="button" allowedKeys={grantable} />
                 </div>
 
                 {error && (

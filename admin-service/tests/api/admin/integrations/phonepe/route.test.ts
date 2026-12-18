@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn(), requireAdminScope: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: vi.fn((s: string) => `enc(${s})`) }))
 vi.mock('@/lib/tenant-registry', () => ({ deleteIntegrationCredential: vi.fn(), getIntegrationCredential: vi.fn(), saveIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/integrations/resolve', () => ({ storedPhonePeCreds: vi.fn() }))
@@ -13,7 +13,7 @@ vi.mock('@/lib/payments/upi/creds', () => ({ invalidateUpiModeCache: vi.fn() }))
 
 import { GET, PUT, POST, DELETE } from '@admin/app/api/(admin)/admin/integrations/phonepe/route'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { storedPhonePeCreds } from '@/lib/integrations/resolve'
 import { testPhonePe, verifyPhonePeCreds } from '@/lib/integrations/test-connection'
@@ -30,7 +30,6 @@ describe('integrations/phonepe', () => {
     vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a1', role: 'owner', scopes: [], email: 'o@x.in' } as any)
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
     vi.mocked(phonePeAccountFor).mockResolvedValue({ credTenantId: 'ct', tenantId: 't1' } as any)
     vi.mocked(verifyPhonePeCreds).mockResolvedValue({ ok: true, message: 'Verified' } as any)
     vi.mocked(storedPhonePeCreds).mockResolvedValue(null as any)
@@ -52,12 +51,13 @@ describe('integrations/phonepe', () => {
     expect((await DELETE(req('DELETE'))).status).toBe(401)
   })
 
-  it('403s without financial:write, and for non-owners on PUT/DELETE', async () => {
+  it('403s without financial:write, and for admins without credentials:write on PUT/DELETE', async () => {
     vi.mocked(hasScope).mockReturnValue(false)
     expect((await PUT(req('PUT', good))).status).toBe(403)
     expect((await POST(req('POST', {}, '?action=test'))).status).toBe(403)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    // A Manager, or an owner token without credentials:write: every scope but that one.
+    vi.mocked(hasScope).mockImplementation(((_r: string, _s: string[], scope: string) => scope !== 'credentials:write') as never)
     expect((await PUT(req('PUT', good))).status).toBe(403)
     expect((await DELETE(req('DELETE'))).status).toBe(403)
     expect(saveIntegrationCredential).not.toHaveBeenCalled()

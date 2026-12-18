@@ -7,7 +7,7 @@ listed, switched on and off, ordered, tested and, for the kinds that allow it, a
 
 Control-plane tables, owned by controller-service (`database/control-plane/tables/provider-registry.sql`):
 
-- `provider_registry`: one row per provider. `kind` (`ai`, `courier`, …), `slug` (the name routing settings, prices
+- `provider_registry`: one row per provider. `kind` (`ai`, `courier`, `sms`, `whatsapp`, `places`), `slug` (the name routing settings, prices
   and responses use), `label`, `adapter`, `base_url`, `config` (non-secret adapter settings), `credentials`
   (credential field -> env var name), `enabled`, `priority` (lower first), `builtin`, last test result
   (`health_status`, `health_detail`, `health_checked_at`).
@@ -161,6 +161,14 @@ others by priority; a switched-off account is skipped and the first configured o
 channel off, platform sends fail with "switched off in the provider registry". A store's own number keeps its own
 provider and credentials. No custom SMS or WhatsApp provider can be added yet: DLT sender ids, Meta templates and
 per-message pricing are coded per provider.
+
+## Lead sources
+
+Kind `places`, one coded row: `google_places` (Google Places API (New) Text Search), used by Outreach › Lists › Find
+businesses. `credentials.api_key` names the env var (default `GOOGLE_PLACES_API_KEY`; only that name or a `PROVIDER_*`
+one is accepted). Switching the row off stops new searches; Test runs an ids-only search, which Google does not bill.
+Nothing can be added to this kind: scraping or other listing vendors are not a lead source (see
+`docs/plans/OUTREACH_AGENTS.md`, Lead sources).
 
 Not in the registry: payments (checkout, refunds and Route differ per gateway, and a generic HTTP payment adapter
 would be unsafe), maps, OCR, translation and voice (one coded vendor each, behind the AI gateway or the store's own

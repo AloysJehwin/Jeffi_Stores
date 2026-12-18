@@ -31,8 +31,13 @@ describe('/api/admin/settings/stock-sync', () => {
     expect((await DELETE(req('DELETE'))).status).toBe(401)
   })
 
-  it('counts the products without stock sync for settings:read', async () => {
+  it('refuses the count to settings:read alone', async () => {
     as(['settings:read'])
+    expect((await GET(req())).status).toBe(403)
+  })
+
+  it('counts the products without stock sync for settings:write', async () => {
+    as(['settings:write'])
     const res = await GET(req())
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ withoutSync: 7, restorable: 4 })

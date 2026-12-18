@@ -5,11 +5,13 @@
 // different scope (403) and, where a :write exists, a mutating route with only the weaker scope (403).
 // The cases are keyed by scope; COVERAGE below fails when a scope is added to the catalog without one.
 // Routes are called directly (real authenticateAdmin -> session -> hasScope); the middleware gate is
-// checked against the same map with getScopeForPath.
+// checked against the same map with getScopeForPath. An Owner-only scope (minRole) is held by an owner session.
+// The role ceiling: a Manager holding every scope it may tick gets 403 on each Owner endpoint, Staff on each
+// Manager endpoint.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
-import { ADMIN_SCOPES, TENANT_SCOPE_KEYS, getScopeForPath, hasScope } from '@/lib/auth/scopes'
+import { ADMIN_SCOPES, TENANT_SCOPE_KEYS, getScopeForPath, hasScope, minRoleFor } from '@/lib/auth/scopes'
 
 type Handler = (req: any, ctx?: any) => Promise<Response>
 const ID = '00000000-0000-4000-a000-000000000999'
@@ -67,7 +69,9 @@ const READS: Array<[string, string, number[]?]> = [
   ['business_customers:read', 'business/customers/overview'],
   ['business_rfqs:read', 'business/rfqs/overview'],
   ['inflation:read', 'inflation/overview'],
-  ['settings:read', 'sign-in-methods'],
+  ['settings:read', 'template-variables'],
+  ['team:read', 'team/overview'],
+  ['credentials:read', 'settings/providers'],
   ['controls:read', 'controls/attribute-values', [200, 400]],
   ['audit:read', 'audit/overview'],
   ['service_accounts:read', 'service-accounts'],
@@ -134,6 +138,8 @@ const WRITES: Array<[string, string, string, string]> = [
   ['controls:write', 'POST', 'controls', 'controls:read'],
   ['audit:write', 'POST', 'audit', 'audit:read'],
   ['service_accounts:write', 'POST', 'service-accounts', 'service_accounts:read'],
+  ['team:write', 'DELETE', 'users/[id]', 'team:read'],
+  ['credentials:write', 'PUT', 'settings/providers', 'credentials:read'],
   ['templates:write', 'POST', 'messaging-templates', 'templates:read'],
   ['team_hub:write', 'POST', 'team-hub/channels', 'team_hub:read'],
 ]
@@ -149,9 +155,48 @@ const SKIPPED: Record<string, string> = {
   'merchant_sync:settings_write': 'merchant/console/actions chooses write vs settings_write from the action in the body',
 }
 
+// Endpoints of the top role: refused to the role below whatever it holds.
+const OWNER_ROUTES: Array<[string, string]> = [
+  ['POST', 'users'],
+  ['PATCH', 'users/[id]'],
+  ['DELETE', 'users/[id]'],
+  ['GET', 'team/overview'],
+  ['GET', 'team/insights'],
+  ['GET', 'settings/providers'],
+  ['GET', 'settings/ai-enrichment'],
+  ['GET', 'service-accounts'],
+  ['POST', 'service-accounts'],
+  ['PUT', 'integrations/phonepe'],
+  ['PUT', 'integrations/upi/vpa'],
+  ['POST', 'integrations/meta-app'],
+  ['POST', 'whatsapp/connect'],
+]
+const MANAGER_ROUTES: Array<[string, string]> = [
+  ['PATCH', 'settings'],
+  ['GET', 'site-builder'],
+  ['GET', 'sign-in-methods'],
+  ['GET', 'controls/attribute-values'],
+  ['POST', 'controls'],
+  ['GET', 'inflation/overview'],
+  ['POST', 'inflation/rollback'],
+  ['GET', 'audit/overview'],
+]
+
 const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'amazon/console': () => import('@admin/app/api/(admin)/admin/amazon/console/route') as any,
   'sign-in-methods': () => import('@admin/app/api/(admin)/admin/sign-in-methods/route') as any,
+  'template-variables': () => import('@admin/app/api/(admin)/admin/template-variables/route') as any,
+  'team/overview': () => import('@admin/app/api/(admin)/admin/team/overview/route') as any,
+  'team/insights': () => import('@admin/app/api/(admin)/admin/team/insights/route') as any,
+  'users': () => import('@admin/app/api/(admin)/admin/users/route') as any,
+  'users/[id]': () => import('@admin/app/api/(admin)/admin/users/[id]/route') as any,
+  'settings/providers': () => import('@admin/app/api/(admin)/admin/settings/providers/route') as any,
+  'settings/ai-enrichment': () => import('@admin/app/api/(admin)/admin/settings/ai-enrichment/route') as any,
+  'integrations/phonepe': () => import('@admin/app/api/(admin)/admin/integrations/phonepe/route') as any,
+  'integrations/upi/vpa': () => import('@admin/app/api/(admin)/admin/integrations/upi/vpa/route') as any,
+  'integrations/meta-app': () => import('@admin/app/api/(admin)/admin/integrations/meta-app/route') as any,
+  'whatsapp/connect': () => import('@admin/app/api/(admin)/admin/whatsapp/connect/route') as any,
+  'site-builder': () => import('@admin/app/api/(admin)/admin/site-builder/route') as any,
   'agent/chat': () => import('@admin/app/api/(admin)/admin/agent/chat/route') as any,
   'agent/overview': () => import('@admin/app/api/(admin)/admin/agent/overview/route') as any,
   'ajio-ads/console': () => import('@admin/app/api/(admin)/admin/ajio-ads/console/route') as any,
@@ -263,6 +308,8 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
 }
 
 const urlOf = (dir: string) => `http://localhost/api/admin/${dir.replace(/\[[^\]]+\]/g, ID)}`
+// The role that may hold the scope: an Owner-only scope is held by an owner session (which holds every scope).
+const roleFor = (scope: string) => (minRoleFor(scope) === 'super_admin' ? 'super_admin' : 'admin')
 const readScopes = READS.map(r => r[0])
 const covered = new Set([...READS.map(r => r[0]), ...WRITES.map(w => w[0]), ...Object.keys(SKIPPED)])
 // Scopes whose page also needs another scope at the middleware gate (documented, not a gap in the handler).
@@ -281,14 +328,24 @@ describe('scope matrix: catalog coverage and middleware map', () => {
     for (const [scope, dir] of READS) {
       if (MIDDLEWARE_NEEDS_PARENT.has(scope)) continue
       const need = getScopeForPath(urlOf(dir).replace('http://localhost', ''))
-      if (need && !hasScope('admin', [scope], need)) blocked.push(`${scope} -> ${dir} needs ${need}`)
+      if (need && !hasScope(roleFor(scope), [scope], need)) blocked.push(`${scope} -> ${dir} needs ${need}`)
     }
     for (const [scope, , dir, weak] of WRITES) {
       if (MIDDLEWARE_NEEDS_PARENT.has(scope)) continue
       const need = getScopeForPath(urlOf(dir).replace('http://localhost', ''))
-      if (need && !hasScope('admin', [scope, weak], need)) blocked.push(`${scope} -> ${dir} needs ${need}`)
+      if (need && !hasScope(roleFor(scope), [scope, weak], need)) blocked.push(`${scope} -> ${dir} needs ${need}`)
     }
     expect(blocked).toEqual([])
+  })
+  it('the middleware refuses an Owner page or API to a Manager, and a Manager one to Staff', () => {
+    const below = (role: string) => TENANT_SCOPE_KEYS.filter(s => hasScope(role, TENANT_SCOPE_KEYS, s))
+    for (const path of ['/admin/team', '/admin/service-accounts', '/api/admin/users', '/api/admin/team/overview', '/api/admin/settings/providers']) {
+      expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(false)
+    }
+    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/controls', '/admin/inflation', '/admin/audit']) {
+      expect(hasScope('moderator', below('moderator'), getScopeForPath(path)!), path).toBe(false)
+      expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(true)
+    }
   })
 })
 
@@ -297,17 +354,18 @@ describe.skipIf(!API_DB_ENABLED)('admin scope matrix (real DB)', () => {
   let auth: typeof import('@/lib/auth/auth-sessions')
   const sids = new Map<string, string>()
 
-  async function sidFor(scope: string): Promise<string> {
-    let sid = sids.get(scope)
+  async function sidFor(scopes: string[], role: string): Promise<string> {
+    const key = `${role}:${scopes.join(',')}`
+    let sid = sids.get(key)
     if (!sid) {
-      ;({ sid } = await makeAdminSession(auth, FIXTURES.adminId, [scope], 'admin'))
-      sids.set(scope, sid)
+      ;({ sid } = await makeAdminSession(auth, FIXTURES.adminId, scopes, role))
+      sids.set(key, sid)
     }
     return sid
   }
-  async function call(method: string, dir: string, scope: string | null): Promise<number> {
+  async function call(method: string, dir: string, scope: string | string[] | null, role = 'admin'): Promise<number> {
     const handler = (await load(dir))[method]
-    const sid = scope ? await sidFor(scope) : undefined
+    const sid = scope ? await sidFor(Array.isArray(scope) ? scope : [scope], role) : undefined
     const body = method === 'GET' ? undefined : {}
     try {
       const res = await handler(await apiRequest(method, urlOf(dir), { sid, body }), { params: Promise.resolve(new Proxy({}, { get: () => ID })) })
@@ -329,7 +387,7 @@ describe.skipIf(!API_DB_ENABLED)('admin scope matrix (real DB)', () => {
 
   describe.each(READS)('%s list route', (scope, dir, ok = [200]) => {
     it('200 with only this scope', async () => {
-      expect(ok).toContain(await call('GET', dir, scope))
+      expect(ok).toContain(await call('GET', dir, scope, roleFor(scope)))
     })
     it('401 without a session', async () => {
       expect(await call('GET', dir, null)).toBe(401)
@@ -341,7 +399,7 @@ describe.skipIf(!API_DB_ENABLED)('admin scope matrix (real DB)', () => {
     it('write scope of the same feature also reads it', async () => {
       const w = scope.replace(':read', ':write')
       if (!TENANT_SCOPE_KEYS.includes(w)) return
-      expect(ok).toContain(await call('GET', dir, w))
+      expect(ok).toContain(await call('GET', dir, w, roleFor(w)))
     })
   })
 
@@ -357,8 +415,28 @@ describe.skipIf(!API_DB_ENABLED)('admin scope matrix (real DB)', () => {
       // Empty body: handlers answer 400/404 (or proxy errors), never 401/403. Only routes that fail
       // before doing any work are probed, so nothing is written or sent.
       if (NO_PROBE.has(`${method} ${dir}`)) return
-      const status = await call(method, dir, scope)
+      const status = await call(method, dir, scope, roleFor(scope))
       expect([401, 403]).not.toContain(status)
+    })
+  })
+
+  describe.each(OWNER_ROUTES)('Owner endpoint %s %s', (method, dir) => {
+    it('403 for a Manager holding every scope', async () => {
+      expect(await call(method, dir, TENANT_SCOPE_KEYS, 'admin')).toBe(403)
+    })
+    it('not refused to the Owner', async () => {
+      if (method !== 'GET' || dir === 'settings/ai-enrichment') return // writes act; enrichment needs a tenant
+      expect([401, 403]).not.toContain(await call(method, dir, TENANT_SCOPE_KEYS, 'super_admin'))
+    })
+  })
+
+  describe.each(MANAGER_ROUTES)('Manager endpoint %s %s', (method, dir) => {
+    it('403 for Staff holding every scope', async () => {
+      expect(await call(method, dir, TENANT_SCOPE_KEYS, 'moderator')).toBe(403)
+    })
+    it('not refused to a Manager', async () => {
+      if (method !== 'GET') return
+      expect([401, 403]).not.toContain(await call(method, dir, TENANT_SCOPE_KEYS, 'admin'))
     })
   })
 })
@@ -386,4 +464,6 @@ const NO_PROBE = new Set<string>([
   'POST financial/payables',
   'PATCH settings',
   'POST messaging-templates',
+  'DELETE users/[id]', // step-up first, then a hard delete
+  'PUT settings/providers', // writes are refused off the controller host
 ])

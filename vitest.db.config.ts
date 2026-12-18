@@ -37,6 +37,8 @@ export default defineConfig({
       RAZORPAY_WEBHOOK_SECRET: 'test-webhook-secret',
       DELHIVERY_API_KEY: 'test-delhivery-key',
       GOOGLE_CLIENT_ID: 'test-google-client-id',
+      // No AI gateway in tests: a closed local port refuses at once, where the default host waits out the 5 s fetch timeout.
+      AI_GATEWAY_URL: 'http://127.0.0.1:9',
     },
     // One project per app (and store-core), so CI runs `--project <app>`; with no --project every project runs,
     // the same files the single glob matched.

@@ -18,7 +18,9 @@ vi.mock('@/lib/auth/scopes', () => ({
   ALL_SCOPE_KEYS: ['orders', 'products', 'invoices', 'inventory', 'mailer', 'customers'],
   TENANT_SCOPE_KEYS: ['orders', 'products', 'invoices', 'inventory', 'mailer', 'customers'],
   TEAM_ROLES: ['admin', 'moderator'],
-  isPlatformOwner: (role: string) => role === 'administrator' || role === 'super_admin',
+  // Owner-only team scopes: the role must reach them and list them.
+  hasScope: (role: string, scopes: string[], s: string) => role === 'super_admin' && scopes.includes(s),
+  roleMayHold: () => true,
   // A tenant may only hand out what its plan sells; off-tenant this is the full set.
   assignableScopeKeys: vi.fn(async () => [
     'products',
@@ -44,8 +46,8 @@ const mockQueryOne = vi.mocked(queryOne)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const SUPER_ADMIN = { adminId: 'super-1', id: 'super-1', role: 'super_admin', scopes: [] }
-const REGULAR_ADMIN = { adminId: 'admin-1', id: 'admin-1', role: 'admin', scopes: [] }
+const SUPER_ADMIN = { adminId: 'super-1', id: 'super-1', role: 'super_admin', scopes: ['team:write'] }
+const REGULAR_ADMIN = { adminId: 'admin-1', id: 'admin-1', role: 'admin', scopes: ['team:write'] }
 
 function makePatch(id: string, body: unknown) {
   return new NextRequest(`http://localhost/api/admin/users/${id}`, {
@@ -87,7 +89,7 @@ describe('PATCH /api/admin/users/[id]', () => {
     expect((await res.json()).error).toBe('Unauthorized')
   })
 
-  it('returns 403 when role is not super_admin', async () => {
+  it('returns 403 when caller is a Manager, even holding team:write', async () => {
     mockAuth.mockResolvedValue(REGULAR_ADMIN as any)
     const res = await PATCH(makePatch('target-1', { scopes: ['orders'] }), {
       params: Promise.resolve({ id: 'target-1' }),
@@ -126,6 +128,7 @@ describe('PATCH /api/admin/users/[id]', () => {
   })
 
   it('returns 404 when admin not found after update', async () => {
+    mockQueryOne.mockResolvedValueOnce({ role: 'admin', scopes: [] } as any) // current row
     mockQueryOne.mockResolvedValueOnce(null)
     const res = await PATCH(makePatch('target-1', { scopes: ['orders'] }), {
       params: Promise.resolve({ id: 'target-1' }),
@@ -135,6 +138,7 @@ describe('PATCH /api/admin/users/[id]', () => {
   })
 
   it('updates scopes successfully', async () => {
+    mockQueryOne.mockResolvedValueOnce({ role: 'admin', scopes: [] } as any) // current row
     mockQueryOne.mockResolvedValueOnce(updatedAdmin as any)
     const res = await PATCH(makePatch('target-1', { scopes: ['orders', 'products'] }), {
       params: Promise.resolve({ id: 'target-1' }),
@@ -146,12 +150,14 @@ describe('PATCH /api/admin/users/[id]', () => {
   })
 
   it('updates role to admin', async () => {
+    mockQueryOne.mockResolvedValueOnce({ role: 'admin', scopes: [] } as any) // current row
     mockQueryOne.mockResolvedValueOnce({ ...updatedAdmin, role: 'admin' } as any)
     const res = await PATCH(makePatch('target-1', { role: 'admin' }), { params: Promise.resolve({ id: 'target-1' }) })
     expect(res.status).toBe(200)
   })
 
   it('updates role to moderator', async () => {
+    mockQueryOne.mockResolvedValueOnce({ role: 'admin', scopes: [] } as any) // current row
     mockQueryOne.mockResolvedValueOnce({ ...updatedAdmin, role: 'moderator' } as any)
     const res = await PATCH(makePatch('target-1', { role: 'moderator' }), {
       params: Promise.resolve({ id: 'target-1' }),
@@ -235,7 +241,7 @@ describe('DELETE /api/admin/users/[id]', () => {
     expect(res.status).toBe(403)
   })
 
-  it('returns 403 when not super_admin', async () => {
+  it('returns 403 when caller is a Manager, even holding team:write', async () => {
     mockAuth.mockResolvedValue(REGULAR_ADMIN as any)
     const res = await DELETE(makeDelete('target-1'), { params: Promise.resolve({ id: 'target-1' }) })
     expect(res.status).toBe(403)

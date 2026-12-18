@@ -57,7 +57,7 @@ seconds, because finished steps are skipped.
 | Packages | `npm ci`. The Expo app, Playwright browsers and Python are not installed |
 | Local settings | Adds missing keys to `.env.local.overrides`: local database URLs, mail, SMS, WhatsApp, ads and cron off |
 | Credentials | Team sign-in, AWS dev secrets, or throwaway offline keys |
-| Database | Creates `jeffi_production_ready`, loads every service's `database/` folder, adds the plans, the platform store row and a local super admin |
+| Database | Creates `jeffi_production_ready`, loads every service's `database/` folder, adds the plans, the platform store row and a local store owner (`super_admin`) |
 
 It never connects to a database that is not on your machine, and it does not overwrite an `.env.local` it did
 not write itself.

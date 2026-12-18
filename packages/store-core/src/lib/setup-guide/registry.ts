@@ -155,7 +155,9 @@ export const STEPS: SetupStep[] = [
     section: 'basics',
     title: 'Invite your team',
     why: 'Give staff their own logins with only the access they need.',
-    scope: 'settings:read',
+    // Every plan sells Team; only the owner opens it.
+    scope: 'team:read',
+    planScope: 'settings:read',
     href: '/admin/settings?tab=team',
     optional: true,
   },

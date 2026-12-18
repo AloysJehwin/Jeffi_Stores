@@ -7,7 +7,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   return NextResponse.json({ drafts: await listSiteDrafts() })
 }

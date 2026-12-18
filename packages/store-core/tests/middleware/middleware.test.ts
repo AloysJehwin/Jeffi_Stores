@@ -49,8 +49,10 @@ vi.mock('@/lib/auth/scopes', () => ({
   getScopeForPath: mockGetScopeForPath,
   hasScope: mockHasScope,
   isPlatformAdmin: (role: string) => role === 'administrator',
+  roleMayHold: () => true,
   SAFE_CORE_SCOPE_KEYS: [],
   TENANT_SCOPE_KEYS: [],
+  EVERY_PLAN_SCOPE_KEYS: [],
 }))
 
 // Jeffi Stores' service accounts go through its plan like any store's; the plan sells every scope here.

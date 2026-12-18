@@ -22,8 +22,8 @@ describe('DELETE /api/admin/cli/tokens/[id]', () => {
     expect(mockRevoke).toHaveBeenCalledWith({ id: ID, tenantId: 't-acme', adminId: 'a1' })
   })
 
-  it("lets the owner revoke anyone's", async () => {
-    mockSignedIn.mockResolvedValue({ kind: 'session', adminId: 'a1', role: 'super_admin', scopes: [], tenantId: 't-acme' })
+  it("lets the owner (team:write) revoke anyone's", async () => {
+    mockSignedIn.mockResolvedValue({ kind: 'session', adminId: 'a1', role: 'super_admin', scopes: ['team:write'], tenantId: 't-acme' })
     await del()
     expect(mockRevoke).toHaveBeenCalledWith({ id: ID, tenantId: 't-acme', adminId: undefined })
   })

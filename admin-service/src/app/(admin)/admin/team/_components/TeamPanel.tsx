@@ -9,7 +9,7 @@ import { Suspense } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
-import { ADMIN_SCOPES, isPlatformOwner, assignableScopes } from '@/lib/auth/scopes'
+import { ADMIN_SCOPES, hasScope, assignableScopes } from '@/lib/auth/scopes'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -44,7 +44,11 @@ export default async function TeamPanel() {
   }
   const allowedScopeKeys = visibleScopes.map(s => s.key)
   const adminInfo = await getAdminInfo(adminId)
-  if (!isPlatformOwner(adminInfo?.role || '')) redirect(ap('/admin/settings', host))
+  let sessionScopes: string[] = []
+  try {
+    sessionScopes = JSON.parse(headersList.get('x-user-scopes') || '[]')
+  } catch {}
+  if (!hasScope(headersList.get('x-user-role') || '', sessionScopes, 'team:read')) redirect(ap('/admin/settings', host))
 
   const allAdmins = await getAllAdmins()
   await overlayPortalState(allAdmins as any[])

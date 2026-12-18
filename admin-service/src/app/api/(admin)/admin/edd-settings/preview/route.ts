@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
   }
-  if (!hasScope(admin.role, admin.scopes, 'settings:read')) {
+  if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }

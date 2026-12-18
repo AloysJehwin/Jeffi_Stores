@@ -21,7 +21,7 @@ let mqMatches = false
 function mount(host = 'shop.test') {
   return render(
     <AdminHostProvider host={host}>
-      <AdminMobileNav navLinks={links} username="Asha" role="owner" />
+      <AdminMobileNav navLinks={links} username="Asha" roleLabel="owner" />
     </AdminHostProvider>
   )
 }

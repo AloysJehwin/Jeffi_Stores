@@ -25,7 +25,7 @@ import { MetaGraphError } from '@/lib/messaging/meta-graph'
 import { query } from '@/lib/shared/db'
 
 const T = '11111111-1111-1111-1111-111111111111'
-const owner = { role: 'super_admin', scopes: ['whatsapp:write'] }
+const owner = { role: 'super_admin', scopes: ['whatsapp:write', 'credentials:write'] }
 const base = { tenantId: T, code: 'AQBcode123', wabaId: '9001', phoneNumberId: '8001', mode: 'coexistence' as const, adminId: 'adm-1', viewer: owner }
 
 beforeEach(() => {
@@ -172,7 +172,9 @@ describe('whatsappConnection / disconnectWhatsApp', () => {
     s.listTenantSenders.mockResolvedValue([{ channel: 'whatsapp', audience: 'inbox', provider: 'meta', sender: '+919800000000', status: 'active', createdAt: '2026-12-01T00:00:00Z', meta: { phone_number_id: '8001', waba_id: '9001', mode: 'cloud', verified_name: 'Halo', profile_picture_url: 'https://pps.whatsapp.net/p.jpg', about: 'Hi' } }])
     const c = await whatsappConnection(T, owner)
     expect(c).toMatchObject({ configured: true, canManage: true, connected: { number: '+919800000000', phoneNumberId: '8001', wabaId: '9001', mode: 'cloud', verifiedName: 'Halo', profilePictureUrl: 'https://pps.whatsapp.net/p.jpg', about: 'Hi', token: { expiresAt: null, needsReconnect: false, expiringSoon: false } }, otherProvider: null })
-    expect((await whatsappConnection(T, { role: 'manager', scopes: ['settings:read'] })).canManage).toBe(false)
+    // A Manager cannot manage the link even holding both scopes.
+    expect((await whatsappConnection(T, { role: 'admin', scopes: ['whatsapp:write', 'credentials:write'] })).canManage).toBe(false)
+    expect((await whatsappConnection(T, { role: 'super_admin', scopes: ['whatsapp:write'] })).canManage).toBe(false)
   })
 
   it('names the number the store\'s own messages keep going out from', async () => {

@@ -10,7 +10,7 @@ ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_a
 
 ALTER TABLE ONLY public.outreach_program_state ADD CONSTRAINT outreach_program_state_pkey PRIMARY KEY (program);
 ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_source_check CHECK ((source = ANY (ARRAY['upload'::text, 'google_sheet'::text])));
+ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_source_check CHECK ((source = ANY (ARRAY['upload'::text, 'google_sheet'::text, 'google_places'::text])));
 ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_mode_check CHECK ((mode IS NULL OR mode = ANY (ARRAY['contacts'::text, 'jobs'::text])));
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_program_phone_key UNIQUE (program, phone);
@@ -97,3 +97,4 @@ ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_statu
 ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_range_check CHECK (ends_at > starts_at);
 ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_pkey PRIMARY KEY (meeting_id, email);
 ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_accounts_pkey PRIMARY KEY (admin_id);
+ALTER TABLE ONLY public.outreach_place_searches ADD CONSTRAINT outreach_place_searches_pkey PRIMARY KEY (id);

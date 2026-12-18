@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 const canon = (d: PageDoc) => JSON.stringify({ order: d.order, blocks: d.blocks }, (k, v) => (k === 'compiled' || k === 'tree' ? undefined : v))
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   if (!(await siteEditorEnabled())) {
     const t = await getTranslations('admin.core')

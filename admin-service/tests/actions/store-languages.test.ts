@@ -30,20 +30,20 @@ describe('saveStoreLanguages', () => {
   })
 
   it('refuses a caller who can only read settings', async () => {
-    getAdminSession.mockResolvedValue({ role: 'manager', scopes: ['settings:read'] })
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:read'] })
     await expect(saveStoreLanguages(input)).rejects.toThrow('Insufficient permissions')
     expect(setStoreLocales).not.toHaveBeenCalled()
   })
 
   it('saves for a caller with settings:write', async () => {
-    getAdminSession.mockResolvedValue({ role: 'manager', scopes: ['settings:write'] })
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     await expect(saveStoreLanguages(input)).resolves.toEqual({ ok: true, defaultLocale: 'ta', enabled: ['en', 'ta'] })
     expect(setStoreLocales).toHaveBeenCalledWith(input)
     expect(reconcileContentLocale).toHaveBeenCalledTimes(1)
   })
 
   it('rejects a language it does not support', async () => {
-    getAdminSession.mockResolvedValue({ role: 'manager', scopes: ['settings:write'] })
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     await expect(saveStoreLanguages({ defaultLocale: 'fr', enabled: ['en'] })).resolves.toEqual({ ok: false })
     await expect(saveStoreLanguages({ defaultLocale: 'en', enabled: ['en', 'fr'] })).resolves.toEqual({ ok: false })
     expect(setStoreLocales).not.toHaveBeenCalled()
@@ -57,13 +57,13 @@ describe('saveContentLocale', () => {
   })
 
   it('refuses a caller who can only read settings', async () => {
-    getAdminSession.mockResolvedValue({ role: 'manager', scopes: ['settings:read'] })
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:read'] })
     await expect(saveContentLocale({ contentLocale: 'ta' })).rejects.toThrow('Insufficient permissions')
     expect(setContentLocale).not.toHaveBeenCalled()
   })
 
   it('saves a language, and an empty value for the store default', async () => {
-    getAdminSession.mockResolvedValue({ role: 'manager', scopes: ['settings:write'] })
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     await expect(saveContentLocale({ contentLocale: 'ta' })).resolves.toEqual({ ok: true, contentLocale: 'ta' })
     setContentLocale.mockResolvedValue(null)
     await expect(saveContentLocale({ contentLocale: '' })).resolves.toEqual({ ok: true, contentLocale: null })
@@ -71,7 +71,7 @@ describe('saveContentLocale', () => {
   })
 
   it('rejects a language it does not support', async () => {
-    getAdminSession.mockResolvedValue({ role: 'manager', scopes: ['settings:write'] })
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     await expect(saveContentLocale({ contentLocale: 'fr' })).resolves.toEqual({ ok: false })
     expect(setContentLocale).not.toHaveBeenCalled()
   })

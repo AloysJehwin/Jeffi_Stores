@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "സൂപ്പർ അഡ്മിൻ (സ്റ്റോർ ഉടമ)",
-      "admin": "അഡ്മിൻ",
-      "moderator": "മോഡറേറ്റർ"
+      "superAdmin": "ഉടമ",
+      "admin": "മാനേജർ",
+      "moderator": "സ്റ്റാഫ്"
     },
     "factors": {
       "passkey": "പാസ്‌കീ",

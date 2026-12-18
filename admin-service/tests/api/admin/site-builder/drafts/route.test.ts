@@ -22,7 +22,7 @@ describe('GET /api/admin/site-builder/drafts', () => {
   it.each([[401], [403]])('passes through the %i from requireAdminScope', async (status) => {
     vi.mocked(requireAdminScope).mockResolvedValue(denied(status) as any)
     expect((await GET(new NextRequest(url))).status).toBe(status)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
   })
 
   it('lists the drafts', async () => {

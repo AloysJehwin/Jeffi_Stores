@@ -18,11 +18,12 @@ import type { Preview, SheetCheck, SheetConnection } from '@controller/lib/outre
 import type { SyncSummary } from '@controller/lib/outreach/lists'
 import { API, maskPhone, versionRef, type SkillSummary, type SkillVersionRow } from './shared'
 import { useOutreachText } from './outreach-text'
+import FindBusinesses from './FindBusinesses'
 
 type Outcome = { name: string; new: number; updated: number; skipped: number; errors: number; total: number; writeback?: string; details: { row: number; reason: string; phone?: string }[] }
 type ListRow = OutreachList & { skill_title?: string | null }
 type Spec = { skillId: string | null; title: string; mode: 'contacts' | 'jobs'; fields: ListField[]; phoneField: string }
-type Source = 'file' | 'sheet'
+type Source = 'file' | 'sheet' | 'places'
 type SheetMode = 'create' | 'mine'
 
 const fromImport = (name: string, s: ImportSummary): Outcome => ({ name, new: s.inserted, updated: s.updated, skipped: s.duplicates ?? 0, errors: s.rejected, total: s.total, details: s.rejections })
@@ -368,7 +369,7 @@ export default function OutreachListsClient() {
             </div>
           )}
           <div role="group" aria-label={t('outreach.lists.sources')}>
-            <Tabs tabs={[{ id: 'file', label: t('outreach.lists.uploadTab') }, { id: 'sheet', label: t('outreach.lists.sheetTab') }]} value={source} onChange={v => setSource(v as Source)} />
+            <Tabs tabs={[{ id: 'file', label: t('outreach.lists.uploadTab') }, { id: 'sheet', label: t('outreach.lists.sheetTab') }, { id: 'places', label: t('outreach.places.tab') }]} value={source} onChange={v => setSource(v as Source)} />
           </div>
 
           {source === 'file' && (
@@ -386,6 +387,10 @@ export default function OutreachListsClient() {
               </div>
               {!!missing.length && <p className="text-xs text-foreground-muted">{t('outreach.lists.match', { fields: missing.join(', ') })}</p>}
             </div>
+          )}
+
+          {source === 'places' && (
+            <FindBusinesses agentId={agentId} mode={spec?.mode ?? null} name={name} lists={lists} canWrite={canWrite} onAdded={(listName, summary) => { setResult(fromImport(listName, summary)); setName(''); load() }} />
           )}
 
           {source === 'sheet' && (
@@ -451,13 +456,13 @@ export default function OutreachListsClient() {
                   <div className="min-w-0 flex-1 basis-64">
                     <div className="font-medium text-foreground truncate" title={l.name}>{l.name}</div>
                     <div className="text-xs text-foreground-muted">
-                      {t('outreach.lists.rowCount', { count: l.row_count.toLocaleString('en-IN') })} · {l.source === 'google_sheet' ? t('outreach.lists.sheetSynced', { date: text.when(l.last_synced_at) }) : t('outreach.lists.uploaded', { date: text.when(l.created_at) })}
+                      {t('outreach.lists.rowCount', { count: l.row_count.toLocaleString('en-IN') })} · {l.source === 'google_sheet' ? t('outreach.lists.sheetSynced', { date: text.when(l.last_synced_at) }) : l.source === 'google_places' ? t('outreach.places.listAdded', { date: text.when(l.last_synced_at ?? l.created_at) }) : t('outreach.lists.uploaded', { date: text.when(l.created_at) })}
                       {ls && typeof ls.new === 'number' && ` · ${t('outreach.lists.lastRunStats', { new: String(ls.new), updated: String(ls.updated ?? 0), skipped: String(ls.skipped ?? 0), errors: String(ls.errors ?? 0) })}${ls.at ? ` (${text.when(ls.at)})` : ''}`}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {l.mode && <Badge tone={l.mode === 'jobs' ? 'blue' : 'muted'}>{l.mode === 'jobs' ? t('outreach.lists.jobs') : t('outreach.lists.contacts')}</Badge>}
-                    <Badge tone={l.source === 'google_sheet' ? 'blue' : 'muted'}>{l.source === 'google_sheet' ? t('outreach.lists.sheetTab') : t('outreach.lists.file')}</Badge>
+                    <Badge tone={l.source === 'google_sheet' ? 'blue' : l.source === 'google_places' ? 'green' : 'muted'}>{l.source === 'google_sheet' ? t('outreach.lists.sheetTab') : l.source === 'google_places' ? t('outreach.places.tab') : t('outreach.lists.file')}</Badge>
                     {l.source === 'google_sheet' && (
                       <IconButton icon={RefreshCw} label={t('outreach.lists.syncNow')} disabled={!canWrite} busy={busy === l.id} onClick={() => sync(l)} />
                     )}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { getInsightsSeries } from '@/lib/queries'
 import { parseInsightsQuery } from '@/lib/insights/series'
 import { mergeInsightsSeries } from '@/lib/page-insights/merge'
@@ -9,14 +9,14 @@ import { mergeInsightsSeries } from '@/lib/page-insights/merge'
 export const dynamic = 'force-dynamic'
 
 // Team members who signed in per day against the actions the team took (the audit log's admin rows), behind the team
-// Overview's insights sheet. Owner-only, like the team overview API.
+// Overview's insights sheet. Owner-only (team:read), like the team overview API.
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
   }
-  if (!isPlatformOwner(admin.role)) {
+  if (!hasScope(admin.role, admin.scopes, 'team:read')) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }

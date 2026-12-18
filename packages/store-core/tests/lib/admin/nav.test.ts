@@ -20,9 +20,9 @@ describe('navLinkLocked', () => {
     expect(navLinkLocked(link('/admin/orders'), 'super_admin', [], ['crm:read'])).toBe(false)
   })
 
-  it('never locks the settings hub, or an owner-only link for a non-owner', () => {
+  it('never locks the settings hub, or a link above the role', () => {
     expect(navLinkLocked(link('/admin/settings'), 'super_admin', [], ['settings:read'])).toBe(false)
-    expect(navLinkLocked({ ...crm, ownerOnly: true }, 'admin', [], ['crm:read'])).toBe(false)
+    expect(navLinkLocked({ ...crm, scope: 'audit:read' }, 'moderator', [], ['audit:read'])).toBe(false)
   })
 })
 

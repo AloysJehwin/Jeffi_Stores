@@ -721,7 +721,8 @@ CREATE TABLE IF NOT EXISTS public.portal_certs (
     downloaded_at   timestamp with time zone,
     expires_at      timestamp with time zone NOT NULL,
     revoked_at      timestamp with time zone,
-    created_at      timestamp with time zone NOT NULL DEFAULT now()
+    created_at      timestamp with time zone NOT NULL DEFAULT now(),
+    label           character varying(40)                -- device it is for, shown in the portal
 );
 
 -- Verified admin mobile numbers across every store (tenant_id NULL = the platform): which store a

@@ -38,7 +38,9 @@ vi.mock('@/lib/tenancy/request-tenant', () => ({ resolveRequestTenantId: vi.fn(a
 vi.mock('@/lib/auth/scopes', () => ({
   ALL_SCOPE_KEYS: ['products', 'orders', 'inventory', 'financial', 'customers', 'mailer', 'audit', 'agent'],
   TENANT_SCOPE_KEYS: ['products', 'orders', 'inventory', 'financial', 'customers', 'mailer', 'audit', 'agent'],
-  hasScope: vi.fn(),
+  // Owner-only team scopes: the role must reach them and list them.
+  hasScope: (role: string, scopes: string[], s: string) => role === 'super_admin' && scopes.includes(s),
+  roleMayHold: () => true,
   TEAM_ROLES: ['admin', 'moderator'],
   isPlatformOwner: (role: string) => role === 'administrator' || role === 'super_admin',
   // A tenant may only hand out what its plan sells; off-tenant this is the full set.
@@ -79,14 +81,14 @@ const superAdmin = {
   adminId: 'super-admin-1',
   username: 'superadmin',
   role: 'super_admin',
-  scopes: [],
+  scopes: ['team:write'],
 }
 
 const regularAdmin = {
   adminId: 'admin-2',
   username: 'regularadmin',
   role: 'admin',
-  scopes: [],
+  scopes: ['team:write'],
 }
 
 const validBody = {
@@ -128,7 +130,7 @@ describe('POST /api/admin/users', () => {
     expect(body.error).toMatch(/unauthorized/i)
   })
 
-  it('returns 403 when caller is not super_admin', async () => {
+  it('returns 403 when caller is a Manager, even holding team:write', async () => {
     mockAuth.mockResolvedValue(regularAdmin)
     const res = await POST(makeRequest(validBody))
     expect(res.status).toBe(403)

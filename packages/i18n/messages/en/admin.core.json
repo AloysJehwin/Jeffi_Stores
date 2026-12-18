@@ -271,9 +271,14 @@
       "invalidIdleTimeout": "Invalid idle timeout",
       "deleteSelf": "Cannot delete your own account",
       "missingFields": "Missing required fields: email, first_name, last_name",
-      "roleAdminOrModerator": "Invalid role. Must be admin or moderator.",
+      "roleAdminOrModerator": "Invalid role. Must be Manager or Staff.",
       "scopesArray": "Scopes must be an array",
-      "invalidScope": "Invalid scope: {scope}"
+      "invalidScope": "Invalid scope: {scope}",
+      "certLabelInvalid": "Give the device a name of up to 40 characters.",
+      "certInactive": "This member is inactive. Activate them before issuing a certificate.",
+      "certLimit": "This member already has {max} live certificates. Revoke one first.",
+      "certNotFound": "Certificate not found.",
+      "certLastOwner": "This is the owner's last live certificate. Issue another before revoking it."
     },
     "accessRequest": {
       "missingFields": "Missing required fields"
@@ -1029,7 +1034,7 @@
   "access": {
     "restricted": "Access Restricted",
     "noPermission": "You do not have the <b>{scope}</b> permission to view this page.",
-    "requestSent": "An access request has been sent to the super admin. Contact them to have this scope added to your account.",
+    "requestSent": "An access request has been sent to the store owner. Contact them to have this scope added to your account.",
     "backToDashboard": "Back to Dashboard",
     "backToHome": "Go to Home"
   },
@@ -3189,7 +3194,23 @@
     },
     "settingsWrite": {
       "label": "Settings (Write)",
-      "description": "Edit system settings, admin accounts and configuration"
+      "description": "Edit store settings: Site controls, Site builder, Homepage, the admin assistant and the daily email"
+    },
+    "teamRead": {
+      "label": "Team (Read)",
+      "description": "View team members, their roles and access, and everyone's CLI tokens"
+    },
+    "teamWrite": {
+      "label": "Team (Write)",
+      "description": "Invite, edit, deactivate and remove team members; change roles and access; reset their sign-in"
+    },
+    "credentialsRead": {
+      "label": "Credentials (Read)",
+      "description": "View the store's providers and payment accounts"
+    },
+    "credentialsWrite": {
+      "label": "Credentials (Write)",
+      "description": "Change providers, payment gateway keys, the UPI ID and bank account, the store's own app credentials and the WhatsApp number link"
     },
     "controlsRead": {
       "label": "Site Controls (Read)",
@@ -3296,9 +3317,9 @@
     },
     "you": "(you)",
     "roles": {
-      "superAdmin": "super admin",
-      "admin": "admin",
-      "moderator": "moderator"
+      "superAdmin": "owner",
+      "admin": "manager",
+      "moderator": "staff"
     },
     "add": {
       "title": "Add Team Member",
@@ -3385,7 +3406,7 @@
       "deactivate": "Deactivate",
       "activate": "Activate",
       "you": "You",
-      "superAdmin": "Super Admin",
+      "superAdmin": "Owner",
       "editAdmin": "Edit admin",
       "role": "Role",
       "idle": "Auto-logout after inactivity",
@@ -3420,6 +3441,31 @@
       "scopes": "Scopes",
       "submit": "Create Admin & Generate Certificate",
       "creating": "Creating..."
+    },
+    "certs": {
+      "title": "Certificates",
+      "open": "Certificates: issue another or revoke one",
+      "intro": "Each device gets its own certificate. Issuing one never replaces another. Revoking one signs the member out, and their other devices sign in again with their own certificates.",
+      "none": "No certificate yet.",
+      "unnamed": "Unnamed device",
+      "issuedOn": "Issued {date}",
+      "downloadedOn": "Downloaded {date}",
+      "notDownloaded": "Not downloaded yet",
+      "revokedOn": "Revoked {date}",
+      "expiresOn": "Expires {date}",
+      "revoke": "Revoke this certificate",
+      "revokeNamed": "Revoke the {label} certificate",
+      "revokeAsk": "Revoke?",
+      "issueTitle": "Issue another certificate",
+      "device": "Device",
+      "devicePlaceholder": "Phone",
+      "deviceHint": "They download it once from the certificate portal on that device, signed in with their own email.",
+      "issue": "Issue certificate",
+      "issuing": "Issuing…",
+      "issued": "Certificate for {label} issued. We emailed them a link to {url}.",
+      "issuedNoMail": "Certificate for {label} issued, but the invite email failed. They can download it at {url}.",
+      "inactive": "Activate this member to issue them a certificate.",
+      "devices": "{count, plural, one {{count} device} other {{count} devices}}"
     }
   },
   "account": {
@@ -3604,9 +3650,9 @@
       "security": "Sign-in methods"
     },
     "roleNames": {
-      "superAdmin": "Store owners",
-      "admin": "Admins",
-      "moderator": "Moderators"
+      "superAdmin": "Owners",
+      "admin": "Managers",
+      "moderator": "Staff"
     },
     "none": "None",
     "failed": "Something went wrong. Try again.",

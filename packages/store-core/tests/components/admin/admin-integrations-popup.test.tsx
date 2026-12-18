@@ -3,7 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true, useHasScope: () => true }))
 
 import AdminIntegrationsPopup from '@/components/admin/AdminIntegrationsPopup'
 

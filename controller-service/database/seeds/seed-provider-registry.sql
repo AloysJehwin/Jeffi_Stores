@@ -22,3 +22,8 @@ INSERT INTO public.provider_registry (kind, slug, label, adapter, builtin, prior
   ('whatsapp', 'aws',    'AWS End User Messaging', 'builtin', true, 20),
   ('whatsapp', 'meta',   'Meta Cloud API', 'builtin', true, 30)
 ON CONFLICT (kind, slug) DO NOTHING;
+
+-- Lead sources: Google Places (Outreach › Lists › Find businesses). The key is read from the env var named here.
+INSERT INTO public.provider_registry (kind, slug, label, adapter, builtin, priority, credentials) VALUES
+  ('places', 'google_places', 'Google Places', 'builtin', true, 10, '{"api_key": "GOOGLE_PLACES_API_KEY"}'::jsonb)
+ON CONFLICT (kind, slug) DO NOTHING;

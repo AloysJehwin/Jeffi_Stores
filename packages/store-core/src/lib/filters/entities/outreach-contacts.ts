@@ -74,7 +74,8 @@ export const OUTREACH_CONTACTS_ENTITY: FilterEntity<Key> = {
   },
   export: {
     columns: [
-      { key: 'business', label: 'Business', sql: 'c.business_name' },
+      // Google's terms: Places listings are not exported.
+      { key: 'business', label: 'Business', sql: `CASE WHEN c.source = 'google_places' THEN NULL ELSE c.business_name END` },
       { key: 'owner', label: 'Owner', sql: 'c.owner_name' },
       { key: 'phone_masked', label: 'Phone (masked)', sql: MASKED_PHONE_SQL() },
       { key: 'city', label: 'City', sql: 'c.city' },

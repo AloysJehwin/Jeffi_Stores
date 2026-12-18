@@ -64,8 +64,8 @@ describe('CreateAdminForm', () => {
   it('switches the role', () => {
     render(<CreateAdminForm />)
     fireEvent.click(screen.getByRole('button', { name: 'Create New Admin' }))
-    fireEvent.click(screen.getByRole('button', { name: 'moderator' }))
-    expect(screen.getByRole('button', { name: 'moderator' }).className).toMatch(/border-accent-500/)
+    fireEvent.click(screen.getByRole('button', { name: 'staff' }))
+    expect(screen.getByRole('button', { name: 'staff' }).className).toMatch(/border-accent-500/)
   })
 
   it('posts the form and shows the portal-invite result', async () => {

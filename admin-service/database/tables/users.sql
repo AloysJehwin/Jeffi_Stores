@@ -35,8 +35,11 @@ CREATE TABLE public.admin_certificates (
     downloaded_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now(),
     p12_data bytea,
-    p12_password character varying(64)
+    p12_password character varying(64),
+    label character varying(40)
 );
+
+COMMENT ON COLUMN public.admin_certificates.label IS 'Device the certificate is for (Laptop, Phone). A member may hold several live certificates, one per device.';
 
 
 

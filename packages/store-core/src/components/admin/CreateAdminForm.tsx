@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
-import { assignableScopes } from '@/lib/auth/scopes'
+import { assignableScopes, roleMayHold } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import ScopePresets from '@/components/admin/ScopePresets'
 import { FormFooter } from '@/components/admin/kit/form'
@@ -39,6 +39,9 @@ export default function CreateAdminForm({
     scopes: [] as string[],
   })
 
+  // Only what the chosen role may hold (roleMayHold): Staff never sees Manager scopes.
+  const grantable = (allowedScopeKeys ?? assignableScopes(false).map(s => s.key)).filter(k => roleMayHold(form.role, k))
+
   function toggleScope(scope: string) {
     setForm(prev => ({
       ...prev,
@@ -49,7 +52,7 @@ export default function CreateAdminForm({
   function selectAllScopes() {
     setForm(prev => ({
       ...prev,
-      scopes: allowedScopeKeys ?? assignableScopes(false).map(s => s.key),
+      scopes: grantable,
     }))
   }
 
@@ -274,7 +277,7 @@ export default function CreateAdminForm({
               <button
                 key={r}
                 type="button"
-                onClick={() => setForm(prev => ({ ...prev, role: r }))}
+                onClick={() => setForm(prev => ({ ...prev, role: r, scopes: prev.scopes.filter(s => roleMayHold(r, s)) }))}
                 className={`flex-1 px-3 h-control rounded-lg border text-sm font-medium transition-colors ${
                   form.role === r
                     ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400'
@@ -291,13 +294,13 @@ export default function CreateAdminForm({
 
       <div>
         <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('team.create.scopes')}</label>
-        <ScopePresets onApply={scopes => setForm(prev => ({ ...prev, scopes }))} allowedKeys={allowedScopeKeys} />
+        <ScopePresets onApply={scopes => setForm(prev => ({ ...prev, scopes }))} allowedKeys={grantable} />
         <ScopeGrid
           selected={form.scopes}
           onToggle={toggleScope}
           onSelectAll={selectAllScopes}
           onClearAll={clearAllScopes}
-          allowedKeys={allowedScopeKeys}
+          allowedKeys={grantable}
         />
       </div>
 

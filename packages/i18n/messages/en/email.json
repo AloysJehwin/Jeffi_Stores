@@ -288,6 +288,11 @@
     "kicker": "Admin Panel Access",
     "kickerController": "Controller Access",
     "title": "You've been added as {role} to {store}",
+    "roles": {
+      "superAdmin": "Owner",
+      "admin": "Manager",
+      "moderator": "Staff"
+    },
     "titleController": "You've been added to the Jeffi Controller",
     "intro": "To administer the store you need your admin certificate. For security we no longer send it as an attachment. Instead, download it once from the certificate portal.",
     "introController": "To sign in to the controller at controller.{domain} you need your client certificate. Download it once from the certificate portal; it is never sent as an attachment.",

@@ -12,6 +12,11 @@ picks their own factors. The platform controller (`controller.<root>`) has its o
 | 2. Second factor | The admin's **primary** factor, with their fallbacks: passkey, authenticator app (TOTP), text/WhatsApp code, email code, recovery code. | `lib/auth/admin-login.ts` |
 | Step-up | A fresh passkey or authenticator code before sensitive changes. | `requireStepUp` (`account-security.ts`) |
 
+A member may hold several live certificates, one per device (Laptop, Phone), and any of them passes layer 0. The owner
+issues another or revokes one from Settings › Team (`/api/admin/users/[id]/certificates`, `lib/auth/admin-certificates.ts`);
+issuing never touches the others. A revoke marks it in the store, the portal registry and, on a store, its CA registry,
+then signs the member out, since a session does not record which certificate opened it. An owner keeps their last live one.
+
 A user-verified passkey (PIN or biometric) is itself two factors, so a passkey sign-in completes on its own unless the
 store policy turns that off ("Ask for a second factor after a passkey sign-in"). The second factor is never the same
 method as the identity: after an email code (or Google, which proves the same mailbox) the email factor is not offered,

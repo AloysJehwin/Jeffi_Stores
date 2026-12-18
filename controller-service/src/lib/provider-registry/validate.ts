@@ -13,6 +13,7 @@ export const BUILTIN_SLUGS: Record<ProviderKind, readonly string[]> = {
   courier: ['delhivery', 'shiprocket'],
   sms: ['twilio', 'aws'],
   whatsapp: ['twilio', 'aws', 'meta'],
+  places: ['google_places'],
 }
 
 const METADATA_HOSTS = new Set(['metadata.google.internal', 'metadata', '[fd00:ec2::254]'])

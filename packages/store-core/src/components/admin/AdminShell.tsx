@@ -80,6 +80,8 @@ export default function AdminShell({
   searchEntries,
 }: Props) {
   const t = useTranslations('admin.core')
+  const roleKey = `team.roles.${role.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())}`
+  const roleLabel = t.has(roleKey) ? t(roleKey) : role.replace(/_/g, ' ')
   const [collapsed, setCollapsed] = useState(initialCollapsed)
 
   useEffect(() => {
@@ -126,7 +128,7 @@ export default function AdminShell({
         <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
           {/* Mobile hamburger */}
           <div className="lg:hidden flex min-w-0 items-center gap-2">
-            <AdminMobileNav navLinks={allNavLinks} username={displayName} role={role} footer={drawerAccount} />
+            <AdminMobileNav navLinks={allNavLinks} username={displayName} roleLabel={roleLabel} footer={drawerAccount} />
             <span className="font-bold text-white text-sm truncate max-w-[9rem]">{brandName}</span>
           </div>
 
@@ -163,7 +165,7 @@ export default function AdminShell({
               </div>
               <div className="min-w-0 max-w-[10rem] leading-tight">
                 <p title={displayName} className="-my-px truncate py-px text-xs font-semibold text-white leading-none">{displayName}</p>
-                <p className="truncate text-[10px] text-white/60 capitalize">{role}</p>
+                <p className="truncate text-[10px] text-white/60 capitalize">{roleLabel}</p>
               </div>
             </div>
             <TourHelpButton />

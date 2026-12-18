@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 import MetaAppCard from '@/components/admin/MetaAppCard'
+import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 
 // MetaAppCard: collapsed summary; opening loads /integrations/meta-app, shows redirect URIs + credential form
 // (write-gated), verifies+saves via POST and removes via a two-click DELETE.
@@ -17,23 +18,32 @@ const stateOwn = {
 const statePlatform = { ...stateOwn, own: false, appId: undefined, loginConfigId: null }
 
 beforeEach(() => vi.stubGlobal('fetch', fetchMock))
+// The card is the Owner's (credentials:read); the write gate is the canWrite prop.
+const asOwner = (ui: React.ReactElement, role = 'super_admin') =>
+  render(<AdminScopesProvider role={role} scopes={['credentials:read', 'credentials:write']}>{ui}</AdminScopesProvider>)
 
 describe('MetaAppCard', () => {
+  it('renders nothing for a Manager, whatever it holds', () => {
+    const { container } = asOwner(<MetaAppCard canWrite />, 'admin')
+    expect(container).toBeEmptyDOMElement()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('shows the platform summary and does not fetch while collapsed', () => {
-    render(<MetaAppCard canWrite />)
+    asOwner(<MetaAppCard canWrite />)
     expect(screen.getByText(/uses the platform's app/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Use your own Meta app' })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('shows Manage when the store already has its own app', () => {
-    render(<MetaAppCard own canWrite />)
+    asOwner(<MetaAppCard own canWrite />)
     expect(screen.getByRole('button', { name: 'Manage' })).toBeInTheDocument()
   })
 
   it('loads on open and lists redirect URIs and the app id', async () => {
     fetchMock.mockResolvedValue(json(true, stateOwn))
-    render(<MetaAppCard own canWrite />)
+    asOwner(<MetaAppCard own canWrite />)
     fireEvent.click(screen.getByRole('button', { name: 'Manage' }))
     expect(screen.getByText('Loading...')).toBeInTheDocument()
     expect(await screen.findByText('https://s.test/cb1')).toBeInTheDocument()
@@ -46,14 +56,14 @@ describe('MetaAppCard', () => {
 
   it('shows a load error banner', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'Boom' }))
-    render(<MetaAppCard canWrite />)
+    asOwner(<MetaAppCard canWrite />)
     fireEvent.click(screen.getByRole('button', { name: 'Use your own Meta app' }))
     expect(await screen.findByText('Boom')).toBeInTheDocument()
   })
 
   it('hides the form without write permission', async () => {
     fetchMock.mockResolvedValue(json(true, statePlatform))
-    render(<MetaAppCard canWrite={false} />)
+    asOwner(<MetaAppCard canWrite={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Use your own Meta app' }))
     expect(await screen.findByText(/don't have permission to change the Meta app/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Verify and save' })).not.toBeInTheDocument()
@@ -62,7 +72,7 @@ describe('MetaAppCard', () => {
   it('keeps Verify disabled until id and secret are filled, then saves', async () => {
     const onChanged = vi.fn<(...a: any[]) => any>()
     fetchMock.mockResolvedValueOnce(json(true, statePlatform)).mockResolvedValueOnce(json(true, {}))
-    const { container } = render(<MetaAppCard canWrite onChanged={onChanged} />)
+    const { container } = asOwner(<MetaAppCard canWrite onChanged={onChanged} />)
     fireEvent.click(screen.getByRole('button', { name: 'Use your own Meta app' }))
     const save = await screen.findByRole('button', { name: 'Verify and save' })
     expect(save).toBeDisabled()
@@ -81,7 +91,7 @@ describe('MetaAppCard', () => {
 
   it('shows the API error when saving fails', async () => {
     fetchMock.mockResolvedValueOnce(json(true, statePlatform)).mockResolvedValueOnce(json(false, { error: 'Bad secret' }))
-    const { container } = render(<MetaAppCard canWrite />)
+    const { container } = asOwner(<MetaAppCard canWrite />)
     fireEvent.click(screen.getByRole('button', { name: 'Use your own Meta app' }))
     await screen.findByRole('button', { name: 'Verify and save' })
     const inputs = container.querySelectorAll('input')
@@ -94,7 +104,7 @@ describe('MetaAppCard', () => {
   it('removes the app only on the second click', async () => {
     const onChanged = vi.fn<(...a: any[]) => any>()
     fetchMock.mockResolvedValueOnce(json(true, stateOwn)).mockResolvedValueOnce(json(true, {}))
-    render(<MetaAppCard own canWrite onChanged={onChanged} />)
+    asOwner(<MetaAppCard own canWrite onChanged={onChanged} />)
     fireEvent.click(screen.getByRole('button', { name: 'Manage' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
     expect(fetchMock).toHaveBeenCalledTimes(1)

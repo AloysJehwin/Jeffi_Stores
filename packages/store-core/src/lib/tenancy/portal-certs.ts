@@ -67,6 +67,7 @@ export interface RecordPortalCertInput {
   p12Password: string
   expiresAt: Date
   downloadToken?: string
+  label?: string | null // the device it is for, shown in the portal
 }
 
 /**
@@ -80,11 +81,13 @@ export async function recordPortalCert(input: RecordPortalCertInput): Promise<st
     const downloadToken = input.downloadToken || crypto.randomUUID()
     const p12Enc = encrypt(input.p12Buffer.toString('base64'))
     const pwdEnc = encrypt(input.p12Password)
+    // label only when given, so an issuance without one never depends on the newer column.
+    const labelled = !!input.label
     await controlPlanePool().query(
       `INSERT INTO portal_certs
          (tenant_id, serial, common_name, issued_to, role, store_name,
-          p12_data_enc, p12_password_enc, download_token, expires_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+          p12_data_enc, p12_password_enc, download_token, expires_at${labelled ? ', label' : ''})
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10${labelled ? ',$11' : ''})
        ON CONFLICT (serial) DO NOTHING`,
       [
         input.tenantId,
@@ -97,6 +100,7 @@ export async function recordPortalCert(input: RecordPortalCertInput): Promise<st
         pwdEnc,
         downloadToken,
         input.expiresAt,
+        ...(labelled ? [input.label] : []),
       ]
     )
     return downloadToken

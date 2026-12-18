@@ -43,14 +43,14 @@ describe('/api/admin/settings/providers', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('lists the platform view, stores and readiness on settings:read', async () => {
+  it('lists the platform view, stores and readiness on credentials:read', async () => {
     const j = await (await GET(new NextRequest(url))).json()
     expect(j.tenants).toHaveLength(1)
     expect(j.messaging.sms.aws).toBe(false)
     expect(j.messagingEffective.sms.effective).toBe('twilio')
     expect(effective).toHaveBeenCalledWith({ sms: undefined, whatsapp: undefined })
     expect(j.scope).toEqual({ kind: 'platform' })
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'credentials:read')
   })
 
   it('flagship GET: effective settings, gateway, prices without cost, secrets by name only', async () => {
@@ -145,9 +145,9 @@ describe('/api/admin/settings/providers', () => {
       expect(j.scope.tenantId).toBe(T)
     })
 
-    it('cannot edit without settings:write', async () => {
+    it('cannot edit without credentials:write', async () => {
       vi.mocked(requireAdminScope).mockImplementation((async (_r: unknown, scope: string) =>
-        scope === 'settings:write' ? NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }) : { adminId: 'o', role: 'owner', scopes: [] }) as any)
+        scope === 'credentials:write' ? NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }) : { adminId: 'o', role: 'owner', scopes: [] }) as any)
       expect((await (await GET(new NextRequest(url))).json()).canEdit.ai).toBe(false)
       expect((await PUT(put({ key: 'ai_models', value: {} }))).status).toBe(403)
     })
@@ -196,10 +196,10 @@ describe('/api/admin/settings/providers', () => {
     expect(policy.clearProviderSetting).not.toHaveBeenCalled()
   })
 
-  it('needs settings:write to change policy', async () => {
+  it('needs credentials:write to change policy', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }))
     expect((await PUT(put({ key: 'sms_provider', value: 'twilio' }))).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'credentials:write')
   })
 
   it('sets the platform default and a store override', async () => {

@@ -1,4 +1,4 @@
-import { hasScope, isPlanLocked, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlanLocked, roleMayHold } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 
 // The admin sidebar, and the pages the global search starts from (lib/admin/search/registry.ts).
@@ -9,7 +9,6 @@ export interface AdminNavLink {
   group?: string
   bottom?: boolean
   exactMatch?: boolean
-  ownerOnly?: boolean
   matchPaths?: string[]
   /** Left out for holders of this scope, who reach the page from the screen it opens. */
   unlessScope?: string
@@ -122,11 +121,10 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
 
-/** The sidebar's gate: plan + role scopes, owner-only flag. */
+/** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). */
 export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[]): boolean {
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
-  if (link.ownerOnly && !isPlatformOwner(role)) return false
   if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
   return hasScope(role, scopes, link.scope)
 }
@@ -134,7 +132,8 @@ export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[
 /** A link the role could see but the store's plan doesn't include: the sidebar shows it locked. */
 export function navLinkLocked(link: AdminNavLink, role: string, scopes: string[], lockedScopes: string[] | undefined): boolean {
   if (link.href === '/admin/settings') return false
-  if (link.ownerOnly && !isPlatformOwner(role)) return false
+  // Above the role: never advertised as an upgrade.
+  if (!roleMayHold(role, link.scope)) return false
   // A conditional link is only a way in for people who can already use it; never advertised as locked.
   if (link.unlessScope) return false
   if (navLinkVisible(link, role, scopes)) return false

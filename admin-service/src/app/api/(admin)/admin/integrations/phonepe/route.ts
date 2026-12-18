@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { storedPhonePeCreds } from '@/lib/integrations/resolve'
@@ -28,7 +28,7 @@ async function forbidUnlessOwner(request: NextRequest): Promise<{ admin: { email
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
-  if (!isPlatformOwner(admin.role)) {
+  if (!hasScope(admin.role, admin.scopes, 'credentials:write')) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.integrations.phonePeOwnerOnly') }, { status: 403 })
   }

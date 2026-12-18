@@ -4,7 +4,7 @@ import MobileNumberCard from '@/components/admin/MobileNumberCard'
 import ExtensionTokenCard from '@/components/admin/ExtensionTokenCard'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
-import { ADMIN_SCOPES, isPlatformOwner } from '@/lib/auth/scopes'
+import { ADMIN_SCOPES, hasScope, roleMayHold } from '@/lib/auth/scopes'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import SettingsHub from '@/components/admin/SettingsHub'
 import { Card } from '@/components/admin/kit/layout'
@@ -48,7 +48,14 @@ export default async function AccountPanel() {
     return t.has(key) ? t(key) : role.replace('_', ' ')
   }
 
-  const isSuperAdmin = isPlatformOwner(adminInfo?.role || '')
+  let sessionScopes: string[] = []
+  try {
+    sessionScopes = JSON.parse(headersList.get('x-user-scopes') || '[]')
+  } catch {}
+  // Team counts are the owner's (team:read).
+  const isSuperAdmin = hasScope(headersList.get('x-user-role') || '', sessionScopes, 'team:read')
+  // A stored scope above the role is not held (roleMayHold).
+  const ownScopes: string[] = (adminInfo?.scopes || []).filter((s: string) => roleMayHold(String(adminInfo?.role ?? ''), s))
 
   return (
     <>
@@ -97,8 +104,8 @@ export default async function AccountPanel() {
                       <span className="px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-md text-xs font-medium">
                         {t('account.allAccess')}
                       </span>
-                    ) : (adminInfo.scopes || []).length > 0 ? (
-                      (adminInfo.scopes || []).map((scope: string) => (
+                    ) : ownScopes.length > 0 ? (
+                      ownScopes.map((scope: string) => (
                         <span
                           key={scope}
                           className="px-2 py-0.5 bg-surface-secondary border border-border-default text-foreground rounded-md text-xs"
