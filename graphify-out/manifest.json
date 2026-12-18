@@ -41845,8 +41845,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/ControllerLoginClient.test.tsx": {
-    "mtime": 1796010446.442729,
-    "ast_hash": "6fceecacd4b9c91107d461a58afcb5fe",
+    "mtime": 1797613828.5309792,
+    "ast_hash": "8ff4b9e84b697f6d7286f0121f45129f",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller-auth)/controller-login/ControllerLoginClient.tsx": {
