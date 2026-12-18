@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest'
 const m = vi.hoisted(() => ({ aiChat: vi.fn() }))
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat: m.aiChat }))
 vi.mock('@/lib/ai/billing', () => ({ platformFunding: () => null, runPlatformFunded: (_l: string, _b: number, fn: () => unknown) => fn() }))
-vi.mock('@/lib/ai/cost-meter', () => ({ metered: () => null }))
+vi.mock('@/lib/ai/cost-meter', () => ({ metered: () => null, holdMeter: () => () => {} }))
 vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_MESSAGE: 'down', noteSiteAiDown: vi.fn(), siteAiKnownDown: () => false }))
 
 import { chat, runStudioWithModel } from '@/lib/site/studio/ai'
