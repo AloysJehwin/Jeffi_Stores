@@ -252,6 +252,45 @@ async function becausePool(seed: { id: string; categoryId: string | null }, gstE
   return [...viewed, ...same].filter(p => p.id !== seed.id)
 }
 
+export interface RecentlyViewedPick {
+  /** recent: the shopper's own list; because: products like one they viewed, when their list is too short. */
+  kind: 'recent' | 'because'
+  /** The product a "because" pick is like. */
+  seed: { id: string; name: string; slug: string } | null
+  products: any[]
+  gstEnabled: boolean
+}
+
+/**
+ * The feed's recently viewed sources for a band on another page: the browser's list (`ids`, newest first) still for
+ * sale; with under `min` of those, what viewers of `seedId` (the page's product) or of the newest viewed one also looked
+ * at. Null when neither has `min` products.
+ */
+export async function recentlyViewedProducts(ids: unknown, o: { limit: number; min?: number; exclude?: string | null; seedId?: string | null }): Promise<RecentlyViewedPick | null> {
+  const recentIds = readCursor({ recent: ids }).recent
+  const seedId = typeof o.seedId === 'string' && UUID.test(o.seedId) ? o.seedId : null
+  const min = Math.max(1, o.min ?? 2)
+  const [{ gstEnabled }, locale] = await Promise.all([getFeatureFlags(), contentLocaleForRequest()])
+  const wanted = [...new Set([...recentIds, ...(seedId ? [seedId] : [])])]
+  const rows = wanted.length ? await getProductCardsByIds(wanted, gstEnabled).then(withCardStock) : []
+  const order = new Map(recentIds.map((id, i) => [id, i]))
+  const recent = rows
+    .filter(p => order.has(p.id) && p.id !== o.exclude && inStock(p))
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+  if (recent.length >= min) return { kind: 'recent', seed: null, products: await localizeRows(recent.slice(0, o.limit), locale, PRODUCT_CARD), gstEnabled }
+
+  const seed = rows.find(p => p.id === seedId) ?? rows.find(p => p.id === recentIds[0])
+  if (!seed) return null
+  const skip = new Set([seed.id, o.exclude])
+  const like = (await becausePool({ id: seed.id, categoryId: seed.category_id ?? null }, gstEnabled).then(r => withCardStock(r)))
+    .filter(p => !skip.has(p.id) && inStock(p))
+    .filter((p, i, all) => all.findIndex(q => q.id === p.id) === i)
+    .slice(0, o.limit)
+  if (like.length < min) return null
+  const [named] = await localizeRows([seed], locale, PRODUCT_CARD)
+  return { kind: 'because', seed: { id: seed.id, name: named?.name ?? seed.name, slug: named?.slug ?? seed.slug }, products: await localizeRows(like, locale, PRODUCT_CARD), gstEnabled }
+}
+
 interface Sources {
   categories: FeedCategory[]
   brands: FeedBrand[]

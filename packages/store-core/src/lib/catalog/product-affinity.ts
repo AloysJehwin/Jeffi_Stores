@@ -41,3 +41,22 @@ export async function alsoViewedWith(productId: string, limit: number): Promise<
   )
   return rows.map(r => r.product_id)
 }
+
+/**
+ * A bundle for a product, strongest first: what is most often ordered with it, then add-ons from its own category priced
+ * at or under it, best sold first. Active products only; the caller drops those out of stock.
+ */
+export async function bundleWith(product: { id: string; categoryId: string | null; price: number }, limit: number): Promise<string[]> {
+  const bought = await frequentlyBoughtWith([product.id], limit)
+  if (bought.length >= limit || !product.categoryId) return bought
+  const addOns = await queryMany<{ id: string }>(
+    `SELECT p.id
+     FROM products p
+     WHERE p.is_active = true AND p.category_id = $1::uuid AND p.id <> ALL($2::uuid[])
+       AND ($3::numeric <= 0 OR p.base_price <= $3::numeric)
+     ORDER BY (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.product_id = p.id) DESC, p.created_at DESC, p.id
+     LIMIT $4`,
+    [product.categoryId, [product.id, ...bought], Number(product.price) || 0, limit - bought.length]
+  )
+  return [...bought, ...addOns.map(r => r.id)]
+}

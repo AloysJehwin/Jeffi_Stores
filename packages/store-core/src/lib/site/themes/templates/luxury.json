@@ -1177,6 +1177,14 @@
     {
      "label": "ProductGallery, ProductTitle, ProductPrice, VariantPicker, AddToCart",
      "source": "export default function Section() {\n  return (\n    <section className=\"mx-auto w-full max-w-6xl px-4 py-8 md:py-12\">\n      <div className=\"flex flex-col gap-6\">\n        <ProductGallery />\n        <ProductTitle />\n        <ProductPrice />\n        <VariantPicker />\n        <AddToCart />\n      </div>\n    </section>\n  )\n}"
+    },
+    {
+     "label": "Frequently bought together",
+     "source": "export default function Section() {\n  return (\n    <section className=\"w-full bg-surface py-16 md:py-24\">\n      <div className=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\">\n        <ProductBundle limit={2} className=\"border border-border-default bg-surface p-6 sm:p-10\" />\n      </div>\n    </section>\n  )\n}\n"
+    },
+    {
+     "label": "Recently viewed",
+     "source": "export default function Section() {\n  return (\n    <section className=\"w-full bg-surface py-16 md:py-28\">\n      <div className=\"mx-auto max-w-7xl px-4 sm:px-6 lg:px-8\">\n        <RecentlyViewed\n          limit={8}\n          layout=\"carousel\"\n          itemClassName=\"w-[78%] sm:w-[46%] md:w-[31%] lg:w-[23%]\"\n          headClassName=\"mb-12 text-center\"\n          eyebrowClassName=\"text-xs uppercase tracking-widest text-primary-700\"\n          titleClassName=\"mt-4 font-display text-3xl font-light uppercase tracking-widest text-secondary-900 sm:text-4xl\"\n        />\n      </div>\n    </section>\n  )\n}\n"
     }
    ]
   }

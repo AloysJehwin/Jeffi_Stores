@@ -7,6 +7,7 @@ import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
+import { MAX_RECENT_IDS, RECENT_KEY } from './recent-ids'
 
 interface RecentProduct {
   id: string
@@ -22,8 +23,8 @@ interface RecentProduct {
   names?: Record<string, { name: string; slug: string }>
 }
 
-const STORAGE_KEY = 'jeffi_recently_viewed'
-const MAX_ITEMS = 7
+const STORAGE_KEY = RECENT_KEY
+const MAX_ITEMS = MAX_RECENT_IDS
 
 export function trackRecentlyViewed(product: RecentProduct, locale?: string) {
   try {
