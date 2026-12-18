@@ -13,6 +13,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import DelhiveryTracking from '@/components/DelhiveryTracking'
+import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
 import { bp } from '@/lib/shared/business-path'
@@ -97,6 +98,8 @@ interface OrderDetails {
   awbNumber: string | null
   estimatedDeliveryDate: string | null
   courierEdd?: string | null
+  deliverySpeed?: 'standard' | 'same_day' | 'next_day'
+  deliveryPromiseAt?: string | null
   originalOrderId: string | null
   originalOrderNumber: string | null
   orderType: string
@@ -633,6 +636,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   <div>
                     <p className={`text-sm font-semibold ${color}`}>{label}</p>
                     <p className="text-xs text-foreground-muted">{sub}</p>
+                    {order.status !== 'delivered' && (
+                      <DeliveryPromise speed={order.deliverySpeed} promiseAt={order.deliveryPromiseAt} className="text-xs font-medium text-accent-600 dark:text-accent-400 mt-0.5" />
+                    )}
                   </div>
                 </div>
               )
@@ -651,7 +657,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 <h3 className="ui-heading text-base font-semibold text-foreground">{t('order.detail.tracking')}</h3>
               </div>
               <div className="p-4 sm:p-6">
-                <DelhiveryTracking orderId={order.id} apiBase="/api/orders" headers={{ 'x-auth-portal': 'business' }} />
+                <DelhiveryTracking
+                  orderId={order.id}
+                  apiBase="/api/orders"
+                  headers={{ 'x-auth-portal': 'business' }}
+                  promise={order.deliveryPromiseAt && order.deliverySpeed !== 'standard' ? { speed: order.deliverySpeed, at: order.deliveryPromiseAt } : null}
+                />
               </div>
             </div>
           )}

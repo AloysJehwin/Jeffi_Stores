@@ -14,6 +14,7 @@ import { urlCoupon, withCoupon } from '@/components/visitor/coupons/terms'
 import { trackBeginCheckout } from '@/lib/client/analytics'
 import { razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
+import { useFastDelivery } from '@/components/shared/DeliverySpeed'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -60,7 +61,12 @@ export interface CheckoutParts {
   setNotes: (v: string) => void
   couponCode: string | null
   discountAmount: number
+  /** What the order is charged for delivery: the fast price once the customer picks it, else the standard rate. */
   shippingCharge: number | null
+  /** The standard rate for this address. */
+  standardShippingCharge: number | null
+  /** Same-day / next-day offer for this address and cart, and the customer's choice. */
+  fast: ReturnType<typeof useFastDelivery>
   codFee: number
   serviceable: boolean
   hasDigital: boolean
@@ -380,6 +386,20 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const allDigital = isBuyNow
     ? !!rateDigital?.digitalOnly
     : cartItems.length > 0 && cartItems.every((i: any) => isDigitalLine(i))
+
+  const fast = useFastDelivery({
+    pin: address?.postal_code,
+    items:
+      isBuyNow && buyNowItem
+        ? [{ productId: buyNowItem.productId, variantId: buyNowItem.variantId || null, subVariantId: buyNowItem.subVariantId || null, quantity: Number(buyNowItem.qty), buyUnit: buyNowItem.buyUnit }]
+        : cartItems
+            .filter((i: any) => !isDigitalLine(i))
+            .map((i: any) => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity), buyUnit: i.buy_unit || null })),
+    isCod: paymentMethod === 'cod',
+    skip: allDigital || !serviceable || shippingCharge == null,
+  })
+  const deliveryCharge = fast.chosen && fast.quote ? fast.quote.charge : shippingCharge
+  const deliverySpeed = fast.chosen && fast.quote ? fast.quote.speed : 'standard'
 
   const fetchShipping = (postalCode: string) => {
     if (isBuyNow && !buyNowItem) return
@@ -774,6 +794,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           addressId: searchParams.get('addressId'),
           notes,
           couponId: couponId || null,
+          deliverySpeed,
         }
         if (intentToken) {
           draftBody.intent = intentToken
@@ -797,6 +818,12 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         })
         const draftData = await draftRes.json()
 
+        if (draftRes.status === 409 && draftData.sameDayUnavailable) {
+          fast.reset()
+          setError(draftData.error)
+          setIsSubmitting(false)
+          return
+        }
         if (draftRes.status === 409 && draftData.existingOrderId) {
           setExistingOrder({ id: draftData.existingOrderId, orderNumber: draftData.existingOrderNumber })
           setError(draftData.error)
@@ -832,8 +859,9 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         paymentMethod,
         couponId: couponId || null,
         discountAmount: discountAmount || 0,
-        shippingAmount: shippingCharge ?? 0,
+        shippingAmount: deliveryCharge ?? 0,
         codFeeAmount: paymentMethod === 'cod' ? codFee : 0,
+        deliverySpeed,
       }
 
       if (isBuyNow && buyNowItem) {
@@ -857,6 +885,12 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
 
       const data = await response.json()
 
+      if (response.status === 409 && data.sameDayUnavailable) {
+        fast.reset()
+        setError(data.error)
+        setIsSubmitting(false)
+        return
+      }
       if (response.status === 409 && data.existingOrderId) {
         setExistingOrder({ id: data.existingOrderId, orderNumber: data.existingOrderNumber })
         setError(data.error)
@@ -882,7 +916,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const addonsTotal = isBuyNow
     ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
     : getAddonsTotal()
-  const finalTotal = Math.max(0, subtotal - discountAmount + (shippingCharge ?? 0) + effectiveCodFee) + addonsTotal
+  const finalTotal = Math.max(0, subtotal - discountAmount + (deliveryCharge ?? 0) + effectiveCodFee) + addonsTotal
 
   // COD is available only when enabled at BOTH the site level AND for every item in the order.
   const codAvailable =
@@ -938,7 +972,9 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     setNotes,
     couponCode,
     discountAmount,
-    shippingCharge,
+    shippingCharge: deliveryCharge,
+    standardShippingCharge: shippingCharge,
+    fast,
     codFee,
     serviceable,
     hasDigital,

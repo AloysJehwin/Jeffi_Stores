@@ -23,7 +23,14 @@ const base: DraftPayload = {
 describe('draft token round-trip', () => {
   it('signs and verifies a full cart draft', async () => {
     const r = await verifyDraftToken(await signDraftToken(base))
-    expect(r).toEqual(base)
+    expect(r).toEqual({ ...base, delivery: null })
+  })
+
+  it('keeps a fast-delivery choice and drops a malformed one', async () => {
+    const delivery = { speed: 'next_day' as const, promiseAt: '2026-12-19T15:30:00.000Z', warehouseId: 'w-1' }
+    expect((await verifyDraftToken(await signDraftToken({ ...base, delivery })))?.delivery).toEqual(delivery)
+    const bad = { ...base, delivery: { speed: 'express', promiseAt: 'soon', warehouseId: 'w-1' } as any }
+    expect((await verifyDraftToken(await signDraftToken(bad)))?.delivery).toBeNull()
   })
 
   it('fills defaults when optional fields are absent', async () => {
@@ -46,6 +53,7 @@ describe('draft token round-trip', () => {
       notes: null,
       paymentMethod: 'razorpay',
       businessDiscountAmount: 0,
+      delivery: null,
     })
   })
 

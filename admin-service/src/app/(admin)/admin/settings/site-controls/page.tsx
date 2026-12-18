@@ -28,6 +28,7 @@ import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
 import DeliveryEstimateCard from '@/components/admin/site-controls/DeliveryEstimateCard'
+import SameDayDeliveryCard from '@/components/admin/site-controls/SameDayDeliveryCard'
 import GoogleTagCard from '@/components/admin/site-controls/GoogleTagCard'
 import SignInMethodsCard from '@/components/admin/site-controls/SignInMethodsCard'
 import { listSignInMethodsAdmin } from '@/lib/auth/social/config'
@@ -555,6 +556,9 @@ export default async function SiteControlsPage({
                   </div>
                   <div>
                     <DeliveryEstimateCard />
+                  </div>
+                  <div>
+                    <SameDayDeliveryCard />
                   </div>
                 </>
               ),

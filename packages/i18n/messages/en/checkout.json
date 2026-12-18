@@ -426,7 +426,8 @@
       "created": "Order created successfully",
       "unknownItem": "Unknown",
       "itemsUnavailable": "Some items in your cart are no longer available: {products}. Please remove them before placing your order.",
-      "bankUnavailable": "Bank transfer is not available right now."
+      "bankUnavailable": "Bank transfer is not available right now.",
+      "sameDayUnavailable": "Faster delivery is no longer available for this order. Choose standard delivery and try again."
     },
     "payment": {
       "unauthorized": "Unauthorized",
@@ -804,5 +805,18 @@
     },
     "razorpayTitle": "Waiting for your bank transfer",
     "razorpayBody": "Send {amount} to the account Razorpay showed you. Order {number} is confirmed on its own once the money arrives."
+  },
+  "speed": {
+    "title": "Delivery speed",
+    "standard": "Standard delivery",
+    "sameDay": "Same-day delivery",
+    "nextDay": "Next-day delivery",
+    "arrivesToday": "Arrives today by {time}",
+    "arrivesTomorrow": "Arrives tomorrow by {time}",
+    "arrivesOn": "Arrives {date} by {time}",
+    "orderWithin": "Order within {time}",
+    "countdownHm": "{h} h {m} min",
+    "countdownM": "{m} min",
+    "promised": "{speed}: promised by {when}"
   }
 }

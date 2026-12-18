@@ -27,6 +27,7 @@ import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
+import { DeliverySpeedPicker, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 
 interface CouponResult {
@@ -485,6 +486,22 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       .finally(() => setIsLoadingShipping(false))
   }, [selectedAddress?.postal_code, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
 
+  const fastItems: FastQuoteItem[] =
+    isBuyNow && buyNowItem
+      ? [{ productId: buyNowItem.productId, variantId: buyNowItem.variantId, subVariantId: buyNowItem.subVariantId, quantity: Number(buyNowItem.qty), buyUnit: buyNowItem.buyUnit }]
+      : cartItems
+          .filter((i: any) => !isDigitalLine(i))
+          .map((i: any) => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: parseFloat(i.quantity), buyUnit: i.buy_unit || null }))
+  const fast = useFastDelivery({
+    pin: selectedAddress?.postal_code,
+    items: fastItems,
+    isCod: paymentMethod === 'cod',
+    skip: allDigital || !serviceable || shippingCharge == null,
+  })
+  // What the order is charged for delivery: the fast price once the customer picks it.
+  const deliveryCharge = fast.chosen && fast.quote ? fast.quote.charge : shippingCharge
+  const deliverySpeed = fast.chosen && fast.quote ? fast.quote.speed : 'standard'
+
   const [edd, setEdd] = useState<string | null>(null)
   const [isLoadingEdd, setIsLoadingEdd] = useState(false)
 
@@ -612,7 +629,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
   // Services and warranty are charged on top: coupons and free-delivery thresholds count goods only.
   const addonsTotal = isBuyNow ? round2(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0)) : getAddonsTotal()
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0)) + addonsTotal
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal
 
   // COD shows only when enabled at BOTH the site level AND for every item; never for B2B.
   const codAvailable =
@@ -915,6 +932,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           addressId: selectedAddress.id,
           notes,
           couponId: appliedCoupon?.couponId || null,
+          deliverySpeed,
           ...(isBusiness && { portal: 'business' }),
         }
         if (isBuyNow && !intentToken) {
@@ -934,6 +952,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         })
         const draftData = await draftRes.json()
 
+        if (draftRes.status === 409 && draftData.sameDayUnavailable) {
+          fast.reset()
+          setSubmitError(draftData.error)
+          setIsSubmitting(false)
+          return
+        }
         if (draftRes.status === 409 && draftData.existingOrderId) {
           setExistingOrder({ id: draftData.existingOrderId, orderNumber: draftData.existingOrderNumber })
           setSubmitError(draftData.error)
@@ -970,7 +994,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         paymentMethod,
         couponId: appliedCoupon?.couponId || null,
         discountAmount: (appliedCoupon?.discountAmount || 0) + businessDiscountAmount,
-        shippingAmount: shippingCharge ?? 0,
+        shippingAmount: deliveryCharge ?? 0,
+        deliverySpeed,
       }
 
       if (isBuyNow && !intentToken) {
@@ -990,6 +1015,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       })
       const data = await response.json()
 
+      if (response.status === 409 && data.sameDayUnavailable) {
+        fast.reset()
+        setSubmitError(data.error)
+        setIsSubmitting(false)
+        return
+      }
       if (response.status === 409 && data.existingOrderId) {
         setExistingOrder({ id: data.existingOrderId, orderNumber: data.existingOrderNumber })
         setSubmitError(data.error)
@@ -1530,6 +1561,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   ) : (
                     <p className="text-sm text-foreground-muted">{t('dateUnavailable')}</p>
                   )}
+                  {!allDigital && selectedAddress && fast.quote && shippingCharge != null && (
+                    <DeliverySpeedPicker
+                      quote={fast.quote}
+                      chosen={fast.chosen}
+                      onChoose={fast.choose}
+                      disabled={isSubmitting}
+                      standardPrice={shippingCharge === 0 ? t('free') : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      standardHint={edd ? formatDate(`${edd}T00:00:00Z`, locale, { weekday: 'short', day: 'numeric', month: 'short' }, 'UTC') : null}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -1648,20 +1689,20 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <span className="text-foreground-muted text-sm animate-pulse">{t('calculating')}</span>
                   ) : shippingError ? (
                     <span className="text-yellow-600 dark:text-yellow-400 text-sm">{t('unavailable')}</span>
-                  ) : shippingCharge != null ? (
-                    shippingCharge === 0 ? (
+                  ) : deliveryCharge != null ? (
+                    deliveryCharge === 0 ? (
                       <span className="font-medium text-green-600 dark:text-green-400">{t('free')}</span>
                     ) : (
                       <span className="font-medium">
                         ₹
-                        {shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {deliveryCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     )
                   ) : (
                     <span className="text-foreground-muted text-sm">{t('selectAddress')}</span>
                   )}
                 </div>
-                {shippingCharge === 0 && shippingMeta && (
+                {deliveryCharge === 0 && shippingMeta && (
                   <>
                     {shippingMeta.source === 'free_threshold' && shippingMeta.freeShippingThreshold && (
                       <div className="text-xs text-green-600 dark:text-green-400 -mt-1">

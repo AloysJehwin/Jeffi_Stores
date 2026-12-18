@@ -5,7 +5,8 @@ import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { CATEGORY_HSN_SQL } from '@/lib/catalog/catalog-defaults'
 import { createDraftInvoice } from '@/lib/documents/invoice'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
-import type { DraftBuyNowItem, DraftCartItem } from '@/lib/orders/order-draft'
+import type { DraftBuyNowItem, DraftCartItem, DraftDelivery } from '@/lib/orders/order-draft'
+import { recordDeliverySpeed } from '@/lib/shipping/delivery-speed'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { newOrderNumber } from '@/lib/orders/order-number'
@@ -505,6 +506,8 @@ export interface CommitInput {
   adsConsent?: boolean | null
   /** Meta pixel browser/click ids (Conversions API). */
   metaClicks?: { fbp?: string; fbc?: string } | null
+  /** Same-day promised at checkout (its price is already in shippingAmount). */
+  delivery?: DraftDelivery | null
 }
 
 export interface CartCommitInput extends CommitInput {
@@ -805,6 +808,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
       ]
     )
     const created = orderResult.rows[0]
+    if (input.delivery) await recordDeliverySpeed(client, created.id, input.delivery)
     await attachOrderAttribution(client, created.id, input.attribution ?? null, input.adsConsent ?? null)
     await attachMetaClickIds(client, created.id, input.metaClicks ?? null)
 

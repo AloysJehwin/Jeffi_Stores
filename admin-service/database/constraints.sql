@@ -2077,6 +2077,7 @@ ALTER TABLE ONLY public.warehouse_provider_locations ADD CONSTRAINT warehouse_pr
 ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_stock_check CHECK (stock_quantity IS NULL OR stock_quantity >= 0);
 ALTER TABLE public.orders ADD CONSTRAINT orders_warehouse_assigned_by_check CHECK (warehouse_assigned_by IS NULL OR warehouse_assigned_by IN ('auto','manual'));
+ALTER TABLE public.orders ADD CONSTRAINT orders_delivery_speed_check CHECK (delivery_speed IN ('standard','same_day','next_day'));
 
 -- Packing station (tables/packing.sql).
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_pkey PRIMARY KEY (id);

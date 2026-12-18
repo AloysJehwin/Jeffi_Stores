@@ -88,7 +88,10 @@
       "changeRequested": {
         "title": "Approve a change to your order",
         "body": "We've proposed a change to order {orderNumber}. Review it to continue."
-      }
+      },
+      "promise": "{speed}: arrives by {when}.",
+      "speedSameDay": "Same-day delivery",
+      "speedNextDay": "Next-day delivery"
     },
     "support": {
       "joined": "{agent} joined your support chat",

@@ -28,6 +28,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { sameDayForOrder } from '@/lib/shipping/same-day'
 
 const DraftSchema = z.object({
   addressId: zUuid,
@@ -36,6 +37,7 @@ const DraftSchema = z.object({
   item: z.any().optional(),
   couponId: z.string().nullish(),
   notes: z.string().nullish(),
+  deliverySpeed: z.enum(['standard', 'same_day', 'next_day']).nullish(),
 })
 
 export const dynamic = 'force-dynamic'
@@ -197,7 +199,12 @@ async function post(req: NextRequest) {
           isCod,
         })
       : { shipping: 0, codFee: 0 }
-  const shippingAmount = quote.shipping
+  // Same-day is checked now and promised as quoted: payment follows within the draft's life.
+  const sameDay = await sameDayForOrder(parsed.data.deliverySpeed, String(address.postal_code ?? ''), shippingItems, isCod)
+  if (sameDay && !sameDay.available) {
+    return NextResponse.json({ error: t('errors.order.sameDayUnavailable'), sameDayUnavailable: true }, { status: 409 })
+  }
+  const shippingAmount = sameDay?.available ? sameDay.charge : quote.shipping
   const codFeeAmount = isCod ? quote.codFee : 0
 
   const minOrder = await getMinOrderAmount()
@@ -227,6 +234,7 @@ async function post(req: NextRequest) {
     notes,
     paymentMethod: 'razorpay',
     businessDiscountAmount,
+    delivery: sameDay?.available ? { speed: sameDay.speed, promiseAt: sameDay.promiseAt, warehouseId: sameDay.warehouseId } : null,
   })
 
   return NextResponse.json({

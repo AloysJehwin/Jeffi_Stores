@@ -102,110 +102,7 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   const bv = await getBusinessValues()
   const originPin = await resolveOriginPin(provider, bv.delhiveryOriginPincode, bv.pickupLocation)
 
-  const subVariantIds: string[] = (cartItems || []).filter(i => i.subVariantId).map(i => i.subVariantId as string)
-  const variantIds: string[] = (cartItems || [])
-    .filter(i => i.variantId && !i.subVariantId)
-    .map(i => i.variantId as string)
-  const productIds: string[] = (cartItems || [])
-    .filter(i => !i.variantId && !i.subVariantId)
-    .map(i => i.productId as string)
-
-  const shipmentItems: ShipmentItem[] = []
-  // Weight and dimensions are per piece; quantity is in selling units (a set of 10 = 10 pieces).
-  const factors = await piecesPerUnit((cartItems || []).map(i => ({ productId: i.productId, variantId: i.variantId, subVariantId: i.subVariantId, unit: i.buyUnit })))
-  const pieces = new Map((cartItems || []).map((it, k) => [it, (it.quantity || 1) * factors[k]]))
-
-  if (subVariantIds.length > 0) {
-    const subVariants = await queryMany(
-      `SELECT sv.id, sv.sub_variant_name,
-              COALESCE(sv.weight_grams, pv.weight_grams, p.weight_grams, 500) AS weight_grams,
-              COALESCE(sv.package_type, pv.package_type, p.package_type) AS package_type,
-              COALESCE(sv.length_cm, pv.length_cm, p.length_cm) AS length_cm,
-              COALESCE(sv.breadth_cm, pv.breadth_cm, p.breadth_cm) AS breadth_cm,
-              COALESCE(sv.height_cm, pv.height_cm, p.height_cm) AS height_cm
-       FROM product_sub_variants sv
-       JOIN product_variants pv ON pv.id = sv.variant_id
-       JOIN products p ON p.id = sv.product_id
-       WHERE sv.id = ANY($1::uuid[])`,
-      [subVariantIds]
-    )
-    for (const item of cartItems.filter(i => i.subVariantId)) {
-      const sv = (subVariants || []).find((r: any) => r.id === item.subVariantId)
-      if (sv) {
-        shipmentItems.push({
-          packageType: sv.package_type || null,
-          weightGrams: resolveShipWeight(sv.weight_grams, bv),
-          quantity: pieces.get(item) ?? (item.quantity || 1),
-          storedDims: {
-            length_cm: sv.length_cm ? parseFloat(sv.length_cm) : null,
-            breadth_cm: sv.breadth_cm ? parseFloat(sv.breadth_cm) : null,
-            height_cm: sv.height_cm ? parseFloat(sv.height_cm) : null,
-          },
-          variantName: sv.sub_variant_name,
-        })
-      }
-    }
-  }
-
-  if (variantIds.length > 0) {
-    const variants = await queryMany(
-      `SELECT pv.id, pv.variant_name,
-              COALESCE(pv.weight_grams, p.weight_grams, 500) AS weight_grams,
-              COALESCE(pv.package_type, p.package_type) AS package_type,
-              COALESCE(pv.length_cm, p.length_cm) AS length_cm,
-              COALESCE(pv.breadth_cm, p.breadth_cm) AS breadth_cm,
-              COALESCE(pv.height_cm, p.height_cm) AS height_cm
-       FROM product_variants pv
-       JOIN products p ON p.id = pv.product_id
-       WHERE pv.id = ANY($1::uuid[])`,
-      [variantIds]
-    )
-    for (const item of cartItems.filter(i => i.variantId && !i.subVariantId)) {
-      const v = (variants || []).find((r: any) => r.id === item.variantId)
-      if (v) {
-        shipmentItems.push({
-          packageType: v.package_type || null,
-          weightGrams: resolveShipWeight(v.weight_grams, bv),
-          quantity: pieces.get(item) ?? (item.quantity || 1),
-          storedDims: {
-            length_cm: v.length_cm ? parseFloat(v.length_cm) : null,
-            breadth_cm: v.breadth_cm ? parseFloat(v.breadth_cm) : null,
-            height_cm: v.height_cm ? parseFloat(v.height_cm) : null,
-          },
-          variantName: v.variant_name,
-        })
-      }
-    }
-  }
-
-  if (productIds.length > 0) {
-    const products = await queryMany(
-      `SELECT id, name, weight_grams, package_type, length_cm, breadth_cm, height_cm
-       FROM products WHERE id = ANY($1::uuid[])`,
-      [productIds]
-    )
-    for (const item of cartItems.filter(i => !i.variantId && !i.subVariantId)) {
-      const p = (products || []).find((r: any) => r.id === item.productId)
-      if (p) {
-        shipmentItems.push({
-          packageType: p.package_type || null,
-          weightGrams: resolveShipWeight(p.weight_grams, bv),
-          quantity: pieces.get(item) ?? (item.quantity || 1),
-          storedDims: {
-            length_cm: p.length_cm ? parseFloat(p.length_cm) : null,
-            breadth_cm: p.breadth_cm ? parseFloat(p.breadth_cm) : null,
-            height_cm: p.height_cm ? parseFloat(p.height_cm) : null,
-          },
-          variantName: p.name,
-        })
-      }
-    }
-  }
-
-  if (shipmentItems.length === 0) {
-    throw new Error('No valid cart items')
-  }
-  await attachPackSpecs(shipmentItems)
+  const shipmentItems = await loadShipmentItems(cartItems, bv)
 
   // Delhivery serviceability gate. The invoice/charges endpoint returns a rate even for
   // pincodes the carrier does not deliver to (that is how an order to 789171 slipped
@@ -384,4 +281,113 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   if (deliverySettings.freeThreshold > 0) result.freeShippingThreshold = deliverySettings.freeThreshold
 
   return result
+}
+
+/** The cart's lines as shipment items (per-piece weight and dimensions, pack specs attached). Throws when none resolve. */
+export async function loadShipmentItems(cartItems: RateInput['cartItems'], bv: BusinessValues): Promise<ShipmentItem[]> {
+  const subVariantIds: string[] = (cartItems || []).filter(i => i.subVariantId).map(i => i.subVariantId as string)
+  const variantIds: string[] = (cartItems || [])
+    .filter(i => i.variantId && !i.subVariantId)
+    .map(i => i.variantId as string)
+  const productIds: string[] = (cartItems || [])
+    .filter(i => !i.variantId && !i.subVariantId)
+    .map(i => i.productId as string)
+
+  const shipmentItems: ShipmentItem[] = []
+  // Weight and dimensions are per piece; quantity is in selling units (a set of 10 = 10 pieces).
+  const factors = await piecesPerUnit((cartItems || []).map(i => ({ productId: i.productId, variantId: i.variantId, subVariantId: i.subVariantId, unit: i.buyUnit })))
+  const pieces = new Map((cartItems || []).map((it, k) => [it, (it.quantity || 1) * factors[k]]))
+
+  if (subVariantIds.length > 0) {
+    const subVariants = await queryMany(
+      `SELECT sv.id, sv.sub_variant_name,
+              COALESCE(sv.weight_grams, pv.weight_grams, p.weight_grams, 500) AS weight_grams,
+              COALESCE(sv.package_type, pv.package_type, p.package_type) AS package_type,
+              COALESCE(sv.length_cm, pv.length_cm, p.length_cm) AS length_cm,
+              COALESCE(sv.breadth_cm, pv.breadth_cm, p.breadth_cm) AS breadth_cm,
+              COALESCE(sv.height_cm, pv.height_cm, p.height_cm) AS height_cm
+       FROM product_sub_variants sv
+       JOIN product_variants pv ON pv.id = sv.variant_id
+       JOIN products p ON p.id = sv.product_id
+       WHERE sv.id = ANY($1::uuid[])`,
+      [subVariantIds]
+    )
+    for (const item of cartItems.filter(i => i.subVariantId)) {
+      const sv = (subVariants || []).find((r: any) => r.id === item.subVariantId)
+      if (sv) {
+        shipmentItems.push({
+          packageType: sv.package_type || null,
+          weightGrams: resolveShipWeight(sv.weight_grams, bv),
+          quantity: pieces.get(item) ?? (item.quantity || 1),
+          storedDims: {
+            length_cm: sv.length_cm ? parseFloat(sv.length_cm) : null,
+            breadth_cm: sv.breadth_cm ? parseFloat(sv.breadth_cm) : null,
+            height_cm: sv.height_cm ? parseFloat(sv.height_cm) : null,
+          },
+          variantName: sv.sub_variant_name,
+        })
+      }
+    }
+  }
+
+  if (variantIds.length > 0) {
+    const variants = await queryMany(
+      `SELECT pv.id, pv.variant_name,
+              COALESCE(pv.weight_grams, p.weight_grams, 500) AS weight_grams,
+              COALESCE(pv.package_type, p.package_type) AS package_type,
+              COALESCE(pv.length_cm, p.length_cm) AS length_cm,
+              COALESCE(pv.breadth_cm, p.breadth_cm) AS breadth_cm,
+              COALESCE(pv.height_cm, p.height_cm) AS height_cm
+       FROM product_variants pv
+       JOIN products p ON p.id = pv.product_id
+       WHERE pv.id = ANY($1::uuid[])`,
+      [variantIds]
+    )
+    for (const item of cartItems.filter(i => i.variantId && !i.subVariantId)) {
+      const v = (variants || []).find((r: any) => r.id === item.variantId)
+      if (v) {
+        shipmentItems.push({
+          packageType: v.package_type || null,
+          weightGrams: resolveShipWeight(v.weight_grams, bv),
+          quantity: pieces.get(item) ?? (item.quantity || 1),
+          storedDims: {
+            length_cm: v.length_cm ? parseFloat(v.length_cm) : null,
+            breadth_cm: v.breadth_cm ? parseFloat(v.breadth_cm) : null,
+            height_cm: v.height_cm ? parseFloat(v.height_cm) : null,
+          },
+          variantName: v.variant_name,
+        })
+      }
+    }
+  }
+
+  if (productIds.length > 0) {
+    const products = await queryMany(
+      `SELECT id, name, weight_grams, package_type, length_cm, breadth_cm, height_cm
+       FROM products WHERE id = ANY($1::uuid[])`,
+      [productIds]
+    )
+    for (const item of cartItems.filter(i => !i.variantId && !i.subVariantId)) {
+      const p = (products || []).find((r: any) => r.id === item.productId)
+      if (p) {
+        shipmentItems.push({
+          packageType: p.package_type || null,
+          weightGrams: resolveShipWeight(p.weight_grams, bv),
+          quantity: pieces.get(item) ?? (item.quantity || 1),
+          storedDims: {
+            length_cm: p.length_cm ? parseFloat(p.length_cm) : null,
+            breadth_cm: p.breadth_cm ? parseFloat(p.breadth_cm) : null,
+            height_cm: p.height_cm ? parseFloat(p.height_cm) : null,
+          },
+          variantName: p.name,
+        })
+      }
+    }
+  }
+
+  if (shipmentItems.length === 0) {
+    throw new Error('No valid cart items')
+  }
+  await attachPackSpecs(shipmentItems)
+  return shipmentItems
 }

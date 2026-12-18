@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatMoney } from '@jeffi/i18n'
 import { type ShipmentStatus, shipmentStatusToStep, shipmentStatusToReverseStep } from '@/lib/shipping/shipment-status'
+import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 
 type Scan = {
   date: string | null
@@ -287,12 +288,15 @@ export default function DelhiveryTracking({
   variant = 'default',
   trackPath = 'track',
   headers: extraHeaders,
+  promise,
 }: {
   orderId: string
   apiBase?: string
   variant?: 'default' | 'admin'
   trackPath?: string
   headers?: Record<string, string>
+  /** A same-day / next-day order's promise, shown beside the courier's own date. */
+  promise?: { speed?: string | null; at: string } | null
 }) {
   const t = useTranslations('checkout')
   const locale = useLocale()
@@ -715,6 +719,11 @@ export default function DelhiveryTracking({
           <div>
             <p className="text-foreground-secondary text-xs">{t('tracking.expectedDelivery')}</p>
             <p className="text-foreground font-medium">{formatDate(tracking.expectedDelivery, locale, DATE_ONLY)}</p>
+          </div>
+        )}
+        {promise && tracking.shipmentStatus !== 'delivered' && (
+          <div className="col-span-full">
+            <DeliveryPromise speed={promise.speed} promiseAt={promise.at} />
           </div>
         )}
       </div>

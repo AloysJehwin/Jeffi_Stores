@@ -38,11 +38,15 @@ export interface ServiceabilityOptions {
   weightKg: number
 }
 
+/** Delhivery's two modes of transport; Express is what fast delivery books. */
+export type ServiceMode = 'surface' | 'express'
+
 export interface TransitInput {
   originPin: string
   destPin: string
   cod: boolean
   weightKg: number
+  mode?: ServiceMode
 }
 
 export interface PickupAddress {
@@ -78,6 +82,7 @@ export interface RateQuoteInput {
   lengthCm?: number
   breadthCm?: number
   heightCm?: number
+  mode?: ServiceMode
 }
 
 export interface RateQuote {
@@ -113,6 +118,8 @@ export interface CreateShipmentRequest {
   ewayBill?: string | null
   /** Shiprocket: courier rule override for this booking. */
   courierRule?: string
+  /** same_day / next_day book Delhivery Express with NDD and keep the promised date instead of the courier's TAT. */
+  speed?: 'standard' | 'same_day' | 'next_day'
 }
 
 export type CreateShipmentOutcome =

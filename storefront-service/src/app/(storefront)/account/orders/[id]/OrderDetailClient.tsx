@@ -13,6 +13,7 @@ import { useToast } from '@/contexts/ToastContext'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import CustomSelect from '@/components/visitor/CustomSelect'
 import DelhiveryTracking from '@/components/DelhiveryTracking'
+import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import ReviewModal from './ReviewModal'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
@@ -100,6 +101,8 @@ interface OrderDetails {
   awbNumber: string | null
   estimatedDeliveryDate: string | null
   courierEdd?: string | null
+  deliverySpeed?: 'standard' | 'same_day' | 'next_day'
+  deliveryPromiseAt?: string | null
   originalOrderId: string | null
   originalOrderNumber: string | null
   orderType: string
@@ -1564,6 +1567,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <div>
                       <p className={`text-sm font-semibold ${color}`}>{label}</p>
                       <p className="text-xs text-foreground-muted">{sub}</p>
+                      {order.status !== 'delivered' && (
+                        <DeliveryPromise speed={order.deliverySpeed} promiseAt={order.deliveryPromiseAt} className="text-xs font-medium text-accent-600 dark:text-accent-400 mt-0.5" />
+                      )}
                     </div>
                   </div>
                 )
@@ -1584,7 +1590,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   <h3 className="ui-heading text-base font-semibold text-foreground">{t('orderDetail.shipmentTracking')}</h3>
                 </div>
                 <div className="p-4 sm:p-6">
-                  <DelhiveryTracking orderId={order.id} apiBase="/api/orders" />
+                  <DelhiveryTracking
+                    orderId={order.id}
+                    apiBase="/api/orders"
+                    promise={order.deliveryPromiseAt && order.deliverySpeed !== 'standard' ? { speed: order.deliverySpeed, at: order.deliveryPromiseAt } : null}
+                  />
                 </div>
               </div>
             )}

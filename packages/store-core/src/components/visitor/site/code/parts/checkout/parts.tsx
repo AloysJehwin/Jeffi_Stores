@@ -17,6 +17,7 @@ import {
 } from './pieces'
 import { demoTotal, type DemoLine } from '../cart/demo'
 import { DemoTotals, money } from '../cart/demo-ui'
+import { DeliverySpeedPicker } from '@/components/shared/DeliverySpeed'
 
 // The checkout parts an AI checkout page places. They read the page's one checkout state (CheckoutProvider); only
 // PaymentStep submits, through the checkout's own form, button and payment flow. With no checkout (the studio
@@ -87,7 +88,7 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
   )
 }
 
-/** Delivery for this address (the charge the store's rates give, any COD fee) and the order notes field. */
+/** Delivery for this address (the charge the store's rates give, any COD fee, the fast-delivery choice) and the order notes field. */
 export function DeliveryOptionsPart({ notes = true, className, demo = false }: { notes?: boolean; className?: string; demo?: boolean }) {
   const { c, outside } = useReady()
   const t = useTranslations('checkout')
@@ -107,6 +108,15 @@ export function DeliveryOptionsPart({ notes = true, className, demo = false }: {
           </div>
         )}
       </div>
+      {c?.fast?.quote && c.standardShippingCharge != null && (
+        <DeliverySpeedPicker
+          quote={c.fast.quote}
+          chosen={c.fast.chosen}
+          onChoose={c.fast.choose}
+          disabled={c.isSubmitting}
+          standardPrice={c.standardShippingCharge === 0 ? t('parts.free') : money(c.standardShippingCharge)}
+        />
+      )}
       {notes &&
         (c ? (
           <div className="mt-4">

@@ -590,6 +590,10 @@
       "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand).",
       "subVariantName": "Sub-variant name is required",
       "subVariantId": "Sub-variant id is required"
+    },
+    "sameDay": {
+      "invalidSettings": "Check the fast delivery settings and try again.",
+      "unknownWarehouse": "Choose one of your active warehouses."
     }
   },
   "nav": {
@@ -5008,6 +5012,41 @@
       "razorpay": "Bank transfer inside Razorpay checkout",
       "razorpayHint": "Turn on only after Razorpay support has activated Smart Collect on Checkout for your account. Payments confirm by themselves, usually within a few hours. With your own Razorpay keys, also subscribe your webhook to virtual_account.credited.",
       "razorpayLock": "Turn on online payments (Razorpay) first."
+    },
+    "sameDay": {
+      "title": "Same-day and next-day delivery",
+      "description": "Offer a faster, paid delivery at checkout from one warehouse, booked with Delhivery Express. Shown only when every item is in stock there, the order comes in before the cut-off and Delhivery serves the pincode at that speed.",
+      "loadFailed": "Failed to load",
+      "notConnected": "Connect your Delhivery account under Integrations first. Fast delivery is booked on your own Delhivery account.",
+      "enable": "Offer fast delivery at checkout",
+      "enableHint": "Customers see it next to standard delivery, with its price and promise.",
+      "speed": "Promise",
+      "speedNextDay": "Next-day delivery",
+      "speedSameDay": "Same-day delivery",
+      "speedNextDayHint": "Needs Next Day Delivery (NDD) switched on for your Delhivery account. Offered only where Delhivery confirms next-day delivery for the pincode.",
+      "speedSameDayHint": "Delhivery's API books next-day at best. Choose same-day only if your Delhivery contract covers same-day for the pincodes listed below.",
+      "warehouse": "Ships from",
+      "warehouseHint": "Every item must be in stock here. The warehouse must be synced with Delhivery as a pickup location.",
+      "defaultWarehouse": "Default warehouse",
+      "noPincode": "no pincode",
+      "notSynced": "not synced with Delhivery",
+      "cutoff": "Order cut-off",
+      "cutoffHint": "Last order time on a working day, India time.",
+      "deliverBy": "Deliver by",
+      "deliverByHint": "Time shown to the customer on the promised day.",
+      "markupFlat": "Flat markup (₹)",
+      "markupFlatHint": "Added to Delhivery's Express rate.",
+      "markupPercent": "Markup (%)",
+      "markupPercentHint": "Percent of Delhivery's Express rate added on top.",
+      "maxWeight": "Maximum weight (kg)",
+      "maxWeightHint": "Heavier orders get standard delivery only.",
+      "allowCod": "Allow cash on delivery",
+      "allowCodHint": "Off: fast delivery is offered for prepaid orders only.",
+      "pincodes": "Pincodes",
+      "pincodesHint": "Comma-separated. Empty: next-day asks Delhivery for each pincode; same-day serves the warehouse city.",
+      "example": "Example: a {rate} Delhivery rate is charged {price} at checkout.",
+      "saving": "Saving…",
+      "reset": "Reset to defaults"
     }
   },
   "homepage": {
