@@ -125,11 +125,11 @@ describe('Find businesses', () => {
     expect(screen.getByText('2 skipped')).toBeTruthy()
     expect(screen.getByText('Already a contact')).toBeTruthy()
     expect(screen.getByText('••••3211')).toBeTruthy()
-    expect(screen.queryByRole('checkbox', { name: 'Add Shop 2' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Add Shop 2' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open Shop 1 in Google Maps' }).getAttribute('rel')).toMatch(/noopener/)
     const addBtn = screen.getByRole('button', { name: 'Add 0 to the list' }) as HTMLButtonElement
     expect(addBtn.disabled).toBe(true)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Add Shop 1' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Add Shop 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 to the list' }))
     await waitFor(() => expect(calls.some(c => c.url === '/api/admin/ecom/outreach/lists/places/add')).toBe(true))
     expect(body('POST /api/admin/ecom/outreach/lists/places/add')).toMatchObject({ searchId: 's1', placeIds: ['ChIJplace000001'], name: 'Raipur hardware' })
