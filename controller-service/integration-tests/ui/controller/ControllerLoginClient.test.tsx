@@ -32,6 +32,8 @@ const ob = (step: string, extra: any = {}) => ({ onboarding: true, ticket: 'ob1'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // clearAllMocks keeps queued once-values: a response one test leaves unused would answer the next test's first call.
+  for (const m of [fetchMock, google.openGoogleOAuthPopup, webauthn.getPasskeyAssertion, webauthn.createPasskey]) m.mockReset()
   webauthn.passkeysSupported.mockReturnValue(true)
   vi.stubGlobal('fetch', fetchMock)
   vi.stubGlobal('location', { ...window.location, replace })
@@ -78,6 +80,8 @@ describe('ControllerLoginClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
     await waitFor(() => expect(google.openGoogleOAuthPopup).toHaveBeenCalled())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // The button stays disabled until the first attempt settles; a click before then is ignored.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled())
     fetchMock.mockResolvedValueOnce(res(false, { error: 'Google sign-in failed' }, 401))
     google.openGoogleOAuthPopup.mockResolvedValueOnce({ accessToken: 'bad', error: null })
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
