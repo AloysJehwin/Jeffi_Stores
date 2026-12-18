@@ -9,13 +9,15 @@ vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: mockGetTenantPlan }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: mockQueryOne, queryMany: vi.fn() }))
 
 import { resolveSession } from '@/lib/auth/auth-sessions'
-import { TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
+import { EVERY_PLAN_SCOPE_KEYS, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import crypto from 'crypto'
 
 const TOKEN = crypto.randomBytes(32).toString('hex')
 const GRANTED = ['dashboard:read', 'settings:read', 'products:read', 'products:write', 'invoices:read', 'labels:read']
 const BASIC = new Set(['products:read', 'products:write'])
+// The Owner areas (Team, credentials) come with the owner role on every plan.
+const withOwner = (keys: string[]) => [...keys, ...EVERY_PLAN_SCOPE_KEYS].sort()
 
 function row(tenantId: string | null) {
   return {
@@ -51,6 +53,13 @@ describe('a session carries the plan entitlement, not the raw grant', () => {
     mockQueryOne.mockResolvedValue(row('t-1'))
     mockGetTenantPlan.mockResolvedValue({ plan: 'basic', scopes: BASIC })
     const s = await resolveSession(TOKEN)
+    expect(s!.scopes.sort()).toEqual(withOwner(['products:read', 'products:write']))
+  })
+
+  it('gives a Manager on the same plan no Owner area', async () => {
+    mockQueryOne.mockResolvedValue({ ...row('t-1'), role: 'admin', scopes: [...GRANTED, 'team:write', 'credentials:read'] })
+    mockGetTenantPlan.mockResolvedValue({ plan: 'basic', scopes: BASIC })
+    const s = await resolveSession(TOKEN)
     expect(s!.scopes.sort()).toEqual(['products:read', 'products:write'])
   })
 
@@ -83,7 +92,7 @@ describe('a session carries the plan entitlement, not the raw grant', () => {
     mockQueryOne.mockResolvedValue(row('t-1'))
     mockGetTenantPlan.mockResolvedValue({ plan: 'basic', scopes: BASIC })
     const s = await resolveSession(TOKEN)
-    expect(s!.scopes.sort()).toEqual([...BASIC].sort())
+    expect(s!.scopes.sort()).toEqual(withOwner([...BASIC]))
     expect(s!.lockedScopes).toContain('campaigns:read')
     expect(s!.lockedScopes).not.toContain('products:read')
     expect(s!.lockedScopes!.every(k => TENANT_SCOPE_KEYS.includes(k))).toBe(true)
@@ -93,13 +102,13 @@ describe('a session carries the plan entitlement, not the raw grant', () => {
     mockQueryOne.mockResolvedValue(row('t-1'))
     mockGetTenantPlan.mockRejectedValue(new Error('control plane unreachable'))
     const s = await resolveSession(TOKEN)
-    expect(s!.scopes.sort()).toEqual(['dashboard:read', 'settings:read'])
+    expect(s!.scopes.sort()).toEqual(withOwner(['dashboard:read', 'settings:read']))
   })
 
   it('fails closed to the safe core on an empty plan rather than over-granting', async () => {
     mockQueryOne.mockResolvedValue(row('t-1'))
     mockGetTenantPlan.mockResolvedValue({ plan: 'basic', scopes: new Set() })
     const s = await resolveSession(TOKEN)
-    expect(s!.scopes.sort()).toEqual(['dashboard:read', 'settings:read'])
+    expect(s!.scopes.sort()).toEqual(withOwner(['dashboard:read', 'settings:read']))
   })
 })

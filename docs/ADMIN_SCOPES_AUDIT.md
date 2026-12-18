@@ -2,22 +2,53 @@
 
 Every scope in `packages/store-core/src/lib/auth/scopes.ts` (`ADMIN_SCOPES`): what it is for, the pages it opens,
 the APIs it guards, and how read and write behave. The audit also covers the role and plan changes that landed
-with it (the store-admin `administrator` role retired, plan-locked pages shown instead of hidden).
+with it (the store-admin `administrator` role retired, plan-locked pages shown instead of hidden), and the role
+ranks added on 2026-12-17 (Owner > Manager > Staff, see "Roles and their ceiling").
 
 ## Who holds which scopes
 
 | Who | Scopes they hold (`scopeGrant` in `lib/auth/auth-sessions.ts`) |
 |---|---|
-| `super_admin` (store owner) on a store | Every store scope the store's plan sells (`plan_features`), live. Scopes the plan doesn't sell are `lockedScopes`. |
+| `super_admin` (Owner) on a store | Every store scope the store's plan sells (`plan_features`), live, plus the scopes every plan sells (`everyPlan`: `team:*`, `credentials:*`). Scopes the plan doesn't sell are `lockedScopes`. |
 | `super_admin` on the flagship | Every store scope (`TENANT_SCOPE_KEYS`). The flagship has no plan, so nothing is ever locked. |
-| `admin`, `moderator` (team members) | The scopes the owner ticked for them, cut down to what the plan sells. The two roles differ only in name; access is the ticked scopes. Ticked scopes the plan no longer sells are `lockedScopes`. |
+| `admin` (Manager), `moderator` (Staff) | The scopes the owner ticked for them, up to the role's ceiling (`roleMayHold`), cut down to what the plan sells. Ticked scopes the plan no longer sells are `lockedScopes`; ticked scopes above the role are dropped. |
 | Controller session (controller.<root>) | Presents to admin-API handlers as `CONTROLLER_SESSION_ROLE` (`'administrator'`), which `hasScope` lets through; the controller's own role scopes (`lib/controller-auth/roles.ts`) are checked first, in middleware and `principalGate`. Never a store admin. |
-| API tokens (`jfc_`), service accounts (`jsa_`, certificates) | The holder's scopes (narrowed to what the token asked for), cut down to the plan, through the same `effectiveScopes`. |
+| API tokens (`jfc_`), service accounts (`jsa_`, certificates) | The holder's scopes (narrowed to what the token asked for), cut down to the plan, through the same `effectiveScopes`. A narrowed owner token acts as `admin` and a service account ranks with Manager, so neither holds an Owner scope. |
 
 The store-admin `administrator` role is gone: `admins.role` is `super_admin`, `admin` or `moderator` (plus
 internal `service_account` rows). The migrations `2026-12-01_admins_retire_administrator.sql`
 (storefront-service) and `2026-12-01_auth_sessions_retire_administrator.sql` (admin-service) turn old rows into
 `super_admin`. Until they run, `storeAdminRole()` reads a leftover `administrator` row as `super_admin`.
+
+## Roles and their ceiling
+
+The stored keys are unchanged; only the names users see changed (`storeRoleLabel()`, i18n `team.roles.*`):
+
+| Stored key | Shown as | Rank |
+|---|---|---|
+| `super_admin` | Owner | 3 |
+| `admin` | Manager | 2 (service accounts too) |
+| `moderator` | Staff | 1 |
+
+Each scope may carry a `minRole` (`ADMIN_SCOPES` in `scopes.ts`): the lowest role that may hold it. That is the one
+role → scope map. `hasScope` refuses a scope above the caller's role whatever was ticked or stored, and `scopeGrant`
+drops it from the session, so the sidebar, search, pages, API handlers, server actions, the admin assistant, API
+tokens, the public API and the CLI manifest all follow it. The team pickers offer only what the chosen role may
+hold, and `PATCH /api/admin/users/[id]` strips scopes above a new role. Never write a role check for an owner area:
+give it an Owner scope.
+
+| Settings area | Who | Scope |
+|---|---|---|
+| Account, Account security, own CLI and extension tokens, Numbers (read-only), Team hub, Setup guide (view) | Everyone | `settings:read`, `team_hub:*`, `setup_guide:read` |
+| Site builder, Homepage, Site controls, Admin assistant, Daily email | Owner + Manager | `settings:write` (`minRole: 'admin'`) |
+| Controls, Inflation, Audit log | Owner + Manager | `controls:*`, `inflation:*`, `audit:read` (`minRole: 'admin'`) |
+| Team (invite, roles and access, deactivate or delete, reset 2FA or mobile, insights), everyone's CLI tokens, team export | Owner | `team:read` / `team:write` |
+| Service accounts | Owner | `service_accounts:*` (`minRole: 'super_admin'`) |
+| Providers, payment keys and payout accounts (Razorpay, PhonePe, UPI ID, bank account), own OAuth and Meta apps, WhatsApp number link and store-wide WhatsApp settings | Owner | `credentials:read` / `credentials:write` |
+| Marking setup steps done | Owner | `setup_guide:write` (in `hasScope`) |
+
+`team:*` and `credentials:*` are `everyPlan`: never plan-locked. `admin-service/integration-tests/api-db/scope-matrix.test.ts`
+proves a lower role gets 403 on each top-role endpoint.
 
 ## How a scope is enforced
 
@@ -197,13 +228,17 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 | `inflation:read` | View bulk price adjustment history and logs | `/admin/inflation` | `/api/admin/inflation` (5) |
 | `inflation:write` | Run and rollback bulk price adjustments via inflation tool | (same pages: forms, buttons) | `/api/admin/inflation` (2) (handlers) |
 | `settings:read` | View system settings and configuration | `/admin/settings` (4) | `/api/admin/certificates`, `/api/admin/edd-settings` (2), `/api/admin/hero-slides` (4), `/api/admin/homepage` (2), `/api/admin/site-builder` (19), `/api/admin/site-controls` (3), `/api/admin/users` (4) |
-| `settings:write` | Edit system settings, admin accounts and configuration | (same pages: forms, buttons) | `/api/admin/ai` (5), `/api/admin/draft-locks`, `/api/admin/drive` (2), `/api/admin/edd-settings`, `/api/admin/editor-sessions`, `/api/admin/hero-slides` (4), `/api/admin/homepage-draft` (3), `/api/admin/homepage-sections` (2), `/api/admin/homepage` (2), `/api/admin/media` (2), `/api/admin/settings` (7), `/api/admin/sign-in-methods`, `/api/admin/site-builder` (18), `/api/admin/site-controls` (2), `/api/admin/template-variables` (2), `/api/admin/uploads` (handlers) |
+| `settings:write` | Edit store settings: Site controls, Site builder, Homepage, the admin assistant and the daily email (Manager and up) | `/admin/settings/site-builder`, `/admin/settings/site-controls`, `/admin/settings/homepage` | `/api/admin/ai` (5), `/api/admin/draft-locks`, `/api/admin/drive` (2), `/api/admin/edd-settings`, `/api/admin/editor-sessions`, `/api/admin/hero-slides` (4), `/api/admin/homepage-draft` (3), `/api/admin/homepage-sections` (2), `/api/admin/homepage` (2), `/api/admin/media` (2), `/api/admin/settings` (7), `/api/admin/sign-in-methods`, `/api/admin/site-builder` (18), `/api/admin/site-controls` (2), `/api/admin/template-variables` (2), `/api/admin/uploads` (handlers) |
 | `controls:read` | View site controls, feature flags and background job status | `/admin/controls` | `/api/admin/controls` (4) |
 | `controls:write` | Toggle feature flags, site controls and run background jobs | (same pages: forms, buttons) | `/api/admin/controls` (2) (handlers) |
 | `audit:read` | View system audit logs, cron job history and agent tool call logs | `/admin/audit` | `/api/admin/audit` (6), `/api/admin/cron` (3) |
 | `audit:write` | Post audit log entries from service accounts and automated systems | (same pages: forms, buttons) | `/api/admin/audit` (handlers) |
 | `service_accounts:read` | View M2M service accounts and their status | `/admin/service-accounts` (2) | `/api/admin/service-accounts` (3) |
 | `service_accounts:write` | Create, revoke and manage M2M service accounts and certificates | (same pages: forms, buttons) | `/api/admin/service-accounts` (3) (handlers) |
+| `team:read` | View team members, their roles and access, and everyone's CLI tokens (Owner) | `/admin/team` | `/api/admin/users`, `/api/admin/team` (2), `/api/admin/cli/tokens?all=1` |
+| `team:write` | Invite, edit, deactivate and remove team members; change roles and access; reset their sign-in (Owner) | (same pages: forms, buttons) | `/api/admin/users` (3), `/api/admin/cli/tokens/[id]` (any member's), MFA reset (handlers) |
+| `credentials:read` | View the store's providers and payment accounts (Owner) | Settings → Providers | `/api/admin/settings/providers`, `/api/admin/settings/ai-enrichment`, own-app panels |
+| `credentials:write` | Change providers, payment gateway keys, the UPI ID and bank account, the store's own app credentials and the WhatsApp number link (Owner) | (same pages: forms, buttons) | `/api/admin/integrations/{razorpay,phonepe,upi,oauth-app,meta-app}`, bank account fields of `/api/admin/settings`, `/api/admin/whatsapp/{connect,settings,profile,templates,commerce}` (handlers) |
 
 ### Ecom Store
 
@@ -237,15 +272,15 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 ## Behaviour per scope, where it differs from the table
 
 - `notifications:read`, `setup_guide:read`: every admin; `setup_guide:write`: the store owner (in `hasScope`).
-- `settings:read`: opens the Settings hub (Account, Account security, Numbers read-only, Providers read-only, CLI & tokens). Team is owner-only, Service accounts needs `service_accounts:read`, Audit log `audit:read`. Site builder and Site controls (sidebar, Online store) need `settings:write` to open at all.
+- `settings:read`: opens the Settings hub (Account, Account security, Numbers read-only, CLI & tokens). Team needs `team:read`, Providers `credentials:read`, Service accounts `service_accounts:read`, Audit log `audit:read`. Site builder, Homepage and Site controls (sidebar, Online store) need `settings:write` to open at all, their read APIs included.
 - `customers:read` also opens Support (Conversations); `customers:write` replies there.
-- `whatsapp:read` opens Conversations > WhatsApp (chats on the store's own number; read-only members get no composer or actions); `whatsapp:write` replies and acts there. Link / unlink and the store-wide AI settings: the store owner with `whatsapp:write`. A `whatsapp:*` gate only reaches chats on the store's linked number (`channel = 'whatsapp'`, `wa_provider = 'meta'`); Support keeps web, app, email and Jeffi-assigned numbers. Sold on every store plan.
+- `whatsapp:read` opens Conversations > WhatsApp (chats on the store's own number; read-only members get no composer or actions); `whatsapp:write` replies and acts there. Link / unlink and the store-wide AI settings: `credentials:write` (the owner) with `whatsapp:write`. A `whatsapp:*` gate only reaches chats on the store's linked number (`channel = 'whatsapp'`, `wa_provider = 'meta'`); Support keeps web, app, email and Jeffi-assigned numbers. Sold on every store plan.
 - `invoices:read` also opens Cash sale; `delhivery:read` also opens Wallet (every plan with the platform's Delhivery).
 - `products:read` also opens Data source.
 - `campaigns:read` also opens Programs, Loyalty and Referrals; `mailer:read` Messaging; `templates:read` Templates.
 - Legacy parents (`LEGACY_SCOPE_PARENTS`): `orders:*` still satisfies `delhivery:*`, `inventory:*` `shelving:*`, `mailer:*` `campaigns:*` and `templates:*`, `campaigns:*` `social:*`, `inflation:*` `controls:*`, `customers:*` `whatsapp:*` (WhatsApp chats lived in Support before the WhatsApp page).
 - `ecom_*` scopes are controller-only: never offered to a store admin (`TENANT_SCOPE_KEYS`, the team scope grid), and their pages and APIs live on controller.<root>.
-- `admin` and `moderator` differ only in name; both hold exactly the scopes the owner ticks.
+- Manager (`admin`) and Staff (`moderator`) hold the scopes the owner ticks, up to their ceiling: Staff never holds a `minRole: 'admin'` scope, neither holds an Owner scope.
 
 ## Moved to the controller, and doubtful items decided by the founder (2026-12-01)
 

@@ -4,7 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp, resetAdminFactors } from '@/lib/auth/account-security'
 import { query, queryOne } from '@/lib/shared/db'
 import { NextRequest } from 'next/server'
-import { isPlatformOwner, TEAM_ROLES } from '@/lib/auth/scopes'
+import { hasScope, roleMayHold, TEAM_ROLES } from '@/lib/auth/scopes'
 import { assignableScopeKeys } from '@/lib/auth/scopes-server'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
@@ -27,7 +27,7 @@ async function releaseDrafts(id: string, actorId: string, scoped?: { role: strin
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin || !isPlatformOwner(admin.role)) {
+    if (!admin || !hasScope(admin.role, admin.scopes, 'team:write')) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }
@@ -60,21 +60,30 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const values: any[] = []
     let i = 1
 
+    if (role !== undefined && !(TEAM_ROLES as readonly string[]).includes(role)) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.users.invalidRole') }, { status: 400 })
+    }
+    // Scopes stay within the role the admin will have (roleMayHold); a role change alone drops those above it.
+    const current = role !== undefined || scopes !== undefined
+      ? await queryOne<{ role: string; scopes: unknown }>('SELECT role, scopes FROM admins WHERE id = $1', [id])
+      : null
+    const nextRole = String(role ?? current?.role ?? '')
+
     if (scopes !== undefined) {
       const allowed = await assignableScopeKeys(await resolveRequestTenantId())
-      if (!Array.isArray(scopes) || scopes.some((s: string) => !allowed.includes(s))) {
+      if (!Array.isArray(scopes) || scopes.some((s: string) => !allowed.includes(s) || !roleMayHold(nextRole, s))) {
         const t = await getTranslations('admin.core')
         return NextResponse.json({ error: t('api.users.invalidScopes') }, { status: 400 })
       }
       updates.push(`scopes = $${i++}`)
       values.push(JSON.stringify(scopes))
+    } else if (role !== undefined && Array.isArray(current?.scopes)) {
+      updates.push(`scopes = $${i++}`)
+      values.push(JSON.stringify((current!.scopes as string[]).filter(s => roleMayHold(nextRole, s))))
     }
 
     if (role !== undefined) {
-      if (!(TEAM_ROLES as readonly string[]).includes(role)) {
-        const t = await getTranslations('admin.core')
-        return NextResponse.json({ error: t('api.users.invalidRole') }, { status: 400 })
-      }
       updates.push(`role = $${i++}`)
       values.push(role)
     }
@@ -146,7 +155,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin || !isPlatformOwner(admin.role)) {
+    if (!admin || !hasScope(admin.role, admin.scopes, 'team:write')) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }

@@ -1,7 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { WhatsAppConnectError, connectWhatsApp, disconnectWhatsApp, refreshProfile, resyncTemplates, whatsappConnection } from '@/lib/messaging/meta-connect'
 import { parseBody } from '@/lib/shared/validate'
@@ -43,7 +43,7 @@ export async function bootstrap(admin: Admin) {
     return NextResponse.json({
       connection,
       settings,
-      me: { adminId: admin.adminId, canWrite: hasScope(admin.role, admin.scopes, 'whatsapp:write'), isOwner: isPlatformOwner(admin.role) },
+      me: { adminId: admin.adminId, canWrite: hasScope(admin.role, admin.scopes, 'whatsapp:write'), isOwner: hasScope(admin.role, admin.scopes, 'credentials:write') },
     })
   } catch (err) {
     console.error('[whatsapp] bootstrap GET', err)

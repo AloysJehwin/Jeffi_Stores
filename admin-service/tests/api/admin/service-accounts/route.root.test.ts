@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), ALL_SCOPE_KEYS: ['orders:read', 'orders:write', 'secret:x'] }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), roleMayHold: () => true, ALL_SCOPE_KEYS: ['orders:read', 'orders:write', 'secret:x'] }))
 vi.mock('@/lib/auth/scopes-server', () => ({ assignableScopeKeys: vi.fn() }))
 vi.mock('@/lib/auth/admin-principal', () => ({ ensureServiceAccountAdmin: vi.fn() }))
 vi.mock('@/lib/auth/api-tokens', () => ({ clientInfoFrom: vi.fn(() => ({ host: 'h.example' })), issueServiceAccountKey: vi.fn() }))

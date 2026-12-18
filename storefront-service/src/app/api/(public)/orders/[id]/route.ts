@@ -376,7 +376,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
 
     if (wantsOverride) {
       if (!isPlatformOwner(admin.role)) {
-        return NextResponse.json({ error: 'Only a super admin can override the order status' }, { status: 403 })
+        return NextResponse.json({ error: 'Only the store owner can override the order status' }, { status: 403 })
       }
       if (!overrideReason) {
         return NextResponse.json(

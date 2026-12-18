@@ -1,7 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin, authenticateAnyUser, authenticateBusiness } from '@/lib/auth/jwt'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { isMetaWaChat } from '@/lib/whatsapp/scope'
 import { getSessionRow, type SessionRow } from './sessions'
@@ -43,9 +43,9 @@ export async function adminChat(request: NextRequest, sessionId: string, scope: 
   return { admin, session }
 }
 
-/** The store owner with whatsapp:write: linking the number and the store-wide AI settings. */
+/** whatsapp:write plus the owner's credentials:write: linking the number and the store-wide AI settings. */
 export function ownerOnly(admin: Admin): NextResponse | null {
-  return isPlatformOwner(admin.role) ? null : fail(403, 'Only the store owner can change WhatsApp')
+  return hasScope(admin.role, admin.scopes, 'credentials:write') ? null : fail(403, 'Only the store owner can change WhatsApp')
 }
 
 export async function ownerFor(request: NextRequest): Promise<Admin | NextResponse> {

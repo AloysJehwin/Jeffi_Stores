@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 // GET ?key=<audience:surface:page:slug>: a page's published versions. POST { key, version }: republish one.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const ref = parsePageRefKey(request.nextUrl.searchParams.get('key') ?? '')
   if (!ref) {

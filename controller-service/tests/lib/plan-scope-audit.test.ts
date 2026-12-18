@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
-import { TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
+import { EVERY_PLAN_SCOPE_KEYS, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 import { AI_STOREFRONT_SCOPE } from '@/lib/auth/ai-scope'
 import { COMPARISON_ROWS } from '@/lib/tenant-registry/owners'
 import { APP_GROUPS } from '@controller/app/(ecom)/ecom/apps'
@@ -37,7 +37,10 @@ describe('plan scopes (seed-plans.sql)', () => {
 
   it('puts every store admin section in a plan: Enterprise has them all', () => {
     const enterprise = byPlan('enterprise')
-    expect(TENANT_SCOPE_KEYS.filter(k => !enterprise.has(k))).toEqual([])
+    expect(TENANT_SCOPE_KEYS.filter(k => !enterprise.has(k) && !EVERY_PLAN_SCOPE_KEYS.includes(k))).toEqual([])
+  })
+  it('sells no Owner area: the session grants those on every plan', () => {
+    expect([...granted].filter(p => EVERY_PLAN_SCOPE_KEYS.includes(p.split(' ')[1]))).toEqual([])
   })
 
   it('nests the tiers: each plan keeps everything the one below has', () => {

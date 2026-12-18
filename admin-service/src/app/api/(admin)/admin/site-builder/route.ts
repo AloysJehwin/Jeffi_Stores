@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 // POST { setup: true }: bring today's homepage layouts in to edit (customers keep the Homepage builder).
 // POST { enabled }: which builder is live. Turning Site Builder on first imports every layout that has no document yet.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   // A product, category, brand, search word and order to preview their pages with.
   if (request.nextUrl.searchParams.get('sample')) {

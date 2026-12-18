@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { assignableScopes, isPlatformOwner } from '@/lib/auth/scopes'
+import { assignableScopes, isPlatformOwner, roleMayHold } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import ScopePresets from '@/components/admin/ScopePresets'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -133,7 +133,7 @@ export default function AdminUserActions({
   )
 
   function openEdit() {
-    setScopes(admin.scopes || [])
+    setScopes((admin.scopes || []).filter(s => roleMayHold(admin.role, s)))
     setRole(admin.role)
     setIdleTimeout(admin.idle_timeout_minutes ?? null)
     setError(null)
@@ -201,7 +201,8 @@ export default function AdminUserActions({
     }
   }
 
-  const grantable = allowedScopeKeys ?? assignableScopes(false).map(s => s.key)
+  // Only what the chosen role may hold (roleMayHold): Staff never sees Manager scopes.
+  const grantable = (allowedScopeKeys ?? assignableScopes(false).map(s => s.key)).filter(k => roleMayHold(role, k))
   const allSelected = grantable.every(k => scopes.includes(k))
 
   return (
@@ -464,7 +465,10 @@ export default function AdminUserActions({
                       <button
                         key={r}
                         type="button"
-                        onClick={() => setRole(r)}
+                        onClick={() => {
+                          setRole(r)
+                          setScopes(prev => prev.filter(s => roleMayHold(r, s)))
+                        }}
                         className={`flex-1 px-3 h-control rounded-lg border text-sm font-medium transition-colors ${
                           role === r
                             ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400'
@@ -506,8 +510,8 @@ export default function AdminUserActions({
                       {allSelected ? t('team.actions.deselectAll') : t('team.actions.selectAll')}
                     </button>
                   </div>
-                  <ScopePresets onApply={setScopes} allowedKeys={allowedScopeKeys} />
-                  <ScopeGrid selected={scopes} onToggle={toggleScope} variant="button" allowedKeys={allowedScopeKeys} />
+                  <ScopePresets onApply={setScopes} allowedKeys={grantable} />
+                  <ScopeGrid selected={scopes} onToggle={toggleScope} variant="button" allowedKeys={grantable} />
                 </div>
 
                 {error && (

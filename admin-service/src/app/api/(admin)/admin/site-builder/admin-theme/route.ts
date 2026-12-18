@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 // Whether the admin panel also takes the store's published Site Builder theme.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   return NextResponse.json({ enabled: await adminUsesSiteTheme() })
 }

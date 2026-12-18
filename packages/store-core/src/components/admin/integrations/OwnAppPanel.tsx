@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import CopyLinkButton from '@/components/admin/CopyLinkButton'
 import { Banner, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 
 // "Your own <app>": an integration signs in with the store's own OAuth app instead of the platform's.
 // Same look as MetaAppCard.
@@ -77,6 +77,8 @@ export default function OwnAppPanel({
   const w1 = useCanWrite(scopes[1] ?? scopes[0])
   const w2 = useCanWrite(scopes[2] ?? scopes[0])
   const canWrite = w0 || w1 || w2
+  // The store's own app credentials are the owner's (credentials:read).
+  const owner = useHasScope('credentials:read')
   const route = `/api/admin/integrations/oauth-app/${family}`
 
   const [open, setOpen] = useState(false)
@@ -98,10 +100,10 @@ export default function OwnAppPanel({
   }, [route, t])
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (owner) load()
+  }, [load, owner])
 
-  if (hidden || app?.isPlatform) return null
+  if (!owner || hidden || app?.isPlatform) return null
 
   // i18n-keys: admin.core.integrations.ownApp.labels.*
   const label = t(`integrations.ownApp.labels.${family.replace(/_(\w)/g, (_, c) => c.toUpperCase())}`)

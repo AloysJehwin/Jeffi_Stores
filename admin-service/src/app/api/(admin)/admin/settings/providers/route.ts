@@ -41,7 +41,7 @@ const MESSAGING_KEYS: ProviderSettingKey[] = ['sms_provider', 'whatsapp_provider
 type Actor = { admin: { adminId?: string; email?: string; role: string; scopes: string[] }; flagship: boolean; tenantId: string | null }
 
 /** Flagship platform owner (tenantId null) or a store admin (its own tenant id); else a refusal. */
-async function actor(scope: 'settings:read' | 'settings:write', req: NextRequest): Promise<Actor | NextResponse> {
+async function actor(scope: 'credentials:read' | 'credentials:write', req: NextRequest): Promise<Actor | NextResponse> {
   const admin = await requireAdminScope(req, scope)
   if (admin instanceof NextResponse) return admin
   const tenant = await resolveTenantId().catch(() => 'unknown' as const)
@@ -152,7 +152,7 @@ const withoutEnvNames = (e: ReturnType<typeof messagingEffective>) =>
 const asMap = (rows: { key: string; value: unknown }[]) => Object.fromEntries(rows.map(r => [r.key, r.value]))
 
 export async function GET(req: NextRequest) {
-  const a = await actor('settings:read', req)
+  const a = await actor('credentials:read', req)
   if (a instanceof NextResponse) return a
   const asked = scopeOf(req.nextUrl.searchParams.get('tenant'))
   if (asked === undefined) {
@@ -161,7 +161,7 @@ export async function GET(req: NextRequest) {
   }
   const tenantId = a.flagship ? asked : a.tenantId
   const controller = onControllerHost(req)
-  const canWrite = controller && !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
+  const canWrite = controller && !(await requireAdminScope(req, 'credentials:write').then(r => r instanceof NextResponse))
   try {
     const cp = controlPlanePool()
     const [rows, gw, prices, tenants, name] = await Promise.all([
@@ -227,7 +227,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const a = await actor('settings:write', req)
+  const a = await actor('credentials:write', req)
   if (a instanceof NextResponse) return a
   const ro = await readOnlyHere(req)
   if (ro) return ro
@@ -266,7 +266,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const a = await actor('settings:write', req)
+  const a = await actor('credentials:write', req)
   if (a instanceof NextResponse) return a
   const ro = await readOnlyHere(req)
   if (ro) return ro

@@ -40,7 +40,7 @@ describe('GET /api/admin/site-builder', () => {
   it.each([[401], [403]])('passes through the %i from requireAdminScope', async (status) => {
     vi.mocked(requireAdminScope).mockResolvedValue(denied(status) as any)
     expect((await GET(get())).status).toBe(status)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
   })
 
   it('lists whether it is on, the published pages and the drafts', async () => {

@@ -1,4 +1,4 @@
-import { getScopeForPath, hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { getScopeForPath, hasScope } from '@/lib/auth/scopes'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
 import type { KeyboardShortcuts } from '@/lib/catalog/site-controls'
 import { ADMIN_NAV, navLinkLocked, navLinkVisible, type AdminNavLink } from '@/lib/admin/nav'
@@ -150,7 +150,6 @@ function routeOpen(href: string, role: string, scopes: string[]): boolean {
 }
 
 function tabOpen(tab: AdminPageTab, href: string, role: string, scopes: string[]): boolean {
-  if (tab.ownerOnly && !isPlatformOwner(role)) return false
   if (tab.scope && !hasScope(role, scopes, tab.scope)) return false
   if (tab.anyScope && !tab.anyScope.some(sc => hasScope(role, scopes, sc))) return false
   return routeOpen(href, role, scopes)

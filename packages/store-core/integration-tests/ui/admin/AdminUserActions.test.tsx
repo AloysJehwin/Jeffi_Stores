@@ -76,10 +76,10 @@ describe('AdminUserActions', () => {
     expect(screen.getByText('You')).toBeInTheDocument()
   })
 
-  it('shows Super Admin for an owner and no actions', () => {
+  it('shows Owner for an owner and no actions', () => {
     const owner = ['super_admin', 'administrator', 'owner'].find(r => isPlatformOwner(r))!
     mount({ role: owner })
-    expect(screen.getByText('Super Admin')).toBeInTheDocument()
+    expect(screen.getByText('Owner')).toBeInTheDocument()
     expect(screen.queryByTitle('Delete')).toBeNull()
   })
 
@@ -176,7 +176,7 @@ describe('AdminUserActions', () => {
     mount({}, { onUpdate, allowedScopeKeys: ['orders:read', 'products:read'] })
     fireEvent.click(screen.getByTitle('Edit scopes'))
     expect(screen.getByTestId('grid')).toHaveAttribute('data-allowed', 'orders:read,products:read')
-    fireEvent.click(screen.getByRole('button', { name: 'moderator' }))
+    fireEvent.click(screen.getByRole('button', { name: 'staff' }))
     fireEvent.change(screen.getByLabelText('idle'), { target: { value: '' } })
     fireEvent.click(screen.getByText('toggle-orders'))
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))

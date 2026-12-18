@@ -53,7 +53,9 @@ async function gate(request: NextRequest, family: string, write: boolean): Promi
   }
   const admin = await requireAdminScope(request, null)
   if (admin instanceof NextResponse) return admin
-  const ok = WRITE_SCOPES[family].some(s => hasScope(admin.role, admin.scopes || [], write ? s : s.replace(/:write$/, ':read')))
+  const need = (s: string) => (write ? s : s.replace(/:write$/, ':read'))
+  const ok = WRITE_SCOPES[family].some(s => hasScope(admin.role, admin.scopes || [], need(s)))
+    && hasScope(admin.role, admin.scopes || [], need('credentials:write'))
   // Stays English: OwnAppPanel compares this text to hide itself.
   if (!ok) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const tenantId = await credentialOwnerId()

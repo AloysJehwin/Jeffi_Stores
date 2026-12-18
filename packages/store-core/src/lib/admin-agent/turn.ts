@@ -13,6 +13,7 @@ import { TOOLS, getTool } from '@/lib/admin-agent/tools'
 import { autoQuotationItems } from '@/lib/admin-agent/tools/sales'
 import { normUnit } from '@/lib/catalog/selling-unit'
 import { toolAllowed, describeActorCapabilities, type AgentActor } from '@/lib/admin-agent/permissions'
+import { storeRoleLabel } from '@/lib/auth/scopes'
 import { findSimilar } from '@/lib/shared/rag'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { type PageContext } from '@/lib/admin-agent/conversations'
@@ -545,7 +546,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       const proposeTool = allowedTool('propose_create_quotation', actor)
       if (!proposeTool || !customerEmail || items.length === 0) {
         const reason = !proposeTool
-          ? `your role (${actor.role}) can't create quotations`
+          ? `your role (${storeRoleLabel(actor.role)}) can't create quotations`
           : !customerEmail
             ? 'customer email not found in conversation history'
             : skippedItems.length > 0
@@ -917,7 +918,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
 
         const tool = kit.getTool(tc.name)
         if (!tool || !kit.toolAllowed(tc.name, actor) || (wa && WHATSAPP_HIDDEN_TOOLS.has(tc.name))) {
-          const err = tool ? `${tc.name} is not available to your role (${actor.role})` : `Unknown tool: ${tc.name}`
+          const err = tool ? `${tc.name} is not available to your role (${storeRoleLabel(actor.role)})` : `Unknown tool: ${tc.name}`
           record({ tool: tc.name, input: parsed, output: err, isError: true })
           toolMessage(tc.id, err)
           continue

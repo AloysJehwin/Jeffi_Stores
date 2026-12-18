@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "సూపర్ అడ్మిన్ (స్టోర్ యజమాని)",
-      "admin": "అడ్మిన్",
-      "moderator": "మోడరేటర్"
+      "superAdmin": "యజమాని",
+      "admin": "మేనేజర్",
+      "moderator": "స్టాఫ్"
     },
     "factors": {
       "passkey": "పాస్‌కీ",

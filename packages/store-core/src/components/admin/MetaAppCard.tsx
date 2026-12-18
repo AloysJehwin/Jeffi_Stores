@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import CopyLinkButton from '@/components/admin/CopyLinkButton'
 import { Banner, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { useHasScope } from '@/contexts/AdminScopesContext'
 
 // "Use your own Meta app": Social Posts and Meta Ads sign in with the store's own Meta app instead of the
 // platform's. Shared by the Social credentials popup and the Meta Ads connection gear.
@@ -40,15 +41,17 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // The store's own app credentials are the owner's (credentials:read).
+  const owner = useHasScope('credentials:read')
 
   useEffect(() => {
-    if (!open || app) return
+    if (!owner || !open || app) return
     api<AppState>(ROUTE).then(r => {
       if (!r.ok) return setMsg({ ok: false, text: r.data.error || t('integrations.metaApp.loadFailed') })
       setApp(r.data)
       setF({ ...EMPTY, appId: r.data.appId ?? '', loginConfigId: r.data.loginConfigId ?? '', adsLoginConfigId: r.data.adsLoginConfigId ?? '' })
     })
-  }, [open, app, t])
+  }, [owner, open, app, t])
 
   const isOwn = app?.own ?? !!own
   const keepsSecret = isOwn && !!app?.appId && app.appId === f.appId
@@ -77,6 +80,8 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
     setF(EMPTY)
     onChanged?.()
   }
+
+  if (!owner) return null
 
   return (
     <div className="rounded-xl border border-border-default p-4 space-y-3">

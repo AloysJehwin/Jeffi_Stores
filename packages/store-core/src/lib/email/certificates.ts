@@ -38,6 +38,10 @@ export async function sendCertInviteEmail(
   // A tenant invite goes to the store's owner, from provisioning.
   const m = await mailFor('email', { kind: controller ? 'controller' : tenant ? 'owner' : 'staff', email })
   const { t } = m
+  // The role's name, never its stored key.
+  // i18n-keys: email.certificate.roles.*
+  const roleKey = ({ super_admin: 'superAdmin', admin: 'admin', moderator: 'moderator' } as Record<string, string>)[role]
+  const roleWord = roleKey ? t(`certificate.roles.${roleKey}`) : role
   const subject = controller ? t('certificate.subjectController') : t('certificate.subject', { store: headerName })
   const esc = (s: string) => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] as string)
   const strong = (chunks: string) => `<strong>${chunks}</strong>`
@@ -46,7 +50,7 @@ export async function sendCertInviteEmail(
     brand: headerName,
     ...m.frame,
     kicker: t(`certificate.${controller ? 'kickerController' : 'kicker'}`),
-    title: controller ? t('certificate.titleController') : t('certificate.title', { role, store: headerName }),
+    title: controller ? t('certificate.titleController') : t('certificate.title', { role: roleWord, store: headerName }),
     content: `
       <p>${intro}</p>
 

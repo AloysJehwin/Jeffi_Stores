@@ -22,7 +22,7 @@ const SAMPLE_CALLS = 100
 
 export default function AiEnrichmentCard() {
   const t = useTranslations('admin.kit')
-  const canWrite = useCanWrite('settings:write')
+  const canWrite = useCanWrite('credentials:write')
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)

@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 // GET: built-in templates and the ones this store saved, and the ready-made themes whose pages are ready (lib/site/themes;
 // applied through drafts/[id]/pack). POST: "save as my template". DELETE ?id=: remove a saved one.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'settings:read')
+  const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   return NextResponse.json({ builtIn: builtInTemplates(), saved: await savedTemplates(), themes: themeAvailability('store') })
 }

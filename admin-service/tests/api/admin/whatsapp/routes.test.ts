@@ -157,7 +157,9 @@ const req = (method: string, path: string, body?: unknown) =>
   })
 
 const admin = (scopes: string[]) => ({ adminId: 'admin-1', email: 'owner@jeffi.in', role: 'admin', scopes })
-const ALL = ['whatsapp:read', 'whatsapp:write']
+const WRITER = ['whatsapp:read', 'whatsapp:write']
+// The owner's credentials:write rides along for the owner-only routes.
+const ALL = [...WRITER, 'credentials:write']
 const metaChat = (over: Record<string, unknown> = {}) => ({ id: SID, status: 'open', channel: 'whatsapp', wa_provider: 'meta', ticket_number: 'SUP-1', wa_audience: 'customer', ...over })
 
 beforeEach(() => {
@@ -200,8 +202,8 @@ describe('every WhatsApp route is gated', () => {
     }
   })
 
-  it('the owner-only routes refuse a member who has whatsapp:write but is not the store owner', async () => {
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+  it('the owner-only routes refuse a member who has whatsapp:write but not credentials:write', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(admin(WRITER) as any)
     for (const [mod, method, path] of [[connect, 'POST', '/connect'], [connect, 'DELETE', '/connect'], [settings, 'PUT', '/settings'], [templates, 'POST', '/templates'], [profile, 'PATCH', '/profile'], [profileName, 'POST', '/profile/name'], [profilePhoto, 'POST', '/profile/photo'], [commerce, 'POST', '/commerce'], [commerce, 'DELETE', '/commerce'], [commerce, 'PATCH', '/commerce']] as const) {
       const res = await (mod as Mod)[method](req(method, path, {}), PARAMS)
       expect(res.status).toBe(403)
@@ -284,7 +286,7 @@ describe('owner-only writes', () => {
   })
 
   it('POST profile refreshes from Meta for any writer, owner or not', async () => {
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    vi.mocked(authenticateAdmin).mockResolvedValue(admin(WRITER) as any)
     vi.mocked(whatsappConnection).mockResolvedValue({ connected: {} } as any)
     const res = await profile.POST(req('POST', '/profile', {}))
     expect(await res.json()).toEqual({ connection: { connected: {} } })

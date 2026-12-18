@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "সুপার অ্যাডমিন (স্টোর মালিক)",
-      "admin": "অ্যাডমিন",
-      "moderator": "মডারেটর"
+      "superAdmin": "মালিক",
+      "admin": "ম্যানেজার",
+      "moderator": "স্টাফ"
     },
     "factors": {
       "passkey": "পাসকী",

@@ -1,5 +1,5 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner, storeRoleLabel } from '@/lib/auth/scopes'
 import {
   ORDER_STATUSES,
   ORDER_STATUS_TRANSITIONS,
@@ -40,7 +40,7 @@ const label = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ') : '—
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim())
 const flag = (v: unknown) => v === true || v === 'true'
 const isOwner = (actor?: AgentActor) => !!actor && isPlatformOwner(actor.role)
-const roleName = (actor?: AgentActor) => (actor?.role ? actor.role.replace(/_/g, ' ') : 'unknown')
+const roleName = (actor?: AgentActor) => (actor?.role ? storeRoleLabel(actor.role) : 'unknown')
 
 interface OrderRow {
   id: string

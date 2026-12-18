@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { resolveSettingsHubTab, settingsHubMovedTo, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import SettingsHub from '@/components/admin/SettingsHub'
@@ -83,7 +83,7 @@ export default async function SettingsPage({
     return (
       <>
         <SettingsHub active="cli" />
-        <CliTokensPanel owner={isPlatformOwner(role)} />
+        <CliTokensPanel owner={hasScope(role, scopes, 'team:read')} />
       </>
     )
   }

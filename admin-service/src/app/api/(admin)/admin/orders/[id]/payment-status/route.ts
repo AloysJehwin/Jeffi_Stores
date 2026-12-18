@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     if (override) {
       if (!isPlatformOwner(admin.role)) {
-        return NextResponse.json({ error: 'Only a super admin can override the payment status' }, { status: 403 })
+        return NextResponse.json({ error: 'Only the store owner can override the payment status' }, { status: 403 })
       }
       if (reason.length < 10 || reason.length > 500) {
         return NextResponse.json(

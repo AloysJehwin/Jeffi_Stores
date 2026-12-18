@@ -3,6 +3,7 @@
 import { CalendarPlus, Mail, MessageCircle } from 'lucide-react'
 import type { MeetingRow } from './hooks'
 import PaneHeader from './PaneHeader'
+import { storeRoleLabel } from '@/lib/auth/scopes'
 import { MemberAvatar } from './TeamAvatar'
 import { meetingWhen, seenLabel, type DirectoryMember } from './shared'
 
@@ -16,8 +17,7 @@ export interface MemberProfileProps {
   onOpenMeeting: (id: string) => void
 }
 
-const ROLE: Record<string, string> = { super_admin: 'Super admin', admin: 'Admin', moderator: 'Moderator', owner: 'Owner' }
-const roleLabel = (r: string) => ROLE[r] ?? r.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
+const roleLabel = (r: string) => (r === 'owner' ? 'Owner' : storeRoleLabel(r).replace(/^\w/, c => c.toUpperCase()))
 
 function Action({ icon, label, onClick, href }: { icon: React.ReactNode; label: string; onClick?: () => void; href?: string }) {
   const cls = 'flex w-24 flex-col items-center gap-1.5 rounded-xl py-2 text-xs font-medium text-primary-700 hover:bg-surface-secondary dark:text-primary-300'

@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "सुपर अॅडमिन (स्टोअर मालक)",
-      "admin": "अॅडमिन",
-      "moderator": "मॉडरेटर"
+      "superAdmin": "मालक",
+      "admin": "मॅनेजर",
+      "moderator": "स्टाफ"
     },
     "factors": {
       "passkey": "पासकी",

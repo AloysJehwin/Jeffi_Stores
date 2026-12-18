@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "Super admin (store owner)",
-      "admin": "Admin",
-      "moderator": "Moderator"
+      "superAdmin": "Owner",
+      "admin": "Manager",
+      "moderator": "Staff"
     },
     "factors": {
       "passkey": "Passkey",

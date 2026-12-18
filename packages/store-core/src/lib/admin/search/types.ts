@@ -10,7 +10,6 @@ export interface AdminPageTab {
   scope?: string
   /** Shown when the admin holds any one of these. */
   anyScope?: string[]
-  ownerOnly?: boolean
   keywords?: string[]
 }
 

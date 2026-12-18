@@ -1,6 +1,6 @@
 import 'server-only'
 import { query } from '@/lib/shared/db'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 
 /** The account customers transfer to: the same bank_* settings that print on invoices. */
 export interface BankDetails {
@@ -19,7 +19,8 @@ const IFSC = 'bank_ifsc'
 const NAME = 'bank_name'
 const BRANCH = 'bank_branch'
 const INSTRUCTIONS = 'bank_transfer_instructions'
-const KEYS = [BANK_TRANSFER_SWITCH, HOLDER, ACCOUNT, IFSC, NAME, BRANCH, INSTRUCTIONS]
+const ACCOUNT_KEYS = [HOLDER, ACCOUNT, IFSC, NAME, BRANCH]
+const KEYS = [BANK_TRANSFER_SWITCH, ...ACCOUNT_KEYS, INSTRUCTIONS]
 
 export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/
 const ACCOUNT_RE = /^[A-Za-z0-9]{6,34}$/
@@ -47,11 +48,11 @@ export async function getBankDetails(): Promise<BankDetails | null> {
 export type BankSettingsRefusal = 'owner' | 'incomplete' | 'ifsc' | 'account'
 
 /**
- * Guards saves while bank transfer is on or being turned on: only the owner changes where the money goes,
- * and the method can't be live without a usable account. Switching it off is always allowed.
+ * Only the owner (credentials:write) changes where the money goes, whether or not the method is on. While it is on or
+ * being turned on, it can't be live without a usable account; switching it off is always allowed.
  * Normalises IFSC and account number in place.
  */
-export async function bankSettingsRefusal(updates: Array<{ key: string; value: unknown }>, role: string): Promise<BankSettingsRefusal | null> {
+export async function bankSettingsRefusal(updates: Array<{ key: string; value: unknown }>, admin: { role: string; scopes: string[] }): Promise<BankSettingsRefusal | null> {
   const touched = updates.filter(u => KEYS.includes(u.key))
   if (!touched.length) return null
   const now = await stored()
@@ -62,10 +63,11 @@ export async function bankSettingsRefusal(updates: Array<{ key: string; value: u
     if (u.key === ACCOUNT) v = v.replace(/\s+/g, '')
     next.set(u.key, v)
   }
+  const accountChanged = ACCOUNT_KEYS.some(k => (now.get(k) ?? '') !== (next.get(k) ?? ''))
+  if (accountChanged && !hasScope(admin.role, admin.scopes, 'credentials:write')) return 'owner'
   if (next.get(BANK_TRANSFER_SWITCH) !== 'true') return null
   const changed = touched.some(u => (now.get(u.key) ?? '') !== next.get(u.key))
   if (changed) {
-    if (!isPlatformOwner(role)) return 'owner'
     if (!next.get(HOLDER) || !next.get(ACCOUNT) || !next.get(IFSC)) return 'incomplete'
     if (!IFSC_RE.test(next.get(IFSC)!)) return 'ifsc'
     if (!ACCOUNT_RE.test(next.get(ACCOUNT)!)) return 'account'

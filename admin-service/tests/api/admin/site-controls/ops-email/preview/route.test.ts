@@ -26,10 +26,10 @@ describe('POST /api/admin/site-controls/ops-email/preview', () => {
     planHas.mockReturnValue(true)
   })
 
-  it('returns the auth failure (needs settings:read)', async () => {
+  it('returns the auth failure (needs settings:write)', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }))
     expect((await call({ config: {} })).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
     expect(buildOpsEmail).not.toHaveBeenCalled()
   })
 

@@ -26,10 +26,10 @@ beforeEach(() => {
 })
 
 describe('GET /api/admin/settings/ai-enrichment', () => {
-  it('returns the guard response without settings:read', async () => {
+  it('returns the guard response without credentials:read', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 403 }))
     expect((await GET(new NextRequest(URL_))).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'credentials:read')
   })
 
   it("returns the store's switch and the price quote", async () => {
@@ -44,10 +44,10 @@ describe('GET /api/admin/settings/ai-enrichment', () => {
 })
 
 describe('PUT /api/admin/settings/ai-enrichment', () => {
-  it('needs settings:write', async () => {
+  it('needs credentials:write', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 403 }))
     expect((await put({ enabled: false })).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'credentials:write')
     expect(lib.setEnrichment).not.toHaveBeenCalled()
   })
 

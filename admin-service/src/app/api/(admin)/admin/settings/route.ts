@@ -389,7 +389,7 @@ export async function PATCH(request: NextRequest) {
       if (badLink) return linkRefusal(badLink)
       const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
       if (badStatus) return orderStatusRefusal()
-      const badBank = await bankSettingsRefusal(updates, admin.role)
+      const badBank = await bankSettingsRefusal(updates, admin)
       if (badBank) return bankRefusal(badBank)
       const translations = await trackStoreTexts(updates.map(u => u.key))
       for (const u of updates) await upsert(u.key, String(u.value))
@@ -438,7 +438,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) return orderStatusRefusal()
     const bankUpdate = [{ key, value }]
-    const badBankOne = await bankSettingsRefusal(bankUpdate, admin.role)
+    const badBankOne = await bankSettingsRefusal(bankUpdate, admin)
     if (badBankOne) return bankRefusal(badBankOne)
     value = bankUpdate[0].value
     const translations = await trackStoreTexts([key])

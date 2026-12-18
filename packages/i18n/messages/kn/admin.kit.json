@@ -1181,9 +1181,9 @@
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "ಸೂಪರ್ ಅಡ್ಮಿನ್ (ಸ್ಟೋರ್ ಮಾಲೀಕರು)",
-      "admin": "ಅಡ್ಮಿನ್",
-      "moderator": "ಮಾಡರೇಟರ್"
+      "superAdmin": "ಮಾಲೀಕ",
+      "admin": "ಮ್ಯಾನೇಜರ್",
+      "moderator": "ಸ್ಟಾಫ್"
     },
     "factors": {
       "passkey": "ಪಾಸ್‌ಕೀ",
