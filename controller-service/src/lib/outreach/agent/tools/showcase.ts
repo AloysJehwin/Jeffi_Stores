@@ -5,7 +5,7 @@ import { missingOf, readBrief } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { readFacts } from '../../build/facts'
 import { outreachPool } from '../../db'
-import { setFacts, toolSource } from '../../lead-facts'
+import { jobName, otherBusinessThan, setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendOutreachTemplate } from '../../whatsapp'
@@ -75,10 +75,11 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
     // Asked twice: the link was already sent (the preview was sent, or the site is live), or it is being made right now.
     if (contact.status === 'preview_sent' || isPublished(contact) || previewing.has(contact.id))
       return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } }
+    // The name is confirmed whatever happens to the link: the contact, the site and the messages all use it.
+    await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.consentNeeded, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
     previewing.add(contact.id)
     try {
-      await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
       // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
       const input = { businessName: a.business_name, language }
       const seed = previewSeed(job ?? null)
@@ -115,7 +116,8 @@ export function cleanNumber(raw: string): string | null {
 const CALLED_WORDS = /\b(this|same|that|current|called|calling|dialled|dialed|whatsapp)\b[^.]*\b(number|mobile|phone|one|call)\b|\bthe one (you|i|we)\b/i
 
 /** What the agent can rely on about the design, in its own words. */
-function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean): string {
+function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean): string {
+  if (owned) return 'The site is theirs now (they claimed it), so this call cannot change or rebuild it: what they said is saved for the team. Do not promise a redesign or say it is being made; they can change it from their dashboard, and the team will follow up.'
   if (design === 'designing') return 'The full design is being made now and will show on the preview.'
   if (design === 'ready') return 'The full design is on the preview.'
   if (aiDown) return 'AI design is unavailable right now. The preview shows the ready-made design with their details, which can go live as it is. Do not promise the full design.'
@@ -167,7 +169,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
     },
   },
-  async run({ contact, channel, language, unlimited, actor }, a) {
+  async run({ contact, job, channel, language, unlimited, actor }, a) {
     const L = LINES[language]
     // A number that is no number is dropped; the rest of the details are still saved. Words for the number being called
     // ("this number") and use_called_number take the contact's own number.
@@ -189,8 +191,10 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       if (called) contactIn.phone = called
       else dropped.push('phone')
     }
+    // Giving details on a call that opened on another business's name than the lead row's confirms the call's one.
+    const opened = jobName((job?.context as { facts?: unknown } | undefined)?.facts)
     const brief: build.BriefPatch = {
-      businessName: a.business_name,
+      businessName: a.business_name ?? (opened && otherBusinessThan(contact, opened) ? opened : undefined),
       ownerName: a.owner_name,
       city: a.city,
       whatTheyDo: a.what_they_do,
@@ -207,9 +211,9 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
     const r = await build.mergeBrief(contact.id, given, undefined, { unlimited, source: toolSource({ channel, actor }) })
-    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo')) }
+    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
-    const voiceData = design && design.design === 'sketch' ? { data: { ...design } } : {}
+    const voiceData = design && (design.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
     return {
       ok: true,
       ...again,

@@ -124,6 +124,36 @@ describe('publishSite twice', () => {
   })
 })
 
+// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): a workflow call opened "Is this Apple Store?"
+// on a lead row for Sri Ganesh Sweets; the owner gave details, the link never went, and the row kept the other name.
+describe('a call about another business than the lead row', () => {
+  const job = { id: 'j1', context: { facts: { business_name: 'Apple Store', google_rating: 4.6 } } }
+  const sweets = { business_name: 'Sri Ganesh Sweets', category: 'Sweet shop' }
+  const opts = { unlimited: undefined, source: 'call' }
+
+  it('details given on it confirm the name the call opened on; a name they give wins', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    await addDetails.run(ctx({ channel: 'voice', job }, sweets), { what_they_do: 'We sell refurbished phones' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Apple Store', whatTheyDo: 'We sell refurbished phones' }, undefined, opts)
+    await addDetails.run(ctx({ channel: 'voice', job }, sweets), { business_name: 'Refone', what_they_do: 'Phones' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Refone', whatTheyDo: 'Phones' }, undefined, opts)
+    await addDetails.run(ctx({ channel: 'voice', job }, { business_name: 'Apple Store' }), { hours: '9-9' })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { hours: '9-9' }, undefined, opts)
+  })
+
+  it('startPreview saves the confirmed name even when the link cannot go', async () => {
+    const r = await startPreview.run(ctx({ channel: 'voice', job }, { ...sweets, consent_whatsapp_at: null }), { business_name: 'Apple Store' })
+    expect(r).toMatchObject({ ok: false, error: 'no_whatsapp_consent' })
+    expect(h.query.mock.calls.some(([sql, p]) => /UPDATE outreach_contacts SET[\s\S]*business_name =/.test(sql) && (p as unknown[]).includes('Apple Store'))).toBe(true)
+  })
+
+  it('on a site its owner claimed, the agent is told no redesign is coming', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true })
+    const r = await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Sweets across Karnataka' })
+    expect(r.data).toMatchObject({ designNote: expect.stringContaining('cannot change or rebuild') })
+  })
+})
+
 describe('addDetails data', () => {
   it('gives the LLM what is still missing and the design state off voice, nothing extra on voice', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: ['hours', 'address'] })

@@ -7,10 +7,10 @@ import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
 import { outreachPool } from '../db'
-import { businessWith, siteLanguage, type StoredBrief } from './brief'
-import { factStatsOf, mergeStats, type BuildFacts } from './facts'
+import { businessWith, siteLanguage, type InferredBrief, type StoredBrief } from './brief'
+import { factStatsOf, isFactStat, mergeStats, type BuildFacts } from './facts'
 import { pickTheme, wornTheme } from './sketch'
-import { categoryName, deriveProfession, photoQueries, sketchCopy, statLine } from './sketch-copy'
+import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
 // What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner
 // said (sketch-copy.ts), and photos for the picture slots: stock first (stockPicture), then, for a slot stock left empty,
@@ -187,24 +187,47 @@ function startPhotos(site: ShowcaseSiteRow, plan: string[][], ctx: { contactId: 
     })
 }
 
+/** The business in a few words for a mood picture: the category unless it names another kind than what they said. */
+function kindName(category: string | null | undefined, what: string | undefined): string {
+  const cat = categoryName(category)
+  const derived = deriveProfession(what ?? '')
+  return ((clashes(cat, what) ? derived : cat || derived) || 'local business').toLowerCase()
+}
+
+/**
+ * The sketch's service titles, each with the description the call's check gave it (else the one a build gave it), then
+ * the check's other offerings (all `ai`).
+ */
+function servicesWith(titles: string[], inferred: InferredBrief, have: ShowcaseService[]): ShowcaseService[] {
+  const more = inferred.offerings ?? []
+  const key = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const own = titles.map(title => {
+    const d = more.find(o => key(o.title) === key(title))?.description ?? have.find(s => key(s.title) === key(title))?.description
+    return { title, ...(d ? { description: d } : {}), ai: true }
+  })
+  const extra = more.filter(o => !titles.some(t => key(t) === key(o.title))).map(o => ({ title: o.title, ...(o.description ? { description: o.description } : {}), ai: true }))
+  return [...own, ...extra].slice(0, 8)
+}
+
 /**
  * Fills the sketch from the brief: the details (profession from the contact's category, tidy tagline and about),
  * services and numbers, the studio's answers, a theme that suits the kind of business when no look was named, and,
  * in the background, photos (stock, else made). Quiet on any failure of the photos; the rest throws as its store calls do.
  */
-export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }, facts: BuildFacts = {}, opts: { photos?: boolean } = {}): Promise<void> {
+export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null; inferred?: InferredBrief }, facts: BuildFacts = {}, opts: { photos?: boolean } = {}): Promise<void> {
+  const inferred = contact.inferred ?? {}
   const copy0 = sketchCopy(brief, { category: contact.category, city: contact.city ?? site.business.city, english: siteLanguage(brief) === null })
   // The listing's real numbers lead the numbers band; the highlights' own follow.
   const copy = { ...copy0, stats: mergeStats(factStatsOf(facts, contact.city ?? site.business.city), copy0.stats) }
   let fresh = site
-  const business = businessWith(site.business, brief, contact.category ?? null)
+  const business = businessWith(site.business, brief, contact.category ?? null, inferred)
   if (JSON.stringify(business) !== JSON.stringify(site.business)) fresh = (await updateShowcase(site.id, { business })) ?? site
 
   // No look named: the palette that suits the kind of business (a look they name is applied by updateSketch).
   let session = await getStudioSession(fresh.ownerId, 'showcase', fresh.id)
   let worn = session ? wornTheme(session.direction) : null
   if (session && !brief.style && !buildRunning(session)) {
-    const want = pickTheme(null, contact.id, worn, `${contact.category ?? ''} ${brief.whatTheyDo ?? ''}`)
+    const want = pickTheme(null, contact.id, worn, kindText(contact.category, brief.whatTheyDo))
     if (want !== worn && (await applyTheme(session, want, { replace: true })).ok) {
       worn = want
       session = (await getStudioSession(fresh.ownerId, 'showcase', fresh.id)) ?? session
@@ -215,11 +238,13 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   // Brutalist has no numbers section, so there they read as service lines; elsewhere the numbers band shows them.
   const statsShown = !worn?.startsWith('brutalist.')
   const titles = [...copy.services, ...(statsShown ? [] : copy.stats.map(statLine))].slice(0, 8)
-  const services: ShowcaseService[] = titles.map(title => ({ title, ai: true }))
-  const patch: Record<string, unknown> = {}
   const have = fresh.content.services ?? []
+  const services = servicesWith(titles, inferred, have)
+  const patch: Record<string, unknown> = {}
   if (services.length && have.every(s => s.ai) && JSON.stringify(have) !== JSON.stringify(services)) patch.services = services
-  if (copy.stats.length && JSON.stringify(fresh.content.stats ?? []) !== JSON.stringify(copy.stats)) patch.stats = copy.stats
+  // Numbers the listing gave go once its facts are dropped (another business or trade was said): the sketch's own only.
+  const stats = fresh.content.stats ?? []
+  if ((copy.stats.length || stats.some(isFactStat)) && JSON.stringify(stats) !== JSON.stringify(copy.stats)) patch.stats = copy.stats
   if (Object.keys(patch).length) {
     await controlPlanePool().query(`UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || $2::jsonb, updated_at = now() WHERE id = $1`, [fresh.id, JSON.stringify(patch)])
     fresh = (await getShowcaseById(fresh.id)) ?? fresh
@@ -229,7 +254,7 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   // `photos: false` leaves them to the Find pictures step (findPhotos).
   if (opts.photos === false) return
   const plan = photoQueries(contact.category, brief.whatTheyDo)
-  const kind = (categoryName(contact.category) || deriveProfession(brief.whatTheyDo ?? '') || 'local business').toLowerCase()
+  const kind = kindName(contact.category, brief.whatTheyDo)
   if (plan) startPhotos(fresh, plan, { contactId: contact.id, kind, city: contact.city ?? fresh.business.city })
 }
 
@@ -238,7 +263,7 @@ export async function findPhotos(site: ShowcaseSiteRow, brief: StoredBrief, cont
   if (site.content.pictures?.length) return false
   const plan = photoQueries(contact.category, brief.whatTheyDo)
   if (!plan) return false
-  const kind = (categoryName(contact.category) || deriveProfession(brief.whatTheyDo ?? '') || 'local business').toLowerCase()
+  const kind = kindName(contact.category, brief.whatTheyDo)
   await fetchPhotos(site.id, plan, { contactId: contact.id, kind, city: contact.city ?? site.business.city })
   return true
 }

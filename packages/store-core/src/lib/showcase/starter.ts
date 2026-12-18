@@ -15,6 +15,9 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s
 // Facts and claims a suggestion may not make: numbers (prices, hours, years, counts), money, ratings and boasts.
 const CLAIM =
   /\d|₹|\brs\.?(?=\s|$)|%|\b(awards?|award-winning|certified|certificates?|guarantee[ds]?|best|finest|number one|since|years?|decades?|rated|ratings?|stars?|reviews?|testimonials?|famous|renowned|leading|premier|trusted|thousands|hundreds|free delivery|home delivery|24\/7|round the clock)\b/i
+/** Whether `s` states a fact or claim a suggestion may not make (a number, money, a rating, a boast). */
+export const makesClaim = (s: string) => CLAIM.test(s)
+
 // An answer may not say when the business is open either.
 const WHEN = /\b(daily|every ?day|weekdays|weekends|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|morning|evening|night|a\.?m\.?|p\.?m\.?)\b/i
 
@@ -57,13 +60,33 @@ export function cleanStarter(raw: unknown): { services: ShowcaseService[]; faqs:
   return { services, faqs }
 }
 
+/** Services that are bare suggested titles (an outreach sketch's, from what was said on a call): a build may fill them in. */
+export const bareServices = (s: ShowcaseService[] | undefined): boolean => !!s?.length && s.every(x => x.ai && !x.description && !x.price && !x.image)
+
+const titleKey = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+// Bare titles kept in their order, each with a suggestion's description where the titles match, then the other suggestions.
+function describe(titles: ShowcaseService[], suggested: ShowcaseService[]): ShowcaseService[] {
+  const own = titles.map(t => {
+    const d = suggested.find(s => titleKey(s.title) === titleKey(t.title))?.description
+    return d ? { ...t, description: d } : t
+  })
+  const more = suggested.filter(s => !titles.some(t => titleKey(t.title) === titleKey(s.title)))
+  return [...own, ...more].slice(0, Math.max(STARTER_LIMITS.services, own.length))
+}
+
 /**
- * What a build adds to a business's content: suggested services where it has none, and questions (the suggested ones
- * and starterFaqs) where it has none. Its own lists are never touched.
+ * What a build adds to a business's content: suggested services where it has none (or only bare suggested titles, which
+ * keep their place), and questions (the suggested ones and starterFaqs) where it has none. Its own lists are never touched.
  */
 export function starterFill(content: ShowcaseContent, suggested: { services: ShowcaseService[]; faqs: ShowcaseFaq[] }, b: ShowcaseBusiness): Partial<Pick<ShowcaseContent, 'services' | 'faqs'>> {
   const fill: Partial<Pick<ShowcaseContent, 'services' | 'faqs'>> = {}
-  if (!(content.services ?? []).length && suggested.services.length) fill.services = suggested.services
+  const have = content.services ?? []
+  if (!have.length && suggested.services.length) fill.services = suggested.services
+  else if (bareServices(have) && suggested.services.length) {
+    const services = describe(have, suggested.services)
+    if (JSON.stringify(services) !== JSON.stringify(have)) fill.services = services
+  }
   if (!(content.faqs ?? []).length) {
     const asked = new Set<string>()
     fill.faqs = [...suggested.faqs, ...starterFaqs(b)].filter(f => !asked.has(f.q.toLowerCase()) && (asked.add(f.q.toLowerCase()), true)).slice(0, STARTER_LIMITS.faqs)

@@ -2,12 +2,12 @@ import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { personSaid, type FactKey } from '../lead-facts'
+import { corrections, jobName, otherBusinessThan, personSaid, saidBrief, type FactKey } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
 import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
-import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
+import { hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
 import type { OutreachCall, OutreachContact, OutreachLanguage } from '../types'
@@ -126,11 +126,23 @@ const isTestJob = (job: Pick<JobRow, 'context'> | null | undefined): boolean => 
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
 
-/** The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block. What they said themselves beats the call's facts. */
-function callSlots(job: JobRow | null, contact: OutreachContact) {
+// A listing's facts that describe one business, trade and place: gone from the facts block once a person said another.
+const LISTING_FACTS = ['google_rating', 'rating', 'review_count', 'reviews', 'reviewCount', 'years_running', 'yearsRunning', 'notes']
+const PLACE_FACTS = ['address', 'google_maps_url', 'maps_url', 'mapsUrl']
+
+/**
+ * The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block.
+ * What they said themselves beats the call's facts. A business or trade they corrected, or a call about another business
+ * than the lead row's that nobody has confirmed yet, drops the listing's numbers: they may be the other business's.
+ */
+export function callSlots(job: JobRow | null, contact: OutreachContact) {
   const jc = (job?.context ?? {}) as Partial<JobContext>
   const f = jc.facts ?? {}
   const left = { ...f }
+  const stale = corrections(contact)
+  const unsure = otherBusinessThan(contact, jobName(f))
+  if (stale.name || stale.trade || unsure) for (const k of LISTING_FACTS) delete left[k]
+  if (stale.name || stale.place || unsure) for (const k of PLACE_FACTS) delete left[k]
   const pick = (keys: string[], key: FactKey, own: string | null): string | null => {
     let found: string | null = null
     for (const k of keys) {
@@ -180,7 +192,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
-    shopper || fresh ? Promise.resolve({}) : knownBrief(contact.id),
+    shopper || fresh ? {} : saidBrief(contact),
     fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
     shopper ? Promise.resolve(false) : previewSent(contact),
   ])
@@ -278,7 +290,8 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
 
   const meta = skill.skill.meta
   const personaName = personaNameFor(skill.skill, lang)
-  const [known, continuing, sent] = await Promise.all([job ? Promise.resolve({}) : knownBrief(contact.id), hadAnsweredCall(contact.id), job ? Promise.resolve(false) : previewSent(contact)])
+  const known = job ? {} : saidBrief(contact)
+  const [continuing, sent] = await Promise.all([hadAnsweredCall(contact.id), job ? Promise.resolve(false) : previewSent(contact)])
   const system = renderSystemPrompt(skill.skill, {
     channel,
     language: lang,
@@ -377,6 +390,21 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
 
 // ---- after a call ----
 
+/**
+ * The call's last startPreview sent no link (no consent, the send refused or failed, the tool failed) and none reached
+ * them since: logged as preview_pending with the reason, for the workflow's link step, the follow-up turn and the team.
+ */
+export async function notePendingPreview(callId: string, contactId: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `SELECT data FROM outreach_events WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'tool' = 'startPreview' ORDER BY created_at DESC LIMIT 1`,
+    [contactId, callId]
+  )
+  const last = r.rows[0]?.data as { ok?: boolean; error?: string; detail?: { messageId?: string; alreadySent?: boolean; whatsapp?: string; siteId?: string } } | undefined
+  if (!last || (last.ok && (last.detail?.messageId || last.detail?.alreadySent)) || (await previewLinkSent(contactId))) return false
+  await recordEvent(contactId, 'preview_pending', { callId, actor: AGENT_ACTOR, data: { reason: last.error ?? last.detail?.whatsapp ?? 'not_sent', siteId: last.detail?.siteId ?? null } })
+  return true
+}
+
 /** An engaged contact whose skill has a Follow-up section gets a follow-up turn once a call ends. Never throws. */
 export async function onCallEnded(callId: string, type: string, now: Date = new Date()): Promise<void> {
   try {
@@ -384,6 +412,7 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     const c = await pool.query(`SELECT id, contact_id, answered_at FROM outreach_calls WHERE id = $1`, [callId])
     const call = c.rows[0] as { id: string; contact_id: string; answered_at: string | null } | undefined
     if (!call) return
+    if (call.answered_at) await notePendingPreview(call.id, call.contact_id).catch(e => log('pending preview not noted', e))
     const contact = await freshContact(call.contact_id)
     if (contact) {
       const open = await runs.getOpenRun(contact.id)

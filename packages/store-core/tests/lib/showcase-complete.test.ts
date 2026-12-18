@@ -426,6 +426,18 @@ describe('starter content', () => {
     expect(starterFill({ ...own, faqs: [{ q: 'Mine?', a: 'Yes.' }] }, suggested, BARE)).toEqual({})
   })
 
+  it('describes a sketch\'s bare titles in their order, and leaves described ones alone', () => {
+    const suggested = { services: [{ title: 'Phone accessories', description: 'Cases and chargers that fit.', ai: true }, { title: 'Refurbished iPhones', description: 'Checked before sale.', ai: true }], faqs: [] }
+    const sketch: ShowcaseContent = { ...emptyShowcaseContent(), services: [{ title: 'Refurbished iPhones', ai: true }, { title: 'Screen repairs', ai: true }], faqs: [{ q: 'Mine?', a: 'Yes.' }] }
+    expect(starterFill(sketch, suggested, BARE).services).toEqual([
+      { title: 'Refurbished iPhones', description: 'Checked before sale.', ai: true },
+      { title: 'Screen repairs', ai: true },
+      { title: 'Phone accessories', description: 'Cases and chargers that fit.', ai: true },
+    ])
+    const described: ShowcaseContent = { ...sketch, services: [{ title: 'Refurbished iPhones', description: 'Ours.', ai: true }] }
+    expect(starterFill(described, suggested, BARE)).toEqual({})
+  })
+
   it('keeps the AI mark and the page pictures through cleaning', () => {
     const c = cleanContent({
       services: [{ title: 'Filter coffee', ai: true }, { title: 'Espresso', ai: 'yes' }],

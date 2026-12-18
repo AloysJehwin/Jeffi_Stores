@@ -89,6 +89,15 @@ describe('real data from the lead', () => {
     expect(mergeFacts(contactFacts(c), { rating: 4.9, address: '' })).toMatchObject({ rating: 4.9, address: 'Old Rd' })
   })
 
+  it('drops the listing\'s numbers once a person names another trade or business', () => {
+    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, mapsUrl: 'https://maps.google.com/?cid=1' } }
+    const at = '2026-12-07T18:20:00Z'
+    const trade = { business_name: 'Apple Store', category: 'Refurbished phone seller', extra: { ...facts, provenance: { whatTheyDo: { source: 'call', at, was: 'Sweet shop' } } } }
+    expect(contactFacts(trade)).toEqual({ mapsUrl: 'https://maps.google.com/?cid=1' })
+    const name = { business_name: 'Apple Store', extra: { ...facts, provenance: { businessName: { source: 'call', at, was: 'Sri Ganesh Sweets' } } } }
+    expect(contactFacts(name)).toEqual({})
+  })
+
   it('writes the numbers as stats, only the ones worth showing', () => {
     expect(factStatsOf({ rating: 4.6, reviewCount: 312, yearsRunning: 12 }, 'Madurai')).toEqual([
       { value: '4.6★', label: 'on Google' },
