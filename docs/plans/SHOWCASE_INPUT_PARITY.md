@@ -153,12 +153,27 @@ Call: the agent fills `extra.brief` through tools, and `build/run.ts` builds una
    and its strings in all 9 languages.
 2. **The `outreach/*` templates on Twilio:** they need approved Content SIDs (preview_ready, site_live, claim and the
    rest). Until then a link outside the 24-hour window fails. This is a founder step.
-3. **Workflow call node facts:** the 7 Dec job carried a typed business name next to the row's listing numbers
-   (`src/lib/outreach/workflows/nodes/voice.ts`). The node should take the listing only when it is the same business.
+3. **Workflow call node facts (done):** every call job's facts go through `callContext`
+   (`workflows/nodes/shared.ts`). When the facts name another business than the lead row's, the listing's numbers and
+   place are left out of the job (`sameBusinessFacts` in `lead-facts.ts`).
 4. **References and logo:** a call cannot collect either. A later WhatsApp step could ask for a logo photo.
-5. **Workflow tests reuse a test number's contact:** a test run should reset that contact's person-said facts and brief (`src/lib/outreach/workflows/**`).
-6. **Example values submitted as real inputs:** the trigger's test form should not submit placeholder examples as values (`src/lib/outreach/workflows/**`).
-7. **Places `category` is the search query:** the import should store the place's own types (`src/lib/outreach/workflows/**`).
-8. **`session.ts knownBrief`:** the admin skills preview route still replays events and should move to `saidBrief`.
-9. **`prompt.ts`:** it could present listing facts to the agent as unconfirmed until the owner agrees.
-10. **Studio (`packages/store-core/src/lib/site/studio/**`, not changed here):** `StudioAnswers` could take an `inferred` field the brief prompt labels as such, instead of the notes line. `showcaseBrief` could also stop calling `about` "in their words" when its source is not the owner.
+5. **Workflow tests reuse a test number's contact (done):** a top-level test run of a test number first calls
+   `forgetSaid` (`lead-facts.ts`). It puts back the values the person's words replaced, drops `extra.brief`,
+   `inferred` and the person stamps, records `test_facts_reset`, then upserts this test's inputs again (`runs.ts
+   startRun`). Live runs, child runs and re-runs keep what was learned. A dry test of a test number resets too.
+6. **Example values submitted as real inputs (done):** a new test row starts blank, with the example as a placeholder
+   (`TestRunForm`). Test step sends the pinned row or nothing (`pinnedInput`, `dry-run.ts testStep`). Examples still fill
+   the expression previews, where nothing is sent. Rows pinned earlier while examples were prefilled keep those values.
+7. **Places `category` is the search query (done):** the import stores the place's own kind (`placeCategory` in
+   `places/model.ts`): `primaryTypeDisplayName`, else `primaryType` in words, else its first specific type, else the
+   query. The two type fields are Pro and the mask already holds Enterprise fields, so the search costs the same.
+   Searches stored before the change lack them and fall back to `types`.
+8. **`session.ts knownBrief` (done):** removed. The admin skills preview reads `saidBrief`, like the live agent.
+9. **`prompt.ts` (done):** a listing's numbers and place get their own block, "From a public listing, not confirmed",
+   with the rule to ask before mentioning any as theirs. They join the main block only once the person gave the
+   business name themselves and the call is about that same business (`listingConfirmed` in `callSlots`).
+10. **Studio inferred input (done):** `StudioAnswers.inferred` (kind, audience, mood, offerings, standout, tagline)
+    replaces the notes line. The brief prompts label it "Inferred, not the owner's words and not facts". `aboutFrom:
+    'drafted'` makes `showcaseBrief` and the starter content call the about "drafted for them (not their words)". The
+    outreach build always sends `aboutFrom: 'drafted'`. Left for the studio's own files: `prompts.ts` and `plan.ts` still
+    describe the about as "the story in their words" (`plan.ts:625`); they could read `brief.aboutFrom`.

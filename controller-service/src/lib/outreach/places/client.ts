@@ -13,10 +13,11 @@ const ENV_RE = /^(GOOGLE_PLACES_API_KEY|PROVIDER_[A-Z0-9_]{2,60})$/
 const PLACE_ID_RE = /^[A-Za-z0-9_-]{10,300}$/
 const TIMEOUT_MS = 15_000
 
-/** Business listing fields only (Text Search Enterprise): no reviews, photos or people. */
+/** Business listing fields only (Text Search Enterprise; the type fields are Pro, inside it): no reviews, photos or people. */
 export const PLACES_FIELD_MASK = [
   'places.id', 'places.displayName', 'places.formattedAddress', 'places.nationalPhoneNumber', 'places.websiteUri',
-  'places.types', 'places.businessStatus', 'places.userRatingCount', 'places.googleMapsUri', 'nextPageToken',
+  'places.types', 'places.primaryType', 'places.primaryTypeDisplayName', 'places.businessStatus', 'places.userRatingCount',
+  'places.googleMapsUri', 'nextPageToken',
 ].join(',')
 
 export class PlacesError extends Error {
@@ -55,6 +56,8 @@ export function toHit(p: Record<string, any>): PlaceHit | null {
     phone: str(p.nationalPhoneNumber),
     website: str(p.websiteUri),
     types: Array.isArray(p.types) ? p.types.filter((t: unknown): t is string => typeof t === 'string').slice(0, 10) : [],
+    primaryType: str(p.primaryType),
+    primaryTypeLabel: str(p.primaryTypeDisplayName?.text),
     businessStatus: str(p.businessStatus),
     ratingCount: typeof p.userRatingCount === 'number' && Number.isFinite(p.userRatingCount) ? p.userRatingCount : null,
     mapsUrl: str(p.googleMapsUri)?.startsWith('https://') ? str(p.googleMapsUri) : null,

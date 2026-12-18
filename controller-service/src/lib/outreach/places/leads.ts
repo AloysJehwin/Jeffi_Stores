@@ -11,7 +11,7 @@ import { suppressedAmong } from '../suppress'
 import type { OutreachList } from '../types'
 import { PlacesError, placesProvider, searchText } from './client'
 import {
-  PLACES_CACHE_DAYS, PLACES_PREVIEW_HOURS, PLACES_SEARCHES_PER_HOUR, placesCost,
+  PLACES_CACHE_DAYS, PLACES_PREVIEW_HOURS, PLACES_SEARCHES_PER_HOUR, placeCategory, placesCost,
   type PlaceHit, type PlacePreviewRow, type PlaceVerdict, type PlacesSearchResult,
 } from './model'
 
@@ -88,6 +88,7 @@ export async function known(program: string, hits: PlaceHit[], db: Queryable = o
 
 const hitOf = (r: PlaceHit): PlaceHit => ({
   placeId: r.placeId, name: r.name, address: r.address, phone: r.phone, website: r.website, types: r.types,
+  primaryType: r.primaryType ?? null, primaryTypeLabel: r.primaryTypeLabel ?? null,
   businessStatus: r.businessStatus, ratingCount: r.ratingCount, mapsUrl: r.mapsUrl,
 })
 
@@ -197,7 +198,7 @@ export async function addFromSearch(o: {
       const ins = await client.query(
         `INSERT INTO outreach_contacts (list_id, program, phone, business_name, category, city, address, source, extra, dnd_status, status, next_attempt_at, place_id, place_fetched_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,'unknown','queued',now(),$10,$11) ON CONFLICT DO NOTHING RETURNING id`,
-        [list.id, s.program, r.mobile, r.name, s.query, s.area, r.address, PLACES_SOURCE, JSON.stringify(extra), r.placeId, s.created_at]
+        [list.id, s.program, r.mobile, r.name, placeCategory(r, s.query), s.area, r.address, PLACES_SOURCE, JSON.stringify(extra), r.placeId, s.created_at]
       )
       if (ins.rows[0]) inserted++
       else reject(VERDICT_REASON.exists)

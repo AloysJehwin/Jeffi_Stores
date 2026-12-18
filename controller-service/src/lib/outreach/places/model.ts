@@ -46,9 +46,31 @@ export interface PlaceHit {
   phone: string | null
   website: string | null
   types: string[]
+  /** Absent on searches stored before the field was asked for. */
+  primaryType?: string | null
+  /** primaryTypeDisplayName.text, e.g. "Cell phone store". */
+  primaryTypeLabel?: string | null
   businessStatus: string | null
   ratingCount: number | null
   mapsUrl: string | null
+}
+
+// Types too broad to say what a business is.
+const GENERIC_TYPES = new Set(['point_of_interest', 'establishment', 'store', 'food', 'premise', 'geocode', 'political', 'service'])
+const typeWords = (t: string) => {
+  const s = t.replace(/_+/g, ' ').trim()
+  return s ? s[0].toUpperCase() + s.slice(1) : ''
+}
+
+/**
+ * The kind of business Google lists the place as: its primary type's name (or the type in words), else its first specific
+ * type, else `searched`, the query. A generic primary type ("Store") falls through to the types.
+ */
+export function placeCategory(h: Pick<PlaceHit, 'types' | 'primaryType' | 'primaryTypeLabel'>, searched: string): string {
+  const generic = !!h.primaryType && GENERIC_TYPES.has(h.primaryType)
+  const primary = generic ? '' : h.primaryTypeLabel?.trim() || typeWords(h.primaryType ?? '')
+  const own = (h.types ?? []).find(t => !GENERIC_TYPES.has(t))
+  return (primary || (own ? typeWords(own) : '') || searched).slice(0, 100)
 }
 
 export interface PlacePreviewRow extends PlaceHit {
