@@ -1,3 +1,4 @@
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import type { SiteData } from '@/lib/site/data/types'
 import { studioPreview } from '@/lib/site/portal'
 
@@ -11,6 +12,7 @@ export interface DemoLine {
   image: string | null
   price: number
   mrp: number | null
+  prior?: ShownPrior | null
   qty: number
   brand: string | null
 }
@@ -31,6 +33,7 @@ export function demoLines(data: SiteData): Promise<DemoLine[]> {
           image: p.image,
           price: p.price.value,
           mrp: p.mrp?.value ?? null,
+          prior: p.prior ? { price: p.prior.value, since: p.prior.since } : null,
           qty: i === 0 ? 2 : 1,
           brand: p.brand,
         }))

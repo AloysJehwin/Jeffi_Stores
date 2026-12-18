@@ -33,6 +33,7 @@ export const PRODUCT_BINDING: Record<string, string> = {
   price: '{ formatted: "₹1,299", value: 1299 }',
   mrp: '{ formatted, value } when on sale, else null',
   discountPct: 'percent off MRP, 0 when not on sale',
+  prior: '{ formatted, value, note } the lowest price of the 30 days before the sale, when on sale, else null; the law wants it beside any struck MRP, % off or sale badge: <PriceTag product={p} /> shows it, else show p.prior.note',
   badge: 'badge text or null',
   brand: 'brand name or null',
   category: 'category name or null',

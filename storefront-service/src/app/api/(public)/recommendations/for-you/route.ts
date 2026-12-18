@@ -3,13 +3,15 @@ import { query } from '@/lib/shared/db'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { getFeaturedForUser, getBestSellerCards, type RecCard } from '@/lib/catalog/recommendations'
 import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 
 export const dynamic = 'force-dynamic'
 
 // Map a hydrated product row to the exact ProductCard prop shape the homepage
 // uses (mirrors productCardProps() in src/app/page.tsx) so the client stays thin
 // and cards render identically to the rest of the homepage.
-function toCardProps(p: RecCard) {
+function toCardProps(p: RecCard, gstEnabled: boolean) {
   const primaryImage = p.product_images?.find(i => i.is_primary) || p.product_images?.[0] || null
   const hasVariants = p.has_variants
   const displayPrice = hasVariants && p.variant_min_price != null ? Number(p.variant_min_price) : Number(p.base_price)
@@ -24,6 +26,8 @@ function toCardProps(p: RecCard) {
     displayPrice,
     mrp,
     mrpDiscount,
+    // variant_min_price follows the GST flag; base_price is GST-inclusive
+    priorPrice: rowPrior(p, hasVariants && p.variant_min_price != null ? gstEnabled : true, displayPrice),
     effectiveStock,
     primaryImage: primaryImage
       ? { image_url: primaryImage.image_url, thumbnail_url: primaryImage.thumbnail_url }
@@ -40,13 +44,14 @@ function toCardProps(p: RecCard) {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await authenticateUser(req)
+    const [user, { gstEnabled }] = await Promise.all([authenticateUser(req), getFeatureFlags()])
+    const toCard = (p: RecCard) => toCardProps(p, gstEnabled)
 
     // Logged-out → best-sellers fallback (anonymous browsing isn't attributable).
     if (!user) {
       const cards = await localizedCards(await getBestSellerCards(8))
       return NextResponse.json({
-        products: cards.map(toCardProps),
+        products: cards.map(toCard),
         source: 'bestsellers',
         curated: false,
         fallback: true,
@@ -75,7 +80,7 @@ export async function GET(req: NextRequest) {
     ).catch(() => {})
 
     return NextResponse.json({
-      products: (await localizedCards(result.products)).map(toCardProps),
+      products: (await localizedCards(result.products)).map(toCard),
       source: result.source,
       curated: result.curated,
     })

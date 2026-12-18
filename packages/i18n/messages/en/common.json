@@ -152,5 +152,11 @@
     "reportBody": "If something on this site is hard to use, write to <link>{email}</link>. Tell us the page, what you were trying to do and the assistive technology you use. We aim to reply within 5 working days.",
     "reportBodyNoEmail": "If something on this site is hard to use, tell the site owner through the contact details on this site. Describe the page, what you were trying to do and the assistive technology you use.",
     "acr": "An Accessibility Conformance Report is available on request."
+  },
+  "priorPrice": {
+    "label": "Lowest price in the last 30 days: {price}",
+    "since": "Lowest price since {date}: {price}",
+    "short": "30-day low: {price}",
+    "shortSince": "Low since {date}: {price}"
   }
 }

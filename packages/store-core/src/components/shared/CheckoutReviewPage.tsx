@@ -29,6 +29,8 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { DeliverySpeedPicker, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 interface CouponResult {
   couponId: string
@@ -147,6 +149,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     subVariantName: string | null
     sku: string | null
     mrp: number | null
+    prior: ShownPrior | null
     gstPercentage: number | null
     brandName: string | null
     imageUrl: string | null
@@ -292,6 +295,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             subVariantName: d.subVariantName || null,
             sku: d.sku || null,
             mrp: d.mrp != null ? Number(d.mrp) : null,
+            prior: d.prior ?? null,
             gstPercentage: d.gstPercentage != null ? Number(d.gstPercentage) : null,
             brandName: d.brandName || null,
             imageUrl: null,
@@ -1300,6 +1304,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 </>
                               )}
                             </p>
+                            {!isBusiness && buyNowItem.mrp != null && buyNowItem.mrp > buyNowItem.price && <PriorPriceNote prior={buyNowItem.prior} />}
                             <p className="text-sm font-semibold text-foreground mt-0.5">
                               ₹
                               {lineTotal.toLocaleString('en-IN', {
@@ -1356,6 +1361,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
                     const showMrp = mrp !== null && Number(mrp) > Number(price)
                     const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0
+                    const prior = showMrp && !isBusiness && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price)) : undefined
                     const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
                     const gstRate = Number(item.products.gst_percentage || 0)
                     const itemGst = gstRate > 0 ? itemTotal - itemTotal / (1 + gstRate / 100) : 0
@@ -1483,6 +1489,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 </>
                               )}
                             </p>
+                            <PriorPriceNote prior={prior} />
                             <p className="text-sm font-semibold text-foreground mt-0.5">
                               ₹
                               {itemTotal.toLocaleString('en-IN', {

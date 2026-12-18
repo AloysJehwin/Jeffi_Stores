@@ -74,6 +74,8 @@ export interface CardProduct {
   extraDeliveryDays: number
   isDigital: boolean
   badge?: string | null
+  /** Rule 4(13) prior price of displayPrice; absent when the source did not send one. */
+  priorPrice?: { price: number; since: string | null } | null
 }
 
 export interface HeroSlide {

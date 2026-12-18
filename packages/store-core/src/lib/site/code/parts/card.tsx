@@ -12,6 +12,8 @@ import { DiscountBadgeMark, PriceTagMark, QuickAddMark, RatingStarsMark, StockBa
 const product = z.any().describe('the product: product={p}')
 const cls = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined)
 const mark = (v: unknown): MarkProduct | null => (v && typeof v === 'object' ? (v as MarkProduct) : null)
+// Trade buyers see no prior price, as on ProductCard.
+const priced = (p: MarkProduct): MarkProduct => (portalHere() === 'business' ? { ...p, prior: null } : p)
 
 const QuickAddProps = z.object({
   product,
@@ -66,25 +68,31 @@ defineCodeComponent({
   name: 'PriceTag',
   pages: 'any',
   props: PriceTagProps,
-  describe: "The product's price, with the MRP struck through when it is on sale. className styles it (the MRP is a smaller, faded <s>).",
+  describe:
+    "The product's price, with the MRP struck through when it is on sale and, on a line below, the lowest price of the 30 days before the sale (the law requires it next to any struck price or % off). className styles it (the MRP is a smaller, faded <s>; the prior price a small faded line).",
   render(props) {
     const s = props as z.infer<typeof PriceTagProps>
     const p = mark(s.product)
-    return p ? <PriceTagMark product={p} mrp={s.mrp} discount={s.discount} from={s.from} className={cls(props.className)} /> : null
+    return p ? <PriceTagMark product={priced(p)} mrp={s.mrp} discount={s.discount} from={s.from} className={cls(props.className)} /> : null
   },
 })
 
-const DiscountBadgeProps = z.object({ product, format: z.enum(['percent', 'minus', 'sale']).default('percent').describe('"20% off", "−20%" or "Sale"') })
+const DiscountBadgeProps = z.object({
+  product,
+  format: z.enum(['percent', 'minus', 'sale']).default('percent').describe('"20% off", "−20%" or "Sale"'),
+  prior: z.boolean().default(false).describe('the 30-day prior price inside the badge, for a card with no <PriceTag>'),
+})
 
 defineCodeComponent({
   name: 'DiscountBadge',
   pages: 'any',
   props: DiscountBadgeProps,
-  describe: 'A badge with the discount off MRP; nothing when the product is not on sale. className styles it.',
+  describe:
+    'A badge with the discount off MRP; nothing when the product is not on sale. The law wants the prior price shown with any discount: the card\'s <PriceTag> shows it, so a card without one sets prior. className styles it.',
   render(props) {
     const s = props as z.infer<typeof DiscountBadgeProps>
     const p = mark(s.product)
-    return p ? <DiscountBadgeMark product={p} format={s.format} className={cls(props.className)} /> : null
+    return p ? <DiscountBadgeMark product={priced(p)} format={s.format} prior={s.prior} className={cls(props.className)} /> : null
   },
 })
 

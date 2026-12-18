@@ -17,6 +17,7 @@ import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
+import { getPriorPrices } from '@/lib/catalog/prior-price'
 
 const AddCartSchema = z
   .object({
@@ -94,7 +95,8 @@ async function lineUnitConstraint(
 
 async function handleGet(request: NextRequest) {
   try {
-    const userId = await existingCartOwner((await resolveUser(request)).authUserId)
+    const who = await resolveUser(request)
+    const userId = await existingCartOwner(who.authUserId)
     if (!userId) return NextResponse.json({ items: [] })
     const url = new URL(request.url)
     const savedOnly = url.searchParams.get('saved') === '1'
@@ -195,7 +197,10 @@ async function handleGet(request: NextRequest) {
 
     const { gstEnabled } = await getFeatureFlags()
     const lines = await withCartAddons(cartItems || [], gstEnabled)
-    return NextResponse.json({ items: await localizeLineItems(lines, new URL(request.url).searchParams.get('locale')) })
+    // Rule 4(13): each line's prior price, per base unit on both GST bases; the line works out what it shows. Trade buyers see none.
+    const priors = who.isBusiness ? [] : await getPriorPrices(lines.map(l => ({ productId: l.product_id, variantId: l.variant_id, subVariantId: l.sub_variant_id })))
+    const priced = who.isBusiness ? lines : lines.map((l, i) => ({ ...l, prior_price: priors[i] ?? null }))
+    return NextResponse.json({ items: await localizeLineItems(priced, new URL(request.url).searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')

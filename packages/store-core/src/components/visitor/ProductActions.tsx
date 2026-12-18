@@ -1,5 +1,7 @@
 'use client'
 
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { announcesReduction, priorKey, shownPrior, type PriorPrice } from '@/lib/catalog/prior-price-shared'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
@@ -117,6 +119,8 @@ interface ProductActionsProps {
   addons?: ProductAddon[]
   /** The page places a ProductAddons part, so the buy box leaves the picker to it. */
   addonsPlaced?: boolean
+  /** Rule 4(13) prior prices keyed by priorKey(); undefined where the page did not load them. */
+  priorPrices?: Record<string, PriorPrice> | null
 }
 
 const VARIANT_COLLAPSE_LIMIT = 12
@@ -172,6 +176,7 @@ export function useProductPurchase({
   subscriptionIntervals = null,
   addons,
   addonsPlaced = false,
+  priorPrices,
 }: ProductActionsProps) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -418,6 +423,18 @@ export function useProductPurchase({
     !gstEnabled && effectiveMrpRaw != null && gstMultiplier > 0
       ? round2(Number(effectiveMrpRaw) / gstMultiplier)
       : effectiveMrpRaw
+  // Prior price of the selection, per base unit like the price above it.
+  const priorPrice =
+    priorPrices == null
+      ? undefined
+      : shownPrior(
+          priorPrices[hasVariants ? priorKey(selectedVariantId, selectedSubVariantId) : priorKey()] ??
+            (hasVariants && selectedVariantId ? priorPrices[priorKey(selectedVariantId)] : undefined) ??
+            (hasVariants && !selectedVariantId ? priorPrices[priorKey()] : undefined) ??
+            null,
+          gstEnabled,
+          effectivePrice
+        )
   const effectiveStock = hasVariants
     ? (selectedSubVariant ? selectedSubVariant.stock_status : selectedVariant?.stock_status) !== 'Out of Stock'
       ? 9999
@@ -668,6 +685,8 @@ export function useProductPurchase({
     effectiveMrp,
     effectiveStock,
     mrpDiscount,
+    priorPrice,
+    discountPct,
     showPerUnit,
     perUnitLabel,
     showPerBasePrice,
@@ -932,11 +951,15 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       )}
     </div>
   )
-  if (compact) return priceLine
+  const prior = announcesReduction(effectivePrice, effectiveMrp, s.discountPct) ? (
+    <PriorPriceNote prior={s.priorPrice} className={compact ? 'mt-1' : 'mb-2'} />
+  ) : null
+  if (compact) return prior ? <div>{priceLine}{prior}</div> : priceLine
   return (
     <div className="ui-card bg-surface rounded-lg p-6">
       {/* Big orange = base unit price (per m, per kg, per pc etc.) */}
       {priceLine}
+      {prior}
       {/* Selling unit price (e.g. per pair/box) on its own line */}
       {s.showPerBasePrice && (
         <div className="mb-1">
@@ -1310,6 +1333,7 @@ export function PurchaseStickyBar({ s }: { s: ProductPurchase }) {
       buyNow={digital}
       price={s.effectivePrice}
       mrp={s.effectiveMrp}
+      prior={s.priorPrice}
       unitLabel={s.showPerUnit ? s.perUnitLabel : null}
       action={stickyBarAction({
         purchasable: s.is_active && !s.isPreLaunch && !s.isDiscontinued && !(digital && s.alreadyOwned),

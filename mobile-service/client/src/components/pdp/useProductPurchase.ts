@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { parsePriorPrice, priorKey, shownPrior } from '../../lib/prior-price'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
@@ -285,6 +286,20 @@ export function useProductPurchase(
       ? 9999
       : 0
   const mrpDiscount = effectiveMrp && effectiveMrp > effectivePrice ? Math.round(((effectiveMrp - effectivePrice) / effectiveMrp) * 100) : 0
+  // Rule 4(13) prior price of the selection (per base unit, like the price); none for a business price.
+  const priors = product.prior_prices
+  const priorPrice =
+    priors == null || businessPct > 0
+      ? undefined
+      : shownPrior(
+          parsePriorPrice(
+            (hasVariants ? priors[priorKey(selectedVariantId, selectedSubVariantId)] : priors[priorKey()]) ??
+              (hasVariants && selectedVariantId ? priors[priorKey(selectedVariantId)] : undefined) ??
+              (hasVariants && !selectedVariantId ? priors[priorKey()] : undefined)
+          ),
+          gstEnabled,
+          effectivePrice
+        )
   const perUnitRate =
     selectedVariant?.pricing_type && selectedVariant.pricing_type !== 'unit' && selectedVariant.numeric_value && selectedVariant.unit
       ? getPerUnitRate(effectivePrice, Number(selectedVariant.numeric_value), selectedVariant.unit)
@@ -458,6 +473,8 @@ export function useProductPurchase(
     effectiveMrp,
     businessPct,
     effectiveStock,
+    priorPrice,
+    discountPct,
     mrpDiscount,
     perUnitRate,
     gstPercentage,

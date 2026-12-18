@@ -1,4 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
+import { announcesReduction } from '../../lib/prior-price'
+import PriorPriceText from '../product/PriorPriceText'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -144,6 +146,7 @@ export default function FrequentlyBoughtTogether({
                     {p.mrp != null && p.mrp > p.displayPrice ? (
                       <Text className="text-xs text-foreground-muted line-through">₹{inr(p.mrp)}</Text>
                     ) : null}
+                    {announcesReduction(p.displayPrice, p.mrp, p.discountPct) ? <PriorPriceText compact prior={p.priorPrice} className="w-full" /> : null}
                     {p.hasVariants ? (
                       <Text accessibilityRole="button" onPress={() => (isCurrent ? onChooseOptions() : open(p.slug))} className="text-xs font-semibold text-accent-600 dark:text-accent-400">
                         {isCurrent ? tr('variant.chooseAbove') : tr('variant.chooseOptions')}

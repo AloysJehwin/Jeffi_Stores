@@ -1165,7 +1165,8 @@
     "unsubscribe": "<link>Unsubscribe</link> from marketing emails.",
     "qty": "Qty: {qty}",
     "testNote": "— This is a test send. Tracking pixel and unsubscribe footer omitted.",
-    "fallbackSubject": "Message"
+    "fallbackSubject": "Message",
+    "priorPrice": "Lowest price in the last 30 days: {price}"
   },
   "briefing": {
     "subject": "Ops briefing: {date}, {orders} orders, {revenue}",

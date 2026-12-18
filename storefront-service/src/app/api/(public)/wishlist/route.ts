@@ -10,6 +10,7 @@ import {
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRODUCT_IN_STOCK_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
@@ -60,6 +61,7 @@ async function handleGet(request: NextRequest) {
           'variant_stock_total', ${VARIANT_STOCK_TOTAL_SQL},
           'variant_min_price', ${MIN_PRICE_SQL},
           'variant_min_mrp', ${VARIANT_MIN_MRP_SQL},
+          'prior_price', ${PRIOR_PRICE_SQL},
           'fragile', p.fragile,
           'hazardous', p.hazardous,
           'flammable', p.flammable,

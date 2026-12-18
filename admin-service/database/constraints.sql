@@ -2132,3 +2132,13 @@ ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_s
 ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_source_check CHECK (((source)::text = ANY ((ARRAY['decision'::character varying, 'brand_sheet'::character varying, 'scan'::character varying, 'manual'::character varying, 'reviewed'::character varying])::text[])));
 ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_pkey PRIMARY KEY (admin_id, tour_id);
 ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_status_check CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'dismissed'::character varying])::text[])));
+
+
+--
+-- Name: product_price_history product_price_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_price_history
+    ADD CONSTRAINT product_price_history_pkey PRIMARY KEY (id);
+
+ALTER TABLE public.product_price_history ADD CONSTRAINT product_price_history_level_check CHECK (sub_variant_id IS NULL OR variant_id IS NOT NULL);

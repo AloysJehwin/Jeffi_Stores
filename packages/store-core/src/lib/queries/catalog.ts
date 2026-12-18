@@ -1,5 +1,5 @@
 import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
-import { queryOne, queryMany, queryCount, entityOrderBy } from './shared'
+import { queryOne, queryMany, queryCount, entityOrderBy, PRIOR_PRICE_SQL } from './shared'
 import { buildSearchClause, buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
 import { PRODUCTS_ENTITY, productQuickClauses } from '@/lib/filters/entities/products'
@@ -331,7 +331,7 @@ export async function getFilteredProducts(filters: {
           FROM product_sub_variants sv
           JOIN product_variants pv ON pv.id = sv.variant_id
           WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-        ) AS combined_mrps) AS variant_min_mrp,
+        ) AS combined_mrps) AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
         COALESCE(
           (SELECT json_agg(
             json_build_object(

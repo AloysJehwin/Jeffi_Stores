@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { useCompare } from '@/contexts/CompareContext'
 import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, formatRupees, scrollToId, type StickyBarAction } from './pdp'
 
@@ -18,6 +20,8 @@ interface StickyAddToCartBarProps {
   image?: string | null
   price: number
   mrp?: number | null
+  /** Rule 4(13) prior price, shown with the struck MRP. */
+  prior?: ShownPrior | null
   unitLabel?: string | null
   quantity: number
   adding: boolean
@@ -33,6 +37,7 @@ export default function StickyAddToCartBar({
   image,
   price,
   mrp,
+  prior,
   unitLabel,
   quantity,
   adding,
@@ -89,6 +94,7 @@ export default function StickyAddToCartBar({
             )}
             {quantity !== 1 && <span className="text-xs text-foreground-muted">{t('sticky.qty', { quantity })}</span>}
           </p>
+          {showMrp && <PriorPriceNote compact prior={prior} className="hidden sm:block truncate" />}
         </div>
         {action === 'add' ? (
           <button

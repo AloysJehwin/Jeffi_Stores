@@ -7,6 +7,7 @@ import {
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -134,7 +135,7 @@ function buildCardSelect(minPriceSql: string): string {
     ) AS product_images,
     ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
     ${minPriceSql} AS variant_min_price,
-    ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
+    ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
   FROM products p
   LEFT JOIN categories c ON p.category_id = c.id
   LEFT JOIN brands b ON p.brand_id = b.id

@@ -1,4 +1,5 @@
 import type { Translate } from '@jeffi/i18n'
+import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { mailFor, type Mail } from '@/lib/email/recipient'
 import {
   type CampaignKind,
@@ -96,12 +97,18 @@ export function renderCampaignTemplate(
 
 // Item rows are built before the recipient is known: their "Qty:" label is put in the recipient's language here.
 const QTY_CELL = /(<div style="color:#777;font-size:13px;margin-top:4px;">)Qty: ([^<]*)/g
+// Likewise the hero card's prior price (rule 4(13)).
+const PRIOR_CELL = /(<div data-prior-price style="color:#777;font-size:13px;margin-top:6px;">)Prior: ([^<]*)/g
 
 async function localizeVars(vars: Record<string, string | number>, m: Mail): Promise<Record<string, string | number>> {
   const out = Object.fromEntries(
     Object.entries(vars).map(([key, value]) => [
       key,
-      typeof value === 'string' ? value.replace(QTY_CELL, (_, open: string, qty: string) => open + m.t('qty', { qty })) : value,
+      typeof value === 'string'
+        ? value
+            .replace(QTY_CELL, (_, open: string, qty: string) => open + m.t('qty', { qty }))
+            .replace(PRIOR_CELL, (_, open: string, price: string) => open + m.t('priorPrice', { price }))
+        : value,
     ])
   )
   if (typeof out.ctaUrl === 'string') out.ctaUrl = await m.url(out.ctaUrl)
@@ -308,9 +315,13 @@ export interface EmailItem {
   price?: number
   imageUrl?: string | null
   productUrl?: string | null
+  /** Lowest price of the last 30 days, for a row that announces a cut (rule 4(13)). */
+  priorPrice?: number | null
 }
 
-/** `t` is the recipient's email.marketing translator; left out, English. i18n-keys: email.marketing.qty */
+const priorLine = (price: number) => `<div data-prior-price style="color:#777;font-size:13px;margin-top:6px;">Prior: ₹${Math.round(price).toLocaleString('en-IN')}</div>`
+
+/** `t` is the recipient's email.marketing translator; left out, English. i18n-keys: email.marketing.qty, email.marketing.priorPrice */
 export function renderItemRows(items: EmailItem[], t?: Translate): string {
   if (!items.length) return ''
   const rows = items
@@ -331,6 +342,7 @@ export function renderItemRows(items: EmailItem[], t?: Translate): string {
       <td valign="top" style="padding:12px 0;">
         ${nameCell}
         ${qty ? `<div style="color:#777;font-size:13px;margin-top:4px;">${t ? t('qty', { qty }) : `Qty: ${qty}`}</div>` : ''}
+        ${i.priorPrice != null ? priorLine(i.priorPrice) : ''}
       </td>
       ${priceCell}
     </tr>`
@@ -345,11 +357,15 @@ export function renderHeroProduct(item: {
   productUrl?: string | null
   oldPrice?: number
   newPrice?: number
+  /** Lowest price of the last 30 days, shown with a struck old price (rule 4(13)). */
+  priorPrice?: number | null
 }): string {
   const img = item.imageUrl || PLACEHOLDER_IMAGE
+  const struck = item.oldPrice != null && item.oldPrice !== item.newPrice
   const priceBlock =
     item.newPrice != null
-      ? `<div style="margin:12px 0 0;">${item.oldPrice != null && item.oldPrice !== item.newPrice ? `<span style="color:#999;text-decoration:line-through;font-size:14px;">₹${Math.round(item.oldPrice).toLocaleString('en-IN')}</span>&nbsp;&nbsp;` : ''}<strong style="color:#e07b3f;font-size:22px;">₹${Math.round(item.newPrice).toLocaleString('en-IN')}</strong></div>`
+      ? `<div style="margin:12px 0 0;">${struck ? `<span style="color:#999;text-decoration:line-through;font-size:14px;">₹${Math.round(item.oldPrice!).toLocaleString('en-IN')}</span>&nbsp;&nbsp;` : ''}<strong style="color:#e07b3f;font-size:22px;">₹${Math.round(item.newPrice).toLocaleString('en-IN')}</strong></div>` +
+        (struck ? priorLine(item.priorPrice ?? item.newPrice) : '')
       : ''
   const nameWrap = item.productUrl
     ? `<a href="${item.productUrl}" style="color:#1a3a4a;text-decoration:none;">${item.name}</a>`
@@ -572,6 +588,7 @@ export async function sendPriceDropEmail(
       productImageUrl,
       oldPrice: Math.round(oldPrice).toString(),
       newPrice: Math.round(newPrice).toString(),
+      priorPrice: Math.round((await getPriorPrice({ productId: product.id }))?.price ?? newPrice).toString(),
       couponCode,
       discountPercent,
       ctaUrl: `${user.baseUrl}/products/${product.slug}`,
@@ -614,7 +631,9 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
       productUrl: '#',
       oldPrice: 999,
       newPrice: 799,
-    }),
+      priorPrice: 849,
+    }).replace(PRIOR_CELL, (_, open: string, price: string) => open + m.t('priorPrice', { price })),
+    priorPrice: '849',
     orderNumber: 'TEST-12345',
     total: '2200.00',
     discountPercent: campaign.discount_percent || 10,

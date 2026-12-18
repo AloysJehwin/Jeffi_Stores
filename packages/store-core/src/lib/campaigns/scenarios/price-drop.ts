@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { cooldownMinutes } from '../duration'
 import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
 import {
@@ -115,12 +116,14 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
     const productImageUrl = await fetchProductImageUrl(row.product_id)
     const productUrl = `${user.baseUrl}/products/${row.product_slug}`
+    const prior = (await getPriorPrice({ productId: row.product_id }))?.price ?? newPrice
     const productCard = renderHeroProduct({
       name: mine.product_name,
       imageUrl: productImageUrl,
       productUrl,
       oldPrice,
       newPrice,
+      priorPrice: prior,
     })
 
     const result = await sendCampaignEmail({
@@ -135,6 +138,7 @@ export const priceDrop: ScenarioModule<Params, Row> = {
         productCard,
         oldPrice: Math.round(oldPrice).toString(),
         newPrice: Math.round(newPrice).toString(),
+        priorPrice: Math.round(prior).toString(),
         couponCode,
         discountPercent,
         ctaUrl: productUrl,

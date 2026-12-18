@@ -1,5 +1,6 @@
 'use client'
 
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import ProductCard from '@/components/visitor/ProductCard'
@@ -75,6 +76,7 @@ export default function RecommendedProducts({ title, limit = 4 }: RecommendedPro
               displayPrice={displayPrice}
               mrp={mrp}
               mrpDiscount={mrpDiscount}
+              priorPrice={rowPrior(product, true, displayPrice)}
               effectiveStock={effectiveStock}
               isDigital={!!product.is_digital}
               primaryImage={primaryImage || null}

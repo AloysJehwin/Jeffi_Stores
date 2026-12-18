@@ -191,7 +191,7 @@ describe('merchant/sync', () => {
       mockQueryMany.mockResolvedValueOnce([{ id: 'p1', sku: 'P' }])
       mockProductToGmcItems.mockReturnValueOnce([])
       await syncAllProductsToMerchant()
-      expect(mockProductToGmcItems).toHaveBeenCalledWith({ id: 'p1', sku: 'P' }, BASE, { velocity: expect.objectContaining({ windowDays: 60 }) })
+      expect(mockProductToGmcItems).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1', sku: 'P' }), BASE, { velocity: expect.objectContaining({ windowDays: 60 }) })
       // recent sales for the best seller / slow mover label: one aggregate per run
       expect(mockQueryMany.mock.calls.filter(c => String(c[0]).includes('FROM order_items'))).toHaveLength(1)
     })

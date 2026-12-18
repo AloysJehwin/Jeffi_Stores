@@ -1162,7 +1162,8 @@
     "unsubscribe": "মার্কেটিং ইমেল থেকে <link>আনসাবস্ক্রাইব করুন</link>।",
     "qty": "পরিমাণ: {qty}",
     "testNote": "— এটি একটি পরীক্ষামূলক মেল। ট্র্যাকিং পিক্সেল ও আনসাবস্ক্রাইব ফুটার বাদ দেওয়া হয়েছে।",
-    "fallbackSubject": "বার্তা"
+    "fallbackSubject": "বার্তা",
+    "priorPrice": "গত 30 দিনে সর্বনিম্ন দাম: {price}"
   },
   "briefing": {
     "subject": "দৈনিক রিপোর্ট: {date}, {orders}টি অর্ডার, {revenue}",

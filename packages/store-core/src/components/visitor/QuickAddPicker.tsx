@@ -1,5 +1,7 @@
 'use client'
 
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { createPortal } from 'react-dom'
@@ -89,6 +91,7 @@ interface QuickAddPickerProps {
   displayPrice?: number
   mrp?: number | null
   discountPct?: number
+  priorPrice?: ShownPrior | null
   inStock?: boolean
   isDigital?: boolean
   portal?: 'storefront' | 'business'
@@ -193,6 +196,7 @@ export default function QuickAddPicker({
   displayPrice,
   mrp,
   discountPct,
+  priorPrice,
   inStock,
   isDigital: isDigitalProp = false,
   portal = 'storefront',
@@ -477,6 +481,7 @@ export default function QuickAddPicker({
               )}
             </div>
           )}
+          {displayPrice != null && announcesReduction(displayPrice, mrp, discountPct) && <PriorPriceNote prior={priorPrice} />}
           {inStock != null && (
             <div className="flex items-center gap-2 text-sm">
               <span

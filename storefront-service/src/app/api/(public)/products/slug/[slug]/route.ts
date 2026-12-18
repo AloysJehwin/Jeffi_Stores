@@ -8,6 +8,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
+import { getProductPriorPrices } from '@/lib/catalog/prior-price'
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Listings link a translated slug in the reader's language.
@@ -110,14 +111,15 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
     // Every media kind (variant / sub-variant scopes too); the app resolves inheritance itself.
     const { loadProductFaqs, loadProductMedia } = await import('@/lib/catalog/product-media')
-    const [media, faqs, locale] = await Promise.all([
+    const [media, faqs, locale, prior_prices] = await Promise.all([
       loadProductMedia(product.id),
       loadProductFaqs(product.id, { publishedOnly: true }),
       contentLocaleForRequest(),
+      getProductPriorPrices(product.id),
     ])
     // In the reader's language (x-jeffi-locale; the app's Accept-Language arrives as that), as on the web page: text,
     // category, FAQs, media captions and attribute terms (spec names and values via term_labels).
-    const row = { ...product, media, faqs }
+    const row = { ...product, media, faqs, prior_prices }
     const local = (await localizeProductPage(row, locale)) ?? row
     // Admin-only columns never leave the store.
     return NextResponse.json({ product: publicProduct(withBrandDefaults(local)) })

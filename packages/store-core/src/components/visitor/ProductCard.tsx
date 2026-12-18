@@ -15,6 +15,8 @@ import { digitalActive } from '@/lib/catalog/digital'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { bp } from '@/lib/shared/business-path'
 
 interface ProductCardProps {
@@ -25,6 +27,8 @@ interface ProductCardProps {
   displayPrice: number
   mrp: number | null
   mrpDiscount: number
+  /** Rule 4(13) prior price, shown with any reduction. */
+  priorPrice?: ShownPrior | null
   effectiveStock: number
   primaryImage?: { image_url: string; thumbnail_url?: string; blurhash?: string | null } | null
   brandName?: string | null
@@ -57,6 +61,7 @@ export default function ProductCard({
   displayPrice,
   mrp,
   mrpDiscount,
+  priorPrice,
   effectiveStock,
   primaryImage,
   brandName,
@@ -306,6 +311,7 @@ export default function ProductCard({
                 displayPrice={shownPrice}
                 mrp={mrp}
                 discountPct={bizDiscountPct > 0 ? shownMrpDiscount : (discountPct ?? mrpDiscount)}
+                priorPrice={isBusiness ? undefined : priorPrice}
                 openSignal={quickAddSignal}
                 isDigital={digital}
                 portal={portal}
@@ -360,6 +366,9 @@ export default function ProductCard({
                 </span>
               ) : null}
             </div>
+            {!isBusiness && announcesReduction(displayPrice, mrp, discountPct) && (
+              <PriorPriceNote compact prior={priorPrice} className="mb-0.5" />
+            )}
             {businessPrice && (
               <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">{t('card.businessPrice')}</p>
             )}

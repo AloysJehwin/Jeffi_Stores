@@ -13,6 +13,13 @@ export interface Money {
   formatted: string
 }
 
+/** The lowest price in the 30 days before a sale (since `since` when the history is shorter). */
+export interface PriorView extends Money {
+  since: string | null
+  /** The whole line in the visitor's language: "Lowest price in the last 30 days: ₹1,099". */
+  note: string
+}
+
 /** The `<Products>` binding. */
 export interface ProductView {
   id: string
@@ -25,6 +32,8 @@ export interface ProductView {
   mrp: Money | null
   /** Off MRP, whole percent; 0 when not on sale. */
   discountPct: number
+  /** Rule 4(13): set when on sale, shown with any struck MRP or % off. */
+  prior?: PriorView | null
   badge: string | null
   brand: string | null
   category: string | null
