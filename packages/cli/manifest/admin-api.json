@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "e7dccf46db6d6c5337ff60ce02706c1f342bc5a94e595e48a956cf44b13f2178",
+ "manifestHash": "6372e90b7de538175c37074348f1ab4da529e04f54a2d56097e303042fb1bc8b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -58066,11 +58066,13 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "team:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -58105,11 +58107,13 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "team:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "team:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "team:write"
+   ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
    "noBody": true,
    "summary": "Revoke one of a member's certificates (a lost phone, say). Their other certificates stay live.",
