@@ -619,7 +619,7 @@ async function redoPage(
     const ctx = keepWords.length ? { ...base, brief: { ...base.brief, keepWords } } : base
     let doc: PageDoc
     let planned: PlannedPage | null = null
-    if (page === CARD_PAGE) doc = await generateCard(ctx)
+    if (page === CARD_PAGE) doc = await generateCard(ctx, { library: false })
     else {
       // A page the plan lacks (or holds without sections) is planned from its pools first, then afresh by the AI.
       const has = ctx.plan.pages.find(p => p.key === key)

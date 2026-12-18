@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto'
 import { normalizeDoc, validateDoc, type Block, type PageDoc, type PageKey } from '@jeffi/site-blocks'
 import type { AiChatMessage } from '@/lib/shared/ai-client'
 import { siteRegistry } from '../blocks'
@@ -7,6 +6,8 @@ import { deadClasses } from '../code/css'
 import { CARD_PAGE } from '../code/ast'
 import { CARD_KEY } from '../card'
 import { chat, StudioAiDownError, StudioBudgetError, studioBudgetLeft } from './ai'
+import { SECTION_MAX_TOKENS } from './cost'
+import { codeBlock, libraryAllowed, libraryCard, librarySections } from './fallback'
 import { partsFor } from './library'
 import { plannedPage, replanPage } from './plan'
 import { cardLint, studioLint } from './lint'
@@ -15,15 +16,26 @@ import type { PlannedPage, PlannedSection, StudioCtx, StudioEvent } from './type
 // Ready-made theme generation only (scripts/site-themes): both are empty outside its template mode.
 import { templateLint, templateRules } from '../themes/template-rules'
 
-// Page generation: each planned section is written as TSX by the model, compiled by the code engine and, when the
-// compiler finds problems, sent back with them for repair (two rounds at most). A section that still fails is skipped
-// and recorded. Parts the page needs that no section kept get a plain fallback section, so the page always works.
+// Page generation: every planned section is its own agent. It writes the section as TSX, the code engine compiles it
+// and, when the compiler or the lint finds problems, it goes back with them for repair (two rounds); a section that
+// still fails gets one fresh try. On store and business pages, what the AI could not write (or what the page's budget
+// no longer covers) takes a ready-made section in the owner's nearest style (fallback.ts); elsewhere it is skipped.
+// Parts the page needs that no section kept get a library section that holds them, else a plain fallback section, so
+// the page always works.
 
 const REPAIRS = 2
-const CONCURRENCY = 3
-const MAX_TOKENS = 4500
+const MAX_TOKENS = SECTION_MAX_TOKENS
 /** The product card is one small component. */
 const CARD_TOKENS = 2500
+/** A failed section is tried once more, from scratch, while its page has this much (₹) left. */
+const RETRY_MIN_INR = 15
+
+const envLanes = (name: string, d: number) => {
+  const n = Math.floor(Number(process.env[name]))
+  return n >= 1 ? n : d
+}
+/** Sections written at once: wide on the home page and a Showcase's one page, narrow on the rest (they run side by side). */
+const lanesFor = (p: PlannedPage) => (p.page === 'home' || p.page === 'showcase' ? envLanes('SITE_STUDIO_CONCURRENCY', 6) : envLanes('SITE_STUDIO_PAGE_LANES', 2))
 
 export { CODE_SECTION }
 
@@ -56,43 +68,49 @@ function deadNote(c: CompiledSection): string[] {
 
 type Written = { ok: true; source: string; compiled: CompiledSection } | { ok: false; reason: string }
 
+interface WriteOpts {
+  maxTokens?: number
+  /** The page's first section. */
+  first?: boolean
+  repairs?: number
+  /** The first write's temperature; repairs run at 0.3. */
+  temperature?: number
+}
+
 /** One section: write, compile, repair. Compile failures come back as { ok: false }; AI errors, budget and abort throw. */
-async function writeSection(
-  ctx: StudioCtx,
-  messages: AiChatMessage[],
-  page: PageKey,
-  onRepair: (issues: string[]) => void,
-  maxTokens = MAX_TOKENS,
-  first = false
-): Promise<Written> {
+async function writeSection(ctx: StudioCtx, messages: AiChatMessage[], page: PageKey, onRepair: (issues: string[]) => void, o: WriteOpts = {}): Promise<Written> {
+  const repairs = o.repairs ?? REPAIRS
   let issues: string[] = []
   // A section that compiled but still hard-codes store data is kept if the repairs do not get it clean.
   let compiledOnce: Written | null = null
-  for (let round = 0; round <= REPAIRS; round++) {
+  for (let round = 0; round <= repairs; round++) {
     if (ctx.signal?.aborted) throw new Error('Stopped')
     if (round > 0) onRepair(issues)
-    const raw = await chat(messages, { maxTokens, temperature: round === 0 ? 0.85 : 0.3 })
+    let raw: string
+    try {
+      raw = await chat(messages, { maxTokens: o.maxTokens ?? MAX_TOKENS, temperature: round === 0 ? (o.temperature ?? 0.85) : 0.3, signal: ctx.signal })
+    } catch (err) {
+      // Out of budget mid-repair: a section that compiled is kept as it is.
+      if (err instanceof StudioBudgetError && compiledOnce) return compiledOnce
+      throw err
+    }
     const source = extractTsx(raw)
     if (!source) issues = ['Reply with the component in one ```tsx code block: export default function Section() { return (...) }']
     else {
       const r = await compileSection(source, { page })
       if (r.ok) {
-        const notes = (page === CARD_PAGE ? [...studioLint(r.section.ast, page), ...cardLint(r.section.ast)] : studioLint(r.section.ast, page, { first, facts: ctx.brief.facts }))
+        const notes = (page === CARD_PAGE ? [...studioLint(r.section.ast, page), ...cardLint(r.section.ast)] : studioLint(r.section.ast, page, { first: !!o.first, facts: ctx.brief.facts }))
           .concat(templateLint(r.section.ast, page))
           .concat(deadNote(r.section))
         if (!notes.length) return { ok: true, source, compiled: r.section }
         compiledOnce = { ok: true, source, compiled: r.section }
-        if (round === REPAIRS) return compiledOnce
+        if (round === repairs) return compiledOnce
         issues = notes
       } else issues = r.issues.map(issueText)
     }
     messages.push({ role: 'assistant', content: raw.slice(0, 30_000) }, { role: 'user', content: repairText(issues) })
   }
   return compiledOnce ?? { ok: false, reason: issues.slice(0, 3).join('; ') || 'could not compile' }
-}
-
-function codeBlock(label: string, source: string, compiled: CompiledSection, id: string = randomUUID()): Block {
-  return { id, type: CODE_SECTION, v: siteRegistry.get(CODE_SECTION)?.v ?? 1, props: { label, source, compiled } }
 }
 
 // A plain section holding parts the page needs when no written section kept them.
@@ -131,54 +149,138 @@ async function runLimited<T>(items: T[], limit: number, fn: (item: T, i: number)
   }))
 }
 
-/** The page's sections written as code sections, in plan order, ready for `web` and `web_mobile` alike. */
-export async function generatePage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}): Promise<PageDoc> {
+type Skipped = { label: string; reason: string }
+const BUDGET_REASON = 'The free generation budget is spent'
+
+/** One section's agent: a write with its repairs, then one fresh try while the page can pay for it. */
+async function sectionAgent(ctx: StudioCtx, p: PlannedPage, s: PlannedSection, index: number, onRepair: (issues: string[]) => void): Promise<Written> {
+  const thread = (note = ''): AiChatMessage[] => [
+    { role: 'system', content: sectionSystem(p.page, ctx.direction) + templateRules(p.page) },
+    { role: 'user', content: sectionUser(ctx.brief, ctx.direction, p, s, index) + note },
+  ]
+  const first = index === 0
+  const r = await writeSection(ctx, thread(), p.page, onRepair, { first })
+  if (r.ok || studioBudgetLeft() < RETRY_MIN_INR) return r
+  const note = `\n\nAn earlier try at this section was rejected for: ${r.reason.slice(0, 500)}. Write it again from scratch, simpler, and avoid those problems.`
+  return writeSection(ctx, thread(note), p.page, onRepair, { first, repairs: 1, temperature: 0.5 })
+}
+
+/** What the library has handed a page so far. */
+interface LibraryState {
+  usedParts: Set<string>
+  usedSources: Set<string>
+  /** Ids of the page's library blocks. */
+  fromLibrary: Set<string>
+}
+
+/** The page's doc, and how many of its sections the AI wrote and the library gave. */
+async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void): Promise<{ doc: PageDoc; written: number; library: number }> {
   const p = plannedPage(ctx.plan, page)
   if (!p) throw new Error(`No page ${String(page)} in the plan`)
   // Out of budget before the page starts: stop the build here (a page that runs out midway keeps what it has).
   if (studioBudgetLeft() <= 0) throw new StudioBudgetError()
   const total = p.sections.length
   onEvent({ type: 'page', page: p.key, label: p.label, sections: total })
-  const blocks: (Block | null)[] = new Array(total).fill(null)
-  const skipped: { label: string; reason: string }[] = []
+  const lib = libraryAllowed(ctx, p)
+  const slots: (Block | null)[] = new Array(total).fill(null)
+  const skipped: Skipped[] = []
+  const missed: { index: number; reason: string; issue: string }[] = []
+  const section = (index: number, status: 'writing' | 'repairing' | 'done' | 'skipped', extra: { issues?: string[]; source?: 'ai' | 'library' } = {}) =>
+    onEvent({ type: 'section', page: p.key, index, total, label: p.sections[index].label, status, ...extra })
+  const skip = (index: number, reason: string, issue: string) => {
+    skipped.push({ label: p.sections[index].label, reason })
+    section(index, 'skipped', { issues: [issue] })
+  }
+  // A section the AI did not write: a library page fills it once the AI is done; any other page skips it now.
+  const miss = (index: number, reason: string, issue: string) => {
+    if (lib) missed.push({ index, reason, issue })
+    else skip(index, reason, issue)
+  }
   let budgetOut = false
   try {
-    await runLimited(writeOrder(p), CONCURRENCY, async (index: number) => {
+    await runLimited(writeOrder(p), lanesFor(p), async (index: number) => {
       const s: PlannedSection = p.sections[index]
       if (budgetOut) {
-        skipped.push({ label: s.label, reason: 'The free generation budget is spent' })
-        onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'skipped', issues: ['budget'] })
+        miss(index, BUDGET_REASON, 'budget')
         return
       }
-      onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'writing' })
-      const messages: AiChatMessage[] = [
-        { role: 'system', content: sectionSystem(p.page, ctx.direction) + templateRules(p.page) },
-        { role: 'user', content: sectionUser(ctx.brief, ctx.direction, p, s, index) },
-      ]
+      section(index, 'writing')
       let r: Written
       try {
-        r = await writeSection(ctx, messages, p.page, issues => onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'repairing', issues }), MAX_TOKENS, index === 0)
+        r = await sectionAgent(ctx, p, s, index, issues => section(index, 'repairing', { issues }))
       } catch (err) {
         if (err instanceof StudioBudgetError) budgetOut = true
         else if (err instanceof StudioAiDownError || ctx.signal?.aborted) throw err
         r = { ok: false, reason: (err as Error).message?.slice(0, 200) ?? 'AI error' }
       }
       if (r.ok) {
-        blocks[index] = codeBlock(s.label, r.source, r.compiled)
-        onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'done' })
-      } else {
-        skipped.push({ label: s.label, reason: r.reason })
-        onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'skipped', issues: [r.reason] })
-      }
+        slots[index] = codeBlock(s.label, r.source, r.compiled)
+        section(index, 'done', { source: 'ai' })
+      } else miss(index, r.reason, r.reason)
     })
   } catch (err) {
     onEvent({ type: 'error', page: p.key, message: (err as Error).message?.slice(0, 200) ?? 'Stopped' })
     throw err
   }
 
-  const kept = blocks.filter((b): b is Block => !!b)
+  const state: LibraryState = { usedParts: new Set(), usedSources: new Set(), fromLibrary: new Set() }
+  for (const b of slots) {
+    if (!b) continue
+    compiledOf(b)?.components.forEach(x => state.usedParts.add(x))
+    state.usedSources.add(String(b.props.source))
+  }
+  // Each missed section in its planned place, with a library section for its planned parts.
+  for (const { index, reason, issue } of missed.sort((a, b) => a.index - b.index)) {
+    const [b] = await librarySections(ctx, p, { count: 1, want: p.sections[index].parts, usedParts: state.usedParts, usedSources: state.usedSources })
+    if (b) {
+      slots[index] = b
+      state.fromLibrary.add(b.id)
+      section(index, 'done', { source: 'library' })
+    } else skip(index, reason, issue)
+  }
+
+  const kept = slots.filter((b): b is Block => !!b)
   if (!kept.length && total) onEvent({ type: 'error', page: p.key, message: `No section could be written: ${skipped[0]?.reason ?? 'unknown'}` })
-  const doc = await withRequiredParts(kept, p, skipped)
+  const doc = await withRequiredParts(ctx, kept, p, skipped, lib ? state : null)
+  onEvent({ type: 'done', page: p.key, doc, skipped })
+  const inDoc = new Set(doc.order)
+  return {
+    doc,
+    written: kept.filter(b => inDoc.has(b.id) && !state.fromLibrary.has(b.id)).length,
+    library: [...state.fromLibrary].filter(id => inDoc.has(id)).length,
+  }
+}
+
+/** The page's sections written as code sections, in plan order, ready for `web` and `web_mobile` alike. */
+export async function generatePage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}): Promise<PageDoc> {
+  return (await generatePageDetailed(ctx, page, onEvent)).doc
+}
+
+/**
+ * A store or business page made only of library sections, with no AI call (the build's budget is spent): one per
+ * planned section, then the parts the page needs and its fewest sections.
+ */
+export async function libraryPage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}): Promise<PageDoc> {
+  const p = plannedPage(ctx.plan, page)
+  if (!p) throw new Error(`No page ${String(page)} in the plan`)
+  if (!libraryAllowed(ctx, p)) throw new Error(`${p.label} has no ready-made sections`)
+  const total = p.sections.length
+  onEvent({ type: 'page', page: p.key, label: p.label, sections: total })
+  const state: LibraryState = { usedParts: new Set(), usedSources: new Set(), fromLibrary: new Set() }
+  const kept: Block[] = []
+  const skipped: Skipped[] = []
+  for (const [index, s] of p.sections.entries()) {
+    const [b] = await librarySections(ctx, p, { count: 1, want: s.parts, usedParts: state.usedParts, usedSources: state.usedSources })
+    if (b) {
+      kept.push(b)
+      state.fromLibrary.add(b.id)
+      onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'done', source: 'library' })
+    } else {
+      skipped.push({ label: s.label, reason: 'No ready-made section fits' })
+      onEvent({ type: 'section', page: p.key, index, total, label: s.label, status: 'skipped', issues: ['library'] })
+    }
+  }
+  const doc = await withRequiredParts(ctx, kept, p, skipped, state)
   onEvent({ type: 'done', page: p.key, doc, skipped })
   return doc
 }
@@ -187,9 +289,10 @@ const compiledOf = (b: Block) => b.props.compiled as CompiledSection | undefined
 
 /**
  * The doc for the kept blocks, held to the page rules: a once-only part (the payment step) stays in the first section
- * that has it, and parts the page must have that no section kept go into a plain fallback section.
+ * that has it, and parts the page must have that no section kept go into a library section that holds them, else a
+ * plain fallback section. With the library, the page is then filled up to its fewest sections, at the end.
  */
-async function withRequiredParts(kept: Block[], p: PlannedPage, skipped: { label: string; reason: string }[]): Promise<PageDoc> {
+async function withRequiredParts(ctx: StudioCtx, kept: Block[], p: PlannedPage, skipped: Skipped[], lib: LibraryState | null): Promise<PageDoc> {
   const list: Block[] = []
   const seen = new Set<string>()
   for (const b of kept) {
@@ -202,13 +305,30 @@ async function withRequiredParts(kept: Block[], p: PlannedPage, skipped: { label
     once.forEach(n => seen.add(n))
     list.push(b)
   }
-  const used = new Set(list.flatMap(b => compiledOf(b)?.components ?? []))
-  const missing = p.required.filter(x => !used.has(x))
+  const used = () => new Set(list.flatMap(b => compiledOf(b)?.components ?? []))
+  let missing = p.required.filter(x => !used().has(x))
+  while (lib && missing.length) {
+    const [b] = await librarySections(ctx, p, { count: 1, want: missing, strict: true, usedParts: lib.usedParts, usedSources: lib.usedSources })
+    if (!b) break
+    list.push(b)
+    lib.fromLibrary.add(b.id)
+    const now = used()
+    missing = missing.filter(x => !now.has(x))
+  }
   if (missing.length) {
     const source = fallbackSource(missing)
     const r = await compileSection(source, { page: p.page })
-    if (r.ok) list.push(codeBlock(missing.join(', '), source, r.section))
-    else skipped.push({ label: 'Required parts', reason: r.issues.map(issueText).join('; ').slice(0, 300) })
+    if (r.ok) {
+      list.push(codeBlock(missing.join(', '), source, r.section))
+      r.section.components.forEach(x => lib?.usedParts.add(x))
+    } else skipped.push({ label: 'Required parts', reason: r.issues.map(issueText).join('; ').slice(0, 300) })
+  }
+  const min = p.minSections ?? 0
+  if (lib && list.length < min) {
+    for (const b of await librarySections(ctx, p, { count: min - list.length, usedParts: lib.usedParts, usedSources: lib.usedSources })) {
+      list.push(b)
+      lib.fromLibrary.add(b.id)
+    }
   }
   const doc = normalizeDoc({ blocks: Object.fromEntries(list.map(b => [b.id, b])), order: list.map(b => b.id) })
   for (const i of checkPageParts(doc, p.page, null)) skipped.push({ label: 'Page', reason: i.message })
@@ -217,31 +337,53 @@ async function withRequiredParts(kept: Block[], p: PlannedPage, skipped: { label
   return v.doc
 }
 
-/** A page planned again and written again: a different set of sections, not a reshuffle. Returns both. */
-export async function regeneratePage(ctx: StudioCtx, page: PlannedPage | string, onEvent?: (e: StudioEvent) => void): Promise<{ page: PlannedPage; doc: PageDoc }> {
+/**
+ * A page planned again and written again: a different set of sections, not a reshuffle. Returns both. Throws when the
+ * AI wrote none of it (library sections alone), so the owner's current version is kept.
+ */
+export async function regeneratePage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}): Promise<{ page: PlannedPage; doc: PageDoc }> {
   const current = plannedPage(ctx.plan, page)
   if (!current) throw new Error(`No page ${String(page)} in the plan`)
   const fresh = (await replanPage(ctx.brief, ctx.plan, current.key)) ?? current
   const plan = { ...ctx.plan, pages: ctx.plan.pages.map(x => (x.key === fresh.key ? fresh : x)) }
-  return { page: fresh, doc: await generatePage({ ...ctx, plan }, fresh, onEvent) }
+  const r = await generatePageDetailed({ ...ctx, plan }, fresh, onEvent)
+  if (!r.written) throw new Error(`No section of ${fresh.label} could be written`)
+  return { page: fresh, doc: r.doc }
 }
 
 /**
  * The site's product card (lib/site/card.ts), written for the direction and the owner's style: a `card` page holding
- * one code section, saved under CARD_KEY. Throws when it could not be written; the store's ProductCard stands in.
+ * one code section, saved under CARD_KEY. Two tries, then the library's card in the nearest style (not with
+ * `library: false`, so a rebuild keeps the current card); throws when that fails too, and the store's ProductCard stands in.
  */
-export async function generateCard(ctx: StudioCtx): Promise<PageDoc> {
+export async function generateCard(ctx: StudioCtx, opts: { library?: boolean } = {}): Promise<PageDoc> {
   if (studioBudgetLeft() <= 0) throw new StudioBudgetError()
-  const messages: AiChatMessage[] = [
-    { role: 'system', content: cardSystem(ctx.direction) + templateRules(CARD_PAGE) },
-    { role: 'user', content: cardUser(ctx.brief, ctx.direction) },
-  ]
-  const r = await writeSection(ctx, messages, CARD_PAGE, () => {}, CARD_TOKENS)
-  if (!r.ok) throw new Error(`The product card could not be written: ${r.reason}`)
-  const block = codeBlock('Product card', r.source, r.compiled)
-  const v = validateDoc(normalizeDoc({ blocks: { [block.id]: block }, order: [block.id] }), siteRegistry, { audience: 'store', surface: 'web', page: CARD_PAGE })
-  if (!v.doc.order.length) throw new Error(`The product card was refused: ${v.issues[0]?.message ?? 'invalid'}`)
-  return v.doc
+  let failure: unknown = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const note = attempt && failure instanceof Error ? `\n\nAn earlier try at this card was rejected for: ${failure.message.slice(0, 400)}. Write it again from scratch, simpler.` : ''
+    const messages: AiChatMessage[] = [
+      { role: 'system', content: cardSystem(ctx.direction) + templateRules(CARD_PAGE) },
+      { role: 'user', content: cardUser(ctx.brief, ctx.direction) + note },
+    ]
+    try {
+      const r = await writeSection(ctx, messages, CARD_PAGE, () => {}, { maxTokens: CARD_TOKENS, ...(attempt ? { temperature: 0.5 } : {}) })
+      if (!r.ok) {
+        failure = new Error(`The product card could not be written: ${r.reason}`)
+        continue
+      }
+      const block = codeBlock('Product card', r.source, r.compiled)
+      const v = validateDoc(normalizeDoc({ blocks: { [block.id]: block }, order: [block.id] }), siteRegistry, { audience: 'store', surface: 'web', page: CARD_PAGE })
+      if (v.doc.order.length) return v.doc
+      failure = new Error(`The product card was refused: ${v.issues[0]?.message ?? 'invalid'}`)
+    } catch (err) {
+      if (err instanceof StudioAiDownError || ctx.signal?.aborted) throw err
+      failure = err
+      if (err instanceof StudioBudgetError) break
+    }
+  }
+  const lib = opts.library === false ? null : await libraryCard(ctx)
+  if (lib) return lib
+  throw failure instanceof Error ? failure : new Error('The product card could not be written')
 }
 
 /** The page a code section belongs on: the given one, else the first planned page that allows all its parts. */

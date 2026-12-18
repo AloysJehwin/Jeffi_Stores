@@ -137,9 +137,9 @@ describe('studio working pages and carousels', () => {
       expect.stringMatching(/^<ContactForm>, <AddressForm>, <DeliveryOptions> and <PaymentStep> come out about 331px wide on a 1024px-wide screen, too narrow .* lg:col-span-7/),
     ])
     expect(narrow(lint(`<section className="mx-auto max-w-6xl px-4"><div className="grid gap-8 lg:grid-cols-12"><div className="flex flex-col gap-6 lg:col-span-7">${steps}</div><div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start"><OrderSummary /></div></div></section>`, 'checkout'))).toEqual([])
-    expect(narrow(lint('<section className="grid grid-cols-2 gap-4"><CartLines /><div><CartSummary /><CheckoutButton /></div></section>', 'cart')).join()).toMatch(/<CartLines> comes out about 179px wide on a 390px-wide screen/)
+    expect(narrow(lint('<section className="grid grid-cols-2 gap-4"><CartLines /><div><CartSummary /><CheckoutButton /></div></section>', 'cart')).join()).toMatch(/<CartLines> comes out about 164px wide on a 360px-wide screen/)
     expect(narrow(lint('<section className="mx-auto grid max-w-6xl gap-10 px-4 lg:grid-cols-2"><div className="hidden lg:block"><h1>Welcome back</h1></div><div className="mx-auto w-full max-w-md"><SignInForm /></div></section>', 'login'))).toEqual([])
-    expect(narrow(lint('<section className="mx-auto max-w-2xl px-4"><WishlistGrid /></section>', 'wishlist')).join()).toMatch(/<WishlistGrid> comes out about 53% of the page wide \(672px\) on a 1440px-wide screen/)
+    expect(narrow(lint('<section className="mx-auto max-w-2xl px-4"><WishlistGrid /></section>', 'wishlist')).join()).toMatch(/<WishlistGrid> comes out about 53% of the page wide \(672px\) on a 1536px-wide screen/)
     expect(narrow(lint('<section className="mx-auto max-w-7xl px-4"><h1>Saved for later</h1><WishlistGrid /></section>', 'wishlist'))).toEqual([])
   })
 
@@ -154,7 +154,7 @@ describe('studio working pages and carousels', () => {
     expect(sliver(lint('<Reviews layout="carousel" itemClassName="w-[88%] lg:w-[24%]" />', 'home'))).toEqual([])
     expect(sliver(lint('<Carousel itemClassName="w-[88%] lg:w-[52%]"><div><h2>One</h2></div></Carousel>', 'home'))).toEqual([])
     expect(sliver(lint('<Carousel itemClassName="w-[88%] lg:w-[52%]"><div>One</div><div>Two</div><div>Three</div></Carousel>', 'home')).join()).toMatch(
-      /^<Carousel>'s slides cut the last card by a sliver: on a 1440px-wide screen, 2 slides of "lg:w-\[52%\]" and their 1 gap of 20px need about 1351px, but the rail is about 1280px wide \(their widths alone add up to more than the rail\)/
+      /^<Carousel>'s slides cut the last card by a sliver: on a 1536px-wide screen, 2 slides of "lg:w-\[52%\]" and their 1 gap of 20px need about 1351px, but the rail is about 1280px wide \(their widths alone add up to more than the rail\)/
     )
   })
 

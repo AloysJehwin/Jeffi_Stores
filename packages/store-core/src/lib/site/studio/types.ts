@@ -136,6 +136,8 @@ export interface PlannedPage {
   sections: PlannedSection[]
   /** Library parts the page must contain somewhere. */
   required: string[]
+  /** Fewest sections the page ships with; library sections fill what the AI could not write. */
+  minSections?: number
 }
 
 /** A page that takes the theme only (no AI per page). */
@@ -187,7 +189,7 @@ export interface StudioCtx {
 
 export type StudioEvent =
   | { type: 'page'; page: string; label: string; sections: number }
-  | { type: 'section'; page: string; index: number; total: number; label: string; status: 'writing' | 'repairing' | 'done' | 'skipped'; issues?: string[] }
+  | { type: 'section'; page: string; index: number; total: number; label: string; status: 'writing' | 'repairing' | 'done' | 'skipped'; issues?: string[]; source?: 'ai' | 'library' }
   | { type: 'done'; page: string; doc: PageDoc; skipped: { label: string; reason: string }[] }
   | { type: 'error'; page: string; message: string }
 

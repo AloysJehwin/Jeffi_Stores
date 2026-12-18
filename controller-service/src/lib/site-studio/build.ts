@@ -1,20 +1,30 @@
 import 'server-only'
+import type { PageDoc } from '@jeffi/site-blocks'
 import {
   addPictures,
   CARD_KEY,
   generateCard,
   generatePage,
+  isUtilityPage,
+  libraryCard,
+  libraryPage,
+  pageWeight,
   regeneratePage,
+  runPageBudget,
+  runStudioWithModel,
   sampleCatalog,
-  studioBudgetLeft,
+  sectionCallInr,
+  studioSpentInr,
   StudioAiDownError,
   StudioBudgetError,
+  type CostModel,
   type DesignDirection,
   type PlannedPage,
   type SampleCatalog,
   type StudioBrief,
   type StudioCtx,
   type StudioEvent,
+  type StudioModel,
   type StudioPlan,
 } from '@/lib/site/studio'
 import { buildOrder } from '@/lib/site/studio/order'
@@ -35,6 +45,7 @@ import {
 
 // The live build behind the studio's generate and regenerate-page streams. Each finished page is saved at once, so a
 // closed tab or a dropped connection keeps what was built; the wizard picks the session up again from the database.
+// A full build designs several pages at once (the product card beside them), each on its share of the free budget.
 
 export function studioCtx(s: StudioSession, plan?: StudioPlan): StudioCtx {
   return { brief: s.brief as StudioBrief, plan: plan ?? (s.plan as StudioPlan), direction: s.direction as DesignDirection, sessionId: s.id }
@@ -45,8 +56,14 @@ export { buildOrder }
 
 /** A photo for every sample product (the new store is seeded with them), made last from what the free budget has left. */
 const PICTURES = Number(process.env.SITE_STUDIO_SAMPLE_PICTURES ?? Infinity) // a cap; 0 turns them off
-/** Made (AI) photos are skipped when less than this (₹) is left, so the budget goes to pages first; stock ones are free. */
+/** Kept out of the pages' shares for the photos; made (AI) photos are skipped when less than this (₹) is left, stock ones are free. */
 const PICTURE_RESERVE_INR = 15
+/** The product card's share (₹), held while it is designed beside the pages. */
+const CARD_RESERVE_INR = 30
+/** Pages designed at once. */
+const pageLanes = () => Math.max(1, Math.floor(Number(process.env.SITE_STUDIO_PAGE_CONCURRENCY)) || 3)
+/** The model the working pages (sign in, account, policies…) are written on. */
+const utilityModel = () => (process.env.SITE_STUDIO_UTILITY_MODEL || 'agent') as StudioModel
 /** A sample product the photo step can still make a photo for. */
 const unpictured = (p: SampleCatalog['products'][number]) => !p.images?.length && !!p.imagePrompt
 
@@ -57,7 +74,10 @@ const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').s
 
 /**
  * The owner's free generation (or the resume of one that never finished), streamed page by page. Its budget is what
- * the session has left of the free cap, so a resumed build cannot spend it twice.
+ * the session has left of the free cap, so a resumed build cannot spend it twice. Each step (the catalogue, the card,
+ * a page, the photos) runs funded on a share of it and records what it spent as it ends; a running step holds its
+ * whole share. A page's share is what is left (less the photos' reserve) by its expected cost among the pages not yet
+ * started (studio/cost.ts); once what is left cannot pay for one call, the pages are made from library sections.
  */
 export async function runStudioBuild(session: StudioSession, send: SseSend): Promise<StudioSession | null> {
   const id = session.id
@@ -67,74 +87,141 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
   const failed: string[] = []
   let pictures: StudioProgress['pictures']
   const progress = (page?: string, message?: string): StudioProgress => ({ page, done: [...done], failed: [...failed], total: order.length, message, at: new Date().toISOString(), ...(pictures ? { pictures } : {}) })
-  const outOfBudget = (from: PlannedPage) => {
-    for (const rest of order) if (!done.includes(rest.key) && !failed.includes(rest.key)) failed.push(rest.key)
-    send('page-failed', { key: from.key, label: from.label, error: 'The free generation budget ran out before this page.' })
+
+  const cap = freeBudgetLeft(session)
+  let spent = 0
+  const held = new Map<string, number>()
+  const left = () => Math.max(0, cap - spent - [...held.values()].reduce((a, b) => a + b, 0))
+  // Holds the share from its first (synchronous) line, so a step starting meanwhile shares only the rest.
+  const step = async <T>(key: string, share: number, fn: () => Promise<T>): Promise<T> => {
+    held.set(key, share)
+    let used = 0
+    try {
+      return await funded(id, share, () =>
+        runPageBudget(share, async () => {
+          try {
+            return await fn()
+          } finally {
+            used = studioSpentInr()
+          }
+        })
+      )
+    } finally {
+      held.delete(key)
+      spent += used
+    }
   }
+
+  const finished = async (p: PlannedPage, doc: PageDoc) => {
+    if (!doc.order.length) throw new Error('no section could be written')
+    done.push(p.key)
+    await saveStudioPage(id, p.key, doc, progress(p.key, `${p.label} is ready`))
+    send('page-done', { key: p.key, label: p.label })
+  }
+  // The site budget is gone: the page is made from library sections, and fails only when that fails too.
+  const outOfBudget = async (p: PlannedPage) => {
+    try {
+      await finished(p, await libraryPage(ctx, p, e => send('progress', slim(e))))
+    } catch (err) {
+      failed.push(p.key)
+      console.error(`[studio] ${p.key} from the library failed:`, errText(err))
+      send('page-failed', { key: p.key, label: p.label, error: 'The free generation budget ran out before this page.' })
+    }
+  }
+
+  const pending = order.filter(p => !done.includes(p.key))
+  const costModel = (p: PlannedPage): CostModel => (isUtilityPage(p) && utilityModel() !== 'deep' ? 'sonnet' : 'opus')
+  const weight = new Map(pending.map(p => [p.key, pageWeight(p, costModel(p))]))
+  let unstarted = [...weight.values()].reduce((a, b) => a + b, 0)
+
+  const runPage = async (p: PlannedPage) => {
+    send('page', { key: p.key, label: p.label, sections: p.sections.length })
+    await updateStudioSession(id, { progress: progress(p.key, `Designing ${p.label}`) })
+    const w = weight.get(p.key) ?? 0
+    const pool = left() - PICTURE_RESERVE_INR
+    const call = sectionCallInr(costModel(p))
+    // At least a write and a repair, so a one-section page (the header) is not left to the library while the site has money.
+    const share = Math.min(pool, Math.max(2 * call, unstarted > 0 ? (pool * w) / unstarted : 0))
+    unstarted -= w
+    if (pool < call) return outOfBudget(p)
+    try {
+      const write = () => step(p.key, share, () => generatePage(ctx, p, e => send('progress', slim(e))))
+      await finished(p, await (isUtilityPage(p) ? runStudioWithModel(utilityModel(), write) : write()))
+    } catch (err) {
+      if (err instanceof StudioBudgetError) return outOfBudget(p)
+      if (err instanceof StudioAiDownError) throw err
+      failed.push(p.key)
+      console.error(`[studio] ${p.key} failed:`, errText(err))
+      send('page-failed', { key: p.key, label: p.label, error: 'This page could not be designed. You can rebuild it once the rest is done.' })
+    }
+  }
+
   send('start', { total: order.length, done, pages: order.map(p => ({ key: p.key, label: p.label })) })
   try {
-    await funded(id, freeBudgetLeft(session), async () => {
-      if (!session.catalog) {
-        send('status', { message: 'Choosing sample products for your preview' })
-        await updateStudioSession(id, { progress: progress(undefined, 'Choosing sample products') })
-        // Photos come after the pages (below); until then the Image part draws placeholders.
-        const catalog = await sampleCatalog(ctx.brief, { images: 0 })
-        await updateStudioSession(id, { catalog })
-        send('catalog', { products: catalog.products.length, categories: catalog.categories.length })
+    if (!session.catalog) {
+      send('status', { message: 'Choosing sample products for your preview' })
+      await updateStudioSession(id, { progress: progress(undefined, 'Choosing sample products') })
+      // Photos come after the pages (below); until then the Image part draws placeholders.
+      const catalog = await step('catalog', left(), () => sampleCatalog(ctx.brief, { images: 0 }))
+      await updateStudioSession(id, { catalog })
+      send('catalog', { products: catalog.products.length, categories: catalog.categories.length })
+    }
+    // The first error that stops the build (Claude down); pages not started yet are left for a resume.
+    const stop: { err?: unknown } = {}
+    // The site's product card, which every product list on the pages draws; without one the store's card stands in.
+    const designCard = async () => {
+      const share = Math.min(CARD_RESERVE_INR, Math.max(0, left() - PICTURE_RESERVE_INR))
+      send('status', { message: 'Designing your product card' })
+      try {
+        const doc =
+          share > 0
+            ? await step(CARD_KEY, share, () => generateCard(ctx)).catch(err => {
+                if (err instanceof StudioBudgetError) return libraryCard(ctx)
+                throw err
+              })
+            : await libraryCard(ctx)
+        if (doc) await saveStudioPage(id, CARD_KEY, doc)
+      } catch (err) {
+        if (err instanceof StudioAiDownError) throw err
+        if (!(err instanceof StudioBudgetError)) console.error('[studio] product card failed:', errText(err))
       }
-      // The site's product card, which every product list on the pages draws; without one the store's card stands in.
-      if (session.product !== 'showcase' && ctx.brief.kind !== 'showcase' && !session.pages?.[CARD_KEY] && studioBudgetLeft() > 0) {
-        send('status', { message: 'Designing your product card' })
-        await updateStudioSession(id, { progress: progress(undefined, 'Designing your product card') })
-        try {
-          await saveStudioPage(id, CARD_KEY, await generateCard(ctx))
-        } catch (err) {
-          if (err instanceof StudioAiDownError) throw err
-          if (!(err instanceof StudioBudgetError)) console.error('[studio] product card failed:', errText(err))
+    }
+    const card =
+      session.product !== 'showcase' && ctx.brief.kind !== 'showcase' && !session.pages?.[CARD_KEY]
+        ? designCard().catch(err => {
+            stop.err ??= err
+          })
+        : null
+    // Home first (buildOrder), then the rest as lanes free up.
+    let next = 0
+    const lane = async () => {
+      while (!stop.err && next < pending.length) {
+        const p = pending[next++]
+        await runPage(p).catch(err => {
+          stop.err ??= err
+        })
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(pageLanes(), pending.length) }, lane))
+    await card
+    if (stop.err) throw stop.err
+    // Kept out of the store's gallery (skipGallery); stock photos are free, so a low budget only stops made ones.
+    if (PICTURES > 0 && done.includes('store:home')) {
+      const catalog = (await getStudioSessionById(id))?.catalog as SampleCatalog | null
+      if (catalog && catalog.products.some(unpictured)) {
+        send('status', { message: 'Adding product photos' })
+        await updateStudioSession(id, { progress: progress(undefined, 'Adding product photos') })
+        const budget = left()
+        pictures = await step('pictures', budget, () => addPictures(catalog, ctx.brief, PICTURES, { ai: budget > PICTURE_RESERVE_INR })).catch(err => ({ made: 0, error: errText(err) }))
+        if (pictures.made > 0) {
+          await updateStudioSession(id, { catalog })
+          send('catalog', { products: catalog.products.length, pictures: true })
+        } else {
+          console.error('[studio] product photos failed:', pictures.error)
+          send('status', { message: 'Product photos could not be made right now' })
         }
       }
-      for (const p of order) {
-        if (done.includes(p.key)) continue
-        if (studioBudgetLeft() <= 0) {
-          outOfBudget(p)
-          break
-        }
-        send('page', { key: p.key, label: p.label, sections: p.sections.length })
-        await updateStudioSession(id, { progress: progress(p.key, `Designing ${p.label}`) })
-        try {
-          const doc = await generatePage(ctx, p, e => send('progress', slim(e)))
-          if (!doc.order.length) throw new Error('no section could be written')
-          done.push(p.key)
-          await saveStudioPage(id, p.key, doc, progress(p.key, `${p.label} is ready`))
-          send('page-done', { key: p.key, label: p.label })
-        } catch (err) {
-          if (err instanceof StudioBudgetError) {
-            outOfBudget(p)
-            break
-          }
-          if (err instanceof StudioAiDownError) throw err
-          failed.push(p.key)
-          console.error(`[studio] ${p.key} failed:`, errText(err))
-          send('page-failed', { key: p.key, label: p.label, error: 'This page could not be designed. You can rebuild it once the rest is done.' })
-        }
-      }
-      // Kept out of the store's gallery (skipGallery); stock photos are free, so a low budget only stops made ones.
-      if (PICTURES > 0 && done.includes('store:home')) {
-        const catalog = (await getStudioSessionById(id))?.catalog as SampleCatalog | null
-        if (catalog && catalog.products.some(unpictured)) {
-          send('status', { message: 'Adding product photos' })
-          await updateStudioSession(id, { progress: progress(undefined, 'Adding product photos') })
-          pictures = await addPictures(catalog, ctx.brief, PICTURES, { ai: studioBudgetLeft() > PICTURE_RESERVE_INR }).catch(err => ({ made: 0, error: errText(err) }))
-          if (pictures.made > 0) {
-            await updateStudioSession(id, { catalog })
-            send('catalog', { products: catalog.products.length, pictures: true })
-          } else {
-            console.error('[studio] product photos failed:', pictures.error)
-            send('status', { message: 'Product photos could not be made right now' })
-          }
-        }
-      }
-    })
+    }
   } catch (err) {
     console.error('[studio] build failed:', errText(err))
     await updateStudioSession(id, { progress: progress(undefined, 'The build stopped') })
@@ -220,7 +307,7 @@ async function rebuildCard(session: StudioSession, ctx: StudioCtx, send: SseSend
   const label = 'Product card'
   send('page', { key: CARD_KEY, label, sections: 1 })
   try {
-    const { chargedInr } = await run(BUDGET_INR.page, async () => saveStudioPage(session.id, CARD_KEY, await generateCard(ctx)))
+    const { chargedInr } = await run(BUDGET_INR.page, async () => saveStudioPage(session.id, CARD_KEY, await generateCard(ctx, { library: false })))
     send('page-done', { key: CARD_KEY, label, chargedInr })
     return settleRebuild(session.id)
   } catch (err) {
