@@ -9,9 +9,9 @@ vi.mock('@/components/admin/AdminSidebarNav', () => ({
   ),
 }))
 vi.mock('@/components/admin/AdminMobileNav', () => ({
-  default: ({ navLinks, username, role }: any) => (
+  default: ({ navLinks, username, roleLabel }: any) => (
     <div data-testid="mobile">
-      {navLinks.length}:{username}:{role}
+      {navLinks.length}:{username}:{roleLabel}
     </div>
   ),
 }))

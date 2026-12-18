@@ -703,7 +703,12 @@
       "downloading": "Downloading…",
       "download": "Download certificate (once)",
       "password": "Import password",
-      "passwordNote": "You will need this password when installing the certificate. It is shown only now — copy it before leaving this page."
+      "passwordNote": "You will need this password when installing the certificate. It is shown only now — copy it before leaving this page.",
+      "roles": {
+        "superAdmin": "Owner",
+        "admin": "Manager",
+        "moderator": "Staff"
+      }
     },
     "mobile": {
       "failed": "Something went wrong. Try again.",
@@ -721,7 +726,7 @@
       "windows": "Double-click the .p12 to open the Certificate Import Wizard, choose \"Current User\", enter the password, and let Windows select the store automatically.",
       "chrome": "Settings > Privacy and security > Security > Manage certificates > Your certificates > Import, then choose the .p12 and enter the password.",
       "troubleTitle": "Certificate not working?",
-      "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask a super admin to re-issue it."
+      "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask the store owner to re-issue it."
     }
   },
   "studioPreview": {

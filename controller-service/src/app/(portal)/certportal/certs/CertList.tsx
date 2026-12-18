@@ -33,6 +33,10 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default function CertList() {
   const t = useTranslations('controller.console')
+  const roleName = (role: string) => {
+    const key = `certportal.certs.roles.${role.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())}`
+    return t.has(key) ? t(key) : role.replace(/_/g, ' ')
+  }
   const f = createFormatters(useLocale())
   const day = (v: string) => f.date(v, { day: 'numeric', month: 'short', year: 'numeric' })
   const [certs, setCerts] = useState<Cert[] | null>(null)
@@ -121,7 +125,7 @@ export default function CertList() {
               <p className="text-sm text-foreground-secondary">
                 {c.commonName}
                 {c.label ? ` · ${c.label}` : ''}
-                {c.role ? ` · ${c.role}` : ''}
+                {c.role ? ` · ${roleName(c.role)}` : ''}
               </p>
               <p className="text-xs text-foreground-muted mt-1">
                 {c.downloadedAt

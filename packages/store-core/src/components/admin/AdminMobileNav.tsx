@@ -42,12 +42,13 @@ function isMobileNavActive(link: NavLink, currentPath: string | null, host: stri
 interface AdminMobileNavProps {
   navLinks: NavLink[]
   username: string
-  role: string
+  /** The member's role name, as shown beside their name. */
+  roleLabel: string
   /** Account rows under the links, shown below md where the top bar has no room for them. */
   footer?: React.ReactNode
 }
 
-export default function AdminMobileNav({ navLinks, username, role, footer }: AdminMobileNavProps) {
+export default function AdminMobileNav({ navLinks, username, roleLabel, footer }: AdminMobileNavProps) {
   const host = useAdminHost()
   const t = useTranslations('admin.kit')
   const [isOpen, setIsOpen] = useState(false)
@@ -119,7 +120,7 @@ export default function AdminMobileNav({ navLinks, username, role, footer }: Adm
           </div>
 
           <div className="px-4 py-3 text-sm text-gray-300 border-b border-white/10 [overflow-wrap:anywhere]">
-            {username} <span className="text-gray-400">({role})</span>
+            {username} <span className="text-gray-400">({roleLabel})</span>
           </div>
 
           <nav className="flex flex-col p-3 gap-1 flex-1 overflow-y-auto">

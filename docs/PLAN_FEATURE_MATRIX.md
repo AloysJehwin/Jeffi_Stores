@@ -272,7 +272,7 @@ Generated columns on `tenants` table — no per-tenant SES identity needed (doma
 #### Migration Fan-out — BUILT
 - `controller-service/src/lib/tenant-migrations.ts` — `runMigrationFanout(gitSha)` enumerates active tenants, connects per-tenant via IAM pool, applies desired-state schema (idempotent), records one `tenant_migration_runs` row per (tenant, gitSha). Skips already-applied. `getMigrationRuns()` for admin visibility.
 - `controller-service/src/lib/tenant-migrations-schema.ts` — shared `buildTenantSchemaSql()` (apply order: extensions→tables→constraints→indexes→functions→triggers)
-- `POST /api/admin/ecom/migrations/run` — super-admin trigger; `GET` for run history
+- `POST /api/admin/ecom/migrations/run` — platform-admin trigger; `GET` for run history
 
 #### Custom Domains (BYO CNAME) — BUILT
 - `tenant_custom_domains` table (multi-domain, Enterprise=3) — supersedes single `tenants.custom_domain`

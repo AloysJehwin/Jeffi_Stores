@@ -74,7 +74,7 @@ export default function ControllerShell({
         <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
           <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
             <div className="lg:hidden flex min-w-0 items-center gap-2">
-              <AdminMobileNav navLinks={links} username={displayName} role={role} />
+              <AdminMobileNav navLinks={links} username={displayName} roleLabel={roleLabel ?? role} />
               <span className="font-bold text-white text-sm truncate max-w-[9rem]">Jeffi Controller</span>
             </div>
             <div className="hidden lg:flex items-center gap-2">

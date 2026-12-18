@@ -78,7 +78,7 @@ You need:
 
    `.env.example` lists every other setting. Leave integration keys empty unless you have your own sandbox account (for example Razorpay test mode). Never commit `.env.local`.
 
-4. Create the platform's own store row and a local admin. Store admin roles are `super_admin` (the owner, whose access follows the store's plan), `admin` and `moderator`. An admin with no scopes can open nothing, so the SQL grants the plans' scopes:
+4. Create the platform's own store row and a local admin. Store admin roles are Owner (`super_admin`, whose access follows the store's plan), Manager (`admin`) and Staff (`moderator`); the app only ever shows the names. An admin with no scopes can open nothing, so the SQL grants the plans' scopes:
 
    ```bash
    docker exec -i jeffi-pg psql -U jeffi -d jeffi_dev <<'SQL'
