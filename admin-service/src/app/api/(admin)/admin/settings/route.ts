@@ -111,6 +111,7 @@ const EDITABLE_KEYS = [
   'storefront_new_arrivals_limit',
   'storefront_stats_json',
   'storefront_about_copy',
+  'storefront_home_feed_enabled',
   'meta_tagline',
   // Google tag & Ads (validated below)
   'google_tag_id',
