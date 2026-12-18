@@ -30,6 +30,7 @@ vi.mock('@/lib/catalog/homepage-extras', () => ({
 }))
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: 'incl', VARIANT_MIN_PRICE_EX_GST_SQL: 'ex', VARIANT_MIN_MRP_SQL: 'mrp', VARIANT_STOCK_TOTAL_SQL: 'stock',
+  PRIOR_PRICE_SQL: 'NULL',
 }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(), getStorefrontContent: vi.fn() }))
 vi.mock('@/lib/catalog/homepage-draft', () => ({ getEditableHomepage: vi.fn(), homepageDraftIdFrom: vi.fn(() => null) }))

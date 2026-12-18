@@ -1,3 +1,5 @@
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+
 export const PDP_OPTIONS_ID = 'pdp-options'
 export const PDP_BUY_BUTTONS_ID = 'pdp-buy-buttons'
 export const PDP_REVIEWS_ID = 'reviews'
@@ -9,6 +11,8 @@ export interface PdpCard {
   hasVariants: boolean
   displayPrice: number
   mrp: number | null
+  /** The 30-day prior price on displayPrice's basis (rule 4(13)). */
+  priorPrice?: ShownPrior | null
   effectiveStock: number
   isDigital?: boolean
   primaryImage?: { image_url: string; thumbnail_url?: string; blurhash?: string | null } | null

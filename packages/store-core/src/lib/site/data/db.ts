@@ -4,11 +4,13 @@ import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import { productCardProps } from '@/lib/catalog/product-card-props'
+import { announcesReduction } from '@/lib/catalog/prior-price-shared'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
 import { offerHref } from '@/lib/catalog/product-offers-shared'
 import { REVIEW_QUOTE_PRODUCT, brandsFor, categoriesFor, productsFor, reviewsFor } from '../composed-data'
 import { ProductQuery as ProductQuerySchema } from '../composed'
-import { money, stars } from './format'
+import { money, priorView, stars, type PriorText } from './format'
+import { priorText } from './prior-text'
 import { categoryPhotos, loadBrandIndex, loadBrandPage, loadCategoryIndex, loadCategoryPage } from './taxonomy'
 import { safeSrc } from '../code/allow'
 import type { ProductDetailView, ProductQuery, ProductView, SiteData } from './types'
@@ -41,7 +43,7 @@ type BadgeT = Awaited<ReturnType<typeof getTranslations>>
 // Outside a request (studio sample renders, scripts) the badges stay English.
 const badgeT = () => getTranslations('storefront.siteProduct').catch(() => undefined)
 
-function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; count: number }>, t?: BadgeT): ProductView {
+function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; count: number }>, t?: BadgeT, pt?: PriorText): ProductView {
   const c = productCardProps(row, gst)
   const images = (Array.isArray(row.product_images) ? row.product_images : []) as { image_url?: string; is_primary?: boolean }[]
   const primary = (c.primaryImage as { image_url?: string } | null)?.image_url ?? null
@@ -58,6 +60,7 @@ function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; c
     price: money(c.displayPrice),
     mrp: c.mrp && c.mrp > c.displayPrice ? money(c.mrp) : null,
     discountPct: c.mrpDiscount,
+    prior: announcesReduction(c.displayPrice, c.mrp, c.mrpDiscount) ? priorView(c.priorPrice, pt) : null,
     badge:
       c.mrpDiscount >= 5
         ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
@@ -84,8 +87,8 @@ async function products(q: ProductQuery): Promise<ProductView[]> {
   if (!parsed.success) return []
   const [{ gstEnabled }, locale] = await Promise.all([getFeatureFlags(), contentLocaleForRequest()])
   const rows = await localizeRows(await productsFor(parsed.data, gstEnabled), locale, PRODUCT_TEXT)
-  const [ratings, t] = await Promise.all([ratingsFor(rows.map(r => r.id as string)), badgeT()])
-  return rows.map(r => toView(r, gstEnabled, ratings, t))
+  const [ratings, t, pt] = await Promise.all([ratingsFor(rows.map(r => r.id as string)), badgeT(), priorText()])
+  return rows.map(r => toView(r, gstEnabled, ratings, t, pt))
 }
 
 const attributesOf = (spec: unknown): { name: string; value: string }[] =>
@@ -102,8 +105,8 @@ async function product(slug: string): Promise<ProductDetailView | null> {
   const row = await localizeOne(found, locale, PRODUCT_TEXT)
   if (!row) return null
   const attributes = attributesOf(row.specifications)
-  const [ratings, t, terms] = await Promise.all([ratingsFor([row.id]), badgeT(), termTranslations(attributes.flatMap(a => [a.name, a.value]), locale)])
-  const view = toView(row, gstEnabled, ratings, t)
+  const [ratings, t, terms, pt] = await Promise.all([ratingsFor([row.id]), badgeT(), termTranslations(attributes.flatMap(a => [a.name, a.value]), locale), priorText()])
+  const view = toView(row, gstEnabled, ratings, t, pt)
   const images = ((row.product_images ?? []) as { image_url?: string }[]).map(i => i.image_url).filter((u): u is string => !!u)
   return {
     ...view,

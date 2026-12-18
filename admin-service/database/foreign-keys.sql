@@ -1094,3 +1094,17 @@ ALTER TABLE ONLY public.gtin_sync_runs ADD CONSTRAINT gtin_sync_runs_brand_fkey 
 ALTER TABLE ONLY public.gtin_sync_runs ADD CONSTRAINT gtin_sync_runs_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.brand_gtin_prefixes ADD CONSTRAINT brand_gtin_prefixes_brand_fkey FOREIGN KEY (brand_id) REFERENCES public.brands(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.admin_tour_progress ADD CONSTRAINT admin_tour_progress_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_price_history product_price_history_*_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_price_history
+    ADD CONSTRAINT product_price_history_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.product_price_history
+    ADD CONSTRAINT product_price_history_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.product_price_history
+    ADD CONSTRAINT product_price_history_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;

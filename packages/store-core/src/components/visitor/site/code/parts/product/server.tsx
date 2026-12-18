@@ -11,7 +11,9 @@ import { renderProductItem } from '@/components/visitor/listing/listing-items'
 import { ADDON_CHECK_CLS, ADDON_LEGEND_CLS, ADDON_LIST_CLS, ADDON_NOTE_CLS, ADDON_PRICE_CLS, ADDON_ROW_CLS, addonCardCls, addonChipCls } from '@/components/shared/addon-choice-styles'
 import { ProductItem } from '@/components/visitor/site/code/common/SiteCard'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 import { siteCard } from '@/lib/site/card'
+import { priorText } from '@/lib/site/data/prior-text'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import type { ProductDetailView, ProductView, SiteData } from '@/lib/site/data/types'
 import { productParts } from './context'
@@ -26,9 +28,9 @@ const views = new WeakMap<object, ProductDetailView>()
 export async function currentProduct(ctx: RenderCtx): Promise<ProductDetailView | null> {
   const parts = productParts()
   if (parts) {
-    const t = await getTranslations('storefront.siteProduct')
+    const [t, pt] = await Promise.all([getTranslations('storefront.siteProduct'), priorText()])
     let v = views.get(parts)
-    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t)))
+    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt)))
     return v
   }
   const [first] = await ctx.data.products({ sort: 'featured', limit: 1 })
@@ -198,6 +200,7 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
           <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{p.price.formatted}</span>
           {p.mrp && <span className="text-xl text-foreground-muted line-through">{p.mrp.formatted}</span>}
           {p.discountPct > 0 && <span className="text-sm font-semibold text-accent-600">{t('card.percentOff', { percent: p.discountPct })}</span>}
+          {p.prior && <PriorPriceNote prior={{ price: p.prior.value, since: p.prior.since }} className="basis-full" />}
         </div>
       )
     case 'ProductRating':

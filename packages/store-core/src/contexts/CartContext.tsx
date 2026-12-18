@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext'
 import { useStoreConfig } from './StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import type { PricedOffer, ResolvedAddon } from '@/lib/catalog/product-addons-shared'
+import type { PriorPrice } from '@/lib/catalog/prior-price-shared'
 
 interface CartItem {
   id: string
@@ -18,6 +19,8 @@ interface CartItem {
   /** What the line's variant offers. */
   available_addons?: PricedOffer[]
   price_at_addition: number
+  /** The line's 30-day prior price (rule 4(13)), GST-inclusive and ex-GST, per base unit; null when none recorded. */
+  prior_price?: PriorPrice | null
   buy_mode: string
   buy_unit: string | null
   cart_item_unit?: {

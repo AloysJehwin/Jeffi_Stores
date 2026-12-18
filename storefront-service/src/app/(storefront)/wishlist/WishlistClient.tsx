@@ -10,6 +10,9 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { AccountNavBar } from '@/components/visitor/AccountSidebar'
 import AccountMobileHeader, { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import { AccountSearchProvider } from '@/contexts/AccountSearchContext'
@@ -42,6 +45,7 @@ interface WishlistItem {
     variant_stock_total: number
     variant_min_price: number | null
     variant_min_mrp: number | null
+    prior_price?: unknown
     product_images: Array<{
       thumbnail_url: string
       is_primary: boolean
@@ -71,6 +75,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const router = useLocaleRouter()
   const t = useTranslations('storefront')
   const tc = useTranslations('common')
+  const { gstEnabled } = useStoreConfig().flags
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -125,6 +130,12 @@ function WishlistInner({ cards }: { cards?: Cards }) {
       live = false
     }
   }, [cards, cardsFailed, isLoading, wishlistItems, cardNodes])
+
+  // Rule 4(13) prior price on the shown price's basis: the variant minimum follows the GST flag, else ex-GST when set.
+  const priorOf = (p: WishlistItem['products']) => {
+    const fromVariant = !!(p.has_variants && p.variant_min_price)
+    return rowPrior(p, fromVariant ? gstEnabled : !p.price_ex_gst, Number(fromVariant ? p.variant_min_price : p.price_ex_gst || p.base_price))
+  }
 
   // The line under a card: what changed since the product was saved, worked out as the built-in tiles do.
   const badgesOf = (item: WishlistItem) => {
@@ -282,6 +293,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                 const node = cardNodes.nodes[item.product_id]
                 if (!node) return null
                 const badges = badgesOf(item)
+                // The site card shows the prior with its struck MRP; a price drop alone needs it here.
+                const listed = Number(item.products.mrp ?? item.products.variant_min_mrp ?? 0)
+                const onSale = listed > Number(item.products.has_variants && item.products.variant_min_price ? item.products.variant_min_price : item.products.base_price)
                 return (
                   <div key={item.id} className="flex flex-col gap-2">
                     {node}
@@ -291,6 +305,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         {badges.priceDrop && (
                           <span className="ui-badge rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">{t('wishlist.priceDropped', { percent: badges.priceDrop.pct })}</span>
                         )}
+                        {badges.priceDrop && !onSale && <PriorPriceNote compact prior={priorOf(item.products)} className="basis-full" />}
                       </div>
                       <button
                         type="button"
@@ -462,6 +477,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         })}
                       </p>
                     )}
+                    {((mrp && mrp > Number(price)) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
                     <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
 
                     <div className="flex items-center justify-between mb-3">

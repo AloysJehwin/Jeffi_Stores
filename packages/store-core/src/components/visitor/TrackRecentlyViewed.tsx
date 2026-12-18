@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useLocale } from 'next-intl'
 import { trackRecentlyViewed } from './RecentlyViewed'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 interface Props {
   id: string
@@ -10,13 +11,15 @@ interface Props {
   slug: string
   price: number
   mrp?: number | null
+  /** The 30-day prior price on the price's basis, shown with the struck MRP. */
+  prior?: ShownPrior | null
   brand?: string | null
   inStock?: boolean
   image: string | null
   categoryId?: string | null
 }
 
-export default function TrackRecentlyViewed({ id, name, slug, price, mrp, brand, inStock, image, categoryId }: Props) {
+export default function TrackRecentlyViewed({ id, name, slug, price, mrp, prior, brand, inStock, image, categoryId }: Props) {
   const locale = useLocale()
   useEffect(() => {
     trackRecentlyViewed({
@@ -25,12 +28,13 @@ export default function TrackRecentlyViewed({ id, name, slug, price, mrp, brand,
       slug,
       price,
       mrp: mrp ?? null,
+      prior,
       brand: brand ?? null,
       inStock: inStock ?? true,
       image,
       categoryId: categoryId ?? null,
     }, locale)
-  }, [id, name, slug, price, mrp, brand, inStock, image, categoryId, locale])
+  }, [id, name, slug, price, mrp, prior?.price, prior?.since, brand, inStock, image, categoryId, locale])
 
   return null
 }

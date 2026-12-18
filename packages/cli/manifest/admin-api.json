@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b258375faba6412e2d1211d0b46041662127e18403e0dcaad5b212a58e32eab8",
+ "manifestHash": "b27411a72ddc95395aa3b83c1c62f4ec6487963e36b6d492c1ee145c7455311a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -40345,6 +40345,33 @@
    "bodyContentType": "application/json",
    "summary": "PUT /api/admin/products/[id]/offers — replace the offers this product is in.",
    "command": "products offers-update"
+  },
+  {
+   "id": "admin GET /api/admin/products/{id}/price-history",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/products/{id}/price-history",
+   "gatewayPath": "/v1/admin/products/{id}/price-history",
+   "file": "admin-service/src/app/api/(admin)/admin/products/[id]/price-history/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The product's 30-day price history and the prior price shoppers see next to a discount (rule 4(13)).",
+   "command": "products price-history"
   },
   {
    "id": "admin POST /api/admin/products/{id}/publish",

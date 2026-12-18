@@ -1,5 +1,6 @@
 import { Plus, ShoppingBag, ShoppingCart } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import type { ProductView } from '@/lib/site/data/types'
 
 // What the card parts share between the server look-alikes (marks.tsx) and the live buttons (CardActions.tsx).
@@ -15,6 +16,7 @@ export interface CardProduct {
   price: number
   mrp: number | null
   discountPct: number
+  prior?: ShownPrior
   inStock: boolean
   hasVariants: boolean
   isDigital: boolean
@@ -34,6 +36,7 @@ export function cardProduct(v: unknown): CardProduct | null {
     price: Number(p.price?.value) || 0,
     mrp: p.mrp && Number(p.mrp.value) > 0 ? Number(p.mrp.value) : null,
     discountPct: Number(p.discountPct) || 0,
+    prior: p.prior && Number(p.prior.value) > 0 ? { price: Number(p.prior.value), since: typeof p.prior.since === 'string' ? p.prior.since : null } : undefined,
     inStock: p.inStock !== false,
     hasVariants: !!p.hasVariants,
     isDigital: !!p.isDigital,

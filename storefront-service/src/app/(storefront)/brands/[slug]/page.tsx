@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { cache } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
@@ -12,6 +13,7 @@ import {
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -87,7 +89,7 @@ async function getBrandProducts(brandId: string, page: number, gstEnabled: boole
       ) AS product_images,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
-      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
+      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN categories pc ON c.parent_category_id = pc.id
@@ -153,6 +155,7 @@ function brandItem(product: any, gstEnabled: boolean, deferred: boolean): PagedI
         displayPrice={Number(displayPrice)}
         mrp={mrp}
         mrpDiscount={mrpDiscount}
+        priorPrice={rowPrior(product, gstEnabled, priceForDiscount)}
         effectiveStock={effectiveStock}
         isDigital={!!product.is_digital}
         primaryImage={primaryImage || null}

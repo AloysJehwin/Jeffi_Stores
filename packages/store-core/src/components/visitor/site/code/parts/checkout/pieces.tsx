@@ -12,6 +12,8 @@ import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { shownPrior } from '@/lib/catalog/prior-price-shared'
 
 // The checkout's markup, cut from the old CheckoutClient into pieces the built-in checkout and the AI parts both place.
 
@@ -122,6 +124,7 @@ export function OrderItemsList({ c }: P) {
                     ? buyNowItem.buyMode
                     : null
               return (
+                <>
                 <div className="flex items-center justify-between mt-2">
                   <p className="text-sm text-foreground-secondary">
                     {formatMoney(buyNowItem.price)}{' '}
@@ -157,6 +160,8 @@ export function OrderItemsList({ c }: P) {
                     {formatMoney(buyNowTotal)}
                   </p>
                 </div>
+                {buyNowItem.mrp != null && buyNowItem.mrp > buyNowItem.price && <PriorPriceNote prior={buyNowItem.prior} />}
+                </>
               )
             })()}
             {gstEnabled &&
@@ -205,6 +210,7 @@ export function OrderItemsList({ c }: P) {
           const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
           const showMrp = mrp !== null && Number(mrp) > Number(price)
           const discountPct = showMrp ? Math.round(((Number(mrp) - Number(price)) / Number(mrp)) * 100) : 0
+          const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price)) : undefined
           const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
           return (
             <div key={item.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
@@ -291,6 +297,7 @@ export function OrderItemsList({ c }: P) {
                     </>
                   )}
                 </p>
+                <PriorPriceNote prior={prior} />
                 <p className="text-sm font-semibold text-foreground mt-1">
                   {formatMoney(itemTotal)}
                 </p>

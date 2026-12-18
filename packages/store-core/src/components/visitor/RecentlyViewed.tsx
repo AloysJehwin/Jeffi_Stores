@@ -8,6 +8,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 import { MAX_RECENT_IDS, RECENT_KEY } from './recent-ids'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 interface RecentProduct {
   id: string
@@ -15,6 +17,7 @@ interface RecentProduct {
   slug: string
   price: number
   mrp?: number | null
+  prior?: ShownPrior | null
   brand?: string | null
   inStock?: boolean
   image: string | null
@@ -179,6 +182,7 @@ export default function RecentlyViewed({
                         </span>
                       ) : null}
                     </div>
+                    {!businessPrice && !!product.mrp && product.mrp > product.price && <PriorPriceNote compact prior={product.prior} />}
                   </div>
                 </div>
               </Link>
@@ -256,6 +260,7 @@ export default function RecentlyViewed({
                   )
                 })()}
             </div>
+            {!!quickView.mrp && quickView.mrp > quickView.price && <PriorPriceNote prior={quickView.prior} className="-mt-3 mb-4" />}
 
             <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>
 

@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import Popover from '@/components/ui/Popover'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 interface CompareProduct {
   id: string
@@ -12,6 +14,8 @@ interface CompareProduct {
   slug: string
   price: number
   mrp: number | null
+  /** The 30-day prior price on the price's basis (rule 4(13)). */
+  prior?: ShownPrior | null
   image: string | null
   brandName: string | null
   categoryId: string | null
@@ -191,6 +195,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
                       {discount > 0 && (
                         <span className="ml-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
                       )}
+                      {discount > 0 && <PriorPriceNote compact prior={p.prior} />}
                     </div>
 
                     {/* Current badge or swap control */}

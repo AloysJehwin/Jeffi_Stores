@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { announcesReduction } from '../../lib/prior-price'
+import PriorPriceText from './PriorPriceText'
 import { Pressable, Share, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
@@ -242,6 +244,7 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
         ) : null}
         <Badge label={inStock ? pc('spokenInStock') : pc('spokenOutOfStock')} tone={inStock ? 'accent' : 'neutral'} />
       </View>
+      {announcesReduction(p.effectivePrice, p.effectiveMrp, p.discountPct) ? <PriorPriceText prior={p.priorPrice} className="-mt-3" /> : null}
 
       {p.hasVariants ? (
         <View className="gap-4">

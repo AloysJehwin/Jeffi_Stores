@@ -1,5 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL } from '@/lib/queries'
+import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, PRIOR_PRICE_SQL } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildProductFilterClauses, getFilterFacets, type FilterFacets } from '@/lib/catalog/product-filters'
@@ -131,7 +131,7 @@ async function getProducts(searchParams: any, gst?: boolean) {
         FROM product_sub_variants sv
         JOIN product_variants pv ON pv.id = sv.variant_id
         WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-      ) AS combined_mrps) AS variant_min_mrp
+      ) AS combined_mrps) AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN categories pc ON c.parent_category_id = pc.id

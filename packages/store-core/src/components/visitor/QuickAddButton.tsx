@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useCallback, useEffect, useRef } from 'react'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
@@ -25,6 +27,7 @@ interface QuickAddButtonProps {
   displayPrice?: number
   mrp?: number | null
   discountPct?: number
+  priorPrice?: ShownPrior | null
   // Increment to open the picker from outside (e.g. a card long-press). 0 = no external open.
   openSignal?: number
   // Digital products are Buy Now only — the popup never adds them to the cart.
@@ -58,6 +61,7 @@ export default function QuickAddButton({
   displayPrice,
   mrp,
   discountPct,
+  priorPrice,
   openSignal = 0,
   isDigital = false,
   portal = 'storefront',
@@ -202,6 +206,7 @@ export default function QuickAddButton({
           displayPrice={displayPrice}
           mrp={mrp}
           discountPct={discountPct}
+          priorPrice={priorPrice}
           inStock={inStock}
           isDigital={isDigital}
           portal={portal}
@@ -221,6 +226,7 @@ export default function QuickAddButton({
           displayPrice={displayPrice}
           mrp={mrp}
           discountPct={discountPct}
+          priorPrice={priorPrice}
           inStock={inStock}
           isDigital={isDigital}
           productId={productId}
@@ -248,6 +254,7 @@ interface SimplePickerProps {
   displayPrice?: number
   mrp?: number | null
   discountPct?: number
+  priorPrice?: ShownPrior | null
   inStock?: boolean
   isDigital: boolean
   productId: string
@@ -271,6 +278,7 @@ function SimpleQtyPicker({
   displayPrice,
   mrp,
   discountPct,
+  priorPrice,
   inStock,
   isDigital,
   productId,
@@ -337,6 +345,7 @@ function SimpleQtyPicker({
           )}
         </div>
       )}
+      {displayPrice != null && announcesReduction(displayPrice, mrp, discountPct) && <PriorPriceNote prior={priorPrice} />}
 
       {!isDigital && (
         <div className="flex items-center justify-between">

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -216,6 +217,7 @@ export default function FrequentlyBoughtTogether({
                         <span className="text-xs font-medium text-foreground-muted">{t('bundle.unavailable')}</span>
                       ) : null}
                     </div>
+                    {p.mrp != null && p.mrp > p.displayPrice && <PriorPriceNote compact prior={p.priorPrice} />}
                   </div>
                 </li>
               )

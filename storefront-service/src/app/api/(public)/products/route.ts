@@ -6,6 +6,7 @@ import {
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
@@ -91,7 +92,7 @@ async function get(request: NextRequest) {
         ) AS product_images,
         ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
         ${MIN_PRICE_SQL} AS variant_min_price,
-        ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
+        ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
        FROM products p
        LEFT JOIN categories c ON p.category_id = c.id
        LEFT JOIN categories pc ON c.parent_category_id = pc.id

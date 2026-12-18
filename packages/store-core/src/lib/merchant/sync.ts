@@ -1,4 +1,5 @@
 import { queryOne, query, getClient } from '@/lib/shared/db'
+import { attachPriorPrices } from '@/lib/catalog/prior-price'
 import { productToGmcItems, gmcItemProblem } from './mapper'
 import { fetchProductsForPush, fetchProduct } from './product-fetch'
 import { loadBrandGate, type PushScope } from '@/lib/channels/brand-approvals'
@@ -175,7 +176,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   }
 
   const baseUrl = await catalogBaseUrl()
-  const products = await fetchProductsForPush(scope)
+  const products = await attachPriorPrices(await fetchProductsForPush(scope))
   const velocity = await loadSalesVelocity()
   const gate = await loadBrandGate('gmc')
   const allItems: any[] = []
@@ -267,6 +268,7 @@ export async function syncProductToMerchant(productId: string): Promise<void> {
 
   // Inactive products stay in the feed as out_of_stock (handled by productToGmcItems),
   // so we upsert them rather than delete.
+  await attachPriorPrices([product])
   const items = productToGmcItems(product, await catalogBaseUrl(), { velocity: await loadSalesVelocity() })
   for (const item of items) {
     if (gmcItemProblem(item)) continue

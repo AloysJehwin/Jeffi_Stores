@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import ProductCard from '@/components/visitor/ProductCard'
 import BusinessProductCard from '@/components/business/ProductCard'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 interface CardProps {
   id: string
@@ -14,6 +15,7 @@ interface CardProps {
   displayPrice: number
   mrp: number | null
   mrpDiscount: number
+  priorPrice?: ShownPrior | null
   effectiveStock: number
   primaryImage: { image_url: string; thumbnail_url?: string } | null
   brandName: string | null

@@ -15,6 +15,7 @@ import { trackBeginCheckout } from '@/lib/client/analytics'
 import { razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useFastDelivery } from '@/components/shared/DeliverySpeed'
+import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -34,6 +35,8 @@ export interface BuyNowItem {
   subVariantName: string | null
   sku: string | null
   mrp: number | null
+  /** The 30-day prior price on the price's basis (rule 4(13)). */
+  prior?: ShownPrior | null
   gstPercentage: number | null
   brandName: string | null
   imageUrl: string | null
@@ -308,6 +311,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
             subVariantName: d.subVariantName || null,
             sku: d.sku || null,
             mrp: d.mrp != null ? Number(d.mrp) : null,
+            prior: d.prior ?? null,
             gstPercentage: d.gstPercentage != null ? Number(d.gstPercentage) : null,
             brandName: d.brandName || null,
             imageUrl: null,

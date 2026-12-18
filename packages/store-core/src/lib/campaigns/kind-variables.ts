@@ -45,7 +45,7 @@ const EMAIL: Record<string, string[]> = {
   abandoned_checkout: [...OFFER, 'itemsHtml', 'orderNumber', 'total'],
   post_purchase: ORDER, review_reminder: ORDER,
   restock: PRODUCT_RICH, back_in_stock_wishlist: PRODUCT_RICH, review_photo_followup: PRODUCT,
-  price_drop: [...PRODUCT_RICH, 'oldPrice', 'newPrice'],
+  price_drop: [...PRODUCT_RICH, 'oldPrice', 'newPrice', 'priorPrice'],
   viewed_product: [...OFFER, 'itemsHtml', 'cartItems', 'productName'],
   viewed_category: [...OFFER, 'itemsHtml', 'cartItems', 'categoryName'],
   replenishment: [...OFFER, 'itemsHtml', 'cartItems', 'productName'],

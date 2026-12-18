@@ -320,3 +320,24 @@ CREATE TRIGGER trg_audit_product_media AFTER INSERT OR DELETE OR UPDATE ON publi
 --
 
 CREATE TRIGGER trg_audit_product_faqs AFTER INSERT OR DELETE OR UPDATE ON public.product_faqs FOR EACH ROW EXECUTE FUNCTION public.audit_row_change('question,answer,published', 'product_id');
+
+
+--
+-- Price history (product_price_history): one statement-level trigger per event, since transition tables allow one.
+--
+
+CREATE TRIGGER trg_price_history_products_ins AFTER INSERT ON public.products REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_products_upd AFTER UPDATE ON public.products REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_variants_ins AFTER INSERT ON public.product_variants REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_variants_upd AFTER UPDATE ON public.product_variants REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_variants_del AFTER DELETE ON public.product_variants REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_sub_variants_ins AFTER INSERT ON public.product_sub_variants REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_sub_variants_upd AFTER UPDATE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+CREATE TRIGGER trg_price_history_sub_variants_del AFTER DELETE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();

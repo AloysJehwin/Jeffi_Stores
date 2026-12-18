@@ -1,4 +1,6 @@
 import { Pressable, View } from 'react-native'
+import { announcesReduction } from '../../lib/prior-price'
+import PriorPriceText from '../product/PriorPriceText'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Box, ChevronRight } from 'lucide-react-native'
@@ -61,6 +63,7 @@ function TableRow({ product: c, stripe, last }: { product: ListingCard; stripe: 
       <View className="min-w-[80px] shrink-0 items-end">
         <Text className="text-sm font-bold text-foreground">₹{inr(c.displayPrice)}</Text>
         {mrp && mrp > c.displayPrice ? <Text className="text-[11px] text-foreground-muted line-through">₹{inr(mrp)}</Text> : null}
+        {announcesReduction(c.displayPrice, mrp, c.discountPct) ? <PriorPriceText compact prior={c.priorPrice} className="text-right" /> : null}
       </View>
       <View className="w-10 shrink-0 items-center">
         {off > 0 ? <Text className="text-xs font-semibold text-accent-600 dark:text-accent-400">-{off}%</Text> : null}

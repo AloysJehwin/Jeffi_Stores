@@ -7,6 +7,8 @@ import LineThumb from './LineThumb'
 import WarningBadges from './WarningBadges'
 import { BrandChip, SkuText, VariantChips } from './Chips'
 import { inr } from '../../lib/format'
+import { parsePriorPrice, shownPrior } from '../../lib/prior-price'
+import PriorPriceText from '../product/PriorPriceText'
 import { inclusiveUnit, isCustomQty, isDigitalLine, lineSku, money, primaryImage, qtyText, unitFactor, unitText } from './lines'
 
 // One active line of the web's cart page (controller-service app/(storefront)/cart/page.tsx) at the mobile breakpoint.
@@ -46,6 +48,8 @@ export default function CartLineItem({
   const itemTotal = custom ? Number(item.price_at_addition) * qty : price * Math.round(qty)
   const showMrp = !custom && mrp !== null && Number(mrp) * factor > price
   const discountPct = showMrp ? Math.round(((Number(mrp) * factor - price) / (Number(mrp) * factor)) * 100) : 0
+  // The cart shows GST-inclusive prices per buy unit; so does the prior next to a struck MRP.
+  const prior = showMrp && biz === 0 && item.prior_price !== undefined ? shownPrior(parsePriorPrice(item.prior_price), true, price, factor) : undefined
   const sku = lineSku(item)
   const unitLabel = (item.cart_item_unit?.display_label ?? item.buy_unit) || ''
   const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -109,6 +113,7 @@ export default function CartLineItem({
               </>
             ) : null}
           </View>
+          {prior ? <PriorPriceText prior={prior} className="mt-1" /> : null}
 
           <View className="mt-4">
             <View className="flex-row flex-wrap items-center gap-3">

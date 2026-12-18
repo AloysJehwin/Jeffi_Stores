@@ -37,6 +37,7 @@ export function QuickAddPart({
       displayPrice={p.price}
       mrp={p.mrp}
       discountPct={p.discountPct}
+      priorPrice={portal === 'business' ? undefined : p.prior}
       isDigital={p.isDigital}
       portal={portal}
       quick

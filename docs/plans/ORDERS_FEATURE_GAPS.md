@@ -104,3 +104,86 @@ Not gaps: back-in-stock and price-drop alerts (we have both, and the big marketp
   - A badge in the admin orders list.
   - Pickup requests still ask Delhivery for 14:00, which fits a 12:00 cut-off but not a later one.
   - Delhivery's rate (50 calls per 5 minutes) and TAT limits apply per IP and are shared by every store. Quotes are cached per lane for 6 hours, but a busy store could still hit the limit.
+
+## Item 10 as built: 30-day prior price
+
+### The rule
+
+Consumer Protection (E-Commerce) (Amendment) Rules, 2026, G.S.R. 789(E) of 9 September 2026, in force 1 January 2027. Rule 3(c) inserts sub-rule (13) into rule 4:
+
+> Where an e-commerce entity or the seller announces a price reduction for any goods or services on its platform, it shall indicate the prior price of such goods or services along with reduced price.
+>
+> Explanation: "prior price" means the lowest price of a good or service thirty days prior to the announcement of price reduction.
+
+The text says nothing about MRP, the "% off" figure, badges, ads, product feeds, new listings or personalised offers. The choices below fill those gaps.
+
+### How we read it
+
+- **What counts as announcing a reduction:** any display that shows a struck-through higher price, a % off, or a sale, deal or price-drop badge. Those places show the prior price next to the price.
+- **The window:** the 30 days before the announcement.
+  - If the last price change was a cut, the announcement is the moment that cut took effect.
+  - Otherwise it is now, so a raise after a cut keeps the window rolling.
+  - The prior price is the lowest price in force at any time in the window, counting the price that was already in force when the window opened.
+- **Short history:**
+  - If recording started inside the window, the note reads "Lowest price since {date}".
+  - If nothing is recorded at all, the current price is shown as the lowest since today.
+  - History starts with the baseline migration, so for the first 30 days after release every product shows "since {release date}".
+- **MRP stays.** Legal Metrology requires it, and the struck MRP and the % off are still computed from MRP; the prior price is shown beside them. Triumvir Law's note suggests computing the % from the prior price instead. That is a founder decision, open.
+- **Feeds and ads:**
+  - The Google Merchant feed, the Merchant API push and the Meta catalog carry one reference price. Where the item has a recorded prior price, that price becomes the reference: `sale_price` is set only when the selling price is below the 30-day low, so ads never show an MRP markdown as a sale.
+  - Items with no recorded history keep the MRP reference.
+- **Out of scope:**
+  - The business (B2B) portal: business prices are negotiated per category, not announced.
+  - Coupon offers: a coupon is not a price on the platform.
+  - Marketplace pushes (Amazon, Flipkart, AJIO): the marketplace shows its own discount and history and keeps sending MRP.
+
+### What was built
+
+- **History:**
+  - Table `product_price_history` (admin-service `database/tables/price-history.sql`). One row per price change at three levels: the product's price, or the variant product's "from" price; each variant; each sub-variant.
+  - Statement-level triggers on `products`, `product_variants` and `product_sub_variants` feed it from every write path: admin editor, imports, bulk edits, syncs and SQL. Stock-only updates record nothing.
+  - `product_prior_price(product, variant, sub)` returns `{price, priceExGst, since}`.
+  - The baseline migration `2026-12-18_price_history_baseline.sql` records today's prices.
+  - The three foreign keys are in `deploy/k8s/db/manual.sql`, since the schema diff skips FKs.
+- **Read helpers:** `lib/catalog/prior-price.ts` (server, 2-minute per-tenant memo) and `prior-price-shared.ts` (client-safe). The list and card queries select `prior_price`; product pages load every level.
+- **Shown on:**
+  - **Web storefront:**
+    - the product page buy box and sticky bar;
+    - product cards, listings and the list view;
+    - quick add;
+    - related, brand, recommended and for-you rows;
+    - home extras: countdown deal, spotlight and slides;
+    - recently viewed, frequently bought together and compare;
+    - wishlist;
+    - cart lines, buy-now and both checkouts.
+  - **Site studio runtime:**
+    - `ProductView.prior` on every product binding;
+    - `<PriceTag>` adds the 30-day low line and `DiscountBadge` takes a `prior` option;
+    - generation prompts tell new AI cards to keep it.
+  - **Expo app:**
+    - cards, listing table and quick add sheet;
+    - the product buy box;
+    - spotlight, countdown deal, slides and bundle rows;
+    - cart lines.
+  - **APIs:**
+    - `GET /api/products/slug/{slug}` returns `prior_prices` for every level;
+    - list routes return `prior_price`;
+    - `GET /api/cart` returns each line's raw `prior_price`, which the display converts to its own GST basis and unit.
+  - **Campaign emails:**
+    - The wishlist price-drop email's hero card shows the prior price, and `{{priorPrice}}` is available to its templates.
+    - Each row of the cart price-drop email shows the item's 30-day low.
+- **Admin:** the product editor's Pricing tab has a 30-day price history panel. Per item it shows the current price, since when, and the lowest of the last 30 days, then every change in the window.
+
+### Not covered
+
+- **WhatsApp, SMS and app-push price-drop texts:** the Meta-approved templates and DLT entries have no prior-price field. A new template needs approval.
+- **Marketplace listings:** see above.
+- **Business portal:** see above.
+- **Saved AI site cards** that strike `p.mrp` by hand show no prior until they are regenerated. New cards use `<PriceTag>`.
+- **Brochure PDF:** it strikes MRP and shows % off with no prior.
+- **Loading skeleton:** the `PriceTag` skeleton is one bar, so a card on sale grows by one small line when it loads.
+- **Existing basis mismatches, not new:**
+  - With GST off, checkout compares an inclusive MRP against an ex-GST price.
+  - Buy-now's MRP is not multiplied by the unit factor.
+
+  The prior follows the shown price, so it can sit next to an MRP on a different basis.

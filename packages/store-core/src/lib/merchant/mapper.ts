@@ -1,4 +1,5 @@
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
+import { feedPrior } from '@/lib/catalog/prior-price-shared'
 import { gmcAgeGroup, gmcCondition, gmcGender, gmcMultipack } from '@/lib/merchant/attributes'
 import { clipTitle, hasIdentifiers, listedPrices } from './item-rules'
 import { itemLabels, type SalesVelocity } from './custom-labels'
@@ -37,8 +38,8 @@ function buildDetails(product: any): Array<{ sectionName: string; attributeName:
   }))
 }
 
-function buildPrices(selling: number, mrp: number | null) {
-  const { price, salePrice } = listedPrices(selling, mrp)
+function buildPrices(selling: number, mrp: number | null, prior?: number | null) {
+  const { price, salePrice } = listedPrices(selling, mrp, prior)
   return {
     price: toPrice(price),
     salePrice: salePrice != null ? toPrice(salePrice) : undefined,
@@ -125,7 +126,7 @@ export function productToGmcItems(product: any, baseUrl: string, opts: { velocit
         return input(buildOfferId(v.sku), {
           title: clipTitle(`${product.name} - ${v.variant_name}`),
           link: `${base}/products/${product.slug}?sku=${encodeURIComponent(v.sku)}`,
-          ...buildPrices(Number(v.price), mrp),
+          ...buildPrices(Number(v.price), mrp, feedPrior(product, v.id)),
           availability: availability(productActive, v.stock_status),
           itemGroupId: buildOfferId(product.sku),
           size: v.variant_name || undefined,
@@ -154,7 +155,7 @@ export function productToGmcItems(product: any, baseUrl: string, opts: { velocit
     input(buildOfferId(product.sku), {
       title: clipTitle(product.name || ''),
       link: `${base}/products/${product.slug}`,
-      ...buildPrices(Number(product.base_price), mrp),
+      ...buildPrices(Number(product.base_price), mrp, feedPrior(product)),
       availability: availability(productActive, product.stock_status),
       size: product.size || undefined,
       costOfGoodsSold: cogs(product.cost_price),

@@ -1,5 +1,7 @@
 'use client'
 
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { useState, Fragment } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -114,7 +116,8 @@ function resolve(product: ProductItem, gstEnabled: boolean) {
   const gstRate = Number(product.gst_percentage ?? 0)
   const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
   const mrpDiscount = mrp && mrp > displayPrice ? Math.round(((mrp - displayPrice) / mrp) * 100) : 0
-  return { primaryImage, hasVariants, displayPrice: Number(displayPrice), effectiveStock, mrp, mrpDiscount }
+  const priorPrice = rowPrior(product, gstEnabled, Number(displayPrice))
+  return { primaryImage, hasVariants, displayPrice: Number(displayPrice), effectiveStock, mrp, mrpDiscount, priorPrice }
 }
 
 function StockBadge({ effectiveStock, stockStatus }: { effectiveStock: number; stockStatus: string }) {
@@ -252,7 +255,7 @@ function TableRow({
   productBase: string
 }) {
   const localize = useLocalizedHref()
-  const { displayPrice, effectiveStock, mrp, mrpDiscount } = resolve(product, gstEnabled)
+  const { displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(product, gstEnabled)
   const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
   const specs = [product.grade, product.material, product.finish].filter(Boolean) as string[]
 
@@ -307,6 +310,7 @@ function TableRow({
             {formatMoney(mrp)}
           </div>
         )}
+        {((mrp && mrp > displayPrice) || Number(product.discount_pct ?? 0) > 0) && <PriorPriceNote compact prior={priorPrice} />}
       </div>
       <div className="shrink-0 w-10 text-center">
         {mrpDiscount > 0 && (
@@ -537,7 +541,7 @@ export default function ProductGrid({
               {/* Grid with category banner rows injected every BANNER_EVERY products */}
               <div className={gridClassName}>
                 {group.items.map((product, idx) => {
-                  const { primaryImage, hasVariants, displayPrice, effectiveStock, mrp, mrpDiscount } = resolve(
+                  const { primaryImage, hasVariants, displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(
                     product,
                     gstEnabled
                   )
@@ -575,6 +579,7 @@ export default function ProductGrid({
                           displayPrice={displayPrice}
                           mrp={mrp}
                           mrpDiscount={mrpDiscount}
+                          priorPrice={priorPrice}
                           effectiveStock={effectiveStock}
                           isDigital={!!product.is_digital}
                           primaryImage={primaryImage}

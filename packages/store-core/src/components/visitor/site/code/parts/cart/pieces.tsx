@@ -13,6 +13,8 @@ import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
 import type { CartLine, CartParts } from './context'
 import UnitLabel from '@/components/shared/UnitLabel'
 import CartLineAddons from '@/components/shared/CartLineAddons'
+import PriorPriceNote from '@/components/shared/PriorPrice'
+import { shownPrior } from '@/lib/catalog/prior-price-shared'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
@@ -85,6 +87,8 @@ export function lineInfo(item: CartLine, updatingItems: Set<string>) {
   const isUpdating = updatingItems.has(item.id)
   const showMrp = !isCustomQty && mrp !== null && Number(mrp) * unitFactor > Number(price)
   const discountPct = showMrp ? Math.round(((Number(mrp) * unitFactor - Number(price)) / (Number(mrp) * unitFactor)) * 100) : 0
+  // On the line's own basis: GST-inclusive, per buy unit.
+  const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, true, Number(price), unitFactor) : undefined
   const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
   const unitLabel = (item.cart_item_unit?.display_label ?? item.buy_unit) || ''
   const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -103,6 +107,7 @@ export function lineInfo(item: CartLine, updatingItems: Set<string>) {
     isUpdating,
     showMrp,
     discountPct,
+    prior,
     sku,
     unitLabel,
     showUnitLabel,
@@ -182,6 +187,7 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
           <span className="ui-badge text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
             {t('parts.percentOff', { percent: discountPct })}
           </span>
+          <PriorPriceNote prior={info.prior} className="basis-full" />
         </>
       )}
     </div>

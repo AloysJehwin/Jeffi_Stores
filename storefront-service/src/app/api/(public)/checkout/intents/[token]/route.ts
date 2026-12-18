@@ -8,6 +8,8 @@ import { addonsTotal } from '@/lib/catalog/product-addons'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { round2 } from '@/lib/catalog/gst'
+import { getPriorPrice } from '@/lib/catalog/prior-price'
+import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 
 interface ProductDisplay {
@@ -100,6 +102,26 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     }
   }
 
+  // Rule 4(13): the prior price on the price's basis (GST flag, per buy unit, as resolveBuyNowItem prices it). Trade buyers see none.
+  let prior: ShownPrior | null = null
+  if (!(auth?.isBusiness === true || (!!auth && req.headers.get('x-auth-portal') === 'business'))) {
+    const { productId, variantId, subVariantId, buyMode, price } = resolved.item
+    const [raw, unit] = await Promise.all([
+      getPriorPrice({ productId, variantId, subVariantId }),
+      buyMode && buyMode !== 'unit'
+        ? queryOne<{ factor: string | number }>(
+            `SELECT factor FROM product_units
+              WHERE product_id = $1 AND unit = $2
+                AND (sub_variant_id = $4::uuid OR (sub_variant_id IS NULL AND (variant_id = $3::uuid OR variant_id IS NULL)))
+              ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+              LIMIT 1`,
+            [productId, buyMode, variantId ?? null, subVariantId ?? null]
+          )
+        : null,
+    ])
+    prior = shownPrior(raw, gstEnabled, price, Number(unit?.factor) || 1)
+  }
+
   // Picked services / warranty, priced as checkout charges them (own lines, not in the item price).
   const addons = await buyNowAddons(resolved.item, gstEnabled)
 
@@ -117,6 +139,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     subVariantName: display?.sub_variant_name || null,
     sku,
     mrp,
+    prior,
     gstPercentage: display?.gst_percentage ?? null,
     brandName: display?.brand_name || null,
     extraDeliveryDays: display?.extra_delivery_days ?? 0,

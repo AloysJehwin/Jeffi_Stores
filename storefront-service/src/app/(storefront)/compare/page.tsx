@@ -10,9 +10,12 @@ import {
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { Metadata } from 'next'
 import CompareChangeButton from '@/components/visitor/CompareChangeButton'
 import CompareAddButton from '@/components/visitor/CompareAddButton'
@@ -46,7 +49,7 @@ async function getProductsByIds(ids: string[], gstEnabled: boolean) {
         '[]'::json
       ) AS product_images,
       ${MIN_PRICE_SQL} AS variant_min_price,
-      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp,
+      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total
     FROM products p
     LEFT JOIN brands b ON p.brand_id = b.id
@@ -325,6 +328,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                               {formatMoney(mrp)}
                             </span>
                           )}
+                          {mrp && mrp > price && <PriorPriceNote compact prior={rowPrior(p, gstEnabled, price)} className="mt-0.5 font-normal" />}
                         </div>
                         {/* Stock */}
                         <span

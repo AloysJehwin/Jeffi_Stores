@@ -48,6 +48,7 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_MRP_SQL: `(SELECT MIN(pv.mrp) FROM product_variants pv WHERE pv.product_id = p.id)`,
   VARIANT_STOCK_TOTAL_SQL: `(SELECT COALESCE(SUM(pv.inventory_quantity),0) FROM product_variants pv WHERE pv.product_id = p.id)`,
   PRODUCT_IN_STOCK_SQL: `(p.stock_status IS DISTINCT FROM 'Out of Stock')`,
+  PRIOR_PRICE_SQL: 'NULL',
 }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({

@@ -5,6 +5,7 @@ import {
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           '[]'::json
         ) AS product_variants,
         ${MIN_PRICE_SQL} AS variant_min_price,
-        ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp,
+        ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
         ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
         COALESCE(
           (SELECT json_agg(

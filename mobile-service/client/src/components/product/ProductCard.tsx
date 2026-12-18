@@ -6,6 +6,8 @@ import { useRouter } from 'expo-router'
 import { Heart, ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import QuickAddButton from './QuickAddButton'
+import PriorPriceText, { usePriorText } from './PriorPriceText'
+import { announcesReduction } from '../../lib/prior-price'
 import { openQuickAdd } from '../../stores/quickAddStore'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useWishlistToggle } from '../../hooks/useWishlist'
@@ -49,6 +51,8 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
   const strike = bizPct > 0 ? (product.mrp && product.mrp > price ? product.mrp : product.displayPrice) : product.mrp
   const offPct = bizPct > 0 ? (strike && strike > price ? Math.round(((strike - price) / strike) * 100) : 0) : product.mrpDiscount
   const stock = digital ? tr('digitalStock') : inStock ? tr('spokenInStock') : tr('spokenOutOfStock')
+  const showPrior = bizPct === 0 && announcesReduction(product.displayPrice, product.mrp, product.discountPct)
+  const priorText = usePriorText()
   const label = productLabel({
     name: product.name,
     price,
@@ -56,7 +60,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
     mrp: strike,
     discountPct: offPct || undefined,
     stock,
-    extra: [!product.mrpDiscount && product.discountPct > 0 && tr('onSale'), product.badge, edd && !digital && inStock && tr('deliverByText', { date: shortDate(edd) })],
+    extra: [!product.mrpDiscount && product.discountPct > 0 && tr('onSale'), showPrior && priorText(product.priorPrice), product.badge, edd && !digital && inStock && tr('deliverByText', { date: shortDate(edd) })],
   })
   // The "+" and heart sit inside the card, so screen readers reach them as actions on it too.
   const actions = [
@@ -189,6 +193,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
                 {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
               </Text>
               {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">₹{inr(strike)}</Text> : null}
+              {showPrior ? <PriorPriceText compact prior={product.priorPrice} /> : null}
             </View>
             {gstEnabled ? <Text className="mb-2 text-[11px] text-foreground-muted">{tr('inclTaxes')}</Text> : null}
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-0.5">

@@ -1,4 +1,5 @@
 import ProductCard from '@/components/visitor/ProductCard'
+import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 
@@ -41,6 +42,7 @@ export function renderProductItem(product: any, gstEnabled: boolean, deferred = 
       displayPrice={Number(displayPrice)}
       mrp={mrp}
       mrpDiscount={mrpDiscount}
+      priorPrice={rowPrior(product, gstEnabled, Number(displayPrice))}
       effectiveStock={effectiveStock}
       isDigital={!!product.is_digital}
       primaryImage={primaryImage || null}

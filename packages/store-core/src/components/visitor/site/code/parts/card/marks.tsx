@@ -1,4 +1,5 @@
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { priorDate } from '@/lib/site/data/format'
 import { Heart, Star } from 'lucide-react'
 import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type CardIconName } from './shared'
 
@@ -10,6 +11,7 @@ export interface MarkProduct {
   price?: { formatted?: unknown } | null
   mrp?: { formatted?: unknown } | null
   discountPct?: unknown
+  prior?: { formatted?: unknown; since?: unknown; note?: unknown } | null
   inStock?: unknown
   rating?: unknown
   reviewCount?: unknown
@@ -17,6 +19,21 @@ export interface MarkProduct {
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
+
+/** The prior price (rule 4(13)) on its own line, short, with the whole sentence as its title. Set only when on sale. */
+function PriorMark({ prior, className }: { prior: MarkProduct['prior']; className?: string }) {
+  const t = useTranslations('common.priorPrice')
+  const locale = useLocale()
+  const price = text(prior?.formatted)
+  if (!price) return null
+  const since = text(prior?.since)
+  const date = since ? priorDate(since, locale) : ''
+  return (
+    <span className={className || 'block basis-full text-[11px] font-normal leading-tight opacity-70'} title={text(prior?.note) || undefined} data-prior-price>
+      {date ? t('shortSince', { date, price }) : t('short', { price })}
+    </span>
+  )
+}
 
 export function PriceTagMark({ product: p, mrp = true, discount = false, from = true, className }: { product: MarkProduct; mrp?: boolean; discount?: boolean; from?: boolean; className?: string }) {
   const t = useTranslations('storefront.siteProduct.card')
@@ -42,17 +59,19 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
           <span className="text-[0.85em]">{t('percentOff', { percent: pct })}</span>
         </>
       )}
+      {p.prior && <PriorMark prior={p.prior} />}
     </span>
   )
 }
 
-export function DiscountBadgeMark({ product: p, format = 'percent', className }: { product: MarkProduct; format?: 'percent' | 'minus' | 'sale'; className?: string }) {
+export function DiscountBadgeMark({ product: p, format = 'percent', prior = false, className }: { product: MarkProduct; format?: 'percent' | 'minus' | 'sale'; prior?: boolean; className?: string }) {
   const t = useTranslations('storefront.siteProduct.card')
   const pct = Number(p.discountPct) || 0
   if (pct <= 0) return null
   return (
-    <span className={className || 'ui-badge inline-flex items-center rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white'}>
+    <span className={className || `ui-badge inline-flex items-center rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white${prior ? ' flex-wrap' : ''}`}>
       {format === 'sale' ? t('sale') : format === 'minus' ? `−${pct}%` : t('percentOff', { percent: pct })}
+      {prior && p.prior && <PriorMark prior={p.prior} />}
     </span>
   )
 }

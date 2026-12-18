@@ -614,6 +614,26 @@
       "saveAsDraft": "Save as Draft",
       "updatePublish": "Update & Publish",
       "savePublish": "Save & Publish"
+    },
+    "priceHistory": {
+      "title": "Price history",
+      "hint": "Shoppers see the lowest price of the last 30 days next to every discount, as rule 4(13) of the E-Commerce Rules requires. Every price change is recorded here.",
+      "item": "Item",
+      "allItems": "All items",
+      "product": "Product",
+      "fromPrice": "From price (lowest variant)",
+      "inactive": "Inactive",
+      "current": "Current price",
+      "since": "Since",
+      "lowest": "Lowest in 30 days",
+      "lowestSince": "lowest since {date}",
+      "changes": "Changes in the last 30 days",
+      "recordedAt": "Date",
+      "price": "Price",
+      "mrp": "MRP",
+      "empty": "No price recorded yet.",
+      "loading": "Loading price history…",
+      "loadFailed": "Couldn't load the price history."
     }
   },
   "subVariants": {

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import FreeShippingProgress from '@/components/visitor/cart/FreeShippingProgress'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { useCheckoutParts } from '../checkout/context'
 import { CheckoutCoupon } from '../checkout/parts'
@@ -77,6 +78,7 @@ function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'l
               {money(l.price)}
               {l.mrp && l.mrp > l.price && <span className="ml-2 text-sm font-normal text-foreground-muted line-through">{money(l.mrp)}</span>}
             </p>
+            {l.mrp && l.mrp > l.price && <PriorPriceNote prior={l.prior} />}
             <div className="mt-3 flex items-center gap-3 flex-wrap">
               <DemoQty qty={l.qty} />
               {/* i18n-ignore */}

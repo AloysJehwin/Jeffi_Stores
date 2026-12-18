@@ -7,6 +7,7 @@ import { money } from '@/lib/site/data/format'
 import type { ProductView, SiteData, StoreView } from '@/lib/site/data/types'
 import { ProductItem } from '../../common/SiteCard'
 import { ImagePlaceholder } from '../../common/tiles'
+import PriorPriceNote from '@/components/shared/PriorPrice'
 
 // The working pages' core parts as the studio previews them: inert look-alikes of the real components over the sample
 // catalogue (a signed-in sample customer, orders and a wishlist made of its products), drawn with the same ui-* hooks
@@ -376,6 +377,7 @@ export async function WishlistPreview({ data }: { data: SiteData }) {
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 {badges[i] ? <span className={`ui-badge rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${i === 0 ? 'bg-rose-600' : 'bg-emerald-600'}`}>{badges[i]}</span> : <span />}
                 <span className="inline-flex min-h-[36px] items-center gap-1 px-1 text-xs font-medium text-foreground-secondary">× {tc('actions.remove')}</span>
+                {i === 0 && !p.prior && <PriorPriceNote compact prior={{ price: p.price.value, since: null }} className="basis-full" />}
               </div>
             </div>
           ))}
