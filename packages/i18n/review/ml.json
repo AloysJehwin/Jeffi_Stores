@@ -40485,5 +40485,10 @@
   "controller.ecom.showcaseRevision.errBuilding": "claude (session translation)",
   "controller.ecom.showcaseRevision.errDecided": "claude (session translation)",
   "controller.ecom.showcaseRevision.errRunning": "claude (session translation)",
-  "controller.ecom.showcaseRevision.errApply": "claude (session translation)"
+  "controller.ecom.showcaseRevision.errApply": "claude (session translation)",
+  "controller.ecom.meta.homeTitle": "claude (session translation)",
+  "controller.ecom.meta.homeDescription": "claude (session translation)",
+  "controller.ecom.pricing.metaDescription": "claude (session translation)",
+  "controller.ecom.apps.metaTitle": "claude (session translation)",
+  "controller.ecom.apps.metaDescription": "claude (session translation)"
 }

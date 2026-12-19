@@ -23,7 +23,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const t = await getTranslations('controller.ecom')
   const app = findApp((await params).slug)
   if (!app) return { title: t('apps.title') }
-  return ecomMetadata({ path: `/apps/${app.slug}`, title: t(`apps.items.${appKey(app.slug)}.name`), description: t(`apps.items.${appKey(app.slug)}.blurb`) })
+  const key = appKey(app.slug)
+  const description = ['blurb', 'feature1', 'feature2', 'feature3'].map(k => t(`apps.items.${key}.${k}`)).join(' · ')
+  return ecomMetadata({ path: `/apps/${app.slug}`, title: `${t(`apps.items.${key}.name`)}: ${t(`apps.items.${key}.headline`)}`, description })
 }
 
 function Heading({ eyebrow, title, body }: { eyebrow: string; title: string; body?: string }) {

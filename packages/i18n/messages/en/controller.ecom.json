@@ -1,6 +1,8 @@
 {
   "meta": {
-    "description": "Launch and run your online store, Showcase site and business messaging with Jeffi Commerce."
+    "description": "Launch and run your online store, Showcase site and business messaging with Jeffi Commerce.",
+    "homeTitle": "Create your online store in India",
+    "homeDescription": "Open a complete online store with payments, delivery and GST invoices built in, on your own web address and in 9 languages. We run the servers, you run the business."
   },
   "licences": {
     "metaTitle": "Licences",
@@ -738,7 +740,8 @@
     "or": "{a} or {b}"
   },
   "pricing": {
-    "metaTitle": "Pricing",
+    "metaTitle": "Online store pricing in India",
+    "metaDescription": "Monthly price of every Jeffi Commerce plan before GST, what each plan includes and what the add-ons cost. Pay monthly, or yearly and get 12 months for the price of 10.",
     "title": "Pricing",
     "intro": "Every plan includes the complete storefront. As you grow, unlock more of the admin platform. Monthly or yearly — cancel anytime.",
     "loadingAria": "Loading Pricing",
@@ -4526,6 +4529,8 @@
   },
   "apps": {
     "title": "Apps",
+    "metaTitle": "Apps for selling, stock, GST and marketing",
+    "metaDescription": "Every app in a Jeffi Commerce store, from products, orders and stock to delivery, GST, CRM, marketplaces and ads. Each one has a short demo to try.",
     "allApps": "All apps",
     "startStore": "Start your store",
     "comparePlans": "Compare plans",

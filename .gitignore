@@ -72,6 +72,7 @@ next-env.d.ts
 !/scripts/set-secret.sh
 !/scripts/set-gateway-key.sh
 !/scripts/refresh-google-taxonomy.mjs
+!/scripts/indexnow.mjs
 # India DLT SMS template sheet: generator and its reviewed output.
 !/scripts/dlt-template-sheet.mjs
 # The ready-made site themes' generators (packages/store-core/src/lib/site/themes).
