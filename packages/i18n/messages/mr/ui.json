@@ -845,9 +845,7 @@
       "next": "{kind, select, offer {पुढील ऑफर} image {पुढील प्रतिमा} other {पुढील स्लाइड}}",
       "goTo": "{kind, select, offer {ऑफर {number} वर जा} image {प्रतिमा {number} वर जा} other {स्लाइड {number} वर जा}}",
       "scrollLeft": "{label} डावीकडे स्क्रोल करा",
-      "scrollRight": "{label} उजवीकडे स्क्रोल करा",
-      "pause": "स्लाइडशो थांबवा",
-      "play": "स्लाइडशो सुरू करा"
+      "scrollRight": "{label} उजवीकडे स्क्रोल करा"
     }
   },
   "sharedKit": {

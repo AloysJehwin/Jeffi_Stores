@@ -845,9 +845,7 @@
       "next": "{kind, select, offer {அடுத்த சலுகை} image {அடுத்த படம்} other {அடுத்த ஸ்லைடு}}",
       "goTo": "{kind, select, offer {சலுகை {number} க்குச் செல்} image {படம் {number} க்குச் செல்} other {ஸ்லைடு {number} க்குச் செல்}}",
       "scrollLeft": "{label} பகுதியை இடப்புறம் உருட்டு",
-      "scrollRight": "{label} பகுதியை வலப்புறம் உருட்டு",
-      "pause": "ஸ்லைடு காட்சியை இடைநிறுத்து",
-      "play": "ஸ்லைடு காட்சியை இயக்கு"
+      "scrollRight": "{label} பகுதியை வலப்புறம் உருட்டு"
     }
   },
   "sharedKit": {

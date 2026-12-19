@@ -3,6 +3,8 @@ import { normalizeDoc, topBlocks, validateDoc, type Block, type FieldMeta, type 
 import { aiChat } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { HOME_FEED } from '@/lib/catalog/home-feed-config'
+import { keepFeedBlock } from './feed-block'
 import { coreBlockFor, isSectionBlock, siteRegistry } from './blocks'
 
 // Site Builder AI: build a whole page from the blocks this page can have, or correct one block (the one the owner
@@ -104,7 +106,8 @@ ${hint ? `The owner pointed at: "${hint}"\n` : ''}Request: ${prompt}`
 
 /** Builds (or rebuilds) the page from the owner's description, reusing existing blocks of the same type. */
 export async function aiBuildPage(doc: PageDoc, ref: Pick<PageRef, 'audience' | 'surface' | 'page'>, prompt: string, planTypes: string[] | null) {
-  const allowed = siteRegistry.allowedOn(ref).filter(d => !planTypes || !isSectionBlock(d.type) || planTypes.includes(d.type))
+  // The endless feed is the owner's to set up: its block is kept, never written by the AI.
+  const allowed = siteRegistry.allowedOn(ref).filter(d => d.type !== HOME_FEED && (!planTypes || !isSectionBlock(d.type) || planTypes.includes(d.type)))
   const store = await storeDescriptorForPrompt()
   const current = topBlocks(doc).map(b => ({ type: b.type, title: (b.props as { title?: unknown }).title ?? null }))
   const out = await ask(
@@ -155,5 +158,5 @@ Request: ${prompt}`,
   Object.values(blocks).forEach(addKids)
   const result = validateDoc(normalizeDoc({ ...doc, blocks, order }), siteRegistry, ref)
   if (!result.doc.order.length) throw new SiteAiError('The AI picked blocks this page cannot have; try again')
-  return { doc: result.doc, summary: typeof out?.summary === 'string' ? out.summary : `Built ${result.doc.order.length} blocks` }
+  return { doc: keepFeedBlock(result.doc, doc), summary: typeof out?.summary === 'string' ? out.summary : `Built ${result.doc.order.length} blocks` }
 }

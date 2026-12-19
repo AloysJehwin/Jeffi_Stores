@@ -4592,7 +4592,7 @@
       "stats": "Homepage stats (JSON)",
       "statsHint": "Default About stats, an array like {example}; Settings > Homepage > About can replace them. Leave empty for defaults.",
       "homeFeed": "Endless homepage",
-      "homeFeedHint": "After your homepage sections, keep loading rows of products (best sellers, deals, categories, brands) as shoppers scroll. Off: the homepage ends after your sections.",
+      "homeFeedHint": "After your homepage sections, keep loading rows of products (best sellers, deals, categories, brands) as shoppers scroll. Off: the homepage ends after your sections. Once the Endless feed block is published in Site Builder, its own settings decide instead.",
       "poweredBy": "Show 'Made with Jeffi Commerce' in the footer",
       "poweredByHint": "A small link at the very bottom of your store and in order emails.",
       "poweredByLock": "Paid plans (Growth and above) can hide this link."
@@ -5184,6 +5184,10 @@
         "label": "Slides",
         "description": "A slider of offers, categories, products or your own animated slides."
       },
+      "home_feed": {
+        "label": "Endless feed",
+        "description": "Rows of products, categories and brands that keep loading as shoppers scroll. Always at the end of the page."
+      },
       "business_reorder": {
         "label": "Reorder",
         "description": "The business's most-ordered products, with quick add. Signed-in businesses only."
@@ -5466,6 +5470,66 @@
       },
       "featuredForYou": {
         "note": "These picks are personalised per shopper from their browsing and order history, so there is nothing to configure. The section is hidden entirely for signed-out visitors."
+      },
+      "homeFeed": {
+        "note": "The feed always comes after every other section, wherever it sits in the list. It is for the website only, not the mobile app.",
+        "headingHint": "Shown above the first row. Empty: no heading.",
+        "rows": "Rows",
+        "rowsHint": "Switch off the rows you don't want and set the order they come in.",
+        "moveUp": "Move {name} up",
+        "moveDown": "Move {name} down",
+        "noRows": "Every row is switched off, so the feed doesn't show.",
+        "kinds": {
+          "best": "Best sellers",
+          "category": "Newest in a category",
+          "recent": "Recently viewed",
+          "deals": "Deals and discounts",
+          "tiles": "Category tiles",
+          "new": "New arrivals",
+          "picks": "Top picks in a category",
+          "because": "Because you viewed…",
+          "price": "Under a price",
+          "brands": "Brands",
+          "rated": "Top rated"
+        },
+        "categories": "Categories",
+        "categoriesPicked": "{count, plural, one {Using {count} picked category, in the order you ticked them.} other {Using {count} picked categories, in the order you ticked them.}}",
+        "categoriesAll": "None ticked: every category with enough products takes a turn.",
+        "bands": "Price limits",
+        "bandsHint": "Amounts in rupees with commas between them, such as 299, 499, 999. Up to {max}; clear it for the built-in ones.",
+        "rotation": "Rotation",
+        "rotationHint": "Show regular visitors something new.",
+        "rowOrder": "Order of the rows",
+        "productOrder": "Order of the products",
+        "mixes": {
+          "fixed": "Always the same",
+          "daily": "New mix every day",
+          "visit": "New mix on every visit"
+        },
+        "repeat": "Start again at the end",
+        "repeatHint": "When everything has been shown, go round once more until the row limit.",
+        "scrolling": "Scrolling",
+        "loading": "How more rows load",
+        "loadings": {
+          "auto": "Always on scroll",
+          "mixed": "On scroll, then a button",
+          "button": "Button only"
+        },
+        "autoHint": "Shoppers may not reach your footer while rows keep loading.",
+        "autoLoads": "Loads before the button",
+        "autoLoadsHint": "About {rows} rows, then shoppers tap for more.",
+        "rowsPerLoad": "Rows per load",
+        "upTo": "Up to {max}.",
+        "rowSize": "Products per row",
+        "between": "Between {min} and {max}.",
+        "maxRows": "Most rows in one visit",
+        "maxRowsHint": "Up to {max}.",
+        "details": "More options",
+        "soldOut": "Show sold-out products",
+        "soldOutHint": "Off: only products shoppers can buy now.",
+        "backToTop": "Back to top button",
+        "endButton": "Button at the end",
+        "endButtonHint": "Shown once everything has been seen. Empty fields give “Browse all products”."
       },
       "motionHero": {
         "slidesHint": "Each slide needs a background image; the headline and the rest are optional. A background video plays over its image. The foreground image drifts over the background as the slide plays.",

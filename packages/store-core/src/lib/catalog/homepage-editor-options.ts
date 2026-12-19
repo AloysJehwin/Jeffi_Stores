@@ -23,6 +23,8 @@ export interface SectionOptions {
   copyDefaults?: Partial<Record<SectionType, SectionCopy>>
   /** Store-specific built-in tiles, e.g. the About stats from the store settings. */
   tileDefaults?: Partial<Record<SectionType, Record<string, string>[]>>
+  /** Site Controls' endless-feed switch, for a homepage that has no feed block yet. */
+  homeFeed?: boolean
 }
 
 export async function loadHeroData() {
@@ -103,5 +105,6 @@ export async function loadSectionOptions(
             benefits: tileDefaultsFor('benefits', false) ?? [],
           }),
     },
+    homeFeed: storefront.homeFeedEnabled,
   }
 }

@@ -16,7 +16,7 @@ import {
 } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { SlideArrows, SlideDots, SlidePause, SlideProgress, type ArrowsVariant, type DotsSize, type DotsTone } from './SlideControls'
+import { SlideArrows, SlideDots, SlideProgress, type ArrowsVariant, type DotsSize, type DotsTone } from './SlideControls'
 import { useAutoplay } from './useAutoplay'
 import { useSwipe } from './useSwipe'
 
@@ -91,6 +91,8 @@ const SETTLE_MS = 150
 const MIN_OPACITY = 0.35
 const MIN_SCALE = 0.9
 const HIDE_SCROLLBAR = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+// A scroller clips what hangs out of it, so a rail has room inside for its cards' shadows and lift, taken back outside.
+export const RAIL_ROOM = '-mx-2 -mt-3 -mb-6 px-2 pt-3 pb-6'
 const EDGE_MASK =
   '[-webkit-mask-image:linear-gradient(to_right,transparent,#000_15%,#000_85%,transparent)] [mask-image:linear-gradient(to_right,transparent,#000_15%,#000_85%,transparent)]'
 // Wide enough that the first and last card can sit in the middle.
@@ -180,13 +182,12 @@ function Fade({
 
   const swiper = useSwipe({ onSwipe: d => go(active + d), enabled: swipe && many })
   const ms = autoplayMs(autoplay)
-  const [userPaused, setUserPaused] = useState(false)
   const clock = useAutoplay({
     durationMs: ms || DEFAULT_AUTOPLAY_MS,
     resetKey: active,
     onComplete: () => go(active + 1),
     enabled: !!ms && many,
-    paused: swiper.pressed || userPaused,
+    paused: swiper.pressed,
   })
 
   const arrowOpts = opt(arrows, false)
@@ -218,7 +219,6 @@ function Fade({
         </div>
       ))}
 
-      {many && !!ms && <SlidePause paused={userPaused} onToggle={() => setUserPaused(p => !p)} />}
       {many && arrowOpts && (
         <SlideArrows
           onPrev={() => go(active - 1)}
@@ -464,13 +464,12 @@ function Track({
   }
 
   const ms = autoplayMs(autoplay)
-  const [userPaused, setUserPaused] = useState(false)
   const clock = useAutoplay({
     durationMs: ms || DEFAULT_AUTOPLAY_MS,
     resetKey: real,
     onComplete: () => step(1),
     enabled: !!ms && n > 1,
-    paused: held || userPaused,
+    paused: held,
   })
 
   // Neighbouring cards are inert, so a click on one lands on the track: bring that card to the middle.
@@ -496,7 +495,7 @@ function Track({
   const trackBase = cards
     ? `group/slides relative flex gap-[var(--slide-gap)] [--slide-gap:0.75rem] md:[--slide-gap:1.25rem] py-4 overflow-x-auto snap-x snap-mandatory overscroll-x-contain ${HIDE_SCROLLBAR} ${EDGE_MASK} focus:outline-none ${cardWidth}`
     : // relative: a slide's absolute child (an sr-only label) is clipped by the track, not left to widen the page.
-      `relative flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain motion-safe:scroll-smooth ${HIDE_SCROLLBAR} focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 rounded-lg`
+      `relative flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain motion-safe:scroll-smooth ${rail ? `${RAIL_ROOM} scroll-px-2` : ''} ${HIDE_SCROLLBAR} focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 rounded-lg`
 
   return (
     <div
@@ -557,7 +556,6 @@ function Track({
         {cards && <div aria-hidden="true" className={CARD_SPACER} />}
       </div>
 
-      {!!ms && n > 1 && <SlidePause paused={userPaused} onToggle={() => setUserPaused(p => !p)} />}
       {showArrows &&
         (rail ? (
           <SlideArrows

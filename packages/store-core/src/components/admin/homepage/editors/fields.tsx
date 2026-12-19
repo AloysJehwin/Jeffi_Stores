@@ -329,6 +329,7 @@ export function NumberField({
   disabled,
   hint,
   min = 1,
+  max,
   onCommit,
 }: {
   label: string
@@ -336,6 +337,8 @@ export function NumberField({
   disabled: boolean
   hint?: string
   min?: number
+  /** A larger number is saved as this. */
+  max?: number
   onCommit: (v: number) => void
 }) {
   const { draft, setDraft, focused } = useExternalValue(String(value))
@@ -345,6 +348,7 @@ export function NumberField({
       <input
         type="number"
         min={min}
+        max={max}
         value={draft}
         disabled={disabled}
         onFocus={() => {
@@ -353,11 +357,13 @@ export function NumberField({
         onChange={e => setDraft(e.target.value)}
         onBlur={() => {
           focused.current = false
-          const n = parseInt(draft, 10)
-          if (!Number.isFinite(n) || n < min) {
+          const typed = parseInt(draft, 10)
+          if (!Number.isFinite(typed) || typed < min) {
             setDraft(String(value))
             return
           }
+          const n = max === undefined ? typed : Math.min(typed, max)
+          if (n !== typed) setDraft(String(n))
           if (n !== value) onCommit(n)
         }}
         className={INPUT_CLASS}

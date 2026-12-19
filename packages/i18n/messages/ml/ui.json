@@ -845,9 +845,7 @@
       "next": "{kind, select, offer {അടുത്ത ഓഫർ} image {അടുത്ത ചിത്രം} other {അടുത്ത സ്ലൈഡ്}}",
       "goTo": "{kind, select, offer {ഓഫർ {number} ലേക്ക് പോകുക} image {ചിത്രം {number} ലേക്ക് പോകുക} other {സ്ലൈഡ് {number} ലേക്ക് പോകുക}}",
       "scrollLeft": "{label} ഇടത്തേക്ക് സ്ക്രോൾ ചെയ്യുക",
-      "scrollRight": "{label} വലത്തേക്ക് സ്ക്രോൾ ചെയ്യുക",
-      "pause": "സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക",
-      "play": "സ്ലൈഡ്ഷോ പ്ലേ ചെയ്യുക"
+      "scrollRight": "{label} വലത്തേക്ക് സ്ക്രോൾ ചെയ്യുക"
     }
   },
   "sharedKit": {

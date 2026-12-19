@@ -147,7 +147,7 @@ export default function ProductCard({
         >
           {/* Image wrapper */}
           <div className="relative mx-3 mt-3">
-            <div className="ui-media relative aspect-[5/3] max-sm:min-h-24 border-2 border-border-default overflow-hidden rounded-lg">
+            <div className="ui-media relative w-full aspect-[5/3] max-sm:min-h-24 border-2 border-border-default overflow-hidden rounded-lg">
               {primaryImage ? (
                 <>
                   <img

@@ -1,5 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
 import { PRIOR_PRICE_SQL } from '@/lib/queries/shared'
+import { HOME_FEED } from '@/lib/catalog/home-feed-config'
 import {
   forSurface,
   rowAudience,
@@ -32,6 +33,21 @@ export async function getConfiguredSections(
   return (await getAudienceSections(surface, page, 'store')).sections
 }
 
+const sectionRows = (where = '') =>
+  queryMany<HomepageSection>(
+    `SELECT id, type, title, subtitle, eyebrow, cta_label, cta_url, config,
+              display_order, is_active, starts_at, ends_at,
+              ${SURFACE_COLUMN_SQL('s')}, ${PAGE_COLUMN_SQL('s')}, ${AUDIENCE_COLUMN_SQL('s')}
+       FROM homepage_sections s ${where}
+       ORDER BY display_order ASC, created_at ASC`
+  )
+
+/** The store homepage's endless-feed section on a surface, shown or not; null when the layout has none. */
+export async function getFeedSection(surface: HomepageSurface, rows?: HomepageSection[]): Promise<HomepageSection | null> {
+  const all = rows ?? (await sectionRows(`WHERE s.type = '${HOME_FEED}'`).catch(() => [] as HomepageSection[]))
+  return forSurface(all, surface).find(r => r.type === HOME_FEED && rowPage(r) === 'home' && rowAudience(r) === 'store') ?? null
+}
+
 /**
  * One page's visible sections for an audience, and the audience actually served: the business
  * homepage falls back to the store's while it has nothing visible on this surface (or the website).
@@ -45,15 +61,10 @@ export async function getAudienceSections(
 ): Promise<{ audience: HomepageAudience; sections: HomepageSection[] }> {
   const home = page === 'home'
   try {
-    rows ??= await queryMany<HomepageSection>(
-      `SELECT id, type, title, subtitle, eyebrow, cta_label, cta_url, config,
-              display_order, is_active, starts_at, ends_at,
-              ${SURFACE_COLUMN_SQL('s')}, ${PAGE_COLUMN_SQL('s')}, ${AUDIENCE_COLUMN_SQL('s')}
-       FROM homepage_sections s
-       ORDER BY display_order ASC, created_at ASC`
-    )
-    // Page first, so a listing's rows never count as a layout of the homepage's (or vice versa).
-    const onPage = rows.filter(r => rowPage(r) === page)
+    rows ??= await sectionRows()
+    // Page first, so a listing's rows never count as a layout of the homepage's (or vice versa). The endless feed is
+    // not one of the sections: the page draws it after them (homeFeedSettings).
+    const onPage = rows.filter(r => rowPage(r) === page && r.type !== HOME_FEED)
     // Window filtering happens in JS, never SQL: a SQL NOW() would be baked into the
     // page's ISR cache entry and never re-evaluate.
     if (audience === 'business' && home) {

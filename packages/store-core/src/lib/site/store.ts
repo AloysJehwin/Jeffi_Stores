@@ -40,6 +40,7 @@ import type { HomepageDraftState } from '@/lib/catalog/homepage-draft'
 import { siteRegistry } from './blocks'
 import { CodeSectionInvalid, canvasCodeSections, recompileCodeSections, upgradeCodeSections } from './code/compile'
 import { DEFAULT_FOOTER_COLUMNS, DEFAULT_NAV } from './chrome-types'
+import { feedBlockOf, keepFeedBlock, pageHasFeed } from './feed-block'
 import { docToRows, sectionsToDoc } from './legacy'
 import { isListingKey, listingBetweenDoc } from './listing'
 
@@ -345,11 +346,13 @@ export async function saveDraftPage(draftId: string, ref: PageRef, input: unknow
   if (!surfaceAllows(ref.surface, ref.page)) throw new SiteDocInvalid([{ message: 'That page has no layout on this surface' }])
   const result = validateDoc(input, siteRegistry, ref)
   if (!result.ok) throw new SiteDocInvalid(result.issues)
-  const doc = await recompileCodeSections(result.doc, { page: ref.page }).catch(e => {
+  let doc = await recompileCodeSections(result.doc, { page: ref.page }).catch(e => {
     throw e instanceof CodeSectionInvalid ? new SiteDocInvalid(e.issues) : e
   })
   const key = pageRefKey(ref)
   const live = await getLivePage(ref)
+  // A page built again (AI, a theme pack) comes without the endless feed's block: the page's own settings stay.
+  if (pageHasFeed(ref)) doc = keepFeedBlock(doc, feedBlockOf(doc) ? null : ((await getSiteDraft(draftId))?.docs.pages?.[key] ?? live?.doc))
   const r = await queryOne<{ id: string }>(
     `UPDATE site_drafts
         SET docs = jsonb_set(jsonb_set(docs, '{pages}', COALESCE(docs -> 'pages', '{}'::jsonb)), ARRAY['pages', $2], $3::jsonb),

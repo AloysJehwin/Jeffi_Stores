@@ -5,7 +5,7 @@ import { DEFAULT_FOOTER_COLUMNS, DEFAULT_NAV } from './chrome-types'
 import { cleanTree } from './composed'
 import { MAX_SOURCE_BYTES } from './code/allow'
 
-// The homepage's 32 section types as Site Builder blocks. Their settings keep the section shape (copy fields plus
+// The homepage's section types as Site Builder blocks. Their settings keep the section shape (copy fields plus
 // `config`) so the existing section components render them unchanged; typed per-block fields replace `config` as each
 // block gets its own form (Phase 2).
 
@@ -25,7 +25,7 @@ export type SectionBlockProps = z.infer<typeof SectionBlockProps>
 
 const COMMERCE = new Set<SectionType>([
   'product_row', 'category_grid', 'brand_carousel', 'category_showcase', 'deal_of_the_day', 'featured_for_you',
-  'countdown_deal', 'recently_viewed', 'category_tabs', 'bundle_spotlight', 'back_in_stock', 'product_spotlight', 'offer_slider',
+  'countdown_deal', 'recently_viewed', 'category_tabs', 'bundle_spotlight', 'back_in_stock', 'product_spotlight', 'offer_slider', 'home_feed',
 ])
 const INTERACTIVE = new Set<SectionType>(['motion_hero', 'stories', 'rewards_game', 'slides'])
 
@@ -53,6 +53,8 @@ export const SECTION_BLOCKS = SECTION_TYPES.map(t => {
     audiences: meta.audiences,
     surfaces: surfacesOf(t),
     singleton: meta.singleton,
+    // Hidden to switch it off; deleted, the page would fall back to the Site Controls switch.
+    locked: t === 'home_feed',
     plan: meta.plan,
     fields: {
       title: { kind: 'text', label: 'Heading', aiHint: 'Short heading in the store voice' },

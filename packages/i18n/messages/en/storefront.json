@@ -1160,7 +1160,8 @@
       "move": "↕ Move",
       "moveTitle": "Drag to move this block",
       "moving": "Moving: {text}",
-      "block": "block"
+      "block": "block",
+      "feedMore": "More rows load here as shoppers scroll."
     },
     "business": {
       "signIn": "Sign In",
