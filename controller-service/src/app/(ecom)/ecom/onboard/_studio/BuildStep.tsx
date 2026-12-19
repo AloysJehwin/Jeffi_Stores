@@ -16,9 +16,11 @@ import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, stu
 import PageAssembling from './PageAssembling'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
 import VisualStudio from './VisualStudio'
+import ImageField from '../showcase/_builder/ImageField'
 import { pageName } from './PlanStep'
 import type { StudioEvent } from '@/lib/site/studio/types'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { SpotDialog, spotIn, type PickedSpot, type PictureDesk } from '../showcase/_builder/usePictureDesk'
 
 // The live build and, once built, the preview with tweaks. Pages stream in one by one (home first) and the preview
 // follows the latest finished page until the owner picks one. Picking a section and saying what to change rewrites
@@ -214,6 +216,7 @@ export default function BuildStep({
   onAiDown,
   onWalletLow,
   aiDown = false,
+  pictures,
 }: {
   view: StudioView
   onView: (v: StudioView) => void
@@ -227,6 +230,8 @@ export default function BuildStep({
   onWalletLow?: (e: StudioError) => void
   /** While Claude is unreachable the preview stays, without the AI actions. */
   aiDown?: boolean
+  /** A Showcase: its pictures are filled and changed on the preview. */
+  pictures?: PictureDesk
 }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
@@ -565,26 +570,34 @@ export default function BuildStep({
       stop = true
     }
   }, [picked])
-  const commitContent = (e: LiteralEdit) => {
+  const commitContent = (e: LiteralEdit, credit?: unknown) => {
     if (!picked) return
     if (building || working || editing) return showToast(building ? t('studio.build.waitBuild') : t('studio.build.waitChange'), 'error')
-    void edit({ page: picked.page, op: 'content', blockId: picked.blockId, edits: [e] }, t('studio.build.saved'))
+    void edit({ page: picked.page, op: 'content', blockId: picked.blockId, edits: [e], ...(credit ? { credit } : {}) }, t('studio.build.saved'))
   }
   const showOutline = homeReady && !!currentPage && !currentPage.themed && stateOf(current) === 'done'
 
   // The preview shows move handles while arranging is possible, and its drops arrive here.
   const visualFirst = showcase && visualOk
   const arrange = canArrange && !picking && (!visualFirst || classic)
-  const latest = useRef({ arrange, move: moveSection, outlineOf, showcase })
-  latest.current = { arrange, move: moveSection, outlineOf, showcase }
+  const takesPictures = showcase && !!pictures && !building && !working
+  const [spot, setSpot] = useState<PickedSpot | null>(null)
+  // Where the page stood before it was drawn again with a new picture.
+  const scrollBack = useRef<number | null>(null)
+  const latest = useRef({ arrange, move: moveSection, outlineOf, showcase, takesPictures })
+  latest.current = { arrange, move: moveSection, outlineOf, showcase, takesPictures }
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       const w = previewWindow(root.current)
       if (!w || e.source !== w || e.origin !== window.location.origin || e.data?.type !== 'studio-preview') return
       const d = e.data
       if (d.event === 'ready') {
-        w.postMessage({ type: 'studio-preview', arrange: latest.current.arrange }, window.location.origin)
+        w.postMessage({ type: 'studio-preview', arrange: latest.current.arrange, pictures: latest.current.takesPictures }, window.location.origin)
         if (latest.current.showcase) setUnfilled(unfilledIn(w))
+        if (scrollBack.current !== null) w.scrollTo({ top: scrollBack.current, behavior: 'instant' })
+        scrollBack.current = null
+      } else if (d.event === 'picture') {
+        if (latest.current.takesPictures) setSpot(spotIn(d))
       } else if (d.event === 'move' && typeof d.page === 'string' && typeof d.blockId === 'string' && typeof d.target === 'string') {
         const now = latest.current.outlineOf(d.page).map(x => x.id)
         const rest = now.filter(id => id !== d.blockId)
@@ -599,8 +612,19 @@ export default function BuildStep({
     return () => window.removeEventListener('message', onMessage)
   }, [])
   useEffect(() => {
-    previewWindow(root.current)?.postMessage({ type: 'studio-preview', arrange }, window.location.origin)
-  }, [arrange, version])
+    previewWindow(root.current)?.postMessage({ type: 'studio-preview', arrange, pictures: takesPictures }, window.location.origin)
+  }, [arrange, takesPictures, version])
+
+  // Details or pictures saved since the preview was drawn: it draws them once it is on screen.
+  const savedShown = useRef(pictures?.saved ?? 0)
+  const savedNow = pictures?.saved ?? 0
+  const previewShown = !!pictures?.shown
+  useEffect(() => {
+    if (!previewShown || savedShown.current === savedNow) return
+    savedShown.current = savedNow
+    scrollBack.current = previewWindow(root.current)?.scrollY ?? null
+    setVersion(n => n + 1)
+  }, [previewShown, savedNow])
 
   // A Showcase has no page list (one page): its section progress shows in the status line, the bar and the preview.
   const pageSec = showcase && stateOf(home) === 'building' ? section[home] : undefined
@@ -638,6 +662,7 @@ export default function BuildStep({
       <VisualStudio
         session={s}
         allowance={view.allowance}
+        pictures={pictures}
         onClose={() => {
           setVisual(false)
           setPicked(null)
@@ -889,7 +914,21 @@ export default function BuildStep({
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-                  <CodeContentFields literals={literals} disabled={building || !!working || editing} onCommit={commitContent} inputClass={fieldInput} />
+                  <CodeContentFields
+                    literals={literals}
+                    disabled={building || !!working || editing}
+                    onCommit={e => commitContent(e)}
+                    inputClass={fieldInput}
+                    renderImage={
+                      pictures &&
+                      (p => (
+                        <>
+                          <span className="mb-1 block text-xs font-medium text-foreground-secondary">{p.literal.label}</span>
+                          <ImageField value={p.literal.value || null} onChange={u => u && p.onCommit(u)} onPicture={x => commitContent({ id: p.literal.id, from: p.literal.value, to: x.image }, x.credit)} subject={pictures.spot('page:0')?.subject} kind="work" label={t('studio.visual.upload')} siteId={pictures.siteId} />
+                        </>
+                      ))
+                    }
+                  />
                 </div>
               )}
             </aside>
@@ -915,6 +954,7 @@ export default function BuildStep({
           </button>
         </div>
       )}
+      {spot && pictures && <SpotDialog desk={pictures} at={spot} onClose={() => setSpot(null)} onPlaced={() => showToast(t('showcase.picture.placed'), 'success')} />}
     </div>
   )
 }

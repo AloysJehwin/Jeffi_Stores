@@ -1,0 +1,107 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const { findStock, copyStock, generateImage, runPaid, canPay, walletTenant, workspace, PaidError } = vi.hoisted(() => {
+  class PaidError extends Error {
+    constructor(public code: string, public status: number, public balanceInr = 0, public neededInr = 0) {
+      super(code)
+    }
+  }
+  return { findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), walletTenant: vi.fn(), workspace: vi.fn(), PaidError }
+})
+vi.mock('server-only', () => ({}))
+vi.mock('@/lib/ai/stock', () => ({ findStock, copyStock }))
+vi.mock('@/lib/ai/media', () => ({ generateImage }))
+vi.mock('@/lib/ai/paid-generation', () => ({ runPaidGeneration: runPaid, PaidGenerationError: PaidError }))
+vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: canPay }))
+vi.mock('@/lib/site/studio/element-ai', () => ({ SIZE: { wide: [1536, 864], landscape: [1344, 1008], portrait: [960, 1200], square: [1024, 1024] } }))
+vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: workspace }))
+vi.mock('@/lib/tenant-registry/tenants', () => ({ SIGNUP_CREDIT_INR: 100 }))
+vi.mock('@controller/lib/showcase/billing', () => ({ showcaseWalletTenant: walletTenant }))
+vi.mock('@controller/lib/showcase-builder/build', () => ({ WALLET_URL: '/dashboard/wallet' }))
+
+import { makePicture, photoQuery, pickPhoto, picturePrice, searchPhotos } from '@controller/lib/showcase-builder/pictures'
+
+const hit = (provider: 'pexels' | 'pixabay', id: string, over = {}) => ({
+  provider, id, url: `https://images.pexels.com/${id}.jpeg?w=1920`, width: 1920, height: 1280, alt: 'Cake', photographer: 'S. Iyer', photographerUrl: null, pageUrl: `https://x.test/${id}`, ...over,
+})
+const site = { id: 'site-1', slug: 'brownies', business: { name: 'Brownie House', profession: 'Home baker' } } as any
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  walletTenant.mockResolvedValue('t-1')
+  canPay.mockResolvedValue({ ok: true, balance: 100, floor: 0, unlimited: false, shortInr: 0 })
+  runPaid.mockImplementation(async (_o: unknown, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: 20 }))
+  generateImage.mockResolvedValue({ images: [{ url: 'https://cdn.test/made.webp' }] })
+})
+
+describe('free photos', () => {
+  it('keeps the words of any language and drops the rest', () => {
+    expect(photoQuery('  Chocolate, Brownie!! ')).toBe('chocolate brownie')
+    expect(photoQuery('चॉकलेट केक')).toBe('चॉकलेट केक')
+    expect(photoQuery({})).toBe('')
+  })
+
+  it('takes both libraries in turn, with a small picture for each', async () => {
+    findStock.mockImplementation(async (_q, _s, p) => (p === 'pexels' ? [hit('pexels', '1'), hit('pexels', '2')] : [hit('pixabay', '7', { thumbUrl: 'https://cdn.pixabay.com/7_640.jpg' })]))
+    const photos = await searchPhotos('cake', 'landscape')
+    expect(photos!.map(p => p.id)).toEqual(['pexels:1', 'pixabay:7', 'pexels:2'])
+    expect(photos![0].thumb).toBe('https://images.pexels.com/1.jpeg?w=480')
+    expect(photos![1].thumb).toBe('https://cdn.pixabay.com/7_640.jpg')
+  })
+
+  it('shows one library when the other is down, and says so when both are', async () => {
+    findStock.mockImplementation(async (_q, _s, p) => (p === 'pexels' ? null : [hit('pixabay', '7')]))
+    expect(await searchPhotos('cake', 'landscape')).toHaveLength(1)
+    findStock.mockResolvedValue(null)
+    expect(await searchPhotos('cake', 'landscape')).toBeNull()
+  })
+
+  it('copies only a photo found again in the same search', async () => {
+    findStock.mockResolvedValue([hit('pexels', '1')])
+    copyStock.mockResolvedValue({ url: 'https://cdn.test/stock/pexels-1.webp', alt: 'Cake', credit: { name: 'S. Iyer' } })
+    expect(await pickPhoto('cake', 'landscape', 'pexels:1')).toMatchObject({ url: 'https://cdn.test/stock/pexels-1.webp' })
+    expect(copyStock).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }), { skipGallery: true })
+    expect(await pickPhoto('cake', 'landscape', 'pexels:2')).toBeNull()
+    expect(await pickPhoto('cake', 'landscape', 'other:1')).toBeNull()
+    expect(copyStock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a picture made by AI', () => {
+  it('says the price and whether the wallet covers it, without opening one', async () => {
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: true, balanceInr: 100 })
+    // No workspace yet: it opens with the welcome credit at the first paid picture.
+    walletTenant.mockResolvedValue(null)
+    expect(await picturePrice(site)).toMatchObject({ canPay: true, balanceInr: 100 })
+    walletTenant.mockRejectedValue(new Error('db'))
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet' })
+    expect(workspace).not.toHaveBeenCalled()
+  })
+
+  it('charges the flat price and makes it in the shape asked for', async () => {
+    expect(await makePicture(site, 'brownies on a board', 'square', 20)).toEqual({ ok: true, url: 'https://cdn.test/made.webp', alt: 'brownies on a board', chargedInr: 20 })
+    expect(runPaid.mock.calls[0][0]).toMatchObject({ tenantId: 't-1', capInr: 20, feature: 'showcase_picture' })
+    expect(runPaid.mock.calls[0][0].ref.length).toBeLessThanOrEqual(58)
+    expect(generateImage).toHaveBeenCalledWith(expect.objectContaining({ width: 1024, height: 1024, skipGallery: true, prompt: expect.stringContaining('Home baker') }))
+  })
+
+  it('charges nothing for an old price, an empty wallet or one it can’t read', async () => {
+    expect(await makePicture(site, 'cake', 'wide', 10)).toMatchObject({ ok: false, status: 409, code: 'price_changed' })
+    canPay.mockResolvedValue({ ok: false, balance: 5, floor: 0, unlimited: false, shortInr: 15 })
+    expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 402, code: 'wallet_low', extra: { neededInr: 15, balanceInr: 5 } })
+    canPay.mockRejectedValue(new Error('db'))
+    expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 503 })
+    expect(runPaid).not.toHaveBeenCalled()
+  })
+
+  it('fails inside the paid run, which gives the money back, when no picture comes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    generateImage.mockResolvedValue({ images: [] })
+    expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 502, code: 'failed' })
+    await expect(runPaid.mock.results[0].value).rejects.toThrow()
+    generateImage.mockRejectedValue(Object.assign(new Error('moderation'), { status: 400 }))
+    expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 422, code: 'words' })
+    runPaid.mockRejectedValue(new PaidError('wallet_low', 402, 3, 17))
+    expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 402, code: 'wallet_low', extra: { neededInr: 17 } })
+  })
+})

@@ -46,6 +46,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<{ error: string; field?: string } | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [saved, setSaved] = useState(0)
   const [slug, setSlug] = useState<SlugState>({ state: initialSite ? 'ok' : 'idle' })
   const latest = useRef(form)
   latest.current = form
@@ -115,6 +116,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
       setSaveError(null)
       if (req.sendContent) savedContent.current = f.content
       if (latest.current === f) setDirty(false)
+      setSaved(n => n + 1)
       return true
     } catch {
       setSaveError({ error: t('showcase.save.offline') })
@@ -187,7 +189,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
     return () => window.removeEventListener('pagehide', flush)
   }, [])
 
-  return { form, setForm, site, setSite, saving, saveError, dirty, saveNow, slug, refresh }
+  return { form, setForm, site, setSite, saving, saveError, dirty, saved, saveNow, slug, refresh }
 }
 
 /** When a design run ends (the studio's session leaves 'building'), the form takes in what it added. */

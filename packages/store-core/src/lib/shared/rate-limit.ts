@@ -32,6 +32,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/forms\//, config: { windowSecs: 60, max: 10 } },
   // A Showcase claim link redeems a bearer token: login-grade.
   { pattern: /^\/api\/ecom\/claim(\/|$)/, config: { windowSecs: 60, max: 10 } },
+  // Photo search shares the platform's library quota; a made picture is paid work.
+  { pattern: /^\/api\/ecom\/onboard\/showcase\/pictures(\/|$)/, config: { windowSecs: 60, max: 40 } },
   { pattern: /^\/api\/ecom\/partners\/apply$/, config: { windowSecs: 3600, max: 5 } },
   // Staff capture surface (email-OTP, no client cert): login-grade limits on auth, normal on the rest.
   { pattern: /^\/api\/staff\/auth\//, config: { windowSecs: 60, max: 5 } },

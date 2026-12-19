@@ -20,6 +20,8 @@ export interface RenderCtx {
   claimPriority: () => boolean
   /** The editor's canvas only: attributes for the part's root element naming the tree node it draws (`data-e`). */
   edit?: Record<string, string> | null
+  /** The Showcase studio's preview only: records carry the `spot` their picture fills, for markSpot. */
+  spots?: boolean
 }
 
 export interface CodeComponentDef {

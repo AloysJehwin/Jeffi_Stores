@@ -10,6 +10,15 @@ export type ElementAsk =
   | { kind: 'text'; action: 'rewrite' | 'shorten' | 'translate'; text: string; language?: string; context?: string }
   | { kind: 'picture'; subject: string; aspect?: string | null }
 
+export interface ImagePickerProps {
+  value: string
+  disabled: boolean
+  /** What the picture shows (its description) and its shape ("4:3"), when written on it. */
+  subject?: string
+  aspect?: string
+  onPick: (url: string, more?: { alt?: string; credit?: unknown }) => void
+}
+
 export interface SiteEditorHost {
   /** Names what is being edited (the toolbar). */
   title: string
@@ -27,8 +36,12 @@ export interface SiteEditorHost {
   storeData?: boolean
   /** The theme, for the style panel's colours and fonts. */
   theme?: ThemeTokens | null
-  /** The host's own picture picker (its uploads, its library), reporting the chosen URL. */
-  renderImagePicker?(p: { value: string; disabled: boolean; onPick: (url: string) => void }): ReactNode
+  /** The host's own picture picker (its uploads, its library), reporting the chosen URL, and a stock photo's credit. */
+  renderImagePicker?(p: ImagePickerProps): ReactNode
+  /** The picture a place takes from the page's own content (`data-pic` on the canvas: a Showcase's), changed by the host. */
+  renderDataPicture?(place: string): ReactNode
+  /** Bumped when that content changed: the canvas draws again. */
+  dataVersion?: number
   /**
    * A classic block's own fields (admin: the forms editor's BlockInspector). Each change comes back as the whole block;
    * the editor keeps its props and visibility as an undoable step and the canvas redraws after the save.

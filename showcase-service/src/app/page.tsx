@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, normalizeDoc, normalizeTheme, themeCssVars } from '@jeffi/site-blocks'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
-import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
+import { pageCredits } from '@/lib/ai/stock-credits'
+import { contentCredits } from '@/lib/showcase/views'
 import { isCrawler } from '@/lib/catalog/web-surface'
 import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
@@ -88,7 +89,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
         <a href="#main-content" className="skip-link">{skipLabel}</a>
         <LeadNotice state={lead} why={why} />
         <main id="main-content" tabIndex={-1}>{body}</main>
-        <PhotoCredits credits={[...pictureCredits(site.content.pictures), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
+        <PhotoCredits credits={[...contentCredits(site.content), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
         <p className="px-4 pb-2 text-center text-xs">
           <a href="/accessibility" className="inline-flex min-h-[24px] items-center text-foreground-secondary underline underline-offset-2">
             {tShowcase('accessibility.link')}

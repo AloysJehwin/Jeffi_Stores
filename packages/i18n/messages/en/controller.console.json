@@ -740,7 +740,9 @@
       "move": "↕ Move",
       "dragHint": "Drag to move this section",
       "moving": "Moving {label}",
-      "movingSection": "Moving section"
+      "movingSection": "Moving section",
+      "addPicture": "Add picture",
+      "changePicture": "Change picture"
     },
     "sample": {
       "pendingTitle": "Almost there",
@@ -5959,6 +5961,7 @@
     "outreach_sketch_image": "Outreach sketch pictures",
     "site_generation": "Site generation",
     "showcase_generation": "Showcase generation",
+    "showcase_picture": "Showcase pictures",
     "vision": "Vision / OCR",
     "quotation_ocr": "Quotation OCR",
     "wa_inbox_analyze": "WhatsApp inbox: reading messages",

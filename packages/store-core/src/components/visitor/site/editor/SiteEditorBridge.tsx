@@ -27,7 +27,7 @@ import type { RichSession } from './rich-text'
 // scroll-to { y }, measure { block, id, req }, place { block, id, rect | null, frame?, frameMinHeight? }, rotate { block, id, deg },
 // flash { block, ids } (what an AI change touched, lit up for a moment), overflow { req } (the page check's screen
 // sizes: what runs past this frame's width, answered without editing mode).
-// Messages out: ready, select { block, id, tag, cmp, text, shift }, ops { block, ops, rich? }, applied { block, ops, seq },
+// Messages out: ready, select { block, id, tag, cmp, text, shift, pic? (the place a content picture fills) }, ops { block, ops, rich? }, applied { block, ops, seq },
 // scroll { y }, key { action: 'undo' | 'redo' | 'delete' | 'escape' | 'group' | 'ungroup' | 'copy' | 'cut' | 'paste' |
 // 'duplicate' | 'nudge' (dx, dy) | 'resize' (dx, dy) }, measured { req, rect, frame, frameHeight },
 // placed { block, id, rect, sized }, rotated { block, id, deg }, overflowed { req, width, items: { block, id, right }[] }.
@@ -94,12 +94,17 @@ export default function SiteEditorBridge() {
       for (let p = el.parentElement; p && top?.contains(p); p = p.parentElement) if (p === top || getComputedStyle(p).position !== 'static') return p
       return null
     }
+    /** The content picture's place the element is in, or the only one inside it. */
+    const placeOf = (el: HTMLElement) => {
+      const inside = el.querySelectorAll<HTMLElement>('[data-pic]')
+      return (el.closest<HTMLElement>('[data-pic]') ?? (inside.length === 1 ? inside[0] : null))?.dataset.pic
+    }
     const select = (el: HTMLElement | null, shift = false) => {
       const id = el?.dataset.e ?? null
       // Shift-click only reports the click: the editor settles the selection and sends it back.
       if (!shift || !id) mark(el)
       if (!el) return
-      send({ type: 'select', block: blockOf(el), id, tag: el.tagName.toLowerCase(), cmp: el.hasAttribute('data-e-cmp'), text: id && textOnly(el) ? el.textContent : null, shift: shift && !!id })
+      send({ type: 'select', block: blockOf(el), id, tag: el.tagName.toLowerCase(), cmp: el.hasAttribute('data-e-cmp'), text: id && textOnly(el) ? el.textContent : null, shift: shift && !!id, ...(id ? { pic: placeOf(el) } : {}) })
     }
     /** Typing in a field (or an element being edited): keys belong to it. */
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))

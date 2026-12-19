@@ -15,6 +15,8 @@ interface PixabayHit {
   type?: string
   tags?: string
   largeImageURL?: string
+  /** Up to 640 px, for search results only. */
+  webformatURL?: string
   imageWidth?: number
   imageHeight?: number
   user_id?: number
@@ -38,6 +40,7 @@ export function parsePixabay(json: unknown): StockImage[] {
       provider: 'pixabay',
       id: String(h.id),
       url: h.largeImageURL,
+      ...(h.webformatURL ? { thumbUrl: h.webformatURL } : {}),
       width: Math.round(h.imageWidth * scale),
       height: Math.round(h.imageHeight * scale),
       alt: (h.tags ?? '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 4).join(', '),

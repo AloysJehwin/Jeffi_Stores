@@ -2,11 +2,13 @@
 
 import { useEffect } from 'react'
 import { useTranslations } from 'next-intl'
+import { pictureButtons } from './picture-buttons'
 
 // Runs inside the studio's preview frame. Links don't navigate (a link to another page of the site asks the wizard to
 // show it instead), forms don't submit, and in picking mode a click selects the section under the pointer. While the
 // wizard lets the owner arrange the page (`arrange`), a hovered section shows a handle: dragging it draws a drop line
-// between that page's sections and the release asks the wizard to move it ('move'). Talks to the wizard by
+// between that page's sections and the release asks the wizard to move it ('move'). While it takes pictures
+// (`pictures`), each picture from the content has a button to fill or change it ('picture'). Talks to the wizard by
 // postMessage on the same origin (type 'studio-preview').
 
 // [path, page, the page to show instead when the session has no design for it (an older plan)]
@@ -47,6 +49,7 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
     const has = new Set(planned.split('|'))
     let picking = false
     let arrange = false
+    let pictures = false
     const root = document.documentElement
     const select = (id: string | null) => {
       document.querySelectorAll('[data-studio-selected]').forEach(el => el.removeAttribute('data-studio-selected'))
@@ -58,8 +61,10 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
         arrange = !!e.data.arrange
         mover.refresh()
       }
+      if ('pictures' in e.data) pictures = !!e.data.pictures
+      if ('picking' in e.data) picking = !!e.data.picking
+      buttons.refresh()
       if (!('picking' in e.data)) return
-      picking = !!e.data.picking
       mover.refresh()
       root.classList.toggle('studio-picking', picking)
       select(typeof e.data.picked === 'string' ? e.data.picked : null)
@@ -98,12 +103,18 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
       hint: t('studioPreview.bridge.dragHint'),
       moving: label => (label ? t('studioPreview.bridge.moving', { label }) : t('studioPreview.bridge.movingSection')),
     })
+    const buttons = pictureButtons(
+      () => pictures && !picking,
+      { add: t('studioPreview.bridge.addPicture'), change: t('studioPreview.bridge.changePicture') },
+      (spot, ratio) => send({ event: 'picture', spot, ratio })
+    )
     window.addEventListener('message', onMessage)
     window.addEventListener('click', onClick, true)
     window.addEventListener('submit', onSubmit, true)
     send({ event: 'ready' })
     return () => {
       mover.dispose()
+      buttons.dispose()
       window.removeEventListener('message', onMessage)
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('submit', onSubmit, true)

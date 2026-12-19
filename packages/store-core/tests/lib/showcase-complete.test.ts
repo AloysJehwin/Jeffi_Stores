@@ -50,13 +50,13 @@ function compile(source: string): Promise<CompiledSection> {
 }
 
 /** The page as showcase-service draws it, as a document, with which sections drew. */
-async function drawPage(sources: string[], view: ShowcaseView) {
+async function drawPage(sources: string[], view: ShowcaseView, spots = false) {
   const sections = await Promise.all(sources.map(compile))
   const data = showcaseSiteData(view)
   const plan = await planSections(sections, data)
   const parts = await Promise.all(
     sections.map(async (section, i) => {
-      const el = await CodeSection({ section, id: `b${i}`, page: 'showcase', data, priority: i === 0, always: plan.always[i], anchors: plan.anchors })
+      const el = await CodeSection({ section, id: `b${i}`, page: 'showcase', data, priority: i === 0, always: plan.always[i], anchors: plan.anchors, spots })
       return el ? renderToStaticMarkup(createElement('div', null, await resolve(el))) : ''
     })
   )
@@ -123,6 +123,18 @@ describe('a Showcase template with only a name and a phone', () => {
       const work = { ...mood, work: [{ title: 'A wedding', image: 'https://cdn.example.com/work.webp' }] }
       const b = await drawPage(sources, bare(work))
       expect(b.root.querySelector('h1')?.closest('[data-code-section]')?.querySelector('img[src*="work.webp"]')).not.toBeNull()
+    }, 60_000)
+
+    it(`${style}: the editor's preview marks every picture place, the live page none`, async () => {
+      const content = { ...emptyShowcaseContent(), services: [{ title: 'Filter coffee' }, { title: 'Bakes', image: 'https://cdn.example.com/bakes.webp' }] }
+      const marks = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[data-pic]')].map(e => `${e.dataset.pic}${e.hasAttribute('data-pic-blank') ? ' blank' : ''}`)
+      expect(marks((await drawPage(sources, bare(content))).root)).toEqual([])
+      const { root } = await drawPage(sources, bare(content), true)
+      expect(marks(root)).toContain('page:0 blank')
+      for (const m of marks(root)) expect(m).toMatch(/^(page:[0-5]|service:[01])( blank)?$/)
+      const filled = await drawPage(sources, bare({ ...content, pictures: [{ image: 'https://cdn.example.com/mood.webp', at: 0 }] }), true)
+      expect(marks(filled.root)).toContain('page:0')
+      expect(marks(filled.root)).not.toContain('page:0 blank')
     }, 60_000)
 
     it(`${style}: every section passes the Showcase lint`, async () => {

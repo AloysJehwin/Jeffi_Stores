@@ -7,6 +7,8 @@ import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcasePagePictur
 // with the country code. Pure, so the forms and the routes read the same rules.
 
 export const SHOWCASE_LIMITS = { services: 24, work: 30, reviews: 20, stats: 8, faqs: 20, pictures: 6 } as const
+/** A place BusinessPicture can name (its index). */
+export const isPictureIndex = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < SHOWCASE_LIMITS.pictures
 export const SHOWCASE_SOCIALS: SocialNetwork[] = ['instagram', 'facebook', 'youtube', 'x', 'linkedin', 'pinterest']
 
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
@@ -60,11 +62,14 @@ export function cleanBusiness(input: unknown): ShowcaseBusiness {
 // The AI's suggestions keep their mark until the owner edits them (the editor drops it).
 const ai = (x: Record<string, unknown>) => (x.ai === true ? { ai: true as const } : {})
 
+// A credit stays only while the picture is still the stock file it names (a replaced picture loses it).
+const creditOf = (x: Record<string, unknown>) => (isStockImageUrl(x.image) ? cleanStockCredit(x.credit) : null)
+
 export function cleanContent(input: unknown): ShowcaseContent {
   const c = rec(input)
   const services: ShowcaseService[] = list(c.services)
     .map(rec)
-    .map(x => opt({ title: text(x.title, 120), description: para(x.description, 600), price: text(x.price, 60), image: https(x.image) || null, ...ai(x) }))
+    .map(x => opt({ title: text(x.title, 120), description: para(x.description, 600), price: text(x.price, 60), image: https(x.image) || null, credit: creditOf(x), ...ai(x) }) as ShowcaseService)
     .filter(x => x.title)
     .slice(0, SHOWCASE_LIMITS.services)
   const work: ShowcaseWork[] = list(c.work)
@@ -90,10 +95,9 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .map(x => ({ q: text(x.q ?? x.question, 200), a: para(x.a ?? x.answer, 1500), ...ai(x) }))
     .filter(x => x.q && x.a)
     .slice(0, SHOWCASE_LIMITS.faqs)
-  // A credit stays only while the picture is still the stock file it names (a replaced picture loses it).
   const pictures: ShowcasePagePicture[] = list(c.pictures)
     .map(rec)
-    .map(x => opt({ image: https(x.image), alt: text(x.alt, 120), ...ai(x), ...(x.sketch === true ? { sketch: true as const } : {}), credit: isStockImageUrl(x.image) ? cleanStockCredit(x.credit) : null }) as ShowcasePagePicture)
+    .map(x => opt({ image: https(x.image), alt: text(x.alt, 120), ...ai(x), ...(x.sketch === true ? { sketch: true as const } : {}), credit: creditOf(x), at: isPictureIndex(x.at) ? x.at : undefined }) as ShowcasePagePicture)
     .filter(x => x.image)
     .slice(0, SHOWCASE_LIMITS.pictures)
   return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}) }

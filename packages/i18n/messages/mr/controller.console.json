@@ -600,7 +600,9 @@
       "move": "↕ हलवा",
       "dragHint": "हा विभाग हलवण्यासाठी ड्रॅग करा",
       "moving": "{label} हलवत आहे",
-      "movingSection": "विभाग हलवत आहे"
+      "movingSection": "विभाग हलवत आहे",
+      "addPicture": "चित्र जोडा",
+      "changePicture": "चित्र बदला"
     },
     "sample": {
       "pendingTitle": "जवळजवळ झालेच",
@@ -5620,6 +5622,7 @@
     "outreach_sketch_image": "आउटरीच स्केच चित्रे",
     "site_generation": "साइट निर्मिती",
     "showcase_generation": "शोकेस निर्मिती",
+    "showcase_picture": "शोकेस चित्रे",
     "vision": "व्हिजन / OCR",
     "quotation_ocr": "कोटेशन OCR",
     "wa_inbox_analyze": "WhatsApp इनबॉक्स: संदेश वाचणे",

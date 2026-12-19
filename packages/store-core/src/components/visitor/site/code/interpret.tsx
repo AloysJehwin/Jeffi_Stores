@@ -9,6 +9,7 @@ import { evalValue, toText, truthy } from '@/lib/site/code/evaluate'
 import { allowedOnPage, codeLibrary, type RenderCtx } from '@/lib/site/code/library'
 import type { SiteData } from '@/lib/site/data/types'
 import { responsiveImg } from '@/lib/shared/image-url'
+import { markSpot } from './common/tiles'
 
 // The code-section interpreter: walks the stored AST into React elements. The AST is re-checked here as it is drawn
 // (defence in depth): unknown tags and components are skipped, attributes outside the allowlist dropped, links and
@@ -36,6 +37,10 @@ export interface Env {
   rows: Map<object, CodeValue[]> | null
   /** The editor's canvas (a preview token): elements carry their node id as `data-e`. Never on a live page. */
   preview: boolean
+  /** The Showcase studio's preview: pictures from the content carry their place as `data-pic`. Never on a live page. */
+  spots: boolean
+  /** A place whose record draws no picture yet: the next element takes its mark. */
+  spot: { mark: Record<string, string>; used: boolean } | null
 }
 
 export type Taxonomy = { categories: Set<string>; brands: Set<string> }
@@ -56,6 +61,7 @@ export function makeEnv(opts: {
   anchors?: Anchors | null
   rows?: Map<object, CodeValue[]> | null
   preview?: boolean
+  spots?: boolean
 }): Env {
   return {
     vars: new Map(),
@@ -72,6 +78,44 @@ export function makeEnv(opts: {
     anchors: opts.anchors ?? null,
     rows: opts.rows?.size ? opts.rows : null,
     preview: !!opts.preview,
+    spots: !!opts.spots,
+    spot: null,
+  }
+}
+
+/** The record a picture node reads its `image` from, when that record fills a place. */
+function spotOf(node: CodeNode, env: Env): { spot: string; image: unknown } | null {
+  if (!env.spots || (node.t !== 'cmp' && node.t !== 'el')) return null
+  if (node.t === 'cmp' ? node.name !== 'Image' : node.tag !== 'img') return null
+  const src = node.props?.src as { k?: string; root?: string; path?: unknown[] } | undefined
+  if (src?.k !== 'path' || src.path?.[0] !== 'image' || typeof src.root !== 'string') return null
+  return recordSpot(env.vars.get(src.root))
+}
+function recordSpot(v: unknown): { spot: string; image: unknown } | null {
+  const r = v as { spot?: unknown; image?: unknown } | null
+  return r && typeof r === 'object' && typeof r.spot === 'string' ? { spot: r.spot, image: r.image } : null
+}
+
+/** Whether a record's markup draws its picture as things stand (its conditions decided). */
+function drawsPicture(n: unknown, env: Env, depth = 0): boolean {
+  if (!n || typeof n !== 'object' || depth > MAX_DEPTH * 3) return false
+  const node = n as CodeNode
+  const any = (list: unknown) => Array.isArray(list) && list.some(c => drawsPicture(c, env, depth + 1))
+  switch (node.t) {
+    case 'el':
+    case 'cmp': {
+      const at = spotOf(node, env)
+      if (at) return node.t === 'cmp' || !!at.image
+      return any(node.children) || (node.t === 'cmp' && drawsPicture(node.render?.body, env, depth + 1))
+    }
+    case 'frag':
+      return any(node.children)
+    case 'cond':
+      return drawsPicture(truthy(evalValue(node.test, env.vars)) ? node.then : node.else, env, depth + 1)
+    case 'each':
+      return drawsPicture(node.body, env, depth + 1)
+    default:
+      return false
   }
 }
 
@@ -334,6 +378,12 @@ function renderEl(node: Extract<CodeNode, { t: 'el' }>, env: Env, key?: Key): Re
     if (!VOID_TAGS.has(tag) && (node.children ?? []).every(c => c.t === 'text')) props['data-e-text'] = ''
     else if (isRichText(node)) props['data-e-rich'] = ''
   }
+  const at = spotOf(node, env)
+  if (at) Object.assign(props, markSpot(at.spot, !at.image))
+  else if (env.spot && !env.spot.used) {
+    env.spot.used = true
+    Object.assign(props, env.spot.mark)
+  }
   if (tag === 'img') {
     if (typeof props.src !== 'string') return null
     return createElement('img', { ...props, ...responsiveImg(props.src, '(min-width: 768px) 50vw, 100vw'), alt: props.alt ?? '', loading: props.loading ?? 'lazy', decoding: 'async' })
@@ -392,17 +442,27 @@ function renderCmp(node: Extract<CodeNode, { t: 'cmp' }>, env: Env, key?: Key): 
   if (def.name === 'Link' && Array.isArray(node.children) && node.children.some(c => holdsLink(c)))
     return createElement('span', { ...(key != null ? { key } : {}), ...(className ? { className } : {}) }, ...children)
   const render = node.render && typeof node.render.param === 'string' ? node.render : null
-  const edit = editAttrs(node, env)
+  const at = spotOf(node, env)
+  const nodeAttrs = editAttrs(node, env)
+  const edit = at ? { ...nodeAttrs, ...markSpot(at.spot, !at.image) } : nodeAttrs
+  const bound = (value: unknown, i: number): Env => {
+    const next = bind(env, render!.param, value, render!.index, i)
+    const spot = env.spots ? recordSpot(value) : null
+    // Markup with no picture to show yet (`{s.image && <Image …/>}`): its first element stands for the place.
+    if (spot && reads(node, 'image') && !drawsPicture(render!.body, next)) next.spot = { mark: markSpot(spot.spot, !spot.image), used: false }
+    return next
+  }
   const ctx: RenderCtx = {
     children: children.length ? createElement(Fragment, null, ...children) : null,
     renderItem: render
-      ? (value, i = 0) => <Fragment key={i}>{renderNode(render.body, bind(env, render.param, value, render.index, i))}</Fragment>
+      ? (value, i = 0) => <Fragment key={i}>{renderNode(render.body, bound(value, i))}</Fragment>
       : null,
     data: env.data,
     page: env.page,
     sectionId: env.sectionId,
     claimPriority: () => env.lcp.on && !(env.lcp.on = false),
     edit,
+    spots: env.spots,
   }
   let out: ReactNode | Promise<ReactNode>
   try {

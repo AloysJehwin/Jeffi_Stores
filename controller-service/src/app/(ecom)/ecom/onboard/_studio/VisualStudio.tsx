@@ -1,19 +1,24 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { ImagePlus } from 'lucide-react'
 import { formatMoney } from '@jeffi/i18n'
 import type { Block, CodeNode, PageDoc } from '@jeffi/site-blocks'
 import SiteEditor from '@/components/site-editor/SiteEditor'
 import type { SaveResult, SiteEditorHost } from '@/components/site-editor/host'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { shapeOfAspect } from '@/lib/showcase/spots'
 import ImageField from '../showcase/_builder/ImageField'
+import { SpotDialog, spotIn, type PickedSpot, type PictureDesk } from '../showcase/_builder/usePictureDesk'
+import { secondaryBtn } from '../ui'
 import { previewSrc, studioUrl, type SessionView, type StudioView } from './api'
 
 // The Showcase studio's host for the visual editor (components/site-editor), while site_settings site_editor_enabled
 // is on: the session's one page, for the session's own site. It loads and saves through /studio/design (which
-// compiles every tree again), draws on the studio preview in editor mode, and uploads pictures the way the Details
-// step does. Publishing stays the studio's own step.
+// compiles every tree again), draws on the studio preview in editor mode, and chooses pictures in the Details step's
+// dialog: those written in the page, and (`pictures`) those it takes from the site's content, from their buttons on the
+// canvas or the side panel. Publishing stays the studio's own step.
 
 type Allowance = StudioView['allowance']
 
@@ -24,10 +29,26 @@ export const aiNoteOf = (a: Allowance, t: (key: any, values?: any) => string) =>
   return a.correctionsLeft > 0 ? t('studio.visual.freeChanges', { count: a.correctionsLeft }) : t('studio.visual.paidChange', { price })
 }
 
-export default function VisualStudio({ session, allowance: initial, onClose }: { session: SessionView; allowance: Allowance; onClose: () => void }) {
+export default function VisualStudio({ session, allowance: initial, pictures, onClose }: { session: SessionView; allowance: Allowance; pictures?: PictureDesk; onClose: () => void }) {
   const t = useTranslations('controller.ecom')
   const site = session.site_id
   const [allowance, setAllowance] = useState(initial)
+  const root = useRef<HTMLDivElement>(null)
+  const [spot, setSpot] = useState<PickedSpot | null>(null)
+  const canPick = !!pictures
+  // The canvas's picture buttons (PreviewBridge): on as soon as it is ready, and what they open.
+  useEffect(() => {
+    if (!canPick) return
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'studio-preview') return
+      const frame = [...(root.current?.querySelectorAll('iframe') ?? [])].find(f => f.contentWindow === e.source)
+      if (!frame) return
+      if (e.data.event === 'ready') frame.contentWindow?.postMessage({ type: 'studio-preview', pictures: true }, window.location.origin)
+      else if (e.data.event === 'picture') setSpot(spotIn(e.data))
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [canPick])
   const host = useMemo<SiteEditorHost>(() => {
     const url = (path = 'design') => studioUrl(path, site ? { site } : {})
     return {
@@ -70,12 +91,42 @@ export default function VisualStudio({ session, allowance: initial, onClose }: {
         const data = (await res.json().catch(() => ({}))) as { block?: Block; error?: string }
         return res.ok && data.block ? { ok: true as const, block: data.block } : { ok: false as const, error: data.error || t('studio.visual.convertFailed') }
       },
-      renderImagePicker: ({ value, disabled, onPick }) =>
-        disabled ? null : <ImageField value={value || null} onChange={u => u && onPick(u)} kind="work" label={t('studio.visual.upload')} siteId={site} className="h-24 w-24" />,
+      renderImagePicker: ({ value, disabled, subject, aspect, onPick }) =>
+        disabled ? null : (
+          <ImageField
+            value={value || null}
+            onChange={u => u && onPick(u)}
+            onPicture={p => onPick(p.image, { alt: p.alt, credit: p.credit })}
+            subject={subject || pictures?.spot('page:0')?.subject}
+            shape={shapeOfAspect(aspect)}
+            kind="work"
+            label={t('showcase.picture.add')}
+            siteId={site}
+            className="h-24 w-24"
+          />
+        ),
+      renderDataPicture: id => {
+        const at = pictures?.spot(id)
+        return at ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {at.image && <img src={at.image} alt="" className="h-16 w-20 rounded-lg border border-border-default object-cover" />}
+            <button type="button" onClick={() => setSpot({ id, ratio: 0 })} className={`${secondaryBtn} px-4 py-2`}>
+              <ImagePlus className="h-4 w-4" /> {at.image ? t('showcase.picture.change') : t('showcase.picture.add')}
+            </button>
+          </div>
+        ) : null
+      },
+      dataVersion: pictures?.saved,
       onClose,
       closeLabel: t('studio.visual.done'),
     }
-  }, [session.id, session.theme, site, onClose, allowance, t])
+  }, [session.id, session.theme, site, onClose, allowance, pictures, t])
 
-  return <SiteEditor host={host} />
+  return (
+    <div ref={root}>
+      <SiteEditor host={host} />
+      {spot && pictures && <SpotDialog desk={pictures} at={spot} onClose={() => setSpot(null)} />}
+    </div>
+  )
 }

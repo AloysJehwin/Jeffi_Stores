@@ -19,7 +19,7 @@ export function siteMetadata(site: ShowcaseSiteRow, origin: string, t: Words): M
   // The page's first picture (a work photo, else one made for the page) is the card; with none, the generated card
   // (/og.png: name, line and area on the site's colours), so a link always shows a large image.
   const abs = (u: string) => (u.startsWith('/') ? `${origin}${u}` : u)
-  const picture = pictureViews(site.content)[0]?.image || null
+  const picture = pictureViews(site.content).find(p => p.image)?.image || null
   const image = picture ? { url: abs(picture) } : { url: `${origin}/og.png?v=${shareVersion(site)}`, ...SHARE_SIZE, alt: b.name }
   return {
     metadataBase: new URL(origin),

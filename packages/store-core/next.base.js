@@ -57,6 +57,9 @@ const cspFor = local => [
 ].join('; ')
 const CSP = cspFor(process.env.NODE_ENV !== 'production')
 const LOCAL_CSP = cspFor(true)
+// The Showcase editor's photo search shows the libraries' own small copies; a chosen photo is copied to our bucket.
+const STOCK_IMG = 'https://images.pexels.com https://pixabay.com https://cdn.pixabay.com'
+const forApp = (app, csp) => (app === 'controller' ? csp.replace("img-src 'self'", `img-src 'self' ${STOCK_IMG}`) : csp)
 
 // Vault hosts (vault. / vault-{slug}.) get a locked-down policy: no eval, no third-party scripts,
 // no framing, network limited to self + the vault bucket.
@@ -145,13 +148,13 @@ function baseConfig({ app, headers = [] }) {
           source: pages,
           // public.<domain> is public-api-service (proxied through Next only in dev); it sets its own headers.
           missing: [{ type: 'host', value: 'public\\..*' }],
-          headers: [{ key: 'Content-Security-Policy', value: CSP }],
+          headers: [{ key: 'Content-Security-Policy', value: forApp(app, CSP) }],
         },
         {
           source: pages,
           has: [{ type: 'host', value: '(?:.+\\.)?localhost' }],
           missing: [{ type: 'host', value: 'public\\..*' }],
-          headers: [{ key: 'Content-Security-Policy', value: LOCAL_CSP }],
+          headers: [{ key: 'Content-Security-Policy', value: forApp(app, LOCAL_CSP) }],
         },
         ...cacheHeaders(app),
         ...headers,
