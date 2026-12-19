@@ -51,8 +51,11 @@ interface ProductCardProps {
 
 // Two columns on phones, two or three beside the filters on wider screens.
 const CARD_SIZES = '(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw'
-// Phones: tall enough that the corner buttons' hit areas stay apart, whatever the aspect.
-const IMAGE_BOX = 'ui-media border-2 border-border-default overflow-hidden rounded-lg max-sm:min-h-24'
+// Phones: tall enough that the corner buttons' hit areas stay apart, whatever the aspect. The set width matters:
+// an auto one is worked out from the minimum height and runs past a narrow card.
+const IMAGE_BOX = 'ui-media w-full border-2 border-border-default overflow-hidden rounded-lg max-sm:min-h-24'
+// On the narrowest phones a step smaller, to end before the heart button.
+const BADGE = 'px-2 max-[389px]:px-1 py-0.5 rounded-full text-xs max-[389px]:text-[10px] font-semibold'
 // Buttons over the picture: 32px faces 12px apart, so their 44px hit areas don't overlap.
 const CORNER_BTN = 'ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted transition-all hover:scale-110 active:scale-95'
 
@@ -238,28 +241,28 @@ export default function ProductCard({
             )}
 
             {(bizDiscountPct > 0 || shownMrpDiscount > 0 || badge || digital || discountPct > 0) && (
-              <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
+              <div className="absolute top-2 left-2 max-[389px]:left-1 flex flex-col items-start gap-1">
                 {/* A business offer is the only offer label; SALE only when no % pill says it already. */}
                 {bizDiscountPct > 0 ? (
-                  <div className="ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                  <div className={`ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white ${BADGE}`}>
                     {t('card.businessOffer')}
                   </div>
                 ) : shownMrpDiscount > 0 ? (
-                  <div className="ui-badge bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                  <div className={`ui-badge bg-accent-500 dark:bg-accent-600 text-white ${BADGE}`}>
                     {t('product.price.off', { percent: shownMrpDiscount })}
                   </div>
                 ) : (
                   discountPct > 0 && (
-                    <div className="ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                    <div className={`ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white ${BADGE}`}>
                       {t('card.sale')}
                     </div>
                   )
                 )}
                 {digital && (
-                  <div className="ui-badge bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">{t('card.digital')}</div>
+                  <div className={`ui-badge bg-violet-600 text-white ${BADGE}`}>{t('card.digital')}</div>
                 )}
                 {badge && (
-                  <div className="ui-badge bg-primary-500 dark:bg-primary-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                  <div className={`ui-badge bg-primary-500 dark:bg-primary-600 text-white ${BADGE}`}>
                     {badge}
                   </div>
                 )}

@@ -53,6 +53,7 @@ import { homepagePreviewUrl } from '@/components/admin/homepage/HomepagePreview'
 import type { SectionOptions } from '@/components/admin/homepage/editors/fields'
 import { PLACEMENT_DEFAULT_AFTER } from '@/lib/catalog/homepage-sections'
 import { coreBlockFor, isSectionBlock, siteRegistry } from '@/lib/site/blocks'
+import { withFeedBlock } from '@/lib/site/feed-block'
 import { isListingKey, wrapListingDoc } from '@/lib/site/listing'
 import BlockInspector from './BlockInspector'
 import AiPanel, { type PageRedo } from './AiPanel'
@@ -121,7 +122,10 @@ const canon = (v: unknown): unknown =>
       : v
 // A document as the editor opens it. Studio pages stay as built: wrapping their sections in a Products block or adding the
 // built-in core would replace them on the store (and checkout's payment step would then refuse to save).
-function prepareDoc(doc: PageDoc, page: PageKey): PageDoc {
+function prepareDoc(doc: PageDoc, ref: PageRef, feedOn: boolean, from?: PageDoc | null): PageDoc {
+  const { page } = ref
+  // The store homepage always has its endless feed to set up, on Studio pages too.
+  doc = withFeedBlock(doc, ref, feedOn, from)
   if (isCodePage(doc)) return doc
   let next = doc
   // A listing layout from before the slot keeps its sections between the products, inside the Products block.
@@ -179,6 +183,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const [picking, setPicking] = useState(true)
   const [pointed, setPointed] = useState<string | null>(null)
   const { showToast, showConfirm } = useToast()
+  const feedOn = options.homeFeed !== false
   const [draftId, setDraftId] = useState<string | null>(initialDraftId)
   const [audience, setAudience] = useState<SiteAudience>('store')
   const [surface, setSurface] = useState<SiteSurface>('web')
@@ -339,7 +344,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       if (!draftDocs.current) await loadDraft(draftId)
       if (stop) return
       const stored = await storedDoc(key)
-      const next = prepareDoc(stored ?? emptyDoc(), ref.page)
+      const next = prepareDoc(stored ?? emptyDoc(), ref, feedOn)
       // Desktop and phone start linked when their copies are the same (one responsive layout).
       if (siblingKey && linked[linkId] === undefined) {
         const other = docs[siblingKey] ?? (await storedDoc(siblingKey))
@@ -651,7 +656,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     const allowed = new Set(siteRegistry.allowedOn(ref).map(d => d.type))
     const copy = cloneDoc(src, () => crypto.randomUUID())
     for (const b of Object.values(copy.blocks)) if (!allowed.has(b.type)) delete copy.blocks[b.id]
-    change(() => ({ ...copy, order: copy.order.filter(id => copy.blocks[id]) }))
+    change(d => prepareDoc({ ...copy, order: copy.order.filter(id => copy.blocks[id]) }, ref, feedOn, d))
     setSelected(null)
   }
 
@@ -664,7 +669,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       confirmText: t('siteBuilder.editor.template.use'),
     })
     if (!ok) return
-    change(() => prepareDoc(cloneDoc(p.doc, () => crypto.randomUUID()), ref.page))
+    change(d => prepareDoc(cloneDoc(p.doc, () => crypto.randomUUID()), ref, feedOn, d))
     setSelected(null)
     setPanel('block')
     showToast(t('siteBuilder.editor.template.applied', { name: tpl.name }), 'success')

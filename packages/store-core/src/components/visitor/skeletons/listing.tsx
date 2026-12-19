@@ -15,8 +15,10 @@ export function ProductCardSkeleton() {
   const t = useTranslations('storefront')
   return (
     <div className="ui-card bg-surface-elevated rounded-[20px] sm:rounded-lg shadow sm:shadow-sm border border-transparent dark:border-border-default sm:border-border-default overflow-hidden h-full flex flex-col">
-      <div className="ui-media aspect-[5/3] border-2 border-border-default overflow-hidden rounded-lg mx-3 mt-3">
-        <Sk className="h-full w-full" />
+      <div className="mx-3 mt-3">
+        <div className="ui-media w-full aspect-[5/3] max-sm:min-h-24 border-2 border-border-default overflow-hidden rounded-lg">
+          <Sk className="h-full w-full" />
+        </div>
       </div>
       <div className="p-2.5 sm:p-5 flex flex-col flex-grow">
         <div className="mb-1.5 sm:mb-2 min-h-[2.5rem] sm:min-h-[3rem] space-y-1.5">

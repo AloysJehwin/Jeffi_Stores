@@ -29,6 +29,7 @@ import CategoryTabsEditor from './editors/CategoryTabsEditor'
 import CountdownDealEditor from './editors/CountdownDealEditor'
 import DealOfTheDayEditor from './editors/DealOfTheDayEditor'
 import FeaturedForYouEditor from './editors/FeaturedForYouEditor'
+import HomeFeedEditor from './editors/HomeFeedEditor'
 import MotionHeroEditor from './editors/MotionHeroEditor'
 import ProductRowEditor from './editors/ProductRowEditor'
 import ProductSpotlightEditor from './editors/ProductSpotlightEditor'
@@ -62,6 +63,7 @@ const EDITORS: Partial<Record<SectionType, (props: EditorProps) => React.ReactEl
   countdown_deal: CountdownDealEditor,
   deal_of_the_day: DealOfTheDayEditor,
   featured_for_you: FeaturedForYouEditor,
+  home_feed: HomeFeedEditor,
   motion_hero: MotionHeroEditor,
   product_row: ProductRowEditor,
   product_spotlight: ProductSpotlightEditor,

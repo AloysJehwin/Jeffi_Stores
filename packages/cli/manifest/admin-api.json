@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b27411a72ddc95395aa3b83c1c62f4ec6487963e36b6d492c1ee145c7455311a",
+ "manifestHash": "6178a30a395eb1df59f0740c4932f78339da807d544ea38b98c25d8714d7c8f3",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -21563,6 +21563,7 @@
        "product_spotlight",
        "rewards_game",
        "slides",
+       "home_feed",
        "business_reorder",
        "business_quotes",
        "business_offers",
@@ -21982,6 +21983,7 @@
        "product_spotlight",
        "rewards_game",
        "slides",
+       "home_feed",
        "business_reorder",
        "business_quotes",
        "business_offers",

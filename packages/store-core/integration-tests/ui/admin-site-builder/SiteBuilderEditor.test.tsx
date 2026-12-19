@@ -159,10 +159,14 @@ describe('SiteBuilderEditor', () => {
       expect(await screen.findByText('You are looking at the live site')).toBeInTheDocument()
     })
 
-    it('says the layout is empty when it has no blocks', async () => {
+    it('lists the endless feed on an empty web homepage, and says an empty app homepage has no blocks', async () => {
       draftRoutes([], { [homeKey]: emptyDoc() })
       setup({ initialDraftId: 'd1' })
+      expect(await screen.findByText('Endless feed')).toBeInTheDocument()
+      expect(screen.queryByText(/No blocks on this layout yet/)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByText('App'))
       expect(await screen.findByText(/No blocks on this layout yet/)).toBeInTheDocument()
+      expect(screen.queryByText('Endless feed')).not.toBeInTheDocument()
     })
 
     it('selects a block, showing it in the inspector', async () => {
@@ -220,7 +224,8 @@ describe('SiteBuilderEditor', () => {
       fireEvent.click(within(library).getByRole('button', { name: 'add trust strip' }))
       // The new block's id is a random uuid, which may itself start with 'a': compare the whole id.
       await waitFor(() => expect(screen.getByTestId('inspected-id').textContent).not.toBe('a'))
-      await waitFor(() => expect(screen.getAllByRole('button', { name: /Move up/ })).toHaveLength(3))
+      // The two saved blocks, the new one and the endless feed.
+      await waitFor(() => expect(screen.getAllByRole('button', { name: /Move up/ })).toHaveLength(4))
     })
 
     it('saves the current layout as a template, and a theme change to the draft', async () => {

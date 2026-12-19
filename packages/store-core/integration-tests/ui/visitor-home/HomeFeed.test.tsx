@@ -23,8 +23,9 @@ vi.mock('@/lib/catalog/product-card-props', () => ({
 
 import FeedRow from '@/components/visitor/home/feed/FeedRow'
 import FeedSkeleton from '@/components/visitor/home/feed/FeedSkeleton'
-import HomeFeedClient, { FEED_AUTO_LOADS, FEED_ROOT_MARGIN, type FeedBatch } from '@/components/visitor/home/feed/HomeFeedClient'
+import HomeFeedClient, { FEED_ROOT_MARGIN, type FeedBatch } from '@/components/visitor/home/feed/HomeFeedClient'
 import { FEED_SECTION } from '@/components/visitor/home/feed/feed-classes'
+import type { FeedShape } from '@/lib/catalog/home-feed-config'
 
 const products = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }))
 const category = { id: 'c1', name: 'Tools', slug: 'tools', image_url: null, icon_name: 'Wrench', product_count: 9 }
@@ -139,6 +140,9 @@ const batch = (n: number, next: unknown, shapes: FeedBatch['shapes'] = ['product
   shapes,
 })
 
+const AUTO = 2
+const SETUP = { autoLoads: AUTO, firstShapes: ['products', 'products', 'products'] as FeedShape[] }
+
 describe('HomeFeedClient', () => {
   beforeEach(() => {
     observers = []
@@ -156,7 +160,7 @@ describe('HomeFeedClient', () => {
 
   it('shows skeletons first and loads nothing until the end of the page comes near', async () => {
     const load = vi.fn(async () => batch(1, null))
-    const { container } = render(<HomeFeedClient load={load} />)
+    const { container } = render(<HomeFeedClient load={load} {...SETUP} />)
     expect(container.querySelectorAll('[data-feed-skeleton]')).toHaveLength(3)
     expect(observers[0].margin).toBe(FEED_ROOT_MARGIN)
     await act(async () => {})
@@ -166,7 +170,7 @@ describe('HomeFeedClient', () => {
   it('sends the recently viewed ids first, then the cursor each load hands back', async () => {
     localStorage.setItem('jeffi_recently_viewed', JSON.stringify([{ id: 'r1', name: 'A' }, { id: 'r2' }, { name: 'no id' }]))
     const load = vi.fn().mockResolvedValueOnce(batch(1, { step: 1 })).mockResolvedValueOnce(batch(2, null))
-    render(<HomeFeedClient load={load} />)
+    render(<HomeFeedClient load={load} {...SETUP} />)
     near()
     await waitFor(() => expect(screen.getAllByTestId('row')).toHaveLength(2))
     expect(load.mock.calls[0][0]).toEqual({ recent: ['r1', 'r2'] })
@@ -179,7 +183,7 @@ describe('HomeFeedClient', () => {
   it('draws the next skeletons in the shapes the server expects', async () => {
     // The second load stays in flight, under the skeletons the first one asked for.
     const load = vi.fn(() => new Promise<FeedBatch>(() => {})).mockResolvedValueOnce(batch(1, { step: 1 }, ['tiles', 'products']))
-    const { container } = render(<HomeFeedClient load={load} />)
+    const { container } = render(<HomeFeedClient load={load} {...SETUP} />)
     near()
     await waitFor(() => expect(screen.getAllByTestId('row')).toHaveLength(1))
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
@@ -190,21 +194,21 @@ describe('HomeFeedClient', () => {
   it('stops loading on its own after a few loads and asks, so the footer can be reached', async () => {
     let n = 0
     const load = vi.fn(async () => batch(++n, { step: n }))
-    render(<HomeFeedClient load={load} />)
+    render(<HomeFeedClient load={load} {...SETUP} />)
     near()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Keep exploring' })).toBeInTheDocument())
-    expect(load).toHaveBeenCalledTimes(FEED_AUTO_LOADS)
+    expect(load).toHaveBeenCalledTimes(AUTO)
     expect(document.querySelector('[data-feed-skeleton]')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Keep exploring' }))
-    await waitFor(() => expect(load).toHaveBeenCalledTimes(FEED_AUTO_LOADS + 1))
-    await waitFor(() => expect(screen.getAllByTestId('row')).toHaveLength(FEED_AUTO_LOADS + 1))
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(AUTO + 1))
+    await waitFor(() => expect(screen.getAllByTestId('row')).toHaveLength(AUTO + 1))
   })
 
   it('offers a retry when a load fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const load = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(batch(1, null))
-    render(<HomeFeedClient load={load} />)
+    render(<HomeFeedClient load={load} {...SETUP} />)
     near()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent("Couldn't load more.")
@@ -216,9 +220,28 @@ describe('HomeFeedClient', () => {
   it('scrolls back to the top', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const load = vi.fn(async () => batch(1, null))
-    render(<HomeFeedClient load={load} />)
+    render(<HomeFeedClient load={load} {...SETUP} />)
     near()
     fireEvent.click(await screen.findByRole('button', { name: 'Back to top' }))
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+  })
+
+  it('shows the owner\'s heading and end button, and leaves out what they switched off', async () => {
+    const load = vi.fn(async () => batch(1, null))
+    render(<HomeFeedClient load={load} {...SETUP} title="Keep browsing" end={{ label: 'See the sale', href: '/sale' }} backToTop={false} />)
+    expect(screen.getByRole('heading', { name: 'Keep browsing' })).toBeInTheDocument()
+    near()
+    expect(await screen.findByRole('link', { name: 'See the sale' })).toHaveAttribute('href', '/sale')
+    expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull()
+  })
+
+  it('never asks with loading always on', async () => {
+    let n = 0
+    const load = vi.fn(async () => batch(++n, n < 5 ? { step: n } : null))
+    render(<HomeFeedClient load={load} {...SETUP} autoLoads={null} end={null} />)
+    near()
+    expect(await screen.findByText("You've seen everything for now.")).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(5)
+    expect(screen.queryByRole('link', { name: 'Browse all products' })).toBeNull()
   })
 })

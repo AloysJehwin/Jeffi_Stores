@@ -845,9 +845,7 @@
       "next": "{kind, select, offer {পরের অফার} image {পরের ছবি} other {পরের স্লাইড}}",
       "goTo": "{kind, select, offer {অফার {number}-এ যান} image {ছবি {number}-এ যান} other {স্লাইড {number}-এ যান}}",
       "scrollLeft": "{label} বাঁদিকে স্ক্রল করুন",
-      "scrollRight": "{label} ডানদিকে স্ক্রল করুন",
-      "pause": "স্লাইডশো থামান",
-      "play": "স্লাইডশো চালান"
+      "scrollRight": "{label} ডানদিকে স্ক্রল করুন"
     }
   },
   "sharedKit": {
