@@ -128,6 +128,8 @@ function baseConfig({ app, headers = [] }) {
       // Shared code is TS in packages/store-core, outside the app directory.
       externalDir: true,
       middlewareClientMaxBodySize: UPLOAD_BUFFER_BYTES,
+      // Loading every admin page at start takes 950 MB, more than a store's admin pod has (compute/presets.ts).
+      preloadEntriesOnStart: app !== 'admin',
     },
     env: { JEFFI_APP: app },
     // /_next/ is the storefront's on every host; the other apps load their build output under /_<app>, which
