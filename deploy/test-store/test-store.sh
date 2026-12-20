@@ -178,7 +178,7 @@ do_release() {
 
 # A service's pages as a visitor gets them, through the edge, and the commit the app says it runs.
 smoke() {
-  local bad=0 host path want code health=
+  local bad=0 host path want code
   while read -r host path want; do
     [ -n "$host" ] || continue
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" "http://127.0.0.1:13000$path" || true)
@@ -188,10 +188,10 @@ smoke() {
     admin) printf '%s\n' "admin-$SLUG /login 200" "admin-$SLUG /admin 200|30[2378]" ;;
     business) echo "$SLUG.business / 200|30[2378]" ;;
   esac)"
-  case $1 in storefront) health=$SLUG ;; admin) health=admin-$SLUG ;; esac
-  if [ -n "$health" ]; then
-    curl -s --max-time 30 -H "Host: $health.$ROOT_DOMAIN" http://127.0.0.1:13000/api/health | grep -q "$SHA" && echo "ok   $1 runs this commit" || { echo "FAIL $1 does not say it runs $SHA"; bad=1; }
-  fi
+  # Asked of the service itself: the edge sends every host's /api/health to the storefront.
+  case $1 in controller | storefront | admin | business)
+    [[ $(dc exec -T "$1" wget -q -T 20 -O - http://127.0.0.1:3000/api/health 2>/dev/null) == *"$SHA"* ]] && echo "ok   $1 runs this commit" || { echo "FAIL $1 does not say it runs $SHA"; bad=1; } ;;
+  esac
   [ $bad = 0 ] || { echo "$1 runs but a page is wrong" >&2; dc logs --tail 40 "$1" >&2; exit 1; }
 }
 
