@@ -2,7 +2,11 @@
 // Set the test store up by hand, in place of live's provisioning engine: its schema and starter rows in its own
 // Postgres, the jeffi_app login, and its row in the platform's registry. Uses the engine's own pieces and made-up data
 // only. Safe to run again: it adds what is missing and leaves what a tester changed. Runs in the tools container.
+import { execFileSync } from 'node:child_process'
+import { X509Certificate } from 'node:crypto'
 import fs from 'node:fs'
+import { secrets } from '@/lib/secrets/index.mjs'
+import { issueTenantAdminCert } from '@/lib/tenancy/tenant-ca'
 import { createPgPool, sslFromConfig } from '@/lib/shared/pg-pool'
 import { TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 import { PRESETS } from '@/lib/compute/presets'
@@ -85,13 +89,50 @@ async function register() {
       [tenant, spec]
     )
     console.log(`registered ${slug} on the enterprise plan; its owner signs in as ${OWNER.email}`)
+    return tenant as string
   } finally {
     await pool.end()
   }
 }
 
+// The admin wants the owner's client certificate, as on live, and a browser on an SSH tunnel has no TLS to present one
+// with. So the owner gets a real one from the store's own CA, and the box's edge, which only SSH reaches, adds it
+// where live's passes on the browser's. The app checks it in full.
+async function ownerCertificate(tenantId: string) {
+  const platform = JSON.parse(await secrets().get('jeffi/production'))
+  Object.assign(process.env, { TENANT_CA_ENC_KEY: platform.TENANT_CA_ENC_KEY, CONTROL_PLANE_DATABASE_URL: platform.DATABASE_URL, DB_SSL: 'verify' })
+  const pem = await withTenantAdminPool(target, async pool => {
+    const saved = await pool.query(
+      `SELECT c.p12_data, c.p12_password FROM admin_certificates c JOIN admins a ON a.id = c.admin_id JOIN users u ON u.id = a.user_id
+        WHERE u.email = $1 AND c.is_revoked = false AND c.expires_at > now() + interval '30 days' AND c.p12_data IS NOT NULL
+        ORDER BY c.expires_at DESC LIMIT 1`,
+      [OWNER.email]
+    )
+    let [p12, password] = [saved.rows[0]?.p12_data, saved.rows[0]?.p12_password]
+    if (!p12) {
+      const cert = await issueTenantAdminCert({ tenantId, slug, commonName: OWNER.email, issuedTo: OWNER.email })
+      await pool.query(
+        `INSERT INTO admin_certificates (admin_id, serial_number, common_name, expires_at, p12_data, p12_password)
+         SELECT a.id, $2, $3, $4, $5, $6 FROM admins a JOIN users u ON u.id = a.user_id WHERE u.email = $1`,
+        [OWNER.email, cert.serial, cert.commonName, cert.expiresAt, cert.p12Buffer, cert.p12Password]
+      )
+      ;[p12, password] = [cert.p12Buffer, cert.p12Password]
+      console.log('owner certificate issued')
+    }
+    return execFileSync('openssl', ['pkcs12', '-nokeys', '-clcerts', '-passin', 'env:P12'], { input: p12, env: { ...process.env, P12: password } }).toString()
+  })
+  const cert = new X509Certificate(pem)
+  const headers = {
+    'X-Forwarded-Tls-Client-Cert': cert.raw.toString('base64'),
+    'X-Forwarded-Tls-Client-Cert-Info': encodeURIComponent(`Subject="CN=${OWNER.email}";SerialNumber="${BigInt(`0x${cert.serialNumber}`)}"`),
+  }
+  const route = { http: { middlewares: { 'pass-client-cert': { headers: { customRequestHeaders: headers } } } } }
+  fs.writeFileSync(`${process.env.OUT}/routes/owner-cert.yml`, JSON.stringify(route), { mode: 0o600 })
+}
+
 storeDatabase()
   .then(register)
+  .then(ownerCertificate)
   .then(() => process.exit(0))
   .catch(e => {
     console.error('store setup failed:', e?.message || e)

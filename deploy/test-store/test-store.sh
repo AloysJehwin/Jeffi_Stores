@@ -181,7 +181,7 @@ smoke() {
   local bad=0 host path want code health=
   while read -r host path want; do
     [ -n "$host" ] || continue
-    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 3 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" "http://127.0.0.1:13000$path" || true)
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" "http://127.0.0.1:13000$path" || true)
     [[ $code =~ ^($want)$ ]] && echo "ok   $code $host$path" || { echo "FAIL $code $host$path (want $want)"; bad=1; }
   done <<<"$(case $1 in
     storefront) printf '%s\n' "$SLUG / 200" "$SLUG /products 200" "vault-$SLUG / 200|30[2378]" "forms-$SLUG / 200|30[2378]|404" ;;

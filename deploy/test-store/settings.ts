@@ -115,7 +115,7 @@ const testEnv = (service: string): Env => ({
   NODE_EXTRA_CA_CERTS: CA, SES_SMTP_USER: 'test', SES_SMTP_PASSWORD: 'test', ADMIN_EMAIL: 'platform@example.com', ECOM_FROM_EMAIL: 'platform@example.com',
   // Nothing it does may reach a customer, a marketplace or a cloud account.
   SMS_DISABLED: 'true', WHATSAPP_DISABLED: 'true', AMAZON_PUSH_DISABLED: 'true', GMC_PUSH_DISABLED: 'true', ADSENSE_DISABLED: 'true',
-  NUMBERS_FAKE: 'true', DOMAIN_FAKE_OP_SECONDS: '5', IN_PROCESS_CRON: 'false', POOL_AUTOSCALE_ENABLED: 'false', TENANT_MTLS_ENFORCED: 'false',
+  NUMBERS_FAKE: 'true', DOMAIN_FAKE_OP_SECONDS: '5', IN_PROCESS_CRON: 'false', POOL_AUTOSCALE_ENABLED: 'false',
   GIT_SHA: process.env.SHA ?? '',
 })
 
@@ -146,6 +146,7 @@ function edgeConfig(objs: K8sObject[]) {
   }
   const transport = edge.find(o => o.kind === 'ServersTransport')
   if (!transport) throw new Error('30-edge.yaml has no ServersTransport')
+  delete middlewares['pass-client-cert'] // store.ts writes this one, with the owner's certificate in it
   return { http: { routers, services, middlewares, serversTransports: { backend: transport.spec } } }
 }
 

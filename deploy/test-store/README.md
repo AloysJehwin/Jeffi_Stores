@@ -35,6 +35,9 @@ sudo ssh -F ~/.ssh/config -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 raze
 
 - Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
 - Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`; the code arrives there.
+- The admin checks the owner's client certificate as on live. `store.ts` issues it and the box's edge presents it, so the
+  browser needs none. That is safe only while the edge is reached over SSH: a public domain needs live's own TLS setup first.
+  The first admin sign-in sets up your second factor.
 - Scheduled jobs never run by themselves: `test-store job <id>`.
 - Back to the version before: `test-store release <that commit>`. The database changes stay, as on live.
 - `compose.yml`, `test-store.sh` and `identity.mjs` never change through a release: run `setup.sh` again to take new ones.
