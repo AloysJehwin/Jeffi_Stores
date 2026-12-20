@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { ownUnitPrice, pickUnitPrice } from '@/lib/catalog/pricing'
 import { CATEGORY_HSN_SQL } from '@/lib/catalog/catalog-defaults'
 import { createDraftInvoice } from '@/lib/documents/invoice'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
@@ -251,8 +251,8 @@ export async function resolveBuyNowItem(input: {
   const stockStatus = (subVariant ?? variant ?? product).stock_status
   if (stockStatus === 'Out of Stock') return { ok: false, error: 'This item is currently out of stock' }
 
-  // Resolve the unit price honouring the GST flag:
-  //  GST ON  → prefer price_ex_gst converted UP to incl-GST (mirrors the product page), else raw incl price.
+  // Resolve the unit price honouring the GST flag. Without an option: the price the page shows. With one:
+  //  GST ON  → prefer price_ex_gst converted UP to incl-GST, else raw incl price.
   //  GST OFF → charge the stored ex-GST price directly, falling back to the incl price when ex-GST is null.
   const gstEnabled = input.gstEnabled !== false
   const gstPct = Number(product.gst_percentage ?? 0)
@@ -271,6 +271,7 @@ export async function resolveBuyNowItem(input: {
     : hasExGst
       ? toInclGst(Number(rawPriceExGst))
       : Number(rawPrice ?? 0)
+  if (!variant && !subVariant) price = ownUnitPrice(product, gstEnabled)
   // Apply unit factor if buyMode is a real unit key (not 'unit')
   if (buyMode && buyMode !== 'unit') {
     const effectiveVariantId = input.variantId || null

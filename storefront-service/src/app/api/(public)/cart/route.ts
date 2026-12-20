@@ -12,6 +12,8 @@ import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-u
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
 import { cartFullFor } from '@/lib/orders/cart-limit'
+import { withCurrentPrices } from '@/lib/orders/cart-prices'
+import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -196,7 +198,7 @@ async function handleGet(request: NextRequest) {
     )
 
     const { gstEnabled } = await getFeatureFlags()
-    const lines = await withCartAddons(cartItems || [], gstEnabled)
+    const lines = await withCartAddons(await withCurrentPrices(userId, cartItems || [], gstEnabled), gstEnabled)
     // Rule 4(13): each line's prior price, per base unit on both GST bases; the line works out what it shows. Trade buyers see none.
     const priors = who.isBusiness ? [] : await getPriorPrices(lines.map(l => ({ productId: l.product_id, variantId: l.variant_id, subVariantId: l.sub_variant_id })))
     const priced = who.isBusiness ? lines : lines.map((l, i) => ({ ...l, prior_price: priors[i] ?? null }))
@@ -223,7 +225,7 @@ async function post(request: NextRequest) {
     const userId = await cartOwner(authUserId)
 
     const product = await queryOne(
-      'SELECT id, name, base_price, price_ex_gst, is_active, launch_date, discontinue_date, stock_status, is_digital, moq FROM products WHERE id = $1',
+      'SELECT id, name, base_price, price_ex_gst, gst_percentage, is_active, launch_date, discontinue_date, stock_status, is_digital, moq FROM products WHERE id = $1',
       [productId]
     )
     if (!productId || !product) return NextResponse.json({ error: t('errors.cart.productNotFound') }, { status: 404 })
@@ -276,7 +278,7 @@ async function post(request: NextRequest) {
     } else {
       if (product.stock_status === 'Out of Stock')
         return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
-      priceAtAddition = product.price_ex_gst || product.base_price
+      priceAtAddition = ownUnitPrice(product, (await getFeatureFlags()).gstEnabled)
     }
 
     // Apply unit factor: if buying by a non-base unit (e.g. 'm' when base is 'pc'),
@@ -348,7 +350,8 @@ async function post(request: NextRequest) {
        )
        DO UPDATE SET
          quantity = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.quantity ELSE cart_items.quantity + EXCLUDED.quantity END,
-         price_at_addition = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END,
+         price_at_addition = CASE WHEN cart_items.saved_for_later OR (cart_items.variant_id IS NULL AND cart_items.sub_variant_id IS NULL)
+                                  THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END,
          buy_unit = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.buy_unit ELSE cart_items.buy_unit END,
          addon_ids = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.addon_ids
                           ELSE ARRAY(SELECT DISTINCT unnest(cart_items.addon_ids || EXCLUDED.addon_ids)) END,

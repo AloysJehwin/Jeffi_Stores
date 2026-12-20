@@ -7,10 +7,11 @@ import { useTranslations } from 'use-intl'
 import { Heart, ImageIcon, ShoppingCart, X } from 'lucide-react-native'
 import WarningBadges from '../../src/components/cart/WarningBadges'
 import FeaturedProducts from '../../src/components/account/FeaturedProducts'
-import { money } from '../../src/components/cart/lines'
+import { money, pickUnitPrice } from '../../src/components/cart/lines'
 import { getWishlist, removeFromWishlist } from '../../src/api/wishlist'
 import { addToCart, createBuyNowIntent } from '../../src/api/cart'
 import { useAuthStore } from '../../src/stores/authStore'
+import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'
 import { status, useTokens } from '../../src/theme'
 import {
@@ -113,10 +114,11 @@ const WishlistCard = memo(function WishlistCard({
   const t = useTokens()
   const tr = useTranslations('mobile.wishlist')
   const pc = useTranslations('mobile.productCard')
+  const { gstEnabled } = useStoreConfig().flags
   const p = item.products
   const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
   const hasVariants = p.has_variants
-  const price = Number(hasVariants && p.variant_min_price ? p.variant_min_price : p.price_ex_gst || p.base_price)
+  const price = hasVariants && p.variant_min_price ? Number(p.variant_min_price) : pickUnitPrice(p.base_price, p.price_ex_gst, gstEnabled)
   const effectiveStock = hasVariants ? Number(p.variant_stock_total) : p.stock_status !== 'Out of Stock' ? 1 : 0
   const isDigital = !!p.is_digital
   const inStock = isDigital || effectiveStock > 0

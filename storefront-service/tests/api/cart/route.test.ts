@@ -181,9 +181,7 @@ describe('POST /api/cart — item currently saved for later', () => {
     expect(sql).toContain(
       'CASE WHEN cart_items.saved_for_later THEN EXCLUDED.quantity ELSE cart_items.quantity + EXCLUDED.quantity END'
     )
-    expect(sql).toContain(
-      'CASE WHEN cart_items.saved_for_later THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END'
-    )
+    expect(sql).toMatch(/price_at_addition = CASE WHEN cart_items\.saved_for_later OR/)
   })
 })
 

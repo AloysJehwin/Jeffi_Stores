@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { pickUnitPrice } from '@/lib/catalog/pricing'
 
 interface Product {
   id: string
@@ -51,6 +53,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/products' }: SearchBarProps) {
+  const { gstEnabled } = useStoreConfig().flags
   const [query, setQuery] = useState('')
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -483,7 +486,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                         const displayPrice =
                           product.has_variants && product.variant_min_price
                             ? product.variant_min_price
-                            : product.price_ex_gst || product.base_price
+                            : pickUnitPrice({ inclusive: product.base_price, exGst: product.price_ex_gst }, gstEnabled)
 
                         return (
                           <Link
