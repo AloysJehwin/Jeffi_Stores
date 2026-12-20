@@ -32,7 +32,7 @@ Forward port 80, because the apps leave the port out of their redirects. `sudo` 
 SSH key and known hosts:
 
 ```bash
-sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F ~/.ssh/config -i ~/.ssh/id_ed25519 -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
+sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/^(user|hostname|port) /{print "-o" $1 "=" $2}') -i ~/.ssh/id_ed25519 -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ExitOnForwardFailure=yes -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
 ```
 
 - Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
