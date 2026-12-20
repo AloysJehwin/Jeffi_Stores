@@ -8,6 +8,7 @@ import OnboardEntry from './OnboardEntry'
 import OnboardWizard from './OnboardWizard'
 import PaymentTrigger from './PaymentTrigger'
 import OnboardShell from './OnboardShell'
+import ReviewSitePreview from './_studio/ReviewSitePreview'
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card, Row } from '../dashboard/_components/Card'
 import SetupProgress from '../dashboard/_components/SetupProgress'
@@ -21,6 +22,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { addonPrices, getRequestedAddons } from '@/lib/billing/requested-addons'
 import { ADDON_INFO, type AddonId } from '@/lib/billing/addons'
 import { paymentRequired } from '@/lib/billing/payment-required'
+import { installedBySetup, savedDesign } from '@controller/lib/site-studio/setup'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/kyb/store'
 import type { KybUpload } from './kyb'
@@ -109,6 +111,8 @@ export default async function OnboardPage({
 
     // Approved + awaiting payment → show the payment link (owner completes the subscription here).
     if (tenant.status === 'awaiting_payment' && tenant.razorpay_subscription_id) {
+      const design = await savedDesign(tenant.id).catch(() => null)
+      const look = design && (await installedBySetup(design)) ? (design.direction as { name?: string } | null)?.name : null
       return (
         <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP}>
           <PaymentTrigger
@@ -121,6 +125,7 @@ export default async function OnboardPage({
             planName={tenant.plan ?? 'Basic'}
             plan={{ slug: tenant.plan ?? 'basic', monthlyPrice: tenant.monthly_price_inr, interval: tenant.billing_interval }}
             razorpayKeyId={(await centralRazorpay().catch(() => null))?.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? ''}
+            savedLook={look}
             upiAutopay={await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
           />
         </StatusLayout>
@@ -166,6 +171,9 @@ export default async function OnboardPage({
               {t('onboard.goToDashboard')}
             </a>
           </Card>
+          <div className="mt-4 empty:hidden">
+            <ReviewSitePreview setup />
+          </div>
         </StatusLayout>
       )
     }

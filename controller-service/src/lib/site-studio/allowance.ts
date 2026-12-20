@@ -2,7 +2,8 @@ import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
 import type { StudioProduct, StudioSession } from './sessions'
 
 // What the platform pays for in the studio (AI_SITE_STUDIO_PLAN.md §1): one free full-site generation per owner, up
-// to SITE_STUDIO_BUDGET_INR of AI spend across all its requests, design help capped per day, and one free correction
+// to SITE_STUDIO_BUDGET_INR of AI spend across all its requests (a store's is built only once its plan is paid:
+// ./setup.ts), design help capped per day, and one free correction
 // a week once the site is built, then each charged to the AI wallet (./corrections.ts). That is the store's free full
 // generation once installed; another waits until the store is live (Site Builder's "Build my whole site with AI",
 // charged to the AI wallet: lib/site/site-generation.ts).
@@ -31,11 +32,15 @@ export const freeCapInr = (product?: StudioProduct | null) => (product === 'show
 
 export const AFTER_LIVE = 'Your first full generation was free. Another is available from Site Builder after your store is live, charged to your AI wallet.'
 
+export const AFTER_PAYMENT = 'Your design is saved. Once your plan is paid, the AI builds it, free.'
+
 export interface StudioAllowance {
   /** available: never used · resume: claimed but not finished, budget left · used: done or spent (the next one is after go-live) */
   free: 'available' | 'resume' | 'used'
   /** 'used' only because another of the owner's sites was never paid for (a draft or an unpaid trial). */
   freeBlocked?: boolean
+  /** A store's free generation not begun: the store's setup starts it once the plan is paid (./setup.ts). */
+  afterPayment?: boolean
   /** Design help left today (HELP_PER_DAY). */
   helpLeft: number
   /** Free corrections left this week; past them each costs correctionPriceInr from the AI wallet. */
@@ -58,6 +63,7 @@ export function allowanceOf(
   return {
     free,
     ...(s?.free_blocked && !s.free_used_at ? { freeBlocked: true } : {}),
+    ...(s?.product === 'store' && !s.free_used_at ? { afterPayment: true } : {}),
     helpLeft: Math.max(0, HELP_PER_DAY - used),
     correctionsLeft: Math.max(0, CORRECTIONS_FREE_PER_WEEK - Number(s?.corrections_week ?? 0)),
     correctionsPerWeek: CORRECTIONS_FREE_PER_WEEK,

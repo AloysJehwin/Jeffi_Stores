@@ -1364,7 +1364,7 @@ export default function OnboardWizard({
                   })}
                 </div>
               )}
-              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} />}
+              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} themeMode={siteMode === 'theme'} />}
               <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4 [&>*]:min-w-0">
               <Card title={t('onboard.wizard.review.application')}>
               <div className="space-y-2.5">
@@ -1435,7 +1435,7 @@ export default function OnboardWizard({
                           : `${t('onboard.wizard.value.siteStudio', { count: studio.pages })}${studio.style ? ` · ${studio.style}` : ''}`
                         : siteMode === 'theme'
                           ? t('onboard.wizard.value.siteDefault')
-                          : t('onboard.wizard.value.siteAi'),
+                          : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
                   ],
                   ...(restoreBackup
                     ? [

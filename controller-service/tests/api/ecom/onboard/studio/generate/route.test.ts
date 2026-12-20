@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // A Showcase's generate and "Design this page again": the first design free, then a redesign for a flat ₹199 from the
-// workspace's wallet, asked for with the price the studio showed. Nothing here reaches the AI.
+// workspace's wallet, asked for with the price the studio showed. A store's free design waits for the plan's payment
+// (its setup starts it), so here it only resumes. Nothing here reaches the AI.
 
 const m = vi.hoisted(() => ({
   owner: vi.fn(),
@@ -16,6 +17,7 @@ const m = vi.hoisted(() => ({
   balance: vi.fn(),
   freeBuild: vi.fn(),
   paidBuild: vi.fn(),
+  storeBuild: vi.fn(),
 }))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
@@ -31,7 +33,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
   refundTweaks: vi.fn(),
   spendTweaks: vi.fn(),
 }))
-vi.mock('@controller/lib/site-studio/build', () => ({ reload: vi.fn().mockResolvedValue(null), runStudioBuild: vi.fn(), runPageRebuild: vi.fn(), FREE_RETRIES: 2 }))
+vi.mock('@controller/lib/site-studio/build', () => ({ reload: vi.fn().mockResolvedValue(null), runStudioBuild: m.storeBuild, runPageRebuild: vi.fn(), FREE_RETRIES: 2 }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ freeBudgetLeft: () => 100 }))
 vi.mock('@/lib/site/studio', () => ({ CARD_KEY: 'store:card' }))
 vi.mock('@/lib/site/themes/catalog', () => ({ themeOfDirection: () => null }))
@@ -211,6 +213,33 @@ describe('the free design', () => {
     const r = await json(await post(generate, 'generate', {}))
     expect(r.status).toBe(409)
     expect(r.body).toMatchObject({ code: 'price_changed', priceInr: 199 })
+  })
+})
+
+describe('a store’s free design', () => {
+  const store = (over: Record<string, unknown> = {}) =>
+    designed({ product: 'store', status: 'direction', plan: { pages: [{ key: 'store:home' }] }, pages: {}, free_used_at: null, generated_at: null, spent_inr: 0, ...over })
+  const go = () => generate(new NextRequest('http://ecom.localhost/api/ecom/onboard/studio/generate', { method: 'POST', body: '{}' }))
+
+  it('never starts from the wizard: the saved design waits for the plan’s payment', async () => {
+    m.session.mockResolvedValue(store())
+    const r = await json(await go())
+    expect(r).toMatchObject({ status: 403, body: { code: 'after_payment' } })
+    expect(m.claimBuild).not.toHaveBeenCalled()
+    expect(m.storeBuild).not.toHaveBeenCalled()
+  })
+
+  it('resumes one already begun that stopped', async () => {
+    m.session.mockResolvedValue(store({ status: 'failed', free_used_at: HOUR_AGO, spent_inr: 12 }))
+    await (await go()).text()
+    expect(m.claimBuild).toHaveBeenCalledWith('sess-1')
+    expect(m.storeBuild).toHaveBeenCalledTimes(1)
+  })
+
+  it('is used once finished', async () => {
+    m.session.mockResolvedValue(store({ status: 'ready', free_used_at: HOUR_AGO, generated_at: HOUR_AGO }))
+    expect(await json(await go())).toMatchObject({ status: 403, body: { code: 'after_live' } })
+    expect(m.storeBuild).not.toHaveBeenCalled()
   })
 })
 

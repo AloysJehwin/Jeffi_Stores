@@ -10,6 +10,7 @@ import SetupProgress from '../SetupProgress'
 import StoreClosed from '../StoreClosed'
 import { MoneyTiles, STATUS_PILL, fmt } from '../finance'
 import { Reveal } from '../../../_ui/motion'
+import ReviewSitePreview from '../../../onboard/_studio/ReviewSitePreview'
 import QuickActions, { type QuickAction } from './QuickActions'
 import ServiceCards, { type ServiceCardsProps } from './ServiceCards'
 import type { StoreData } from './data'
@@ -78,9 +79,12 @@ export default function StoreOverview({
         </Card>
       ) : (
         !isLive && (
-          <Card zari title={building ? t('overview.settingUp') : t('overview.storeStatus')}>
-            <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
-          </Card>
+          <>
+            <Card zari title={building ? t('overview.settingUp') : t('overview.storeStatus')}>
+              <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
+            </Card>
+            {building && <ReviewSitePreview setup />}
+          </>
         )
       )}
 
