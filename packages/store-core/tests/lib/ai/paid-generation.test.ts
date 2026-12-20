@@ -29,7 +29,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(), runWith
 vi.mock('@/lib/billing/margins', () => ({ loadMargins: async () => ({ ai: (margin.ai - 1) * 100, shipping: 40 }), marginFactor: (kind: string) => (kind === 'ai' ? margin.ai : 1.4) }))
 vi.mock('@/lib/ai/billing', () => ({ runPlatformFunded: (_label: string, _budget: number, fn: () => Promise<unknown>) => fn() }))
 
-import { generationCharge, aiRegenMargin, siteRegenCapInr, runPaidGeneration, PaidGenerationError, estimateGeneration, sweepStaleHolds } from '@/lib/ai/paid-generation'
+import { generationCharge, aiRegenMargin, SITE_REGEN_MARGIN, siteRegenCapInr, runPaidGeneration, PaidGenerationError, estimateGeneration, sweepStaleHolds } from '@/lib/ai/paid-generation'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
 import { debitIn, trueUp, trueUpIn } from '@jeffi/wallet'
 import { query } from '@/lib/shared/db'
@@ -100,10 +100,11 @@ describe('generationCharge', () => {
     expect(generationCharge(10, 900)).toBe(20)
   })
 
-  it('caps a site regeneration at ₹1,000 × the AI margin, unless SITE_REGEN_CAP_INR overrides', () => {
-    expect(siteRegenCapInr()).toBe(3000)
+  it('caps a site regeneration at ₹1,000 + 50%, whatever the AI margin, unless SITE_REGEN_CAP_INR overrides', () => {
+    expect(SITE_REGEN_MARGIN).toBe(1.5)
+    expect(siteRegenCapInr()).toBe(1500)
     margin.ai = 2
-    expect(siteRegenCapInr()).toBe(2000)
+    expect(siteRegenCapInr()).toBe(1500)
     process.env.SITE_REGEN_CAP_INR = '750'
     expect(siteRegenCapInr()).toBe(750)
   })
@@ -122,6 +123,16 @@ describe('runPaidGeneration', () => {
     expect(r).toEqual({ chargedInr: 75.6, costInr: 25.2, result: 'site' })
     expect(holds.get(KEY)).toMatchObject({ cap_inr: '900', margin: '3', feature: 'site_generation', usage_db: 'store', cost_inr: '25.2', settled_by: 'run', charged_inr: '75.6' })
     expect(usageRows().map(c => c[1])).toEqual([['site_generation', 75.6, REF, 'site:abc']])
+  })
+
+  it('charges and records a margin of its own over the AI margin', async () => {
+    const r = await runPaidGeneration({ ...gen, margin: SITE_REGEN_MARGIN }, async () => {
+      expect(metered()?.remainingInr).toBe(600)
+      meterAiCost(400)
+      return 'site'
+    })
+    expect(r).toMatchObject({ chargedInr: 600, costInr: 400 })
+    expect(holds.get(KEY)).toMatchObject({ margin: '1.5', charged_inr: '600' })
   })
 
   it('checkpoints the running cost on its hold, one write at a time', async () => {
@@ -360,16 +371,16 @@ describe('sweepStaleHolds', () => {
 })
 
 describe('estimateGeneration', () => {
-  it('gives a typical range in rupees at the AI margin, never above the cap', () => {
+  it('gives a typical range in rupees at cost + 50%, never above the cap', () => {
     const e = estimateGeneration('store_site', { capInr: 5000 })
-    expect(e).toEqual({ lowInr: 1350, highInr: 2400, capInr: 5000 })
-    expect(estimateGeneration('store_site', { capInr: 5000, images: true }).highInr).toBe(2520)
+    expect(e).toEqual({ lowInr: 900, highInr: 1425, capInr: 5000 })
+    expect(estimateGeneration('store_site', { capInr: 5000, images: true }).highInr).toBe(1485)
     expect(estimateGeneration('store_site', { capInr: 600 }).highInr).toBe(600)
     margin.ai = 2
-    expect(estimateGeneration('store_site', { capInr: 5000 })).toMatchObject({ lowInr: 900, highInr: 1600 })
+    expect(estimateGeneration('store_site', { capInr: 5000 })).toMatchObject({ lowInr: 900, highInr: 1425 })
   })
 
   it('defaults the cap to the site regeneration cap', () => {
-    expect(estimateGeneration('store_site').capInr).toBe(3000)
+    expect(estimateGeneration('store_site').capInr).toBe(1500)
   })
 })

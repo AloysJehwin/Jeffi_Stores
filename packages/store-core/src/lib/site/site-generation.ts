@@ -2,12 +2,12 @@ import { randomUUID } from 'crypto'
 import { query, queryOne } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { walletCanPay } from '@/lib/payments/wallet'
-import { loadMargins } from '@/lib/billing/margins'
 import {
   estimateGeneration,
   PaidGenerationError,
   runFreeGeneration,
   runPaidGeneration,
+  SITE_REGEN_MARGIN,
   siteRegenCapInr,
   type PaidGenerationResult,
 } from '@/lib/ai/paid-generation'
@@ -30,7 +30,7 @@ import {
 // (lib/site/studio/redesign.ts). A store's first full AI generation is free: the onboarding studio's site once
 // installed, or the go-live build from the owner's brief (lib/site/onboarding-build.ts), or else the first one here,
 // platform-funded on the studio's free budget. Later ones are charged to the AI wallet (lib/ai/paid-generation.ts): the
-// cap held while it runs, the AI stopped at cap / margin of provider cost, the hold trued up to cost × margin. Whether
+// cap held while it runs, the AI stopped at cap / margin of provider cost, the hold trued up to cost × SITE_REGEN_MARGIN (50%). Whether
 // the free one is used sits in the store's site_settings; one build runs per store at a time.
 
 const FREE_KEY = 'site_ai_free_used_at'
@@ -92,7 +92,6 @@ export interface SiteGenerationQuote {
 /** What the next whole-site build costs this store, for the button. */
 export async function siteGenerationQuote(): Promise<SiteGenerationQuote> {
   const tenantId = await billingTenantId()
-  await loadMargins()
   const capInr = siteRegenCapInr()
   const { lowInr, highInr } = estimateGeneration('store_site', { capInr })
   const base = { capInr, range: { lowInr, highInr } }
@@ -135,7 +134,6 @@ export async function startSiteGeneration(
   opts: { acceptPaid?: boolean; resume?: string } = {}
 ): Promise<{ draftId: string; free: boolean; capInr: number }> {
   const tenantId = await billingTenantId()
-  await loadMargins()
   const capInr = siteRegenCapInr()
   const resumed = opts.resume ? await resumableRedesign(opts.resume) : null
   if (opts.resume && !resumed) throw new SiteGenerationRefused('not_resumable', 'That build has nothing left to carry on with.', opts.resume)
@@ -164,7 +162,7 @@ export async function startSiteGeneration(
   }
   const job: Promise<PaidGenerationResult<{ draftId: string; build: RedesignResult }>> = free
     ? runFreeGeneration('site-builder', resumed?.freeBudgetInr || STUDIO_BUDGET_INR(), build).then(r => ({ ...r, chargedInr: 0 }))
-    : runPaidGeneration({ tenantId, capInr, ref: `site:${randomUUID()}`, label: 'Site redesign (Site Builder)' }, build)
+    : runPaidGeneration({ tenantId, capInr, margin: SITE_REGEN_MARGIN, ref: `site:${randomUUID()}`, label: 'Site redesign (Site Builder)' }, build)
   void job
     .then(
       async ({ result, costInr, chargedInr }) => {

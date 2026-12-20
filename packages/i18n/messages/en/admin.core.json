@@ -6740,7 +6740,7 @@
       "free": "Free: your store’s first full AI generation.",
       "noCharge": "No charge: the whole hold went back to your AI wallet.",
       "charged": "Charged ₹{amount} to your AI wallet; the rest of the ₹{cap} hold went back.",
-      "quote": "About ₹{low}–₹{high} from your AI wallet, at most ₹{cap}: what the AI uses, never more. The ₹{cap} is held while it works and what it doesn’t use goes back. Balance ₹{balance}.",
+      "quote": "About ₹{low}–₹{high} from your AI wallet, at most ₹{cap}: what the AI uses, never more. The ₹{cap} is held while it works and what it doesn’t use goes back. Balance ₹{balance}. Prices exclude 18% GST, which you pay when you top up.",
       "short": "Add ₹{amount} to your AI wallet to start. <link>Top up</link>, then <again>check again</again>."
     },
     "editor": {

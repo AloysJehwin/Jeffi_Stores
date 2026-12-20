@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.ai_wallet_holds (
     tenant_id     uuid NOT NULL,
     external_ref  character varying(64) NOT NULL,                     -- the hold's wallet_ledger debit: aigen:<ref>
     cap_inr       numeric(12,2) NOT NULL,                             -- debited up front; never charged more
-    margin        numeric(6,3) NOT NULL,                              -- charge = provider cost × this (AI_REGEN_MARGIN when held)
+    margin        numeric(6,3) NOT NULL,                              -- charge = provider cost × this (its margin when held)
     cost_inr      numeric(12,4) NOT NULL DEFAULT 0,                   -- provider cost so far
     feature       character varying(64) NOT NULL DEFAULT 'site_generation', -- ai_usage feature of the charge row
     usage_db      character varying(16) NOT NULL DEFAULT 'platform',  -- store|platform: the database the run logs ai_usage in
