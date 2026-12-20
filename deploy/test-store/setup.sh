@@ -12,12 +12,13 @@ SLUG=${SLUG:-teststore}; ROOT_DOMAIN=${ROOT_DOMAIN:-localhost}; SCHEME=${SCHEME:
 for c in docker jq openssl flock curl iptables; do command -v $c >/dev/null || { echo "$c is not installed" >&2; exit 1; }; done
 [[ $SLUG =~ ^[a-z0-9][a-z0-9-]{1,40}$ && $ROOT_DOMAIN =~ ^[a-z0-9.-]+$ && $SCHEME =~ ^https?$ ]] || { echo "bad SLUG, ROOT_DOMAIN or SCHEME" >&2; exit 1; }
 
-# The system disk is nearly full, so images, volumes and builds live on /data.
+# The system disk is nearly full, so images, volumes and builds live on /data. Public DNS servers, because the fence
+# below also keeps the containers off the home router.
 if [ "$(docker info -f '{{.DockerRootDir}}')" != /data/docker ]; then
   [ -z "$(docker ps -aq)$(docker images -q)$(docker volume ls -q)" ] || { echo "Docker already holds containers, images or volumes; not moving it" >&2; exit 1; }
-  [ ! -e /etc/docker/daemon.json ] || { echo "/etc/docker/daemon.json exists; add \"data-root\": \"/data/docker\" to it by hand" >&2; exit 1; }
+  [ ! -e /etc/docker/daemon.json ] || { echo "/etc/docker/daemon.json exists; add data-root and dns to it by hand" >&2; exit 1; }
   mkdir -p /etc/docker /data/docker; chmod 711 /data/docker
-  printf '{ "data-root": "/data/docker" }\n' > /etc/docker/daemon.json
+  printf '{ "data-root": "/data/docker", "dns": ["1.1.1.1", "8.8.8.8"] }\n' > /etc/docker/daemon.json
   systemctl restart docker
   echo "Docker's storage is now /data/docker"
 fi

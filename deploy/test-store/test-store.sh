@@ -35,9 +35,9 @@ fence() {
   local br net
   for br in jts0 docker0; do
     for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
-      iptables -C DOCKER-USER -i $br ! -o $br -d $net -j DROP 2>/dev/null || iptables -I DOCKER-USER -i $br ! -o $br -d $net -j DROP
+      iptables -C DOCKER-USER -i $br ! -o $br -d $net -j DROP >/dev/null 2>&1 || iptables -I DOCKER-USER -i $br ! -o $br -d $net -j DROP
     done
-    iptables -C INPUT -i $br -m conntrack --ctstate NEW -j DROP 2>/dev/null || iptables -I INPUT -i $br -m conntrack --ctstate NEW -j DROP
+    iptables -C INPUT -i $br -m conntrack --ctstate NEW -j DROP >/dev/null 2>&1 || iptables -I INPUT -i $br -m conntrack --ctstate NEW -j DROP
   done
 }
 
@@ -106,7 +106,8 @@ release() {
   docker images --format '{{.Repository}}:{{.Tag}}' 'jeffi-test/*' | grep -v -e ":$SHA$" -e ":$before$" | xargs -r docker rmi >/dev/null 2>&1 || true
   docker buildx prune --builder jeffi-test -f --max-used-space 40gb >/dev/null 2>&1 || true
   rm -rf $src
-  say "The test store runs ${SHA:0:12} ($(((SECONDS - t0) / 60)) min). Back to the one before: test-store release $before"
+  say "The test store runs ${SHA:0:12} ($(((SECONDS - t0) / 60)) min)"
+  [ "$before" = none ] || [ "$before" = "$SHA" ] || echo "Back to the one before: test-store release $before"
 }
 
 # A cron-style call from inside the controller, with the secret its own boot loader reads.
