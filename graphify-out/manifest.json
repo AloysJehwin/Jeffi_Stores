@@ -4845,8 +4845,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/next.base.js": {
-    "mtime": 1797744151.0660334,
-    "ast_hash": "3ae042f7047d1e06b8ddeac37a64eb71",
+    "mtime": 1797745964.954721,
+    "ast_hash": "fcfe146a8b3e025f6280767c8aeca4b8",
     "semantic_hash": ""
   },
   "packages/store-core/src/app-shell/RootLayout.tsx": {
@@ -48770,8 +48770,8 @@
     "semantic_hash": ""
   },
   "deploy/schema-diff.sh": {
-    "mtime": 1797704240.2131546,
-    "ast_hash": "fc37b982ac7ff32efa4f92e80ef8d3fc",
+    "mtime": 1797745964.9542062,
+    "ast_hash": "6df84c2962d124cdd0202587ba448452",
     "semantic_hash": ""
   },
   "deploy/sync-cron-setup.sh": {
@@ -63672,6 +63672,46 @@
   "controller-service/tests/lib/site-studio/setup.test.ts": {
     "mtime": 1797741732.924042,
     "ast_hash": "40cc413e2ba19a6d72779ccf12c044cc",
+    "semantic_hash": ""
+  },
+  "deploy/test-store/identity.mjs": {
+    "mtime": 1797745477.615324,
+    "ast_hash": "780c91cb69551e6fcbc179dc4a8afa59",
+    "semantic_hash": ""
+  },
+  "deploy/test-store/settings.ts": {
+    "mtime": 1797746094.9697194,
+    "ast_hash": "4ab3085af734a66489c84637abec7b07",
+    "semantic_hash": ""
+  },
+  "deploy/test-store/store.ts": {
+    "mtime": 1797746141.5268946,
+    "ast_hash": "0018a83b0e539d9eb73cb0bd5bea6536",
+    "semantic_hash": ""
+  },
+  ".github/workflows/test-store.yml": {
+    "mtime": 1797746048.5016344,
+    "ast_hash": "b2a59626f170ba142750b12e897a12ba",
+    "semantic_hash": ""
+  },
+  "deploy/test-store/README.md": {
+    "mtime": 1797746268.485692,
+    "ast_hash": "9a1a77c4af76ab55d2af11eec189c510",
+    "semantic_hash": ""
+  },
+  "deploy/test-store/aws.yaml": {
+    "mtime": 1797745501.0525012,
+    "ast_hash": "4ebf7598efe83965eea347a108e5aa51",
+    "semantic_hash": ""
+  },
+  "deploy/test-store/compose.yml": {
+    "mtime": 1797746107.2761264,
+    "ast_hash": "a0b7cfb7065b04ce59940055ace74db3",
+    "semantic_hash": ""
+  },
+  "docs/plans/RAZER_TEST_STORE.md": {
+    "mtime": 1797746268.51052,
+    "ast_hash": "3d15eb58b02b988a9daba795a3b83c63",
     "semantic_hash": ""
   }
 }
