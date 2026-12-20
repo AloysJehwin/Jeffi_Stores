@@ -21,7 +21,10 @@ import ServicesStrip from './ServicesStrip'
 
 export const dynamic = 'force-dynamic'
 
-export const generateMetadata = () => ecomMetadata({ path: '/' })
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return ecomMetadata({ path: '/', title: t('meta.homeTitle'), description: t('meta.homeDescription') })
+}
 
 function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
   const t = useTranslations('controller.ecom')

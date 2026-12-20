@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Sparkles } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { trackSubscriptionCheckout, type PlanInfo } from '@controller/lib/client/ecom-analytics'
 import PageHeader from '../dashboard/_components/PageHeader'
@@ -23,6 +24,8 @@ interface Props {
   razorpayKeyId: string
   /** Offer UPI Autopay as its own section (platform UPI flag). */
   upiAutopay?: boolean
+  /** The look of the AI design saved in the wizard: it is built once this is paid. */
+  savedLook?: string | null
 }
 
 export default function PaymentTrigger({
@@ -36,6 +39,7 @@ export default function PaymentTrigger({
   plan,
   razorpayKeyId,
   upiAutopay = false,
+  savedLook = null,
 }: Props) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
@@ -110,6 +114,12 @@ export default function PaymentTrigger({
             b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
           })}
         </p>
+        {savedLook && (
+          <p className="mt-3 flex items-start gap-2 text-sm text-foreground-secondary">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />
+            <span className="min-w-0 break-words">{t('onboard.payment.design', { style: savedLook })}</span>
+          </p>
+        )}
         {upiAutopay && (
           <div className="mt-5 max-w-md">
             <PaymentSections compact mode="autopay" amountInr={plan.monthlyPrice ? Number(plan.monthlyPrice) : null} upi razorpay value={method} onChange={setMethod} />

@@ -7,6 +7,7 @@ import { fail, readJson, studioOf, studioView } from '@controller/lib/site-studi
 import { buildRunning, saveStudioPage } from '@controller/lib/site-studio/sessions'
 import { reload } from '@controller/lib/site-studio/build'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { cleanStockCredit, isStockImageUrl } from '@/lib/ai/stock-credits'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,8 @@ export const dynamic = 'force-dynamic'
 // pictures. Free (no AI, not counted against the day's changes) and not while a build runs. The page must keep the
 // parts it needs to work (add to cart, the product results, the payment step…) in a shown section.
 // GET ?page=store:home&blockId=: the section's editable words, links and pictures.
-// POST { page, blockId, op: 'move' (before: id | null) | 'duplicate' | 'hide' (hidden) | 'delete' | 'content' (edits) }.
+// POST { page, blockId, op: 'move' (before: id | null) | 'duplicate' | 'hide' (hidden) | 'delete' | 'content' (edits,
+// credit? for a stock photo one of them puts in) }.
 
 const NOT_THERE = 'That section is not on the page any more. Reload the preview.'
 // `store:home` → home; a Showcase's one page (showcase:home) → showcase.
@@ -88,6 +90,12 @@ export async function POST(request: NextRequest) {
       const r = await compileSection(source, { page })
       if (!r.ok) return fail(`That change doesn’t fit the section: ${r.issues[0]?.message ?? 'it no longer works'}`, 422)
       next = updateBlock(doc, blockId, { props: { ...block.props, source, compiled: r.section } })
+      const photo = edits.find(e => isStockImageUrl(e.to))?.to
+      const credit = photo ? cleanStockCredit(body.credit) : null
+      if (credit) {
+        const kept = Array.isArray(next.settings?.credits) ? (next.settings.credits as { image?: unknown }[]).filter(c => c?.image !== photo) : []
+        next = { ...next, settings: { ...next.settings, credits: [...kept, { image: photo, credit }].slice(-40) } }
+      }
       literals = codeLiterals(source)
       break
     }

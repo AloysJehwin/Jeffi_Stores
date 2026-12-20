@@ -4,6 +4,7 @@ import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { Card } from '../_components/Card'
 import { primaryBtn } from '../../onboard/ui'
+import ReviewSitePreview from '../../onboard/_studio/ReviewSitePreview'
 import Stepper from './Stepper'
 import { storeTrack, type Stage } from './steps'
 
@@ -63,6 +64,9 @@ export default function AddStoreClient({
             <span className="min-w-0 break-words">{t(payments ? 'addStore.provisioning.paid' : 'addStore.provisioning.approved', { host: `${tenant.slug}.jeffistores.in` })}</span>
           </div>
         </Card>
+        <div className="mt-4 empty:hidden">
+          <ReviewSitePreview setup />
+        </div>
       </Stepper>
     )
   }

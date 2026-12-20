@@ -9,6 +9,7 @@ import { SHOWCASE_LIMITS } from '@/lib/showcase/clean'
 import type { ShowcaseContent, ShowcaseFaq, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWork } from '@/lib/showcase/types'
 import ImageField from './ImageField'
 import { uploadShowcaseImage } from './useShowcaseDetails'
+import { businessSubject } from '@/lib/showcase/spots'
 import type { DetailsForm } from './model'
 
 // What the page shows besides the business: services, work samples, what clients say, numbers and questions. Each is
@@ -170,6 +171,7 @@ function Stars({ value, onChange }: { value: number | undefined; onChange: (v: n
 export default function ContentFields({ form, setForm, siteId }: { form: DetailsForm; setForm: (f: (f: DetailsForm) => DetailsForm) => void; siteId: string | null }) {
   const t = useTranslations('controller.ecom')
   const c = form.content
+  const subject = businessSubject(form.business, c)
   const setList =
     <K extends ListKey>(key: K) =>
     (fn: (items: ShowcaseContent[K]) => ShowcaseContent[K]) =>
@@ -187,7 +189,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
         addLabel={t('showcase.content.services.add')}
         render={(s, set, i) => (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ImageField value={s.image} onChange={image => set({ image })} kind="service" label={t('showcase.content.pictureOptional')} className="h-24 w-24" siteId={siteId} />
+            <ImageField value={s.image} onChange={image => set({ image, credit: undefined })} onPicture={p => set({ image: p.image, credit: p.credit ?? undefined })} subject={s.title.trim() || subject} kind="service" label={t('showcase.content.pictureOptional')} className="h-24 w-24" siteId={siteId} />
             <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-[1fr_10rem]">
               <div>
                 <label htmlFor={`sv-title-${i}`} className={lbl}>
@@ -269,7 +271,16 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
         aiNote={t('showcase.content.pictures.aiNote')}
         render={(p, set, i) => (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ImageField value={p.image} onChange={image => set({ image: image ?? '' })} kind="work" label={t('showcase.content.picture')} className="h-24 w-24" siteId={siteId} />
+            <ImageField
+              value={p.image}
+              onChange={image => set({ image: image ?? '', credit: undefined })}
+              onPicture={x => set({ image: x.image, credit: x.credit ?? undefined, ...(x.alt ? { alt: x.alt } : {}) })}
+              subject={subject}
+              kind="work"
+              label={t('showcase.content.picture')}
+              className="h-24 w-24"
+              siteId={siteId}
+            />
             <div className="min-w-0 flex-1">
               <label htmlFor={`pc-alt-${i}`} className={lbl}>
                 {t('showcase.content.pictures.alt')}

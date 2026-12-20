@@ -13,12 +13,14 @@ import BriefStep from './BriefStep'
 import PlanStep from './PlanStep'
 import DirectionsStep from './DirectionsStep'
 import BuildStep from './BuildStep'
+import SavedDesign from './SavedDesign'
 import ThemeGallery, { fetchThemes, type ThemeAvailable } from './ThemeGallery'
 import type { StudioAnswers } from '@/lib/site/studio/types'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
 
-// The "Your site" step: a ready-made theme (the default), the AI Site Studio (brief → page plan → design direction →
-// live build → preview and tweak), or "I'll design it myself". Everything is saved server-side (site_studio_sessions),
+// The "Your site" step: a ready-made theme (the default), the AI Site Studio (brief → page plan → design direction,
+// saved and built by the AI once the plan is paid; a site already built here is previewed and tweaked), or "I'll design
+// it myself". Everything is saved server-side (site_studio_sessions),
 // so the owner can leave and come back to the same place; the wizard keeps the choice (site.mode).
 
 /** The owner's choice; provisioning applies the default theme when 'theme' was picked and none applied. */
@@ -31,6 +33,8 @@ export interface StudioSummary {
   style: string | null
   /** The site was made from a ready-made theme. */
   themed: boolean
+  /** An AI design saved, to be built once the plan is paid. */
+  saved?: boolean
   /** What the store sells, for the brief-only fallback build after go-live. */
   description: string
   references: string[]
@@ -45,6 +49,7 @@ function phaseOf(v: StudioView | null): Phase {
   const s = v?.session
   if (!s) return 'intro'
   if (s.status === 'building' || s.status === 'ready' || s.status === 'failed' || Object.keys(s.pages ?? {}).length) return 'build'
+  if (s.direction && v.allowance.afterPayment) return 'build'
   if (s.status === 'direction' && s.directions.length) return 'direction'
   if (s.plan) return 'plan'
   return 'brief'
@@ -81,6 +86,8 @@ export default function SiteStudio({
   const s = view?.session ?? null
   const built = !!s && Object.keys(s.pages ?? {}).length > 0
   const locked = !!s && (s.status === 'building' || built)
+  // Nothing built yet, and the free design waits for the plan's payment: the look is saved instead.
+  const waits = !!view?.allowance.afterPayment && !locked
   // Site generation needs Claude through the AI gateway. While it is unreachable the owner carries on without it:
   // standard pages now, Site Builder later. A site already designed here is kept.
   const [aiOff, setAiOff] = useState(false)
@@ -165,6 +172,7 @@ export default function SiteStudio({
       pages: (s?.plan?.pages ?? []).filter(p => p.enabled && s?.pages?.[p.key]).length,
       style: s?.direction?.name ?? null,
       themed: !!themeOfDirection(s?.direction),
+      saved: !!s?.direction && !!view.allowance.afterPayment && !Object.keys(s.pages ?? {}).length,
       description: describe(a),
       references: a.references ?? [],
     })
@@ -335,7 +343,7 @@ export default function SiteStudio({
                           className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                         >
                           {done && <Check className="h-3 w-3" strokeWidth={3} />}
-                          {t(`studio.phase.${id}`)}
+                          {t(`studio.phase.${id === 'build' && waits ? 'saved' : id}`)}
                         </button>
                         {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
                       </li>
@@ -428,18 +436,29 @@ export default function SiteStudio({
                         free={view.allowance.free}
                         chosen={!!s.direction}
                         built={locked}
+                        waits={waits}
                         onBuild={() => go('build')}
                       />
                     }
                   />
                 )}
 
-                {phase === 'build' && (
+                {phase === 'build' && waits && s.direction && (
+                  <SavedDesign
+                    session={s}
+                    storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
+                    onBack={() => go('direction')}
+                    onContinue={onContinue}
+                    onThemes={themesOffered ? () => onModeChange('theme') : undefined}
+                  />
+                )}
+
+                {phase === 'build' && !waits && (
                   <BuildStep
                     view={view}
                     onView={v => apply(v, false)}
                     aiDown={aiDown}
-                    autoStart={!aiDown && s.status !== 'building' && s.status !== 'ready' && !Object.keys(s.pages ?? {}).length && view.allowance.free !== 'used'}
+                    autoStart={!aiDown && s.status !== 'building' && s.status !== 'ready' && !Object.keys(s.pages ?? {}).length && view.allowance.free === 'resume'}
                     onBack={() => go('direction')}
                     onContinue={onContinue}
                     onAiDown={() => setAiOff(true)}
@@ -459,7 +478,7 @@ export default function SiteStudio({
   )
 }
 
-function BuildButton({ free, chosen, built, onBuild }: { free: 'available' | 'resume' | 'used'; chosen: boolean; built: boolean; onBuild: () => void }) {
+function BuildButton({ free, chosen, built, waits, onBuild }: { free: 'available' | 'resume' | 'used'; chosen: boolean; built: boolean; waits: boolean; onBuild: () => void }) {
   const t = useTranslations('controller.ecom')
   if (built)
     return (
@@ -471,8 +490,8 @@ function BuildButton({ free, chosen, built, onBuild }: { free: 'available' | 're
     return <p className="max-w-sm text-right text-xs text-foreground-muted">{t('studio.freeUsed')}</p>
   return (
     <button type="button" onClick={onBuild} disabled={!chosen} className={primaryBtn} title={chosen ? undefined : t('studio.site.pickFirst')}>
-      <Sparkles className="h-4 w-4" />
-      {free === 'resume' ? t('studio.build.continueBuilding') : t('studio.site.buildFree')}
+      {waits ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+      {waits ? t('studio.saved.save') : t('studio.build.continueBuilding')}
     </button>
   )
 }

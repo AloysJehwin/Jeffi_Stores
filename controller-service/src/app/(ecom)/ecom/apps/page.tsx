@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
-  return ecomMetadata({ path: '/apps', title: t('apps.title') })
+  return ecomMetadata({ path: '/apps', title: t('apps.metaTitle'), description: t('apps.metaDescription') })
 }
 
 export default async function AppsIndexPage() {

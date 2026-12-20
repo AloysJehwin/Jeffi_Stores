@@ -14,6 +14,7 @@ import DirectionsStep from '../../_studio/DirectionsStep'
 import BuildStep from '../../_studio/BuildStep'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
+import type { PictureDesk } from './usePictureDesk'
 
 // The AI Site Studio for a Showcase (product 'showcase'): the store's studio steps (brief, plan, look, build with
 // preview, drag-and-drop arranging, content editing and AI changes) worded for a business's one page. The first design
@@ -36,12 +37,15 @@ export default function ShowcaseStudio({
   businessName,
   logoUrl,
   hasContent,
+  pictures,
   onView,
 }: {
   businessName: string
   logoUrl: string | null
   /** The owner added services, work, reviews, numbers or questions (their sections show only then). */
   hasContent: boolean
+  /** Changes the page's pictures from its preview. */
+  pictures: PictureDesk
   /** Every new state of the studio, so the page around it knows when the page is ready to publish. */
   onView?: (v: StudioView) => void
 }) {
@@ -386,6 +390,7 @@ export default function ShowcaseStudio({
                     onBack={() => go('direction')}
                     onAiDown={() => setAiOff(true)}
                     onWalletLow={onWalletLow}
+                    pictures={pictures}
                   />
                 </>
               )}

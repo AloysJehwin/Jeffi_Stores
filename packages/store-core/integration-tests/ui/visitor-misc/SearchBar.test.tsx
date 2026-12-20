@@ -70,7 +70,7 @@ describe('SearchBar (render + interaction)', () => {
           name: 'Running Shoes',
           slug: 'running-shoes',
           base_price: 1999,
-          price_ex_gst: null,
+          price_ex_gst: 1694.07,
           has_variants: false,
           variant_min_price: null,
           product_images: [],
@@ -84,6 +84,7 @@ describe('SearchBar (render + interaction)', () => {
     // "run" matches inside "Running", so Highlight splits the name; match the <mark> fragment.
     await screen.findByText('Run')
     expect(screen.getByText('ning Shoes')).toBeInTheDocument()
+    expect(screen.getByText('₹1,999.00')).toBeInTheDocument()
     expect(screen.getByText('Footwear')).toBeInTheDocument()
     // Category link uses the category filter param.
     expect(screen.getByText('Footwear').closest('a')).toHaveAttribute('href', '/products?category=footwear')

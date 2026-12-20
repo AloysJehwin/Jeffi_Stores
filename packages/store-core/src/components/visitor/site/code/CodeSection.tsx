@@ -158,6 +158,7 @@ export default async function CodeSection({
   always = false,
   anchors = null,
   preview = false,
+  spots = false,
   guard = true,
 }: {
   section: CompiledSection | null | undefined
@@ -170,6 +171,8 @@ export default async function CodeSection({
   anchors?: Anchors | null
   /** The editor's canvas, with a preview token: elements carry `data-e` node ids. */
   preview?: boolean
+  /** The Showcase studio's preview: pictures from the content carry their place (`data-pic`). */
+  spots?: boolean
   /** False when the page already carries GUARD_CSS once (the studio preview). */
   guard?: boolean
 }) {
@@ -190,7 +193,7 @@ export default async function CodeSection({
   // CSS saved in an earlier format gets this section's mark here, once per process.
   const css = inertCss(currentCss(s.css, id))
   const rows = page === 'showcase' ? placeholderRows(s.ast) : null
-  const env = makeEnv({ data: src, page, sectionId: id, priority, empty, taxonomy, anchors, rows, preview })
+  const env = makeEnv({ data: src, page, sectionId: id, priority, empty, taxonomy, anchors, rows, preview, spots })
   return (
     <div data-code-section={id} id={blockId && /^[A-Za-z0-9_-]{1,64}$/.test(blockId) ? blockId : undefined}>
       {(guard || css) && <style dangerouslySetInnerHTML={{ __html: (guard ? GUARD_CSS : '') + css }} />}

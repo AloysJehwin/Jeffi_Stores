@@ -61,7 +61,8 @@ export function shapeOf(aspect?: string | null): StockShape {
   }
 }
 
-const SIZE: Record<StockShape, [number, number]> = { hero: [1600, 900], wide: [1536, 864], landscape: [1344, 1008], portrait: [960, 1200], story: [864, 1536], square: [1024, 1024] }
+/** What a generated picture is drawn at for each shape. */
+export const SIZE: Record<StockShape, [number, number]> = { hero: [1600, 900], wide: [1536, 864], landscape: [1344, 1008], portrait: [960, 1200], story: [864, 1536], square: [1024, 1024] }
 
 /**
  * A picture for an image slot: stock first (credited; `skipGallery` for a Showcase, whose credits travel with its

@@ -216,6 +216,8 @@ export interface StockImage {
   provider: StockProviderName
   id: string
   url: string
+  /** A small copy for showing search results (never stored or published). */
+  thumbUrl?: string
   width: number
   height: number
   alt: string

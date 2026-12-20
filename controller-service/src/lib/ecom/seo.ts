@@ -9,6 +9,12 @@ import { TOOLS } from '@controller/app/(ecom)/ecom/tools/registry'
 
 export const SITE_NAME = 'Jeffi Commerce'
 
+/** Public by design: proves to Search Console (ecommerce@) that the site is ours. Removing it ends the verification. */
+export const GOOGLE_VERIFICATION = 'LEoN8Hc4qInz1q6dsB0SZmfChlqiZQ4BKTU1bOeoztA'
+
+/** Public by design: IndexNow (Bing, Yandex, Naver) reads it at /indexnow.txt before it accepts our addresses. */
+export const INDEXNOW_KEY = 'cf39ea64220769d1f456cf4ce544f017'
+
 /** The languages search engines are offered: trim this list to stop indexing the others. */
 export const INDEXED_LOCALES: readonly Locale[] = LOCALES
 
@@ -30,6 +36,12 @@ export function publicPaths(): string[] {
 
 export const ecomOrigin = siteOrigin
 
+export const LOGO_FILE = 'logo.png'
+
+/** The share card's file name: "/tools/gst-calculator" is tools.gst-calculator.png, the home page is home.png. */
+export const cardFile = (path: string) => `${path === '/' ? 'home' : path.slice(1).replace(/\//g, '.')}.png`
+export const pathOfCard = (file: string) => publicPaths().find(p => cardFile(p) === file)
+
 const url = (origin: string, path: string, locale: Locale) => origin + ecomHref(path, locale)
 
 /** Every indexed language of a page plus x-default (English), as hreflang values. */
@@ -48,18 +60,21 @@ export async function ecomMetadata({ path, title, description, noindex = false }
   // A language that is not indexed points search engines at the English page.
   const canonical = url(origin, path, indexed ? locale : DEFAULT_LOCALE)
   const text = description ?? t('meta.description')
+  const images = [{ url: `${origin}/share/${cardFile(publicPaths().includes(path) ? path : '/')}`, width: 1200, height: 630, alt: title ?? SITE_NAME }]
   return {
     ...(title ? { title } : {}),
     description: text,
     alternates: { canonical, languages: languageUrls(origin, path) },
-    openGraph: { type: 'website', siteName: SITE_NAME, title: title ?? SITE_NAME, description: text, url: canonical, locale: `${locale}_IN` },
+    openGraph: { type: 'website', siteName: SITE_NAME, title: title ?? SITE_NAME, description: text, url: canonical, locale: `${locale}_IN`, images },
+    twitter: { card: 'summary_large_image', title: title ?? SITE_NAME, description: text, images },
+    ...(path === '/' ? { verification: { google: GOOGLE_VERIFICATION } } : {}),
     ...(noindex || !indexed ? { robots: { index: false, follow: true } } : {}),
   }
 }
 
 export function organizationLd(origin: string) {
   const sameAs = socialProfiles().map(p => p.url)
-  return { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: origin, ...(sameAs.length ? { sameAs } : {}) }
+  return { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: origin, logo: `${origin}/share/${LOGO_FILE}`, ...(sameAs.length ? { sameAs } : {}) }
 }
 
 export function websiteLd(origin: string, locale: Locale) {

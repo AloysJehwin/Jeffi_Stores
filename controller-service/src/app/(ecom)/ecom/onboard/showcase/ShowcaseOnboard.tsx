@@ -21,6 +21,7 @@ import ShowcaseThemes from '../_studio/ShowcaseThemes'
 import PublishPanel, { type Published } from './_builder/PublishPanel'
 import { detailsProblem } from './_builder/model'
 import { useRefreshAfterBuild, useShowcaseDetails } from './_builder/useShowcaseDetails'
+import { usePictureDesk } from './_builder/usePictureDesk'
 
 // The Showcase signup: Details (the business, how people reach it, what the page shows), then the site (the AI studio
 // in Showcase mode, ready-made themes later) and Publish. Everything autosaves to the draft site and the studio
@@ -65,6 +66,7 @@ export default function ShowcaseOnboard({
   const problemKey = detailsProblem(d.form, slugOk)
   const problem = problemKey ? t(problemKey) : null
   const [step, setStep] = useState(() => (initialSite && !detailsProblem(d.form, true) ? 1 : 0))
+  const pictures = usePictureDesk(d, step === 1)
   const [slugTouched, setSlugTouched] = useState(!!initialSite)
   const [continuing, setContinuing] = useState(false)
   const [studio, setStudio] = useState<StudioView | null>(null)
@@ -167,7 +169,7 @@ export default function ShowcaseOnboard({
                     }}
                   />
                 </ThemesEntry>
-                <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasAnyContent(d.form.content)} onView={setStudio} />
+                <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasAnyContent(d.form.content)} pictures={pictures} onView={setStudio} />
                 <PublishPanel site={site} ready={ready} blocker={problem} siteUrl={siteUrl} onPublished={p => setPublished(p)} />
                 {problem && <p className={`${noteCls} org-peach break-words text-foreground motion-safe:animate-fade-in`}>{problem} {t('showcase.onboard.backToDetails')}</p>}
               </div>

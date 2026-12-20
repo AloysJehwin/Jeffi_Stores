@@ -2,15 +2,18 @@ import { useTranslations } from 'next-intl'
 import { Quote, Star } from 'lucide-react'
 import type { FaqView, ServiceView, StatView, TestimonialView, WorkView } from '@/lib/showcase/views'
 import Accordion, { AccordionItem } from '../../islands/Accordion'
-import { CodeImage, CodeLink } from '../../common/tiles'
+import { CodeImage, CodeLink, markSpot } from '../../common/tiles'
 
 // Server renderers behind the Showcase parts (lib/site/code/parts/showcase.tsx), used when a section draws an item
 // without its own render function. Every class is literal, so the apps' Tailwind build has it.
 
-export function ServiceCard({ s, aspect, priority }: { s: ServiceView; aspect?: string; priority?: boolean }) {
+/** The studio preview's mark, on the picture or, while there is none, on the card that will hold it. */
+const spotMark = (x: { spot?: string; image: string | null }) => (x.spot ? markSpot(x.spot, !x.image) : null)
+
+export function ServiceCard({ s, aspect, priority }: { s: ServiceView & { spot?: string }; aspect?: string; priority?: boolean }) {
   return (
-    <article className="ui-card flex h-full flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated text-foreground">
-      {s.image && <CodeImage src={s.image} alt={s.title} aspect={aspect ?? '4:3'} sizes="(min-width: 768px) 33vw, 100vw" priority={priority} />}
+    <article {...(s.image ? null : spotMark(s))} className="ui-card flex h-full flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated text-foreground">
+      {s.image && <CodeImage edit={spotMark(s)} src={s.image} alt={s.title} aspect={aspect ?? '4:3'} sizes="(min-width: 768px) 33vw, 100vw" priority={priority} />}
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="ui-heading font-display text-lg font-semibold">{s.title}</h3>
         {s.description && <p className="text-base text-foreground-secondary">{s.description}</p>}
@@ -20,11 +23,11 @@ export function ServiceCard({ s, aspect, priority }: { s: ServiceView; aspect?: 
   )
 }
 
-export function WorkTile({ w, aspect, priority }: { w: WorkView; aspect?: string; priority?: boolean }) {
+export function WorkTile({ w, aspect, priority }: { w: WorkView & { spot?: string }; aspect?: string; priority?: boolean }) {
   const tr = useTranslations('ui.showcaseParts')
   const body = (
     <figure className="group relative overflow-hidden rounded-[var(--radius-card,0.75rem)] bg-surface-secondary">
-      <CodeImage src={w.image} alt={w.title || tr('ourWork')} aspect={aspect ?? '1:1'} sizes="(min-width: 768px) 33vw, 50vw" priority={priority} className="transition-transform duration-500 group-hover:scale-[1.03]" />
+      <CodeImage edit={spotMark(w)} src={w.image} alt={w.title || tr('ourWork')} aspect={aspect ?? '1:1'} sizes="(min-width: 768px) 33vw, 50vw" priority={priority} className="transition-transform duration-500 group-hover:scale-[1.03]" />
       {(w.title || w.description) && (
         <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
           {w.title && <span className="block text-sm font-semibold">{w.title}</span>}

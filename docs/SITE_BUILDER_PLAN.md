@@ -112,7 +112,7 @@ Status (2026-11-15):
   - Dropping the old homepage tables and the Homepage builder is **on hold**: the owner chose to keep both tabs.
 - **AI Site Studio (built locally, uncommitted):**
   - The AI writes the whole site as React (TSX) that the store interprets and never executes.
-  - It runs live in the onboarding wizard, with one free generation and a gift pop-up.
+  - The owner picks a look in the onboarding wizard (gift pop-up); the one free generation runs once the plan is paid.
   - Engaging pages are designed and wired to our parts; non-engaging pages take the theme.
   - Details are in [AI_SITE_STUDIO_PLAN.md](AI_SITE_STUDIO_PLAN.md).
 

@@ -19,7 +19,7 @@ The audit started from the AI gateway client (`lib/shared/ai-client.ts`), the AI
 |---|---|---|---|
 | AI text, embeddings, vision, OCR, speech | `ai_price_list` cost (or the gateway's reported cost) × the AI margin | **Hold** the estimate before the call (`lib/ai/call-hold.ts`). The hold uses `preauthorize`, which debits `ai:<usage id>`, or answers 402 `AiWalletError` when the wallet is short. Once the call answers, `settle` trues it up. | `releaseCall`: `settle` with status `failed` trues the debit up to 0. |
 | AI images, video | same | `preauthorize` / `settle` in `lib/ai/media.ts` | same |
-| Paid generations (a site, a page) | flat price | a cap hold in `paid-generation.ts`, then a true-up; the `ai-hold-sweep` cron settles stuck holds | true-up |
+| Paid generations | a whole store: AI cost + 50% (`SITE_REGEN_MARGIN`), at most ₹1,500; a Showcase redesign, picture or extra change: a flat price | a cap hold in `paid-generation.ts`, then a true-up; the `ai-hold-sweep` cron settles stuck holds | true-up |
 | SMS, WhatsApp | messaging pricing × 1.4 | after the send, `debitMessaging` keyed `msg:<sid>` (can go negative); the delivery status trues it up | `refundMessageEstimate` |
 | Email | fixed estimate × 1.4 | after the send, `debitEmailCost` keyed `mail:<SES id>` | none (no delivery callback) |
 | Shipping (Delhivery) | courier quote | wallet check before the AWB; the estimate is charged keyed to the AWB, and the AWB is cancelled if the charge fails | AWB cancel refund; invoices true up |
@@ -103,7 +103,7 @@ Marketing sends are blocked when the balance can't cover them (`messagingGateAll
 
 ## For the main session (site-builder charges, not edited here)
 
-- **Studio free corrections are per owner per IST day.**
+- **Studio free corrections are per owner per IST day.** (Since 2026-12-20: one per IST week, `CORRECTIONS_FREE_PER_WEEK`.)
   - Where: `controller lib/site-studio/allowance.ts` sets `CORRECTIONS_FREE_PER_DAY = 3` and resets on `today()` (IST); `corrections.ts` handles `takeFree` and the `corrections_today` counter.
   - For "3 per week", the reset key has to become an IST week.
   - The paid path is sound: `claimCorrection` refuses unless the price shown matches `CORRECTION_PRICE_INR` (₹20), and the charge is the server's price.

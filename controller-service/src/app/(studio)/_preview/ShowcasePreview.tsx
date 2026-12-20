@@ -5,7 +5,8 @@ import CodeSection, { planSections } from '@/components/visitor/site/code/CodeSe
 import SiteEditorLazy from '@/components/visitor/site/editor/SiteEditorLazy'
 import { canvasCodeSections } from '@/lib/site/code/compile'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
-import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
+import { pageCredits } from '@/lib/ai/stock-credits'
+import { contentCredits } from '@/lib/showcase/views'
 import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { emptyShowcaseContent, SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
@@ -42,7 +43,7 @@ html{scroll-behavior:smooth}`
       <main>
         {blocks.map((b, i) => (
           <div key={b.id} data-studio-block={b.id} data-block-id={editing ? b.id : undefined} data-studio-page={SHOWCASE_PAGE_KEY} data-studio-label={String(b.props.label ?? 'Section')} className="studio-block">
-            <CodeSection section={b.props.compiled as CompiledSection} id={b.id} page="showcase" data={data} priority={i === 0} always={editing || plan.always[i]} anchors={plan.anchors} preview={editing} />
+            <CodeSection section={b.props.compiled as CompiledSection} id={b.id} page="showcase" data={data} priority={i === 0} always={editing || plan.always[i]} anchors={plan.anchors} preview={editing} spots />
           </div>
         ))}
       </main>
@@ -57,7 +58,7 @@ html{scroll-behavior:smooth}`
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div className="studio-preview">
         {body}
-        <PhotoCredits credits={[...pictureCredits(site?.content.pictures), ...pageCredits(stored)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
+        <PhotoCredits credits={[...contentCredits(site?.content), ...pageCredits(stored)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
       </div>
       <PreviewBridge audience="store" pages={[SHOWCASE_PAGE_KEY]} />
       {editing && <SiteEditorLazy />}

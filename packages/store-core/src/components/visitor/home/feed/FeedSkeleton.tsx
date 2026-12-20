@@ -1,6 +1,6 @@
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ProductCardSkeleton } from '@/components/visitor/skeletons/listing'
-import type { FeedShape } from '@/lib/catalog/home-feed'
+import type { FeedShape } from '@/lib/catalog/home-feed-config'
 import {
   FEED_CARD_ITEM,
   FEED_EYEBROW,

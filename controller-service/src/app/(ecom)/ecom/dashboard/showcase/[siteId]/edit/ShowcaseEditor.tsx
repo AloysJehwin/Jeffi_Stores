@@ -21,6 +21,7 @@ import ShowcaseThemes from '../../../../onboard/_studio/ShowcaseThemes'
 import PublishPanel from '../../../../onboard/showcase/_builder/PublishPanel'
 import { detailsProblem } from '../../../../onboard/showcase/_builder/model'
 import { useRefreshAfterBuild, useShowcaseDetails } from '../../../../onboard/showcase/_builder/useShowcaseDetails'
+import { usePictureDesk } from '../../../../onboard/showcase/_builder/usePictureDesk'
 
 // The dashboard's Showcase editor. Design: the studio in Showcase mode (live preview, the section outline to drag,
 // the picked section's words and pictures, AI changes, "Design this page again" charged to the wallet). Details and
@@ -36,6 +37,7 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
   const reduce = useReducedMotion()
   const d = useShowcaseDetails(initialSite, owner.email)
   const [tab, setTab] = useState<Tab>('design')
+  const pictures = usePictureDesk(d, tab === 'design')
   const [studio, setStudio] = useState<StudioView | null>(null)
   // Applying a theme replaces the page: the studio remounts to load it.
   const [studioKey, setStudioKey] = useState(0)
@@ -115,7 +117,7 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
               }}
             />
           </ThemesEntry>
-          <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasContent} onView={setStudio} />
+          <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasContent} pictures={pictures} onView={setStudio} />
           <PublishPanel
             site={site}
             ready={ready}

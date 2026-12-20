@@ -600,7 +600,9 @@
       "move": "↕ తరలించండి",
       "dragHint": "ఈ విభాగాన్ని తరలించడానికి డ్రాగ్ చేయండి",
       "moving": "{label} తరలిస్తోంది",
-      "movingSection": "విభాగాన్ని తరలిస్తోంది"
+      "movingSection": "విభాగాన్ని తరలిస్తోంది",
+      "addPicture": "చిత్రాన్ని జోడించండి",
+      "changePicture": "చిత్రాన్ని మార్చండి"
     },
     "sample": {
       "pendingTitle": "దాదాపు పూర్తయింది",
@@ -5620,6 +5622,7 @@
     "outreach_sketch_image": "అవుట్‌రీచ్ స్కెచ్ చిత్రాలు",
     "site_generation": "సైట్ జనరేషన్",
     "showcase_generation": "షోకేస్ జనరేషన్",
+    "showcase_picture": "షోకేస్ చిత్రాలు",
     "vision": "విజన్ / OCR",
     "quotation_ocr": "కొటేషన్ OCR",
     "wa_inbox_analyze": "WhatsApp ఇన్‌బాక్స్: సందేశాలు చదవడం",

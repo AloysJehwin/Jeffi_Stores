@@ -7,7 +7,8 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import type { CompiledSection } from '@/lib/site/code/compile'
 import CodeSection, { planSections } from '@/components/visitor/site/code/CodeSection'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
-import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
+import { pageCredits } from '@/lib/ai/stock-credits'
+import { contentCredits } from '@/lib/showcase/views'
 import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { getOwnedShowcase } from '@/lib/showcase/store'
@@ -66,7 +67,7 @@ html{scroll-behavior:smooth}`
       </div>
       <div className="studio-preview">
         {body}
-        <PhotoCredits credits={[...pictureCredits(revised.content.pictures), ...pageCredits(rev.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
+        <PhotoCredits credits={[...contentCredits(revised.content), ...pageCredits(rev.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
       </div>
     </>
   )

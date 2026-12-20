@@ -12,11 +12,11 @@
 			"dst":    ["tag:server-prod:6443", "10.60.2.0/24:5432"],
 		},
 		// The live gateway's `razer` provider on the Razer box. The rule live had on 14 Dec 2026 allowed only 22, 8080,
-		// 11434 and 8866, so the image server (7860) and translation (8870) timed out from Azure. Widen that rule.
+		// 11434 and 8866, so the image server (7860) and translation (8870) timed out from Azure. Widen that rule. 13000 is the test store (49-test-store.yaml).
 		{
 			"action": "accept",
 			"src":    ["tag:server-prod"],
-			"dst":    ["100.82.208.8:22,8080,7860,8866,8870,11434"],
+			"dst":    ["100.82.208.8:22,8080,7860,8866,8870,11434,13000"],
 		},
 	],
 

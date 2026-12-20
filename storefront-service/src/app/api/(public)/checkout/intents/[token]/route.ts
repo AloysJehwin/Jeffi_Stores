@@ -4,6 +4,7 @@ import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { resolveBuyNowItem, loadActiveCart, cartSubtotal, cartLineAddons, buyNowAddons } from '@/lib/orders/order-commit'
+import { withCurrentPrices } from '@/lib/orders/cart-prices'
 import { addonsTotal } from '@/lib/catalog/product-addons'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     if (intent.userId !== auth.userId) {
       return NextResponse.json({ error: t('errors.checkout.intentNotYours') }, { status: 403 })
     }
-    const cart = await loadActiveCart(auth.userId)
+    const cart = await withCurrentPrices(auth.userId, await loadActiveCart(auth.userId), gstEnabled)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     return NextResponse.json({
       mode: 'cart',

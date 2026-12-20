@@ -87,8 +87,8 @@ export async function enforceCertGate(
     const cert = await queryOne<{ admin_id: string }>(
       `SELECT ac.admin_id FROM admin_certificates ac
          JOIN admins au ON au.id = ac.admin_id
-        WHERE LOWER(ac.serial_number) = $1 AND ac.is_revoked = FALSE AND ac.expires_at > NOW()`,
-      [serialHex]
+        WHERE LTRIM(LOWER(ac.serial_number), '0') = $1 AND ac.is_revoked = FALSE AND ac.expires_at > NOW()`,
+      [serialHex.replace(/^0+/, '')] // as normaliseCertSerial: a presented serial has no leading 00 bytes
     )
     if (!cert) {
       return {

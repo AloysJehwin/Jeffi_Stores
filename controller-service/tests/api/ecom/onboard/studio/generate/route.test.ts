@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-// A Showcase's generate and "Design this page again": the first design free, then a redesign for a flat ₹50 from the
-// workspace's wallet, asked for with the price the studio showed. Nothing here reaches the AI.
+// A Showcase's generate and "Design this page again": the first design free, then a redesign for a flat ₹199 from the
+// workspace's wallet, asked for with the price the studio showed. A store's free design waits for the plan's payment
+// (its setup starts it), so here it only resumes. Nothing here reaches the AI.
 
 const m = vi.hoisted(() => ({
   owner: vi.fn(),
@@ -16,6 +17,7 @@ const m = vi.hoisted(() => ({
   balance: vi.fn(),
   freeBuild: vi.fn(),
   paidBuild: vi.fn(),
+  storeBuild: vi.fn(),
 }))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
@@ -31,7 +33,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
   refundTweaks: vi.fn(),
   spendTweaks: vi.fn(),
 }))
-vi.mock('@controller/lib/site-studio/build', () => ({ reload: vi.fn().mockResolvedValue(null), runStudioBuild: vi.fn(), runPageRebuild: vi.fn(), FREE_RETRIES: 2 }))
+vi.mock('@controller/lib/site-studio/build', () => ({ reload: vi.fn().mockResolvedValue(null), runStudioBuild: m.storeBuild, runPageRebuild: vi.fn(), FREE_RETRIES: 2 }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ freeBudgetLeft: () => 100 }))
 vi.mock('@/lib/site/studio', () => ({ CARD_KEY: 'store:card' }))
 vi.mock('@/lib/site/themes/catalog', () => ({ themeOfDirection: () => null }))
@@ -85,36 +87,36 @@ beforeEach(() => {
   m.claimBuild.mockImplementation(async (id: string) => ({ ...designed(), id, status: 'building' }))
   m.claimPaidBuild.mockImplementation(async (id: string) => ({ ...designed(), id, status: 'building' }))
   m.freeBuild.mockResolvedValue(null)
-  m.paidBuild.mockResolvedValue({ session: null, chargedInr: 50 })
+  m.paidBuild.mockResolvedValue({ session: null, chargedInr: 199 })
 })
 
 describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
-  it('asks for the ₹50 first: without expect it is a 409 price_changed, and nothing is read or run', async () => {
+  it('asks for the ₹199 first: without expect it is a 409 price_changed, and nothing is read or run', async () => {
     const r = await json(await post(generate, 'generate', {}))
-    expect(r).toEqual({ status: 409, body: { error: 'Your free design is used. Designing your page again costs ₹50 from your wallet.', code: 'price_changed', priceInr: 50 } })
+    expect(r).toEqual({ status: 409, body: { error: 'Your free design is used. Designing your page again costs ₹199 from your wallet.', code: 'price_changed', priceInr: 199 } })
     expect(m.balance).not.toHaveBeenCalled()
     expect(m.claimPaidBuild).not.toHaveBeenCalled()
   })
 
   it('refuses a price the owner was not shown', async () => {
-    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 100 }))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
     expect(r.status).toBe(409)
-    expect(r.body).toMatchObject({ code: 'price_changed', priceInr: 50 })
+    expect(r.body).toMatchObject({ code: 'price_changed', priceInr: 199 })
     expect(m.claimPaidBuild).not.toHaveBeenCalled()
   })
 
-  it('tells a wallet below ₹50 what to add and where, before anything runs', async () => {
+  it('tells a wallet below ₹199 what to add and where, before anything runs', async () => {
     m.balance.mockResolvedValue({ balance: 40, minBalance: 0, currency: 'INR' })
-    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 199 }))
     expect(r).toEqual({
       status: 402,
       body: {
-        error: 'Add ₹10 to your wallet to design your page again. A redesign costs ₹50; your wallet has ₹40.',
+        error: 'Add ₹159 to your wallet to design your page again. A redesign costs ₹199; your wallet has ₹40.',
         code: 'wallet_low',
         balanceInr: 40,
         minBalanceInr: 0,
-        neededInr: 10,
-        priceInr: 50,
+        neededInr: 159,
+        priceInr: 199,
         topUpUrl: '/dashboard/wallet',
       },
     })
@@ -125,15 +127,15 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
 
   it('keeps the wallet’s minimum balance, and says so', async () => {
     m.balance.mockResolvedValue({ balance: 120, minBalance: 100, currency: 'INR' })
-    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 199 }))
     expect(r.status).toBe(402)
-    expect(r.body).toMatchObject({ neededInr: 30, minBalanceInr: 100 })
-    expect(r.body.error).toBe('Add ₹30 to your wallet to design your page again. A redesign costs ₹50; your wallet has ₹120, and keeps ₹100 as its minimum balance.')
+    expect(r.body).toMatchObject({ neededInr: 179, minBalanceInr: 100 })
+    expect(r.body.error).toBe('Add ₹179 to your wallet to design your page again. A redesign costs ₹199; your wallet has ₹120, and keeps ₹100 as its minimum balance.')
   })
 
-  it('starts the redesign with exactly ₹50 in the wallet, paid by the site’s workspace', async () => {
-    m.balance.mockResolvedValue({ balance: 50, minBalance: 0, currency: 'INR' })
-    const res = await post(generate, 'generate', { expect: 'paid', priceInr: 50 })
+  it('starts the redesign with exactly ₹199 in the wallet, paid by the site’s workspace', async () => {
+    m.balance.mockResolvedValue({ balance: 199, minBalance: 0, currency: 'INR' })
+    const res = await post(generate, 'generate', { expect: 'paid', priceInr: 199 })
     expect(res.headers.get('content-type')).toContain('text/event-stream')
     expect(await res.text()).toContain('event: done')
     expect(m.claimPaidBuild).toHaveBeenCalledWith('sess-1')
@@ -141,30 +143,29 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
     expect(m.freeBuild).not.toHaveBeenCalled()
   })
 
-  it('accepts a studio that confirmed the older range without sending a price', async () => {
-    const res = await post(generate, 'generate', { expect: 'paid' })
-    expect(res.status).toBe(200)
-    await res.text()
-    expect(m.paidBuild).toHaveBeenCalledTimes(1)
+  it('refuses a studio that sends no price, so nobody pays one they did not see', async () => {
+    const r = await json(await post(generate, 'generate', { expect: 'paid' }))
+    expect(r).toMatchObject({ status: 409, body: { code: 'price_changed', priceInr: 199 } })
+    expect(m.paidBuild).not.toHaveBeenCalled()
   })
 
   it('gives a draft without a workspace the one it would get on publishing, else says to try again with no top-up link', async () => {
     m.walletTenant.mockResolvedValue(null)
     m.workspace.mockResolvedValue(TENANT)
-    const ok = await post(generate, 'generate', { expect: 'paid', priceInr: 50 })
+    const ok = await post(generate, 'generate', { expect: 'paid', priceInr: 199 })
     await ok.text()
     expect(m.workspace).toHaveBeenCalledWith(SITE)
     expect(m.paidBuild).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tenantId: TENANT }), expect.any(Function))
 
     m.workspace.mockResolvedValue(null)
-    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 199 }))
     expect(r.status).toBe(402)
-    expect(r.body).toMatchObject({ code: 'wallet_low', priceInr: 50, topUpUrl: null })
+    expect(r.body).toMatchObject({ code: 'wallet_low', priceInr: 199, topUpUrl: null })
   })
 
   it('checks the platform’s own workspace wallet like any other (unlimited ones pass in walletCanPay)', async () => {
     m.walletTenant.mockResolvedValue('00000000-0000-0000-0000-000000000000')
-    const res = await post(generate, 'generate', { expect: 'paid', priceInr: 50 })
+    const res = await post(generate, 'generate', { expect: 'paid', priceInr: 199 })
     await res.text()
     expect(m.balance).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000000')
     expect(m.paidBuild).toHaveBeenCalledTimes(1)
@@ -172,14 +173,14 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
 
   it('refuses with a 503 when the wallet cannot be read', async () => {
     m.balance.mockRejectedValue(new Error('db down'))
-    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 199 }))
     expect(r).toMatchObject({ status: 503, body: { code: 'wallet_unavailable' } })
     expect(m.claimPaidBuild).not.toHaveBeenCalled()
   })
 
   it('says so when Claude is unreachable, before any price or wallet', async () => {
     m.aiUp.mockResolvedValue(false)
-    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 199 }))
     expect(r.status).toBe(503)
     expect(r.body.code).toBe('ai_unavailable')
     expect(m.balance).not.toHaveBeenCalled()
@@ -206,26 +207,53 @@ describe('the free design', () => {
     expect(m.balance).not.toHaveBeenCalled()
   })
 
-  it('answers with the ₹50 when another tab used it first', async () => {
+  it('answers with the ₹199 when another tab used it first', async () => {
     m.session.mockResolvedValue(designed({ free_used_at: null, generated_at: null, spent_inr: 0 }))
     m.claimBuild.mockResolvedValue(null)
     const r = await json(await post(generate, 'generate', {}))
     expect(r.status).toBe(409)
-    expect(r.body).toMatchObject({ code: 'price_changed', priceInr: 50 })
+    expect(r.body).toMatchObject({ code: 'price_changed', priceInr: 199 })
+  })
+})
+
+describe('a store’s free design', () => {
+  const store = (over: Record<string, unknown> = {}) =>
+    designed({ product: 'store', status: 'direction', plan: { pages: [{ key: 'store:home' }] }, pages: {}, free_used_at: null, generated_at: null, spent_inr: 0, ...over })
+  const go = () => generate(new NextRequest('http://ecom.localhost/api/ecom/onboard/studio/generate', { method: 'POST', body: '{}' }))
+
+  it('never starts from the wizard: the saved design waits for the plan’s payment', async () => {
+    m.session.mockResolvedValue(store())
+    const r = await json(await go())
+    expect(r).toMatchObject({ status: 403, body: { code: 'after_payment' } })
+    expect(m.claimBuild).not.toHaveBeenCalled()
+    expect(m.storeBuild).not.toHaveBeenCalled()
+  })
+
+  it('resumes one already begun that stopped', async () => {
+    m.session.mockResolvedValue(store({ status: 'failed', free_used_at: HOUR_AGO, spent_inr: 12 }))
+    await (await go()).text()
+    expect(m.claimBuild).toHaveBeenCalledWith('sess-1')
+    expect(m.storeBuild).toHaveBeenCalledTimes(1)
+  })
+
+  it('is used once finished', async () => {
+    m.session.mockResolvedValue(store({ status: 'ready', free_used_at: HOUR_AGO, generated_at: HOUR_AGO }))
+    expect(await json(await go())).toMatchObject({ status: 403, body: { code: 'after_live' } })
+    expect(m.storeBuild).not.toHaveBeenCalled()
   })
 })
 
 describe('POST /api/ecom/onboard/studio/regenerate-page ("Design this page again")', () => {
   it('is the same redesign: priced, checked against the wallet, then run', async () => {
     const asked = await json(await post(regenerate, 'regenerate-page', { page: 'showcase:home' }))
-    expect(asked).toMatchObject({ status: 409, body: { code: 'price_changed', priceInr: 50 } })
+    expect(asked).toMatchObject({ status: 409, body: { code: 'price_changed', priceInr: 199 } })
 
     m.balance.mockResolvedValue({ balance: 0, minBalance: 0, currency: 'INR' })
-    const short = await json(await post(regenerate, 'regenerate-page', { page: 'showcase:home', expect: 'paid', priceInr: 50 }))
-    expect(short).toMatchObject({ status: 402, body: { code: 'wallet_low', neededInr: 50, topUpUrl: '/dashboard/wallet' } })
+    const short = await json(await post(regenerate, 'regenerate-page', { page: 'showcase:home', expect: 'paid', priceInr: 199 }))
+    expect(short).toMatchObject({ status: 402, body: { code: 'wallet_low', neededInr: 199, topUpUrl: '/dashboard/wallet' } })
 
-    m.balance.mockResolvedValue({ balance: 75, minBalance: 0, currency: 'INR' })
-    const res = await post(regenerate, 'regenerate-page', { page: 'showcase:home', expect: 'paid', priceInr: 50 })
+    m.balance.mockResolvedValue({ balance: 250, minBalance: 0, currency: 'INR' })
+    const res = await post(regenerate, 'regenerate-page', { page: 'showcase:home', expect: 'paid', priceInr: 199 })
     await res.text()
     expect(m.paidBuild).toHaveBeenCalledTimes(1)
   })

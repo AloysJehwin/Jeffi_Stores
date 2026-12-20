@@ -46,7 +46,7 @@ export async function cardPicture(url: string | undefined | null, origin: string
 export async function shareImage(site: ShowcaseSiteRow, origin: string, cache: string): Promise<ImageResponse> {
   const b = businessView(site.business)
   const theme = normalizeTheme(site.theme)
-  const picture = await cardPicture(pictureViews(site.content)[0]?.image, origin)
+  const picture = await cardPicture(pictureViews(site.content).find(p => p.image)?.image, origin)
   const dark = mix(theme.primary, '#000000', 0.78)
   const end = mix(theme.primary, '#000000', 0.5)
   const name = clip(b.name, 60)

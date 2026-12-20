@@ -1,32 +1,26 @@
-// The homepage's endless feed: showcase rows after the store's own sections, a few per scroll load.
-// Stateless: the browser holds the cursor (rows drawn, products shown) and sends it back with each load.
+// The homepage's endless feed: showcase rows after the store's own sections, a few per scroll load. What it shows and
+// how is the owner's (home-feed-config.ts). Stateless: the browser holds the cursor (rows drawn, products shown) and sends it back with each load.
 import { queryMany } from '@/lib/shared/db'
 import { cachedStoreRead, type StoreReadOptions } from '@/lib/cache/scope'
 import { SHELL } from '@/lib/catalog/catalog-cache'
 import { withCardStock } from '@/lib/catalog/live-stock'
 import { getProductCards, getProductCardsByIds } from '@/lib/catalog/product-cards'
 import { alsoViewedWith } from '@/lib/catalog/product-affinity'
-import { getFeatureFlags, getStorefrontContent } from '@/lib/catalog/site-controls'
+import { FEED_MAX_CATEGORIES, FEED_MAX_ROWS, FEED_ROW_SIZE_RANGE, FEED_KINDS, homeFeedConfig, shapeOf, type FeedKind, type FeedMix, type FeedShape, type HomeFeedConfig } from '@/lib/catalog/home-feed-config'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { CATEGORY_LINK, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
 import { VARIANT_MIN_PRICE_INCL_GST_SQL } from '@/lib/queries'
 
-export const FEED_ROW_SIZE = 12
+export type { FeedKind, FeedShape } from '@/lib/catalog/home-feed-config'
+
 export const FEED_MIN_CARDS = 4
-export const FEED_ROWS_PER_LOAD = 3
-/** The most loads one visit gets, whatever the catalog holds. */
-export const FEED_MAX_LOADS = 40
 const POOL = 48
-const MAX_SEEN = FEED_MAX_LOADS * FEED_ROWS_PER_LOAD * FEED_ROW_SIZE
+const MAX_SEEN = FEED_MAX_ROWS * FEED_ROW_SIZE_RANGE[1]
 const MAX_RECENT = 7
 // Rows whose pools are read per load: a long run of thin rows still ends the call.
 const MAX_TRIES = 8
-const MAX_CATEGORIES = 24
 const MIN_TILES = 4
-const PRICE_BANDS = [299, 499, 999, 1999, 4999]
-
-export type FeedKind = 'best' | 'new' | 'deals' | 'rated' | 'recent' | 'because' | 'category' | 'picks' | 'price' | 'tiles' | 'brands'
-export type FeedShape = 'products' | 'tiles' | 'brands'
-const KINDS = new Set<FeedKind>(['best', 'new', 'deals', 'rated', 'recent', 'because', 'category', 'picks', 'price', 'tiles', 'brands'])
+const KINDS = new Set<FeedKind>(FEED_KINDS)
 
 export interface FeedCategory {
   id: string
@@ -66,6 +60,10 @@ export interface FeedCursor {
   last: FeedKind | null
   /** The shopper's recently viewed products (their browser's list), newest first. */
   recent: string[]
+  /** This visit's number, for a mix that differs on every visit. */
+  seed: number | null
+  /** Times the feed has started over. */
+  round: number
 }
 export interface FeedPage {
   rows: FeedRow[]
@@ -75,8 +73,6 @@ export interface FeedPage {
   /** What the next load will most likely draw, for its skeletons. */
   shapes: FeedShape[]
 }
-
-export const shapeOf = (kind: FeedKind): FeedShape => (kind === 'tiles' ? 'tiles' : kind === 'brands' ? 'brands' : 'products')
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SLOT_KEY = /^[a-z]+(:[0-9a-z-]{1,40})?$/
@@ -89,39 +85,58 @@ function strings(v: unknown, re: RegExp, max: number): string[] {
 /** The browser's cursor, cleaned: anything malformed reads as a fresh start of that field. */
 export function readCursor(raw: unknown): FeedCursor {
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const step = typeof o.step === 'number' && Number.isInteger(o.step) && o.step > 0 ? Math.min(o.step, FEED_MAX_LOADS) : 0
-  const drawn = typeof o.drawn === 'number' && Number.isInteger(o.drawn) && o.drawn > 0 ? Math.min(o.drawn, FEED_MAX_LOADS * FEED_ROWS_PER_LOAD) : 0
+  const count = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0)
   return {
-    step,
-    drawn,
+    step: count(o.step, FEED_MAX_ROWS),
+    drawn: count(o.drawn, FEED_MAX_ROWS),
     seen: strings(o.seen, UUID, MAX_SEEN),
     used: strings(o.used, SLOT_KEY, 400),
     last: typeof o.last === 'string' && KINDS.has(o.last as FeedKind) ? (o.last as FeedKind) : null,
     recent: strings(o.recent, UUID, MAX_RECENT),
+    seed: count(o.seed, 2 ** 31) || null,
+    round: count(o.round, FEED_MAX_ROWS),
   }
 }
 
-// The order kinds come in; after it, the category and price rows alternate until they run out.
-const PATTERN: FeedKind[] = ['best', 'category', 'recent', 'deals', 'tiles', 'new', 'picks', 'because', 'price', 'brands', 'rated', 'category', 'price', 'because', 'picks']
-const TAIL: FeedKind[] = ['category', 'price', 'picks']
-
-/** Every slot the feed could draw, in order. */
-export function planFeed(queues: Partial<Record<FeedKind, FeedSlot[]>>): FeedSlot[] {
-  const q = new Map(Object.entries(queues).map(([k, v]) => [k, [...(v ?? [])]]))
+/** Every slot the feed could draw: one of each kind in the owner's order, over and over until all are placed. */
+export function planFeed(queues: Partial<Record<FeedKind, FeedSlot[]>>, kinds: readonly FeedKind[] = FEED_KINDS): FeedSlot[] {
+  const lists = kinds.map(k => queues[k] ?? [])
   const out: FeedSlot[] = []
-  const take = (k: FeedKind) => {
-    const s = q.get(k)?.shift()
-    if (s) out.push(s)
-  }
-  for (const k of PATTERN) take(k)
-  while (TAIL.some(k => q.get(k)?.length)) for (const k of TAIL) take(k)
-  for (const rest of q.values()) out.push(...rest)
+  for (let i = 0; lists.some(l => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i])
   return out
 }
 
-/** The next slot to try: the first not drawn yet whose kind differs from the row before. */
+/** The next slot to try: the first not drawn yet of another kind than the row before, else the first not drawn yet. */
 export function nextSlot(plan: FeedSlot[], used: ReadonlySet<string>, last: FeedKind | null): FeedSlot | undefined {
-  return plan.find(s => !used.has(s.key) && s.kind !== last)
+  return plan.find(s => !used.has(s.key) && s.kind !== last) ?? plan.find(s => !used.has(s.key))
+}
+
+const DAY_MS = 86_400_000
+const IST_MS = 5.5 * 3_600_000
+/** The number a mix is shuffled by: the day in India, or this visit's own. Null keeps the order. */
+export function mixSeed(mix: FeedMix, visit: number, now = Date.now()): number | null {
+  return mix === 'fixed' ? null : mix === 'daily' ? Math.floor((now + IST_MS) / DAY_MS) : visit
+}
+
+const hash = (text: string) => {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+/** The list in an order `seed` decides: the same seed and salt always give the same one. */
+export function mixed<T>(list: readonly T[], seed: number | null, salt: string): T[] {
+  const out = [...list]
+  if (seed === null) return out
+  let a = hash(`${seed}:${salt}`)
+  for (let i = out.length - 1; i > 0; i--) {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    const j = ((t ^ (t >>> 14)) >>> 0) % (i + 1)
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
 }
 
 /** The shapes of the next `n` rows, if every slot fills. */
@@ -189,22 +204,24 @@ async function pool(slot: FeedSlot, gstEnabled: boolean): Promise<any[]> {
   return withCardStock(await cachedStoreRead('home.feed.pool', args, POOLED, load))
 }
 
-/** Categories with enough products for a row, their subcategories' products counted in. */
-async function feedCategories(): Promise<FeedCategory[]> {
-  return cachedStoreRead('home.feed.categories', {}, SHELL, () =>
+/** Categories with enough products for a row, their subcategories' products counted in: the owner's picks in their
+ *  order, else the fullest ones. */
+async function feedCategories(ids: string[]): Promise<FeedCategory[]> {
+  const rows = await cachedStoreRead('home.feed.categories', ids.length ? { ids } : {}, SHELL, () =>
     queryMany<FeedCategory>(
       `SELECT c.id, c.name, c.slug, c.image_url, c.icon_name, COUNT(p.id)::int AS product_count
          FROM categories c
          JOIN products p ON p.is_active = true
           AND p.category_id IN (SELECT ch.id FROM categories ch WHERE ch.id = c.id OR ch.parent_category_id = c.id)
-        WHERE c.is_active = true
+        WHERE c.is_active = true${ids.length ? ' AND c.id = ANY($3::uuid[])' : ''}
         GROUP BY c.id, c.name, c.slug, c.image_url, c.icon_name, c.display_order
        HAVING COUNT(p.id) >= $1
         ORDER BY COUNT(p.id) DESC, c.display_order ASC
         LIMIT $2`,
-      [FEED_MIN_CARDS, MAX_CATEGORIES]
+      [FEED_MIN_CARDS, FEED_MAX_CATEGORIES, ...(ids.length ? [ids] : [])]
     )
   )
+  return ids.length ? [...rows].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) : rows
 }
 
 async function feedBrands(): Promise<FeedBrand[]> {
@@ -223,8 +240,8 @@ async function feedBrands(): Promise<FeedBrand[]> {
 }
 
 /** Price bands that pick out part of the catalog: some products under them, not all. */
-async function feedBands(): Promise<number[]> {
-  const rows = await cachedStoreRead('home.feed.bands', {}, SHELL, () =>
+async function feedBands(bands: number[]): Promise<number[]> {
+  const rows = await cachedStoreRead('home.feed.bands', { bands }, SHELL, () =>
     queryMany<{ band: number; n: number; total: number }>(
       `SELECT b.band::int AS band,
               COUNT(p.id) FILTER (WHERE ${PRICE_SQL} <= b.band)::int AS n,
@@ -234,7 +251,7 @@ async function feedBands(): Promise<number[]> {
         WHERE p.is_active = true
         GROUP BY b.band
         ORDER BY b.band`,
-      [PRICE_BANDS]
+      [bands]
     )
   )
   return rows.filter(r => r.n >= FEED_MIN_CARDS && r.n < r.total).map(r => Number(r.band))
@@ -298,9 +315,10 @@ interface Sources {
   recent: any[]
 }
 
-/** The feed's slots for this store and shopper. Categories alternate between "newest" and "most bought" rows. */
-export function feedSlots({ categories, brands, bands, recent }: Sources): FeedSlot[] {
+/** The feed's slots for this store and shopper. With both kinds on, categories alternate "newest" and "most bought". */
+export function feedSlots({ categories, brands, bands, recent }: Sources, kinds: readonly FeedKind[] = FEED_KINDS): FeedSlot[] {
   const seeds = recent.filter(p => p.category_id).slice(0, 2)
+  const split = kinds.includes('category') && kinds.includes('picks')
   return planFeed({
     best: [{ key: 'best', kind: 'best' }],
     new: [{ key: 'new', kind: 'new' }],
@@ -308,34 +326,42 @@ export function feedSlots({ categories, brands, bands, recent }: Sources): FeedS
     rated: [{ key: 'rated', kind: 'rated' }],
     recent: recent.length >= FEED_MIN_CARDS ? [{ key: 'recent', kind: 'recent' }] : [],
     because: seeds.map(p => ({ key: `because:${p.id}`, kind: 'because' as const, seed: { id: p.id, name: p.name, slug: p.slug } })),
-    category: categories.filter((_, i) => i % 2 === 0).map(c => ({ key: `category:${c.id}`, kind: 'category' as const, category: c })),
-    picks: categories.filter((_, i) => i % 2 === 1).map(c => ({ key: `picks:${c.id}`, kind: 'picks' as const, category: c })),
+    category: categories.filter((_, i) => !split || i % 2 === 0).map(c => ({ key: `category:${c.id}`, kind: 'category' as const, category: c })),
+    picks: categories.filter((_, i) => !split || i % 2 === 1).map(c => ({ key: `picks:${c.id}`, kind: 'picks' as const, category: c })),
     price: bands.map(b => ({ key: `price:${b}`, kind: 'price' as const, band: b })),
     tiles: categories.length >= MIN_TILES ? [{ key: 'tiles', kind: 'tiles' }] : [],
     brands: brands.length >= MIN_TILES ? [{ key: 'brands', kind: 'brands' }] : [],
-  })
+  }, kinds)
 }
 
-/** One load of the feed: up to FEED_ROWS_PER_LOAD rows, none of the same kind back to back, no product twice. */
-export async function loadFeedPage(rawCursor: unknown): Promise<FeedPage> {
+/** One load of the feed: rows of different kinds in turn, no product twice until it starts over. Whether the feed is
+ *  on is the caller's to check (homeFeedSettings). */
+export async function loadFeedPage(rawCursor: unknown, config: HomeFeedConfig = homeFeedConfig(null)): Promise<FeedPage> {
   const cursor = readCursor(rawCursor)
-  const [{ gstEnabled }, content] = await Promise.all([getFeatureFlags(), getStorefrontContent()])
-  if (!content.homeFeedEnabled || cursor.step >= FEED_MAX_LOADS) return { rows: [], gstEnabled, next: null, shapes: [] }
+  const { gstEnabled } = await getFeatureFlags()
+  const want = Math.min(config.rowsPerLoad, config.maxRows - cursor.drawn)
+  if (!config.kinds.length || want <= 0 || cursor.step >= FEED_MAX_ROWS) return { rows: [], gstEnabled, next: null, shapes: [] }
+  const visit = cursor.seed ?? 1 + Math.floor(Math.random() * (2 ** 31 - 1))
+  const productSeed = mixSeed(config.productOrder, visit)
+  const buyable = (p: any) => config.soldOut || inStock(p)
 
   const locale = await contentLocaleForRequest()
   const [rawCategories, brands, bands, rawRecent] = await Promise.all([
-    feedCategories(),
+    feedCategories(config.categoryIds),
     feedBrands(),
-    feedBands(),
+    feedBands(config.bands),
     cursor.recent.length ? getProductCardsByIds(cursor.recent, gstEnabled).then(withCardStock) : Promise.resolve([]),
   ])
   const [categories, recent] = await Promise.all([
     localizeRows(rawCategories, locale, CATEGORY_LINK),
-    localizeRows(rawRecent.filter(inStock), locale, PRODUCT_CARD),
+    localizeRows(rawRecent.filter(buyable), locale, PRODUCT_CARD),
   ])
-  const plan = feedSlots({ categories, brands, bands, recent })
-  const used = new Set(cursor.used)
-  const seen = new Set(cursor.seen)
+  const slots = feedSlots({ categories, brands, bands, recent }, config.kinds)
+  const planFor = (round: number) => mixed(slots, mixSeed(config.rowOrder, visit), `rows:${round}`)
+  let round = cursor.round
+  let plan = planFor(round)
+  let used = new Set(cursor.used)
+  let seen = new Set(cursor.seen)
 
   // With a recently viewed row coming, the other rows leave those products to it.
   const recentIds = new Set(plan.some(s => s.kind === 'recent') ? recent.map(p => p.id) : [])
@@ -359,14 +385,28 @@ export async function loadFeedPage(rawCursor: unknown): Promise<FeedPage> {
     return p
   }
   // The pools the next slots may need, read together; which rows fill is decided in order below.
-  for (const s of plan.filter(s => !used.has(s.key) && shapeOf(s.kind) === 'products').slice(0, FEED_ROWS_PER_LOAD + 2)) void poolFor(s)
+  for (const s of plan.filter(s => !used.has(s.key) && shapeOf(s.kind) === 'products').slice(0, want + 2)) void poolFor(s)
 
   const rows: FeedRow[] = []
   let last = cursor.last
   let tries = 0
-  while (rows.length < FEED_ROWS_PER_LOAD && tries < MAX_TRIES) {
+  let restarted = false
+  // Starting over: everything may come again, once per load so an empty store still ends.
+  const startOver = () => {
+    if (!config.repeat || restarted || !(cursor.drawn + rows.length)) return false
+    restarted = true
+    round++
+    plan = planFor(round)
+    used = new Set()
+    seen = new Set()
+    return true
+  }
+  while (rows.length < want && (tries < MAX_TRIES || (!rows.length && tries < MAX_TRIES * 3))) {
     const slot = nextSlot(plan, used, last)
-    if (!slot) break
+    if (!slot) {
+      if (startOver()) continue
+      break
+    }
     tries++
     used.add(slot.key)
     const shape = shapeOf(slot.kind)
@@ -375,8 +415,9 @@ export async function loadFeedPage(rawCursor: unknown): Promise<FeedPage> {
     } else if (shape === 'brands') {
       rows.push({ ...slot, shape, brands })
     } else {
-      const candidates = await poolFor(slot)
-      const fresh = candidates.filter(p => !seen.has(p.id) && inStock(p) && (slot.kind === 'recent' || !recentIds.has(p.id))).slice(0, FEED_ROW_SIZE)
+      const pooled = await poolFor(slot)
+      const candidates = slot.kind === 'recent' ? pooled : mixed(pooled, productSeed, `${round}:${slot.key}`)
+      const fresh = candidates.filter(p => !seen.has(p.id) && buyable(p) && (slot.kind === 'recent' || !recentIds.has(p.id))).slice(0, config.rowSize)
       if (fresh.length < FEED_MIN_CARDS) continue
       for (const p of fresh) seen.add(p.id)
       rows.push({ ...slot, shape, products: fresh })
@@ -387,15 +428,19 @@ export async function loadFeedPage(rawCursor: unknown): Promise<FeedPage> {
   // Product rows in the shopper's language; the recently viewed one already is.
   const productRows = rows.filter((r): r is Extract<FeedRow, { shape: 'products' }> => r.shape === 'products' && r.kind !== 'recent')
   const localized = await localizeGroups(productRows, locale, [], 'products', PRODUCT_CARD)
-  const byKey = new Map(localized.map(r => [r.key, r]))
-  const out = rows.map(r => byKey.get(r.key) ?? r)
+  // By row, not by key: a feed that starts over can hold the same slot twice.
+  const translated = new Map<FeedRow, FeedRow>(productRows.map((r, i) => [r, localized[i] ?? r]))
+  const out = rows.map(r => translated.get(r) ?? r)
 
   const step = cursor.step + 1
-  const more = step < FEED_MAX_LOADS && !!nextSlot(plan, used, last)
+  const drawn = cursor.drawn + out.length
+  const room = Math.min(config.rowsPerLoad, config.maxRows - drawn)
+  const left = !!nextSlot(plan, used, last)
+  const more = room > 0 && step < FEED_MAX_ROWS && (left || (config.repeat && out.length > 0))
   return {
     rows: out,
     gstEnabled,
-    next: more ? { step, drawn: cursor.drawn + out.length, seen: [...seen], used: [...used], last, recent: cursor.recent } : null,
-    shapes: more ? peekShapes(plan, used, last, FEED_ROWS_PER_LOAD) : [],
+    next: more ? { step, drawn, seen: [...seen], used: [...used], last, recent: cursor.recent, seed: visit, round } : null,
+    shapes: more ? peekShapes(left ? plan : planFor(round + 1), left ? used : new Set(), last, room) : [],
   }
 }

@@ -543,6 +543,8 @@ export const SECTION_SKELETONS: Record<SectionType, Draw> = {
   product_spotlight: () => <Spotlight />,
   rewards_game: () => <RewardsGame />,
   slides: () => <Slides />,
+  // Drawn after the page's sections, with its own skeletons (FeedSkeleton).
+  home_feed: () => null,
   business_reorder: ({ rowIndex }) => <ProductRowSkeleton rowIndex={rowIndex} />,
   business_offers: ({ rowIndex }) => <ProductRowSkeleton rowIndex={rowIndex} />,
   business_quotes: () => <BusinessQuotes />,

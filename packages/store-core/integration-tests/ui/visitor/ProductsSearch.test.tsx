@@ -58,7 +58,7 @@ describe('ProductsSearch', () => {
     expect(screen.getByText('Products')).toBeInTheDocument()
     expect(screen.getAllByText('Halo', { selector: 'mark' }).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Halo Speaker/ })).toHaveAttribute('href', '/products/halo-speaker')
-    expect(screen.getByText(/₹900\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/₹1,000\.00/)).toBeInTheDocument()
     expect(screen.getByText(/From ₹1,500\.00/)).toBeInTheDocument()
     expect(screen.getByAltText('Halo Speaker')).toHaveAttribute('src', '/t.png')
     expect(screen.getByRole('link', { name: /Audio gear/ })).toHaveAttribute('href', '/products?category=audio')

@@ -79,7 +79,7 @@ AI-generated pages must be editable with it.
    selected ids named, rewritten through `tweakSection`, read back as a tree; `changedIds` tells what it touched. The
    tweak prompt adds `EDITOR_RULES` for a section the editor opened (keep `data-e`, prefer theme colours, free layers
    only inside a `relative` section from a breakpoint up). Admin: `POST /api/admin/site-builder/ai/selection`, billed
-   to the store's AI wallet. Showcase: `POST /studio/design/ai`, one AI correction (3 free a day, then ₹20 at the price
+   to the store's AI wallet. Showcase: `POST /studio/design/ai`, one AI correction (one free a week, then ₹20 at the price
    shown), working on the saved section and saving inside the run, so an unsaved change isn't charged. The editor
    saves first, applies the reply as one undoable `replace`, and the changed nodes light up after the reload.
 2. Cheap element actions (values, not code). `lib/site/studio/element-ai.ts`: words rewritten, shortened or

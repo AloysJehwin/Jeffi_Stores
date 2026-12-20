@@ -6,19 +6,19 @@ import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseWalletTenant } from '@controller/lib/showcase/billing'
 import { sessionShowcase } from '@controller/lib/showcase-builder/site'
 import { WALLET_URL } from '@controller/lib/showcase-builder/build'
-import { CORRECTION_PRICE_INR, CORRECTIONS_FREE_PER_DAY } from './allowance'
+import { CORRECTION_PRICE_INR, CORRECTIONS_FREE_PER_WEEK, CORRECTIONS_WEEK_SQL } from './allowance'
 import { funded } from './funded'
 import type { StudioSession } from './sessions'
 
-// AI corrections after the studio site is built (a section changed, a page designed again): CORRECTIONS_FREE_PER_DAY
-// free per owner per IST day across their studios (site_studio_corrections), platform-funded; past them each costs
+// AI corrections after the studio site is built (a section changed, a page designed again): CORRECTIONS_FREE_PER_WEEK
+// free per owner per IST week across their studios (site_studio_corrections), platform-funded; past them each costs
 // CORRECTION_PRICE_INR, held on the AI wallet and kept only when the change is saved (runPaidGeneration, flat). The
 // client sends the per-correction price it showed; a charge it didn't expect is refused with price_changed.
 
 export interface Correction {
   sessionId: string
   ownerId: string
-  /** Free corrections taken from today's allowance (given back when the work fails). */
+  /** Free corrections taken from this week's allowance (given back when the work fails). */
   free: number
   /** What the wallet is charged when the work succeeds (₹); 0 = free. */
   chargeInr: number
@@ -30,19 +30,18 @@ export type CorrectionClaim = { ok: true; correction: Correction } | { ok: false
 /** The runner's result: what fn returned and what the wallet was charged. */
 export type CorrectionRun<T> = { result: T; chargedInr: number }
 
-const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
-/** Takes up to `units` of the owner's free corrections today; returns how many it took. */
+/** Takes up to `units` of the owner's free corrections this week; returns how many it took. */
 async function takeFree(ownerId: string, units: number): Promise<number> {
   const client = await controlPlanePool().connect()
   try {
     await client.query('BEGIN')
-    await client.query(`INSERT INTO site_studio_corrections (owner_id, day) VALUES ($1, ${TODAY}) ON CONFLICT DO NOTHING`, [ownerId])
-    const r = await client.query<{ used: number }>(`SELECT used FROM site_studio_corrections WHERE owner_id = $1 AND day = ${TODAY} FOR UPDATE`, [ownerId])
-    const free = Math.min(units, Math.max(0, CORRECTIONS_FREE_PER_DAY - Number(r.rows[0]?.used ?? 0)))
-    if (free) await client.query(`UPDATE site_studio_corrections SET used = used + $2, updated_at = now() WHERE owner_id = $1 AND day = ${TODAY}`, [ownerId, free])
+    await client.query(`INSERT INTO site_studio_corrections (owner_id, day) VALUES ($1, ${CORRECTIONS_WEEK_SQL}) ON CONFLICT DO NOTHING`, [ownerId])
+    const r = await client.query<{ used: number }>(`SELECT used FROM site_studio_corrections WHERE owner_id = $1 AND day = ${CORRECTIONS_WEEK_SQL} FOR UPDATE`, [ownerId])
+    const free = Math.min(units, Math.max(0, CORRECTIONS_FREE_PER_WEEK - Number(r.rows[0]?.used ?? 0)))
+    if (free) await client.query(`UPDATE site_studio_corrections SET used = used + $2, updated_at = now() WHERE owner_id = $1 AND day = ${CORRECTIONS_WEEK_SQL}`, [ownerId, free])
     await client.query('COMMIT')
     return free
   } catch (err) {
@@ -56,7 +55,7 @@ async function takeFree(ownerId: string, units: number): Promise<number> {
 async function giveBack(ownerId: string, free: number): Promise<void> {
   if (!free) return
   await controlPlanePool()
-    .query(`UPDATE site_studio_corrections SET used = GREATEST(0, used - $2), updated_at = now() WHERE owner_id = $1 AND day = ${TODAY}`, [ownerId, free])
+    .query(`UPDATE site_studio_corrections SET used = GREATEST(0, used - $2), updated_at = now() WHERE owner_id = $1 AND day = ${CORRECTIONS_WEEK_SQL}`, [ownerId, free])
     .catch(err => console.warn('[studio] free correction not given back:', (err as Error).message))
 }
 
@@ -71,7 +70,7 @@ async function walletTenant(s: StudioSession): Promise<string | null> {
 }
 
 /**
- * Claims a correction of `units` (COST): today's free ones first, the rest at CORRECTION_PRICE_INR each. A paid one
+ * Claims a correction of `units` (COST): this week's free ones first, the rest at CORRECTION_PRICE_INR each. A paid one
  * needs `shownPriceInr` (the per-correction price the owner saw) and a wallet that covers it; otherwise nothing is
  * taken and the refusal says why.
  */
@@ -85,17 +84,17 @@ export async function claimCorrection(s: StudioSession, units: number, shownPric
     return { ok: false, status, error, extra: { priceInr: CORRECTION_PRICE_INR, chargeInr, ...extra } }
   }
   const usedUp = free
-    ? `Today's free AI changes cover ${free} of the ${units} this counts as.`
-    : `You have used today's ${plural(CORRECTIONS_FREE_PER_DAY, 'free AI change')}.`
+    ? `Your free AI changes this week cover ${free} of the ${units} this counts as.`
+    : `You have used this week's free AI change${CORRECTIONS_FREE_PER_WEEK === 1 ? '' : 's'}.`
   const costs = `This change costs ${inr(chargeInr)} from your AI wallet${paid > 1 ? ` (${paid} × ${inr(CORRECTION_PRICE_INR)})` : ''}.`
   if (Number(shownPriceInr) !== CORRECTION_PRICE_INR) return refuse(409, `${usedUp} ${costs}`, { code: 'price_changed' })
   const tenantId = await walletTenant(s)
   if (!tenantId)
-    return refuse(402, `${usedUp} More changes cost ${inr(CORRECTION_PRICE_INR)} each from an AI wallet, which you get once your store is approved. Come back tomorrow for ${plural(CORRECTIONS_FREE_PER_DAY, 'more free change')}.`, { code: 'wallet_low', topUpUrl: null })
+    return refuse(402, `${usedUp} More changes cost ${inr(CORRECTION_PRICE_INR)} each from an AI wallet, which you get once your store is approved. Come back on Monday for ${plural(CORRECTIONS_FREE_PER_WEEK, 'more free change')}.`, { code: 'wallet_low', topUpUrl: null })
   const w = await walletCanPay(tenantId, chargeInr).catch(() => null)
   if (!w) return refuse(503, `${costs} Your wallet could not be checked just now. Try again in a moment.`, { code: 'wallet_unavailable' })
   if (!w.ok) {
-    return refuse(402, `${usedUp} ${costs} Add ${inr(w.shortInr)} to your wallet to make it, or come back tomorrow.`, {
+    return refuse(402, `${usedUp} ${costs} Add ${inr(w.shortInr)} to your wallet to make it, or come back on Monday.`, {
       code: 'wallet_low',
       balanceInr: w.balance,
       minBalanceInr: w.floor,

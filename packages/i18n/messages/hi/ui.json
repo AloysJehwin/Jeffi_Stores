@@ -845,9 +845,7 @@
       "next": "{kind, select, offer {अगला ऑफ़र} image {अगली इमेज} other {अगली स्लाइड}}",
       "goTo": "{kind, select, offer {ऑफ़र {number} पर जाएँ} image {इमेज {number} पर जाएँ} other {स्लाइड {number} पर जाएँ}}",
       "scrollLeft": "{label} को बाईं ओर स्क्रॉल करें",
-      "scrollRight": "{label} को दाईं ओर स्क्रॉल करें",
-      "pause": "स्लाइडशो रोकें",
-      "play": "स्लाइडशो चलाएँ"
+      "scrollRight": "{label} को दाईं ओर स्क्रॉल करें"
     }
   },
   "sharedKit": {

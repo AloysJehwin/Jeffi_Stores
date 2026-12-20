@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const m = vi.hoisted(() => ({ owner: vi.fn(), session: vi.fn(), aiUp: vi.fn(), context: vi.fn(), sync: vi.fn(), showcaseState: vi.fn() }))
+const m = vi.hoisted(() => ({ owner: vi.fn(), session: vi.fn(), aiUp: vi.fn(), context: vi.fn(), sync: vi.fn(), showcaseState: vi.fn(), installed: vi.fn() }))
 
 vi.mock('@controller/lib/site-studio/http', async () => (await import('./http-mock')).httpMock(m))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
@@ -11,6 +11,7 @@ vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_CODE: 'ai_unavailable', 
 vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: m.session }))
 vi.mock('@controller/lib/site-studio/allowance', () => ({ allowanceOf: () => ({ free: 'available' }) }))
 vi.mock('@controller/lib/site-studio/context', () => ({ studioStoreContext: m.context, syncStudioStore: m.sync }))
+vi.mock('@controller/lib/site-studio/setup', () => ({ installedBySetup: m.installed }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ showcaseStudioState: m.showcaseState }))
 
 import { GET } from '@controller/app/api/(ecom)/ecom/onboard/studio/route'
@@ -52,6 +53,14 @@ describe('GET /api/ecom/onboard/studio', () => {
     m.session.mockResolvedValue(null)
     expect((await (await get()).json()).session).toBeNull()
     expect(m.sync).not.toHaveBeenCalled()
+  })
+
+  it('hides a site the store’s setup won’t install, only while it is set up (?setup=1)', async () => {
+    m.installed.mockResolvedValue(false)
+    expect((await (await get('?setup=1')).json()).session).toBeNull()
+    expect((await (await get()).json()).session.id).toBe('sess-1')
+    m.installed.mockResolvedValue(true)
+    expect((await (await get('?setup=1')).json()).session.id).toBe('sess-1')
   })
 
   it('hands a Showcase studio to its own state', async () => {

@@ -1,6 +1,7 @@
 import { stars } from '../site/data/format'
 import { phoneLinks } from './phone'
-import type { ShowcaseBusiness, ShowcaseContent, SocialNetwork } from './types'
+import { pictureCredits, type StockCredit } from '@/lib/ai/stock-credits'
+import type { ShowcaseBusiness, ShowcaseContent, ShowcasePagePicture, SocialNetwork } from './types'
 
 // What the Showcase parts bind (lib/site/code/parts/showcase.tsx): the business and its content as flat, render-ready
 // views. Every link is built here (tel:, mailto:, wa.me, a map search), so a page never types contact details.
@@ -192,14 +193,24 @@ export const statViews = (c: ShowcaseContent): StatView[] =>
 export const faqViews = (c: ShowcaseContent): FaqView[] =>
   (c.faqs ?? []).filter(f => text(f?.q) && text(f?.a)).map(f => ({ question: text(f.q, 200), answer: text(f.a, 1500) }))
 
-/** The page's pictures in the order BusinessPicture takes them: the owner's work photos, then the other pictures. */
+/** The page's pictures in the order BusinessPicture takes them: the owner's work photos, then the other pictures, with one chosen for a place (`at`) shown there. */
 export function pictureViews(c: ShowcaseContent): PictureView[] {
-  const work = workViews(c).map(w => ({ kind: 'work' as const, image: w.image, alt: w.title || 'Our work' }))
-  const more = (c.pictures ?? []).filter(p => image(p?.image)).map(p => ({ kind: 'mood' as const, image: image(p.image), alt: text(p.alt, 120) }))
-  return [...work, ...more]
+  const mood = (p: ShowcasePagePicture): PictureView => ({ kind: 'mood', image: image(p.image), alt: text(p.alt, 120) })
+  const given = (c.pictures ?? []).filter(p => image(p?.image))
+  const work = workViews(c).map((w): PictureView => ({ kind: 'work', image: w.image, alt: w.title || 'Our work' }))
+  const list = [...work, ...given.filter(p => p.at === undefined).map(mood)]
+  for (const p of given) if (p.at !== undefined) {
+    while (list.length < p.at) list.push({ kind: 'none', image: null, alt: '' })
+    list[p.at] = mood(p)
+  }
+  return list
 }
 
 /** Picture `index` for the page, else none: a designed fill with the business's initial draws instead. */
 export function pictureView(b: ShowcaseBusiness, c: ShowcaseContent, index = 0): PictureView {
-  return pictureViews(c)[index] ?? { kind: 'none', image: null, alt: text(b.name, 120) || 'Our business' }
+  const p = pictureViews(c)[index]
+  return p?.image ? p : { kind: 'none', image: null, alt: text(b.name, 120) || 'Our business' }
 }
+
+/** Who to credit for the content's stock pictures (the page's footer line). */
+export const contentCredits = (c: Pick<ShowcaseContent, 'pictures' | 'services'> | null | undefined): StockCredit[] => pictureCredits([...(c?.pictures ?? []), ...(c?.services ?? [])])

@@ -11,7 +11,7 @@ import {
 } from '@/components/visitor/skeletons/sections'
 
 const sec = (type: string, side = 'full', after?: number) => ({ type, side, after }) as any
-const HIDDEN = ['featured_for_you', 'recently_viewed', 'back_in_stock']
+const HIDDEN = ['featured_for_you', 'recently_viewed', 'back_in_stock', 'home_feed']
 
 describe('SECTION_SKELETONS', () => {
   it.each(Object.keys(SECTION_SKELETONS))('%s draws a placeholder (or stays hidden for data-only sections)', type => {

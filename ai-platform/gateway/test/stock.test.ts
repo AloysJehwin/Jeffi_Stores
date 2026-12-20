@@ -32,6 +32,10 @@ describe('pixabay parsing', () => {
     }])
   })
 
+  it('passes on the small copy for result grids', () => {
+    expect(parsePixabay({ hits: [pixabayHit({ webformatURL: 'https://pixabay.com/get/abc_640.jpg' })] })[0].thumbUrl).toBe('https://pixabay.com/get/abc_640.jpg')
+  })
+
   it('keeps small originals as they are and portrait edges at 1280', () => {
     const [small, tall] = parsePixabay({ hits: [pixabayHit({ imageWidth: 900, imageHeight: 600 }), pixabayHit({ id: 2, imageWidth: 3000, imageHeight: 4500 })] })
     expect([small.width, small.height]).toEqual([900, 600])
@@ -71,6 +75,7 @@ describe('pexels parsing', () => {
   it('serves the original resized to 1920 and credits the photographer', () => {
     expect(parsePexels({ photos: [photo] })).toEqual([{
       provider: 'pexels', id: '9', url: 'https://images.pexels.com/photos/9/pexels-photo-9.jpeg?auto=compress&cs=tinysrgb&w=1920',
+      thumbUrl: 'https://images.pexels.com/photos/9/pexels-photo-9.jpeg?auto=compress&cs=tinysrgb&w=480',
       width: 1920, height: 2880, alt: 'A tea stall', photographer: 'S. Iyer', photographerUrl: 'https://www.pexels.com/@siyer', pageUrl: 'https://www.pexels.com/photo/9/',
     }])
     expect(parsePexels({ photos: [{ ...photo, src: {} }] })).toEqual([])

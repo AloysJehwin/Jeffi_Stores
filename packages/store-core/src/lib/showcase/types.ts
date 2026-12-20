@@ -35,6 +35,8 @@ export interface ShowcaseService {
   description?: string
   price?: string
   image?: string | null
+  /** A stock picture's photographer and library; the page's footer credits it. */
+  credit?: StockCredit
   /** Suggested by the AI from the brief (lib/showcase/starter.ts) and not yet edited by the owner. */
   ai?: boolean
 }
@@ -75,6 +77,8 @@ export interface ShowcasePagePicture {
   sketch?: boolean
   /** A stock photo's photographer and library; the page's footer credits it. */
   credit?: StockCredit
+  /** Chosen for this picture of the page (BusinessPicture's index): shown there whatever the others are. */
+  at?: number
 }
 
 export interface ShowcaseContent {
@@ -142,7 +146,10 @@ export const SHOWCASE_MULTILINGUAL_PRICE_INR = 99
 export const SHOWCASE_TRIAL_DAYS = 7
 /** @deprecated SHOWCASE_TRIAL_DAYS. */
 export const SHOWCASE_FREE_DAYS = SHOWCASE_TRIAL_DAYS
-/** A redesign (any AI design of the page after the free one) costs this from the workspace's wallet, flat. */
-export const SHOWCASE_REDESIGN_PRICE_INR = 50
+/** A redesign (any AI design of the page after the free one) costs this from the workspace's wallet, flat:
+ *  ~₹150 of AI (10-11 Opus sections, 2026-12-20) with a margin. */
+export const SHOWCASE_REDESIGN_PRICE_INR = 199
+/** One picture made by AI for the page, from the same wallet, flat. */
+export const SHOWCASE_PICTURE_PRICE_INR = 20
 
 export const emptyShowcaseContent = (): ShowcaseContent => ({ services: [], work: [], reviews: [], stats: [], faqs: [] })

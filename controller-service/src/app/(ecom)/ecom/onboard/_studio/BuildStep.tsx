@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
@@ -11,20 +11,23 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import CodeContentFields from '@/components/admin/site-builder/CodeContentFields'
 import type { CodeLiteral, LiteralEdit } from '@/lib/site/code/literals'
+import { StepSlide } from '../fx'
 import { fieldInput, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioErrorText, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
 import PageAssembling from './PageAssembling'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
 import VisualStudio from './VisualStudio'
+import ImageField from '../showcase/_builder/ImageField'
 import { pageName } from './PlanStep'
 import type { StudioEvent } from '@/lib/site/studio/types'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { SpotDialog, spotIn, type PickedSpot, type PictureDesk } from '../showcase/_builder/usePictureDesk'
 
 // The live build and, once built, the preview with tweaks. Pages stream in one by one (home first) and the preview
 // follows the latest finished page until the owner picks one. Picking a section and saying what to change rewrites
 // that section; "Design this page again" rebuilds the whole page. Beside the preview, the page's sections: drag to
-// reorder (or drag a section's handle in the preview), copy, hide or delete, and edit a section's words, links and
-// pictures. Those edits are free and wait while a build runs.
+// reorder (or drag a section's handle in the preview), copy, hide or delete. Selecting one slides its words, links and
+// pictures in over the list. Those edits are free and wait while a build runs.
 
 type PageState = 'waiting' | 'building' | 'done' | 'failed'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
@@ -116,7 +119,7 @@ function SectionRow({
       >
         <GripVertical className="h-3.5 w-3.5" />
       </button>
-      <button type="button" onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 text-left text-foreground [overflow-wrap:anywhere]">
+      <button type="button" data-section={section.id} onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 text-left text-foreground [overflow-wrap:anywhere]">
         {section.label}
         {unfilled && (
           <span className="mt-0.5 block w-fit rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted" title={t('studio.build.unfilledHint')}>
@@ -143,6 +146,7 @@ function SectionList({
   disabled,
   picked,
   unfilled,
+  returnTo,
   onSelect,
   onMove,
   onHide,
@@ -153,6 +157,8 @@ function SectionList({
   disabled: boolean
   picked: string | null
   unfilled: Set<string>
+  /** The section just left with Back: its row takes the focus. */
+  returnTo: MutableRefObject<string | null>
   onSelect: (s: OutlineSection) => void
   onMove: (id: string, before: string | null, order: string[]) => void
   onHide: (s: OutlineSection) => void
@@ -164,6 +170,12 @@ function SectionList({
   const [active, setActive] = useState<string | null>(null)
   const ids = sections.map(x => x.id)
   const shown = sections.filter(x => !x.hidden).length
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const id = returnTo.current
+    returnTo.current = null
+    if (id) [...(list.current?.querySelectorAll<HTMLElement>('[data-section]') ?? [])].find(el => el.dataset.section === id)?.focus()
+  }, [returnTo])
   return (
     <DndContext
       id="studio-sections"
@@ -181,7 +193,7 @@ function SectionList({
       }}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul className="space-y-1.5">
+        <ul ref={list} className="space-y-1.5">
           {sections.map(x => (
             <SectionRow
               key={x.id}
@@ -214,6 +226,7 @@ export default function BuildStep({
   onAiDown,
   onWalletLow,
   aiDown = false,
+  pictures,
 }: {
   view: StudioView
   onView: (v: StudioView) => void
@@ -227,6 +240,8 @@ export default function BuildStep({
   onWalletLow?: (e: StudioError) => void
   /** While Claude is unreachable the preview stays, without the AI actions. */
   aiDown?: boolean
+  /** A Showcase: its pictures are filled and changed on the preview. */
+  pictures?: PictureDesk
 }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
@@ -271,6 +286,11 @@ export default function BuildStep({
   const [version, setVersion] = useState(0)
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<PickedSection | null>(null)
+  /** Where the picked section's words were opened from; null keeps the list (a fresh copy is only picked). */
+  const [openedFrom, setOpenedFrom] = useState<'list' | 'preview' | null>(null)
+  const returnTo = useRef<string | null>(null)
+  const pickedId = useRef<string | null>(null)
+  pickedId.current = picked?.blockId ?? null
   const [instruction, setInstruction] = useState('')
   const [working, setWorking] = useState<'tweak' | 'rebuild' | 'retry' | 'pictures' | null>(null)
   const started = useRef(false)
@@ -520,7 +540,7 @@ export default function BuildStep({
         const v = await studioPost<EditView>('edit', { page: current, ...body })
         onView(v)
         setVersion(n => n + 1)
-        if (v.literals) setLiterals(v.literals)
+        if (v.literals && pickedId.current === body.blockId) setLiterals(v.literals)
         if (done) showToast(done, 'success')
         return v
       } catch (e) {
@@ -544,7 +564,10 @@ export default function BuildStep({
     const v = await edit({ op: 'duplicate', blockId: x.id }, t('studio.build.copied', { section: x.label }))
     const list = (v?.session?.pages[current]?.sections ?? []) as OutlineSection[]
     const copy = list[list.findIndex(y => y.id === x.id) + 1]
-    if (copy) setPicked({ page: current, blockId: copy.id, label: copy.label })
+    if (copy) {
+      setOpenedFrom(null)
+      setPicked({ page: current, blockId: copy.id, label: copy.label })
+    }
   }
   const deleteSection = async (x: OutlineSection) => {
     const ok = await confirm({ title: t('studio.build.deleteTitle', { section: x.label }), message: t('studio.build.deleteMessage'), confirmLabel: t('studio.build.delete'), variant: 'danger' })
@@ -565,26 +588,34 @@ export default function BuildStep({
       stop = true
     }
   }, [picked])
-  const commitContent = (e: LiteralEdit) => {
+  const commitContent = (e: LiteralEdit, credit?: unknown) => {
     if (!picked) return
     if (building || working || editing) return showToast(building ? t('studio.build.waitBuild') : t('studio.build.waitChange'), 'error')
-    void edit({ page: picked.page, op: 'content', blockId: picked.blockId, edits: [e] }, t('studio.build.saved'))
+    void edit({ page: picked.page, op: 'content', blockId: picked.blockId, edits: [e], ...(credit ? { credit } : {}) }, t('studio.build.saved'))
   }
   const showOutline = homeReady && !!currentPage && !currentPage.themed && stateOf(current) === 'done'
 
   // The preview shows move handles while arranging is possible, and its drops arrive here.
   const visualFirst = showcase && visualOk
   const arrange = canArrange && !picking && (!visualFirst || classic)
-  const latest = useRef({ arrange, move: moveSection, outlineOf, showcase })
-  latest.current = { arrange, move: moveSection, outlineOf, showcase }
+  const takesPictures = showcase && !!pictures && !building && !working
+  const [spot, setSpot] = useState<PickedSpot | null>(null)
+  // Where the page stood before it was drawn again with a new picture.
+  const scrollBack = useRef<number | null>(null)
+  const latest = useRef({ arrange, move: moveSection, outlineOf, showcase, takesPictures })
+  latest.current = { arrange, move: moveSection, outlineOf, showcase, takesPictures }
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       const w = previewWindow(root.current)
       if (!w || e.source !== w || e.origin !== window.location.origin || e.data?.type !== 'studio-preview') return
       const d = e.data
       if (d.event === 'ready') {
-        w.postMessage({ type: 'studio-preview', arrange: latest.current.arrange }, window.location.origin)
+        w.postMessage({ type: 'studio-preview', arrange: latest.current.arrange, pictures: latest.current.takesPictures }, window.location.origin)
         if (latest.current.showcase) setUnfilled(unfilledIn(w))
+        if (scrollBack.current !== null) w.scrollTo({ top: scrollBack.current, behavior: 'instant' })
+        scrollBack.current = null
+      } else if (d.event === 'picture') {
+        if (latest.current.takesPictures) setSpot(spotIn(d))
       } else if (d.event === 'move' && typeof d.page === 'string' && typeof d.blockId === 'string' && typeof d.target === 'string') {
         const now = latest.current.outlineOf(d.page).map(x => x.id)
         const rest = now.filter(id => id !== d.blockId)
@@ -599,8 +630,19 @@ export default function BuildStep({
     return () => window.removeEventListener('message', onMessage)
   }, [])
   useEffect(() => {
-    previewWindow(root.current)?.postMessage({ type: 'studio-preview', arrange }, window.location.origin)
-  }, [arrange, version])
+    previewWindow(root.current)?.postMessage({ type: 'studio-preview', arrange, pictures: takesPictures }, window.location.origin)
+  }, [arrange, takesPictures, version])
+
+  // Details or pictures saved since the preview was drawn: it draws them once it is on screen.
+  const savedShown = useRef(pictures?.saved ?? 0)
+  const savedNow = pictures?.saved ?? 0
+  const previewShown = !!pictures?.shown
+  useEffect(() => {
+    if (!previewShown || savedShown.current === savedNow) return
+    savedShown.current = savedNow
+    scrollBack.current = previewWindow(root.current)?.scrollY ?? null
+    setVersion(n => n + 1)
+  }, [previewShown, savedNow])
 
   // A Showcase has no page list (one page): its section progress shows in the status line, the bar and the preview.
   const pageSec = showcase && stateOf(home) === 'building' ? section[home] : undefined
@@ -638,6 +680,7 @@ export default function BuildStep({
       <VisualStudio
         session={s}
         allowance={view.allowance}
+        pictures={pictures}
         onClose={() => {
           setVisual(false)
           setPicked(null)
@@ -704,7 +747,7 @@ export default function BuildStep({
         </div>
       )}
 
-      {!building && !working && s.status === 'ready' && s.hasCatalog && (!s.hasPictures || !!s.missingPictures) && (
+      {!building && !working && s.status === 'ready' && s.hasCatalog && !view.allowance.afterPayment && (!s.hasPictures || !!s.missingPictures) && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
           <span className="min-w-0 text-foreground-secondary">
             {s.hasPictures && s.missingPictures
@@ -806,6 +849,7 @@ export default function BuildStep({
             picking={picking && canTweak}
             picked={picked}
             onPick={p => {
+              setOpenedFrom('preview')
               setPicked(p)
               setPicking(false)
             }}
@@ -839,7 +883,7 @@ export default function BuildStep({
                 id="studio-tweak"
                 className={`${fieldInput} mt-2 min-h-20`}
                 maxLength={600}
-                autoFocus
+                autoFocus={openedFrom !== 'list'}
                 value={instruction}
                 onChange={e => setInstruction(e.target.value)}
                 placeholder={t('studio.build.tweakPlaceholder')}
@@ -854,44 +898,76 @@ export default function BuildStep({
           )}
           </div>
           {showOutline && (!visualFirst || classic) && (
-            <aside aria-label={t('studio.build.sectionsTitle')} className="mt-4 space-y-4 xl:mt-0">
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-foreground">{t('studio.build.sectionsTitle')}</h3>
-                  {editing && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('studio.build.saving')} />}
-                </div>
-                <SectionList
-                  sections={sections}
-                  disabled={!canArrange}
-                  picked={picked?.page === current ? picked.blockId : null}
-                  unfilled={unfilled}
-                  onSelect={x => {
-                    setPicked({ page: current, blockId: x.id, label: x.label })
-                    setPicking(false)
-                  }}
-                  onMove={(id, before, ids) => moveSection(current, id, before, ids)}
-                  onHide={hideSection}
-                  onDuplicate={x => void duplicateSection(x)}
-                  onDelete={x => void deleteSection(x)}
-                />
-                {sections.some(x => !x.hidden && unfilled.has(x.id)) && (
-                  <p className="mt-2 text-xs text-foreground-muted">{t('studio.build.unfilledNote')}</p>
-                )}
-                <p className="mt-2 text-xs text-foreground-muted">
-                  {t('studio.build.dragNote')}
-                </p>
-              </div>
-              {picked && (
-                <div className="rounded-2xl border border-border-default bg-surface-elevated p-3">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{t('studio.build.wordsTitle', { section: picked.label })}</h3>
-                    <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.close')} className="ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
-                      <X className="h-4 w-4" />
-                    </button>
+            // On wide screens it stays beside the preview and scrolls on its own, so Back is always in reach.
+            <aside
+              aria-label={t('studio.build.sectionsTitle')}
+              className="mt-4 xl:sticky xl:top-0 xl:-ml-1 xl:mt-0 xl:max-h-[calc(clamp(32rem,calc(100dvh-14rem),52rem)-3.5rem)] xl:overflow-y-auto xl:overflow-x-hidden xl:overscroll-contain xl:px-1 ecom-scroll-y"
+            >
+              <StepSlide index={picked && openedFrom ? 1 : 0} room="-mx-1 px-1">
+                {picked && openedFrom ? (
+                  <div className="rounded-2xl border border-border-default bg-surface-elevated">
+                    <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-border-default bg-surface-elevated px-2 py-1.5 lg:sticky lg:top-0 lg:z-10">
+                      <button
+                        type="button"
+                        autoFocus={openedFrom === 'list'}
+                        onClick={() => {
+                          returnTo.current = picked.blockId
+                          setPicked(null)
+                        }}
+                        className="ecom-focus inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-foreground ecom-hover"
+                      >
+                        <ArrowLeft className="h-4 w-4 shrink-0" /> {t('studio.build.allSections')}
+                      </button>
+                      {editing && <Loader2 className="mr-1 h-3.5 w-3.5 shrink-0 animate-spin text-foreground-muted" aria-label={t('studio.build.saving')} />}
+                    </div>
+                    <div className="p-3">
+                      <h3 className="mb-3 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{t('studio.build.wordsTitle', { section: picked.label })}</h3>
+                      <CodeContentFields
+                        literals={literals}
+                        disabled={building || !!working || editing}
+                        onCommit={e => commitContent(e)}
+                        inputClass={fieldInput}
+                        renderImage={
+                          pictures &&
+                          (p => (
+                            <>
+                              <span className="mb-1 block text-xs font-medium text-foreground-secondary">{p.literal.label}</span>
+                              <ImageField value={p.literal.value || null} onChange={u => u && p.onCommit(u)} onPicture={x => commitContent({ id: p.literal.id, from: p.literal.value, to: x.image }, x.credit)} subject={pictures.spot('page:0')?.subject} kind="work" label={t('studio.visual.upload')} siteId={pictures.siteId} />
+                            </>
+                          ))
+                        }
+                      />
+                    </div>
                   </div>
-                  <CodeContentFields literals={literals} disabled={building || !!working || editing} onCommit={commitContent} inputClass={fieldInput} />
-                </div>
-              )}
+                ) : (
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-foreground">{t('studio.build.sectionsTitle')}</h3>
+                      {editing && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('studio.build.saving')} />}
+                    </div>
+                    <SectionList
+                      sections={sections}
+                      disabled={!canArrange}
+                      picked={picked?.page === current ? picked.blockId : null}
+                      unfilled={unfilled}
+                      returnTo={returnTo}
+                      onSelect={x => {
+                        setOpenedFrom('list')
+                        setPicked({ page: current, blockId: x.id, label: x.label })
+                        setPicking(false)
+                      }}
+                      onMove={(id, before, ids) => moveSection(current, id, before, ids)}
+                      onHide={hideSection}
+                      onDuplicate={x => void duplicateSection(x)}
+                      onDelete={x => void deleteSection(x)}
+                    />
+                    {sections.some(x => !x.hidden && unfilled.has(x.id)) && (
+                      <p className="mt-2 text-xs text-foreground-muted">{t('studio.build.unfilledNote')}</p>
+                    )}
+                    <p className="mt-2 text-xs text-foreground-muted">{t('studio.build.dragNote')}</p>
+                  </div>
+                )}
+              </StepSlide>
             </aside>
           )}
           </div>
@@ -915,6 +991,7 @@ export default function BuildStep({
           </button>
         </div>
       )}
+      {spot && pictures && <SpotDialog desk={pictures} at={spot} onClose={() => setSpot(null)} onPlaced={() => showToast(t('showcase.picture.placed'), 'success')} />}
     </div>
   )
 }

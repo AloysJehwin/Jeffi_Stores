@@ -600,7 +600,9 @@
       "move": "↕ ಸರಿಸಿ",
       "dragHint": "ಈ ವಿಭಾಗವನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ",
       "moving": "{label} ಸರಿಸಲಾಗುತ್ತಿದೆ",
-      "movingSection": "ವಿಭಾಗ ಸರಿಸಲಾಗುತ್ತಿದೆ"
+      "movingSection": "ವಿಭಾಗ ಸರಿಸಲಾಗುತ್ತಿದೆ",
+      "addPicture": "ಚಿತ್ರ ಸೇರಿಸಿ",
+      "changePicture": "ಚಿತ್ರ ಬದಲಾಯಿಸಿ"
     },
     "sample": {
       "pendingTitle": "ಇನ್ನೇನು ಮುಗಿಯಿತು",
@@ -5620,6 +5622,7 @@
     "outreach_sketch_image": "ಔಟ್‌ರೀಚ್ ಸ್ಕೆಚ್ ಚಿತ್ರಗಳು",
     "site_generation": "ಸೈಟ್ ಜನರೇಷನ್",
     "showcase_generation": "ಶೋಕೇಸ್ ಜನರೇಷನ್",
+    "showcase_picture": "ಶೋಕೇಸ್ ಚಿತ್ರಗಳು",
     "vision": "ವಿಷನ್ / OCR",
     "quotation_ocr": "ಕೊಟೇಶನ್ OCR",
     "wa_inbox_analyze": "WhatsApp ಇನ್‌ಬಾಕ್ಸ್: ಸಂದೇಶಗಳನ್ನು ಓದುವುದು",

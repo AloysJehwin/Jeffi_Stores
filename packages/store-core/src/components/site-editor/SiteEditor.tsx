@@ -50,7 +50,7 @@ const SIZES = BREAKPOINTS.map(([b]) => b)
 type SizeHit = { bp: Breakpoint; block: string; id: string | null }
 
 /** `id` is the primary element; `more` the rest of a multiple selection, in the same section. */
-type Selection = { block: string; id: string | null; more?: string[] } | null
+type Selection = { block: string; id: string | null; more?: string[]; /** The place a content picture fills there. */ pic?: string } | null
 const selIds = (s: Selection) => (s?.id ? [s.id, ...(s.more ?? [])] : [])
 /** The canvas's answer to `measure`: the element's box in % of its frame, the frame's node id and height in px. */
 type Measured = { rect: Required<FreeRect> | null; frame: string | null; frameHeight: number | null }
@@ -186,6 +186,14 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => void flush(), SAVE_AFTER_MS)
   }, [state, flush])
+  // The content the page draws changed (a Showcase's pictures): what waits is saved, then the canvas draws again.
+  const dataSeen = useRef(host.dataVersion)
+  useEffect(() => {
+    if (dataSeen.current === host.dataVersion) return
+    dataSeen.current = host.dataVersion
+    clearTimeout(timer.current)
+    void flush().then(() => setFrameKey(k => k + 1))
+  }, [host.dataVersion, flush])
   // Leaving (another page picked, the host closing it): a change still waiting goes out.
   useEffect(
     () => () => {
@@ -390,6 +398,15 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       setAiBusy(false)
     }
   }
+  /** Puts a picture in an image slot: its description when it had none, a stock photo's credit kept. */
+  const setPicture = (block: string, id: string, url: string, more: { alt?: string | null; credit?: unknown } = {}) => {
+    const tree = treeAt(block)
+    const node = tree && findNode(tree, id)?.node
+    if (!node) return
+    const ops: DesignOp[] = [{ op: 'attr', id, name: 'src', value: url }]
+    if (more.alt && litProp(node, 'alt') === '') ops.push({ op: 'attr', id, name: 'alt', value: more.alt.slice(0, 200) })
+    if (edit(block, ops) && more.credit) update(s => addCredit(s, url, more.credit))
+  }
   /** A picture for an image slot (its shape, what it shows), its description when it had none, its credit kept. */
   const elementPicture = async (block: string, id: string) => {
     const ask = hostRef.current.elementAi
@@ -402,9 +419,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       const r = await ask({ kind: 'picture', subject: alt || nodeWords(tree, 80) || label(block), aspect: litProp(node, 'aspect') })
       if (!r.ok) return say(r.error)
       if (!r.url) return
-      const ops: DesignOp[] = [{ op: 'attr', id, name: 'src', value: r.url }]
-      if (!alt && r.alt && litProp(node, 'alt') !== null) ops.push({ op: 'attr', id, name: 'alt', value: r.alt.slice(0, 200) })
-      if (edit(block, ops) && r.credit) update(s => addCredit(s, r.url!, r.credit))
+      setPicture(block, id, r.url, r)
     } finally {
       setAiBusy(false)
     }
@@ -695,7 +710,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     } else if (kind === 'select' && typeof m.block === 'string') {
       const id = typeof m.id === 'string' ? m.id : null
       if (m.shift) pick(m.block, id, true)
-      else setSel({ block: m.block, id })
+      else setSel({ block: m.block, id, ...(typeof m.pic === 'string' ? { pic: m.pic } : {}) })
     }
     else if (kind === 'ops' && typeof m.block === 'string' && Array.isArray(m.ops)) {
       // Typed in place: the canvas shows it already. Refused (it changed since), the reload puts the page right.
@@ -1059,6 +1074,8 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
               onPaste={readClip() ? pasteSelection : undefined}
               onUngroup={canUngroup(tree, sel.id) ? () => void ungroupSelection() : undefined}
               renderImagePicker={host.renderImagePicker}
+              onPicture={(id, url, more) => setPicture(sel.block, id, url, more)}
+              dataPicture={sel.pic && host.canWrite ? host.renderDataPicture?.(sel.pic) : undefined}
               ai={
                 host.elementAi
                   ? {

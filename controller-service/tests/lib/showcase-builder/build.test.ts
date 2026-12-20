@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// A Showcase redesign's run: a flat ₹50 through runPaidGeneration (its own tests cover the hold and the refund), with
+// A Showcase redesign's run: a flat ₹199 through runPaidGeneration (its own tests cover the hold and the refund), with
 // everything up to the saved page inside the paid run, so a redesign that fails is never charged.
 
 const m = vi.hoisted(() => ({
@@ -80,7 +80,7 @@ beforeEach(() => {
 })
 
 describe('runShowcasePaidBuild', () => {
-  it('charges a flat ₹50 with the free design’s AI budget, once the new page is saved', async () => {
+  it('charges a flat ₹199 with the free design’s AI budget, once the new page is saved', async () => {
     let savedFirst = false
     m.runPaidGeneration.mockImplementationOnce(async (g: { capInr: number }, fn: () => Promise<unknown>) => {
       const result = await fn()
@@ -88,14 +88,14 @@ describe('runShowcasePaidBuild', () => {
       return { chargedInr: g.capInr, costInr: 7, result }
     })
     const { events, done } = run()
-    expect(await done).toMatchObject({ chargedInr: 50 })
+    expect(await done).toMatchObject({ chargedInr: 199 })
     expect(m.runPaidGeneration).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: TENANT, capInr: 50, flat: { budgetInr: 150 }, feature: 'showcase_generation', label: 'Showcase redesign for site-lens', ref: expect.stringMatching(/^showcase:site-1:/) }),
+      expect.objectContaining({ tenantId: TENANT, capInr: 199, flat: { budgetInr: 150 }, feature: 'showcase_generation', label: 'Showcase redesign for site-lens', ref: expect.stringMatching(/^showcase:site-1:/) }),
       expect.any(Function)
     )
     expect(savedFirst).toBe(true)
     expect(m.saveStudioPage).toHaveBeenCalledWith('sess-1', 'showcase:home', DOC, expect.objectContaining({ done: ['showcase:home'] }))
-    expect(events).toContainEqual(['page-done', { key: 'showcase:home', label: 'Your page', chargedInr: 50 }])
+    expect(events).toContainEqual(['page-done', { key: 'showcase:home', label: 'Your page', chargedInr: 199 }])
     expect(m.recordShowcaseGeneration).toHaveBeenCalledWith('site-1')
     expect(m.settlePaidBuild).toHaveBeenCalledWith('sess-1')
   })
@@ -108,7 +108,7 @@ describe('runShowcasePaidBuild', () => {
     expect(m.updateStudioSession).toHaveBeenCalledWith('sess-1', { plan: { pages: [FRESH] } })
   })
 
-  it('fails inside the paid run when no section could be written, so the ₹50 goes back', async () => {
+  it('fails inside the paid run when no section could be written, so the ₹199 goes back', async () => {
     m.generatePage.mockResolvedValue({ blocks: {}, order: [] })
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { events, done } = run()
@@ -138,12 +138,12 @@ describe('runShowcasePaidBuild', () => {
     expect(events).toContainEqual(['error', { error: 'AI is down. Your page is as it was, and you were not charged.', code: 'ai_unavailable' }])
   })
 
-  it('sends a wallet that could not hold the ₹50 to top up, and runs nothing', async () => {
-    m.runPaidGeneration.mockRejectedValue(new (PaidGenerationError as any)('wallet_low', 'Your AI wallet needs ₹10.00 more: this costs ₹50.', 10))
+  it('sends a wallet that could not hold the ₹199 to top up, and runs nothing', async () => {
+    m.runPaidGeneration.mockRejectedValue(new (PaidGenerationError as any)('wallet_low', 'Your AI wallet needs ₹10.00 more: this costs ₹199.', 10))
     const { events, done } = run()
     expect(await done).toMatchObject({ chargedInr: 0 })
-    expect(events).toContainEqual(['error', { error: 'Your AI wallet needs ₹10.00 more: this costs ₹50.', code: 'wallet_low', neededInr: 10, priceInr: 50, topUpUrl: '/dashboard/wallet' }])
+    expect(events).toContainEqual(['error', { error: 'Your AI wallet needs ₹10.00 more: this costs ₹199.', code: 'wallet_low', neededInr: 10, priceInr: 199, topUpUrl: '/dashboard/wallet' }])
     expect(m.generatePage).not.toHaveBeenCalled()
-    expect(m.settlePaidBuild).toHaveBeenCalledWith('sess-1', 'Your AI wallet needs ₹10.00 more: this costs ₹50.')
+    expect(m.settlePaidBuild).toHaveBeenCalledWith('sess-1', 'Your AI wallet needs ₹10.00 more: this costs ₹199.')
   })
 })

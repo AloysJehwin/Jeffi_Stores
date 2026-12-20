@@ -52,6 +52,7 @@ const LABELS: Record<string, string> = {
   outreach_sketch_image: 'Outreach sketch pictures',
   site_generation: 'Site generation',
   showcase_generation: 'Showcase generation',
+  showcase_picture: 'Showcase pictures',
   showcase_translation: 'Showcase translation',
   vision: 'Vision / OCR',
   quotation_ocr: 'Quotation OCR',

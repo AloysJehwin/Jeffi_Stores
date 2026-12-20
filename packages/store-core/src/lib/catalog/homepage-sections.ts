@@ -29,6 +29,7 @@ export type SectionType =
   | 'product_spotlight'
   | 'rewards_game'
   | 'slides'
+  | 'home_feed'
   | 'business_reorder'
   | 'business_quotes'
   | 'business_offers'
@@ -63,6 +64,7 @@ export const SECTION_TYPES: SectionType[] = [
   'product_spotlight',
   'rewards_game',
   'slides',
+  'home_feed',
   'business_reorder',
   'business_quotes',
   'business_offers',
@@ -429,6 +431,14 @@ export const SECTION_META: Record<SectionType, SectionMeta> = {
   slides: {
     label: 'Slides',
     description: 'A slider of offers, categories, products or your own animated slides.',
+  },
+  home_feed: {
+    label: 'Endless feed',
+    description: 'Rows of products, categories and brands that keep loading as shoppers scroll. Always at the end of the page.',
+    singleton: true,
+    surfaces: ['web'],
+    pages: HOME_ONLY,
+    audiences: STORE_ONLY,
   },
   business_reorder: {
     label: 'Reorder',

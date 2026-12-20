@@ -200,6 +200,9 @@ export interface CreateTenantInput {
 
 export type CreateTenantResult = { ok: true; tenantId: string; slug: string } | { ok: false; error: string }
 
+// Names live's edge sends elsewhere (deploy/k8s/platform/49-test-store.yaml). Not in RESERVED_LABELS: there it is a store.
+const HELD_SLUGS = new Set(['teststore'])
+
 /**
  * Create a tenant in the control-plane registry (status='provisioning'). Validates
  * the slug (format + reserved-word + uniqueness) and the plan. Does NOT provision
@@ -214,7 +217,7 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
       error: 'Slug must be 3-63 chars, lowercase letters/numbers/hyphens, no leading/trailing hyphen.',
     }
   }
-  if (RESERVED_LABELS.has(slug) || [...TENANT_HOST_PREFIXES, ...PRODUCT_HOST_PREFIXES].some(p => slug.startsWith(`${p}-`))) {
+  if (RESERVED_LABELS.has(slug) || HELD_SLUGS.has(slug) || [...TENANT_HOST_PREFIXES, ...PRODUCT_HOST_PREFIXES].some(p => slug.startsWith(`${p}-`))) {
     return { ok: false, error: `"${slug}" is reserved and cannot be used as a store subdomain.` }
   }
   if (!input.displayName?.trim()) return { ok: false, error: 'Store name is required.' }

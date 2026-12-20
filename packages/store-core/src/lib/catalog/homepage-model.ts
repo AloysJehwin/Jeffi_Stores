@@ -15,12 +15,14 @@ import {
   AUDIENCE_COLUMN_SQL,
   SURFACE_COLUMN_SQL,
   getAudienceSections,
+  getFeedSection,
   buildProductRowSql,
   planDataNeeds,
   planProductRows,
 } from '@/lib/catalog/homepage-data'
 import { loadSectionExtras } from '@/lib/catalog/homepage-extras'
 import { getHomepagePlan, planAllowsAudience, planAllowsType } from '@/lib/catalog/homepage-plan'
+import { HOME_FEED_BLOCK_ID, homeFeedConfig, type HomeFeedConfig } from '@/lib/catalog/home-feed-config'
 import {
   businessSectionPublic,
   slidesForSurface,
@@ -47,6 +49,7 @@ import {
   storyGroups,
   LEGACY_APP_HIDDEN_TYPES,
   SECTION_TYPES,
+  visibleSections,
   type HomepageAudience,
   type HomepagePage,
   type HomepageSection,
@@ -339,6 +342,37 @@ async function resolveWith({
       s => (!SECTION_TYPES.includes(s.type) || planAllowsType(plan, s.type)) && !(legacyClient && LEGACY_APP_HIDDEN_TYPES.has(s.type))
     ),
   }
+}
+
+/** The endless feed after the store homepage's sections: its settings and its own words. */
+export interface HomeFeedSettings {
+  config: HomeFeedConfig
+  /** Shown above the first row; null keeps the feed without a heading. */
+  title: string | null
+  /** The button at the end of the feed; nulls keep the built-in one. */
+  endLabel: string | null
+  endHref: string | null
+  /** The Site Builder block to select; the shared id when the draft has none yet. */
+  blockId: string
+}
+
+/**
+ * The feed as a homepage shows it, or null when it is off. Its own section decides (switch, schedule and settings); a
+ * layout without one follows the Site Controls switch.
+ */
+export async function homeFeedSettings(opts: Pick<PageModelOptions, 'surface' | 'draft'> = {}): Promise<HomeFeedSettings | null> {
+  const locale = opts.draft ? null : await contentLocaleForRequest()
+  const { draft } = await withSite(opts, locale)
+  const own = await getFeedSection(opts.surface ?? 'web', draft?.sections)
+  if (!own) {
+    if (!(await getStorefrontContent()).homeFeedEnabled) return null
+    return { config: homeFeedConfig(null), title: null, endLabel: null, endHref: null, blockId: HOME_FEED_BLOCK_ID }
+  }
+  if (!visibleSections([own]).length) return null
+  const config = homeFeedConfig(own)
+  if (!config.kinds.length) return null
+  const [s] = draft ? [own] : await localizeSectionRows([own], locale)
+  return { config, title: s.title?.trim() || null, endLabel: s.cta_label?.trim() || null, endHref: safeHref(s.cta_url), blockId: own.id }
 }
 
 /** The sections a page shows: its layout for the surface, minus the types the plan doesn't include. */

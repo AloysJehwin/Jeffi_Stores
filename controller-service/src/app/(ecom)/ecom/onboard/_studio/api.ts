@@ -105,8 +105,8 @@ export const isWalletLow = (e: unknown): e is StudioError => e instanceof Studio
 /** The price this page showed is out of date (a Showcase's free design was used meanwhile): load it again and ask. */
 export const isPriceChanged = (e: unknown) => e instanceof StudioError && e.code === PRICE_CHANGED
 
-export async function studioGet(opts: { fresh?: boolean } = {}): Promise<StudioView> {
-  const res = await fetch(studioUrl('', opts.fresh ? { fresh: '1' } : {}), { cache: 'no-store' })
+export async function studioGet(opts: { fresh?: boolean; setup?: boolean } = {}): Promise<StudioView> {
+  const res = await fetch(studioUrl('', { ...(opts.fresh ? { fresh: '1' } : {}), ...(opts.setup ? { setup: '1' } : {}) }), { cache: 'no-store' })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new StudioError(data.error || LOAD_FAILED, res.status, data.code, data)
   return data as StudioView

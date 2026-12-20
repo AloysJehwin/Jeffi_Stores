@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { LANGUAGES } from '@/lib/site/studio/languages'
 import type { CodeNode } from '@jeffi/site-blocks'
 import { findNode } from '@jeffi/site-blocks/design'
+import type { ImagePickerProps } from './host'
 import { NEW_KINDS, insideData, litProp, pathTo, shownNodeName, textChildren, wordsOnly, type NewKind } from './nodes'
 
 // The selected element: where it sits, and its written-out words. Typing is one undoable step per field until it
@@ -30,7 +31,11 @@ export interface InspectorProps {
   onCut?: () => void
   onPaste?: () => void
   onUngroup?: () => void
-  renderImagePicker?: (p: { value: string; disabled: boolean; onPick: (url: string) => void }) => ReactNode
+  renderImagePicker?: (p: ImagePickerProps) => ReactNode
+  /** A picture chosen in the host's picker; `onAttr` sets its address when absent. */
+  onPicture?: (id: string, url: string, more?: { alt?: string; credit?: unknown }) => void
+  /** The host's control for a picture that comes from the page's content. */
+  dataPicture?: ReactNode
   /** Cheap AI actions on this element (values, not code), when the host has them. */
   ai?: {
     busy: boolean
@@ -43,7 +48,7 @@ export interface InspectorProps {
 const isPicture = (n: CodeNode) => (n.t === 'cmp' && n.name === 'Image') || (n.t === 'el' && n.tag === 'img')
 const isLink = (n: CodeNode) => (n.t === 'cmp' && n.name === 'Link') || (n.t === 'el' && n.tag === 'a')
 
-export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone, onAttr, onAdd, onDuplicate, onDelete, onCopy, onCut, onPaste, onUngroup, renderImagePicker, ai, children }: InspectorProps) {
+export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone, onAttr, onAdd, onDuplicate, onDelete, onCopy, onCut, onPaste, onUngroup, renderImagePicker, onPicture, dataPicture, ai, children }: InspectorProps) {
   const t = useTranslations('ui.siteEditor')
   const tc = useTranslations('common')
   const node = findNode(tree, id)?.node
@@ -121,13 +126,25 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
           )}
         </div>
       )}
-      {isPicture(node) && (
+      {dataPicture && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('inspector.picture')}</p>
+          {dataPicture}
+        </div>
+      )}
+      {isPicture(node) && !(dataPicture && litProp(node, 'src') === null) && (
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('inspector.picture')}</p>
           {litProp(node, 'src') === null ? (
             <p className="text-xs text-foreground-muted">{t('inspector.storePicture')}</p>
           ) : renderImagePicker ? (
-            renderImagePicker({ value: litProp(node, 'src') ?? '', disabled: !canWrite, onPick: url => onAttr(id, 'src', url) })
+            renderImagePicker({
+              value: litProp(node, 'src') ?? '',
+              disabled: !canWrite,
+              subject: litProp(node, 'alt') || undefined,
+              aspect: litProp(node, 'aspect') || undefined,
+              onPick: (url, more) => (onPicture ? onPicture(id, url, more) : onAttr(id, 'src', url)),
+            })
           ) : (
             <AttrField label={t('inspector.pictureAddress')} value={litProp(node, 'src') ?? ''} placeholder="https://" disabled={!canWrite} onCommit={v => onAttr(id, 'src', v)} /> // i18n-ignore
           )}

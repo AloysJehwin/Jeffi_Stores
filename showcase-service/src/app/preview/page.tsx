@@ -4,7 +4,8 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, normalizeDoc, normalizeTheme, themeCssVars } from '@jeffi/site-blocks'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
-import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
+import { pageCredits } from '@/lib/ai/stock-credits'
+import { contentCredits } from '@/lib/showcase/views'
 import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { SHOWCASE_OWNER_HOME } from '@/lib/showcase/host'
@@ -82,7 +83,7 @@ export default async function PreviewPage({ searchParams }: Props) {
       {live}
       <div className="showcase-site">
         <main>{body}</main>
-        <PhotoCredits credits={[...pictureCredits(site.content.pictures), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
+        <PhotoCredits credits={[...contentCredits(site.content), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
       </div>
     </>
   )

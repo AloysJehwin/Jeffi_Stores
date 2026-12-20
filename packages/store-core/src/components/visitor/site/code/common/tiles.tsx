@@ -25,6 +25,9 @@ const RATIO: Record<string, number> = { '1:1': 1, '4:5': 0.8, '3:4': 0.75, '2:3'
 const loadAttrs = (priority: boolean) =>
   priority ? ({ loading: 'eager', fetchPriority: 'high', decoding: 'sync' } as const) : ({ loading: 'lazy', decoding: 'async' } as const)
 
+/** The studio preview's marks on a picture's element: the place it fills (lib/showcase/spots.ts), and whether that is blank. */
+export const markSpot = (spot: string, blank: boolean): Record<string, string> => ({ 'data-pic': spot, ...(blank ? { 'data-pic-blank': '' } : {}) })
+
 const initialOf = (label?: string) => {
   const ch = [...(label ?? '').trim()][0] ?? ''
   return /[\p{L}\p{N}]/u.test(ch) ? ch.toLocaleUpperCase('en-IN') : ''

@@ -80,8 +80,8 @@ export async function verifyTenantClientCert(certPem: string | null, tenantId: s
 
   const serial = (cert.serialNumber || '').toUpperCase()
   const r = await controlPlanePool().query(
-    'SELECT revoked_at FROM tenant_admin_certs WHERE serial = $1 AND tenant_id = $2',
-    [serial, tenantId]
+    `SELECT revoked_at FROM tenant_admin_certs WHERE LTRIM(UPPER(serial), '0') = $1 AND tenant_id = $2`,
+    [serial.replace(/^0+/, ''), tenantId] // a certificate drops its serial's leading 00 bytes, the record keeps them
   )
   const row = r.rows[0]
   if (!row) return { ok: false, reason: 'unknown_serial', serial }

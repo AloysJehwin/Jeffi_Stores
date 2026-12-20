@@ -3,6 +3,8 @@ import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { loadActiveCart } from '@/lib/orders/order-commit'
+import { withCurrentPrices } from '@/lib/orders/cart-prices'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { round2 } from '@/lib/catalog/gst'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +24,8 @@ export async function POST(req: NextRequest) {
   let businessDiscountAmount = 0
 
   if (mode === 'cart') {
-    const cart = await loadActiveCart(authUser.userId)
+    const { gstEnabled } = await getFeatureFlags()
+    const cart = await withCurrentPrices(authUser.userId, await loadActiveCart(authUser.userId), gstEnabled)
     for (const item of cart) {
       const catId = item.products.category_id
       const pct = catId ? (discountMap[catId] ?? 0) : 0

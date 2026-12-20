@@ -92,7 +92,8 @@ export const STEP_CATALOG: Record<StepId, StepPolicy> = {
   // Unreachable within the timeout: a few backed-off retries, then a warning and an alert; never a rollback.
   connect_crons: { timeoutMs: 5 * MIN, continueOnError: true, maxAttempts: 4, alertAs: 'cron_connect', outputs: ['cronJobs', 'cronPing'] },
   // The store is already live: a build that fails or runs long ends as a warning, never a rollback.
-  build_site: { timeoutMs: 15 * MIN, continueOnError: true, maxAttempts: 3, alertAs: 'site_build', outputs: ['siteBuild'] },
+  // Long enough for the AI to design a whole site here (usually it began with preflight).
+  build_site: { timeoutMs: 45 * MIN, continueOnError: true, maxAttempts: 3, alertAs: 'site_build', outputs: ['siteBuild'] },
 }
 
 const step = (id: StepId, label: string): PipelineStep => ({ id, label })

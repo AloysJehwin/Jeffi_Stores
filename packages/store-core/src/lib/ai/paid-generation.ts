@@ -25,13 +25,16 @@ export function aiRegenMargin(): number {
   return marginFactor('ai')
 }
 
-// The provider cost a whole-site build may spend: enough for every page.
+// The provider cost a whole-site build may spend.
 const SITE_AI_BUDGET_INR = 1000
+/** A whole-site build charges provider cost × this, not the AI margin: 50% on top (founder, 2026-12-20). GST is paid
+ *  on the wallet top-up (lib/billing/topup-amounts.ts), so it is never added here. */
+export const SITE_REGEN_MARGIN = 1.5
 
-/** The most a store's paid whole-site generation charges (env SITE_REGEN_CAP_INR, default ₹1,000 of AI at the AI margin). */
+/** The most a store's paid whole-site generation charges (env SITE_REGEN_CAP_INR, default ₹1,500: ₹1,000 of AI at SITE_REGEN_MARGIN). */
 export function siteRegenCapInr(): number {
   const n = Number(process.env.SITE_REGEN_CAP_INR)
-  return Number.isFinite(n) && n > 0 ? n : Math.round(SITE_AI_BUDGET_INR * aiRegenMargin())
+  return Number.isFinite(n) && n > 0 ? n : Math.round(SITE_AI_BUDGET_INR * SITE_REGEN_MARGIN)
 }
 
 /** What a generation charges: provider cost × margin to the paisa, never more than the cap. */
@@ -43,17 +46,17 @@ export function generationCharge(costInr: number, capInr: number, margin = aiReg
 export type GenerationKind = 'store_site'
 
 // Typical provider cost (₹) of one generation at the gateway's prices. A store site is the AI Site Studio pipeline
-// (Site Builder's redesign, lib/site/studio/redesign.ts): an Opus brief, plan and direction, the product card and every
-// page (about 25, the working pages two sections each) written section by section on Opus with repairs. A build
-// measured ₹333 for 11 pages, so ₹450–₹800 for all of them; pictures add up to six draft images. Only for the UI's
-// range: the charge is what the run cost.
-const TYPICAL_COST_INR: Record<GenerationKind, [number, number]> = { store_site: [450, 800] }
+// (Site Builder's redesign, lib/site/studio/redesign.ts): a plan, the product card and 20–25 pages (51–63 sections on
+// the stored plans) written on Opus at ₹8.2 a call, 1.3 calls a section in the measured build (₹333 for 11 pages) to
+// 1.8 (studio/cost.ts), plus ~₹35: ₹580–₹965. Business pages add ~₹100. Pictures add up to six draft images. Only for
+// the UI's range: the charge is what the run cost.
+const TYPICAL_COST_INR: Record<GenerationKind, [number, number]> = { store_site: [600, 950] }
 const PICTURES_COST_INR: [number, number] = [2, 40]
 
 /** A typical charge for the UI ("About ₹low–₹high"), in whole rupees, never above the cap. */
 export function estimateGeneration(kind: GenerationKind, opts: { images?: boolean; capInr?: number } = {}): { lowInr: number; highInr: number; capInr: number } {
   const capInr = opts.capInr ?? siteRegenCapInr()
-  const margin = aiRegenMargin()
+  const margin = SITE_REGEN_MARGIN
   const [lo, hi] = TYPICAL_COST_INR[kind]
   const [plo, phi] = opts.images ? PICTURES_COST_INR : [0, 0]
   const at = (cost: number) => Math.min(capInr, Math.round(cost * margin))
@@ -91,6 +94,8 @@ export interface PaidGeneration {
   ref: string
   /** For the owner: the ledger note is 'AI: <label>'. */
   label: string
+  /** Charge provider cost × this (default: the AI margin). */
+  margin?: number
   /** ai_usage feature of the charge row (default 'site_generation'). */
   feature?: string
   /** A flat price: the whole cap is charged when fn succeeds and nothing when it throws, whatever the AI used; the AI
@@ -125,7 +130,7 @@ export async function runPaidGeneration<T>(g: PaidGeneration, fn: () => Promise<
   if (!(capInr > 0) || !g.ref || walletRef.length > 64) throw new Error('runPaidGeneration needs a positive capInr and a ref of 1 to 58 characters')
   if (g.flat && !(g.flat.budgetInr > 0)) throw new Error('A flat-priced generation needs a positive budgetInr')
   await loadMargins()
-  const margin = aiRegenMargin()
+  const margin = g.margin ?? aiRegenMargin()
   const note = `AI: ${g.label}`
   const feature = (g.feature ?? 'site_generation').slice(0, 64)
   const tenant = await resolveTenant().catch(() => null)

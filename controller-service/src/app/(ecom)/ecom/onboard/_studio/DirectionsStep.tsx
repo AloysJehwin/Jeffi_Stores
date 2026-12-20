@@ -12,6 +12,32 @@ import { MiniUi } from './StylePreview'
 // Design directions: three looks, each with its palette, its font pair shown in those fonts and a layout feel. The
 // owner can shuffle a look's colours, ask for a different look, or say what they want in their own words.
 
+/** A look drawn small: a sample in its fonts and buttons, and its palette. */
+export function DirectionLook({ d, storeName }: { d: DesignDirection; storeName: string }) {
+  const t = useTranslations('controller.ecom')
+  const th = d.theme
+  const p = paletteFrom(th.primary)
+  const a = paletteFrom(th.accent)
+  const n = paletteFrom(th.neutral)
+  const swatches = [p[600], p[500], p[100], a[500], n[700], n[50]]
+  return (
+    <>
+      <div className="relative">
+        <MiniUi
+          title={storeName}
+          className="min-h-[8.5rem]"
+          look={{ display: th.fontDisplay, body: th.fontBody, bg: n[50], ink: n[900], primary: p[500], accent: a[500], radius: th.radius, buttonShape: th.buttonShape, buttonStyle: th.buttonStyle, cardStyle: th.cardStyle, shadow: th.shadow, headingCase: th.headingCase, headingTracking: th.headingTracking }}
+        />
+      </div>
+      <div className="flex h-7" aria-label={t('studio.directions.palette', { primary: th.primary, accent: th.accent, neutral: th.neutral })}>
+        {swatches.map((c, i) => (
+          <span key={i} className="flex-1" style={{ background: c }} />
+        ))}
+      </div>
+    </>
+  )
+}
+
 function DirectionCard({
   d,
   storeName,
@@ -34,29 +60,13 @@ function DirectionCard({
   order: number
 }) {
   const t = useTranslations('controller.ecom')
-  const th = d.theme
-  const p = paletteFrom(th.primary)
-  const a = paletteFrom(th.accent)
-  const n = paletteFrom(th.neutral)
-  const swatches = [p[600], p[500], p[100], a[500], n[700], n[50]]
   return (
     <div
       className={`org-square ecom-lift relative flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-surface-elevated transition-colors motion-safe:animate-fade-in-up ${selected ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
       style={{ animationDelay: `${order * 90}ms`, animationDuration: '500ms', animationFillMode: 'backwards' }}
     >
       <button type="button" onClick={onSelect} disabled={disabled} aria-pressed={selected} className="org-square ecom-focus flex flex-1 flex-col text-left disabled:cursor-not-allowed">
-        <div className="relative">
-          <MiniUi
-            title={storeName}
-            className="min-h-[8.5rem]"
-            look={{ display: th.fontDisplay, body: th.fontBody, bg: n[50], ink: n[900], primary: p[500], accent: a[500], radius: th.radius, buttonShape: th.buttonShape, buttonStyle: th.buttonStyle, cardStyle: th.cardStyle, shadow: th.shadow, headingCase: th.headingCase, headingTracking: th.headingTracking }}
-          />
-        </div>
-        <div className="flex h-7" aria-label={t('studio.directions.palette', { primary: th.primary, accent: th.accent, neutral: th.neutral })}>
-          {swatches.map((c, i) => (
-            <span key={i} className="flex-1" style={{ background: c }} />
-          ))}
-        </div>
+        <DirectionLook d={d} storeName={storeName} />
         <div className="flex-1 p-4 pr-10">
           {d.reference && <span className="org-sand mb-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold text-foreground-secondary" title={d.reference}>{t('studio.directions.from', { reference: d.reference })}</span>}
           <div className="break-words text-sm font-semibold text-foreground">{d.name}</div>

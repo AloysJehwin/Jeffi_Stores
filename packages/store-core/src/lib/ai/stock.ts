@@ -22,6 +22,8 @@ export interface StockHit {
   provider: StockSource
   id: string
   url: string
+  /** A small copy for a grid of results (a gateway older than it gives none). */
+  thumbUrl?: string
   width: number
   height: number
   alt: string
@@ -85,22 +87,26 @@ const validHit = (h: unknown): h is StockHit => {
   return !!x && (x.provider === 'pexels' || x.provider === 'pixabay') && !!x.id && /^https:\/\//.test(x.url ?? '') && /^https:\/\//.test(x.pageUrl ?? '') && x.width > 0 && x.height > 0
 }
 
-/** The gateway's hits for one search, at least the shape's width; [] on any failure. */
-export async function searchStock(query: string, shape: StockShape): Promise<StockHit[]> {
+/** The gateway's hits for one search, at least the shape's width, from one library when named; null when it could not search. */
+export async function findStock(query: string, shape: StockShape, provider?: StockSource): Promise<StockHit[] | null> {
   try {
     const res = await resilientFetch('ai-gateway:stock', `${aiGatewayUrl()}/v1/images/stock`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
-      body: JSON.stringify({ query, orientation: ORIENTATION[shape], minWidth: STOCK_MIN_WIDTH[shape], perPage: 30 }),
+      body: JSON.stringify({ query, orientation: ORIENTATION[shape], minWidth: STOCK_MIN_WIDTH[shape], perPage: 30, ...(provider ? { providers: [provider] } : {}) }),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     })
-    if (!res.ok) return []
-    const body = (await res.json()) as { results?: unknown[] }
-    return Array.isArray(body.results) ? body.results.filter(validHit) : []
+    if (!res.ok) return null
+    const body = (await res.json()) as { results?: unknown[]; tried?: unknown[] }
+    const hits = Array.isArray(body.results) ? body.results.filter(validHit) : []
+    return !hits.length && body.tried?.length ? null : hits
   } catch {
-    return []
+    return null
   }
 }
+
+/** The same search, [] on any failure. */
+export const searchStock = async (query: string, shape: StockShape): Promise<StockHit[]> => (await findStock(query, shape)) ?? []
 
 /**
  * One hit from the first TOP the site has not used, steered by the site's seed: one not used recently by another

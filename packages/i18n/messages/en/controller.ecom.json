@@ -1,6 +1,8 @@
 {
   "meta": {
-    "description": "Launch and run your online store, Showcase site and business messaging with Jeffi Commerce."
+    "description": "Launch and run your online store, Showcase site and business messaging with Jeffi Commerce.",
+    "homeTitle": "Create your online store in India",
+    "homeDescription": "Open a complete online store with payments, delivery and GST invoices built in, on your own web address and in 9 languages. We run the servers, you run the business."
   },
   "licences": {
     "metaTitle": "Licences",
@@ -738,7 +740,8 @@
     "or": "{a} or {b}"
   },
   "pricing": {
-    "metaTitle": "Pricing",
+    "metaTitle": "Online store pricing in India",
+    "metaDescription": "Monthly price of every Jeffi Commerce plan before GST, what each plan includes and what the add-ons cost. Pay monthly, or yearly and get 12 months for the price of 10.",
     "title": "Pricing",
     "intro": "Every plan includes the complete storefront. As you grow, unlock more of the admin platform. Monthly or yearly — cancel anytime.",
     "loadingAria": "Loading Pricing",
@@ -2542,7 +2545,7 @@
       },
       "site": {
         "label": "Your site",
-        "desc": "Designed live by AI"
+        "desc": "A theme or an AI design"
       },
       "business": {
         "label": "Business",
@@ -2690,7 +2693,8 @@
       "opening": "Opening payment…",
       "loading": "Loading…",
       "complete": "Complete payment",
-      "secured": "Secured by Razorpay"
+      "secured": "Secured by Razorpay",
+      "design": "The AI builds your saved design ({style}), free, as soon as you pay."
     },
     "entityType": {
       "proprietor": "Sole proprietorship",
@@ -3027,7 +3031,7 @@
         },
         "site": {
           "title": "Your site",
-          "description": "Start with a ready-made theme, or have the AI design every page, on desktop and phone. It goes live with your store."
+          "description": "Start with a ready-made theme, or pick a look and have the AI design every page once your plan is paid. It goes live with your store."
         },
         "business": {
           "title": "Business details",
@@ -3249,7 +3253,7 @@
         "siteReadyMade": "Made from the ready-made theme · {count, plural, one {{count} page} other {{count} pages}}",
         "siteStudio": "Designed in the AI Site Studio · {count, plural, one {{count} page} other {{count} pages}}",
         "siteDefault": "Opens with our default ready-made theme · change it any time in Site Builder",
-        "siteAi": "Built by AI from your answers once live",
+        "siteAi": "Built by AI once your plan is paid",
         "restoreNo": "No — start fresh",
         "restoreYes": "Yes — from {date}"
       },
@@ -3379,7 +3383,8 @@
       "brief": "Brief",
       "plan": "Pages",
       "direction": "Look",
-      "build": "Build"
+      "build": "Build",
+      "saved": "Saved"
     },
     "directions": {
       "palette": "Palette: {primary}, {accent}, {neutral}",
@@ -3584,7 +3589,7 @@
       "heading": "A gift for you",
       "dismiss": "Dismiss",
       "title": "You've earned a free AI site generation",
-      "body": "At the <b>Your site</b> step, describe your store and watch the AI design every page, on desktop and phone.",
+      "body": "At the <b>Your site</b> step, describe your store and pick a look. Once your plan is paid, the AI designs every page, on desktop and phone.",
       "gotIt": "Got it",
       "freeAvailable": "Free generation",
       "freeInProgress": "Free generation in progress",
@@ -3597,11 +3602,15 @@
       "buildingCount": "Your site is still being built ({done} of {total} pages). It will appear here when it’s ready.",
       "failed": "Your site didn’t finish building. <back>Go back to Your site</back> to continue it.",
       "pageSelect": "Page to preview",
-      "stillBuilding": "Still building: {done} of {total} pages"
+      "stillBuilding": "Still building: {done} of {total} pages",
+      "saved": "Your design is saved ({style}). The AI builds it once your plan is paid. <back>Change it</back>",
+      "pickLook": "Pick a look and the AI builds your site once your plan is paid. <back>Open Your site</back>",
+      "starting": "The AI is about to start designing your site. Pages appear here as they’re ready.",
+      "retrying": "The design stopped part-way. We’re starting it again."
     },
     "visual": {
-      "freeChanges": "{count, plural, one {{count} free AI change left today} other {{count} free AI changes left today}}",
-      "paidChange": "{price} from your AI wallet (no free changes left today)",
+      "freeChanges": "{count, plural, one {{count} free AI change left this week} other {{count} free AI changes left this week}}",
+      "paidChange": "{price} from your AI wallet (no free changes left this week)",
       "title": "Your page",
       "saveFailed": "Your page could not be saved",
       "changeFailed": "The AI could not make that change",
@@ -3623,8 +3632,8 @@
       "copy": "Copy",
       "deleteSection": "Delete {section}",
       "delete": "Delete",
-      "freeLeft": "{count, plural, one {{count} free change left today} other {{count} free changes left today}}",
-      "noFreeLeft": "No free changes left today · {price} each from your AI wallet",
+      "freeLeft": "{count, plural, one {{count} free change left this week} other {{count} free changes left this week}}",
+      "noFreeLeft": "No free changes left this week · {price} each from your AI wallet",
       "charged": "Your new page is ready. {price} was charged to your wallet.",
       "businessPage": "Business {page}",
       "designingPage": "Designing {page}",
@@ -3639,9 +3648,9 @@
       "firstDesignMessage": "This is your free design. Your current page stays until the new one is ready.",
       "firstDesignConfirm": "Design my page",
       "againTitle": "Design the {page} page again?",
-      "chargeSomeFree": "It counts as {units} changes, {free} of them free today, the rest at {price} each: {total} from your AI wallet. If the page can’t be made, you aren’t charged. Your current page stays until the new one is ready.",
+      "chargeSomeFree": "It counts as {units} changes, {free} of them free this week, the rest at {price} each: {total} from your AI wallet. If the page can’t be made, you aren’t charged. Your current page stays until the new one is ready.",
       "chargeAll": "It counts as {units} changes at {price} each: {total} from your AI wallet. If the page can’t be made, you aren’t charged. Your current page stays until the new one is ready.",
-      "countsFree": "It counts as {units} of today’s free changes.",
+      "countsFree": "It counts as {units} of this week’s free changes.",
       "designAgain": "Design again",
       "handEdits": "{message} It replaces the changes you made by hand.",
       "keepTitle": "Keep your words?",
@@ -3710,9 +3719,10 @@
       "applyPrice": "Apply change · {price}",
       "apply": "Apply change",
       "sectionsTitle": "Sections on this page",
+      "allSections": "All sections",
       "saving": "Saving",
       "unfilledNote": "Sections hidden until filled appear on your page once you add what they list: services, work, reviews, numbers or questions.",
-      "dragNote": "Drag to reorder, here or by a section’s handle in the preview. Arranging is free: it doesn’t count against today’s changes.",
+      "dragNote": "Drag to reorder, here or by a section’s handle in the preview. Arranging is free: it doesn’t count against this week’s changes.",
       "wordsTitle": "Words, links and pictures: {section}",
       "close": "Close",
       "savedWithApplication": "Saved with your application. It is installed into your store when it goes live, with the sample products in your catalogue to edit or remove."
@@ -3736,14 +3746,14 @@
       "startOverFresh": "Your answers, pages and look are cleared.",
       "startOver": "Start over",
       "designAiTitle": "Design your site with AI instead?",
-      "designAiMessage": "The theme’s pages are cleared, you answer a few questions, and your free AI generation designs a new site.",
+      "designAiMessage": "The theme’s pages are cleared, you answer a few questions and pick a look, and your free AI generation designs a new site once your plan is paid.",
       "designAi": "Design with AI",
       "chooseLabel": "How to start your site",
       "optionTheme": "Start with a ready-made theme",
       "optionThemeDesc": "Recommended. A pre-built site, ready at once with your details: pick one of five styles in five colour palettes, or keep our default. Free, and your free AI generation stays for later.",
       "optionAi": "Design it with AI",
       "optionAiOffline": "Not available right now: AI site generation is offline.",
-      "optionAiDesc": "Describe your store and watch the AI design every page, live, on desktop and phone. Free for new stores.",
+      "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Free for new stores.",
       "optionSelf": "I’ll design it myself",
       "optionSelfDesc": "Start from our standard pages and change them later in Site Builder, where your first full AI generation is free.",
       "offlineWithThemes": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder, where your first full generation is free.",
@@ -3754,17 +3764,24 @@
       "yourStore": "Your store",
       "appliedToast": "Your site is ready in the {theme} theme. Change anything you like.",
       "introTitle": "The AI Site Studio",
-      "introBody": "Answer a few questions, pick a look, and the AI designs your home, product, cart and checkout pages, with sample products so you see it for real.",
+      "introBody": "Answer a few questions and pick a look. Once your plan is paid, the AI designs your home, product, cart and checkout pages, with sample products so you see it for real.",
       "start": "Start",
       "wears": "Your site wears the <b>{theme}</b> theme.",
       "stepsLabel": "Studio steps",
       "designInstead": "Design with AI instead",
       "seeLooks": "See the looks",
       "chooseLook": "Choose a look",
-      "continueLater": "You can continue without building now: we'll build your site from your answers once your store is live.",
+      "continueLater": "You can continue any time: the AI builds your site from your answers once your plan is paid.",
       "seeSite": "See your site",
-      "pickFirst": "Pick a look first",
-      "buildFree": "Build my site, free"
+      "pickFirst": "Pick a look first"
+    },
+    "saved": {
+      "title": "Your design is saved",
+      "look": "{style} · {count, plural, one {{count} page} other {{count} pages}}",
+      "body": "Once your plan is paid, the AI builds every page, free. You can watch it being built while we set up your store.",
+      "sooner": "Want to see your site now? Start with a ready-made theme instead.",
+      "themes": "See themes",
+      "save": "Save this design"
     }
   },
   "showcaseMultilingual": {
@@ -3981,6 +3998,46 @@
       "failed": "That picture could not be uploaded.",
       "change": "Change: {label}",
       "remove": "Remove: {label}"
+    },
+    "picture": {
+      "title": "Choose a picture",
+      "forWhat": "For: {subject}",
+      "tabsAria": "Where the picture comes from",
+      "photos": "Free photos",
+      "ai": "Make with AI",
+      "upload": "Upload",
+      "add": "Add a picture",
+      "change": "Change picture",
+      "searchLabel": "What should the photo show?",
+      "searchPlaceholder": "e.g. chocolate brownie",
+      "search": "Search",
+      "searching": "Looking for photos…",
+      "count": "{count, plural, =0 {No photos found} one {{count} photo found} other {{count} photos found}}",
+      "none": "No photos found. Try a simpler word in English, such as “cake” or “salon”.",
+      "searchDown": "Photo search is not answering right now. Try again in a moment, or upload your own picture.",
+      "usePhoto": "Use this photo: {what}",
+      "by": "{name} on {library}",
+      "freeNote": "Free to use on your site: photos from <pexels>Pexels</pexels> and <pixabay>Pixabay</pixabay>. The photographer is credited at the foot of your page.",
+      "photoFailed": "That photo could not be added. Try another one.",
+      "wordsLabel": "What should the picture show?",
+      "wordsPlaceholder": "e.g. Fudgy brownies on a wooden board, morning light",
+      "priceNote": "{price} from your wallet, charged only when the picture is ready.",
+      "balance": "Your balance: {balance}.",
+      "make": "Make it for {price}",
+      "making": "Making your picture…",
+      "made": "Made for your page",
+      "useMade": "Use this picture",
+      "walletLow": "Your wallet does not have {price} for a picture yet.",
+      "needDraft": "Fill in your business name and site address first. Then you can make pictures here.",
+      "priceChanged": "The price is now {price}. Press the button again to go ahead.",
+      "wordsRefused": "That picture could not be made, and nothing was charged. Describe it in other words.",
+      "walletDown": "Your wallet could not be checked, so nothing was charged. Try again in a moment.",
+      "makeFailed": "The picture could not be made, and nothing was charged. Try again.",
+      "ownNote": "This place shows your own work, so it takes only your own photo.",
+      "drop": "Drop a picture here, or choose one from your device",
+      "uploading": "Uploading…",
+      "saveFailed": "The picture could not be saved to your page. Check your details, then try again.",
+      "placed": "The picture is on your page."
     },
     "business": {
       "namePlaceholder": "e.g. Lens & Light Studio",
@@ -4526,6 +4583,8 @@
   },
   "apps": {
     "title": "Apps",
+    "metaTitle": "Apps for selling, stock, GST and marketing",
+    "metaDescription": "Every app in a Jeffi Commerce store, from products, orders and stock to delivery, GST, CRM, marketplaces and ads. Each one has a short demo to try.",
     "allApps": "All apps",
     "startStore": "Start your store",
     "comparePlans": "Compare plans",
@@ -7393,6 +7452,7 @@
     "outreach_sketch_image": "Outreach sketch pictures",
     "site_generation": "Site generation",
     "showcase_generation": "Showcase generation",
+    "showcase_picture": "Showcase pictures",
     "vision": "Vision / OCR",
     "quotation_ocr": "Quotation OCR",
     "wa_inbox_analyze": "WhatsApp inbox: reading messages",

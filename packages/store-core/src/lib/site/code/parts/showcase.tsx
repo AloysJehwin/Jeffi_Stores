@@ -6,8 +6,9 @@ import { MAX_EACH } from '../allow'
 import type { SiteData } from '../../data/types'
 import { emptyShowcaseContent, type ShowcaseView } from '@/lib/showcase/types'
 import { businessView, faqViews, pictureView, serviceViews, statViews, testimonialViews, workViews } from '@/lib/showcase/views'
-import { ASPECTS, CodeImage, ItemsLayout, TESTIMONIAL_SLIDE } from '@/components/visitor/site/code/common/tiles'
+import { ASPECTS, CodeImage, ItemsLayout, TESTIMONIAL_SLIDE, markSpot } from '@/components/visitor/site/code/common/tiles'
 import { layoutProps } from './common'
+import { spotId } from '@/lib/showcase/spots'
 import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
 import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/parts/showcase/LeadFormPart'
 
@@ -19,6 +20,8 @@ import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/par
 const PAGES: ['showcase'] = ['showcase']
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined)
 const view = async (data: SiteData): Promise<ShowcaseView | null> => (data.showcase ? data.showcase().catch(() => null) : null)
+/** In the studio's preview, each record with the place its picture fills. */
+const marked = <T extends object>(list: T[], kind: 'service' | 'work', ctx: RenderCtx): (T & { spot?: string })[] => (ctx.spots ? list.map((x, i) => ({ ...x, spot: spotId(kind, i) })) : list)
 const items = <T,>(list: T[], ctx: RenderCtx, tile: (item: T, i: number) => ReactNode) => list.slice(0, MAX_EACH).map((it, i) => (ctx.renderItem ? ctx.renderItem(it, i) : tile(it, i)))
 
 defineCodeComponent({
@@ -81,8 +84,9 @@ defineCodeComponent({
     const p = props as z.infer<typeof PictureProps>
     const v = await view(ctx.data)
     const pic = pictureView(v?.business ?? { name: '' }, v?.content ?? emptyShowcaseContent(), p.index)
-    if (ctx.renderItem) return ctx.renderItem(pic, 0)
-    return <CodeImage src={pic.image} alt={pic.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes ?? '(min-width: 1024px) 50vw, 100vw'} priority={p.priority || ctx.claimPriority()} className={str(props.className)} />
+    const spot = ctx.spots ? spotId('page', p.index) : null
+    if (ctx.renderItem) return ctx.renderItem(spot ? { ...pic, spot } : pic, 0)
+    return <CodeImage edit={spot ? { ...ctx.edit, ...markSpot(spot, !pic.image) } : ctx.edit} src={pic.image} alt={pic.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes ?? '(min-width: 1024px) 50vw, 100vw'} priority={p.priority || ctx.claimPriority()} className={str(props.className)} />
   },
 })
 
@@ -105,7 +109,7 @@ defineCodeComponent({
     const t = await getTranslations('ui.showcaseParts')
     return (
       <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {items(list, ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />)}
+        {items(marked(list, 'service', ctx), ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />)}
       </ItemsLayout>
     )
   },
@@ -130,7 +134,7 @@ defineCodeComponent({
     const t = await getTranslations('ui.showcaseParts')
     return (
       <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-        {items(list, ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
+        {items(marked(list, 'work', ctx), ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
       </ItemsLayout>
     )
   },

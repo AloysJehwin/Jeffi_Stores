@@ -9,12 +9,13 @@ import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import PageAssembling from './PageAssembling'
 import { pageName } from './PlanStep'
 
-// The Review step's look at the site the studio built: the preview when it is done, its progress while it builds
-// (polled; the build runs on the server whatever step the owner is on), a short note and a way back when it failed.
+// A look at the owner's site: the preview when it is built, its progress while it builds (polled; the build runs on the
+// server), a short note otherwise. On the Review step it leads back to Your site; while the store is set up (`setup`)
+// it follows the AI design from before it starts until it is ready, and shows nothing when there is none.
 
 const POLL_MS = 5000
 
-export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
+export default function ReviewSitePreview({ onEdit = () => {}, setup = false, themeMode = false }: { onEdit?: () => void; setup?: boolean; /** A ready-made theme is chosen, so an unbuilt AI design doesn't count. */ themeMode?: boolean }) {
   const t = useTranslations('controller.ecom')
   const [view, setView] = useState<StudioView | null>(null)
   const [error, setError] = useState(false)
@@ -29,14 +30,13 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const load = async () => {
       try {
-        const v = await studioGet()
+        const v = await studioGet({ setup })
         if (!alive) return
         setView(v)
         setError(false)
-        if (v.session?.status === 'building') {
-          setVersion(n => n + 1)
-          timer = setTimeout(load, POLL_MS)
-        }
+        const building = v.session?.status === 'building'
+        if (building) setVersion(n => n + 1)
+        if (building || (setup && v.session?.direction && v.session.status !== 'ready')) timer = setTimeout(load, POLL_MS)
       } catch {
         if (!alive) return
         setError(true)
@@ -48,19 +48,26 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
       alive = false
       clearTimeout(timer)
     }
-  }, [])
+  }, [setup])
 
   const built = s ? Object.keys(s.pages ?? {}).length : 0
   const planned = (s?.plan?.pages ?? []).filter(p => p.enabled && !p.key.startsWith('store:announcement') && s?.pages?.[p.key])
   const total = (s?.plan?.pages ?? []).filter(p => p.enabled).length
   const homeReady = !!s?.pages?.['store:home']
   const failed = !!s && !building && (s.status === 'failed' || !homeReady)
+  const waits = !!view?.allowance.afterPayment && !building && !built
+  const back = (chunks: React.ReactNode) => <Back onEdit={onEdit}>{chunks}</Back>
 
+  if (setup && !s?.direction) return null
   let body: React.ReactNode
   if (!view && !error) {
     body = <Note spin>{t('studio.review.loading')}</Note>
-  } else if (!s) {
-    body = <Note>{t.rich('studio.review.notDesigned', { back: chunks => <Back onEdit={onEdit}>{chunks}</Back> })}</Note>
+  } else if (!s || (themeMode && waits)) {
+    body = <Note>{t.rich('studio.review.notDesigned', { back })}</Note>
+  } else if (setup && !homeReady && !building) {
+    body = <Note spin>{s.status === 'failed' ? t('studio.review.retrying') : t('studio.review.starting')}</Note>
+  } else if (waits) {
+    body = <Note>{s.direction ? t.rich('studio.review.saved', { style: s.direction.name, back }) : t.rich('studio.review.pickLook', { back })}</Note>
   } else if (building && !homeReady) {
     body = (
       <div className="h-64 overflow-hidden rounded-xl border border-border-default">
@@ -74,7 +81,7 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
   } else if (failed) {
     body = (
       <Note warn>
-        {t.rich('studio.review.failed', { back: chunks => <Back onEdit={onEdit}>{chunks}</Back> })}
+        {t.rich('studio.review.failed', { back })}
       </Note>
     )
   } else {

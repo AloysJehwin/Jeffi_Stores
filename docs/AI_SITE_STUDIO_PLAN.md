@@ -22,9 +22,13 @@ Site Builder (page documents, blocks, theme, drafts, publish).
     AI-arranged checkout.
   - Cart and checkout pages add the built-in part back when an AI page lacks a required part.
 - **Studio (onboarding):**
-  - Brief (5 questions) → pages → look (3 directions) → live build (SSE) → preview and tweak.
-  - The free generation is once per owner, capped at ₹1,000 across requests (every page, including category, brand, account and policy pages, plus the site product card; later full generations from Site Builder are charged to the AI wallet, at most ₹1,500) (`site_studio_sessions.spent_inr`). Site generation runs on Opus (gateway hint `deep`; copy work on Haiku) and its pictures on the cheapest image model (`quality: draft`: the Razer box, else `gemini-3.1-flash-lite-image`).
-  - Corrections once the site is built (a section changed = 1, a page designed again = 5) are free up to `CORRECTIONS_FREE_PER_DAY` per owner per day, then `CORRECTION_PRICE_INR` each from the AI wallet (`controller-service/src/lib/site-studio/allowance.ts`, `corrections.ts`). Design help before the build stays capped at `SITE_STUDIO_TWEAKS_PER_DAY` (30) a day.
+  - Brief (5 questions) → pages → look (3 directions) → saved. The build starts once the owner has paid for a plan (2026-12-20), so an
+    unpaid sign-up costs only the brief and the looks. A ready-made theme (no AI) still installs and previews right away.
+  - **After payment:** `preflight` starts the saved design (`startDesignEarly`, `lib/site-studio/setup.ts`); the setup page and the
+    dashboard show it page by page. `build_site` waits for it, starts it again up to 3 times, then installs it. Until then
+    `generate` and `pictures` answer 403 `after_payment` (`allowance.ts`).
+  - The free generation is once per owner, capped at ₹1,000 across requests (every page, including category, brand, account and policy pages, plus the site product card; later full generations from Site Builder are charged to the AI wallet at AI cost + 50%, at most ₹1,500; GST is paid on the top-up) (`site_studio_sessions.spent_inr`). Site generation runs on Opus (gateway hint `deep`; copy work on Haiku) and its pictures on the cheapest image model (`quality: draft`: the Razer box, else `gemini-3.1-flash-lite-image`).
+  - Corrections once the site is built (a section changed = 1, a page designed again = 5) are free up to `CORRECTIONS_FREE_PER_WEEK` (1) per owner per IST week, then `CORRECTION_PRICE_INR` each from the AI wallet (`controller-service/src/lib/site-studio/allowance.ts`, `corrections.ts`). Design help before the build stays capped at `SITE_STUDIO_TWEAKS_PER_DAY` (30) a day.
   - Up to 6 sample product pictures are made, with `generateImage({ skipGallery: true })` so they never enter a
     gallery.
   - Preview URL: `/ecom/onboard/studio/preview/<session>/<page>?surface=…&preview=1`.
@@ -219,7 +223,7 @@ tokens.
   wizard with a desktop/phone toggle.
 - **Wizard:** the "Your site" step becomes the studio. A gift pop-up (animated corner card) announces the free
   generation, and a "Free generation" chip stays on the step.
-- **Provisioning:** `build_site` installs the session's site instead of generating one. It POSTs
+- **Provisioning:** `build_site` installs the session's site (built during setup when the owner saved only a look). It POSTs
   `{ studio: { pages, theme } }` to the store admin's `/api/cron/site-build`, which calls `installStudioSite` (part D
   extends that route). The older brief-only path stays as a fallback.
   - It also sends the session's `brief`, `plan` and `direction`; the install stores them in the store DB as one

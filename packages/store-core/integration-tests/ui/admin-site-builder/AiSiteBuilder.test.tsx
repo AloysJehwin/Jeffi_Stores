@@ -58,7 +58,7 @@ describe('AiSiteBuilder', () => {
   it('shows the price range and blocks the build when the wallet is short', async () => {
     routeFetch([[SITE_AI, res(overview({ quote: { free: false, capInr: 60, range: { lowInr: 30, highInr: 50 }, balanceInr: 10, shortInr: 50 } }))]])
     setup()
-    expect(await screen.findByText(/About ₹30–₹50 from your AI wallet, at most ₹60/)).toBeInTheDocument()
+    expect(await screen.findByText(/About ₹30–₹50 from your AI wallet, at most ₹60.*exclude 18% GST/)).toBeInTheDocument()
     expect(screen.getByText(/Add ₹50.00 to your AI wallet to start/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Top up' })).toHaveAttribute('href', expect.stringContaining('/admin/wallet'))
     expect(screen.getByRole('button', { name: 'Redesign my site' })).toBeDisabled()

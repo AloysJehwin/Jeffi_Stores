@@ -61,12 +61,12 @@ describe('WishlistClient', () => {
     expect(await screen.findByText('Your wishlist is empty')).toBeInTheDocument()
   })
 
-  it('lists saved products with price (ex-GST), MRP, discount, stock and the featured strip', async () => {
+  it('lists saved products with price (GST included), MRP, discount, stock and the featured strip', async () => {
     load([item(1), item(2, {}, { has_variants: true, variant_min_price: 800, variant_stock_total: 0, stock_status: 'In Stock', mrp: null })])
     render(<WishlistClient />)
     expect(await screen.findByRole('link', { name: 'Product 1' })).toHaveAttribute('href', '/products/product-1')
     expect(screen.getAllByTestId('mobile-header')).toHaveLength(1)
-    expect(screen.getByText('₹1,000.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
     expect(screen.getByText('₹1,500.00')).toHaveClass('line-through')
     expect(screen.getByText('21% off')).toBeInTheDocument()
     expect(screen.getByText('From ₹800.00')).toBeInTheDocument()

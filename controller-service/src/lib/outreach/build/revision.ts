@@ -110,7 +110,7 @@ async function contentFor(site: ShowcaseSiteRow, business: ShowcaseBusiness, b: 
   const c = site.content
   const own = <T extends { ai?: boolean }>(xs: T[] | undefined) => (xs ?? []).filter(x => !x.ai)
   const base: ShowcaseContent = { ...c, services: own(c.services), faqs: own(c.faqs) }
-  const pictures = (c.pictures ?? []).filter(p => !p.ai && !p.sketch && !p.credit)
+  const pictures = (c.pictures ?? []).filter(p => p.at !== undefined || (!p.ai && !p.sketch && !p.credit))
   const [suggested, moods] = await Promise.all([
     showcaseStarter(b, business).catch(() => ({ services: [], faqs: [] })),
     pictures.length || workViews(c).length >= 2 ? null : showcasePictures(b, MOOD_PICTURES).catch(() => null),

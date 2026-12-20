@@ -8,6 +8,7 @@ import { fetchJson } from './types'
 
 const BASE = 'https://api.pexels.com/v1/search'
 const MAX_WIDTH = 1920
+const THUMB_WIDTH = 480
 
 interface PexelsPhoto {
   id?: number
@@ -28,12 +29,16 @@ export function parsePexels(json: unknown): StockImage[] {
     const original = p?.src?.original
     if (!p?.id || !original || !p.url || !p.width || !p.height) continue
     const width = Math.min(p.width, MAX_WIDTH)
-    const u = new URL(original)
-    u.search = new URLSearchParams({ auto: 'compress', cs: 'tinysrgb', w: String(width) }).toString()
+    const at = (w: number) => {
+      const u = new URL(original)
+      u.search = new URLSearchParams({ auto: 'compress', cs: 'tinysrgb', w: String(w) }).toString()
+      return u.toString()
+    }
     out.push({
       provider: 'pexels',
       id: String(p.id),
-      url: u.toString(),
+      url: at(width),
+      thumbUrl: at(Math.min(THUMB_WIDTH, width)),
       width,
       height: Math.round((p.height * width) / p.width),
       alt: (p.alt ?? '').trim().slice(0, 200),

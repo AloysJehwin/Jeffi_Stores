@@ -600,7 +600,9 @@
       "move": "↕ நகர்த்து",
       "dragHint": "இந்தப் பகுதியை நகர்த்த இழுக்கவும்",
       "moving": "{label} நகர்த்தப்படுகிறது",
-      "movingSection": "பகுதி நகர்த்தப்படுகிறது"
+      "movingSection": "பகுதி நகர்த்தப்படுகிறது",
+      "addPicture": "படம் சேர்க்கவும்",
+      "changePicture": "படத்தை மாற்றவும்"
     },
     "sample": {
       "pendingTitle": "கிட்டத்தட்ட முடிந்தது",
@@ -5620,6 +5622,7 @@
     "outreach_sketch_image": "அவுட்ரீச் வரைபடப் படங்கள்",
     "site_generation": "தள உருவாக்கம்",
     "showcase_generation": "ஷோகேஸ் உருவாக்கம்",
+    "showcase_picture": "ஷோகேஸ் படங்கள்",
     "vision": "விஷன் / OCR",
     "quotation_ocr": "விலைப்புள்ளி OCR",
     "wa_inbox_analyze": "WhatsApp இன்பாக்ஸ்: செய்திகளை வாசித்தல்",

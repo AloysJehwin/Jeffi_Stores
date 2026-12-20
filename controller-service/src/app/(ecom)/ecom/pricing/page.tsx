@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
-  return ecomMetadata({ path: '/pricing', title: t('pricing.metaTitle') })
+  return ecomMetadata({ path: '/pricing', title: t('pricing.metaTitle'), description: t('pricing.metaDescription') })
 }
 
 function Check({ label }: { label: string }) {

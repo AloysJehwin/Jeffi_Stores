@@ -600,7 +600,9 @@
       "move": "↕ সরান",
       "dragHint": "এই অংশটি সরাতে টেনে নিন",
       "moving": "{label} সরানো হচ্ছে",
-      "movingSection": "অংশ সরানো হচ্ছে"
+      "movingSection": "অংশ সরানো হচ্ছে",
+      "addPicture": "ছবি যোগ করুন",
+      "changePicture": "ছবি বদলান"
     },
     "sample": {
       "pendingTitle": "প্রায় হয়ে গেছে",
@@ -5620,6 +5622,7 @@
     "outreach_sketch_image": "আউটরিচ স্কেচ ছবি",
     "site_generation": "সাইট তৈরি",
     "showcase_generation": "শোকেস তৈরি",
+    "showcase_picture": "শোকেসের ছবি",
     "vision": "ভিশন / OCR",
     "quotation_ocr": "কোটেশন OCR",
     "wa_inbox_analyze": "WhatsApp ইনবক্স: বার্তা পড়া",
