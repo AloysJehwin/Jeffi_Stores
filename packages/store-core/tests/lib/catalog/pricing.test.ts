@@ -8,6 +8,7 @@ import {
   mrpDiscountPct,
   pickUnitPrice,
   resolveLineUnitPrice,
+  ownUnitPrice,
 } from '@/lib/catalog/pricing'
 
 describe('applyDiscount', () => {
@@ -99,5 +100,20 @@ describe('resolveLineUnitPrice', () => {
   })
   it('honours the GST flag at the winning level', () => {
     expect(resolveLineUnitPrice({ product: lv(118, 100) }, false)).toBe(100)
+  })
+})
+
+describe('ownUnitPrice', () => {
+  const p = (base_price: any, price_ex_gst: any, gst_percentage: any = 18) => ({ base_price, price_ex_gst, gst_percentage })
+
+  it('is the inclusive price the page shows, and the ex-GST one for a store with GST off', () => {
+    expect(ownUnitPrice(p('313050.00', '265296.61'), true)).toBe(313050)
+    expect(ownUnitPrice(p('313050.00', '265296.61'), false)).toBe(265296.61)
+    expect(ownUnitPrice(p(950, null), false)).toBe(950)
+  })
+  it('works a missing inclusive price out from the ex-GST one instead of going to zero', () => {
+    expect(ownUnitPrice(p(0, '100.00'), true)).toBe(118)
+    expect(ownUnitPrice(p(null, 100, 0), true)).toBe(100)
+    expect(ownUnitPrice(p(null, 100, null), true)).toBe(100)
   })
 })

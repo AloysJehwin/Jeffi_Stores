@@ -1,3 +1,5 @@
+import { round2 } from './gst'
+
 // ─── Core arithmetic (no server-only imports — safe for client components) ────
 
 /** Apply a single discount percentage to a price. */
@@ -87,4 +89,21 @@ export function resolveLineUnitPrice(
     return pickUnitPrice(levels.variant, gstEnabled)
   }
   return pickUnitPrice(levels.product, gstEnabled)
+}
+
+/**
+ * What a product bought without an option costs: the price its page shows. The one rule for the cart, checkout
+ * and buy now. A missing GST-inclusive price is worked out from the ex-GST one, so the line is never free.
+ */
+export function ownUnitPrice(
+  product: {
+    base_price: number | string | null | undefined
+    price_ex_gst: number | string | null | undefined
+    gst_percentage: number | string | null | undefined
+  },
+  gstEnabled: boolean
+): number {
+  const exGst = Number(product.price_ex_gst ?? 0)
+  const price = pickUnitPrice({ inclusive: Number(product.base_price ?? 0), exGst }, gstEnabled)
+  return price > 0 ? price : round2(exGst * (1 + Number(product.gst_percentage ?? 0) / 100))
 }

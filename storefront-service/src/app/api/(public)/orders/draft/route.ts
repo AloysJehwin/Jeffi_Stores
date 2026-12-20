@@ -27,6 +27,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
+import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { sameDayForOrder } from '@/lib/shipping/same-day'
 
@@ -96,6 +97,7 @@ async function post(req: NextRequest) {
   const { gstEnabled } = await getFeatureFlags()
 
   if (mode === 'cart') {
+    await refreshCartPrices(authUser.userId, gstEnabled)
     const cart = await loadActiveCart(authUser.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     const limitError = await cartLimitError(cart)

@@ -13,6 +13,7 @@ import { useWishlist } from '@/contexts/WishlistContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
+import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { AccountNavBar } from '@/components/visitor/AccountSidebar'
 import AccountMobileHeader, { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import { AccountSearchProvider } from '@/contexts/AccountSearchContext'
@@ -131,20 +132,22 @@ function WishlistInner({ cards }: { cards?: Cards }) {
     }
   }, [cards, cardsFailed, isLoading, wishlistItems, cardNodes])
 
-  // Rule 4(13) prior price on the shown price's basis: the variant minimum follows the GST flag, else ex-GST when set.
-  const priorOf = (p: WishlistItem['products']) => {
-    const fromVariant = !!(p.has_variants && p.variant_min_price)
-    return rowPrior(p, fromVariant ? gstEnabled : !p.price_ex_gst, Number(fromVariant ? p.variant_min_price : p.price_ex_gst || p.base_price))
-  }
+  // The price on the card: the cheapest option's, else the product's own, both following the GST flag.
+  const priceOf = (p: WishlistItem['products']) =>
+    p.has_variants && p.variant_min_price
+      ? Number(p.variant_min_price)
+      : pickUnitPrice({ inclusive: p.base_price, exGst: p.price_ex_gst }, gstEnabled)
+
+  // Rule 4(13) prior price on the shown price's basis.
+  const priorOf = (p: WishlistItem['products']) => rowPrior(p, gstEnabled, priceOf(p))
 
   // The line under a card: what changed since the product was saved, worked out as the built-in tiles do.
   const badgesOf = (item: WishlistItem) => {
     const p = item.products
-    const price = p.has_variants && p.variant_min_price ? p.variant_min_price : p.price_ex_gst || p.base_price
     const inStock = !!p.is_digital || (p.has_variants ? Number(p.variant_stock_total) > 0 : p.stock_status !== 'Out of Stock')
     return wishlistBadges({
       hasVariants: p.has_variants,
-      shownPrice: Number(price),
+      shownPrice: priceOf(p),
       shownInStock: inStock,
       basePrice: p.base_price,
       inventoryInStock: item.inventory_in_stock,
@@ -330,10 +333,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             const primaryImage =
               item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
             const hasVariants = item.products.has_variants
-            const price =
-              hasVariants && item.products.variant_min_price
-                ? item.products.variant_min_price
-                : item.products.price_ex_gst || item.products.base_price
+            const price = priceOf(item.products)
             const effectiveStock = hasVariants
               ? Number(item.products.variant_stock_total)
               : item.products.stock_status !== 'Out of Stock'
@@ -354,7 +354,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             const isAddingToCart = addingToCart.has(item.product_id)
             const badges = wishlistBadges({
               hasVariants,
-              shownPrice: Number(price),
+              shownPrice: price,
               shownInStock: isInStock,
               basePrice: item.products.base_price,
               inventoryInStock: item.inventory_in_stock,
@@ -460,10 +460,10 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
                         {hasVariants
-                          ? t('product.bundle.from', { price: formatMoney(Number(price)) })
-                          : formatMoney(Number(price))}
+                          ? t('product.bundle.from', { price: formatMoney(price) })
+                          : formatMoney(price)}
                       </span>
-                      {mrp && mrp > Number(price) && (
+                      {mrp && mrp > price && (
                         <span className="text-sm text-foreground-muted line-through">
                           {formatMoney(mrp)}
                         </span>
@@ -477,7 +477,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         })}
                       </p>
                     )}
-                    {((mrp && mrp > Number(price)) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
+                    {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
                     <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
 
                     <div className="flex items-center justify-between mb-3">

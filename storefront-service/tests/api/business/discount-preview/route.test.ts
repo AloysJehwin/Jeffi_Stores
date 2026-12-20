@@ -10,6 +10,8 @@ vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/shared/db', () => ({ queryOne }))
 vi.mock('@/lib/catalog/business-discount', () => ({ getBusinessDiscountMap }))
 vi.mock('@/lib/orders/order-commit', () => ({ loadActiveCart }))
+vi.mock('@/lib/orders/cart-prices', () => ({ withCurrentPrices: async (_user: string, lines: unknown[]) => lines }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: true }) }))
 
 import { POST } from '@storefront/app/api/(public)/business/discount-preview/route'
 

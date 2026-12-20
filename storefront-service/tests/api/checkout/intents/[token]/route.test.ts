@@ -12,6 +12,7 @@ vi.mock('@/lib/auth/jwt', () => ({
   authenticateUser: vi.fn(),
   verifyToken: vi.fn(),
 }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ gstEnabled: true })) }))
 vi.mock('@/lib/orders/checkout-intent', () => ({ verifyIntent: vi.fn() }))
 vi.mock('@/lib/orders/order-commit', () => ({
   cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])),
@@ -25,7 +26,7 @@ import { GET } from '@storefront/app/api/(public)/checkout/intents/[token]/route
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { resolveBuyNowItem, loadActiveCart, cartSubtotal } from '@/lib/orders/order-commit'
-import { queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 
 const mockAuth = vi.mocked(authenticateAnyUser)
 const mockVerifyIntent = vi.mocked(verifyIntent)
@@ -77,10 +78,12 @@ describe('GET /api/checkout/intents/[token]', () => {
     expect(json.error).toBe('Cart is empty')
   })
 
-  it('returns cart data for cart mode', async () => {
+  it('returns cart data for cart mode, an old line without options at the price on its page', async () => {
     mockVerifyIntent.mockResolvedValueOnce({ mode: 'cart', userId: 'u1' } as any)
     mockAuth.mockResolvedValueOnce({ userId: 'u1' } as any)
-    mockLoadCart.mockResolvedValueOnce([{ id: 'ci1' }] as any)
+    mockLoadCart.mockResolvedValueOnce([{ id: 'ci1', product_id: 'p1', price_at_addition: 265296.61 }] as any)
+    const line = { id: 'ci1', product_id: 'p1', buy_mode: null, base_price: '313050.00', price_ex_gst: '265296.61', gst_percentage: '18', factor: null }
+    vi.mocked(queryMany).mockResolvedValueOnce([line])
     mockCartSubtotal.mockReturnValueOnce(500)
 
     const res = await GET(makeRequest() as any, params as any)
@@ -89,6 +92,7 @@ describe('GET /api/checkout/intents/[token]', () => {
     expect(json.mode).toBe('cart')
     expect(json.itemCount).toBe(1)
     expect(json.subtotal).toBe(500)
+    expect(mockCartSubtotal.mock.calls[0][0]).toMatchObject([{ price_at_addition: 313050 }])
   })
 
   it('returns 400 for buyNow mode when resolve fails', async () => {

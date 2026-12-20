@@ -12,6 +12,7 @@ import { api } from '../../api/client'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useAuthStore } from '../../stores/authStore'
 import { inr } from '../../lib/format'
+import { pickUnitPrice } from '../cart/lines'
 import { accent, useTokens } from '../../theme'
 import { Button, Card, EmptyState, IconButton, Overline, Overlay, Skeleton, Text, TextButton, TextField, useElevation, type FieldRef } from '../../ui'
 import { MenuButton } from './MenuButton'
@@ -87,7 +88,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
   const barShadow = useElevation('raised')
   const fieldShadow = useElevation('overlay')
   const user = useAuthStore(s => s.user)
-  const { identity } = useStoreConfig()
+  const { identity, flags } = useStoreConfig()
 
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -314,7 +315,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                         <Overline className="px-4 pb-1 pt-3">{tr('search.products')}</Overline>
                         {products.map(product => {
                           const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
-                          const price = product.has_variants && product.variant_min_price ? product.variant_min_price : product.price_ex_gst || product.base_price
+                          const price = product.has_variants && product.variant_min_price ? product.variant_min_price : pickUnitPrice(product.base_price, product.price_ex_gst, flags.gstEnabled)
                           return (
                             <Pressable
                               key={product.id}

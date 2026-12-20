@@ -6,6 +6,8 @@ import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Popover from '@/components/ui/Popover'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { pickUnitPrice } from '@/lib/catalog/pricing'
 
 interface Product {
   id: string
@@ -53,6 +55,7 @@ export default function ProductsSearch({
   portalHeader?: string
   basePath?: string
 }) {
+  const { gstEnabled } = useStoreConfig().flags
   const [query, setQuery] = useState(defaultValue || '')
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -275,7 +278,7 @@ export default function ProductsSearch({
                       const displayPrice =
                         product.has_variants && product.variant_min_price
                           ? product.variant_min_price
-                          : product.price_ex_gst || product.base_price
+                          : pickUnitPrice({ inclusive: product.base_price, exGst: product.price_ex_gst }, gstEnabled)
 
                       return (
                         <Link

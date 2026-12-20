@@ -22,6 +22,7 @@ import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, met
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
+import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
@@ -95,6 +96,7 @@ async function post(request: NextRequest) {
 
     const cartUserId = userId
 
+    await refreshCartPrices(cartUserId, isGSTEnabled)
     const cartItems = await queryMany(
       `
       SELECT
