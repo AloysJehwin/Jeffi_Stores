@@ -185,6 +185,8 @@ const HANDLERS: Record<Step, Handler> = {
         if (process.env.PROVISIONING_COMPUTE === 'k8s') {
           if (!(process.env.CLUSTER_INGRESS_IP || '').trim()) missing.push('CLUSTER_INGRESS_IP')
           if (missing.length) throw new Error(`preflight: missing required env: ${missing.join(', ')}`)
+          // The setup starts once the plan is paid: so does the owner's free AI design, to be ready by build_site.
+          if (process.env.PROVISIONING_PROVIDER === 'aws' && !res.restoreFromKey) await startDesignEarly(job.tenant_id)
           return ok()
         }
         const target = process.env.TENANT_APP_TARGET_IP
@@ -331,33 +333,13 @@ const HANDLERS: Record<Step, Handler> = {
         // entirely when the store was restored from a backup. NON-FATAL: a store without starter
         // rows is still a working store.
         const profile = res.seedProfile as string | undefined
-        if (profile && !res.restored) {
-          try {
-            const { seedTenantData, seedStudioCatalog } = await import('./seed')
-            const auth = jobDbAuth(slug, res)
-            // A site designed in the AI Site Studio brings its sample catalogue: the live pages then show the products
-            // the owner saw them with. Otherwise the category's starter catalogue.
-            // A lookup failure falls back to the starter catalogue rather than leaving the store empty.
-            const studio = await import('@controller/lib/site-studio/sessions')
-              .then(m => m.studioSiteForTenant(job.tenant_id))
-              .catch(() => null)
-            const catalog = studio?.catalog as SampleCatalog | null | undefined
-            if (catalog?.products?.length) {
-              const n = auth
-                ? await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile, auth)
-                : await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile)
-              res.seeded = `studio: ${n.products} products, ${n.images} pictures, ${n.categories} categories`
-            } else {
-              if (auth) await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile, auth)
-              else await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile)
-              res.seeded = profile
-            }
-            delete res.seedError
-          } catch (e: any) {
-            res.seedError = e?.message || 'seeding failed'
-          }
-        }
         if (!profile || res.restored) return skip(res.restored ? 'store restored from a backup' : 'no starter catalogue chosen')
+        // An AI design still being built brings its own products: build_site adds them with it.
+        if (process.env.PROVISIONING_PROVIDER === 'aws' && onK8sCompute(res) && (await onboardingSite(job.tenant_id).catch(() => null))?.kind === 'design') {
+          res.seedWithDesign = true
+          return ok('the sample products come with the AI design')
+        }
+        await seedProducts(job.tenant_id, slug, res)
         return res.seedError ? warn(res.seedError) : ok(typeof res.seeded === 'string' ? res.seeded : undefined)
   },
 
@@ -747,15 +729,19 @@ const HANDLERS: Record<Step, Handler> = {
   async build_site({ job, slug, res }) {
     // The store's first site, as the owner chose it in onboarding (onboardingSite). A site made in the Site Studio
     // (a ready-made theme or the AI's design) is installed by the store's admin as it is (lib/site/studio
-    // installStudioSite); the default pre-built site is the default theme applied to the owner's studio, then
-    // installed the same way; a brief is built by the AI on a platform-funded budget (lib/site/onboarding-build.ts).
+    // installStudioSite); a design they saved there is built first (site-studio/setup.ts); the default pre-built site is
+    // the default theme applied to the owner's studio, then installed the same way; a brief is built by the AI on a
+    // platform-funded budget (lib/site/onboarding-build.ts).
     // Each tick asks again (the store starts it once) until it is live. Non-fatal: the store is already serving its
     // standard pages.
     if (res.restored) return skip('store restored from a backup: it keeps its own site')
     const choice = await onboardingSite(job.tenant_id)
+    // Asked again each tick until it is in.
+    if (res.seedWithDesign && choice?.kind !== 'design' && (await seedProducts(job.tenant_id, slug, res))) delete res.seedWithDesign
     if (!choice) return skip('the owner chose to design the site themselves')
     if (process.env.PROVISIONING_PROVIDER !== 'aws') return skip('stub provider: no store pods to reach')
     if (!onK8sCompute(res)) return skip('not on k8s: the store has no Site Builder service')
+    if (choice.kind === 'design') return buildDesign(choice.session, job, slug, res)
     if (choice.kind === 'brief') {
       const { siteAiAvailable } = await import('@/lib/site/ai-status')
       if (!(await siteAiAvailable('platform'))) return skip('AI site generation is not available (Claude is not connected): the store keeps its standard pages')
@@ -811,9 +797,76 @@ type StudioSite = {
 }
 type OnboardingSite =
   | StudioSite
+  | { kind: 'design'; session: StudioSession }
   | { kind: 'theme'; ownerId: string }
   | { kind: 'brief'; brief: { description: string; style: string; references: string[]; images: boolean } }
   | null
+
+/**
+ * The new store's sample products: those of its studio site, so the live pages show the products the owner saw them
+ * with, else the category's starter catalogue (a failed lookup too, rather than an empty store). False, with
+ * res.seedError, when it failed.
+ */
+async function seedProducts(tenantId: string, slug: string, res: Record<string, any>): Promise<boolean> {
+  const profile = res.seedProfile as string
+  try {
+    const { seedTenantData, seedStudioCatalog } = await import('./seed')
+    const auth = jobDbAuth(slug, res)
+    const studio = await import('@controller/lib/site-studio/sessions')
+      .then(m => m.studioSiteForTenant(tenantId))
+      .catch(() => null)
+    const catalog = studio?.catalog as SampleCatalog | null | undefined
+    if (catalog?.products?.length) {
+      const n = auth
+        ? await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile, auth)
+        : await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile)
+      res.seeded = `studio: ${n.products} products, ${n.images} pictures, ${n.categories} categories`
+    } else {
+      if (auth) await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile, auth)
+      else await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile)
+      res.seeded = profile
+    }
+    delete res.seedError
+    return true
+  } catch (e: any) {
+    res.seedError = e?.message || 'seeding failed'
+    return false
+  }
+}
+
+/** How often build_site starts a design that stops before it is done (the pages built so far are kept). */
+const DESIGN_RUNS = 3
+/** Waiting longer than this for the design, the live store gets the starter products meanwhile. */
+const DESIGN_SLOW_MS = 30 * 60_000
+
+/** build_site while the owner's saved design is being built: started or resumed here unless it already runs. */
+async function buildDesign(session: StudioSession, job: ProvisioningJob, slug: string, res: Record<string, any>): Promise<StepResult> {
+  const { buildRunning } = await import('@controller/lib/site-studio/sessions')
+  const runs = res.designRuns ?? 0
+  const givingUp = !buildRunning(session) && runs >= DESIGN_RUNS
+  const slow = !!job.step_started_at && Date.now() - new Date(job.step_started_at).getTime() > DESIGN_SLOW_MS
+  if (res.seedWithDesign && !res.seeded && (givingUp || slow)) await seedProducts(job.tenant_id, slug, res)
+  if (!buildRunning(session)) {
+    if (givingUp) throw new Error(`build_site: the AI could not finish the owner's design: ${session.error ?? 'it stopped'}`)
+    const { startSavedDesign } = await import('@controller/lib/site-studio/setup')
+    if (!(await startSavedDesign(session))) return wait('Waiting for the AI to design your site')
+    res.designRuns = runs + 1
+  }
+  const p = session.progress
+  return wait(p?.total ? `Designing your site: ${p.done.length} of ${p.total} pages` : 'Designing your site')
+}
+
+/** Best effort: build_site starts the design if this did not. */
+async function startDesignEarly(tenantId: string): Promise<void> {
+  try {
+    const choice = await onboardingSite(tenantId)
+    if (choice?.kind !== 'design') return
+    const { startSavedDesign } = await import('@controller/lib/site-studio/setup')
+    await startSavedDesign(choice.session)
+  } catch (err) {
+    console.warn('[provisioning] the site design did not start with the setup:', (err as Error).message)
+  }
+}
 
 /** A finished studio session as build_site installs it. */
 async function studioSite(studio: StudioSession, tenantId: string): Promise<StudioSite> {
@@ -836,8 +889,9 @@ async function studioSite(studio: StudioSession, tenantId: string): Promise<Stud
 
 /**
  * What build_site installs, by the owner's "Your site" choice (site.mode on the onboarding draft): nothing when they
- * design it themselves; else a site finished in the studio (whatever the mode); their brief for the AI; else the
- * default pre-built site. Drafts from before site.mode: skip is "themselves", a brief of 10+ characters goes to the AI.
+ * design it themselves; else a site finished in the studio (whatever the mode); the AI design they saved there, to be
+ * built; their brief for the AI; else the default pre-built site. Drafts from before site.mode: skip is "themselves",
+ * a brief of 10+ characters goes to the AI.
  */
 async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const { controlPlanePool, getDraft } = await import('@/lib/tenant-registry')
@@ -854,6 +908,11 @@ async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const { studioSiteForTenant } = await import('@controller/lib/site-studio/sessions')
   const studio = await studioSiteForTenant(tenantId).catch(() => null)
   if (studio) return studioSite(studio, tenantId)
+  if (mode !== 'theme') {
+    const { savedDesign } = await import('@controller/lib/site-studio/setup')
+    const session = await savedDesign(tenantId).catch(() => null)
+    if (session) return { kind: 'design', session }
+  }
   const description = String(site?.description ?? '').trim()
   if (site && mode !== 'theme' && description.length >= 10) {
     const { SITE_STYLE_IDS } = await import('@/lib/site/styles')
@@ -888,7 +947,7 @@ async function defaultThemeSite(ownerId: string, tenantId: string): Promise<Stud
 async function siteChoice(tenantId: string): Promise<SiteChoice> {
   const site = await onboardingSite(tenantId).catch(() => ({ kind: 'theme' }) as const)
   if (!site) return 'none'
-  return site.kind === 'studio' ? (site.ai ? 'studio-ai' : 'studio-theme') : site.kind === 'brief' ? 'ai' : 'theme'
+  return site.kind === 'studio' ? (site.ai ? 'studio-ai' : 'studio-theme') : site.kind === 'theme' ? 'theme' : 'ai'
 }
 
 /** One ping of the store's cron route; null when every check passes, else what failed. */

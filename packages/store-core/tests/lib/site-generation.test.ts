@@ -21,6 +21,7 @@ vi.mock('@/lib/ai/paid-generation', () => {
   return {
     PaidGenerationError,
     estimateGeneration: () => ({ lowInr: 675, highInr: 1200, capInr: 1500 }),
+    SITE_REGEN_MARGIN: 1.5,
     siteRegenCapInr: () => 1500,
     runFreeGeneration: vi.fn(async (_label: string, _budget: number, fn: () => Promise<unknown>) => ({ costInr: 12, result: await fn() })),
     runPaidGeneration: vi.fn(async (_g: unknown, fn: () => Promise<unknown>) => ({ costInr: 500, chargedInr: 750, result: await fn() })),
@@ -84,7 +85,7 @@ describe('startSiteGeneration', () => {
     vi.mocked(queryOne).mockResolvedValue(null)
     const out = await startSiteGeneration(input, 'admin-1', { acceptPaid: true })
     expect(out).toEqual({ draftId: 'draft-new', free: false, capInr: 1500 })
-    expect(vi.mocked(runPaidGeneration).mock.calls[0][0]).toMatchObject({ tenantId: 'tenant-1', capInr: 1500, ref: expect.stringMatching(/^site:/) })
+    expect(vi.mocked(runPaidGeneration).mock.calls[0][0]).toMatchObject({ tenantId: 'tenant-1', capInr: 1500, margin: 1.5, ref: expect.stringMatching(/^site:/) })
     expect(redesignInDraft).toHaveBeenCalledWith('draft-new', input, 'admin-1', expect.objectContaining({ free: false, resume: false }))
     await vi.waitFor(() => expect(releaseRedesign).toHaveBeenCalledWith('run-1'))
     expect(noteRedesignCharge).toHaveBeenCalledWith('draft-new', { free: false, chargedInr: 750, capInr: 1500 })

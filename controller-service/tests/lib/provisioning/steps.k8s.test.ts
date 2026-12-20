@@ -42,10 +42,19 @@ vi.mock('@/lib/shared/ec2-client', () => ec2)
 const http = vi.hoisted(() => ({ internalRequest: vi.fn() }))
 vi.mock('@/lib/shared/internal-http', () => http)
 vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: vi.fn(async () => ({ plan: 'basic', scopes: new Set(['orders:read', 'merchant_sync:read']) })) }))
-const studios = vi.hoisted(() => ({ studioSiteForTenant: vi.fn(), markStudioInstalled: vi.fn() }))
+const studios = vi.hoisted(() => ({
+  studioSiteForTenant: vi.fn(),
+  markStudioInstalled: vi.fn(),
+  buildRunning: (s: { status: string }) => s.status === 'building',
+}))
 vi.mock('@controller/lib/site-studio/sessions', () => studios)
 const themes = vi.hoisted(() => ({ openThemeStudio: vi.fn(), applyTheme: vi.fn() }))
 vi.mock('@controller/lib/site-studio/themes', () => themes)
+const setup = vi.hoisted(() => ({ savedDesign: vi.fn(), startSavedDesign: vi.fn() }))
+vi.mock('@controller/lib/site-studio/setup', () => setup)
+
+const seed = vi.hoisted(() => ({ seedTenantData: vi.fn(), seedStudioCatalog: vi.fn() }))
+vi.mock('@controller/lib/provisioning/seed', () => seed)
 
 const TENANT = { id: 't-1', slug: 'acme', plan: 'basic', status: 'active', rds_endpoint: 'db', ec2_instance_id: null }
 const job = (over: any = {}) => ({
@@ -85,6 +94,8 @@ beforeEach(() => {
     f.mockResolvedValue(undefined)
   reg.controlPlanePool.mockReturnValue({ query: vi.fn().mockResolvedValue({ rows: [] }) })
   reg.getDraft.mockResolvedValue(null)
+  setup.savedDesign.mockResolvedValue(null)
+  setup.startSavedDesign.mockResolvedValue(true)
   k8s.remove.mockResolvedValue(undefined)
   k8s.apply.mockResolvedValue(undefined)
   deployment = null
@@ -124,6 +135,33 @@ describe('preflight (k8s)', () => {
     expect(await advanceProvisioningJob(job() as any, new StubProvisioningProvider(0))).toBe('pending')
     // A Basic store's database is on its own server: the pinned pipeline goes there first.
     expect(reg.updateProvisioningJob.mock.calls.some(c => c[1].step === 'launch_server')).toBe(true)
+  })
+
+  describe('the AI design the owner saved', () => {
+    const saved = { id: 's-2', status: 'direction', direction: { id: 'd-1', name: 'Warm Studio' }, pages: {}, progress: null }
+    beforeEach(() => {
+      process.env.PROVISIONING_PROVIDER = 'aws'
+      reg.controlPlanePool.mockReturnValue({ query: vi.fn(async (sql: string) => ({ rows: sql.includes('owner_tenants') ? [{ owner_id: 'o-1' }] : [] })) })
+      reg.getDraft.mockResolvedValue({ data: { site: { mode: 'ai', description: 'Handmade candles and soaps' } } })
+      studios.studioSiteForTenant.mockResolvedValue(null)
+      setup.savedDesign.mockResolvedValue(saved)
+    })
+
+    it('starts with the setup, and a start that fails never stops it', async () => {
+      setup.startSavedDesign.mockRejectedValue(new Error('db down'))
+      const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+      expect(await advanceProvisioningJob(job() as any, new StubProvisioningProvider(0))).toBe('pending')
+      expect(setup.startSavedDesign).toHaveBeenCalledWith(saved)
+      expect(reg.updateProvisioningJob.mock.calls.some(c => c[1].step === 'launch_server')).toBe(true)
+    })
+
+    it('is not started for a store coming back from a backup, or once a ready-made theme is chosen', async () => {
+      const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+      await advanceProvisioningJob(job({ created_resources: { restoreFromKey: 'backups/acme.dump' } }) as any, new StubProvisioningProvider(0))
+      reg.getDraft.mockResolvedValue({ data: { site: { mode: 'theme' } } })
+      await advanceProvisioningJob(job() as any, new StubProvisioningProvider(0))
+      expect(setup.startSavedDesign).not.toHaveBeenCalled()
+    })
   })
 
   it('requires CLUSTER_INGRESS_IP', async () => {
@@ -222,9 +260,9 @@ describe('connect_crons (k8s)', () => {
 
 describe('build_site (k8s)', () => {
   const session = { id: 's-1', direction: { id: 'theme:minimalist.mono-ink', name: 'Minimalist · Mono Ink' }, pages: { 'store:home': {} }, theme: {}, brief: null, plan: null, free_used_at: null }
-  const siteJob = async () => {
+  const siteJob = async (seed = false) => {
     const { buildPipeline } = await import('@controller/lib/provisioning/pipeline')
-    const pipeline = buildPipeline({ db: { mode: 'node' } }, 'basic', { engine: 'k8s', provider: 'aws', restore: false, seed: false })
+    const pipeline = buildPipeline({ db: { mode: 'node' } }, 'basic', { engine: 'k8s', provider: 'aws', restore: false, seed })
     return job({ step: 'build_site', step_started_at: new Date().toISOString(), pipeline, created_resources: { computeMode: 'k8s' } })
   }
 
@@ -258,6 +296,61 @@ describe('build_site (k8s)', () => {
     await advanceProvisioningJob((await siteJob()) as any, null as any)
     expect(themes.applyTheme).not.toHaveBeenCalled()
     expect(http.internalRequest).toHaveBeenCalledTimes(2)
+  })
+
+  it('the saved AI design: waits while it is built, resumes one that stopped, then gives up for the store’s standard pages', async () => {
+    reg.getDraft.mockResolvedValue({ data: { site: { mode: 'ai', description: 'Handmade candles and soaps' } } })
+    studios.studioSiteForTenant.mockResolvedValue(null)
+    const progress = { done: ['store:home', 'store:about'], total: 9 }
+    setup.savedDesign.mockResolvedValue({ id: 's-2', status: 'building', progress, pages: {} })
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    expect(await advanceProvisioningJob((await siteJob()) as any, null as any)).toBe('pending')
+    expect(setup.startSavedDesign).not.toHaveBeenCalled()
+    expect(lastResources().stepDetail).toBe('Designing your site: 2 of 9 pages')
+
+    setup.savedDesign.mockResolvedValue({ id: 's-2', status: 'failed', error: 'timed out', progress, pages: {} })
+    await advanceProvisioningJob((await siteJob()) as any, null as any)
+    expect(setup.startSavedDesign).toHaveBeenCalledTimes(1)
+    expect(lastResources().designRuns).toBe(1)
+
+    // AI unreachable: nothing started, so it does not count as a run.
+    setup.startSavedDesign.mockResolvedValue(false)
+    await advanceProvisioningJob((await siteJob()) as any, null as any)
+    expect(lastResources()).toMatchObject({ stepDetail: 'Waiting for the AI to design your site' })
+    expect(lastResources().designRuns).toBeUndefined()
+
+    // Three runs, last attempt of the step: a warning and an alert, the store stays live.
+    const last = { ...(await siteJob()), created_resources: { computeMode: 'k8s', designRuns: 3, stepErrors: 3 } }
+    await advanceProvisioningJob(last as any, null as any)
+    expect(alerts.alertProvisioningFailure).toHaveBeenCalledWith('acme', 'site_build', expect.stringContaining('timed out'), 't-1')
+    expect(reg.updateProvisioningJob.mock.calls.some(c => c[1].status === 'failed')).toBe(false)
+    expect(http.internalRequest).not.toHaveBeenCalled()
+  })
+
+  it('the saved design’s own sample products come with it; the starter ones only when it can’t be finished', async () => {
+    reg.getDraft.mockResolvedValue({ data: { site: { mode: 'ai', description: 'Handmade candles and soaps' } } })
+    studios.studioSiteForTenant.mockResolvedValue(null)
+    setup.savedDesign.mockResolvedValue({ id: 's-2', status: 'building', progress: null, pages: {} })
+    const res = { computeMode: 'k8s', endpoint: 'ep', seedProfile: 'general' }
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    await advanceProvisioningJob({ ...(await siteJob(true)), step: 'seed_data', created_resources: { ...res } } as any, null as any)
+    expect(lastResources()).toMatchObject({ seedWithDesign: true })
+    expect(seed.seedTenantData).not.toHaveBeenCalled()
+
+    // Finished: its catalogue is in before the site is sent.
+    const catalog = { products: [{ name: 'Soy candle' }], categories: [], brands: [] }
+    studios.studioSiteForTenant.mockResolvedValue({ ...session, direction: { id: 'd-1', name: 'Warm Studio' }, catalog })
+    seed.seedStudioCatalog.mockResolvedValue({ products: 1, images: 0, categories: 0, brands: 0 })
+    await advanceProvisioningJob({ ...(await siteJob()), created_resources: { ...res, seedWithDesign: true } } as any, null as any)
+    expect(seed.seedStudioCatalog).toHaveBeenCalledWith('ep', expect.any(String), catalog, 'general')
+    expect(http.internalRequest).toHaveBeenCalledTimes(1)
+    expect(lastResources().seedWithDesign).toBeUndefined()
+    expect(seed.seedTenantData).not.toHaveBeenCalled()
+
+    studios.studioSiteForTenant.mockResolvedValue(null)
+    setup.savedDesign.mockResolvedValue({ id: 's-2', status: 'failed', progress: null, pages: {} })
+    await advanceProvisioningJob({ ...(await siteJob()), created_resources: { ...res, seedWithDesign: true, designRuns: 3 } } as any, null as any)
+    expect(seed.seedTenantData).toHaveBeenCalledWith('ep', expect.any(String), 'general')
   })
 
   it('the owner designing it themselves: nothing applied or sent, even with a studio site', async () => {

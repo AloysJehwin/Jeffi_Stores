@@ -2545,7 +2545,7 @@
       },
       "site": {
         "label": "Your site",
-        "desc": "Designed live by AI"
+        "desc": "A theme or an AI design"
       },
       "business": {
         "label": "Business",
@@ -2693,7 +2693,8 @@
       "opening": "Opening payment…",
       "loading": "Loading…",
       "complete": "Complete payment",
-      "secured": "Secured by Razorpay"
+      "secured": "Secured by Razorpay",
+      "design": "The AI builds your saved design ({style}), free, as soon as you pay."
     },
     "entityType": {
       "proprietor": "Sole proprietorship",
@@ -3030,7 +3031,7 @@
         },
         "site": {
           "title": "Your site",
-          "description": "Start with a ready-made theme, or have the AI design every page, on desktop and phone. It goes live with your store."
+          "description": "Start with a ready-made theme, or pick a look and have the AI design every page once your plan is paid. It goes live with your store."
         },
         "business": {
           "title": "Business details",
@@ -3252,7 +3253,7 @@
         "siteReadyMade": "Made from the ready-made theme · {count, plural, one {{count} page} other {{count} pages}}",
         "siteStudio": "Designed in the AI Site Studio · {count, plural, one {{count} page} other {{count} pages}}",
         "siteDefault": "Opens with our default ready-made theme · change it any time in Site Builder",
-        "siteAi": "Built by AI from your answers once live",
+        "siteAi": "Built by AI once your plan is paid",
         "restoreNo": "No — start fresh",
         "restoreYes": "Yes — from {date}"
       },
@@ -3382,7 +3383,8 @@
       "brief": "Brief",
       "plan": "Pages",
       "direction": "Look",
-      "build": "Build"
+      "build": "Build",
+      "saved": "Saved"
     },
     "directions": {
       "palette": "Palette: {primary}, {accent}, {neutral}",
@@ -3587,7 +3589,7 @@
       "heading": "A gift for you",
       "dismiss": "Dismiss",
       "title": "You've earned a free AI site generation",
-      "body": "At the <b>Your site</b> step, describe your store and watch the AI design every page, on desktop and phone.",
+      "body": "At the <b>Your site</b> step, describe your store and pick a look. Once your plan is paid, the AI designs every page, on desktop and phone.",
       "gotIt": "Got it",
       "freeAvailable": "Free generation",
       "freeInProgress": "Free generation in progress",
@@ -3600,7 +3602,11 @@
       "buildingCount": "Your site is still being built ({done} of {total} pages). It will appear here when it’s ready.",
       "failed": "Your site didn’t finish building. <back>Go back to Your site</back> to continue it.",
       "pageSelect": "Page to preview",
-      "stillBuilding": "Still building: {done} of {total} pages"
+      "stillBuilding": "Still building: {done} of {total} pages",
+      "saved": "Your design is saved ({style}). The AI builds it once your plan is paid. <back>Change it</back>",
+      "pickLook": "Pick a look and the AI builds your site once your plan is paid. <back>Open Your site</back>",
+      "starting": "The AI is about to start designing your site. Pages appear here as they’re ready.",
+      "retrying": "The design stopped part-way. We’re starting it again."
     },
     "visual": {
       "freeChanges": "{count, plural, one {{count} free AI change left this week} other {{count} free AI changes left this week}}",
@@ -3740,14 +3746,14 @@
       "startOverFresh": "Your answers, pages and look are cleared.",
       "startOver": "Start over",
       "designAiTitle": "Design your site with AI instead?",
-      "designAiMessage": "The theme’s pages are cleared, you answer a few questions, and your free AI generation designs a new site.",
+      "designAiMessage": "The theme’s pages are cleared, you answer a few questions and pick a look, and your free AI generation designs a new site once your plan is paid.",
       "designAi": "Design with AI",
       "chooseLabel": "How to start your site",
       "optionTheme": "Start with a ready-made theme",
       "optionThemeDesc": "Recommended. A pre-built site, ready at once with your details: pick one of five styles in five colour palettes, or keep our default. Free, and your free AI generation stays for later.",
       "optionAi": "Design it with AI",
       "optionAiOffline": "Not available right now: AI site generation is offline.",
-      "optionAiDesc": "Describe your store and watch the AI design every page, live, on desktop and phone. Free for new stores.",
+      "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Free for new stores.",
       "optionSelf": "I’ll design it myself",
       "optionSelfDesc": "Start from our standard pages and change them later in Site Builder, where your first full AI generation is free.",
       "offlineWithThemes": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder, where your first full generation is free.",
@@ -3758,17 +3764,24 @@
       "yourStore": "Your store",
       "appliedToast": "Your site is ready in the {theme} theme. Change anything you like.",
       "introTitle": "The AI Site Studio",
-      "introBody": "Answer a few questions, pick a look, and the AI designs your home, product, cart and checkout pages, with sample products so you see it for real.",
+      "introBody": "Answer a few questions and pick a look. Once your plan is paid, the AI designs your home, product, cart and checkout pages, with sample products so you see it for real.",
       "start": "Start",
       "wears": "Your site wears the <b>{theme}</b> theme.",
       "stepsLabel": "Studio steps",
       "designInstead": "Design with AI instead",
       "seeLooks": "See the looks",
       "chooseLook": "Choose a look",
-      "continueLater": "You can continue without building now: we'll build your site from your answers once your store is live.",
+      "continueLater": "You can continue any time: the AI builds your site from your answers once your plan is paid.",
       "seeSite": "See your site",
-      "pickFirst": "Pick a look first",
-      "buildFree": "Build my site, free"
+      "pickFirst": "Pick a look first"
+    },
+    "saved": {
+      "title": "Your design is saved",
+      "look": "{style} · {count, plural, one {{count} page} other {{count} pages}}",
+      "body": "Once your plan is paid, the AI builds every page, free. You can watch it being built while we set up your store.",
+      "sooner": "Want to see your site now? Start with a ready-made theme instead.",
+      "themes": "See themes",
+      "save": "Save this design"
     }
   },
   "showcaseMultilingual": {

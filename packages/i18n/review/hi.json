@@ -31982,7 +31982,6 @@
   "controller.ecom.studio.site.aiChangesDown": "claude (session translation)",
   "controller.ecom.studio.site.aiStillDown": "claude (session translation)",
   "controller.ecom.studio.site.appliedToast": "claude (session translation)",
-  "controller.ecom.studio.site.buildFree": "claude (session translation)",
   "controller.ecom.studio.site.checkAgain": "claude (session translation)",
   "controller.ecom.studio.site.chooseLabel": "claude (session translation)",
   "controller.ecom.studio.site.chooseLook": "claude (session translation)",
@@ -40589,5 +40588,17 @@
   "admin.core.homepage.editors.homeFeed.backToTop": "claude (session translation)",
   "admin.core.homepage.editors.homeFeed.endButton": "claude (session translation)",
   "admin.core.homepage.editors.homeFeed.endButtonHint": "claude (session translation)",
-  "storefront.home.preview.feedMore": "claude (session translation)"
+  "storefront.home.preview.feedMore": "claude (session translation)",
+  "controller.ecom.studio.phase.saved": "claude (session translation)",
+  "controller.ecom.studio.saved.title": "claude (session translation)",
+  "controller.ecom.studio.saved.look": "claude (session translation)",
+  "controller.ecom.studio.saved.body": "claude (session translation)",
+  "controller.ecom.studio.saved.sooner": "claude (session translation)",
+  "controller.ecom.studio.saved.themes": "claude (session translation)",
+  "controller.ecom.studio.saved.save": "claude (session translation)",
+  "controller.ecom.studio.review.saved": "claude (session translation)",
+  "controller.ecom.studio.review.pickLook": "claude (session translation)",
+  "controller.ecom.studio.review.starting": "claude (session translation)",
+  "controller.ecom.studio.review.retrying": "claude (session translation)",
+  "controller.ecom.onboard.payment.design": "claude (session translation)"
 }

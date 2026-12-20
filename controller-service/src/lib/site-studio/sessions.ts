@@ -282,6 +282,20 @@ export async function studioSiteForTenant(tenantId: string): Promise<StudioSessi
   return r.rows[0] ?? null
 }
 
+/** The store's AI design still to be built: a look is chosen and its full generation has not finished. A ready-made
+ *  theme's session matches too (it never generates); ./setup.ts leaves it out. */
+export async function unbuiltStudioForTenant(tenantId: string): Promise<StudioSession | null> {
+  const r = await pool().query<StudioSession>(
+    `SELECT ${COLS} FROM site_studio_sessions
+      WHERE owner_id IN (SELECT owner_id FROM owner_tenants WHERE tenant_id = $1) AND product = 'store'
+        AND brief IS NOT NULL AND plan IS NOT NULL AND direction IS NOT NULL AND generated_at IS NULL
+        AND (tenant_id IS NULL OR tenant_id = $1)
+      LIMIT 1`,
+    [tenantId]
+  )
+  return r.rows[0] ?? null
+}
+
 /** Binds the session to the store installing it (so no other store takes it), and stamps the install once done. */
 export async function markStudioInstalled(id: string, tenantId: string, done: boolean): Promise<void> {
   await pool().query(
