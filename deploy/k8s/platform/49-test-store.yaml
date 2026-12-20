@@ -1,0 +1,63 @@
+# The test store on the Razer box (deploy/test-store) at teststore.jeffistores.in: live's edge passes these hosts, and no
+# others, over Tailscale to the box's own edge, which routes them like any store's. Live holds nothing else of it, and with
+# the box off only these hosts fail. The box takes the port from this tailnet only (grant: tag:server-prod, tcp:13000),
+# and believes the client certificate these middlewares set.
+apiVersion: v1
+kind: Service
+metadata: { name: test-store, namespace: jeffi-edge }
+spec:
+  ports: [{ name: http, port: 13000 }]
+---
+# Not an EndpointSlice: the release's login may not write one (deploy/azure/ci-access.yaml). Kubernetes copies this into one.
+apiVersion: v1
+kind: Endpoints
+metadata: { name: test-store, namespace: jeffi-edge }
+subsets: [{ addresses: [{ ip: 100.82.208.8 }], ports: [{ name: http, port: 13000 }] }]
+---
+# tenant-mtls without a list of CAs: the test store's CA is in its own registry, not in live's bundle, so the browser
+# offers every certificate it has. The store checks the one it gets.
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata: { name: test-store-mtls, namespace: jeffi-edge }
+spec:
+  minVersion: VersionTLS12
+  cipherSuites:
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+  clientAuth: { clientAuthType: RequestClientCert }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: test-store-noindex, namespace: jeffi-edge }
+spec:
+  headers: { customResponseHeaders: { X-Robots-Tag: 'noindex, nofollow' } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: test-store, namespace: jeffi-edge }
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: HostRegexp(`^((invoice|vault|quotation|purchaseorder|forms)-)?teststore\.jeffistores\.in$`) || Host(`teststore.business.jeffistores.in`)
+      priority: 2000
+      kind: Rule
+      middlewares: [{ name: strip-client-cert }, { name: rate-page }, { name: inflight-page }, { name: test-store-noindex }]
+      services: [{ name: test-store, port: 13000, serversTransport: backend }]
+  tls: {}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: test-store-admin, namespace: jeffi-edge }
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`admin-teststore.jeffistores.in`)
+      priority: 2000
+      kind: Rule
+      middlewares: [{ name: strip-client-cert }, { name: pass-client-cert }, { name: rate-admin }, { name: inflight-admin }, { name: test-store-noindex }]
+      services: [{ name: test-store, port: 13000, serversTransport: backend }]
+  tls: { options: { name: test-store-mtls, namespace: jeffi-edge } }

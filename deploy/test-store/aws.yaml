@@ -39,7 +39,7 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [GET, PUT, POST]
-            AllowedOrigins: [!Sub 'https://*.${RootDomain}', 'http://*.localhost:13000']
+            AllowedOrigins: [!Sub 'https://*.${RootDomain}', 'http://*.localhost', 'http://*.localhost:13000']
             AllowedHeaders: ['*']
             MaxAge: 3000
       LifecycleConfiguration:
@@ -62,7 +62,7 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [GET, PUT, POST]
-            AllowedOrigins: [!Sub 'https://*.${RootDomain}', 'http://*.localhost:13000']
+            AllowedOrigins: [!Sub 'https://*.${RootDomain}', 'http://*.localhost', 'http://*.localhost:13000']
             AllowedHeaders: ['*']
             MaxAge: 3000
       LifecycleConfiguration:

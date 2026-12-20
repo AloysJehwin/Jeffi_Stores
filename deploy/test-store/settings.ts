@@ -27,6 +27,7 @@ const ROOT = need('ROOT_DOMAIN')
 const SCHEME = need('SCHEME')
 const OUT = need('OUT')
 const PLAN = 'enterprise'
+const PRESET = PRESETS.large.spec // the plan's smallest size on live
 const CA = '/run/test-store/ca.pem'
 const REPO = path.join(__dirname, '../..')
 const url = (host: string) => `${SCHEME}://${host}`
@@ -37,7 +38,9 @@ const cloud = {
 // Code that finds one of these unset falls back to production's, so nothing starts without the test ones.
 for (const [k, v] of Object.entries({ ...cloud, role: cloud.role.split(':role/')[1] ?? '', cdn: '' }))
   if (k !== 'cdn' && !v.startsWith('jeffi-test-')) throw new Error(`${k} "${v}" is not the test store's`)
-if (ROOT === 'jeffistores.in' || ROOT.endsWith('.jeffistores.in')) throw new Error('the test store never runs under jeffistores.in: it would be sent live sign-in cookies')
+// On its public address live's edge holds the TLS and passes on the visitor's client certificate (deploy/k8s/platform/
+// 49-test-store.yaml). On localhost the owner's certificate stands in for it (provision.ts).
+const PUBLIC = SCHEME === 'https'
 
 const hex = () => crypto.randomBytes(32).toString('hex')
 
@@ -111,6 +114,8 @@ const testEnv = (service: string): Env => ({
   // Where it lives.
   PLATFORM_DOMAIN: ROOT, PLATFORM_ROOT_DOMAIN: ROOT, PUBLIC_BASE_URL: url(`public.${ROOT}`),
   APP_URL: url(`${SLUG}.${ROOT}`), NEXT_PUBLIC_BASE_URL: url(`${SLUG}.${ROOT}`), ADMIN_BASE_URL: url(`admin-${SLUG}.${ROOT}`),
+  // Every store on live signs in under .jeffistores.in; this one keeps its cookies to its own names.
+  ...(PUBLIC ? { COOKIE_DOMAIN: `${SLUG}.${ROOT}` } : {}),
   // Mail goes to the mailbox container, which answers as Amazon's mail server with a certificate of the box's CA.
   NODE_EXTRA_CA_CERTS: CA, SES_SMTP_USER: 'test', SES_SMTP_PASSWORD: 'test', ADMIN_EMAIL: 'platform@example.com', ECOM_FROM_EMAIL: 'platform@example.com',
   // Nothing it does may reach a customer, a marketplace or a cloud account.
@@ -138,7 +143,7 @@ function edgeConfig(objs: K8sObject[]) {
     const routes = (r as any).spec.routes as { match: string; priority?: number; middlewares?: { name: string }[]; services: { name: string; port: number }[] }[]
     routes.forEach((route, i) => {
       const { name, port } = route.services[0]
-      const used = (route.middlewares ?? []).map(m => m.name)
+      const used = (route.middlewares ?? []).map(m => m.name).filter(m => !PUBLIC || !m.endsWith('-client-cert'))
       for (const m of used) if (!middlewares[m]) throw new Error(`30-edge.yaml has no middleware ${m}`)
       services[name] = { loadBalancer: { servers: [{ url: `http://${name}:${port}` }], serversTransport: 'backend' } }
       routers[`${r.metadata.name}-${i}`] = { rule: route.match, entryPoints: ['web'], service: name, middlewares: used, ...(route.priority ? { priority: route.priority } : {}) }
@@ -146,7 +151,7 @@ function edgeConfig(objs: K8sObject[]) {
   }
   const transport = edge.find(o => o.kind === 'ServersTransport')
   if (!transport) throw new Error('30-edge.yaml has no ServersTransport')
-  delete middlewares['pass-client-cert'] // store.ts writes this one, with the owner's certificate in it
+  delete middlewares['pass-client-cert'] // provision.ts writes this one, with the owner's certificate in it
   return { http: { routers, services, middlewares, serversTransports: { backend: transport.spec } } }
 }
 
@@ -169,7 +174,7 @@ async function main() {
   const refs = { 'redis/password': redis, [`${SLUG}-postgres/app-password`]: dbAppPassword }
 
   const objs = renderTenantWorkload({
-    slug: SLUG, plan: PLAN, hosts: tenantHostnames(SLUG, PLAN), layout: 'services', compute: { ...PRESETS.medium.spec, layout: 'services' },
+    slug: SLUG, plan: PLAN, hosts: tenantHostnames(SLUG, PLAN), layout: 'services', compute: { ...PRESET, layout: 'services' },
     platform: { secrets: 'secretsmanager', dbIamAuth: false, dbSsl: 'verify', dbSslCa: CA },
   })
   // compose.yml's services, by the Deployment each stands for. A new one in live must be added there by hand.

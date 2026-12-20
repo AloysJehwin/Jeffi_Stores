@@ -10,7 +10,8 @@ keys differ. Design and limits: [`docs/plans/RAZER_TEST_STORE.md`](../../docs/pl
 | `test-store.sh` | The box's command (`/usr/local/sbin/test-store`): `release`, or its stages `build`, `db`, `roll`, `finish`; `status`, `mail`, `job`, `stop`, `start` |
 | `compose.yml` | The services, their networks and memory limits |
 | `settings.ts` | Live's renderer output turned into one env file per service, and Traefik's routes |
-| `db.sh`, `store.ts` | The platform database; the store's own database, starter data and owner sign-in |
+| `db.sh`, `store.ts` | The platform database; the store's own database and its registration |
+| `provision.ts` | The provisioning engine's own steps on it: business details, settings, owner certificate, go-live, first site |
 | `cloud.sh`, `aws.yaml`, `azure.bicep` | The box's AWS role, test buckets and CDN; its Azure identity and test vault |
 | `identity.mjs` | Signs the one-hour tokens that role and identity take. No cloud key is stored anywhere |
 
@@ -36,14 +37,30 @@ sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F ~/.ssh/config -i ~/.ssh/id_ed25519 -o
 
 - Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
 - Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`; the code arrives there.
-- The admin checks the owner's client certificate as on live. `store.ts` issues it and the box's edge presents it, so the
-  browser needs none. That is safe only while the edge is reached over SSH: a public domain needs live's own TLS setup first.
-  The first admin sign-in sets up your second factor.
+- The admin checks the owner's client certificate as on live. On localhost the box's edge presents it, so the browser needs
+  none; that is safe only while the edge is reached over SSH. The first admin sign-in sets up your second factor.
 - Scheduled jobs never run by themselves: `test-store job <id>`.
 - Back to the version before: `test-store release <that commit>`. The database changes stay, as on live.
 - `compose.yml`, `test-store.sh` and `identity.mjs` never change through a release: run `setup.sh` again to take new ones.
 
+## Address
+Live's edge passes `teststore.jeffistores.in` and its sister hosts to the box over Tailscale
+(`deploy/k8s/platform/49-test-store.yaml`). Once that is released and the tailnet lets `tag:server-prod` reach the box on 13000:
+
+1. On the box, from a copy of this folder: `sudo bash setup.sh --public jeffistores.in`, then `sudo test-store release <commit>`.
+   The apps are built for one address, so this builds them again.
+2. On a Mac: `ROOT_DOMAIN=jeffistores.in bash deploy/test-store/cloud.sh --apply`, so its pages may upload to the test buckets.
+3. The owner's certificate, to import into the browser. The password is printed on the terminal:
+
+```bash
+ssh razer-gpu sudo test-store certificate > teststore-owner.p12
+```
+
+Then the storefront is `https://teststore.jeffistores.in`, the admin `https://admin-teststore.jeffistores.in`, the business portal
+`https://teststore.business.jeffistores.in`. The mailbox stays on the box: `ssh -N -L 13025:127.0.0.1:13025 razer-gpu`. Use a
+private window or another profile: a browser signed in to jeffistores.in sends those cookies here too.
+
 ## Rules
 - Made-up data only. Never copy live's or the local database here.
 - Only `rzp_test_` keys, typed into the store's own payment settings. No live provider key belongs in the test vault.
-- Nothing here runs under `jeffistores.in`; `settings.ts` refuses it, and any bucket, vault or role not named `jeffi-test-*`.
+- `settings.ts` refuses any bucket, vault or role not named `jeffi-test-*`.

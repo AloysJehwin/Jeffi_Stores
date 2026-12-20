@@ -999,7 +999,12 @@ async function pinPipeline(job: ProvisioningJob, plan: string | null, res: Recor
  * Advance ONE provisioning job by one step. Returns the job's new status.
  * Pure orchestration — all AWS effects go through `provider` (stub or real).
  */
-export async function advanceProvisioningJob(job: ProvisioningJob, provider: ProvisioningProvider): Promise<string> {
+export async function advanceProvisioningJob(
+  job: ProvisioningJob,
+  provider: ProvisioningProvider,
+  /** false: a failed job keeps what it made (the test store, whose database and bucket the engine did not make). */
+  opts: { rollback?: boolean } = {}
+): Promise<string> {
   const tenant = await getTenant(job.tenant_id)
   if (!tenant) {
     await updateProvisioningJob(job.id, { status: 'failed', last_error: 'tenant not found' })
@@ -1074,6 +1079,7 @@ export async function advanceProvisioningJob(job: ProvisioningJob, provider: Pro
       created_resources: res,
       bumpAttempts: true,
     })
+    if (opts.rollback === false) return 'failed'
     try {
       await rollbackProvisioning(job.tenant_id, provider)
     } catch {

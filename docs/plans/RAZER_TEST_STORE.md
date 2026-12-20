@@ -31,10 +31,10 @@ that wait, only the newest is released. Run by hand, the workflow takes any comm
 | Runtime | Docker Compose, on settings taken from live's own store renderer, controller manifest and edge rules at the commit being released. | The box's Kubernetes serves live's OCR and AI pictures and has run out of disk before. A setting or route added for live still arrives here; a new kind of service stops the release until `compose.yml` has it. |
 | Databases | Two Postgres containers on the box, with TLS: the platform's and the store's own. | As on live, where each store has its own. |
 | Cloud access | A dedicated AWS role and Azure identity, taken with one-hour tokens the box signs. They reach two test buckets, a test CDN and a test vault, and nothing of live's. | Founder's choice. No long-lived cloud key on the box. |
-| Setup | `store.ts` registers the store (plan `enterprise`, no payment). No provisioning job runs. | `PROVISIONING_PROVIDER` stays unset, so the controller cannot launch a server. |
+| Setup | `store.ts` registers the store (plan `enterprise`, no payment); `provision.ts` runs the engine's steps that need no cloud server. | The controller's own `PROVISIONING_PROVIDER` stays unset, so it cannot launch a server. |
 | Images | Built on the box from the commit's public tarball. | Live's images are arm64 and the box is x86_64; live's public keys and hosts are also built into them. |
 | GitHub to box | Each stage is a GitHub-hosted job that joins the tailnet and runs one SSH command. The key accepts the release stages and status, nothing else. | **Never a self-hosted runner:** the repository is public, so a stranger's pull request could run code on the box. |
-| Address | `*.localhost` through an SSH forward so far; `teststore.jeffistores.in` next (founder, 2026-12-20), see *Same as a provisioned store*. | One `*.jeffistores.in` record and certificate already cover every store. |
+| Address | `teststore.jeffistores.in` (founder, 2026-12-20), once a release of `main` brings live's edge its routes; `*.localhost` through an SSH forward until then. | One `*.jeffistores.in` record and certificate already cover every store. |
 | Data | Made-up products, customers and orders. | Never a copy of live or of the local database, which holds real customers. |
 | If the box is off | Only the Razer lane fails. The production release is not blocked. | It is a laptop on home Wi-Fi. |
 
@@ -63,29 +63,31 @@ that wait, only the newest is released. Run by hand, the workflow takes any comm
 - A browser test that signs in, buys with a test card and finds the order in the admin panel.
 - An AI gateway on the box's own models.
 
-## Same as a provisioned store (founder, 2026-12-20; not built yet)
-The store must come out as the provisioning engine (`controller-service/src/lib/provisioning/`) leaves a new Enterprise
-tenant. Its pipeline, step by step, against the test store as found on 2026-12-20:
+## Same as a provisioned store (founder, 2026-12-20)
+The store comes out as the provisioning engine (`controller-service/src/lib/provisioning/`) leaves a new Enterprise tenant.
+`deploy/test-store/provision.ts` queues a job in the box's registry and the engine's own step runner works through it, once;
+a job that failed goes on from its step at the next release.
 
-| Engine step | Test store today | To do |
-|---|---|---|
-| `preflight`, `launch_server`, `attach_db_disk` | The box stands in for the rented server and disk. | Nothing. |
-| `start_postgres`, `create_database`, `load_schema`, `seed_data` | Same code, own Postgres, starter catalogue. | Nothing. |
-| `create_bucket`, `write_infra` | Registered with no bucket of its own. | Register its test bucket. |
-| `generate_legals` | Not run. | Run it. |
-| `seed_settings` | Not run: `site_settings` is empty, no owner or KYC is linked. | Made-up owner, KYC and warehouse in the registry, then run it. |
-| `ensure_compute` | Same renderer, `medium` size. | `large`, the Enterprise plan's minimum. |
-| `setup_delhivery` | Default warehouse only. | Nothing: no courier account. |
-| `verify_serving` | The release's smoke test. | Check the public address too. |
-| `issue_owner_certificate` | Issued, but the box's edge adds it to every visit. | `ensureOwnerAdmin` with its invite email; the browser presents it. |
-| `activate`, `connect_crons` | Active; the jobs' ping is not checked. | Run the ping. |
-| `build_site` | Not run: no pages. | Install the default pre-built site. |
+| Engine step | Test store |
+|---|---|
+| `preflight`, `launch_server`, `attach_db_disk`, `start_postgres` | The box and `compose.yml` stand in for the rented server, disk and database pod. |
+| `create_database`, `load_schema`, `seed_data` | Same code, own Postgres, starter catalogue (`store.ts`). |
+| `create_bucket` | Its test bucket, made by `cloud.sh`. |
+| `write_infra`, `generate_legals`, `seed_settings` | The engine's, from a made-up owner, KYC, warehouse and store profile. |
+| `ensure_compute` | Same renderer, `large` size, the plan's minimum. |
+| `setup_delhivery` | Default warehouse only: no courier account. |
+| `verify_serving` | The release's smoke test. |
+| `issue_owner_certificate` | The engine's, with its invite email. It never publishes to live's list of store CAs. |
+| `activate`, `connect_crons`, `build_site` | The engine's: the "store is live" email, the jobs' ping, the default pre-built site. |
 
-**Address.** A new store needs no DNS change: `*.jeffistores.in` and its certificate reach live's edge. So live's edge gets
-routes for the test store's hosts only, which pass over Tailscale to the box, with a TLS option that trusts the test store's
-CA for its admin host. The box accepts that port from live's edge alone, since the edge vouches for the certificate. This
-needs a Tailscale rule and a release of live's edge rules; the box being down then costs only these hosts.
+**Address.** A new store needs no DNS change: `*.jeffistores.in` and its certificate reach live's edge. So live's edge has routes
+for the test store's hosts only (`deploy/k8s/platform/49-test-store.yaml`), which pass over Tailscale to the box. The box
+believes the client certificate that edge passes on, so its port is open to live's servers alone. A release of `main` brings the
+routes; the box then moves with `setup.sh --public jeffistores.in` and a release. With the box off, only these hosts fail. No
+new store can take the name (`createTenant`).
 
 **Stays different.** Docker instead of the cluster, Razorpay test keys, no SMS, WhatsApp or marketplace pushes, not in live's
 controller or billing, hidden from search engines, and sign-in cookies kept to its own name (live's stores share
-`.jeffistores.in`, so a shopper's sign-in here would replace the one on jeffistores.in).
+`.jeffistores.in`, so a shopper's sign-in here would replace the one on jeffistores.in). Live's certificate portal does not know
+the test certificate: `test-store certificate` gives it. Use a private window or another browser profile, since a browser signed in
+to jeffistores.in sends those cookies here too.

@@ -4,6 +4,7 @@
 # made once. It touches Docker only (k3s and what it serves are left alone) and refuses to move Docker's storage when
 # Docker already holds something.
 #   sudo bash setup.sh [--deploy-key <file.pub>]     the pipeline's public key, bound to `test-store --ssh`
+#   sudo bash setup.sh --public <domain>             move it from localhost to live's domain (README.md, Address)
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -22,9 +23,26 @@ if [ "$(docker info -f '{{.DockerRootDir}}')" != /data/docker ]; then
   systemctl restart docker
   echo "Docker's storage is now /data/docker"
 fi
+# Docker keeps its images with containerd, not under data-root. Left on the system disk they filled it once, and the k3s
+# cluster shut live's text reading down.
+if [ "$(docker info -f '{{.Driver}}')" = overlayfs ] && [ "$(containerd config dump 2>/dev/null | sed -nE "s/^root = ['\"](.*)['\"]$/\1/p")" != /data/containerd ]; then
+  [ ! -e /etc/containerd/config.toml ] || { echo "/etc/containerd/config.toml exists; set root = \"/data/containerd\" in it by hand" >&2; exit 1; }
+  [ -z "$(docker images -q)" ] || { echo "Docker already holds images: stop docker and containerd, copy /var/lib/containerd to /data/containerd, then run this again" >&2; exit 1; }
+  mkdir -p /etc/containerd; install -d -m 711 /data/containerd
+  printf 'version = 2\nroot = "/data/containerd"\n' > /etc/containerd/config.toml
+  systemctl stop docker.socket docker; systemctl restart containerd; systemctl start docker.socket docker
+  echo "Docker's images are now in /data/containerd"
+fi
 
 install -d -m 700 $ETC $ETC/tls $DATA; install -d -m 755 $LIB $ETC/tls/pg $ETC/tls/mail
 [ -e $ETC/config ] || printf 'SLUG=%s\nROOT_DOMAIN=%s\nSCHEME=%s\n' "$SLUG" "$ROOT_DOMAIN" "$SCHEME" > $ETC/config
+if [ "${1:-}" = --public ]; then
+  [[ ${2:-} =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || { echo "--public <domain>" >&2; exit 2; }
+  sed -i -e "s/^ROOT_DOMAIN=.*/ROOT_DOMAIN=$2/" -e 's/^SCHEME=.*/SCHEME=https/' $ETC/config
+  # Live's edge comes in over the tailnet, whose own rules say who may use the port.
+  tailscale serve --bg --tcp 13000 tcp://127.0.0.1:13000 >/dev/null
+  echo "Its address is now https://$(sed -n 's/^SLUG=//p' $ETC/config).$2. Release again: the apps are built for one address"
+fi
 . $ETC/config
 install -m 755 "$HERE/test-store.sh" /usr/local/sbin/test-store
 install -m 644 "$HERE/compose.yml" "$HERE/identity.mjs" $LIB/

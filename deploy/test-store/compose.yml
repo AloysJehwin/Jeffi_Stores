@@ -134,7 +134,8 @@ services:
   edge:
     image: traefik:v3.3.6
     restart: unless-stopped
-    command: [--entryPoints.web.address=:80, --providers.file.directory=/routes, --ping=true, --log.level=WARN]
+    # What reaches it is SSH, or live's edge, whose https, visitor address and client certificate it passes on.
+    command: [--entryPoints.web.address=:80, --entryPoints.web.forwardedHeaders.insecure=true, --providers.file.directory=/routes, --ping=true, --log.level=WARN]
     volumes: ["${OUT}/routes:/routes:ro"]
     ports: ['127.0.0.1:13000:80']
     mem_limit: 256m

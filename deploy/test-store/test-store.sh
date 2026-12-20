@@ -5,9 +5,10 @@
 #   test-store build <commit>               that commit's images, built here, and its settings
 #   test-store db <commit> platform|store   one database brought to that commit
 #   test-store roll <commit> <service>      one service moved to it, with a smoke test
-#   test-store finish <commit>              the whole store's smoke test; the commit becomes the current one
+#   test-store finish <commit>              go live, the whole store's smoke test; the commit becomes the current one
 #   test-store status | mail | stop | start
 #   test-store job <id>                     one scheduled job now (packages/store-core/src/lib/shared/cron-jobs.ts)
+#   test-store certificate                  the owner's client certificate (.p12) on stdout, its password on stderr
 #   test-store documents <issuer>           the token issuer's public documents; `cloud` takes cloud.sh's names on stdin
 # The pipeline's SSH key is bound to `test-store --ssh`: the release stages and status, nothing else.
 set -euo pipefail
@@ -66,10 +67,11 @@ fence() {
 # One at a time, in a builder with a memory ceiling: live's OCR and picture services share this box.
 build() {
   local name=$1; shift
-  docker image inspect "jeffi-test/$name:$SHA" >/dev/null 2>&1 && { echo "$name: already built"; return; }
+  # The apps are built for one address, so a move builds the same commit again.
+  [ "$(docker image inspect -f '{{index .Config.Labels "address"}}' "jeffi-test/$name:$SHA" 2>/dev/null)" = "$SCHEME://$ROOT_DOMAIN" ] && { echo "$name: already built"; return; }
   echo "$name: building"
   local log; log=$(mktemp)
-  if ! docker buildx build --builder jeffi-test --load --provenance=false -t "jeffi-test/$name:$SHA" "$@" "$SRC" >"$log" 2>&1; then
+  if ! docker buildx build --builder jeffi-test --load --provenance=false --label "address=$SCHEME://$ROOT_DOMAIN" -t "jeffi-test/$name:$SHA" "$@" "$SRC" >"$log" 2>&1; then
     tail -60 "$log" >&2; rm -f "$log"; echo "$name did not build" >&2; exit 1
   fi
   rm -f "$log"
@@ -135,6 +137,7 @@ db_store() {
       SPAWN_APP=1 APP_ENTRY=deploy/k8s-cron.mjs APP_CWD=. APP_ARGS="${c%%:*} POST /api/internal/migrations/${c#*:}" CRON_TARGET=http://127.0.0.1:3000 \
         CRON_BODY="$FANOUT_BODY" CRON_VERBOSE=1 CRON_TIMEOUT_MS=1500000 node deploy/load-secrets.mjs || { tail -40 /tmp/app.log; exit 1; }
     done'
+  tool npx tsx deploy/test-store/provision.ts before
   touch "$OUT/.store"
 }
 
@@ -154,7 +157,9 @@ do_roll() {
 }
 
 do_finish() {
-  stage "$1"
+  stage "$1"; after store
+  say "Going live"
+  tool npx tsx deploy/test-store/provision.ts after
   say "Smoke test"
   local s; for s in $SERVICES; do
     [ "$(mine --filter "label=com.docker.compose.service=$s" --filter health=healthy --format '{{.Image}}')" = "jeffi-test/$s:$SHA" ] || { echo "$s does not run ${SHA:0:12}" >&2; exit 1; }
@@ -181,7 +186,7 @@ smoke() {
   local bad=0 host path want code
   while read -r host path want; do
     [ -n "$host" ] || continue
-    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" "http://127.0.0.1:13000$path" || true)
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" -H "X-Forwarded-Proto: $SCHEME" "http://127.0.0.1:13000$path" || true)
     [[ $code =~ ^($want)$ ]] && echo "ok   $code $host$path" || { echo "FAIL $code $host$path (want $want)"; bad=1; }
   done <<<"$(case $1 in
     storefront) printf '%s\n' "$SLUG / 200" "$SLUG /products 200" "vault-$SLUG / 200|30[2378]" "forms-$SLUG / 200|30[2378]|404" ;;
@@ -204,6 +209,10 @@ case "${1:-status}" in
   job) [[ "${2:-}" =~ ^[a-z0-9_-]+$ ]] || { echo "usage: test-store job <id>" >&2; exit 2; }
     dc exec -T -e SPAWN_APP=1 -e APP_ENTRY=deploy/k8s-cron.mjs -e APP_CWD=. -e "APP_ARGS=$2 POST /api/cron/fanout" -e "CRON_BODY={\"jobId\":\"$2\"}" -e "CRON_HOST=$ROOT_DOMAIN" \
       -e CRON_TARGET=http://127.0.0.1:3000 -e CRON_VERBOSE=1 -e CRON_TIMEOUT_MS=1500000 controller node deploy/load-secrets.mjs ;;
+  certificate)
+    [ ! -t 1 ] || { echo "send it to a file: test-store certificate > teststore-owner.p12" >&2; exit 2; }
+    cert() { dc exec -T store-db psql -U jeffi jeffi_stores -qAtX -c "SELECT $1 FROM admin_certificates WHERE is_revoked IS NOT TRUE AND expires_at > now() AND p12_data IS NOT NULL ORDER BY created_at DESC LIMIT 1"; }
+    cert "encode(p12_data, 'base64')" | base64 -d; echo "password: $(cert p12_password)" >&2 ;;
   stop) mine -q | xargs -r docker stop >/dev/null ;;
   start) fence; dc up -d --wait ;;
   documents)
@@ -215,5 +224,5 @@ case "${1:-status}" in
     keys='ISSUER|AWS_ROLE_ARN|MEDIA_BUCKET|PRIVATE_BUCKET|CDN_URL|AZURE_TENANT_ID|AZURE_CLIENT_ID|AZURE_KEY_VAULT_NAME'
     [ "$(grep -cE "^($keys)=[A-Za-z0-9:/._-]+$" "$new")" = 8 ] && [ "$(wc -l < "$new")" -eq 8 ] || { rm -f "$new"; echo "not cloud.sh's eight names" >&2; exit 2; }
     install -m 600 "$new" $ETC/cloud.env; rm -f "$new"; echo "cloud names saved" ;;
-  *) sed -n 4,12p "$0" >&2; exit 2 ;;
+  *) sed -n 4,13p "$0" >&2; exit 2 ;;
 esac

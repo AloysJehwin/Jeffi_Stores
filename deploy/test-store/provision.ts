@@ -1,0 +1,134 @@
+/* eslint-disable no-console */
+// What live's provisioning engine does for a new store once its database is there, done by the engine itself: a job in
+// the test registry, moved on by its own step runner. The steps that make AWS servers, databases, buckets and names have
+// nothing to do here (compose.yml, cloud.sh), and no courier account is opened. Runs in the tools container, with the
+// controller's settings: `before` the services move, `after` they are up. A finished job is left alone, so what a tester
+// changed stays. The business is made up.
+import { execFileSync } from 'node:child_process'
+import { X509Certificate } from 'node:crypto'
+import fs from 'node:fs'
+import { PRESETS } from '@/lib/compute/presets'
+import type { PipelineDef, StepId } from '@controller/lib/provisioning/pipeline'
+import type { ProvisioningProvider } from '@controller/lib/provisioning/provider'
+
+const slug = process.env.SLUG!
+const out = process.env.OUT!
+const bucket = process.env.MEDIA_BUCKET!
+const OWNER = { email: process.env.OWNER_EMAIL || 'owner@example.com', name: 'Test Owner' }
+const ADDRESS = { address: '1 Test Street', city: 'Bengaluru', state: 'Karnataka', pincode: '560001' }
+const BUSINESS = {
+  gst_number: '29AAAPA1234A1ZP', pan: 'AAAPA1234A', business_name: 'Test Store Trading', business_type: 'proprietor',
+  business_address: '1 Test Street, Bengaluru, Karnataka 560001', product_categories: process.env.SEED_PROFILE || 'Electronics & Gadgets',
+  mobile: '9000000000', legals_accepted: true,
+  warehouse: { originPincode: '560001', pickupLocation: 'Test warehouse', sellerName: 'Test Store', sellerAddress: '1 Test Street, Bengaluru, Karnataka', sellerPhone: '9000000000' },
+  store_profile: { tagline: 'Everything here is made up', about: 'A store for trying changes before they go live.', phone: '9000000000', email: OWNER.email, ...ADDRESS },
+}
+
+const step = (id: StepId, label: string) => ({ id, label })
+// The engine's order, but for the certificate: the admin asks for it as soon as it is up.
+const PIPELINE: PipelineDef = {
+  v: 2,
+  jobs: [
+    { id: 'storage', label: 'Storage & settings', steps: [step('write_infra', 'Save infrastructure'), step('generate_legals', 'Generate legal pages'), step('seed_settings', 'Copy store settings'), step('issue_owner_certificate', 'Issue owner certificate')] },
+    { id: 'golive', label: 'Go live', steps: [step('activate', 'Go live')] },
+    { id: 'crons', label: 'Scheduled jobs', steps: [step('connect_crons', 'Connect scheduled jobs')] },
+    { id: 'site', label: 'Your site', steps: [step('build_site', 'Set up your pre-built site')] },
+  ],
+}
+
+/** The controller's settings and secrets, as deploy/load-secrets.mjs gives them to it. Before any import that reads them. */
+async function asController() {
+  for (const line of fs.readFileSync(`${out}/controller.env`, 'utf8').split('\n')) {
+    const at = line.indexOf('=')
+    if (at > 0) process.env[line.slice(0, at)] = line.slice(at + 1)
+  }
+  const { secrets } = await import('@/lib/secrets/index.mjs')
+  for (const [k, v] of Object.entries(JSON.parse(await secrets().get('jeffi/production')) as Record<string, string>)) process.env[k] ??= v
+  ;(globalThis as { React?: unknown }).React = await import('react') // tsx compiles the themes' JSX the old way
+  process.env.PROVISIONING_PROVIDER = 'aws' // off it, the engine skips every step that needs a running store
+}
+
+async function owner(tenantId: string) {
+  const r = await import('@/lib/tenant-registry')
+  const o = await r.findOrCreateOwner(OWNER.email, OWNER.name)
+  await r.markEmailVerified(o.id)
+  await r.linkOwnerTenant(o.id, tenantId)
+  if ((await r.getKyc(tenantId))?.status === 'approved') return
+  await r.saveKyc(tenantId, o.id, BUSINESS)
+  await r.approveKyc(tenantId, 'platform@example.com') // leaves it waiting for a payment
+  await r.setTenantStatus(tenantId, 'active')
+  console.log(`owner ${OWNER.email} and the business details added`)
+}
+
+/** Move the store's job on until it is done, or up to `until`. */
+async function run(tenantId: string, until?: StepId) {
+  const { controlPlanePool, getProvisioningJob, updateProvisioningJob } = await import('@/lib/tenant-registry')
+  const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+  const { nodeDbHost, TENANT_DB_NAME } = await import('@controller/lib/provisioning/tenant-admin-pool')
+  const db = controlPlanePool()
+  // No step here uses AWS through the provider; one that tries stops the release.
+  const provider = new Proxy({}, { get: (_, name) => async () => Promise.reject(new Error(`the test store has no ${String(name)}`)) }) as ProvisioningProvider
+  const made = {
+    computeMode: 'k8s', computeSpec: { ...PRESETS.large.spec, layout: 'services' }, endpoint: nodeDbHost(slug), dbName: TENANT_DB_NAME, bucket,
+    mtlsFleet: 'refreshed', // the list of store CAs is live's edge's: never publish to it from here
+  }
+  await db.query(
+    `INSERT INTO provisioning_jobs (tenant_id, step, created_resources, pipeline, step_started_at)
+     SELECT $1, 'write_infra', $2, $3, now() WHERE NOT EXISTS (SELECT 1 FROM provisioning_jobs WHERE tenant_id = $1)`,
+    [tenantId, JSON.stringify(made), JSON.stringify(PIPELINE)]
+  )
+  for (;;) {
+    const job = (await getProvisioningJob(tenantId))!
+    if (job.status === 'done' || job.step === until) return
+    // A step the last release failed at gets its full time again.
+    if (job.status === 'failed') await updateProvisioningJob(job.id, { status: 'pending', clearNextAttempt: true, stepStarted: true })
+    const status = await advanceProvisioningJob((await getProvisioningJob(tenantId))!, provider, { rollback: false })
+    const now = (await getProvisioningJob(tenantId))!
+    if (status === 'failed') throw new Error(`${job.step}: ${now.last_error}`)
+    if (status !== 'done' && now.step === job.step) {
+      await new Promise(r => setTimeout(r, Math.max(5000, now.next_attempt_at ? new Date(now.next_attempt_at).getTime() - Date.now() : 0)))
+      continue
+    }
+    const event = (await db.query(`SELECT status, message FROM provisioning_step_events WHERE job_id = $1 AND step = $2 ORDER BY created_at DESC LIMIT 1`, [job.id, job.step])).rows[0]
+    console.log(`engine: ${job.step} ${event?.status ?? 'done'}${event?.message ? ` (${event.message})` : ''}`)
+  }
+}
+
+// A browser on an SSH tunnel has no TLS to present a certificate with, so there the box's edge, which only SSH reaches,
+// adds the owner's where live's passes on the browser's. The app checks it in full.
+async function ownerCertificateRoute(tenantId: string) {
+  const { ensureOwnerAdmin } = await import('@controller/lib/tenancy/tenant-admin-provision')
+  const r = await ensureOwnerAdmin(tenantId) // a new one once the last has run out
+  if (!r.success) throw new Error(`owner certificate: ${r.error}`)
+  if (process.env.SCHEME === 'https') return
+  const { withTenantAdminPool, nodeDbHost, tenantDbSecretRef, TENANT_DB_NAME } = await import('@controller/lib/provisioning/tenant-admin-pool')
+  const target = { endpoint: nodeDbHost(slug), dbName: TENANT_DB_NAME, iamAuth: false, dbSecretRef: tenantDbSecretRef(slug) }
+  const row = await withTenantAdminPool(target, async pool => (await pool.query('SELECT p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0])
+  const pem = execFileSync('openssl', ['pkcs12', '-nokeys', '-clcerts', '-passin', 'env:P12'], { input: row.p12_data, env: { ...process.env, P12: row.p12_password } }).toString()
+  const cert = new X509Certificate(pem)
+  const headers = {
+    'X-Forwarded-Tls-Client-Cert': cert.raw.toString('base64'),
+    'X-Forwarded-Tls-Client-Cert-Info': encodeURIComponent(`Subject="CN=${OWNER.email}";SerialNumber="${BigInt(`0x${cert.serialNumber}`)}"`),
+  }
+  const route = { http: { middlewares: { 'pass-client-cert': { headers: { customRequestHeaders: headers } } } } }
+  fs.writeFileSync(`${out}/routes/owner-cert.yml`, JSON.stringify(route), { mode: 0o600 })
+}
+
+async function main(phase?: string) {
+  if (phase !== 'before' && phase !== 'after') throw new Error('before or after')
+  await asController()
+  const { controlPlanePool } = await import('@/lib/tenant-registry')
+  const tenantId = (await controlPlanePool().query('SELECT id FROM tenants WHERE slug = $1', [slug])).rows[0]?.id
+  if (!tenantId) throw new Error(`${slug} is not registered (store.ts)`)
+  if (phase === 'after') return run(tenantId)
+  await owner(tenantId)
+  await run(tenantId, 'activate')
+  await ownerCertificateRoute(tenantId)
+}
+
+main(process.argv[2])
+  .then(() => process.exit(0))
+  .catch(e => {
+    console.error('provisioning failed:', e?.message || e)
+    process.exit(1)
+  })

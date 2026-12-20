@@ -19,6 +19,7 @@ resources:
   - 48-voice-service.yaml
   - 48-ai-gateway-service.yaml
   - 49-routes.yaml
+  - 49-test-store.yaml
   - release.yaml
   - cronjobs.yaml
 # CRD-backed resources (issuers, Coroot) are applied after their charts settle: see bootstrap/apply-platform.sh.
