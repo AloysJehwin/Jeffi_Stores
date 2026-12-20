@@ -2925,8 +2925,8 @@
     "semantic_hash": ""
   },
   "docs/plans/AI_MEDIA_PLATFORM_PLAN.md": {
-    "mtime": 1797704240.2341137,
-    "ast_hash": "ca7a31981a4f06f7fc9614218af81e18",
+    "mtime": 1797740639.5160887,
+    "ast_hash": "3f652e9852a3694e6156f7ed1f1cff21",
     "semantic_hash": ""
   },
   "docs/google-ads-api/design-document.html": {
@@ -28440,8 +28440,8 @@
     "semantic_hash": ""
   },
   "docs/AI_SITE_STUDIO_PLAN.md": {
-    "mtime": 1797739352.88182,
-    "ast_hash": "410fab4d96cbd904fdb5df469bbb6d8d",
+    "mtime": 1797740639.5241768,
+    "ast_hash": "40736a3a046415f2cf7079b2d0d069be",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/site/ai-status.ts": {
@@ -28485,8 +28485,8 @@
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/tables/ai-wallet-holds.sql": {
-    "mtime": 1797704239.7985268,
-    "ast_hash": "2641acd8d1b8461138838223dcf7bd35",
+    "mtime": 1797740623.4941761,
+    "ast_hash": "c1e7295185a834d2b406fbe2147188ea",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/tables/compliance.sql": {
@@ -28840,8 +28840,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/ai/paid-generation.ts": {
-    "mtime": 1797704241.1550477,
-    "ast_hash": "2b5d016ac79e03d9ad163e3e6637cff8",
+    "mtime": 1797740623.486899,
+    "ast_hash": "a180b94559e9c353f017f5d2c063735f",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/store-socials.ts": {
@@ -28930,8 +28930,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/site/site-generation.ts": {
-    "mtime": 1797704241.2916808,
-    "ast_hash": "6307e6c5d495be4a14a3ccff79478551",
+    "mtime": 1797740623.4876802,
+    "ast_hash": "c181a383882582a8fa432c1f57a4af57",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/site/studio/context.ts": {
@@ -29055,13 +29055,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/ai/paid-generation.test.ts": {
-    "mtime": 1797704241.3473904,
-    "ast_hash": "cf7bfd779fe2df6c277343e1001b258e",
+    "mtime": 1797740623.5285585,
+    "ast_hash": "7b25b45802e9f2900daf2a0e6aab2947",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/site-generation.test.ts": {
-    "mtime": 1797704241.4058096,
-    "ast_hash": "165e0e875911b613c50b058945b77c05",
+    "mtime": 1797740623.5354524,
+    "ast_hash": "e6c2de17aefdac6f0d5cbfb454413342",
     "semantic_hash": ""
   },
   "showcase-service/.eslintrc.js": {
@@ -36480,8 +36480,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-site-builder/AiSiteBuilder.test.tsx": {
-    "mtime": 1797704240.9851332,
-    "ast_hash": "44055162ceb0a8fc62024d55c3685d78",
+    "mtime": 1797740639.5310588,
+    "ast_hash": "715b12edcd8b1750afa758788f3a3e90",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-site-builder/BlockInspector.test.tsx": {
@@ -51345,8 +51345,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/admin.core.json": {
-    "mtime": 1797710632.372037,
-    "ast_hash": "8744d15daaa5f32d39107a1150841a40",
+    "mtime": 1797740623.5177603,
+    "ast_hash": "d16e7528a531351e031f2ed0651d5ca4",
     "semantic_hash": ""
   },
   "packages/i18n/messages/bn/admin.customers.json": {
@@ -51465,8 +51465,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.core.json": {
-    "mtime": 1797710632.3788729,
-    "ast_hash": "18cbe2f6c918d36f8392318e5d8b6c07",
+    "mtime": 1797740623.4973404,
+    "ast_hash": "c06343a8575c8e6a2e188c6d3bb01143",
     "semantic_hash": ""
   },
   "packages/i18n/messages/en/admin.customers.json": {
@@ -51585,8 +51585,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/admin.core.json": {
-    "mtime": 1797710632.382958,
-    "ast_hash": "a618b67f355d9ff69fc122e12044919b",
+    "mtime": 1797740639.5017579,
+    "ast_hash": "bee7cd2149952ba8f333d6bf854c1932",
     "semantic_hash": ""
   },
   "packages/i18n/messages/gu/admin.customers.json": {
@@ -51705,8 +51705,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/admin.core.json": {
-    "mtime": 1797710632.3895652,
-    "ast_hash": "f0618173458d65ec5c165cc6cc6365fb",
+    "mtime": 1797740639.4912133,
+    "ast_hash": "99ca70e05715415dd3c1a2ccc172f2d6",
     "semantic_hash": ""
   },
   "packages/i18n/messages/hi/admin.customers.json": {
@@ -51825,8 +51825,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/admin.core.json": {
-    "mtime": 1797710632.3950207,
-    "ast_hash": "a7356966072d2f889953356b4b1bcf4b",
+    "mtime": 1797740639.4960845,
+    "ast_hash": "6c25580b8e5877f0b58712d271e4d72d",
     "semantic_hash": ""
   },
   "packages/i18n/messages/kn/admin.customers.json": {
@@ -51945,8 +51945,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/admin.core.json": {
-    "mtime": 1797710632.4009922,
-    "ast_hash": "a0ed0b1ae897890c454ce067ab2d4685",
+    "mtime": 1797740639.4981813,
+    "ast_hash": "2408b8fb2cd78a10fa9269ad838a4559",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ml/admin.customers.json": {
@@ -52065,8 +52065,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/admin.core.json": {
-    "mtime": 1797710632.4065802,
-    "ast_hash": "1105598133eaf4fbfe2c02bd13f069f2",
+    "mtime": 1797740639.500237,
+    "ast_hash": "366d330a7296e88fa0694372134e770e",
     "semantic_hash": ""
   },
   "packages/i18n/messages/mr/admin.customers.json": {
@@ -52185,8 +52185,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/admin.core.json": {
-    "mtime": 1797710632.4107366,
-    "ast_hash": "316d0897c04b975a9dae3c0feda591a1",
+    "mtime": 1797740639.4930465,
+    "ast_hash": "33ba0be8c376944bfba3c20e2bcf6704",
     "semantic_hash": ""
   },
   "packages/i18n/messages/ta/admin.customers.json": {
@@ -52305,8 +52305,8 @@
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/admin.core.json": {
-    "mtime": 1797710632.4193618,
-    "ast_hash": "ee2730c3062260eb19c24c96e09ead7e",
+    "mtime": 1797740639.4945717,
+    "ast_hash": "7efd382039768e459efb97e8f6e6739b",
     "semantic_hash": ""
   },
   "packages/i18n/messages/te/admin.customers.json": {
@@ -61275,8 +61275,8 @@
     "semantic_hash": ""
   },
   "docs/MONEY_ENDPOINTS_AUDIT.md": {
-    "mtime": 1797739352.882713,
-    "ast_hash": "43cc7a4a07386a55cee135060877d370",
+    "mtime": 1797740639.508228,
+    "ast_hash": "f345dcd38ae092a073476908c43be3ad",
     "semantic_hash": ""
   },
   "controller-service/tests/api/ecom/m/[action]/[token]/route.test.ts": {
