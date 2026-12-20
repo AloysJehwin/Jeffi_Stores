@@ -5,7 +5,7 @@ FROM node:20-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates postgresql-client python3 python3-venv \
   && rm -rf /var/lib/apt/lists/* \
   && python3 -m venv /opt/migra && /opt/migra/bin/pip install --quiet --no-cache-dir migra psycopg2-binary "psycopg[binary]" "setuptools<81"
-ENV MIGRA_VENV=/opt/migra npm_config_fetch_retries=5 npm_config_fetch_retry_maxtimeout=120000
+ENV MIGRA_VENV=/opt/migra npm_config_fetch_retries=5 npm_config_fetch_retry_maxtimeout=120000 npm_config_update_notifier=false
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY vendor ./vendor

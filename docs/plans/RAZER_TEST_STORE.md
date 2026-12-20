@@ -7,13 +7,21 @@ rule are in place; the repository variable `TEST_STORE` switches the pipeline on
 hand, updated by GitHub Actions, where a change is tried before the production release is approved. No cloud servers.
 
 ## The flow
-1. A push to `feat/feature-release` runs `test-store.yml`, so a change can be tried before it is merged. A merge to `main` runs it
-   again beside the normal pipeline. Pushes that change only docs or the code graph are skipped.
-2. The box builds the images, applies the database changes to the test databases, moves the apps over and runs a smoke test.
-   One release runs at a time; of the commits that wait, only the newest is released.
+1. A push to `feat/feature-release` runs `test-store.yml`, so a change can be tried before it is merged. Pushes that change only
+   docs or the code graph are skipped.
+2. A merge to `main` runs the same stages inside the main pipeline, as a third lane beside AWS and Azure. It starts after Lint
+   and Type check, so the store is ready while `production` waits for approval.
 3. The founder tries the change on the test store, then approves `production`, as today.
 
-Run by hand, the same workflow takes any commit on a branch.
+| Stage | AWS and Azure | Razer |
+|---|---|---|
+| Images | `Image · <service>`, on GitHub | `Build · Razer`, on the box, with the store's settings |
+| Databases | `DB · <cloud> · flagship`, `tenants` | `DB · Razer · platform`, `store` |
+| Services | `Release · <cloud> · <service>` | `Release · Razer · <service>`, each with its smoke test |
+| Last check | `Post` | `Smoke · Razer`, then the commit becomes the current one |
+
+The box runs one stage at a time and refuses one whose earlier stage has not passed. One release runs at a time; of the commits
+that wait, only the newest is released. Run by hand, the workflow takes any commit on a branch.
 
 ## Decisions
 
@@ -25,10 +33,10 @@ Run by hand, the same workflow takes any commit on a branch.
 | Cloud access | A dedicated AWS role and Azure identity, taken with one-hour tokens the box signs. They reach two test buckets, a test CDN and a test vault, and nothing of live's. | Founder's choice. No long-lived cloud key on the box. |
 | Setup | `store.ts` registers the store (plan `enterprise`, no payment). No provisioning job runs. | `PROVISIONING_PROVIDER` stays unset, so the controller cannot launch a server. |
 | Images | Built on the box from the commit's public tarball. | Live's images are arm64 and the box is x86_64; live's public keys and hosts are also built into them. |
-| GitHub to box | A GitHub-hosted job joins the tailnet and runs one SSH command that accepts only a commit. | **Never a self-hosted runner:** the repository is public, so a stranger's pull request could run code on the box. |
+| GitHub to box | Each stage is a GitHub-hosted job that joins the tailnet and runs one SSH command. The key accepts the release stages and status, nothing else. | **Never a self-hosted runner:** the repository is public, so a stranger's pull request could run code on the box. |
 | Address | `*.localhost` through an SSH forward at first; a separate test domain later. | Under `jeffistores.in`, browsers would send live's sign-in cookies to the test store (`COOKIE_DOMAIN`). |
 | Data | Made-up products, customers and orders. | Never a copy of live or of the local database, which holds real customers. |
-| If the box is off | The test update fails by itself. The production release is not blocked. | It is a laptop on home Wi-Fi. |
+| If the box is off | Only the Razer lane fails. The production release is not blocked. | It is a laptop on home Wi-Fi. |
 
 ## Kept off
 

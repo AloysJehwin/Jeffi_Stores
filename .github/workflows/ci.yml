@@ -40,6 +40,10 @@ name: Jeffi Stores Pipeline
 #     Every AWS job is skipped: that cluster stays frozen and its RDS is the pre-cutover copy. So is razer: its path
 #     is the AWS core (razer-release.sh), which stops at the cutover.
 #
+# Beside them, the Razer lane (TEST_STORE=on; .github/workflows/test-store.yml): the test store on the Razer box, so the
+# change can be tried before the approval. It starts after Lint and Type check and never holds the release back:
+#   Test store: Build · Razer ─→ DB · Razer · platform, store ─→ Release · Razer · <service> ─→ Smoke · Razer
+#
 # One DB stage: the flagship (jeffi_stores, the platform set: schema diff, manual.sql, control-plane diff, plan
 # seed, then migrations) and every store tenant's own database (the tenant set: the schema fan-out, then the tenant
 # migrations, in a one-off Job from the release's controller image) side by side, each schema before its
@@ -903,6 +907,17 @@ jobs:
         if: needs.init.outputs.release == 'true'
         run: echo "Approved ${GITHUB_SHA::8} ${{ env.DRY_FLAG }}"
 
+  # ── Razer: the test store, before the approval ──────────────────────────────────────────────
+  # Not in `checks`' needs: with the box off, only this lane fails and the release goes on.
+  test-store:
+    name: Test store
+    needs: [init, lint, typecheck]
+    if: needs.init.outputs.release == 'true' && vars.TEST_STORE == 'on' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+    concurrency: { group: test-store, cancel-in-progress: false } # one store: feat/feature-release pushes wait their turn too
+    uses: ./.github/workflows/test-store.yml
+    with: { commit: "${{ github.sha }}", advisory: true }
+    secrets: inherit
+
   # ── Release: one approval, the databases, then each service ─────────────────────────────────
 
   # Off once FLAGSHIP_CLOUD=azure: the stores' databases are then reached from the Azure cluster (db-azure · tenants).
@@ -1310,4 +1325,5 @@ jobs:
             sleep $(( i * 10 ))
           done
           { echo "## Release ${GITHUB_SHA::8}"; echo; echo "| Stage | Result |"; echo "|---|---|"; echo "$jobs" | awk -F'\t' '{print "| " $1 " | " $2 " |"}'; } >> "$GITHUB_STEP_SUMMARY"
-          if echo "$jobs" | awk -F'\t' '$2 == "failure" || $2 == "cancelled"' | grep -q .; then echo "::error::Release did not complete"; exit 1; fi
+          # The test store lane is advisory: its result is in the table, but production did not depend on it.
+          if echo "$jobs" | awk -F'\t' '$1 !~ /^Test store/ && ($2 == "failure" || $2 == "cancelled")' | grep -q .; then echo "::error::Release did not complete"; exit 1; fi

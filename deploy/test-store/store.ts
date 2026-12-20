@@ -39,7 +39,7 @@ async function storeDatabase() {
   await ensureStoreAppRole(slug)
   const products = await withTenantAdminPool(target, async pool => Number((await pool.query('SELECT count(*) AS n FROM products')).rows[0].n))
   if (!products) {
-    await seedTenantData(target.endpoint, TENANT_DB_NAME, process.env.SEED_PROFILE || 'electronics', auth)
+    await seedTenantData(target.endpoint, TENANT_DB_NAME, process.env.SEED_PROFILE || 'Electronics & Gadgets', auth)
     console.log('store database: starter catalogue added')
   }
   await withTenantAdminPool(target, async pool => {

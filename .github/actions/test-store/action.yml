@@ -1,0 +1,29 @@
+name: Test store command
+description: Joins the tailnet as tag:ci and runs one `test-store` command on the Razer box. Its SSH key accepts the release stages and status, nothing else.
+inputs:
+  run: { description: 'The command, e.g. "db <commit> platform"', required: true }
+  ts-oauth-client-id: { description: Tailscale OAuth client, required: true }
+  ts-oauth-secret: { description: Its secret, required: true }
+  host: { description: user@tailnet address, required: true }
+  known-host: { description: The box's SSH host key line, required: true }
+  ssh-key: { description: The release-only SSH key, required: true }
+runs:
+  using: composite
+  steps:
+    - uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
+      with:
+        oauth-client-id: ${{ inputs.ts-oauth-client-id }}
+        oauth-secret: ${{ inputs.ts-oauth-secret }}
+        tags: tag:ci
+    - shell: bash
+      env:
+        RUN: ${{ inputs.run }}
+        HOST: ${{ inputs.host }} # a secret, so this public log never shows it
+        KNOWN_HOST: ${{ inputs.known-host }}
+        KEY: ${{ inputs.ssh-key }}
+      run: |
+        set -euo pipefail
+        umask 077; mkdir -p ~/.ssh
+        printf '%s\n' "$KEY" > ~/.ssh/test-store; printf '%s\n' "$KNOWN_HOST" > ~/.ssh/test-store-host
+        ssh -i ~/.ssh/test-store -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/test-store-host" \
+          -o ConnectTimeout=30 -o ConnectionAttempts=3 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "$HOST" "$RUN"

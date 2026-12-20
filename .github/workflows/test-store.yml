@@ -1,13 +1,15 @@
 name: Test store
 
-# Every push to feat/feature-release and main goes to the test store on the Razer box (deploy/test-store): a whole
-# Enterprise store with made-up data, so a change is tried there before it is merged and not on live. By hand it takes
-# any commit of this repository's branches.
-# GitHub only says which commit: the box fetches the public source and builds it. The job joins the tailnet as tag:ci
-# and its SSH key can do one thing there, `release <commit>`. It is not part of the live release and never holds it up.
+# The Razer lane: a whole Enterprise store with made-up data on the Razer box (deploy/test-store), in the stages of the
+# AWS and Azure lanes:
+#   Build · Razer ─→ DB · Razer · platform, store ─→ Release · Razer · <service> ─→ Smoke · Razer
+# A push to feat/feature-release runs it here, so a change is tried before it is merged. A release of main runs it
+# inside the pipeline (ci.yml, test-store), beside AWS and Azure and before the approval. By hand it takes any commit of
+# this repository's branches. The box fetches the public source and builds it: GitHub only says which commit and stage.
+# Its SSH key can run those stages and nothing else.
 on:
   push:
-    branches: [main, feat/feature-release]
+    branches: [feat/feature-release]
     paths-ignore: ['docs/**', '**/*.md', '**/graphify-out/**']
   workflow_dispatch:
     inputs:
@@ -15,24 +17,35 @@ on:
         description: Commit to run (default, the branch this is started from)
         type: string
         default: ''
+  workflow_call:
+    inputs:
+      commit: { type: string, default: '' }
+      # The box is a laptop: when it is off, a production release carries on and only this lane shows the failure.
+      advisory: { type: boolean, default: false }
 
 permissions:
   contents: read
 
+# One store: a newer commit waits for the running one and replaces any other that waits. Called from the pipeline, the
+# calling job holds that group.
 concurrency:
-  group: test-store # one box; a newer commit waits for the running one and replaces any other that waits
+  group: ${{ inputs.advisory && format('test-store-lane-{0}', github.run_id) || 'test-store' }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Release to the test store
-    if: ${{ vars.TEST_STORE == 'on' }} # a repository variable; off until the box is set up
+  build:
+    name: Build · Razer
+    if: vars.TEST_STORE == 'on' # a repository variable: the lane's switch
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
+    continue-on-error: ${{ inputs.advisory == true }}
     environment: test-store
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      done: ${{ steps.done.outputs.done }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { persist-credentials: false, fetch-depth: 0, filter: 'blob:none' }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - name: Commit
         id: commit
         env: { ASKED: '${{ inputs.commit }}' }
@@ -43,20 +56,86 @@ jobs:
           # A fork's commit can be fetched by hash too; only what is on a branch here may run on the box.
           [ -n "$(git branch -r --contains "$sha")" ] || { echo "$sha is on no branch of this repository"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
+      - name: Images built on the box, one at a time, and the store's settings
+        uses: ./.github/actions/test-store
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-      - name: Release
-        env:
-          KEY: ${{ secrets.TEST_STORE_SSH_KEY }}
-          KNOWN_HOST: ${{ secrets.TEST_STORE_KNOWN_HOST }}
-          HOST: ${{ secrets.TEST_STORE_HOST }} # a secret so this public log never shows it
-          SHA: ${{ steps.commit.outputs.sha }}
-        run: |
-          set -euo pipefail
-          umask 077; mkdir -p ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/test-store; printf '%s\n' "$KNOWN_HOST" > ~/.ssh/test-store-host
-          ssh -i ~/.ssh/test-store -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/test-store-host" \
-            -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "$HOST" "release $SHA"
+          run: build ${{ steps.commit.outputs.sha }}
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          host: ${{ secrets.TEST_STORE_HOST }}
+          known-host: ${{ secrets.TEST_STORE_KNOWN_HOST }}
+          ssh-key: ${{ secrets.TEST_STORE_SSH_KEY }}
+      - id: done
+        run: echo "done=true" >> "$GITHUB_OUTPUT"
+
+  # Both databases before any service moves. The box runs one stage at a time, and the store's waits for the platform's.
+  db:
+    name: DB · Razer · ${{ matrix.db }}
+    needs: build
+    if: needs.build.outputs.done == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: ${{ inputs.advisory == true }}
+    environment: test-store
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [platform, store]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: ${{ matrix.db == 'platform' && 'jeffi_stores (schema diff, control-plane diff, plan seed, migrations)' || 'the store database (tenant set and migrations, in the release controller image)' }}
+        uses: ./.github/actions/test-store
+        with:
+          run: db ${{ needs.build.outputs.sha }} ${{ matrix.db }}
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          host: ${{ secrets.TEST_STORE_HOST }}
+          known-host: ${{ secrets.TEST_STORE_KNOWN_HOST }}
+          ssh-key: ${{ secrets.TEST_STORE_SSH_KEY }}
+
+  release:
+    name: Release · Razer · ${{ matrix.service }}
+    needs: [build, db]
+    if: needs.build.outputs.done == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: ${{ inputs.advisory == true }}
+    environment: test-store
+    strategy:
+      fail-fast: false # a service already moving finishes
+      matrix:
+        service: [controller, storefront, admin, business, messaging, documents]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: ${{ matrix.service }} at this commit, with its smoke test
+        uses: ./.github/actions/test-store
+        with:
+          run: roll ${{ needs.build.outputs.sha }} ${{ matrix.service }}
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          host: ${{ secrets.TEST_STORE_HOST }}
+          known-host: ${{ secrets.TEST_STORE_KNOWN_HOST }}
+          ssh-key: ${{ secrets.TEST_STORE_SSH_KEY }}
+
+  smoke:
+    name: Smoke · Razer
+    needs: [build, release]
+    if: needs.build.outputs.done == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: ${{ inputs.advisory == true }}
+    environment: test-store
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: Every service at this commit, and its pages through the edge
+        uses: ./.github/actions/test-store
+        with:
+          run: finish ${{ needs.build.outputs.sha }}
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          host: ${{ secrets.TEST_STORE_HOST }}
+          known-host: ${{ secrets.TEST_STORE_KNOWN_HOST }}
+          ssh-key: ${{ secrets.TEST_STORE_SSH_KEY }}
