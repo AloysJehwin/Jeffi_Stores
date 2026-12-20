@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// Studio corrections: today's free ones first, the rest charged per correction, and only at the price the owner saw.
+// Studio corrections: the week's free one first, the rest charged per correction, and only at the price the owner saw.
 
 const m = vi.hoisted(() => ({
   used: 0,
@@ -35,7 +35,7 @@ vi.mock('@controller/lib/showcase-builder/build', () => ({ WALLET_URL: '/dashboa
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: m.funded }))
 
 import { claimCorrection, runCorrection } from '@controller/lib/site-studio/corrections'
-import { CORRECTION_PRICE_INR, CORRECTIONS_FREE_PER_DAY } from '@controller/lib/site-studio/allowance'
+import { CORRECTION_PRICE_INR, CORRECTIONS_FREE_PER_WEEK } from '@controller/lib/site-studio/allowance'
 
 const session = { id: 's1', owner_id: 'o1', product: 'store' } as any
 const gaveBack = () => m.poolQuery.mock.calls.filter(c => c[0].includes('used - $2')).map(c => c[1]?.[1])
@@ -48,25 +48,25 @@ beforeEach(() => {
 })
 
 describe('claimCorrection', () => {
-  it('is free within the day', async () => {
+  it('is free within the week', async () => {
     const r = await claimCorrection(session, 1, undefined)
     expect(r).toEqual({ ok: true, correction: expect.objectContaining({ free: 1, chargeInr: 0 }) })
     expect(m.used).toBe(1)
+    for (const [sql] of client.query.mock.calls) if (sql.includes('site_studio_corrections')) expect(sql).toContain("date_trunc('week'")
   })
 
   it('charges what the free ones do not cover, only at the price shown', async () => {
-    m.used = CORRECTIONS_FREE_PER_DAY - 2
     const unseen = await claimCorrection(session, 5, undefined)
-    expect(unseen).toMatchObject({ ok: false, status: 409, extra: { code: 'price_changed', chargeInr: 3 * CORRECTION_PRICE_INR } })
-    expect(gaveBack()).toEqual([2])
+    expect(unseen).toMatchObject({ ok: false, status: 409, extra: { code: 'price_changed', chargeInr: 4 * CORRECTION_PRICE_INR } })
+    expect(gaveBack()).toEqual([1])
 
-    m.used = CORRECTIONS_FREE_PER_DAY - 2
+    m.used = 0
     const r = await claimCorrection(session, 5, CORRECTION_PRICE_INR)
-    expect(r).toEqual({ ok: true, correction: expect.objectContaining({ free: 2, chargeInr: 3 * CORRECTION_PRICE_INR, tenantId: 't1' }) })
+    expect(r).toEqual({ ok: true, correction: expect.objectContaining({ free: 1, chargeInr: 4 * CORRECTION_PRICE_INR, tenantId: 't1' }) })
   })
 
   it('blocks without a wallet or with too little in it', async () => {
-    m.used = CORRECTIONS_FREE_PER_DAY
+    m.used = CORRECTIONS_FREE_PER_WEEK
     m.getOwnerTenants.mockResolvedValue([])
     expect(await claimCorrection(session, 1, CORRECTION_PRICE_INR)).toMatchObject({ ok: false, status: 402, extra: { code: 'wallet_low', topUpUrl: null } })
     m.getOwnerTenants.mockResolvedValue([{ id: 't1', status: 'active' }])

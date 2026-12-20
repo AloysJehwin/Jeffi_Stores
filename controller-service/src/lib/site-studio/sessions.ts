@@ -3,6 +3,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import type { StudioProduct } from '@/lib/site/studio/types'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { CORRECTIONS_WEEK_SQL } from './allowance'
 
 // The AI Site Studio (site_studio_sessions): the onboarding "Your site" step writes the store's (one per owner), the
 // preview reads it and the build_site provisioning step installs it; the Showcase builder writes one per site
@@ -51,8 +52,8 @@ export interface StudioSession {
   generated_at: string | null
   tweaks_today: number
   tweaks_day: string | null
-  /** The owner's free corrections used today, across their studios (site_studio_corrections). */
-  corrections_today?: number
+  /** The owner's free corrections used this week, across their studios (site_studio_corrections). */
+  corrections_week?: number
   /** A Showcase's free generation, still unclaimed, is held back: the owner has another site never paid for. */
   free_blocked?: boolean
   tenant_id: string | null
@@ -70,7 +71,7 @@ const COLS = `id, owner_id, product, site_id, status, answers, brief, plan, dire
   spent_inr::float8 AS spent_inr, free_used_at, generated_at, tweaks_today, to_char(tweaks_day, 'YYYY-MM-DD') AS tweaks_day, tenant_id, installed_at,
   created_at, updated_at,
   COALESCE((SELECT c.used FROM site_studio_corrections c WHERE c.owner_id = site_studio_sessions.owner_id
-    AND c.day = (now() AT TIME ZONE 'Asia/Kolkata')::date), 0) AS corrections_today,
+    AND c.day = ${CORRECTIONS_WEEK_SQL}), 0) AS corrections_week,
   (product = 'showcase' AND free_used_at IS NULL AND EXISTS (SELECT 1 FROM showcase_sites o
     WHERE o.owner_id = site_studio_sessions.owner_id AND o.id IS DISTINCT FROM site_studio_sessions.site_id
       AND (o.status = 'draft' OR o.paid_until IS NULL OR o.published_at IS NULL OR o.paid_until < o.published_at + interval '${NEVER_PAID}'))) AS free_blocked`

@@ -103,7 +103,7 @@ Marketing sends are blocked when the balance can't cover them (`messagingGateAll
 
 ## For the main session (site-builder charges, not edited here)
 
-- **Studio free corrections are per owner per IST day.**
+- **Studio free corrections are per owner per IST day.** (Since 2026-12-20: one per IST week, `CORRECTIONS_FREE_PER_WEEK`.)
   - Where: `controller lib/site-studio/allowance.ts` sets `CORRECTIONS_FREE_PER_DAY = 3` and resets on `today()` (IST); `corrections.ts` handles `takeFree` and the `corrections_today` counter.
   - For "3 per week", the reset key has to become an IST week.
   - The paid path is sound: `claimCorrection` refuses unless the price shown matches `CORRECTION_PRICE_INR` (₹20), and the charge is the server's price.
