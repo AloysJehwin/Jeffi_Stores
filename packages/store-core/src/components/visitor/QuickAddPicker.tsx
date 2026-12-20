@@ -12,7 +12,7 @@ import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouti
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { trackAddToCart } from '@/lib/client/analytics'
 import QuantityInput from '@/components/shared/QuantityInput'
@@ -474,9 +474,9 @@ export default function QuickAddPicker({
                   {t('product.price.rupees', { amount: amount(mrp) })}
                 </span>
               )}
-              {discountPct != null && discountPct > 0 && (
+              {mrpDiscountPct(mrp, displayPrice) > 0 && (
                 <span className="ui-badge rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white">
-                  {t('product.price.off', { percent: discountPct })}
+                  {t('product.price.off', { percent: mrpDiscountPct(mrp, displayPrice) })}
                 </span>
               )}
             </div>

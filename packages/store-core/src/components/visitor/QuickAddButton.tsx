@@ -12,6 +12,7 @@ import { useCartOptional } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
 import { useToast } from '@/contexts/ToastContext'
 import QuickAddPicker, { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
+import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { bp } from '@/lib/shared/business-path'
 
@@ -338,9 +339,9 @@ function SimpleQtyPicker({
               {t('product.price.rupees', { amount: amount(mrp) })}
             </span>
           )}
-          {discountPct != null && discountPct > 0 && (
+          {mrpDiscountPct(mrp, displayPrice) > 0 && (
             <span className="ui-badge rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white">
-              {t('product.price.off', { percent: discountPct })}
+              {t('product.price.off', { percent: mrpDiscountPct(mrp, displayPrice) })}
             </span>
           )}
         </div>

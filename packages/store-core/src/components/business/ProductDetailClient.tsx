@@ -501,7 +501,6 @@ export default function ProductDetailClient({
           variants={hasVariants ? product.product_variants : []}
           variantType={product.variant_type || t('variantFallback')}
           initialSkuParam={initialSkuParam}
-          discountPct={product.discount_pct != null ? Number(product.discount_pct) : null}
           extraDeliveryDays={Number(product.extra_delivery_days ?? 0)}
           // Bulk orders take the product's lead time when it is longer than normal handling.
           handlingDays={Math.max(Number(product.handling_days ?? 2), Number((product as { lead_time_days?: number | null }).lead_time_days ?? 0))}

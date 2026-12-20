@@ -221,49 +221,17 @@ export function useProductPurchase(
   const displaySku = hasVariants && selectedVariant ? selectedSubVariant?.sku || selectedVariant.sku : sku
 
   const gstMultiplier = 1 + (gstPercentage ?? 0) / 100
-  const toInclGst = (ex: number) => round2(ex * gstMultiplier)
-  const toExGst = (incl: number) => (gstMultiplier > 0 ? round2(incl / gstMultiplier) : incl)
-  const discFactor = 1 - (discountPct ?? 0) / 100
-
-  // Sale price = MRP × (1 − discount_pct) when the product carries a discount, in the GST basis shown.
-  const priceFromMrp = (inclMrp: number | null | undefined, exGstMrp: number | null | undefined): number | null => {
-    if (!(discountPct != null && discountPct > 0)) return null
-    const mrpBasis = !gstEnabled
-      ? exGstMrp != null && Number(exGstMrp) > 0
-        ? Number(exGstMrp)
-        : inclMrp != null && Number(inclMrp) > 0
-          ? toExGst(Number(inclMrp))
-          : null
-      : inclMrp != null && Number(inclMrp) > 0
-        ? Number(inclMrp)
-        : exGstMrp != null && Number(exGstMrp) > 0
-          ? toInclGst(Number(exGstMrp))
-          : null
-    return mrpBasis != null ? round2(mrpBasis * discFactor) : null
-  }
-
-  const listPrice = hasVariants
-    ? (() => {
-        if (selectedSubVariant) {
-          const fromMrp = priceFromMrp(num(selectedSubVariant.mrp), null)
-          if (fromMrp != null) return fromMrp
-          if (!gstEnabled) return round2(pickUnitPrice({ inclusive: selectedSubVariant.price, exGst: selectedSubVariant.price_ex_gst }, false))
-          if (selectedSubVariant.price != null) return round2(Number(selectedSubVariant.price))
-          if (selectedSubVariant.price_ex_gst != null) return toInclGst(Number(selectedSubVariant.price_ex_gst))
-        }
-        if (selectedVariant) {
-          const fromMrp = priceFromMrp(num(selectedVariant.mrp), num(selectedVariant.mrp_ex_gst))
-          if (fromMrp != null) return fromMrp
-          if (!gstEnabled) return round2(pickUnitPrice({ inclusive: selectedVariant.price, exGst: selectedVariant.price_ex_gst }, false))
-          if (selectedVariant.price != null) return round2(Number(selectedVariant.price))
-        }
-        return round2(pickUnitPrice({ inclusive: basePrice, exGst: basePriceExGst }, gstEnabled))
-      })()
-    : (() => {
-        const fromMrp = priceFromMrp(mrp, null)
-        if (fromMrp != null) return fromMrp
-        return round2(pickUnitPrice({ inclusive: basePrice, exGst: basePriceExGst }, gstEnabled))
-      })()
+  // The stored price, as the cart charges it (lib/orders/order-commit). discount_pct is only how it was worked out:
+  // MRP less discount_pct can differ, e.g. when an option has its own discount.
+  const listPrice = round2(
+    pickUnitPrice(
+      {
+        inclusive: selectedSubVariant?.price ?? selectedVariant?.price ?? basePrice,
+        exGst: selectedSubVariant?.price_ex_gst ?? selectedVariant?.price_ex_gst ?? basePriceExGst,
+      },
+      gstEnabled
+    )
+  )
   const effectiveMrpRaw = hasVariants
     ? selectedSubVariant?.mrp != null
       ? Number(selectedSubVariant.mrp)

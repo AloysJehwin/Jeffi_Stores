@@ -92,9 +92,10 @@ describe('business ProductActions', () => {
     expect(screen.getByText(/business discount/)).toBeInTheDocument()
   })
 
-  it('applies a product discount on top of the MRP', () => {
-    render(<ProductActions {...base({ discountPct: 10, mrp: 2000, basePrice: 2000 })} />)
-    expect(screen.getByText(/Rs\.\s*1,800\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+  it('shows the stored price of the chosen option, which the cart charges', () => {
+    render(<ProductActions {...base({ mrp: 2000, basePrice: 1500, variants: [variant({ price: 1760, mrp: 2000 })] })} />)
+    expect(screen.getByText(/Rs\.\s*1,760\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText('12% off')).toBeInTheDocument()
   })
 
   it('drops the tax note and uses the ex-GST price when GST is off', () => {

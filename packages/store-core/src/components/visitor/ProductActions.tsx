@@ -355,61 +355,17 @@ export function useProductPurchase({
   const displaySku = hasVariants && selectedVariant ? selectedSubVariant?.sku || selectedVariant.sku : sku
 
   const gstMultiplier = 1 + (gstPercentage ?? 0) / 100
-  const toInclGst = (exGst: number) => round2(exGst * gstMultiplier)
-  const toExGst = (incl: number) => (gstMultiplier > 0 ? round2(incl / gstMultiplier) : incl)
-  const discFactor = 1 - (discountPct ?? 0) / 100
-
-  // Authoritative pricing model (mirrors the admin product form): when the
-  // product carries a discount_pct, the stored price/price_ex_gst equals the MRP
-  // and the discount is applied on top — so the sale price is derived as
-  // MRP × (1 − discountPct/100). When discount_pct is 0 we use the stored price
-  // as-is (it may already be discounted below MRP). MRP is taken in the correct
-  // GST basis (ex-GST when the GST flag is off).
-  const priceFromMrp = (inclMrp: number | null | undefined, exGstMrp: number | null | undefined): number | null => {
-    if (!(discountPct != null && discountPct > 0)) return null
-    const mrpBasis = !gstEnabled
-      ? exGstMrp != null && Number(exGstMrp) > 0
-        ? Number(exGstMrp)
-        : inclMrp != null && Number(inclMrp) > 0
-          ? toExGst(Number(inclMrp))
-          : null
-      : inclMrp != null && Number(inclMrp) > 0
-        ? Number(inclMrp)
-        : exGstMrp != null && Number(exGstMrp) > 0
-          ? toInclGst(Number(exGstMrp))
-          : null
-    return mrpBasis != null ? round2(mrpBasis * discFactor) : null
-  }
-
-  const effectivePrice = hasVariants
-    ? (() => {
-        if (selectedSubVariant) {
-          const fromMrp = priceFromMrp(selectedSubVariant.mrp, null)
-          if (fromMrp != null) return fromMrp
-          // No MRP on the sub-variant: fall back to its stored price.
-          if (!gstEnabled)
-            return round2(
-              pickUnitPrice({ inclusive: selectedSubVariant.price, exGst: selectedSubVariant.price_ex_gst }, false)
-            )
-          if (selectedSubVariant.price != null) return round2(Number(selectedSubVariant.price))
-          if (selectedSubVariant.price_ex_gst != null) return toInclGst(Number(selectedSubVariant.price_ex_gst))
-        }
-        if (selectedVariant) {
-          const fromMrp = priceFromMrp(selectedVariant.mrp, selectedVariant.mrp_ex_gst)
-          if (fromMrp != null) return fromMrp
-          if (!gstEnabled)
-            return round2(
-              pickUnitPrice({ inclusive: selectedVariant.price, exGst: selectedVariant.price_ex_gst }, false)
-            )
-          if (selectedVariant.price != null) return round2(Number(selectedVariant.price))
-        }
-        return round2(pickUnitPrice({ inclusive: basePrice, exGst: basePriceExGst }, gstEnabled))
-      })()
-    : (() => {
-        const fromMrp = priceFromMrp(mrp, null)
-        if (fromMrp != null) return fromMrp
-        return round2(pickUnitPrice({ inclusive: salePrice ?? basePrice, exGst: basePriceExGst }, gstEnabled))
-      })()
+  // The stored price, as the cart charges it (orders/create). discount_pct is only how it was worked out:
+  // MRP less discount_pct can differ, e.g. when an option has its own discount.
+  const effectivePrice = round2(
+    pickUnitPrice(
+      {
+        inclusive: selectedSubVariant?.price ?? selectedVariant?.price ?? salePrice ?? basePrice,
+        exGst: selectedSubVariant?.price_ex_gst ?? selectedVariant?.price_ex_gst ?? basePriceExGst,
+      },
+      gstEnabled
+    )
+  )
   const effectiveMrpRaw = hasVariants
     ? selectedSubVariant?.mrp != null
       ? Number(selectedSubVariant.mrp)
