@@ -8,7 +8,7 @@ import { Check } from 'lucide-react'
 export const EASE = [0.2, 0.7, 0.2, 1] as const
 
 /** A step change: forward slides left, back slides right. It settles at `transform: none`, so fixed overlays inside still work. */
-export function StepSlide({ index, children }: { index: number; children: ReactNode }) {
+export function StepSlide({ index, children, room = '-mx-3 px-3' }: { index: number; children: ReactNode; room?: string }) {
   const reduce = useReducedMotion()
   const [nav, setNav] = useState({ index, dir: 1 })
   if (nav.index !== index) setNav({ index, dir: index > nav.index ? 1 : -1 })
@@ -19,7 +19,7 @@ export function StepSlide({ index, children }: { index: number; children: ReactN
   }
   return (
     // The side room keeps focus rings and card shadows from being clipped while the width is.
-    <div className="-mx-3 min-w-0 overflow-x-clip px-3">
+    <div className={`min-w-0 overflow-x-clip ${room}`}>
       <AnimatePresence mode="wait" initial={false} custom={nav.dir}>
         <motion.div key={index} custom={nav.dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}>
           {children}
