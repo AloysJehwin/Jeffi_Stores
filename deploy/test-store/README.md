@@ -45,7 +45,8 @@ sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/
 
 ## Address
 Live's edge passes `teststore.jeffistores.in` and its sister hosts to the box over Tailscale
-(`deploy/k8s/platform/49-test-store.yaml`). Once that is released and the tailnet lets `tag:server-prod` reach the box on 13000:
+(`deploy/k8s/platform/49-test-store.yaml`), and the tailnet lets `tag:server-prod` reach it on 13000. The box is on this address since
+2026-12-20, so the `*.localhost` addresses above no longer open; the mailbox does. What moves a box there:
 
 1. On the box, from a copy of this folder: `sudo bash setup.sh --public jeffistores.in`, then `sudo test-store release <commit>`.
    The apps are built for one address, so this builds them again.
