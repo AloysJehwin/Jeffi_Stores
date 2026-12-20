@@ -46,9 +46,7 @@ export async function showcaseGenerate(_owner: Owner, session: StudioSession, bo
   }
 
   const priceInr = SHOWCASE_REDESIGN_PRICE_INR
-  // A client that sends no price confirmed the older "never more than ₹100", which covers it.
-  const shown = body?.priceInr
-  if (body?.expect !== 'paid' || (shown !== undefined && Number(shown) !== priceInr)) {
+  if (body?.expect !== 'paid' || Number(body.priceInr) !== priceInr) {
     return fail(`Your free design is used. Designing your page again costs ${inr(priceInr)} from your wallet.`, 409, { code: 'price_changed', priceInr })
   }
   // The site's workspace pays, else the owner's active one (as for hosting); a draft with neither gets the workspace

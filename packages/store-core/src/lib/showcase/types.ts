@@ -146,8 +146,9 @@ export const SHOWCASE_MULTILINGUAL_PRICE_INR = 99
 export const SHOWCASE_TRIAL_DAYS = 7
 /** @deprecated SHOWCASE_TRIAL_DAYS. */
 export const SHOWCASE_FREE_DAYS = SHOWCASE_TRIAL_DAYS
-/** A redesign (any AI design of the page after the free one) costs this from the workspace's wallet, flat. */
-export const SHOWCASE_REDESIGN_PRICE_INR = 50
+/** A redesign (any AI design of the page after the free one) costs this from the workspace's wallet, flat:
+ *  ~₹150 of AI (10-11 Opus sections, 2026-12-20) with a margin. */
+export const SHOWCASE_REDESIGN_PRICE_INR = 199
 /** One picture made by AI for the page, from the same wallet, flat. */
 export const SHOWCASE_PICTURE_PRICE_INR = 20
 
