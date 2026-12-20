@@ -91,6 +91,20 @@ describe('ProductActions', () => {
     expect(screen.getAllByText('Rs. 2,360.00').length).toBeGreaterThan(0)
   })
 
+  it("shows the stored price the cart charges, not MRP less the product's discount", () => {
+    const own = variant('a', { price: 1320, price_ex_gst: 1118.64, sub_variants: [] })
+    const sub = { id: 's1', sub_variant_name: 'Red', sku: 'SUB', price: 1410, mrp: 1500, price_ex_gst: 1194.92, stock_status: 'In Stock', is_active: true }
+    const { unmount } = mount({ discountPct: 20, variants: [own, variant('b', { sub_variant_type: 'Colour', sub_variants: [sub] })] })
+    expect(screen.getAllByText('Rs. 1,320.00').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Rs. 1,200.00')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
+    expect(screen.getAllByText('Rs. 1,410.00').length).toBeGreaterThan(0)
+    unmount()
+    gstEnabled = false
+    mount({ discountPct: 20, variants: [own] })
+    expect(screen.getAllByText('Rs. 1,118.64').length).toBeGreaterThan(0)
+  })
+
   it('selecting a variant puts its SKU in the URL and view-tracks it once', async () => {
     mount({ variants: [variant('a'), variant('b')] })
     expect(window.location.search).toContain('sku=SKU-a')
