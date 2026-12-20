@@ -581,38 +581,31 @@ CREATE FUNCTION public.record_product_prices(p_product uuid) RETURNS void
     AS $$
 -- Appends to product_price_history every selling price of the product that differs from the last one
 -- recorded: each active variant and sub-variant, and the product itself (its lowest active price when it
--- has variants, as cards show it). The selling price follows the storefront: MRP less the product's
--- discount_pct when one is set, else the stored price.
+-- has variants, as cards show it). The selling price is the stored one, which the cart charges; discount_pct
+-- is only how it was worked out, and MRP less discount_pct can differ from it.
 BEGIN
   INSERT INTO product_price_history (product_id, variant_id, sub_variant_id, price, price_ex_gst, mrp, recorded_at)
   WITH p AS (
-    SELECT has_variants, base_price, price_ex_gst, mrp, mrp_ex_gst,
-           COALESCE(discount_pct, 0) / 100 AS d, 1 + COALESCE(gst_percentage, 0) / 100 AS g
+    SELECT has_variants, base_price, price_ex_gst, mrp, 1 + COALESCE(gst_percentage, 0) / 100 AS g
     FROM products WHERE id = p_product
   ),
   raw AS (
-    SELECT pv.id AS variant_id, NULL::uuid AS sub_variant_id, pv.price, pv.price_ex_gst, pv.mrp, pv.mrp_ex_gst,
+    SELECT pv.id AS variant_id, NULL::uuid AS sub_variant_id, pv.price, pv.price_ex_gst, pv.mrp,
            NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active) AS leaf
     FROM product_variants pv
     WHERE pv.product_id = p_product AND pv.is_active AND pv.price IS NOT NULL
     UNION ALL
-    SELECT sv.variant_id, sv.id, sv.price, sv.price_ex_gst, sv.mrp, sv.mrp_ex_gst, true
+    SELECT sv.variant_id, sv.id, sv.price, sv.price_ex_gst, sv.mrp, true
     FROM product_sub_variants sv JOIN product_variants pv ON pv.id = sv.variant_id
     WHERE pv.product_id = p_product AND pv.is_active AND sv.is_active AND sv.price IS NOT NULL
   ),
   priced AS (
-    SELECT r.variant_id, r.sub_variant_id, r.leaf, r.mrp,
-           CASE WHEN p.d > 0 AND r.mrp > 0 THEN round(r.mrp * (1 - p.d), 2) ELSE r.price END AS price,
-           CASE WHEN p.d > 0 AND r.mrp_ex_gst > 0 THEN round(r.mrp_ex_gst * (1 - p.d), 2)
-                WHEN p.d > 0 AND r.mrp > 0 THEN round(r.mrp / p.g * (1 - p.d), 2)
-                ELSE COALESCE(NULLIF(r.price_ex_gst, 0), round(r.price / p.g, 2)) END AS price_ex_gst
+    SELECT r.variant_id, r.sub_variant_id, r.leaf, r.mrp, r.price,
+           COALESCE(NULLIF(r.price_ex_gst, 0), round(r.price / p.g, 2)) AS price_ex_gst
     FROM raw r, p
   ),
   own AS (
-    SELECT CASE WHEN p.d > 0 AND p.mrp > 0 THEN round(p.mrp * (1 - p.d), 2) ELSE p.base_price END AS price,
-           CASE WHEN p.d > 0 AND p.mrp_ex_gst > 0 THEN round(p.mrp_ex_gst * (1 - p.d), 2)
-                WHEN p.d > 0 AND p.mrp > 0 THEN round(p.mrp / p.g * (1 - p.d), 2)
-                ELSE COALESCE(NULLIF(p.price_ex_gst, 0), round(p.base_price / p.g, 2)) END AS price_ex_gst,
+    SELECT p.base_price AS price, COALESCE(NULLIF(p.price_ex_gst, 0), round(p.base_price / p.g, 2)) AS price_ex_gst,
            p.mrp, p.has_variants
     FROM p
   ),

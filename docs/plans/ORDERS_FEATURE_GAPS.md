@@ -144,6 +144,7 @@ The text says nothing about MRP, the "% off" figure, badges, ads, product feeds,
   - Statement-level triggers on `products`, `product_variants` and `product_sub_variants` feed it from every write path: admin editor, imports, bulk edits, syncs and SQL. Stock-only updates record nothing.
   - `product_prior_price(product, variant, sub)` returns `{price, priceExGst, since}`.
   - The baseline migration `2026-12-18_price_history_baseline.sql` records today's prices.
+  - The recorded price is the stored one, which the cart charges. Until 20 December 2026 it was MRP less `discount_pct`, which can differ; `2026-12-20_price_history_charged_price.sql` replaces the function and corrects the rows.
   - The three foreign keys are in `deploy/k8s/db/manual.sql`, since the schema diff skips FKs.
 - **Read helpers:** `lib/catalog/prior-price.ts` (server, 2-minute per-tenant memo) and `prior-price-shared.ts` (client-safe). The list and card queries select `prior_price`; product pages load every level.
 - **Shown on:**
