@@ -1,17 +1,19 @@
 # Test store on the Razer box
 
-**Status:** approved and built 2026-12-20 (`deploy/test-store/`, its README has the commands). The pipeline is off until the box's
-Tailscale rule and deploy key are in place.
+**Status:** approved and built 2026-12-20 (`deploy/test-store/`, its README has the commands). The deploy key and the Tailscale
+rule are in place; the repository variable `TEST_STORE` switches the pipeline on.
 
 **Goal:** one permanent Enterprise store (storefront, admin, business portal, messaging, documents) on the Razer box, set up by
 hand, updated by GitHub Actions, where a change is tried before the production release is approved. No cloud servers.
 
 ## The flow
-1. A merge to `main` starts the normal pipeline. Beside it, `test-store.yml` updates the test store to the same commit.
+1. A push to `feat/feature-release` runs `test-store.yml`, so a change can be tried before it is merged. A merge to `main` runs it
+   again beside the normal pipeline. Pushes that change only docs or the code graph are skipped.
 2. The box builds the images, applies the database changes to the test databases, moves the apps over and runs a smoke test.
+   One release runs at a time; of the commits that wait, only the newest is released.
 3. The founder tries the change on the test store, then approves `production`, as today.
 
-Run by hand, the same workflow takes any commit on a branch, to try `feat/feature-release` before it is merged.
+Run by hand, the same workflow takes any commit on a branch.
 
 ## Decisions
 
@@ -47,8 +49,6 @@ Run by hand, the same workflow takes any commit on a branch, to try `feat/featur
 - Real messages, payments, deliveries, marketplace listings, or behaviour under heavy traffic.
 
 ## Needed from the founder
-- One Tailscale rule: the pipeline may reach the box on SSH only.
-- The pipeline's SSH key, allowed on the box and stored as a GitHub secret.
 - Razorpay test keys, typed into the test store's payment settings.
 - Later, a test domain outside `jeffistores.in`.
 

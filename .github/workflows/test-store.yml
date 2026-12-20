@@ -1,12 +1,14 @@
 name: Test store
 
-# Every commit that lands on main goes to the test store on the Razer box (deploy/test-store): a whole Enterprise store
-# with made-up data, so it is tried there and not on live. By hand it takes any commit of this repository's branches.
+# Every push to feat/feature-release and main goes to the test store on the Razer box (deploy/test-store): a whole
+# Enterprise store with made-up data, so a change is tried there before it is merged and not on live. By hand it takes
+# any commit of this repository's branches.
 # GitHub only says which commit: the box fetches the public source and builds it. The job joins the tailnet as tag:ci
 # and its SSH key can do one thing there, `release <commit>`. It is not part of the live release and never holds it up.
 on:
   push:
-    branches: [main]
+    branches: [main, feat/feature-release]
+    paths-ignore: ['docs/**', '**/*.md', '**/graphify-out/**']
   workflow_dispatch:
     inputs:
       commit:

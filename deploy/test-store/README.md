@@ -19,7 +19,8 @@ keys differ. Design and limits: [`docs/plans/RAZER_TEST_STORE.md`](../../docs/pl
 2. On a Mac: `bash deploy/test-store/cloud.sh` shows the changes, `--apply` makes them.
 3. On the box: `test-store release <full commit>`.
 4. For the pipeline: `setup.sh --deploy-key <file.pub>`, the secrets `TEST_STORE_HOST` (`user@tailnet-name`), `TEST_STORE_SSH_KEY` and
-   `TEST_STORE_KNOWN_HOST` in the `test-store` environment, a Tailscale rule letting `tag:ci` reach the box on SSH only, and the
+   `TEST_STORE_KNOWN_HOST` in the `test-store` environment (only `main` and `feat/feature-release` may use it: start a manual
+   run from one of them and name any commit), a Tailscale rule letting `tag:ci` reach the box on SSH only, and the
    repository variable `TEST_STORE` set to `on`.
 
 ## Use
