@@ -15,8 +15,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1797704239.2663782,
-    "ast_hash": "a3c3cc511d7507116d0f47df217d60bb",
+    "mtime": 1797747999.1680408,
+    "ast_hash": "21719de1ae0b4eac77fe6c30182ba3c3",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -4845,8 +4845,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/next.base.js": {
-    "mtime": 1797745964.954721,
-    "ast_hash": "fcfe146a8b3e025f6280767c8aeca4b8",
+    "mtime": 1797748762.7056732,
+    "ast_hash": "d3dea9ad1da21aa1abcabf0290123739",
     "semantic_hash": ""
   },
   "packages/store-core/src/app-shell/RootLayout.tsx": {
@@ -63685,8 +63685,8 @@
     "semantic_hash": ""
   },
   "docs/plans/RAZER_TEST_STORE.md": {
-    "mtime": 1797746268.51052,
-    "ast_hash": "3d15eb58b02b988a9daba795a3b83c63",
+    "mtime": 1797748018.496814,
+    "ast_hash": "9e04e9a0f57a7ac80ea4cc2c274669e2",
     "semantic_hash": ""
   },
   "deploy/test-store/cloud.sh": {
@@ -63710,28 +63710,28 @@
     "semantic_hash": ""
   },
   "deploy/test-store/setup.sh": {
-    "mtime": 1797746028.8800435,
-    "ast_hash": "3c065bf3d860fa4e2fba28fe7c3b0396",
+    "mtime": 1797747356.6712358,
+    "ast_hash": "722def11bfc95605623bd9e6775591db",
     "semantic_hash": ""
   },
   "deploy/test-store/store.ts": {
-    "mtime": 1797746141.5268946,
-    "ast_hash": "0018a83b0e539d9eb73cb0bd5bea6536",
+    "mtime": 1797747966.2002814,
+    "ast_hash": "689d6a96107559f8fc95d4ac98115226",
     "semantic_hash": ""
   },
   "deploy/test-store/test-store.sh": {
-    "mtime": 1797746048.501463,
-    "ast_hash": "6ba131ef0f2a36befc9a0c860c1c27fc",
+    "mtime": 1797747999.1272552,
+    "ast_hash": "c5e7c834cb999ae5b60b6a2aab133865",
     "semantic_hash": ""
   },
   ".github/workflows/test-store.yml": {
-    "mtime": 1797746048.5016344,
-    "ast_hash": "b2a59626f170ba142750b12e897a12ba",
+    "mtime": 1797747999.1668243,
+    "ast_hash": "e4ce5b0db791cbf5190556b934eb52c0",
     "semantic_hash": ""
   },
   "deploy/test-store/README.md": {
-    "mtime": 1797746268.485692,
-    "ast_hash": "9a1a77c4af76ab55d2af11eec189c510",
+    "mtime": 1797748018.497204,
+    "ast_hash": "f71d051415040049fc674d439cf182b1",
     "semantic_hash": ""
   },
   "deploy/test-store/aws.yaml": {
@@ -63742,6 +63742,11 @@
   "deploy/test-store/compose.yml": {
     "mtime": 1797746107.2761264,
     "ast_hash": "a0b7cfb7065b04ce59940055ace74db3",
+    "semantic_hash": ""
+  },
+  ".github/actions/test-store/action.yml": {
+    "mtime": 1797747999.1404412,
+    "ast_hash": "87a7e54bb11c8dd85e69692f1b10875f",
     "semantic_hash": ""
   }
 }
