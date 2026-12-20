@@ -1,0 +1,40 @@
+# Test store
+
+One Enterprise store (`teststore`) with its own controller, on the Razer box, so a change is tried there and not on live.
+Docker Compose runs the same images' code, settings, routes and database steps as live; only the hosts, buckets, vault and
+keys differ. Design and limits: [`docs/plans/RAZER_TEST_STORE.md`](../../docs/plans/RAZER_TEST_STORE.md).
+
+| File | What it is |
+|---|---|
+| `setup.sh` | Prepares the box, once; run again to take new copies of the fixed files |
+| `test-store.sh` | The box's command (`/usr/local/sbin/test-store`): `release`, `status`, `mail`, `job`, `stop`, `start` |
+| `compose.yml` | The services, their networks and memory limits |
+| `settings.ts` | Live's renderer output turned into one env file per service, and Traefik's routes |
+| `db.sh`, `store.ts` | The platform database; the store's own database, starter data and owner sign-in |
+| `cloud.sh`, `aws.yaml`, `azure.bicep` | The box's AWS role, test buckets and CDN; its Azure identity and test vault |
+| `identity.mjs` | Signs the one-hour tokens that role and identity take. No cloud key is stored anywhere |
+
+## Set up
+1. Copy this folder to the box and run `sudo bash setup.sh` there.
+2. On a Mac: `bash deploy/test-store/cloud.sh` shows the changes, `--apply` makes them.
+3. On the box: `test-store release <full commit>`.
+4. For the pipeline: `setup.sh --deploy-key <file.pub>`, the secrets `TEST_STORE_HOST` (`user@tailnet-name`), `TEST_STORE_SSH_KEY` and
+   `TEST_STORE_KNOWN_HOST` in the `test-store` environment, a Tailscale rule letting `tag:ci` reach the box on SSH only, and the
+   repository variable `TEST_STORE` set to `on`.
+
+## Use
+Forward port 80, because the apps leave the port out of their redirects:
+
+```bash
+sudo ssh -F ~/.ssh/config -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
+```
+
+- Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
+- Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`; the code arrives there.
+- Scheduled jobs never run by themselves: `test-store job <id>`.
+- Back to an earlier version: `test-store release <that commit>`. Its database changes stay, as on live.
+
+## Rules
+- Made-up data only. Never copy live's or the local database here.
+- Only `rzp_test_` keys, typed into the store's own payment settings. No live provider key belongs in the test vault.
+- Nothing here runs under `jeffistores.in`; `settings.ts` refuses it, and any bucket, vault or role not named `jeffi-test-*`.

@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/.next-build
+**/.env*
+**/.venv
+**/__pycache__
+**/tests
+**/integration-tests
+**/graphify-out
+.git
+.claude
+ai-platform
+docs
+mobile-service/client

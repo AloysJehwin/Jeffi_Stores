@@ -10,6 +10,7 @@
 #   RDS_HOST, RDS_PORT, RDS_USER, RDS_DB, AWS_REGION (RDS_CONNECT_HOST/RDS_CONNECT_PORT: where to connect,
 #   e.g. a tunnel; the IAM token stays signed for RDS_HOST:RDS_PORT). --no-seed skips the control-plane seeds.
 #   or TARGET_URL=postgresql://user:pass@host:port/db for a non-IAM target (local rehearsal).
+#   SCHEMA_TEMP_URL: an empty database to load the desired schema into, instead of a throwaway docker Postgres.
 # The planned SQL is also written to $SCHEMA_DIFF_OUT (default /tmp)/schema-<set>-<db>.sql.
 # Needs docker, node, python3 (migra goes into a venv under ~/.cache) and psql.
 
@@ -24,7 +25,7 @@ done
 
 TEMP_DB="schema_diff_$$"
 
-cleanup() { docker rm -fv "$TEMP_DB" >/dev/null 2>&1 || true; }
+cleanup() { [ -n "${SCHEMA_TEMP_URL:-}" ] || docker rm -fv "$TEMP_DB" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 # psql against the target (IAM token, or TARGET_URL).
@@ -70,22 +71,27 @@ MIGRA="$VENV/bin/migra"
 # ── 2. Start temp Postgres ────────────────────────────────────────────────────
 # pgvector image: ai.sql's vector tables must exist in the desired state too. A published localhost
 # port (not the bridge IP) so this works from Docker Desktop on a Mac as well as on Linux.
-echo "── Starting temp Postgres ──"
-# Same major version as the target, so index/CHECK text normalizes the same way on both sides.
-PG_MAJOR=$(target_psql -Atc "show server_version_num" | cut -c1-2)
-docker run -d --name "$TEMP_DB" -p 127.0.0.1::5432 \
-  -e POSTGRES_PASSWORD=temp \
-  -e POSTGRES_DB=desired \
-  "pgvector/pgvector:pg${PG_MAJOR:-16}" >/dev/null
+if [ -n "${SCHEMA_TEMP_URL:-}" ]; then
+  TEMP_URL=$SCHEMA_TEMP_URL
+  [ "$(psql "$TEMP_URL" -Atc "select count(*) from pg_tables where schemaname = 'public'")" = 0 ] || { echo "SCHEMA_TEMP_URL's database is not empty" >&2; exit 1; }
+else
+  echo "── Starting temp Postgres ──"
+  # Same major version as the target, so index/CHECK text normalizes the same way on both sides.
+  PG_MAJOR=$(target_psql -Atc "show server_version_num" | cut -c1-2)
+  docker run -d --name "$TEMP_DB" -p 127.0.0.1::5432 \
+    -e POSTGRES_PASSWORD=temp \
+    -e POSTGRES_DB=desired \
+    "pgvector/pgvector:pg${PG_MAJOR:-16}" >/dev/null
 
-echo "Waiting for temp DB to be ready..."
-for i in $(seq 1 15); do
-  docker exec "$TEMP_DB" pg_isready -U postgres -q 2>/dev/null && break || true
-  sleep 2
-done
-TEMP_PORT=$(docker port "$TEMP_DB" 5432/tcp | head -1 | sed 's/.*://')
-TEMP_URL="postgresql://postgres:temp@127.0.0.1:${TEMP_PORT}/desired"
-for i in $(seq 1 15); do psql "$TEMP_URL" -qc 'select 1' >/dev/null 2>&1 && break || sleep 1; done
+  echo "Waiting for temp DB to be ready..."
+  for i in $(seq 1 15); do
+    docker exec "$TEMP_DB" pg_isready -U postgres -q 2>/dev/null && break || true
+    sleep 2
+  done
+  TEMP_PORT=$(docker port "$TEMP_DB" 5432/tcp | head -1 | sed 's/.*://')
+  TEMP_URL="postgresql://postgres:temp@127.0.0.1:${TEMP_PORT}/desired"
+  for i in $(seq 1 15); do psql "$TEMP_URL" -qc 'select 1' >/dev/null 2>&1 && break || sleep 1; done
+fi
 
 # ── 3. Load entity SQL files into temp DB ─────────────────────────────────────
 echo "── Loading desired schema into temp DB ──"

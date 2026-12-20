@@ -5,13 +5,21 @@ const { cacheHeaders } = require('./next.cache-headers')
 
 const ROOT = path.join(__dirname, '../..')
 
+// A deployment under another domain and CDN (the test store, deploy/test-store) swaps its own into the hosts written
+// below at build time; live builds set neither, so nothing changes there.
+const ROOT_DOMAIN = process.env.PLATFORM_ROOT_DOMAIN || 'jeffistores.in'
+const CDN_HOST = (process.env.PLATFORM_ROOT_DOMAIN && process.env.CLOUDFRONT_URL?.replace(/^https:\/\/|\/.*$/g, '')) || 'dm9rri2wgl1e.cloudfront.net'
+const own = s => s.replaceAll('jeffistores.in', ROOT_DOMAIN).replaceAll('dm9rri2wgl1e.cloudfront.net', CDN_HOST)
+
 const ALLOWED_ORIGINS = [
   'https://jeffistores.in',
   'https://www.jeffistores.in',
   'https://admin.jeffistores.in',
   'https://invoice.jeffistores.in',
   'https://business.jeffistores.in',
-].join(' ')
+]
+  .map(own)
+  .join(' ')
 
 // Private vault bucket (presigned uploads, media streams, PDF fetches). Baked in at build time.
 const VAULT_BUCKET = process.env.VAULT_S3_BUCKET || 'jeffi-stores-vault'
@@ -55,16 +63,16 @@ const cspFor = local => [
   "base-uri 'self'",
   "form-action 'self' https://*.jeffistores.in",
 ].join('; ')
-const CSP = cspFor(process.env.NODE_ENV !== 'production')
-const LOCAL_CSP = cspFor(true)
+const CSP = own(cspFor(process.env.NODE_ENV !== 'production'))
+const LOCAL_CSP = own(cspFor(true))
 // The Showcase editor's photo search shows the libraries' own small copies; a chosen photo is copied to our bucket.
 const STOCK_IMG = 'https://images.pexels.com https://pixabay.com https://cdn.pixabay.com'
 const forApp = (app, csp) => (app === 'controller' ? csp.replace("img-src 'self'", `img-src 'self' ${STOCK_IMG}`) : csp)
 
 // Vault hosts (vault. / vault-{slug}.) get a locked-down policy: no eval, no third-party scripts,
 // no framing, network limited to self + the vault bucket.
-const VAULT_HOST_RE = 'vault(-[a-z0-9-]+)?\\.jeffistores\\.in'
-const VAULT_CSP = [
+const VAULT_HOST_RE = `vault(-[a-z0-9-]+)?\\.${ROOT_DOMAIN.replaceAll('.', '\\.')}`
+const VAULT_CSP = own([
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -78,7 +86,7 @@ const VAULT_CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-].join('; ')
+].join('; '))
 
 // What Next holds of a request body while middleware runs: just over the largest upload (lib/shared/upload-limits.ts).
 const UPLOAD_BUFFER_BYTES = (require('./src/lib/shared/upload-limits.json').uploadMb + 1) * 1024 * 1024

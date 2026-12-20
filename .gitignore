@@ -54,6 +54,8 @@ next-env.d.ts
 # The controller's bill reader setup (docs/CONTROLLER_PROFITABILITY.md).
 !deploy/aws/costs/*.sh
 !deploy/gcp/*.sh
+# The test store on the Razer box (deploy/test-store/README.md).
+!deploy/test-store/*.sh
 # Razer host scripts: the box installs them from the release's GitHub tarball.
 !ai-platform/deploy/**/*.sh
 /scripts/*

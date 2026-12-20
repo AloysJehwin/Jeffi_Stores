@@ -1,0 +1,183 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  The test store's AWS side (deploy/test-store/README.md): its own buckets and CDN, and the one role the Razer box
+  takes. No access keys: the box signs short-lived tokens with a key that never leaves it, and the CDN serves that
+  key's public half (/.well-known/openid-configuration, /openid/v1/jwks). Nothing of production's is named here.
+  Deploy in us-east-1 with deploy/test-store/cloud.sh; deleting the stack (buckets emptied first) removes it all.
+
+Parameters:
+  Name:
+    Type: String
+    Default: jeffi-test-store
+    AllowedPattern: jeffi-test-[a-z0-9-]+
+  RootDomain:
+    Type: String
+    Default: localhost
+    Description: The test store's domain; its pages may upload to the buckets.
+  DnsZoneId:
+    Type: String
+    Default: ''
+    Description: Route 53 zone of the test domain, if it has one (the box's HTTPS certificate). Never jeffistores.in.
+
+Conditions:
+  HasZone: !Not [!Equals [!Ref DnsZoneId, '']]
+
+Resources:
+  # Product pictures and everything else a visitor may see, through the CDN only.
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${Name}-media-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [GET, PUT, POST]
+            AllowedOrigins: [!Sub 'https://*.${RootDomain}', 'http://*.localhost:13000']
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - { Id: abort-uploads, Status: Enabled, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 } }
+
+  # Vault files and documents, reached by signed links only.
+  PrivateBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${Name}-private-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [GET, PUT, POST]
+            AllowedOrigins: [!Sub 'https://*.${RootDomain}', 'http://*.localhost:13000']
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - { Id: abort-uploads, Status: Enabled, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 } }
+
+  CdnAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Ref Name
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      Tags: [{ Key: env, Value: test }]
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub '${Name}: media, and the Razer box token issuer'
+        HttpVersion: http2
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: media
+            DomainName: !GetAtt MediaBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt CdnAccess.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+        DefaultCacheBehavior:
+          TargetOriginId: media
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 60669652-455b-4ae9-85a4-c4c02393f86c # Managed-SimpleCORS
+
+  MediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref MediaBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: CdnReads
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub '${MediaBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Cdn}'
+
+  Issuer:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: !Sub 'https://${Cdn.DomainName}'
+      ClientIdList: [sts.amazonaws.com]
+      # Not used for a host with a public CA; given so that creating it needs nothing published yet.
+      ThumbprintList: ['9e99a48a9960b14926bb7f3b02e22da2b0ab7280']
+      Tags: [{ Key: env, Value: test }]
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref Name
+      Description: The test store on the Razer box (its own buckets and CDN only; it cannot message anyone)
+      MaxSessionDuration: 3600
+      Tags: [{ Key: env, Value: test }]
+      AssumeRolePolicyDocument: !Sub |
+        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Federated":"${Issuer}"},
+         "Action":"sts:AssumeRoleWithWebIdentity",
+         "Condition":{"StringEquals":{"${Cdn.DomainName}:aud":"sts.amazonaws.com","${Cdn.DomainName}:sub":"${Name}"}}}]}
+      Policies:
+        - PolicyName: test-store
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Files
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: [!Sub '${MediaBucket.Arn}/*', !Sub '${PrivateBucket.Arn}/*']
+              - Sid: FileLists
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: [!GetAtt MediaBucket.Arn, !GetAtt PrivateBucket.Arn]
+              # The store's code must not be able to replace the key this role trusts.
+              - Sid: NotItsOwnIssuer
+                Effect: Deny
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: [!Sub '${MediaBucket.Arn}/.well-known/*', !Sub '${MediaBucket.Arn}/openid/*']
+              - Sid: Cdn
+                Effect: Allow
+                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation, cloudfront:GetDistribution]
+                Resource: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Cdn}'
+        - !If
+          - HasZone
+          - PolicyName: test-store-dns
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Sid: CertificateRecords
+                  Effect: Allow
+                  Action: [route53:ChangeResourceRecordSets, route53:ListResourceRecordSets]
+                  Resource: !Sub 'arn:aws:route53:::hostedzone/${DnsZoneId}'
+                - Sid: ZoneLookup
+                  Effect: Allow
+                  Action: [route53:GetChange, route53:ListHostedZonesByName]
+                  Resource: '*'
+          - !Ref AWS::NoValue
+
+Outputs:
+  RoleArn: { Value: !GetAtt Role.Arn }
+  MediaBucketName: { Value: !Ref MediaBucket }
+  PrivateBucketName: { Value: !Ref PrivateBucket }
+  CdnDomain: { Value: !GetAtt Cdn.DomainName }
+  CdnId: { Value: !Ref Cdn }

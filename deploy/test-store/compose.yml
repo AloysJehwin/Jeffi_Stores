@@ -1,0 +1,167 @@
+# The test store on the Razer box (README.md): one Enterprise store with its platform's controller, each on the
+# settings live's own renderer writes (settings.ts), beside the box's own Postgres. setup.sh installs this file as
+# root, so a release can change the code and settings inside these containers but never what they may reach.
+# Service names on the network are the cluster's, so nothing in the apps knows the difference.
+name: jeffi-test
+
+x-app: &app
+  restart: unless-stopped
+  init: true
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  logging: &logs { driver: json-file, options: { max-size: 20m, max-file: '3' } }
+  volumes:
+    - &ca /etc/jeffi/test-store/tls/ca.pem:/run/test-store/ca.pem:ro
+    - &tokens tokens:/run/tokens:ro
+  depends_on:
+    tokens: { condition: service_healthy }
+    platform-db: { condition: service_healthy }
+    store-db: { condition: service_healthy }
+    redis: { condition: service_started }
+
+x-next: &next
+  <<: *app
+  healthcheck: &ready
+    test: [CMD, wget, -q, -O, /dev/null, --header, 'Host: localhost', 'http://127.0.0.1:3000/api/ready']
+    interval: 10s
+    timeout: 6s
+    start_period: 180s
+    start_interval: 3s
+    retries: 6
+
+x-postgres: &postgres
+  image: pgvector/pgvector:pg16
+  restart: unless-stopped
+  shm_size: 256m
+  mem_limit: 1g
+  logging: *logs
+  command: [postgres, -c, ssl=on, -c, ssl_cert_file=/tls/pg.pem, -c, ssl_key_file=/tls/pg.key, -c, password_encryption=scram-sha-256, -c, max_connections=200]
+  healthcheck: { test: [CMD-SHELL, 'pg_isready -q -h 127.0.0.1 -U "$$POSTGRES_USER"'], interval: 5s, timeout: 5s, retries: 24 }
+
+services:
+  # Signs the one-hour tokens the AWS role and the Azure identity take. Alone in holding the key.
+  tokens:
+    image: node:20-alpine
+    restart: unless-stopped
+    command: [node, /identity.mjs, serve]
+    env_file: [/etc/jeffi/test-store/cloud.env]
+    environment: { KEY_FILE: /key.pem }
+    volumes:
+      - /usr/local/lib/jeffi-test-store/identity.mjs:/identity.mjs:ro
+      - /etc/jeffi/test-store/identity.pem:/key.pem:ro
+      - tokens:/tokens
+    mem_limit: 96m
+    logging: *logs
+    healthcheck: { test: [CMD, test, -s, /tokens/azure], interval: 5s, retries: 12 }
+
+  # The platform's database (controller, plans, accounts) and the store's own, as a Basic-to-Enterprise store has it.
+  platform-db:
+    <<: *postgres
+    environment: { POSTGRES_USER: postgres, POSTGRES_DB: jeffi_stores, POSTGRES_PASSWORD_FILE: /run/pw }
+    volumes: [platform-db:/var/lib/postgresql/data, /etc/jeffi/test-store/tls/pg:/tls:ro, /etc/jeffi/test-store/platform-db.pw:/run/pw:ro]
+  store-db:
+    <<: *postgres
+    env_file: [{ path: "${OUT:?}/store-db.env", format: raw }]
+    volumes: [store-db:/var/lib/postgresql/data, /etc/jeffi/test-store/tls/pg:/tls:ro]
+    networks: { default: { aliases: ["${SLUG:?}-postgres.tenant-${SLUG}.svc.cluster.local"] } }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    env_file: [{ path: "${OUT}/redis.env", format: raw }]
+    command: [sh, -c, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --maxmemory 128mb --maxmemory-policy allkeys-lru']
+    mem_limit: 192m
+    logging: *logs
+
+  # Every email stops here: the network answers for Amazon's mail server with this one. Read it on 127.0.0.1:13025.
+  mail:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    environment:
+      MP_SMTP_BIND_ADDR: 0.0.0.0:465
+      MP_SMTP_REQUIRE_TLS: 'true'
+      MP_SMTP_TLS_CERT: /tls/mail.pem
+      MP_SMTP_TLS_KEY: /tls/mail.key
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_MAX_MESSAGES: '2000'
+      MP_DATABASE: /data/mail.db
+    volumes: [mail:/data, /etc/jeffi/test-store/tls/mail:/tls:ro]
+    ports: ['127.0.0.1:13025:8025']
+    networks: { default: { aliases: [email-smtp.us-east-1.amazonaws.com] } }
+    mem_limit: 192m
+    logging: *logs
+
+  controller:
+    <<: *next
+    image: jeffi-test/controller:${SHA:?}
+    env_file: [{ path: "${OUT}/controller.env", format: raw }]
+    networks: { default: { aliases: [jeffi-stores-controller-service.jeffi.svc.cluster.local] } }
+    mem_limit: 1400m
+  storefront:
+    <<: *next
+    image: jeffi-test/storefront:${SHA}
+    env_file: [{ path: "${OUT}/storefront.env", format: raw }]
+    networks: { default: { aliases: ["${SLUG}-storefront-service", "${SLUG}-storefront-service.tenant-${SLUG}.svc.cluster.local"] } }
+    mem_limit: 900m
+  admin:
+    <<: *next
+    image: jeffi-test/admin:${SHA}
+    env_file: [{ path: "${OUT}/admin.env", format: raw }]
+    networks: { default: { aliases: ["${SLUG}-admin-service", "${SLUG}-admin-service.tenant-${SLUG}.svc.cluster.local"] } }
+    mem_limit: 1024m
+  business:
+    <<: *next
+    image: jeffi-test/business:${SHA}
+    env_file: [{ path: "${OUT}/business.env", format: raw }]
+    networks: { default: { aliases: ["${SLUG}-business-service", "${SLUG}-business-service.tenant-${SLUG}.svc.cluster.local"] } }
+    mem_limit: 512m
+  messaging:
+    <<: *app
+    image: jeffi-test/messaging:${SHA}
+    env_file: [{ path: "${OUT}/messaging.env", format: raw }]
+    networks: { default: { aliases: ["${SLUG}-messaging-service", "${SLUG}-messaging-service.tenant-${SLUG}.svc.cluster.local"] } }
+    mem_limit: 384m
+    healthcheck: { <<: *ready, test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3101/readyz'] }
+  documents:
+    <<: *app
+    image: jeffi-test/documents:${SHA}
+    env_file: [{ path: "${OUT}/documents.env", format: raw }]
+    networks: { default: { aliases: ["${SLUG}-document-service", "${SLUG}-document-service.tenant-${SLUG}.svc.cluster.local"] } }
+    mem_limit: 512m
+    healthcheck: { <<: *ready, test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3102/readyz'] }
+
+  # The edge: live's Traefik with live's routes, limits and headers (settings.ts converts them).
+  edge:
+    image: traefik:v3.3.6
+    restart: unless-stopped
+    command: [--entryPoints.web.address=:80, --providers.file.directory=/routes, --ping=true, --log.level=WARN]
+    volumes: ["${OUT}/routes:/routes:ro"]
+    ports: ['127.0.0.1:13000:80']
+    mem_limit: 256m
+    logging: *logs
+
+  # One-off release steps (test-store runs them): never up by itself.
+  tools:
+    <<: *app
+    image: jeffi-test/tools:${SHA}
+    profiles: [tools]
+    restart: 'no'
+    env_file: [/etc/jeffi/test-store/cloud.env]
+    environment:
+      SLUG: ${SLUG}
+      SHA: ${SHA}
+      ROOT_DOMAIN: ${ROOT_DOMAIN:?}
+      PLATFORM_ROOT_DOMAIN: ${ROOT_DOMAIN}
+      SCHEME: ${SCHEME:?}
+      NODE_EXTRA_CA_CERTS: /run/test-store/ca.pem
+      PLATFORM_DB_PASSWORD_FILE: /run/platform-db.pw
+      OUT: /out
+      AWS_WEB_IDENTITY_TOKEN_FILE: /run/tokens/aws
+      AZURE_FEDERATED_TOKEN_FILE: /run/tokens/azure
+      SECRETS_BACKEND: keyvault
+    volumes: [*ca, *tokens, /etc/jeffi/test-store/platform-db.pw:/run/platform-db.pw:ro, "${OUT}:/out"]
+    mem_limit: 3g
+    depends_on: { tokens: { condition: service_healthy } }
+
+volumes: { tokens: {}, platform-db: {}, store-db: {}, mail: {} }
+networks: { default: { driver_opts: { com.docker.network.bridge.name: jts0 } } }

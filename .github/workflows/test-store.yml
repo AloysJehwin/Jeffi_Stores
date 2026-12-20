@@ -1,0 +1,60 @@
+name: Test store
+
+# Every commit that lands on main goes to the test store on the Razer box (deploy/test-store): a whole Enterprise store
+# with made-up data, so it is tried there and not on live. By hand it takes any commit of this repository's branches.
+# GitHub only says which commit: the box fetches the public source and builds it. The job joins the tailnet as tag:ci
+# and its SSH key can do one thing there, `release <commit>`. It is not part of the live release and never holds it up.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to run (default, the branch this is started from)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-store # one box; a newer commit waits for the running one and replaces any other that waits
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release to the test store
+    if: ${{ vars.TEST_STORE == 'on' }} # a repository variable; off until the box is set up
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: test-store
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0, filter: 'blob:none' }
+      - name: Commit
+        id: commit
+        env: { ASKED: '${{ inputs.commit }}' }
+        run: |
+          set -euo pipefail
+          [[ "${ASKED:-HEAD}" =~ ^(HEAD|[0-9a-f]{7,40})$ ]] || { echo "not a commit: $ASKED"; exit 1; }
+          sha=$(git rev-parse --verify "${ASKED:-HEAD}^{commit}")
+          # A fork's commit can be fetched by hash too; only what is on a branch here may run on the box.
+          [ -n "$(git branch -r --contains "$sha")" ] || { echo "$sha is on no branch of this repository"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Release
+        env:
+          KEY: ${{ secrets.TEST_STORE_SSH_KEY }}
+          KNOWN_HOST: ${{ secrets.TEST_STORE_KNOWN_HOST }}
+          HOST: ${{ secrets.TEST_STORE_HOST }} # a secret so this public log never shows it
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/test-store; printf '%s\n' "$KNOWN_HOST" > ~/.ssh/test-store-host
+          ssh -i ~/.ssh/test-store -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/test-store-host" \
+            -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "$HOST" "release $SHA"
