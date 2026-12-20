@@ -27,10 +27,11 @@ by the main pipeline beside AWS and Azure.
    repository variable `TEST_STORE` set to `on`.
 
 ## Use
-Forward port 80, because the apps leave the port out of their redirects:
+Forward port 80, because the apps leave the port out of their redirects. `sudo` is for port 80; the options keep your own
+SSH key and known hosts:
 
 ```bash
-sudo ssh -F ~/.ssh/config -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
+sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F ~/.ssh/config -i ~/.ssh/id_ed25519 -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
 ```
 
 - Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
