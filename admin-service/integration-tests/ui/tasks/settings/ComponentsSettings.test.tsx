@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { asMember } from '../../_support'
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
@@ -36,7 +37,7 @@ describe('ComponentsSettings', () => {
   it('renames a component when the field loses focus', async () => {
     fetchMock.mockResolvedValue(json(true, { component: component('c1', 'Payments', 'u1') }))
     const onChanged = vi.fn()
-    render(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />)
+    render(asMember(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />, ['tasks:write']))
     const field = screen.getByRole('textbox', { name: 'Name of Checkout' })
     fireEvent.change(field, { target: { value: ' Payments ' } })
     fireEvent.blur(field)
@@ -46,7 +47,7 @@ describe('ComponentsSettings', () => {
   })
 
   it('will not save an empty name', () => {
-    render(<ComponentsSettings project={project()} people={people} onChanged={vi.fn()} />)
+    render(asMember(<ComponentsSettings project={project()} people={people} onChanged={vi.fn()} />, ['tasks:write']))
     const field = screen.getByRole('textbox', { name: 'Name of Search' })
     fireEvent.change(field, { target: { value: '  ' } })
     fireEvent.blur(field)
@@ -58,7 +59,7 @@ describe('ComponentsSettings', () => {
   it('changes a lead', async () => {
     fetchMock.mockResolvedValue(json(true, { component: component('c2', 'Search', 'u2') }))
     const onChanged = vi.fn()
-    render(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />)
+    render(asMember(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('combobox', { name: 'Lead of Search' }), { target: { value: 'u2' } })
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(call().body).toEqual({ leadId: 'u2' })
@@ -67,7 +68,7 @@ describe('ComponentsSettings', () => {
   it('adds a component with a lead', async () => {
     fetchMock.mockResolvedValue(json(true, { component: component('c3', 'Billing', 'u2') }))
     const onChanged = vi.fn()
-    render(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />)
+    render(asMember(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />, ['tasks:write']))
     expect(screen.getByRole('button', { name: 'Add component' })).toBeDisabled()
     fireEvent.change(screen.getByRole('textbox', { name: 'New component' }), { target: { value: 'Billing' } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Lead' }), { target: { value: 'u2' } })
@@ -81,7 +82,7 @@ describe('ComponentsSettings', () => {
   it('deletes a component after confirming', async () => {
     fetchMock.mockResolvedValue(json(true, { ok: true }))
     const onChanged = vi.fn()
-    render(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />)
+    render(asMember(<ComponentsSettings project={project()} people={people} onChanged={onChanged} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Delete Checkout' }))
     expect(screen.getByRole('dialog', { name: 'Delete Checkout?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -91,7 +92,7 @@ describe('ComponentsSettings', () => {
   })
 
   it('says when there are none yet', () => {
-    render(<ComponentsSettings project={project([])} people={people} onChanged={vi.fn()} />)
+    render(asMember(<ComponentsSettings project={project([])} people={people} onChanged={vi.fn()} />, ['tasks:write']))
     expect(screen.getByText('No components yet.')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { asMember } from '../../_support'
 import { card, control, json } from './_fixtures'
 
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -27,7 +28,7 @@ describe('StatusControl', () => {
   it('moves through the workflow and asks before going over a WIP limit, then sends force', async () => {
     fetchMock.mockResolvedValueOnce(json(false, { error: 'Column full', code: 'wip' }, 409)).mockResolvedValueOnce(json(true, { issue: card({ id: 'i1', statusId: 'doing', statusCategory: 'in_progress' }) }))
     const ctl = control()
-    render(<StatusControl ctl={ctl as any} />)
+    render(asMember(<StatusControl ctl={ctl as any} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'doing' } })
     const dialog = await screen.findByRole('dialog', { name: 'Column is full' })
     expect(JSON.parse(moves()[0][1].body)).toEqual({ statusId: 'doing' })
@@ -41,7 +42,7 @@ describe('StatusControl', () => {
   it('asks how a done issue was resolved and saves a resolution other than done', async () => {
     fetchMock.mockResolvedValue(json(true, { issue: card({ id: 'i1', statusId: 'done', statusCategory: 'done' }) }))
     const ctl = control()
-    render(<StatusControl ctl={ctl as any} />)
+    render(asMember(<StatusControl ctl={ctl as any} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'done' } })
     const dialog = await screen.findByRole('dialog', { name: 'Resolve the issue' })
     expect(moves()).toHaveLength(0)
@@ -54,11 +55,11 @@ describe('StatusControl', () => {
   it('rolls back and toasts when the workflow refuses; readers see a pill', async () => {
     fetchMock.mockResolvedValue(json(false, { code: 'transition' }))
     const ctl = control()
-    const { rerender } = render(<StatusControl ctl={ctl as any} />)
+    const { rerender } = render(asMember(<StatusControl ctl={ctl as any} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'doing' } })
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('The workflow does not allow this move.', 'error'))
     expect(ctl.update).toHaveBeenCalledTimes(2)
-    rerender(<StatusControl ctl={control({ canWrite: false }) as any} />)
+    rerender(asMember(<StatusControl ctl={control({ canWrite: false }) as any} />, ['tasks:read']))
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByText('To do')).toBeInTheDocument()
   })
@@ -67,10 +68,10 @@ describe('StatusControl', () => {
 describe('ResolutionControl', () => {
   it('shows only on a done issue and patches a new resolution', () => {
     const ctl = control()
-    const { rerender } = render(<ResolutionControl ctl={ctl as any} />)
+    const { rerender } = render(asMember(<ResolutionControl ctl={ctl as any} />, ['tasks:write']))
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     const done = control({ issue: { ...ctl.issue, statusId: 'done', statusCategory: 'done', resolution: 'done' } })
-    rerender(<ResolutionControl ctl={done as any} />)
+    rerender(asMember(<ResolutionControl ctl={done as any} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('combobox', { name: 'Resolution' }), { target: { value: 'duplicate' } })
     expect(done.patch).toHaveBeenCalledWith({ resolution: 'duplicate' }, { resolution: 'duplicate' })
   })

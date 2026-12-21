@@ -11,9 +11,10 @@ export interface BacklogRowProps {
   card: IssueCard
   status: TaskStatus | null
   selected: boolean
-  /** shift = extend the selection from the last clicked row. */
-  onSelect: (id: string, shift: boolean) => void
+  /** shift = extend the selection from the last clicked row. Absent for readers: no checkbox. */
+  onSelect?: (id: string, shift: boolean) => void
   onOpen: (key: string) => void
+  /** Absent for readers: the row neither drags nor offers Move to. */
   moveGroups?: () => MoveGroup[]
 }
 
@@ -25,14 +26,16 @@ export function BacklogRowView({ card, status, selected, onSelect, onOpen, moveG
   const done = card.statusCategory === 'done'
   return (
     <div className={`flex min-h-[44px] items-center gap-2 px-2 py-1.5 text-sm ${lifted ? 'rounded-lg border border-accent-500 bg-surface-elevated shadow-xl' : selected ? 'bg-accent-500/10' : 'bg-surface-elevated hover:bg-surface-secondary'}`}>
-      <input
-        type="checkbox"
-        checked={selected}
-        aria-label={t('backlog.select', { key: card.key })}
-        onClick={e => onSelect(card.id, e.shiftKey)}
-        onChange={keepControlled}
-        className="h-4 w-4 shrink-0 cursor-pointer accent-accent-500"
-      />
+      {onSelect && (
+        <input
+          type="checkbox"
+          checked={selected}
+          aria-label={t('backlog.select', { key: card.key })}
+          onClick={e => onSelect(card.id, e.shiftKey)}
+          onChange={keepControlled}
+          className="h-4 w-4 shrink-0 cursor-pointer accent-accent-500"
+        />
+      )}
       <TypeIcon type={card.type} className="h-3.5 w-3.5" />
       <IssueKey issueKey={card.key} done={done} onOpen={() => onOpen(card.key)} className="shrink-0" />
       <button type="button" onClick={() => onOpen(card.key)} className={`min-w-0 flex-1 truncate text-left hover:underline focus:outline-none focus-visible:underline ${done ? 'text-foreground-muted' : 'text-foreground'}`}>
@@ -66,11 +69,12 @@ export function BacklogRowView({ card, status, selected, onSelect, onOpen, moveG
   )
 }
 
-/** A draggable backlog row: drag it, or focus it and press Space; Enter opens the issue. */
+/** A draggable backlog row: drag it, or focus it and press Space; Enter opens the issue. Without moveGroups it only opens. */
 export default function BacklogRow(props: BacklogRowProps) {
   const t = useTranslations('admin.tasks')
   const { card, onOpen } = props
-  const s = useSortable({ id: card.id, attributes: { role: 'group', roleDescription: t('backlog.roleDescription') } })
+  const fixed = !props.moveGroups
+  const s = useSortable({ id: card.id, disabled: fixed, attributes: { role: 'group', roleDescription: fixed ? undefined : t('backlog.roleDescription') } })
   return (
     <div
       ref={s.setNodeRef}
@@ -85,7 +89,7 @@ export default function BacklogRow(props: BacklogRowProps) {
           onOpen(card.key)
         }
       }}
-      className={`cursor-grab touch-manipulation border-b border-border-default outline-none last:border-b-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 active:cursor-grabbing ${s.isDragging ? 'opacity-40' : ''}`}
+      className={`touch-manipulation border-b border-border-default outline-none last:border-b-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${fixed ? '' : 'cursor-grab active:cursor-grabbing'} ${s.isDragging ? 'opacity-40' : ''}`}
     >
       <BacklogRowView {...props} />
     </div>

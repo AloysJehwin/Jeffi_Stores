@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog, FormButton, FormField, TextArea, TextInput, api, useActionToast } from '@/components/admin/kit'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import type { IssueCard, Sprint } from '@/lib/tasks/types'
 import { BACKLOG, addDays, ymd } from './backlog-logic'
@@ -16,6 +17,7 @@ const SPRINT_DAYS = 14
 export function SprintFormDialog({ mode, sprint, onClose, onDone }: { mode: 'edit' | 'start'; sprint: Sprint; onClose: () => void; onDone: () => void }) {
   const t = useTranslations('admin.tasks')
   const toast = useActionToast()
+  const canWrite = useCanWrite('tasks')
   const starting = mode === 'start'
   const today = new Date()
   const [name, setName] = useState(sprint.name)
@@ -63,6 +65,7 @@ export function SprintFormDialog({ mode, sprint, onClose, onDone }: { mode: 'edi
     }
   }
 
+  if (!canWrite) return null
   return (
     <Dialog
       open
@@ -110,6 +113,7 @@ export function SprintFormDialog({ mode, sprint, onClose, onDone }: { mode: 'edi
 export function CompleteSprintDialog({ sprint, issues, planned, onClose, onDone }: { sprint: Sprint; issues: IssueCard[]; planned: Sprint[]; onClose: () => void; onDone: () => void }) {
   const t = useTranslations('admin.tasks')
   const toast = useActionToast()
+  const canWrite = useCanWrite('tasks')
   const done = issues.filter(i => i.statusCategory === 'done').length
   const open = issues.length - done
   const [moveTo, setMoveTo] = useState<string>(planned[0]?.id ?? BACKLOG)
@@ -130,6 +134,7 @@ export function CompleteSprintDialog({ sprint, issues, planned, onClose, onDone 
     }
   }
 
+  if (!canWrite) return null
   return (
     <Dialog
       open

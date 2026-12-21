@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { api, TextInput, useActionToast } from '@/components/admin/kit'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { IssueCard } from '@/lib/tasks/types'
 
 /** Inline create: a "+ Create issue" button that opens a title field; Enter POSTs a task to /api/admin/tasks with projectId, statusId and sprintId (when given) and hands the new card to onCreated. */
@@ -20,6 +21,7 @@ export default function QuickCreate({
 }) {
   const t = useTranslations('admin.tasks')
   const toast = useActionToast()
+  const canWrite = useCanWrite('tasks')
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
@@ -46,6 +48,7 @@ export default function QuickCreate({
     }
   }
 
+  if (!canWrite) return null
   if (!open) {
     return (
       <button

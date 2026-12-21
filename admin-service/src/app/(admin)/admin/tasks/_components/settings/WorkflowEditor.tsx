@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormButton, api, useActionToast } from '@/components/admin/kit'
 import type { TaskProject } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import RemoveStatusDialog from './RemoveStatusDialog'
 import TransitionMatrix from './TransitionMatrix'
 import WorkflowStatuses from './WorkflowStatuses'
@@ -13,6 +14,7 @@ import { addStatus, defaultTarget, draftFrom, moveStatus, removeStatus, sameDraf
 
 export default function WorkflowEditor({ project, onSaved }: { project: TaskProject; onSaved: (project: TaskProject) => void }) {
   const t = useTranslations('admin.tasks')
+  const canWrite = useCanWrite('tasks')
   const toast = useActionToast()
   // Only the workflow resets the draft: a component change elsewhere keeps unsaved edits.
   const { statuses, transitions } = project
@@ -60,6 +62,7 @@ export default function WorkflowEditor({ project, onSaved }: { project: TaskProj
     }
   }
 
+  if (!canWrite) return null
   return (
     <div className="space-y-6">
       <section className="space-y-2">

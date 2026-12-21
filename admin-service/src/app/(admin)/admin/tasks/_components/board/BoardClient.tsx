@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { DndContext, DragOverlay, type Announcements, type DragEndEvent, type UniqueIdentifier } from '@dnd-kit/core'
 import { Target } from 'lucide-react'
 import { ConfirmDialog, EmptyState, ErrorState, FormButton, Sk, api, useActionToast } from '@/components/admin/kit'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { SWIMLANES, type BoardColumn, type BoardConfig, type BoardPayload, type IssueCard, type MoveInput, type Sprint, type Swimlane, type TaskPreferences } from '@/lib/tasks/types'
 import { useStatusName } from '../ui'
 import ProjectPicker from '../common/ProjectPicker'
@@ -71,6 +72,8 @@ function BoardSkeleton() {
 }
 
 export default function BoardClient({ projectId: fixedProject = null }: { projectId?: string | null }) {
+  // Readers see the board: no drag, no Move to, no quick create.
+  const canWrite = useCanWrite('tasks')
   const t = useTranslations('admin.tasks')
   const statusName = useStatusName()
   const toast = useActionToast()
@@ -334,7 +337,7 @@ export default function BoardClient({ projectId: fixedProject = null }: { projec
       {failed && <p className="text-xs text-red-600 dark:text-red-400">{t('board.errors.load')}</p>}
 
       {empty ? (
-        <EmptyState title={t('board.empty.title')} body={t('board.empty.body')} actionNode={columns[0] && <div className="w-64">{createIn(columns[0])}</div>} />
+        <EmptyState title={t('board.empty.title')} body={t('board.empty.body')} actionNode={canWrite && columns[0] && <div className="w-64">{createIn(columns[0])}</div>} />
       ) : (
         <>
           <BoardToolbar
@@ -365,8 +368,8 @@ export default function BoardClient({ projectId: fixedProject = null }: { projec
               collapsed={collapsed}
               onToggleLane={key => setCollapsed(s => (s.has(key) ? new Set([...s].filter(k => k !== key)) : new Set([...s, key])))}
               onOpen={openIssue}
-              moveGroupsFor={moveGroupsFor}
-              footer={createIn}
+              moveGroupsFor={canWrite ? moveGroupsFor : undefined}
+              footer={canWrite ? createIn : undefined}
             />
             <DragOverlay>{dragCard ? <BoardCardView card={dragCard} onOpen={() => {}} lifted /> : null}</DragOverlay>
           </DndContext>

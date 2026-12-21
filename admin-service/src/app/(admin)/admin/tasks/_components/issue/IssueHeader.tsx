@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Eye, EyeOff, Link2, Maximize2, Trash2, X } from 'lucide-react'
 import { api, ConfirmDialog, useActionToast } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { IssueKey, TypeIcon } from '../ui'
 import type { IssueControl } from './use-issue'
 
@@ -17,7 +18,8 @@ export default function IssueHeader({ ctl, variant, onClose, onDeleted }: { ctl:
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const { issue, canWrite, me, people, update, openIssue } = ctl
+  const { issue, me, people, update, openIssue } = ctl
+  const canWrite = useCanWrite('tasks')
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   const page = ap(`/admin/tasks/${issue.key}`)

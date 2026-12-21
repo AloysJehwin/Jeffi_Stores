@@ -80,7 +80,8 @@ export interface CellProps {
   id: string
   cards: IssueCard[]
   onOpen: (key: string) => void
-  moveGroupsFor: (card: IssueCard) => () => MoveGroup[]
+  /** Absent for readers: cards then neither drag nor offer Move to. */
+  moveGroupsFor?: (card: IssueCard) => () => MoveGroup[]
   footer?: ReactNode
 }
 
@@ -92,7 +93,7 @@ export function BoardCell({ id, cards, onOpen, moveGroupsFor, footer }: CellProp
     <div ref={setNodeRef} className={`${COL} flex min-h-[5rem] flex-col gap-2 rounded-xl bg-surface-secondary p-1.5 transition-shadow ${isOver ? 'ring-2 ring-accent-500' : ''}`}>
       <SortableContext id={id} items={cards.map(c => c.id)} strategy={verticalListSortingStrategy}>
         {cards.map(c => (
-          <BoardCard key={c.id} card={c} onOpen={onOpen} moveGroups={moveGroupsFor(c)} />
+          <BoardCard key={c.id} card={c} onOpen={onOpen} moveGroups={moveGroupsFor?.(c)} />
         ))}
       </SortableContext>
       {!cards.length && !footer && <p className="m-auto px-2 py-4 text-center text-xs text-foreground-muted">{t('board.column.empty')}</p>}
@@ -111,7 +112,7 @@ export interface BoardLanesProps {
   collapsed: Set<string>
   onToggleLane: (key: string) => void
   onOpen: (key: string) => void
-  moveGroupsFor: (card: IssueCard) => () => MoveGroup[]
+  moveGroupsFor?: (card: IssueCard) => () => MoveGroup[]
   /** The quick create under a column. */
   footer?: (column: BoardColumn) => ReactNode
 }

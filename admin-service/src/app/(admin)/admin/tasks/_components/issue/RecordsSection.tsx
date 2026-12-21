@@ -7,6 +7,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { api, FormButton, useActionToast } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import { TASK_RECORD_KINDS, type TaskRecordRef } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Muted, RemoveButton, Section } from './parts'
 import SearchField from './SearchField'
 import type { IssueControl } from './use-issue'
@@ -26,7 +27,8 @@ export default function RecordsSection({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const { issue, canWrite, update, reload } = ctl
+  const { issue, update, reload } = ctl
+  const canWrite = useCanWrite('tasks')
   const [adding, setAdding] = useState(false)
   const [kind, setKind] = useState('')
   const kindName = (k: string) => (LINKABLE.has(k) ? t(`create.kind.${k}`) : k)

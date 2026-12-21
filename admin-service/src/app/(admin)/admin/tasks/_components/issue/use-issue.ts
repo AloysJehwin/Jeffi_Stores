@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { api, useActionToast } from '@/components/admin/kit'
-import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { Issue, IssueInput, Person, Sprint, TaskProject } from '@/lib/tasks/types'
 
 // One issue as the panel and the page edit it: the issue, its project (workflow, components), open sprints and people.
@@ -27,7 +27,7 @@ export interface IssueControl {
 export function useIssue(issueRef: string, openIssue?: (key: string) => void): { ctl: IssueControl | null; error: string | null; retry: () => void } {
   const t = useTranslations('admin.tasks')
   const toast = useActionToast()
-  const canWrite = useHasScope('tasks:write')
+  const canWrite = useCanWrite('tasks')
   const [issue, setIssue] = useState<Issue | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [project, setProject] = useState<TaskProject | null>(null)

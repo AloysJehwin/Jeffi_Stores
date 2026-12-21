@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { DndContext, DragOverlay, type Announcements, type DragEndEvent, type UniqueIdentifier } from '@dnd-kit/core'
 import { CheckCircle2, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { ConfirmDialog, ErrorState, FormButton, Sk, api, useActionToast } from '@/components/admin/kit'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { BacklogPayload, BulkAction, IssueCard, MoveInput, Priority, Sprint } from '@/lib/tasks/types'
 import ProjectPicker from '../common/ProjectPicker'
 import QuickCreate from '../common/QuickCreate'
@@ -50,6 +51,8 @@ function BacklogSkeleton() {
 }
 
 export default function BacklogClient({ projectId: fixedProject = null }: { projectId?: string | null }) {
+  // Readers see sprints and backlog: no drag, selection, sprint actions or quick create.
+  const canWrite = useCanWrite('tasks')
   const t = useTranslations('admin.tasks')
   const toast = useActionToast()
   const router = useRouter()
@@ -331,11 +334,11 @@ export default function BacklogClient({ projectId: fixedProject = null }: { proj
                 open={!collapsed.has(key)}
                 onToggle={() => setCollapsed(c => (c.has(key) ? new Set([...c].filter(k => k !== key)) : new Set([...c, key])))}
                 selected={selected}
-                onSelect={onSelect}
+                onSelect={canWrite ? onSelect : undefined}
                 onOpen={openIssue}
-                moveGroupsFor={moveGroupsFor}
+                moveGroupsFor={canWrite ? moveGroupsFor : undefined}
                 actions={
-                  sprint ? (
+                  !canWrite ? undefined : sprint ? (
                     actionsFor(sprint)
                   ) : (
                     <FormButton type="button" variant="secondary" icon={Plus} pending={busy} onClick={() => void createSprint()}>
@@ -343,7 +346,7 @@ export default function BacklogClient({ projectId: fixedProject = null }: { proj
                     </FormButton>
                   )
                 }
-                footer={<QuickCreate projectId={data.project.id} sprintId={sprintIdOf(key)} onCreated={card => setLists(l => appendTo(l, key, card))} />}
+                footer={canWrite ? <QuickCreate projectId={data.project.id} sprintId={sprintIdOf(key)} onCreated={card => setLists(l => appendTo(l, key, card))} /> : undefined}
               />
             )
           })}
@@ -351,7 +354,7 @@ export default function BacklogClient({ projectId: fixedProject = null }: { proj
         <DragOverlay>{dragCard ? <BacklogRowView card={dragCard} status={statuses.find(s => s.id === dragCard.statusId) ?? null} selected={false} onSelect={() => {}} onOpen={() => {}} lifted /> : null}</DragOverlay>
       </DndContext>
 
-      {selected.size > 0 && (
+      {canWrite && selected.size > 0 && (
         <BulkBar
           count={selected.size}
           sprints={sprints}

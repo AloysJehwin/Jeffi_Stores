@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { asMember } from '../../_support'
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
@@ -35,7 +36,7 @@ describe('ProjectDialog', () => {
     const made = project({ id: 'p2', key: 'WEB', name: 'Web shop', isDefault: false })
     fetchMock.mockResolvedValue(json(true, { project: made }))
     const onSaved = vi.fn()
-    render(<ProjectDialog project="new" people={people} onClose={vi.fn()} onSaved={onSaved} />)
+    render(asMember(<ProjectDialog project="new" people={people} onClose={vi.fn()} onSaved={onSaved} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('textbox', { name: /^Key/ }), { target: { value: 'web-2' } })
     expect(screen.getByRole('textbox', { name: /^Key/ })).toHaveValue('WEB2')
     fireEvent.change(screen.getByRole('textbox', { name: /^Key/ }), { target: { value: 'web' } })
@@ -50,7 +51,7 @@ describe('ProjectDialog', () => {
   })
 
   it('refuses a bad key or a missing name before calling the server', () => {
-    render(<ProjectDialog project="new" people={people} onClose={vi.fn()} onSaved={vi.fn()} />)
+    render(asMember(<ProjectDialog project="new" people={people} onClose={vi.fn()} onSaved={vi.fn()} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('textbox', { name: /^Key/ }), { target: { value: '9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     expect(screen.getByText('Use 2 to 10 capital letters or digits, starting with a letter.')).toBeInTheDocument()
@@ -61,7 +62,7 @@ describe('ProjectDialog', () => {
   it('lets the default project go without a name and keeps its key fixed', async () => {
     fetchMock.mockResolvedValue(json(true, { project: project() }))
     const onSaved = vi.fn()
-    render(<ProjectDialog project={project({ name: 'Ops', leadId: 'u1' })} people={people} onClose={vi.fn()} onSaved={onSaved} />)
+    render(asMember(<ProjectDialog project={project({ name: 'Ops', leadId: 'u1' })} people={people} onClose={vi.fn()} onSaved={onSaved} />, ['tasks:write']))
     expect(screen.getByRole('textbox', { name: /^Key/ })).toBeDisabled()
     expect(screen.getByText('Leave empty to show Operations in each person\'s language.')).toBeInTheDocument()
     fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: '' } })
@@ -75,7 +76,7 @@ describe('ProjectDialog', () => {
   it('shows the server error in a toast', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'That key is taken' }))
     const onSaved = vi.fn()
-    render(<ProjectDialog project="new" people={people} onClose={vi.fn()} onSaved={onSaved} />)
+    render(asMember(<ProjectDialog project="new" people={people} onClose={vi.fn()} onSaved={onSaved} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('textbox', { name: /^Key/ }), { target: { value: 'OPS' } })
     fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Again' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))

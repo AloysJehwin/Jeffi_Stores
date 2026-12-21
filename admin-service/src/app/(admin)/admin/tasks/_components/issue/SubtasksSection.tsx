@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { api, TextInput, useActionToast } from '@/components/admin/kit'
 import type { IssueCard } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Avatar, IssueKey, StatusPill, TypeIcon } from '../ui'
 import { Muted, Section } from './parts'
 import type { IssueControl } from './use-issue'
@@ -13,7 +14,8 @@ import type { IssueControl } from './use-issue'
 export default function SubtasksSection({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const toast = useActionToast()
-  const { issue, project, canWrite, update, openIssue } = ctl
+  const { issue, project, update, openIssue } = ctl
+  const canWrite = useCanWrite('tasks')
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)

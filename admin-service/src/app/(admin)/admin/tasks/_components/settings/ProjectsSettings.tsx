@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Archive, ArchiveRestore, Pencil, Plus, Star } from 'lucide-react'
 import { Card, api, useActionToast } from '@/components/admin/kit'
 import type { Person, TaskProject } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useProjectName } from '../ui'
 import ProjectDialog from './ProjectDialog'
 
@@ -15,6 +16,7 @@ const badge = 'inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppe
 
 export default function ProjectsSettings({ projects, people, onChanged }: { projects: TaskProject[]; people: Person[]; onChanged: (project: TaskProject, created?: boolean) => void }) {
   const t = useTranslations('admin.tasks')
+  const canWrite = useCanWrite('tasks')
   const projectName = useProjectName()
   const toast = useActionToast()
   const [editing, setEditing] = useState<TaskProject | 'new' | null>(null)
@@ -38,6 +40,7 @@ export default function ProjectsSettings({ projects, people, onChanged }: { proj
     }
   }
 
+  if (!canWrite) return null
   return (
     <Card
       title={t('settings.projects.title')}

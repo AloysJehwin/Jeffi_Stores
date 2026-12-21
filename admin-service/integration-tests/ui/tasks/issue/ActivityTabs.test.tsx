@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { asMember } from '../../_support'
 import { control, json } from './_fixtures'
 
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -36,7 +37,7 @@ beforeEach(() => {
 
 describe('ActivityTabs', () => {
   it('switches between comments, history and the work log', async () => {
-    render(<ActivityTabs ctl={control({ issue: { ...control().issue, commentCount: 2 } }) as any} />)
+    render(asMember(<ActivityTabs ctl={control({ issue: { ...control().issue, commentCount: 2 } }) as any} />, ['tasks:write']))
     expect(await screen.findByText('Boxes arrived')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Comments (2)' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
@@ -49,7 +50,7 @@ describe('ActivityTabs', () => {
 describe('CommentsTab', () => {
   it('adds a comment and counts it; only the author may edit or delete', async () => {
     const ctl = control()
-    render(<CommentsTab ctl={ctl as any} />)
+    render(asMember(<CommentsTab ctl={ctl as any} />, ['tasks:write']))
     await screen.findByText('Packing now')
     expect(screen.getAllByRole('button', { name: 'Edit comment' })).toHaveLength(1)
     fireEvent.change(screen.getByRole('combobox', { name: 'Add a comment' }), { target: { value: 'Shipped', selectionStart: 7 } })
@@ -65,7 +66,7 @@ describe('CommentsTab', () => {
   })
 
   it('hides the box from readers', async () => {
-    render(<CommentsTab ctl={control({ canWrite: false }) as any} />)
+    render(asMember(<CommentsTab ctl={control({ canWrite: false }) as any} />, ['tasks:read']))
     await screen.findByText('Packing now')
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument()
@@ -74,7 +75,7 @@ describe('CommentsTab', () => {
 
 describe('HistoryTab', () => {
   it('lists changes newest first with from and to', async () => {
-    render(<HistoryTab ctl={control() as any} />)
+    render(asMember(<HistoryTab ctl={control() as any} />, ['tasks:write']))
     const first = await screen.findByText('Changed priority')
     const items = screen.getAllByRole('listitem')
     expect(items[0]).toContainElement(first)
@@ -87,7 +88,7 @@ describe('HistoryTab', () => {
 describe('WorklogTab', () => {
   it('logs time as minutes and reloads the issue', async () => {
     const ctl = control()
-    render(<WorklogTab ctl={ctl as any} />)
+    render(asMember(<WorklogTab ctl={ctl as any} />, ['tasks:write']))
     await screen.findByText('Ravi logged 2h')
     expect(screen.queryByRole('button', { name: 'Delete this entry' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Log time' }))

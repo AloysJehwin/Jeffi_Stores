@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { asMember } from '../_support'
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
@@ -36,7 +37,7 @@ describe('SprintDialogs', () => {
 
   it('start: defaults to today plus two weeks and starts the sprint', async () => {
     const onDone = vi.fn()
-    render(<SprintFormDialog mode="start" sprint={sprint()} onClose={vi.fn()} onDone={onDone} />)
+    render(asMember(<SprintFormDialog mode="start" sprint={sprint()} onClose={vi.fn()} onDone={onDone} />, ['tasks:write']))
     expect(screen.getByRole('dialog', { name: 'Start sprint' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /^Sprint name/ })).toHaveValue('Sprint 5')
     expect(screen.getByRole('textbox', { name: 'Start date' })).toHaveValue('2026-06-15')
@@ -52,7 +53,7 @@ describe('SprintDialogs', () => {
   it('start: a renamed sprint is saved first; a 409 says another sprint is active', async () => {
     fetchMock.mockResolvedValueOnce(res(200, {})).mockResolvedValueOnce(res(409, { error: 'conflict' }))
     const onDone = vi.fn()
-    render(<SprintFormDialog mode="start" sprint={sprint()} onClose={vi.fn()} onDone={onDone} />)
+    render(asMember(<SprintFormDialog mode="start" sprint={sprint()} onClose={vi.fn()} onDone={onDone} />, ['tasks:write']))
     fireEvent.change(screen.getByRole('textbox', { name: /^Sprint name/ }), { target: { value: 'Launch week' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Another sprint is already active in this project.', 'error'))
@@ -63,7 +64,7 @@ describe('SprintDialogs', () => {
 
   it('edit: checks the name and the dates, then saves', async () => {
     const onDone = vi.fn()
-    render(<SprintFormDialog mode="edit" sprint={sprint({ goal: 'Old goal', startDate: '2026-06-10', endDate: '2026-06-24' })} onClose={vi.fn()} onDone={onDone} />)
+    render(asMember(<SprintFormDialog mode="edit" sprint={sprint({ goal: 'Old goal', startDate: '2026-06-10', endDate: '2026-06-24' })} onClose={vi.fn()} onDone={onDone} />, ['tasks:write']))
     expect(screen.getByRole('dialog', { name: 'Edit sprint' })).toBeInTheDocument()
     const save = screen.getByRole('button', { name: 'Save' })
     fireEvent.change(screen.getByRole('textbox', { name: /^Sprint name/ }), { target: { value: ' ' } })
@@ -84,7 +85,7 @@ describe('SprintDialogs', () => {
     fetchMock.mockResolvedValue(res(200, { moved: 2 }))
     const onDone = vi.fn()
     const issues = [{ id: '1', statusCategory: 'done' }, { id: '2', statusCategory: 'todo' }, { id: '3', statusCategory: 'in_progress' }] as any[]
-    render(<CompleteSprintDialog sprint={sprint({ state: 'active' })} issues={issues} planned={[sprint({ id: 'sp2', name: 'Sprint 6' })]} onClose={vi.fn()} onDone={onDone} />)
+    render(asMember(<CompleteSprintDialog sprint={sprint({ state: 'active' })} issues={issues} planned={[sprint({ id: 'sp2', name: 'Sprint 6' })]} onClose={vi.fn()} onDone={onDone} />, ['tasks:write']))
     expect(screen.getByRole('dialog', { name: 'Complete Sprint 5' })).toBeInTheDocument()
     expect(screen.getByText('issue done').previousSibling).toHaveTextContent('1')
     expect(screen.getByText('issues still open').previousSibling).toHaveTextContent('2')
@@ -99,7 +100,7 @@ describe('SprintDialogs', () => {
   })
 
   it('complete: nothing to move when every issue is done', () => {
-    render(<CompleteSprintDialog sprint={sprint({ state: 'active' })} issues={[{ id: '1', statusCategory: 'done' }] as any[]} planned={[]} onClose={vi.fn()} onDone={vi.fn()} />)
+    render(asMember(<CompleteSprintDialog sprint={sprint({ state: 'active' })} issues={[{ id: '1', statusCategory: 'done' }] as any[]} planned={[]} onClose={vi.fn()} onDone={vi.fn()} />, ['tasks:write']))
     expect(screen.getByText('Every issue in this sprint is done.')).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })

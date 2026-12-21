@@ -24,9 +24,10 @@ export interface BacklogSectionProps {
   open: boolean
   onToggle: () => void
   selected: Set<string>
-  onSelect: (id: string, shift: boolean) => void
+  /** Both absent for readers: no selection, no drag, no Move to. */
+  onSelect?: (id: string, shift: boolean) => void
   onOpen: (key: string) => void
-  moveGroupsFor: (card: IssueCard) => () => MoveGroup[]
+  moveGroupsFor?: (card: IssueCard) => () => MoveGroup[]
   actions?: ReactNode
   footer?: ReactNode
 }
@@ -73,7 +74,7 @@ export default function BacklogSection({ sectionKey, sprint, cards, count, point
                 selected={selected.has(c.id)}
                 onSelect={onSelect}
                 onOpen={onOpen}
-                moveGroups={moveGroupsFor(c)}
+                moveGroups={moveGroupsFor?.(c)}
               />
             ))}
           </SortableContext>

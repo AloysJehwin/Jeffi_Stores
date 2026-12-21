@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { asMember } from '../_support'
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
@@ -19,7 +20,7 @@ describe('QuickCreate', () => {
   it('opens a title field and creates a task in the column and sprint on Enter', async () => {
     fetchMock.mockResolvedValue(json(true, { issue: { id: 'n1', key: 'OPS-9', title: 'Call supplier' } }))
     const onCreated = vi.fn()
-    render(<QuickCreate projectId="p1" statusId="s2" sprintId="sp1" onCreated={onCreated} />)
+    render(asMember(<QuickCreate projectId="p1" statusId="s2" sprintId="sp1" onCreated={onCreated} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Create issue' }))
     const field = screen.getByRole('textbox', { name: 'What needs to be done?' })
     expect(field).toHaveFocus()
@@ -37,7 +38,7 @@ describe('QuickCreate', () => {
   it('leaves out an absent status or sprint, and toasts a failure', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'Title too long' }))
     const onCreated = vi.fn()
-    render(<QuickCreate projectId="p1" onCreated={onCreated} />)
+    render(asMember(<QuickCreate projectId="p1" onCreated={onCreated} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Create issue' }))
     const field = screen.getByRole('textbox')
     fireEvent.change(field, { target: { value: 'Something' } })
@@ -49,7 +50,7 @@ describe('QuickCreate', () => {
   })
 
   it('Escape or leaving an empty field closes it; an empty title sends nothing', () => {
-    render(<QuickCreate projectId="p1" onCreated={vi.fn()} />)
+    render(asMember(<QuickCreate projectId="p1" onCreated={vi.fn()} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Create issue' }))
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
     expect(fetchMock).not.toHaveBeenCalled()

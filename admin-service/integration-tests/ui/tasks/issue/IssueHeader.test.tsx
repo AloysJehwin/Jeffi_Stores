@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { asMember } from '../../_support'
 import { control, issue, json } from './_fixtures'
 
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -21,7 +22,7 @@ describe('IssueHeader', () => {
     const writeText = vi.fn(async () => {})
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     const onClose = vi.fn()
-    render(<IssueHeader ctl={control({ issue: issue({ parentKey: 'OPS-0' }) }) as any} variant="panel" onClose={onClose} />)
+    render(asMember(<IssueHeader ctl={control({ issue: issue({ parentKey: 'OPS-0' }) }) as any} variant="panel" onClose={onClose} />, ['tasks:write']))
     expect(screen.getByRole('link', { name: 'OPS-0' })).toHaveAttribute('href', '/admin/tasks/OPS-0')
     expect(screen.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/admin/tasks/OPS-1')
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
@@ -34,7 +35,7 @@ describe('IssueHeader', () => {
   it('watches the issue and adds me to the watchers', async () => {
     fetchMock.mockResolvedValue(json(true, { watching: true }))
     const ctl = control()
-    render(<IssueHeader ctl={ctl as any} variant="page" />)
+    render(asMember(<IssueHeader ctl={ctl as any} variant="page" />, ['tasks:write']))
     expect(screen.queryByRole('link', { name: 'Open full page' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Watch' }))
     await waitFor(() => expect(ctl.update).toHaveBeenCalled())
@@ -47,7 +48,7 @@ describe('IssueHeader', () => {
   it('deletes after a confirm; readers get no delete', async () => {
     fetchMock.mockResolvedValue(json(true, { ok: true }))
     const onDeleted = vi.fn()
-    const { unmount } = render(<IssueHeader ctl={control() as any} variant="page" onDeleted={onDeleted} />)
+    const { unmount } = render(asMember(<IssueHeader ctl={control() as any} variant="page" onDeleted={onDeleted} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Delete issue' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete OPS-1?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -55,7 +56,7 @@ describe('IssueHeader', () => {
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE')
     expect(showToast).toHaveBeenCalledWith('OPS-1 deleted', 'success')
     unmount()
-    render(<IssueHeader ctl={control({ canWrite: false }) as any} variant="page" />)
+    render(asMember(<IssueHeader ctl={control({ canWrite: false }) as any} variant="page" />, ['tasks:read']))
     expect(screen.queryByRole('button', { name: 'Delete issue' })).not.toBeInTheDocument()
   })
 })

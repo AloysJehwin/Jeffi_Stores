@@ -94,10 +94,12 @@ export function BoardCardView({ card, onOpen, moveGroups, lifted }: BoardCardPro
   )
 }
 
-/** A draggable card: drag it, press Space to pick it up with the keyboard, Enter or a click opens the issue. */
+/** A draggable card: drag it, press Space to pick it up with the keyboard, Enter or a click opens the issue.
+ *  Without moveGroups (a reader) it only opens. */
 export default function BoardCard({ card, onOpen, moveGroups }: BoardCardProps) {
   const t = useTranslations('admin.tasks')
-  const s = useSortable({ id: card.id, attributes: { role: 'group', roleDescription: t('board.card.roleDescription') } })
+  const fixed = !moveGroups
+  const s = useSortable({ id: card.id, disabled: fixed, attributes: { role: 'group', roleDescription: fixed ? undefined : t('board.card.roleDescription') } })
   const openFrom = (e: MouseEvent) => {
     // The key link and the menu answer their own clicks.
     if ((e.target as Element).closest('a, button, [role="menu"]')) return
@@ -118,7 +120,7 @@ export default function BoardCard({ card, onOpen, moveGroups }: BoardCardProps) 
           onOpen(card.key)
         }
       }}
-      className={`cursor-grab touch-manipulation rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-500 active:cursor-grabbing ${s.isDragging ? 'opacity-40' : ''}`}
+      className={`touch-manipulation rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${fixed ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'} ${s.isDragging ? 'opacity-40' : ''}`}
     >
       <BoardCardView card={card} onOpen={onOpen} moveGroups={moveGroups} />
     </div>
