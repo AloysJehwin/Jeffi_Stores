@@ -149,8 +149,12 @@ export function pageContextNote(pc: PageContext | null): string {
   if (pc.entity) {
     const { kind, id } = pc.entity
     lines.push(`The admin is viewing the ${kind} ${id}${pc.path ? ` (${pc.path})` : ''}. "This" or "here" refers to it unless they say otherwise.`)
-    const changes = (TOOLS_FOR_KIND[kind] ?? []).filter(isChange)
+    const tools = TOOLS_FOR_KIND[kind] ?? []
+    const changes = tools.filter(t => isChange(t) && (kind === 'task' || t !== 'propose_create_task'))
     if (changes.length) lines.push(`To change it, use ${changes.join(', ')} with this id; each change waits for the admin's approval.`)
+    if (kind !== 'task' && tools.includes('propose_create_task')) {
+      lines.push(`For a task about it, use propose_create_task with records [{ kind: "${kind}", id: this id }]; get_tasks_for_record lists the tasks already linked.`)
+    }
     lines.push(`For who changed it and when, use get_change_log with kind="${kind}" and this id.`)
   } else if (list) {
     const filters = describeFilters(list.entity, list.q)
