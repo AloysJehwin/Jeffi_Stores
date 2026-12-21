@@ -23,7 +23,7 @@ import CategoriesClient from './CategoriesClient'
 import BrochureButton from '@/components/admin/BrochureButton'
 import MisassignedProductsBanner from '@/components/admin/MisassignedProductsBanner'
 import DraftRowActions from '@/components/admin/DraftRowActions'
-import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, KpiGrid, ListBusy, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import GroupOverview from './_components/GroupOverview'
 import { TabMemory } from '../products/_components/catalog-overview'
@@ -262,7 +262,9 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           />
           </div>
 
-          <CategoriesListSection resolvedSearchParams={sp} />
+          <ListBusy>
+            <CategoriesListSection resolvedSearchParams={sp} />
+          </ListBusy>
         </>
       )}
       </TabActionsHost>

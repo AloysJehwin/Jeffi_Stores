@@ -1,8 +1,9 @@
 'use client'
 
-import { useSearchParams, useRouter, usePathname } from 'next/navigation'
+import { useSearchParams, usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
+import { ListBusy, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import OffersClient from './OffersClient'
 import OffersListClient from './OffersListClient'
@@ -19,7 +20,7 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
     { id: 'drafts', label: <DraftsTabLabel type="offer" /> },
   ]
   const searchParams = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
 
   const raw = searchParams.get('tab')
@@ -30,7 +31,7 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
     if (next === 'overview') params.delete('tab')
     else params.set('tab', next)
     const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    tabReplace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }
 
   return (
@@ -40,6 +41,7 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
         <Tabs tabs={tabs} value={tab} onChange={selectTab} />
         </div>
 
+        <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' ? (
           <div data-tour="offers.overview"><OffersOverview /></div>
         ) : tab === 'drafts' ? (
@@ -49,6 +51,7 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
         ) : (
           <OffersListClient canWrite={canWrite} />
         )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

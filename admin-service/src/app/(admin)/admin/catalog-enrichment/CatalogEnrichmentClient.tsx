@@ -7,7 +7,7 @@ import { ProposedFills } from '@/components/admin/enrichment/ProposedFills'
 import { CheckCircle, XCircle, Loader2, Sparkles, Play, ChevronDown, ChevronUp } from 'lucide-react'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useToast } from '@/contexts/ToastContext'
-import { EmptyState, ErrorState, InfiniteFooter, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList } from '@/components/admin/kit'
+import { EmptyState, ErrorState, InfiniteFooter, ListBusy, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList } from '@/components/admin/kit'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -284,6 +284,7 @@ export default function CatalogEnrichmentPage() {
               ]}
             />
           </div>
+          <ListBusy busy={loading} dim={false}>
           {loading && (
             <LoadingTable columns={statusFilter === 'proposed' ? ['', ...columns] : columns} />
           )}
@@ -498,6 +499,7 @@ export default function CatalogEnrichmentPage() {
               <InfiniteFooter className="px-4 pb-3" shown={items.length} control={list} noun={selected.size > 0 ? t('enrichment.list.nounSelected', { count: selected.size }) : t('enrichment.list.noun')} />
             </div>
           )}
+          </ListBusy>
         </>
       )}
     </PageBody>

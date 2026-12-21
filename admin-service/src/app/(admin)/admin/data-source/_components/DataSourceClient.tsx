@@ -7,6 +7,7 @@ import { Download, RefreshCw, UploadCloud } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { Tabs, TabActionsHost } from '@/components/admin/kit/core'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { ACTIVE, EMPTY_GSHEET, type GsheetStatus } from './shared'
 import OverviewTab from './OverviewTab'
@@ -22,6 +23,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   const canWrite = useCanWrite('products')
   const { showToast } = useToast()
   const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const requestedTab = searchParams.get('tab') as Tab | null
@@ -78,9 +80,9 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
       const q = new URLSearchParams(searchParams.toString())
       if (next === 'overview') q.delete('tab')
       else q.set('tab', next)
-      router.replace(`${pathname}${q.toString() ? `?${q}` : ''}`, { scroll: false })
+      tabReplace(`${pathname}${q.toString() ? `?${q}` : ''}`, { scroll: false })
     },
-    [pathname, router, searchParams]
+    [pathname, tabReplace, searchParams]
   )
 
   const [syncing, setSyncing] = useState(false)
@@ -171,10 +173,12 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
         <div data-tour="dataSource.tabs">
           <Tabs tabs={tabs} value={tab} onChange={selectTab} actions={actions} />
         </div>
+        <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' && <OverviewTab refreshKey={refreshKey} onGoto={selectTab} />}
         {tab === 'import' && <ImportTab refreshKey={refreshKey} onQueued={bump} />}
         {tab === 'google_sheet' && <SheetTab gsheet={gsheet} reload={async () => (await loadGsheet(), bump())} />}
         {tab === 'history' && <HistoryTab refreshKey={refreshKey} />}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

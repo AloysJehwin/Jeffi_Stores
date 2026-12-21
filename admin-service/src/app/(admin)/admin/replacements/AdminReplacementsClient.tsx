@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { CheckCircle2 } from 'lucide-react'
@@ -12,12 +12,14 @@ import {
   EmptyState,
   ErrorState,
   InfiniteFooter,
+  ListBusy,
   ListFilters,
   TextArea,
   badgeCls,
   fetchJson,
   useFilterQuery,
   useInfiniteList,
+  useListNav,
   type Tone,
 } from '@/components/admin/kit'
 import Link from 'next/link'
@@ -385,7 +387,7 @@ const PAGE_SIZE = 20
 export default function AdminReplacementsClient() {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   // The bucket and history outcome live in the URL beside the list filters.
   const activeTab = STATUS_TABS.some(s => s.key === sp.get('bucket')) ? (sp.get('bucket') as string) : 'all'
@@ -465,6 +467,7 @@ export default function AdminReplacementsClient() {
 
       <div data-tour="replacements.filters"><ListFilters entity="replacements" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable /></div>
 
+      <ListBusy busy={list.loading} dim={!list.loading}>
       {list.loading ? (
         <RequestCardsLoading />
       ) : list.error && !replacements.length ? (
@@ -488,6 +491,7 @@ export default function AdminReplacementsClient() {
           ))}
         </div>
       )}
+      </ListBusy>
       <InfiniteFooter shown={replacements.length} control={list} noun={t('returns.requestsNoun')} />
     </div>
   )

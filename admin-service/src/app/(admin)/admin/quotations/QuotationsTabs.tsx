@@ -1,12 +1,12 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS } from '@jeffi/list-filters/fields'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
-import { PageHeader } from '@/components/admin/kit'
+import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-documents'
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
@@ -26,14 +26,14 @@ const LIST_KEYS = [
 export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const tab: OverviewTab | 'addons' = sp.get('tab') === 'addons' ? 'addons' : resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'editor'
 
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
     p.set('tab', next)
-    router.replace(ap(`/admin/quotations?${p}`), { scroll: false })
+    tabReplace(ap(`/admin/quotations?${p}`), { scroll: false })
   }
 
   // The editor renders alone, whichever tab opened it.
@@ -60,6 +60,7 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
           onChange={go}
         />
         </div>
+        <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' ? (
           <QuotationsOverview />
         ) : tab === 'addons' ? (
@@ -71,6 +72,7 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
         ) : (
           <QuotationsClient canWrite={canWrite} />
         )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

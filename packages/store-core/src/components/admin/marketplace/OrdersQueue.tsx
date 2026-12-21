@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check, ClipboardList, FileText, Package, PackageCheck, Search, Send, Tag, Truck, X } from 'lucide-react'
@@ -106,11 +106,15 @@ export default function OrdersQueue({
     return () => clearTimeout(timer)
   }, [q])
 
+  // Only the latest load lands: a slow answer for an older bucket or search is dropped.
+  const seq = useRef(0)
   const load = useCallback(async () => {
+    const n = ++seq.current
     const params = new URLSearchParams({ view: 'orders', bucket })
     if (search) params.set('q', search)
     if (all || baseProp) params.set('channel', channel)
     const r = await api<QueueConsoleData>(`${base}/console?${params}`)
+    if (n !== seq.current) return
     setLoading(false)
     if (!r.ok) return setError(r.data.error || t('marketplace.queue.loadFailed'))
     setError(null)

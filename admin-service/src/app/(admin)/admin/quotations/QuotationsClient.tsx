@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { Check, Download, Eye, FileCheck, FilePen, Plus } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
-import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
+import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
@@ -944,6 +944,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           </div>
         )}
 
+        <ListBusy busy={loading || (section === 'drafts' && draftList.pager.loading)} dim={!loading}>
         {loading ? (
           <LoadingTable columns={[...quoteCols.map(c => c.label), '']} numeric={quoteCols.filter(c => c.type === 'number').map(c => c.label)} />
         ) : quotations.length === 0 ? (
@@ -1075,6 +1076,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             </div>
           </>
         )}
+        </ListBusy>
         {section === 'drafts' ? <Pager control={draftList.pager} noun={t('quotations.draftsNoun')} /> : <InfiniteFooter shown={quotations.length} control={list} noun={t('quotations.nounLower')} />}
         <QuotationDetailModal q={selectedQuote} onClose={() => setSelectedQuote(null)} />
         <QrPaymentDialog intent={qrIntent} onClose={() => setQrIntent(null)} onDone={qrDone} onNewQr={newQr} />

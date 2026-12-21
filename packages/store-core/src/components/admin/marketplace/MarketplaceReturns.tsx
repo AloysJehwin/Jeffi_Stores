@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check, PackageCheck, PackageX, Truck, X } from 'lucide-react'
@@ -51,8 +51,12 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   const prompt = usePrompt()
   const canWrite = useCanWrite(`${channel}_orders`)
 
+  // Only the latest load lands (open/all switched mid-flight).
+  const seq = useRef(0)
   const load = useCallback(async () => {
+    const n = ++seq.current
     const r = await api<{ returns: ReturnRow[] }>(`${base}/console?view=returns&scope=${scopeView}`)
+    if (n !== seq.current) return
     setLoading(false)
     if (!r.ok) return setError(r.data.error || t('marketplace.returns.loadFailed'))
     setError(null)

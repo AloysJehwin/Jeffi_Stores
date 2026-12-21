@@ -11,7 +11,7 @@ import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
-import { Dialog, EmptyState, InfiniteFooter, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList } from '@/components/admin/kit'
+import { Dialog, EmptyState, InfiniteFooter, ListBusy, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList, useListNav } from '@/components/admin/kit'
 import { Check, MessageSquare, ExternalLink, AlertTriangle } from 'lucide-react'
 import RowActions from '@/components/admin/RowActions'
 import { tabHref } from '@/lib/admin/filter-url'
@@ -79,6 +79,7 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
   const t = useTranslations('admin.commerce')
   const searchParams = useSearchParams()
   const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const view = viewOf(new URLSearchParams(searchParams.toString()))
 
   // Old links: ?view= becomes ?tab=, and ?filter=all (every review) is no filter at all.
@@ -97,7 +98,7 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
     let href = tabHref('/admin/reviews', v, p, REVIEW_FIELDS, LIST_OPTS)
     // The list opens on pending reviews unless filters came along.
     if (v === 'list' && !canonicalQuery(p, REVIEW_FIELDS, { ...LIST_OPTS, omit: ['from', 'to'] })) href += `&${REVIEW_LIST_PRESET}`
-    router.replace(ap(href), { scroll: false })
+    tabReplace(ap(href), { scroll: false })
   }
 
   return (
@@ -117,7 +118,7 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
           onChange={switchView}
         />
         </div>
-        {view === 'overview' ? <div data-tour="reviews.overview"><ReviewsOverview /></div> : <ReviewsList canWrite={canWrite} />}
+        <ListBusy nav={false} busy={tabPending}>{view === 'overview' ? <div data-tour="reviews.overview"><ReviewsOverview /></div> : <ReviewsList canWrite={canWrite} />}</ListBusy>
       </TabActionsHost>
     </PageBody>
   )
@@ -236,6 +237,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
       </div>
 
       {/* Content */}
+      <ListBusy busy={isLoading} dim={!isLoading}>
       {isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -378,6 +380,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
           })}
         </div>
       )}
+      </ListBusy>
 
       {!isLoading && <InfiniteFooter shown={reviews.length} control={list} noun={t('reviews.list.noun')} />}
 

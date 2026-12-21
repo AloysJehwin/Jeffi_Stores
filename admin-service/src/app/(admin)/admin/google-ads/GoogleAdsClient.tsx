@@ -10,6 +10,7 @@ import { codeLabel } from '@/lib/i18n/code-label'
 import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
 import { btnGhost, TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import { PeriodBar } from '@/components/admin/kit/period'
@@ -126,17 +127,20 @@ export default function GoogleAdsClient({
   const connected = status.connected
   useEffect(() => {
     if (!connected || tab === 'drafts') return
+    const ac = new AbortController()
     setLoading(true)
     setLoadError(null)
     const qs = new URLSearchParams({ tab, from: range.from, to: range.to })
-    fetch(`/api/admin/google-ads/report?${qs}`, { credentials: 'include' })
+    fetch(`/api/admin/google-ads/report?${qs}`, { credentials: 'include', signal: ac.signal })
       .then(async r => {
         const d = await r.json().catch(() => ({}))
+        if (ac.signal.aborted) return
         if (!r.ok) throw new Error(d.error || t('googleAds.page.loadFailed'))
         setData(d.data)
       })
-      .catch(e => setLoadError(e.message))
-      .finally(() => setLoading(false))
+      .catch(e => !ac.signal.aborted && setLoadError(e.message))
+      .finally(() => !ac.signal.aborted && setLoading(false))
+    return () => ac.abort()
   }, [tab, range, connected, reloadKey, t])
 
   function setTab(next: PageTab) {
@@ -344,6 +348,7 @@ export default function GoogleAdsClient({
               <p className="text-sm text-foreground-muted">{t('googleAds.page.noData')}</p>
             )}
 
+            <ListBusy nav={false} busy={loading && !!data}>
             {loadError ? (
               <p className="[overflow-wrap:anywhere] text-sm text-red-500">{loadError}</p>
             ) : loading && !data ? (
@@ -353,6 +358,7 @@ export default function GoogleAdsClient({
                 <div data-tour="googleAds.report"><TabBody tab={tab} data={data} currency={currency} range={range} /></div>
               </AdsManageProvider>
             ) : null}
+            </ListBusy>
             </>
           )}
         </TabActionsHost>

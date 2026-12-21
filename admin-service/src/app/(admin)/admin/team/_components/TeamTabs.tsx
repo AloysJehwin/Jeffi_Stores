@@ -1,8 +1,9 @@
 'use client'
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
+import { ListBusy, useListNav } from '@/components/admin/kit'
 import { isSettingsHubTabId } from '@/lib/admin/settings-hub'
 import TeamOverview from './TeamOverview'
 
@@ -24,7 +25,7 @@ export function viewFor(sp: URLSearchParams): View {
 export default function TeamTabs({ children }: { children: React.ReactNode }) {
   const tk = useTranslations('admin.core')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const view = viewFor(new URLSearchParams(sp.toString()))
   // Keeps ?tab= so the Settings hub stays on this tab.
@@ -34,7 +35,7 @@ export default function TeamTabs({ children }: { children: React.ReactNode }) {
     if (t) q.set('tab', t)
     q.set('view', v)
     for (const k of ['from', 'to']) if (sp.get(k)) q.set(k, sp.get(k)!)
-    router.replace(`${pathname}?${q}`, { scroll: false })
+    tabReplace(`${pathname}?${q}`, { scroll: false })
   }
   return (
     <TabActionsHost>
@@ -47,6 +48,7 @@ export default function TeamTabs({ children }: { children: React.ReactNode }) {
           value={view}
           onChange={set}
         />
+        <ListBusy nav={false} busy={tabPending}>
         {view === 'overview' ? (
           <div className="pt-1">
             <TeamOverview />
@@ -54,6 +56,7 @@ export default function TeamTabs({ children }: { children: React.ReactNode }) {
         ) : (
           children
         )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

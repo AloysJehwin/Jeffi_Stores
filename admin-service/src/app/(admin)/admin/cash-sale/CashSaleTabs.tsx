@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
-import { PageHeader } from '@/components/admin/kit'
+import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { ap } from '@/lib/shared/admin-path'
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
@@ -18,7 +18,7 @@ import HeldBills from './_components/HeldBills'
 export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const param = sp.get('tab')
   const tab: OverviewTab | 'addons' = param === 'overview' || param === 'drafts' || param === 'addons' ? param : 'list'
   const [view, setView] = useState<View>('list')
@@ -27,7 +27,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
     p.set('tab', next)
-    router.replace(ap(`/admin/cash-sale?${p}`), { scroll: false })
+    tabReplace(ap(`/admin/cash-sale?${p}`), { scroll: false })
   }
 
   return (
@@ -48,6 +48,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
             />
           </>
         )}
+        <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' ? (
           <CashSaleOverview />
         ) : tab === 'addons' ? (
@@ -59,6 +60,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
         ) : (
           <CashSaleClient onViewChange={setView} />
         )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

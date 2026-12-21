@@ -11,7 +11,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { FileText, ExternalLink, Plus, X } from 'lucide-react'
-import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
+import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListBusy, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { TabAction, TabActionsPortal } from '@/components/admin/channels/ui'
 import LineItemsSection, { newLineItem, fetchSeedLineItem, isBlankLine, validateDraftLines, type LineItem } from '@/components/admin/LineItemsSection'
 import { useDraftLock } from '@/hooks/useDraftLock'
@@ -1078,6 +1078,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         exportable
       />
 
+      <ListBusy busy={loading} dim={!loading}>
       <div data-tour="cashSale.table" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
         {loading ? (
           <LoadingTable bare columns={[...sortCols.map(c => c.label), t('cashSale.columns.actions')]} />
@@ -1215,6 +1216,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           </>
         )}
       </div>
+      </ListBusy>
 
       <InfiniteFooter shown={sales.length} control={list} noun={t('cashSale.list.footerNoun')} />
 
