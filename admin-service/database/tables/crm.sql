@@ -121,32 +121,6 @@ CREATE TABLE public.customer_tags (
 
 
 --
--- Name: customer_tasks; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.customer_tasks (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    user_id uuid NOT NULL,
-    created_by uuid,
-    assigned_to uuid,
-    title character varying(255) NOT NULL,
-    description text,
-    due_date date,
-    priority character varying(16) DEFAULT 'medium'::character varying NOT NULL,
-    status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
-    completed_at timestamp with time zone,
-    completed_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    source_kind character varying(64),
-    source_ref_id character varying(128),
-    auto_created boolean DEFAULT false NOT NULL,
-    CONSTRAINT customer_tasks_priority_check CHECK (((priority)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying])::text[]))),
-    CONSTRAINT customer_tasks_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])))
-);
-
-
---
 -- Name: notifications; Type: TABLE; Schema: public; Owner: -
 --
 

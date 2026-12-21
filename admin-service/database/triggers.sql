@@ -341,3 +341,10 @@ CREATE TRIGGER trg_price_history_sub_variants_ins AFTER INSERT ON public.product
 CREATE TRIGGER trg_price_history_sub_variants_upd AFTER UPDATE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
 
 CREATE TRIGGER trg_price_history_sub_variants_del AFTER DELETE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+
+--
+-- Name: tasks tasks_before_write; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER tasks_before_write BEFORE INSERT OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.tasks_before_write();
