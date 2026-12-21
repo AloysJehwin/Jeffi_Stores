@@ -70,10 +70,12 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
     return () => clearTimeout(id)
   }, [q])
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const mine = ++latest.current
-    setLoading(true)
-    setFailed(false)
+    if (!quiet) {
+      setLoading(true)
+      setFailed(false)
+    }
     const p = new URLSearchParams({ offset: String(offset), limit: String(PAGE), lang })
     if (domain) p.set('domain', domain)
     if (audience) p.set('audience', audience)
@@ -88,7 +90,7 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
       next.items.forEach(i => seen.current.set(i.slug, i))
       setData(next)
     } catch {
-      if (mine === latest.current) setFailed(true)
+      if (mine === latest.current && !quiet) setFailed(true)
     } finally {
       if (mine === latest.current) setLoading(false)
     }
@@ -132,7 +134,7 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
         showToast(skipped ? t('toast.addedSkipped', { queued: out.queued ?? 0, skipped }) : t('toast.added', { queued: out.queued ?? 0 }), 'success')
       }
       setSelected(new Set())
-      await load()
+      await load(true)
       onChanged?.()
     } catch (e) {
       showToast(t('toast.failed', { reason: e instanceof Error ? e.message : String(e) }), 'error')
@@ -280,7 +282,7 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
       {failed && (
         <div className="p-8 text-center">
           <p className="text-sm font-medium text-foreground">{t('list.loadFailed')}</p>
-          <button type="button" onClick={load} className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700">
+          <button type="button" onClick={() => void load()} className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700">
             {t('list.retry')}
           </button>
         </div>

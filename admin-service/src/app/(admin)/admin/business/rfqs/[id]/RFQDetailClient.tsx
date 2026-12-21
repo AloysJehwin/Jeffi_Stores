@@ -18,6 +18,7 @@ import { fmtQty } from '@/lib/shared/number-display'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import { assertDraftResponse } from '@/lib/client/draft-lock-client'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import DetailLoading from './view/loading'
@@ -238,6 +239,30 @@ export default function RFQDetailClient({ id }: { id: string }) {
         draftLoadedRef.current = true
       })
   }, [id])
+
+  // The note being typed stays; new thread messages are appended.
+  useLiveRefresh(() => {
+    fetch(`/api/admin/business/rfqs/${id}`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (!d?.rfq) return
+        setRfq(d.rfq)
+        setItems(d.items || [])
+        setDiscountMap(d.discountMap || {})
+      })
+      .catch(() => {})
+    fetch(`/api/admin/business/rfqs/${id}/messages?${historyParams(null)}`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(m => {
+        if (!m?.messages) return
+        setMessages(prev => {
+          const seen = new Set(prev.map(x => x.id))
+          const fresh = (m.messages as RFQMessage[]).filter(x => !seen.has(x.id))
+          return fresh.length ? [...prev, ...fresh] : prev
+        })
+      })
+      .catch(() => {})
+  })
 
   const handleStatusChange = async (status: 'reviewed' | 'rejected') => {
     setActionLoading(true)

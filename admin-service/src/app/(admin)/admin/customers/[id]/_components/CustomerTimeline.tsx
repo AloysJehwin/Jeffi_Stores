@@ -36,6 +36,7 @@ import { Pager, usePagedRows, type PagerControl } from '@/components/admin/kit/p
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ap } from '@/lib/shared/admin-path'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface ActivityEvent {
   id: string
@@ -161,6 +162,26 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
   useEffect(() => {
     load()
   }, [customerId])
+
+  // The newest page again; pages loaded past it stay.
+  useLiveRefresh(() => {
+    if (loadingMoreRef.current) return
+    fetch(`/api/admin/customers/${customerId}/activity?limit=50`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || loadingMoreRef.current) return
+        const head: ActivityEvent[] = data.events || []
+        if (events.length <= 50) {
+          setEvents(head)
+          setHasMore(head.length === 50)
+          return
+        }
+        const ids = new Set(head.map(e => e.id))
+        const last = head[head.length - 1]?.created_at
+        setEvents(prev => [...head, ...prev.filter(e => !ids.has(e.id) && (!last || e.created_at < last))])
+      })
+      .catch(() => {})
+  })
 
   function actorLabel(e: ActivityEvent) {
     if (!e.actor_id) return t('customers.timeline.customer')

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface LedgerEntry {
   id: string
@@ -59,18 +60,19 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     try {
       const res = await fetch(`/api/admin/customers/${customerId}/loyalty`)
       if (res.ok) setView(await res.json())
     } catch {
-      setView(null)
+      if (!quiet) setView(null)
     }
   }, [customerId])
 
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true))
 
   if (!view || !view.enabled || (!view.eligible && view.ledger.length === 0)) return null
 

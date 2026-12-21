@@ -113,6 +113,10 @@ export function usePagedList<T>({ key, pageSize = EMBEDDED_PAGE_SIZE, fetchPage 
   const [busy, setBusy] = useState(key != null)
   const [error, setError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
+  // The next fetch is a quiet one (an agent change or a live refresh): no busy state, an error keeps the rows.
+  const quietRef = useRef(false)
+  const loadedRef = useRef(loaded)
+  loadedRef.current = loaded
   const fetchRef = useRef(fetchPage)
   fetchRef.current = fetchPage
   const tk = useTranslations('admin.kit')
@@ -132,8 +136,12 @@ export function usePagedList<T>({ key, pageSize = EMBEDDED_PAGE_SIZE, fetchPage 
       return
     }
     const c = new AbortController()
-    setBusy(true)
-    setError(null)
+    const quiet = quietRef.current && loadedRef.current
+    quietRef.current = false
+    if (!quiet) {
+      setBusy(true)
+      setError(null)
+    }
     fetchRef
       .current(page, c.signal)
       .then(res => {
@@ -148,9 +156,10 @@ export function usePagedList<T>({ key, pageSize = EMBEDDED_PAGE_SIZE, fetchPage 
         setTotal(t)
         setHasNext(res.hasMore ?? (t != null ? page * pageSize < t : res.rows.length >= pageSize))
         setLoaded(true)
+        if (quiet) setError(null)
       })
       .catch(e => {
-        if (c.signal.aborted) return
+        if (c.signal.aborted || quiet) return
         setError(e instanceof Error && e.message ? e.message : failedRef.current)
         setLoaded(true)
       })
@@ -162,7 +171,10 @@ export function usePagedList<T>({ key, pageSize = EMBEDDED_PAGE_SIZE, fetchPage 
 
   const setPage = useCallback((p: number) => setPageState(Math.max(1, p)), [])
   const reload = useCallback(() => setNonce(n => n + 1), [])
-  useAgentChanges(reload)
+  useAgentChanges(() => {
+    quietRef.current = true
+    reload()
+  })
   const setRows = useCallback((fn: (r: T[]) => T[]) => setRowsState(fn), [])
 
   return {

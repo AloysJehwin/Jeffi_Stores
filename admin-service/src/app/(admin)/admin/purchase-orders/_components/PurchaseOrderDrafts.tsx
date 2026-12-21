@@ -7,6 +7,7 @@ import { FilePen } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { timeAgo } from '@/lib/client/draft-lock-client'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
 interface PoDraft {
@@ -22,13 +23,16 @@ export default function PurchaseOrderDrafts() {
   const canWrite = useCanWrite('inventory')
   const [drafts, setDrafts] = useState<PoDraft[] | null>(null)
   const paged = usePagedRows(drafts ?? [])
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
 
   useEffect(() => {
+    const quiet = liveTick > 0
     fetch('/api/admin/inventory/po/draft', { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : { drafts: [] }))
-      .then(j => setDrafts(j.drafts || []))
-      .catch(() => setDrafts([]))
-  }, [])
+      .then(r => (r.ok ? r.json() : quiet ? null : { drafts: [] }))
+      .then(j => j && setDrafts(j.drafts || []))
+      .catch(() => !quiet && setDrafts([]))
+  }, [liveTick])
 
   if (!canWrite || !drafts?.length) return null
   return (

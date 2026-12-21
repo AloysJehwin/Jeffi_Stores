@@ -27,13 +27,16 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
   const toast = useActionToast()
   const setNotice = (msg: string | null) => msg && toast.success(msg)
 
-  const load = useCallback(async () => {
-    setBusy('load')
-    setError(null)
+  // Quiet (after an unlink): no busy refresh icon, and a failed answer keeps the list.
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setBusy('load')
+      setError(null)
+    }
     const r = await fetch('/api/admin/ecom/google-ads', { credentials: 'include' })
     const d = await r.json().catch(() => ({}))
-    setBusy(null)
-    if (!r.ok) return setError(d.error || t('googleAds.readError'))
+    if (!quiet) setBusy(null)
+    if (!r.ok) return quiet ? undefined : setError(d.error || t('googleAds.readError'))
     setAccounts(d.accounts ?? [])
   }, [t])
 
@@ -50,7 +53,8 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
     setConfirm(null)
     if (!r.ok) return setError(d.error || t('googleAds.unlinkError'))
     setNotice(d.disconnected?.length ? t('googleAds.unlinkedDisconnected', { cid: formatCid(cid), names: d.disconnected.map((s: any) => s.name).join(', ') }) : t('googleAds.unlinked', { cid: formatCid(cid) }))
-    load()
+    setAccounts(a => a?.filter(x => x.customerId !== cid) ?? a)
+    load(true)
   }
 
   const total = (accounts ?? []).reduce((s, a) => s + (a.spend30d ?? 0), 0)
@@ -65,7 +69,7 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
               : t('googleAds.subtitle', { id: managerId ? formatCid(managerId) : '' })}
           </p>
         </div>
-        {configured && <IconButton icon={RefreshCw} label={t('googleAds.refresh')} busy={busy === 'load'} onClick={load} />}
+        {configured && <IconButton icon={RefreshCw} label={t('googleAds.refresh')} busy={busy === 'load'} onClick={() => load()} />}
       </div>
       {!configured && (
         <p className="text-sm text-amber-700 dark:text-amber-400">

@@ -18,7 +18,9 @@ export type LockFrame = {
 }
 // Team hub frames: the TeamEvent union of lib/team-hub/types plus the kind.
 export type TeamEventFrame = { kind: 'team'; type: string; channelId?: string; [key: string]: any }
-export type AdminEventFrame = SessionFrame | NotificationsFrame | LockFrame | TeamEventFrame
+// Live refresh: the tables a committed write touched (lib/live/feed.ts).
+export type LiveFrame = { kind: 'live'; tables: string[]; at: number }
+export type AdminEventFrame = SessionFrame | NotificationsFrame | LockFrame | TeamEventFrame | LiveFrame
 export type StreamStatus = 'open' | 'error' | 'closed'
 
 type Handler = (frame: AdminEventFrame) => void

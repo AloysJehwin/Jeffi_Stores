@@ -105,6 +105,13 @@ export default function UpdateOrderStatus({
   const toPaymentOption = (value: string) => ({ value, label: paymentLabels[value] })
   const [status, setStatus] = useState(currentStatus)
   const [paymentStatus, setPaymentStatus] = useState(currentPaymentStatus)
+  // A refresh brings the order's statuses; a pick the admin changed stays.
+  const [seen, setSeen] = useState({ status: currentStatus, payment: currentPaymentStatus })
+  if (seen.status !== currentStatus || seen.payment !== currentPaymentStatus) {
+    setSeen({ status: currentStatus, payment: currentPaymentStatus })
+    if (status === seen.status) setStatus(currentStatus)
+    if (paymentStatus === seen.payment) setPaymentStatus(currentPaymentStatus)
+  }
   const [isUpdating, setIsUpdating] = useState(false)
   const toast = useActionToast()
   // Validation shown under the fields; action responses go to toasts.

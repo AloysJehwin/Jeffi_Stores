@@ -14,6 +14,7 @@ const locked = vi.fn(async (_res: any) => false)
 let readOnly = false
 
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast, showConfirm }), useToastOptional: () => ({ showToast }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
 vi.mock('@/components/admin/homepage/HomepageLock', () => ({
   useHomepageLock: () => ({ lock: null, lockId: 'd1', readOnly, headers: () => ({ 'x-draft': 'd1' }), locked }),
 }))
@@ -69,9 +70,6 @@ describe('HomepageSectionManager', () => {
   it('shows the empty homepage prompt and copies another device’s layout', async () => {
     const f = vi.fn(async () => res({}))
     vi.stubGlobal('fetch', f)
-    try {
-      vi.spyOn(window.location, 'reload').mockImplementation(() => {})
-    } catch {}
     setup()
     expect(screen.getByText(/shows the built-in default layout/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Start from Mobile web/ }))
@@ -84,9 +82,6 @@ describe('HomepageSectionManager', () => {
   it('asks before replacing a layout that already has rows, then retries with replace', async () => {
     const f = vi.fn(async (_u: string, init?: any) => (JSON.parse(init.body).replace ? res({}) : res({}, false, 409)))
     vi.stubGlobal('fetch', f)
-    try {
-      vi.spyOn(window.location, 'reload').mockImplementation(() => {})
-    } catch {}
     setup()
     fireEvent.click(screen.getByRole('button', { name: /Start from App/ }))
     await waitFor(() => expect(f).toHaveBeenCalledTimes(2))

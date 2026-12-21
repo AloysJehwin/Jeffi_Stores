@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { Badge, FormField, Table, money, type Col } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { priorKey } from '@/lib/catalog/prior-price-shared'
 import type { PriceHistory, PriceHistoryChange, PriceHistoryLevel } from '@/lib/catalog/price-history'
 
@@ -27,6 +28,13 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
       gone = true
     }
   }, [active, data, failed, productId])
+  useLiveRefresh(() => {
+    if (!active || !data) return
+    fetch(`/api/admin/products/${productId}/price-history`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => d && setData(d))
+      .catch(() => {})
+  })
 
   const day = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
   const names = useMemo(() => {

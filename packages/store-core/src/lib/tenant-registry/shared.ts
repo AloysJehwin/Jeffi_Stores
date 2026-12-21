@@ -4,6 +4,7 @@ import fs from 'fs'
 import { createPgPool, rdsSslOption, rdsIamPassword, dbSslConfig, stripSslParams, isRdsUrl } from '@/lib/shared/pg-pool'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 import { repoPath } from '@/lib/shared/paths'
+import { announcePoolWrites, CONTROL_PLANE_LIVE } from '@/lib/live/pool'
 
 /**
  * Control-plane registry client + host->tenant resolver.
@@ -87,6 +88,7 @@ export function controlPlanePool(): Pool {
     }
   }
   const p = createPgPool(config)
+  announcePoolWrites(p, CONTROL_PLANE_LIVE)
   cpGlobal.__cpPool = p
   return p
 }

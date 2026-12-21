@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { useAgentChanges } from '@/lib/client/agent-events'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useKitWord } from './dialog'
 import { kitWordId } from './word-id'
 import { useListNav } from './list-busy'
@@ -132,9 +133,13 @@ export interface InfiniteList<T> extends InfiniteControl {
   /** First page in flight (show the list skeleton). */
   loading: boolean
   setRows: (fn: (rows: T[]) => T[]) => void
-  /** Start again from page 1 (after a mutation or an explicit refresh). */
+  /** After a change: fetches the pages already shown again and swaps the rows in place (no skeleton, scroll stays).
+   *  Runs by itself on a live refresh or an agent change. Before anything loaded, or after an error, starts over. */
   reload: () => void
 }
+
+// A quiet reload fetches at most this many pages again; rows past them stay until scrolled to again.
+const QUIET_PAGES = 5
 
 /**
  * Fetches page 1 when `key` changes (filters, search, tab) and appends the next page on demand.
@@ -156,6 +161,10 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
   const pageRef = useRef(0)
   const busy = useRef(false)
   const ctl = useRef<AbortController | null>(null)
+  const quietCtl = useRef<AbortController | null>(null)
+  const quietAfter = useRef(false)
+  const errorRef = useRef<string | null>(null)
+  errorRef.current = error
   const word = useKitWord()
   const wordRef = useRef(word)
   wordRef.current = word
@@ -163,6 +172,7 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
   const run = useCallback(
     async (page: number) => {
       ctl.current?.abort()
+      quietCtl.current?.abort()
       const c = new AbortController()
       ctl.current = c
       busy.current = true
@@ -192,11 +202,53 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
           busy.current = false
           setLoading(false)
           setLoadingMore(false)
+          if (quietAfter.current) {
+            quietAfter.current = false
+            void quietRef.current()
+          }
         }
       }
     },
     [pageSize]
   )
+
+  const quiet = useCallback(async () => {
+    if (busy.current) {
+      quietAfter.current = true
+      return
+    }
+    const last = Math.min(pageRef.current, QUIET_PAGES)
+    quietCtl.current?.abort()
+    const c = new AbortController()
+    quietCtl.current = c
+    try {
+      const res = await Promise.all(Array.from({ length: last }, (_, i) => fetchRef.current(i + 1, c.signal)))
+      if (c.signal.aborted || busy.current) return
+      const gk = keyRef.current
+      const head = res.flatMap(r => r.rows)
+      const all = pageRef.current > last ? [...head, ...rowsRef.current.slice(last * pageSize)] : head
+      const seen = new Set<string | number>()
+      const once = (r: T) => {
+        const k = gk!(r)
+        if (seen.has(k)) return false
+        seen.add(k)
+        return true
+      }
+      setRowsState(gk ? all.filter(once) : all)
+      const end = res[res.length - 1]
+      const t = end.total ?? null
+      setTotal(t)
+      if (pageRef.current === last) setHasMore(end.hasMore ?? (t != null ? (last - 1) * pageSize + end.rows.length < t : end.rows.length >= pageSize))
+    } catch {
+      /* the rows shown stay */
+    } finally {
+      if (quietCtl.current === c) quietCtl.current = null
+    }
+  }, [pageSize])
+  const quietRef = useRef(quiet)
+  quietRef.current = quiet
+  const rowsRef = useRef<T[]>([])
+  rowsRef.current = rows
 
   useEffect(() => {
     if (key == null) {
@@ -206,7 +258,10 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
     }
     pageRef.current = 0
     void run(1)
-    return () => ctl.current?.abort()
+    return () => {
+      ctl.current?.abort()
+      quietCtl.current?.abort()
+    }
   }, [key, nonce, run])
 
   const loadMore = useCallback(() => {
@@ -217,7 +272,11 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
     if (key == null) return
     void run(pageRef.current + 1 || 1)
   }, [run, key])
-  const reload = useCallback(() => setNonce(n => n + 1), [])
+  const reload = useCallback(() => {
+    if (key == null) return
+    if (pageRef.current < 1 || errorRef.current) setNonce(n => n + 1)
+    else void quiet()
+  }, [key, quiet])
   useAgentChanges(reload)
   const setRows = useCallback((fn: (r: T[]) => T[]) => setRowsState(fn), [])
 
@@ -368,6 +427,20 @@ export function useServerPages<T>({ rows, page, total, rowKey, pageHref, param =
         setState(x => (mine(x) ? { ...x, loading: false, error: e instanceof Error && e.message ? e.message : wordRef.current('infinite.failed', 'Failed to load') } : x))
       })
   }, [push])
+
+  // router.refresh redraws the server page; the pages appended after it are fetched again here.
+  useLiveRefresh(() => {
+    const { s, loadPage } = live.current
+    if (!loadPage || !s.more.length || s.loading) return
+    const mine = (x: Pages<T>) => x.key === s.key && x.start === s.start && x.more.length === s.more.length
+    Promise.all(s.more.map((_, i) => loadPage(s.start + 1 + i)))
+      .then(async list => {
+        const pages = list.map(res => (Array.isArray(res) ? res : res.rows))
+        await settle(pages)
+        startTransition(() => setState(x => (mine(x) && !x.loading ? { ...x, more: pages } : x)))
+      })
+      .catch(() => {})
+  })
 
   return { rows: merged, shown, control: { total: tot, hasMore, loadingMore: s.loading, error: s.error, loadMore, retry: loadMore, href: nextHref, auto: !!loadPage } }
 }

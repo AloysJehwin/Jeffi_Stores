@@ -14,6 +14,11 @@ export default function CreateShipmentButton({ orderId, awbNumber }: { orderId: 
   const toast = useActionToast()
   const [loading, setLoading] = useState(false)
   const [awb, setAwb] = useState<string | null>(awbNumber || null)
+  const [seenAwb, setSeenAwb] = useState(awbNumber)
+  if (seenAwb !== awbNumber) {
+    setSeenAwb(awbNumber)
+    setAwb(awbNumber || null)
+  }
   const [confirming, setConfirming] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [cancelConfirming, setCancelConfirming] = useState(false)

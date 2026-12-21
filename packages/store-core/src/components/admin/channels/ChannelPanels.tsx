@@ -15,6 +15,7 @@ import { Badge, Section, api, btnGhost, btnPrimary, inputCls, when } from './ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { LoadingLines, LoadingTable } from '@/components/admin/kit/skeleton'
 import { changeColumns, runColumns } from './skeletons'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Alerts, Change history and Job runs tabs, the same for every channel console.
 
@@ -40,15 +41,16 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
   const [editing, setEditing] = useState(false)
   const url = `/api/admin/channels/${channel}/alerts`
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<AlertsPayload>(url)
     if (r.ok) setD(r.data)
-    else setError(r.data.error || t('channels.alerts.loadFailed'))
+    else if (!quiet) setError(r.data.error || t('channels.alerts.loadFailed'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   const open = d?.alerts.filter(a => a.status === 'open') ?? []
   const dismissed = d?.alerts.filter(a => a.status === 'dismissed').length ?? 0

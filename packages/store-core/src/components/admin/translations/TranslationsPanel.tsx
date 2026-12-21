@@ -14,6 +14,7 @@ import { FormButton, TextArea } from '@/components/admin/kit/form'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import ContentBackfill from './ContentBackfill'
 import { humanize, useFieldName } from './names'
 import { TRANSLATIONS_CHANGED, inr, needsTranslation, outstanding, useRunTranslation } from './run'
@@ -81,6 +82,7 @@ export default function TranslationsPanel({ entity, id, title, header }: { entit
     window.addEventListener(TRANSLATIONS_CHANGED, reload)
     return () => window.removeEventListener(TRANSLATIONS_CHANGED, reload)
   }, [load])
+  useLiveRefresh(() => void load())
 
   // Another record under the same panel (the site pickers) starts from its own list.
   useEffect(() => {

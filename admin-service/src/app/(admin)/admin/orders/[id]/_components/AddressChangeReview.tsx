@@ -127,7 +127,7 @@ export default function AddressChangeReview({
             : t('orders.addressChange.approved')
           : t('orders.addressChange.rejected')
       )
-      setTimeout(() => router.refresh(), 1500)
+      router.refresh()
     } catch (err: any) {
       toast.error(err.message)
     } finally {

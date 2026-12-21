@@ -2,6 +2,7 @@
 
 import { pageHrefFrom, type PageUrls } from '@/lib/admin/page-urls'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useHasScope } from '@/contexts/AdminScopesContext'
@@ -148,6 +149,8 @@ export default function ProductsTableClient({
     backUrl: string
   } | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const router = useRouter()
+  const [gone, setGone] = useState<Set<string>>(new Set())
 
   async function handleToggleActive(productId: string, currentActive: boolean) {
     const next = !currentActive
@@ -174,7 +177,10 @@ export default function ProductsTableClient({
       const res = await fetch(`/api/admin/products/${productId}`, { method: 'DELETE' })
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
-        window.location.reload()
+        // Hidden at once (a digital product with history is only deactivated); the refresh redraws the counts.
+        if (data.deactivated) setActiveStates(prev => ({ ...prev, [productId]: false }))
+        else setGone(prev => new Set(prev).add(productId))
+        router.refresh()
       } else {
         toast.error(data.error || t('products.errors.deleteProduct'))
       }
@@ -305,6 +311,7 @@ export default function ProductsTableClient({
         rows={products}
         cols={cols}
         rowKey={p => p.id}
+        hide={p => gone.has(String(p.id))}
         exportKey="products"
         total={total}
         page={page}

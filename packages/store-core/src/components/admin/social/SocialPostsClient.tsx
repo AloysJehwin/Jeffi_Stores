@@ -20,6 +20,7 @@ import Recurring from './Recurring'
 import { SocialSurfaceProvider, socialPagePath } from './surface-context'
 import { PromotionsProvider } from './promotions-context'
 import { NETWORK_LABEL, type NetworkInfo, type Post } from './shared'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Tab = 'calendar' | 'compose' | 'recurring' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
 const TAB_IDS: Tab[] = ['calendar', 'compose', 'recurring', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
@@ -65,6 +66,9 @@ export default function SocialPostsClient({ canWrite, canApprove, surface = STOR
   useEffect(() => {
     api<{ posts: Post[] }>('/api/admin/social-posts').then(r => setAllPosts(r.ok ? (r.data.posts ?? []) : []))
   }, [reloadKey])
+  useLiveRefresh(() => {
+    api<{ posts: Post[] }>('/api/admin/social-posts').then(r => r.ok && setAllPosts(r.data.posts ?? []), () => {})
+  })
 
   // A network sign-in lands here with ?tab=accounts&connected=1|0&network=..&pick=1&error=..; a Meta one
   // (connected=meta, or provider=meta when it failed) is reported by the Configure dialog, which opens for it.

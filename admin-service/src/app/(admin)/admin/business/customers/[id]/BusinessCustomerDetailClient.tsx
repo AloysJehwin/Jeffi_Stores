@@ -7,6 +7,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
@@ -74,6 +75,17 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
       })
       .catch(() => setLoading(false))
   }, [id])
+
+  useLiveRefresh(() => {
+    fetch(`/api/admin/business/customers/${id}`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data?.customer) return
+        setCustomer(data.customer)
+        setDiscounts(data.discounts || [])
+      })
+      .catch(() => {})
+  })
 
   const handleApprove = async () => {
     setActionLoading(true)

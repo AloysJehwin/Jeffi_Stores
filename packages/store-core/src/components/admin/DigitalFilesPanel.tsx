@@ -8,6 +8,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface VaultFile {
   id: string
@@ -52,20 +53,23 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
   const base = `/api/admin/products/${productId}/files${draftId ? `?draft=${draftId}` : ''}`
   const join = (extra: string) => `${base}${base.includes('?') ? '&' : '?'}${extra}`
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     try {
       const res = await fetch(base)
       const data = await res.json()
       if (res.ok) setFiles(data.files || [])
+    } catch {
+      /* keep what is shown */
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }, [base])
 
   useEffect(() => {
     void load()
   }, [load])
+  useLiveRefresh(() => void load(true))
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -101,7 +105,7 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
       const cd = await comp.json()
       if (!comp.ok) throw new Error(cd.error || t('digitalFiles.finaliseFailed'))
       showToast(draftId ? t('digitalFiles.addedToDraft') : t('digitalFiles.uploaded'), 'success')
-      await load()
+      await load(true)
     } catch (err) {
       showToast(err instanceof Error ? err.message : t('digitalFiles.uploadFailed'), 'error')
     } finally {

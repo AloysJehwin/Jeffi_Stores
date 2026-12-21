@@ -8,6 +8,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
 import ScopedPushPanel, { type ScopedPushResult } from '@/components/admin/channels/ScopedPushPanel'
 import { useToast } from '@/contexts/ToastContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
 import { groupAmazonSyncErrors } from '@/lib/amazon/sync-errors'
 import { DataTable, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
@@ -152,6 +153,7 @@ export default function AmazonMerchantPanel() {
   useEffect(() => {
     loadSyncStatus()
   }, [loadSyncStatus])
+  useLiveRefresh(() => void loadSyncStatus())
 
   useEffect(() => {
     if (!syncRunning || syncing) return

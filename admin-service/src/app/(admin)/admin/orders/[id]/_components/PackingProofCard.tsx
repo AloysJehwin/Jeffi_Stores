@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Card } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { OrderPackingSummary } from '@/lib/packing/summary'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // i18n-keys: admin.packing.status.*
 // i18n-keys: admin.packing.events.*
@@ -16,17 +17,19 @@ const kg = (g: number | null) => (g ? `${g >= 1000 ? (g / 1000).toFixed(g % 1000
 export default function PackingProofCard({ orderId }: { orderId: string }) {
   const t = useTranslations('admin.packing')
   const [data, setData] = useState<OrderPackingSummary | null>(null)
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
 
   useEffect(() => {
     let live = true
     fetch(`/api/admin/packing/orders/${orderId}`)
       .then(r => (r.ok ? r.json() : null))
-      .then(d => live && setData(d))
+      .then(d => live && (d || !liveTick) && setData(d))
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [orderId])
+  }, [orderId, liveTick])
 
   if (!data || data.sessions.length === 0) return null
   return (

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '@/components/admin/channels/ui'
 import type { PostPromotion } from './shared'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // The post -> Meta campaign links, fetched once for the Social posts tabs and again after a promote.
 interface Value {
@@ -17,8 +18,9 @@ export function PromotionsProvider({ children }: { children: ReactNode }) {
   const [key, setKey] = useState(0)
   const reload = useCallback(() => setKey(k => k + 1), [])
   useEffect(() => {
-    api<{ promotions: PostPromotion[] }>('/api/admin/social-posts/promotions').then(r => setRows(r?.ok ? (r.data.promotions ?? []) : []))
+    api<{ promotions: PostPromotion[] }>('/api/admin/social-posts/promotions').then(r => r?.ok && setRows(r.data.promotions ?? []), () => {})
   }, [key])
+  useLiveRefresh(reload)
   const byPost = useMemo(() => {
     const m: Record<string, PostPromotion[]> = {}
     for (const p of rows) (m[p.postId] ??= []).push(p)

@@ -18,6 +18,7 @@ import ColumnMapper, { localizedFields } from './ColumnMapper'
 import { postForm } from './files'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { SettlementsLoading } from './skeletons'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Channel = 'myntra' | 'ajio' | 'flipkart'
 const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
@@ -102,26 +103,27 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
 
   // Only the latest load lands (the period switched mid-flight).
   const seq = useRef(0)
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const n = ++seq.current
-    setLoading(true)
+    if (!quiet) setLoading(true)
     const r = await api<ChannelSettlementsView & { fields: Field[] }>(`${base}?from=${range.from}&to=${range.to}`)
     if (n !== seq.current) return
     setLoading(false)
-    if (!r.ok) return setError(r.data.error || t('marketplace.settlements.loadFailed'))
+    if (!r.ok) return quiet ? undefined : setError(r.data.error || t('marketplace.settlements.loadFailed'))
     setError(null)
     setData(r.data)
   }, [base, range, t])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   async function pull() {
     setPulling(true)
     const r = await api<{ status?: string; message?: string }>(`${base}/pull`, { method: 'POST', json: {} })
     setPulling(false)
     toast.result({ ok: r.ok, text: r.ok ? r.data.message : r.data.error })
-    if (r.ok && r.data.status === 'imported') load()
+    if (r.ok && r.data.status === 'imported') load(true)
   }
 
   if (error && !data) return <Banner ok={false}>{error}</Banner>
@@ -135,7 +137,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
         <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />
         <div className="flex items-center gap-1">
           <ExportButton exportKey={`${channel}.settlements`} range={range} />
-          <IconButton icon={RefreshCw} label={t('marketplace.common.refresh')} busy={loading} onClick={load} />
+          <IconButton icon={RefreshCw} label={t('marketplace.common.refresh')} busy={loading} onClick={() => load()} />
           {canWrite && channel === 'flipkart' && <IconButton icon={CloudDownload} label={t('marketplace.settlements.pullFlipkart')} busy={pulling} onClick={pull} />}
           {canWrite && <IconButton icon={Upload} label={t('marketplace.settlements.importReport')} variant="accent" onClick={() => fileRef.current?.click()} />}
         </div>
@@ -198,7 +200,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
           onClose={() => setFile(null)}
           onDone={() => {
             setFile(null)
-            load()
+            load(true)
           }}
         />
       )}

@@ -326,6 +326,8 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
   // Tenant forwarding headers are also client-forgeable — strip before we (maybe) set them.
   stripped.delete('x-tenant-id')
   stripped.delete('x-tenant-slug')
+  // Live refresh (lib/live/feed.ts) leaves out what a read writes.
+  stripped.set('x-request-method', request.method)
   // Client-cert headers are set by nginx from the TLS handshake; a client-supplied one
   // would otherwise let a caller assert its own mTLS identity.
   stripped.delete('x-client-cert')

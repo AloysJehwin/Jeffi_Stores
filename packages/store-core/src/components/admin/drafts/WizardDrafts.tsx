@@ -7,6 +7,7 @@ import { timeAgo } from '@/lib/client/draft-lock-client'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 export interface WizardDraftRow {
   id: string
@@ -41,13 +42,15 @@ export default function WizardDrafts({ endpoint, heading, icon, writeScope, labe
   const [drafts, setDrafts] = useState<WizardDraftRow[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
 
+  // A failed read keeps the list shown.
   const load = useCallback(() => {
     fetch(endpoint, { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : { drafts: [] }))
-      .then(j => setDrafts(j.drafts || []))
-      .catch(() => setDrafts([]))
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => j && setDrafts(j.drafts || []))
+      .catch(() => {})
   }, [endpoint])
   useEffect(load, [load])
+  useLiveRefresh(load)
 
   async function discard(d: WizardDraftRow) {
     const ok = await confirm({

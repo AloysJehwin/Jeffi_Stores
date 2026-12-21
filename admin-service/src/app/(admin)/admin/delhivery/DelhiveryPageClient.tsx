@@ -16,6 +16,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
 
@@ -198,22 +199,29 @@ export default function DelhiveryPageClient({
   const { shown: pagedOrders, pager: ordersPager } = usePagedRows(sortedOrders, 10, `${orderSort.sort}|${orderSort.dir}`)
   const { shown: pagedHistory, pager: historyPager } = usePagedRows(sortedHistory, 10, `${pickupSort.sort}|${pickupSort.dir}`)
 
-  const loadData = () => {
-    setLoading(true)
+  // Quiet: no skeleton and an error keeps the rows; keepSelection (live refresh) keeps the ticks on rows still listed.
+  const loadData = (quiet = false, keepSelection = false) => {
+    if (!quiet) setLoading(true)
     fetch(`/api/admin/delhivery/pickup-request?provider=${carrier}`)
-      .then(r => r.json())
+      .then(r => (quiet && !r.ok ? Promise.reject(new Error(String(r.status))) : r.json()))
       .then(d => {
-        setOrders(d.orders || [])
+        const list: EligibleOrder[] = d.orders || []
+        setOrders(list)
         setPickupHistory(d.pickupHistory || [])
-        setSelected(new Set((d.orders || []).map((o: EligibleOrder) => o.id)))
+        setSelected(prev => new Set(list.filter(o => !keepSelection || prev.has(o.id)).map(o => o.id)))
       })
-      .catch(() => setOrders([]))
-      .finally(() => setLoading(false))
+      .catch(() => {
+        if (!quiet) setOrders([])
+      })
+      .finally(() => {
+        if (!quiet) setLoading(false)
+      })
   }
 
   useEffect(() => {
     loadData()
   }, [])
+  useLiveRefresh(() => loadData(true, true))
 
   useEffect(() => {
     const seed: Warehouse[] = defaultWarehouse.pickupLocation && carrier === 'delhivery'
@@ -284,7 +292,7 @@ export default function DelhiveryPageClient({
           success: true,
           message: t('delhivery.msg.sent', { count: data.orderCount, date: data.pickupDate ?? pickupDate }),
         })
-        loadData()
+        loadData(true)
       }
     } catch (err: any) {
       setResult({ success: false, message: err.message || t('delhivery.msg.requestFailed') })
@@ -303,7 +311,7 @@ export default function DelhiveryPageClient({
       })
       if (res.ok) {
         setPickupHistory(prev => prev.map(r => (r.id === req.id ? { ...r, pickup_status: newStatus } : r)))
-        if (newStatus === 'failed') loadData()
+        if (newStatus === 'failed') loadData(true)
       }
     } finally {
       setUpdatingId(null)
@@ -357,7 +365,7 @@ export default function DelhiveryPageClient({
     if (!res.ok) return setResult({ success: false, message: data.error || tw('pickups.rescheduleFailed'), details: data.details })
     setResched(null)
     setResult({ success: true, message: tw('pickups.rescheduled') })
-    loadData()
+    loadData(true)
   }
 
   const handleCancel = async (id: string) => {
@@ -365,7 +373,7 @@ export default function DelhiveryPageClient({
     const data = await res.json().catch(() => ({}))
     if (!res.ok) return setResult({ success: false, message: data.error || tw('pickups.cancelFailed') })
     setResult({ success: true, message: tw('pickups.cancelled') })
-    loadData()
+    loadData(true)
   }
 
   const handlePollAll = async () => {
@@ -373,7 +381,7 @@ export default function DelhiveryPageClient({
     const data = await res.json().catch(() => ({}))
     if (!res.ok) return setResult({ success: false, message: data.error || tw('pickups.pollFailed') })
     setResult({ success: true, message: tw('pickups.polled', { checked: data.checked ?? 0, updated: data.updated ?? 0 }) })
-    loadData()
+    loadData(true)
   }
 
   const handleRefresh = async (req: PickupRequest) => {
@@ -389,7 +397,7 @@ export default function DelhiveryPageClient({
           success: true,
           message: t('delhivery.msg.statusUpdated', { id: req.pickup_id ?? req.id.slice(0, 8), status: pickupStatusWord(t, data.pickup_status) }),
         })
-        if (data.pickup_status === 'picked_up') loadData()
+        if (data.pickup_status === 'picked_up') loadData(true)
       } else {
         setResult({ success: true, message: t('delhivery.msg.noChange', { status: pickupStatusWord(t, data.pickup_status) }) })
       }

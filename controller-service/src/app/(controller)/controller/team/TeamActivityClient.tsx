@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { btnGhost } from '@/components/admin/kit/core'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type System = 'github' | 'azure' | 'aws' | 'devcreds'
 interface ActivityRow {
@@ -122,6 +123,26 @@ export default function TeamActivityClient({ members, initialMember }: { members
     setNext(null)
     load(null)
   }, [load])
+
+  // A live refresh reads the newest page again: new events go on top, older pages stay as loaded.
+  useLiveRefresh(async () => {
+    if (busy.current) return
+    const id = seq.current
+    const r = await fetch(url(null), { credentials: 'include' }).catch(() => null)
+    const d = r?.ok ? await r.json().catch(() => null) : null
+    if (!d?.events || id !== seq.current || busy.current) return
+    const head: ActivityRow[] = d.events
+    const onePage = rows.length <= head.length || !head.length
+    if (onePage) {
+      setRows(head)
+      setNext(d.nextCursor ?? null)
+    } else {
+      const ids = new Set(head.map(e => e.id))
+      const oldest = head[head.length - 1].occurred_at
+      setRows(prev => [...head, ...prev.filter(e => !ids.has(e.id) && e.occurred_at < oldest)])
+    }
+    setSources(d.sources ?? [])
+  })
 
   // The sentinel under the list loads the next page when it scrolls into view.
   useEffect(() => {

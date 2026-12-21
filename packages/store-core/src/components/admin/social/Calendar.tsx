@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
@@ -12,6 +12,7 @@ import { CalendarGridLoading } from './loading-parts'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { STATUS_TONE, dayKey, groupPosts, label, type Post } from './shared'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
@@ -37,6 +38,12 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
   const [day, setDay] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const reload = useCallback(() => setTick(n => n + 1), [])
+  // A live refresh reloads quietly: a failed read keeps the month shown.
+  const quietRef = useRef(false)
+  useLiveRefresh(() => {
+    quietRef.current = true
+    reload()
+  })
 
   const cells = useMemo(() => monthGrid(month), [month])
 
@@ -44,9 +51,11 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
     const from = cells[0]
     const to = new Date(cells[cells.length - 1])
     to.setDate(to.getDate() + 1)
-    setError(null)
+    const quiet = quietRef.current
+    quietRef.current = false
+    if (!quiet) setError(null)
     api<{ posts: Post[] }>(`/api/admin/social-posts?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`).then(r =>
-      r.ok ? setPosts(r.data.posts ?? []) : setError(r.data.error || t('socialPosts.calendar.loadFailed'))
+      r.ok ? (setPosts(r.data.posts ?? []), setError(null)) : !quiet && setError(r.data.error || t('socialPosts.calendar.loadFailed'))
     )
   }, [cells, reloadKey, tick, t])
 

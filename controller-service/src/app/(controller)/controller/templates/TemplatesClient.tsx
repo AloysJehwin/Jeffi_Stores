@@ -11,6 +11,7 @@ import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import WaLibraryPanel from '@/components/admin/messaging-templates/WaLibraryPanel'
 import TemplateEditor, {
   toEditorTemplate,
@@ -78,17 +79,23 @@ export default function TemplatesClient() {
 
   // Only the latest request lands: a fast second channel switch never shows the first one's list.
   const seq = useRef(0)
-  const load = useCallback(async () => {
+  // Quiet (after a save, a live refresh): no skeleton, and a failed answer keeps the list.
+  const load = useCallback(async (quiet = false) => {
     const id = ++seq.current
-    setLoading(true)
-    setFailed(false)
+    if (!quiet) {
+      setLoading(true)
+      setFailed(false)
+    }
     try {
       const res = await fetch(`${API}?channel=${channel}`)
       if (!res.ok) throw new Error(String(res.status))
       const data = await res.json()
-      if (id === seq.current) setItems(data.items ?? [])
+      if (id === seq.current) {
+        setItems(data.items ?? [])
+        setFailed(false)
+      }
     } catch {
-      if (id !== seq.current) return
+      if (id !== seq.current || quiet) return
       setItems([])
       setFailed(true)
     } finally {
@@ -99,6 +106,9 @@ export default function TemplatesClient() {
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => {
+    if (!loading) void load(true)
+  })
 
   // Deep link: a slug in the URL opens that template.
   useEffect(() => {
@@ -148,7 +158,7 @@ export default function TemplatesClient() {
       setSelected(saved)
       showToast(publish ? t('messageTemplates.published') : t('messageTemplates.draftSaved'), 'success')
       if (saved.slug) updateUrl({ slug: saved.slug })
-      await load()
+      await load(true)
       return saved
     } finally {
       setSaving(false)
@@ -213,7 +223,7 @@ export default function TemplatesClient() {
       {libraryOpen && channel === 'whatsapp' && canWrite ? (
         <WaLibraryPanel
           api="/api/admin/ecom/templates/wa/library"
-          onChanged={load}
+          onChanged={() => load(true)}
           onClose={() => setLibraryOpen(false)}
           note={t('messageTemplates.libraryNote')}
         />
@@ -245,7 +255,7 @@ export default function TemplatesClient() {
                 <p className="text-sm font-medium text-foreground">{t('messageTemplates.loadFailed')}</p>
                 <button
                   type="button"
-                  onClick={load}
+                  onClick={() => load()}
                   className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700"
                 >
                   {tc('actions.retry')}

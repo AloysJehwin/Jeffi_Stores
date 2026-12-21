@@ -52,6 +52,7 @@ import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { LogRowsSkeleton } from './AuditLoadingParts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import {
   AUDIT_FIELDS,
   AUDIT_SEARCH,
@@ -387,16 +388,18 @@ export default function AdminAuditClient() {
   const loading = auditList.loading
 
 
-  async function loadCronJobs() {
-    setCronLoading(true)
+  async function loadCronJobs(quiet = false) {
+    if (!quiet) setCronLoading(true)
     try {
       const res = await fetch('/api/admin/cron/status', { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
         setCronJobs(data.jobs || [])
       }
+    } catch {
+      /* the jobs shown stay */
     } finally {
-      setCronLoading(false)
+      if (!quiet) setCronLoading(false)
     }
   }
 
@@ -426,7 +429,7 @@ export default function AdminAuditClient() {
         body: JSON.stringify({ jobId }),
       })
       toast.result({ ok: res.ok }, { success: t('audit.cron.triggered'), error: t('audit.cron.triggerFailed') })
-      await loadCronJobs()
+      await loadCronJobs(true)
     } finally {
       setCronTriggeringId(null)
     }
@@ -435,6 +438,7 @@ export default function AdminAuditClient() {
   useEffect(() => {
     if (pageTab === 'cron') loadCronJobs()
   }, [pageTab])
+  useLiveRefresh(() => void loadCronJobs(true), pageTab === 'cron')
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null)
 
   function actorLabel(e: AuditEvent) {
@@ -670,7 +674,7 @@ export default function AdminAuditClient() {
             ) : pageTab === 'whatsapp_log' ? (
               <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={waLoading} onClick={loadWaLog} />
             ) : pageTab === 'cron' ? (
-              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={cronLoading} onClick={loadCronJobs} />
+              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={cronLoading} onClick={() => loadCronJobs()} />
             ) : null
           }
         />

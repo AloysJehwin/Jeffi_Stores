@@ -10,6 +10,7 @@ import { api, TabActionsPortal } from './core'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
 import Popover from '@/components/ui/Popover'
 import { SegmentedControl } from './segmented'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Shared pieces for admin overview tabs: the period bar (presets + custom, kept in ?from&to), a
 // loader that only ever returns data fetched for the current URL, and the needs-attention list.
@@ -225,11 +226,21 @@ export function useOverviewData<T = any>(url: string | null): { data: T | null; 
   const [key, setKey] = useState(0)
   const t = useTranslations('admin.kit')
   const failed = t('period.failed')
+  // A live refresh reads again quietly: the numbers shown stay when the read fails.
+  const quietRef = useRef(false)
+  const stateRef = useRef(state)
+  stateRef.current = state
+  useLiveRefresh(() => {
+    quietRef.current = true
+    setKey(k => k + 1)
+  }, !!url)
   useEffect(() => {
     if (!url) return
     let live = true
+    const quiet = quietRef.current && stateRef.current?.url === url && stateRef.current.data !== undefined
+    quietRef.current = false
     api<T>(url).then(r => {
-      if (!live) return
+      if (!live || (quiet && !r.ok)) return
       setState(r.ok ? { url, data: r.data } : { url, error: (r.data as any)?.error || failed })
     })
     return () => {

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import AdminImage from '@/components/admin/AdminImage'
 import { Plus } from 'lucide-react'
 import { DataTable, DraftLockBadge, StatusBadge, useListSort, type DataCol } from '@/components/admin/kit'
@@ -38,8 +39,8 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
   const [creating, setCreating] = useState(false)
   const { sort, dir } = useListSort()
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     try {
       const qs = sort ? `?${new URLSearchParams({ sort, dir })}` : ''
       const res = await fetch(`/api/admin/product-offers${qs}`, { credentials: 'include' })
@@ -47,16 +48,21 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
       const d = await res.json()
       setOffers(d.offers || [])
     } catch {
-      showToast(t('offers.list.loadFailed'), 'error')
+      if (!quiet) showToast(t('offers.list.loadFailed'), 'error')
     } finally {
-      setLoading(false)
-      setLoaded(true)
+      if (!quiet) {
+        setLoading(false)
+        setLoaded(true)
+      }
     }
   }, [showToast, sort, dir, t])
 
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => {
+    if (!loading) void load(true)
+  })
 
   async function addOffer() {
     setCreating(true)

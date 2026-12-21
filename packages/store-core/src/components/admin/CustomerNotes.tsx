@@ -63,9 +63,9 @@ export default function CustomerNotes({
 
   async function reload() {
     const list = await fetch(listUrl(), { credentials: 'include' })
-      .then(r => r.json())
-      .catch(() => ({ notes: [] }))
-    setNotes(list.notes || [])
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null)
+    if (Array.isArray(list?.notes)) setNotes(list.notes)
     router.refresh()
   }
 

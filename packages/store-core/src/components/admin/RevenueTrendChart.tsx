@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import type { RevenueTrend } from '@/lib/queries'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Hand-rolled inline-SVG multi-line chart (no charting library — matches the house style in
 // TrafficClient.tsx). One line per order source, with a period selector, legend, and a hover
@@ -39,6 +40,15 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   const [period, setPeriod] = useState('12m')
   const [loading, setLoading] = useState(false)
   const [hover, setHover] = useState<number | null>(null)
+  // A refresh brings the server's 12 months again; another period reads again quietly on a live refresh.
+  const [seen, setSeen] = useState(initial)
+  if (seen !== initial) {
+    setSeen(initial)
+    if (period === '12m') setData(initial)
+  }
+  useLiveRefresh(() => {
+    if (period !== '12m') void read(period)
+  })
 
   const { months, series } = data
   const activeSeries = series.filter(s => s.points.some(p => p > 0))
@@ -54,10 +64,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   // Label every month when few, else thin them out to avoid crowding.
   const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
 
-  async function changePeriod(p: string) {
-    setPeriod(p)
-    setLoading(true)
-    setHover(null)
+  async function read(p: string) {
     try {
       const res = await fetch(`/api/admin/orders/revenue-trend?period=${p}${query ? `&${query}` : ''}`)
       if (res.ok) {
@@ -66,6 +73,15 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
       }
     } catch {
       /* keep previous data on failure */
+    }
+  }
+
+  async function changePeriod(p: string) {
+    setPeriod(p)
+    setLoading(true)
+    setHover(null)
+    try {
+      await read(p)
     } finally {
       setLoading(false)
     }

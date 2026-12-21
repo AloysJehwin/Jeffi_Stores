@@ -40,25 +40,44 @@ export function useChangeLog(
     [kind, id, limit, fieldsKey]
   )
 
-  const reload = useCallback(() => {
-    const n = ++seq.current
-    setLoading(true)
-    setError(false)
-    fetchPage()
-      .then(page => {
-        if (n !== seq.current) return
-        setItems(page.items)
-        setNext(page.next)
-      })
-      .catch(() => n === seq.current && setError(true))
-      .finally(() => n === seq.current && setLoading(false))
-  }, [fetchPage])
+  // The record whose log is on screen: reloading it again is quiet (no skeleton, older pages stay).
+  const shown = useRef<string | null>(null)
+  const count = useRef(0)
+  count.current = items.length
+  const key = `${kind}:${id}:${fieldsKey}:${limit}`
+
+  const load = useCallback(
+    (quiet: boolean) => {
+      const n = ++seq.current
+      if (!quiet) {
+        setLoading(true)
+        setError(false)
+      }
+      fetchPage()
+        .then(page => {
+          if (n !== seq.current) return
+          shown.current = key
+          if (quiet && count.current > page.items.length) {
+            const ids = new Set(page.items.map(i => i.id))
+            setItems(prev => [...page.items, ...prev.filter(p => !ids.has(p.id))])
+          } else {
+            setItems(page.items)
+            setNext(page.next)
+          }
+          setError(false)
+        })
+        .catch(() => n === seq.current && !quiet && setError(true))
+        .finally(() => n === seq.current && setLoading(false))
+    },
+    [fetchPage, key]
+  )
+  const reload = useCallback(() => load(false), [load])
 
   useEffect(() => {
-    if (enabled) reload()
-  }, [enabled, reload, version])
+    if (enabled) load(shown.current === key)
+  }, [enabled, load, key, version])
 
-  useAgentChanges(() => enabled && reload())
+  useAgentChanges(() => enabled && load(shown.current === key))
 
   const loadMore = useCallback(() => {
     if (!next || loadingMore) return

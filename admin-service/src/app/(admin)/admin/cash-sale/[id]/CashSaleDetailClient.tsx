@@ -12,6 +12,7 @@ import { FileDown } from 'lucide-react'
 import { Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, badgeCls } from '@/components/admin/kit'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ChangeLog } from '@/components/admin/change-log'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import CashSaleDetailLoading from './view/loading'
 
 export default function CashSaleDetailClient({ id }: { id: string }) {
@@ -35,6 +36,12 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
       })
       .catch(() => setLoading(false))
   }, [id])
+  useLiveRefresh(() => {
+    fetch(`/api/admin/cash-sale/${id}/detail`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => j?.sale && setData(j))
+      .catch(() => {})
+  })
 
   if (!loading && !data?.sale) {
     return (

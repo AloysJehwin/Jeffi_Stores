@@ -9,6 +9,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
 import { subscribeLockFrames, type LockFrame } from '@/lib/admin/draft-lock-events'
 import { subscribeTeamEvents } from '@/lib/team-hub/events'
+import { subscribeLiveChanges } from '@/lib/live/feed'
 import { touchMember } from '@/lib/team-hub/presence'
 
 export const dynamic = 'force-dynamic'
@@ -19,7 +20,8 @@ const KEEPALIVE_MS = 25000
 const DEADLINE_GRACE_MS = 1500
 
 /**
- * One event stream per admin tab. Frames are `{ kind: 'session' | 'notifications' | 'lock', ... }`.
+ * One event stream per admin tab. Frames are `{ kind: 'session' | 'notifications' | 'lock' | 'live', ... }`.
+ * Live frames name the tables a committed write touched, from any service (lib/live/feed); the page decides.
 
  * Team hub frames (`{ kind: 'team', type, ... }`, lib/team-hub/types) come from the admin's own pub/sub channel and need team_hub:read.
  * Lock frames come from the tenant's pub/sub channel and from a draft_locks.updated_at poll on
@@ -47,6 +49,7 @@ export async function GET(request: NextRequest) {
       let unsubscribe: (() => void) | null = null
       let unsubscribeLocks: (() => void) | null = null
       let unsubscribeTeam: (() => void) | null = null
+      let unsubscribeLive: (() => void) | null = null
       let pollTimer: ReturnType<typeof setInterval> | null = null
       let keepaliveTimer: ReturnType<typeof setInterval> | null = null
 
@@ -67,6 +70,7 @@ export async function GET(request: NextRequest) {
         unsubscribe?.()
         unsubscribeLocks?.()
         unsubscribeTeam?.()
+        unsubscribeLive?.()
         try {
           controller.close()
         } catch {
@@ -125,6 +129,7 @@ export async function GET(request: NextRequest) {
       unsubscribeLocks = subscribeLockFrames(tenant?.tenantId ?? null, frame => {
         if (!closed && canRead(frame.resourceType)) send(frame)
       })
+      unsubscribeLive = subscribeLiveChanges(tenant?.tenantId ?? null, frame => send({ kind: 'live', tables: frame.tables, at: frame.at }))
       const teamOn = !admin.review && !!admin.adminId && hasScope(admin.role, admin.scopes, 'team_hub:read')
       if (teamOn) {
         unsubscribeTeam = subscribeTeamEvents(tenant?.tenantId ?? null, admin.adminId, ev => {

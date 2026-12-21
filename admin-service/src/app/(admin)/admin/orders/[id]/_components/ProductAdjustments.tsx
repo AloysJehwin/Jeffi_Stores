@@ -7,6 +7,7 @@ import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
+import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Product adjustments on a confirmed, unshipped order: switch lines to another product / variant / sub-variant /
 // selling unit, change quantities or remove lines in one go. The customer approves; the net difference is
@@ -64,6 +65,9 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
     if (r.ok) setHistory((await r.json()).history || [])
   }, [orderId])
   useEffect(() => { loadHistory() }, [loadHistory])
+  useLiveRefresh(() => void loadHistory().catch(() => {}))
+  // The page's lines stay put while an adjustment is being drafted.
+  useLiveHold(open)
 
   const pending = history.some(h => h.status === 'pending_customer' || h.status === 'awaiting_payment')
   const line = (id: string): LineState => lines[id] ?? { action: 'keep', quantity: '', target: null, unit: '', units: [] }

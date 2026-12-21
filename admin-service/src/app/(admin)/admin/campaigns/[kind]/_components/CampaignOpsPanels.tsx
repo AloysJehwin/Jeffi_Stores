@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { fetchJson } from '@/components/admin/kit/infinite'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { MessageCircle, ChevronDown } from 'lucide-react'
@@ -136,14 +137,17 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
   const [note, setNote] = useState<string | null>(null)
   const [trigger, setTrigger] = useState<string | null>(null)
 
-  async function loadEligible() {
-    setLoading(true)
-    setError(null)
-    setNote(null)
+  async function loadEligible(quiet = false) {
+    if (!quiet) {
+      setLoading(true)
+      setError(null)
+      setNote(null)
+    }
     try {
       const res = await fetch(`/api/admin/campaigns/${kind}/eligible`, { credentials: 'include' })
       const data = await res.json()
       if (!res.ok) {
+        if (quiet) return
         setError(data?.error || `HTTP ${res.status}`)
         setEligible([])
         setEligibleTotal(0)
@@ -154,13 +158,15 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
       setSuppressed(data.suppressed || [])
       setSuppressedTotal(data.suppressedTotal || 0)
       setTrigger(data.trigger || null)
-      if (data.note) setNote(data.note)
+      setError(null)
+      setNote(data.note || null)
     } catch (err: any) {
+      if (quiet) return
       setError(err?.message || t('campaigns.ops.networkError'))
       setEligible([])
       setEligibleTotal(0)
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }
 
@@ -168,6 +174,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
     loadEligible()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind])
+  useLiveRefresh(() => void loadEligible(true))
 
   const eligiblePage = usePagedRows(eligible ?? [], EMBEDDED_PAGE_SIZE, eligible)
   const suppressedPage = usePagedRows(suppressed ?? [], EMBEDDED_PAGE_SIZE, suppressed)
@@ -182,7 +189,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
         <div className="px-5 py-2.5 border-b border-border-default flex items-center justify-end">
           <button
             type="button"
-            onClick={loadEligible}
+            onClick={() => loadEligible()}
             disabled={loading}
             className="px-3 h-control-sm whitespace-nowrap text-xs font-semibold rounded-lg border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
           >

@@ -8,6 +8,8 @@ import { getCurrentTenant, getCurrentTenantId, runWithTenantContext, setTenantCo
 import type { TenantContext as TenantContextType } from '@/lib/tenancy/tenant-context'
 import { repoPath } from '@/lib/shared/paths'
 import { invalidateStoreWrites, trackWrites, writtenDomains } from '@/lib/cache/write-hook'
+import { noteLiveWrites } from '@/lib/live/feed'
+import { writtenTables } from '@/lib/live/tables'
 
 // DEFAULT pool = the env-configured DB (the platform's own store, dev, jobs).
 // Per-tenant pools live in `tenantPools`, keyed by tenant id, built lazily from
@@ -364,6 +366,7 @@ const SET_AUDIT = `SELECT set_config('audit.admin_id', $1, $3), set_config('audi
 export async function query<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>> {
   const tenant = await ensureTenantContext()
   const result = await runStatement<T>(getPool(tenant), text, params)
+  noteLiveWrites(tenant, writtenTables(text, params))
   await invalidateStoreWrites(tenant, writtenDomains(text, params))
   return result
 }

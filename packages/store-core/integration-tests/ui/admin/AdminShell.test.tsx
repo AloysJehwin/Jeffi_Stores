@@ -34,6 +34,7 @@ vi.mock('@/components/admin/ScanActionPopup', () => ({
 }))
 vi.mock('@/components/ThemeToggle', () => ({ default: ({ variant }: any) => <i data-testid="theme">{variant}</i> }))
 vi.mock('@/components/admin/AdminSessionController', () => ({ default: () => <i data-testid="session" /> }))
+vi.mock('@/components/admin/LiveRefresh', () => ({ default: () => null }))
 const agentProps = vi.fn()
 vi.mock('@/contexts/AdminAgentContext', () => ({
   AdminAgentProvider: ({ children, ...p }: any) => {

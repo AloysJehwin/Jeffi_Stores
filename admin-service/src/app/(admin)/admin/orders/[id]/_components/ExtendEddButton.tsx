@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -10,8 +11,16 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
   const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState(currentEdd ?? '')
+  // A refresh brings the saved date; the picker follows it unless it is open.
+  const [seenEdd, setSeenEdd] = useState(currentEdd)
+  if (seenEdd !== currentEdd) {
+    setSeenEdd(currentEdd)
+    if (!open) setDate(currentEdd ?? '')
+  }
   const toast = useActionToast()
+  const router = useRouter()
   const [saving, setSaving] = useState(false)
+  const [refreshing, startTransition] = useTransition()
 
   async function save() {
     if (!date) return
@@ -26,7 +35,12 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
         const j = await res.json().catch(() => ({}))
         throw new Error(j.error || t('orders.eddForm.failed'))
       }
-      window.location.reload()
+      // Closes with the redrawn page, in place.
+      startTransition(() => {
+        setOpen(false)
+        setSaving(false)
+        router.refresh()
+      })
     } catch (e: any) {
       toast.error(e.message)
       setSaving(false)
@@ -50,10 +64,10 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
         <div className="flex gap-2">
           <button
             onClick={save}
-            disabled={!date || saving}
+            disabled={!date || saving || refreshing}
             className="control-sm bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
           >
-            {saving ? t('orders.eddForm.saving') : tc('actions.save')}
+            {saving || refreshing ? t('orders.eddForm.saving') : tc('actions.save')}
           </button>
           <button
             onClick={() => setOpen(false)}

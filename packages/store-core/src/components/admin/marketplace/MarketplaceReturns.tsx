@@ -16,6 +16,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { ReturnDecision } from '@/lib/marketplace/adapter'
 import type { ReturnRow } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, RETURN_STATUS, StatusPill, type Channel } from './queue-shared'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Marketplace returns and RTOs. "Received / QC ok" brings the stock back (once); "QC failed"
 // records the return without restocking. Approve, reject and pickup show where the row allows them.
@@ -53,12 +54,12 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
 
   // Only the latest load lands (open/all switched mid-flight).
   const seq = useRef(0)
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const n = ++seq.current
     const r = await api<{ returns: ReturnRow[] }>(`${base}/console?view=returns&scope=${scopeView}`)
     if (n !== seq.current) return
     setLoading(false)
-    if (!r.ok) return setError(r.data.error || t('marketplace.returns.loadFailed'))
+    if (!r.ok) return quiet ? undefined : setError(r.data.error || t('marketplace.returns.loadFailed'))
     setError(null)
     setRows(r.data.returns)
   }, [base, scopeView, t])
@@ -66,6 +67,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
     setLoading(true)
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   async function act(row: ReturnRow, action: Step) {
     const p = prompts(t)[action]

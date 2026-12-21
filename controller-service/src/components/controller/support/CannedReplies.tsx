@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import { MAX_BODY, type CannedReply } from '@controller/lib/owner-support/types'
 import type { Translate } from './text'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 const AI_ENDPOINT = controllerEnrichEndpoint('support')
 const BASE = '/api/admin/ecom/support/canned'
@@ -43,6 +44,12 @@ export default function CannedReplies() {
   useEffect(() => {
     void load()
   }, [load])
+  // A teammate's change shows on a live refresh; a failed answer keeps the list.
+  useLiveRefresh(async () => {
+    const r = await fetch(BASE).catch(() => null)
+    const d = r?.ok ? await r.json().catch(() => null) : null
+    if (d) setReplies(d.replies ?? [])
+  })
 
   const open = (r: CannedReply | 'new') => {
     setEditing(r)

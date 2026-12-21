@@ -17,6 +17,7 @@ import { CONTROLLER_ROLES, type ControllerRole } from '@/lib/controller-auth/rol
 import type { CredentialEntry, CredentialSet } from '@controller/lib/team-access/dev-credentials/catalog'
 import type { DeviceRow } from '@controller/lib/team-access/dev-credentials/devices'
 import { roleName, type Translate } from '../team-text'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 export interface DevCredentialsData {
   enabled: boolean
@@ -71,6 +72,12 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
   useEffect(() => {
     if (!initial) load()
   }, [initial, load])
+  // A live refresh replaces the data quietly; a failed answer keeps what is shown.
+  useLiveRefresh(async () => {
+    const r = await fetch(API, { credentials: 'include' }).catch(() => null)
+    const d = r?.ok ? await r.json().catch(() => null) : null
+    if (d) setData(d)
+  })
 
   async function remove() {
     const target = deleting

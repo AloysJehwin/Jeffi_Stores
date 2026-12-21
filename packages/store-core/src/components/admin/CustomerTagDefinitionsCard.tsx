@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface TagDef {
   id: string
@@ -52,16 +53,21 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
   const setError = (text: string) => void (text && toast.error(text))
 
   async function load() {
-    const res = await fetch('/api/admin/customer-tag-definitions', { credentials: 'include' })
-    if (res.ok) {
-      const d = await res.json()
-      setDefs(d.definitions || [])
+    try {
+      const res = await fetch('/api/admin/customer-tag-definitions', { credentials: 'include' })
+      if (res.ok) {
+        const d = await res.json()
+        setDefs(d.definitions || [])
+      }
+    } catch {
+      /* keep what is shown */
     }
   }
 
   useEffect(() => {
     load()
   }, [])
+  useLiveRefresh(() => void load())
 
   async function add() {
     const tag = input.trim()

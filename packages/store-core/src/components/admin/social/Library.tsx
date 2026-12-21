@@ -15,6 +15,7 @@ import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { PLATFORMS, PLATFORM_LABEL, type Platform, type Template } from './shared'
 import { useSocialSurface } from './surface-context'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 const lbl = 'block text-xs font-medium text-foreground-secondary mb-1'
 
@@ -187,13 +188,15 @@ function Rules({ templates }: { templates: Template[] }) {
   const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<{ rules: Rule[] }>('/api/admin/social/autopost')
-    setRules(r.ok ? (r.data.rules ?? []) : [])
+    if (r.ok) setRules(r.data.rules ?? [])
+    else if (!quiet) setRules([])
   }, [])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}), editing === null)
 
   async function remove({ id, trigger }: Rule) {
     // i18n-keys: admin.marketing.socialPosts.library.rules.trigger.*

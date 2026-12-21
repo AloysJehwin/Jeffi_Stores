@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/admin/kit/states'
 import type { MarketplaceEventRow, MarketplaceOverview as Overview } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, type Channel } from './queue-shared'
 import { MarketplaceOverviewLoading } from './skeletons'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Overview tab: today's and the week's orders, what needs action (accept, SLA, dispatch, returns),
 // and the last pushes from the marketplace.
@@ -20,16 +21,17 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<Overview>(`/api/admin/${channel}/console`)
     if (r.ok) {
       setData(r.data)
       setError(null)
-    } else setError(r.data.error || t('marketplace.overview.loadFailed'))
+    } else if (!quiet) setError(r.data.error || t('marketplace.overview.loadFailed'))
   }, [channel, t])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   // i18n-keys: admin.marketing.marketplace.eventStatus.*
   // i18n-keys: admin.marketing.marketplace.eventSource.*

@@ -8,6 +8,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
 import ScopedPushPanel, { type ScopedPushResult } from '@/components/admin/channels/ScopedPushPanel'
 import { useToast } from '@/contexts/ToastContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
 import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
 
@@ -135,6 +136,7 @@ export default function GoogleMerchantPanel() {
   useEffect(() => {
     loadSyncStatus()
   }, [loadSyncStatus])
+  useLiveRefresh(() => void loadSyncStatus())
 
   useEffect(() => {
     if (!syncRunning || syncing) return

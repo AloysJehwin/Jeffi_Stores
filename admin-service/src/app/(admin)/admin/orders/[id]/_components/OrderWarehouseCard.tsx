@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { api, Badge, Card, useActionToast } from '@/components/admin/kit'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import type { OrderRouting } from '@/lib/warehouses/order-routing'
@@ -36,6 +37,7 @@ export default function OrderWarehouseCard({ orderId }: { orderId: string }) {
     load()
     api<{ warehouses: WarehouseLite[] }>('/api/admin/warehouses?active=1').then(r => r.ok && setWarehouses(r.data.warehouses))
   }, [load])
+  useLiveRefresh(() => void load().catch(() => {}))
 
   if (!loaded)
     return (

@@ -17,6 +17,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { isCustomScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 import PermissionsDialog from './PermissionsDialog'
 import { roleName, type Translate } from './team-text'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 export interface Member {
   id: string
@@ -85,6 +86,12 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
   useEffect(() => {
     if (!initial) load()
   }, [initial, load])
+  // A live refresh replaces the data quietly; a failed answer keeps what is shown.
+  useLiveRefresh(async () => {
+    const r = await fetch('/api/controller/team/members', { credentials: 'include' }).catch(() => null)
+    const d = r?.ok ? await r.json().catch(() => null) : null
+    if (d) setData(d)
+  })
 
   // Runs a write, refetches on success and returns whether it worked; failures toast the server's text.
   async function send(key: string, url: string, method: string, body: unknown, done: string) {

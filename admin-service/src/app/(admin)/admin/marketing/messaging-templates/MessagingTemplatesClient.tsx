@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { Library, Plus } from 'lucide-react'
 import { Tabs, TabAction } from '@/components/admin/channels/ui'
 import TemplateEditor, {
@@ -97,15 +98,17 @@ export default function MessagingTemplatesClient() {
 
   // Only the latest load lands (a quick channel switch drops the older answer).
   const loadSeq = useRef(0)
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const n = ++loadSeq.current
-    setLoading(true)
+    if (!quiet) setLoading(true)
     try {
       const res = await fetch(`${API}?channel=${channel}`)
       if (res.ok) {
         const data = await res.json()
         if (n === loadSeq.current) setItems(data.items ?? [])
       }
+    } catch {
+      /* the list shown stays */
     } finally {
       if (n === loadSeq.current) setLoading(false)
     }
@@ -114,6 +117,9 @@ export default function MessagingTemplatesClient() {
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => {
+    if (!loading) void load(true)
+  })
 
   // Deep-link: when a slug is in the URL, auto-open the matching template.
   useEffect(() => {
@@ -190,7 +196,7 @@ export default function MessagingTemplatesClient() {
         setSelectedStandard(isStandard(raw))
         showToast(publish ? t('messagingTemplates.toast.published') : t('messagingTemplates.toast.draftSaved'), 'success')
         if (saved.slug) updateUrl({ slug: saved.slug })
-        await load()
+        await load(true)
         return saved
       } else {
         const err = await res.json().catch(() => ({}))
@@ -290,7 +296,7 @@ export default function MessagingTemplatesClient() {
       </div>
 
       {libraryOpen && channel === 'whatsapp' && canUseScenarioFill ? (
-        <WaLibraryPanel api="/api/admin/messaging-templates/wa/library" onChanged={load} onClose={() => setLibraryOpen(false)} />
+        <WaLibraryPanel api="/api/admin/messaging-templates/wa/library" onChanged={() => load(true)} onClose={() => setLibraryOpen(false)} />
       ) : (
       /* Desktop: the list and the editor scroll separately; the offset is the page header and tabs above. */
       <div

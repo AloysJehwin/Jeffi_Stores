@@ -6,6 +6,7 @@ vi.mock('@/components/admin/AdminSidebarNav', () => ({
 }))
 vi.mock('@/components/admin/AdminMobileNav', () => ({ default: () => <div /> }))
 vi.mock('@controller/components/controller/ControllerSessionWatch', () => ({ default: () => null }))
+vi.mock('@/components/admin/LiveRefresh', () => ({ default: () => null }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...p }: any) => <a href={href} {...p}>{children}</a> }))
 vi.mock('@controller/components/controller/search/ControllerSearch', () => ({ default: (p: any) => <div data-testid="search" data-user={p.userId} data-entries={p.entries.length} /> }))
 vi.mock('@/contexts/AdminAgentContext', () => ({ AdminAgentProvider: ({ children }: any) => <>{children}</> }))

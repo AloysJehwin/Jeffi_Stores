@@ -21,6 +21,7 @@ import { Tabs } from '@/components/admin/channels/ui'
 import { ErrorState, badgeCls, fieldInputCls } from '@/components/admin/kit'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Tab = 'locations' | 'labels'
 type LoadError = '' | 'loadWarehouses' | 'loadLocations' | 'loadStock'
@@ -100,23 +101,24 @@ export default function ShelvingClient() {
   const [stockLoading, setStockLoading] = useState(false)
   const [error, setError] = useState<LoadError>('')
 
-  const loadWarehouses = useCallback(async () => {
+  // Quiet loads (after a change here, or a live refresh): no skeleton, a failed answer keeps what is shown.
+  const loadWarehouses = useCallback(async (quiet = false) => {
     try {
       const res = await fetch('/api/admin/shelving/warehouses')
       if (!res.ok) throw new Error('Failed to load')
       const data = await res.json()
       setWarehouses(data.warehouses || [])
     } catch {
-      setError('loadWarehouses')
+      if (!quiet) setError('loadWarehouses')
     }
   }, [])
 
   // Only the latest locations / stock load lands (a quick second pick wins).
   const locSeq = useRef(0)
   const stockSeq = useRef(0)
-  const loadLocations = useCallback(async (warehouseId: string, restoreLocId?: string | null) => {
+  const loadLocations = useCallback(async (warehouseId: string, restoreLocId?: string | null, quiet = false) => {
     const n = ++locSeq.current
-    setLocationsLoading(true)
+    if (!quiet) setLocationsLoading(true)
     try {
       const res = await fetch(`/api/admin/shelving/locations?warehouse_id=${warehouseId}`)
       if (!res.ok) throw new Error('Failed to load')
@@ -133,22 +135,22 @@ export default function ShelvingClient() {
         }
       }
     } catch {
-      if (n === locSeq.current) setError('loadLocations')
+      if (n === locSeq.current && !quiet) setError('loadLocations')
     } finally {
       if (n === locSeq.current) setLocationsLoading(false)
     }
   }, [])
 
-  const loadStock = useCallback(async (locationId: string) => {
+  const loadStock = useCallback(async (locationId: string, quiet = false) => {
     const n = ++stockSeq.current
-    setStockLoading(true)
+    if (!quiet) setStockLoading(true)
     try {
       const res = await fetch(`/api/admin/shelving/stock?location_id=${locationId}`, { credentials: 'include' })
       if (!res.ok) throw new Error('Failed to load')
       const data = await res.json()
       if (n === stockSeq.current) setStock(data.stock || [])
     } catch {
-      if (n === stockSeq.current) setError('loadStock')
+      if (n === stockSeq.current && !quiet) setError('loadStock')
     } finally {
       if (n === stockSeq.current) setStockLoading(false)
     }
@@ -186,6 +188,13 @@ export default function ShelvingClient() {
       setStock([])
     }
   }, [selectedLocation, loadStock])
+  useLiveRefresh(() => {
+    // A pick still loading wins.
+    if (locationsLoading || stockLoading) return
+    void loadWarehouses(true)
+    if (selectedWarehouse) void loadLocations(selectedWarehouse, null, true)
+    if (selectedLocation) void loadStock(selectedLocation, true)
+  })
 
   const activeWarehouse = warehouses.find(w => w.id === selectedWarehouse)
   const activeLocation = locations.find(l => l.id === selectedLocation)
@@ -255,7 +264,7 @@ export default function ShelvingClient() {
     setEditLocation(null)
     setPrefillLocation({})
     setPrefillLocked([])
-    await loadLocations(selectedWarehouse)
+    await loadLocations(selectedWarehouse, null, true)
   }
 
   async function deleteLocation(id: string) {
@@ -272,7 +281,7 @@ export default function ShelvingClient() {
       return
     }
     if (selectedLocation === id) setSelectedLocation(null)
-    if (selectedWarehouse) await loadLocations(selectedWarehouse)
+    if (selectedWarehouse) await loadLocations(selectedWarehouse, null, true)
   }
 
   async function downloadLabels(locationIds: string[], copies: number, filename: string) {
@@ -741,7 +750,7 @@ export default function ShelvingClient() {
                       location={activeLocation}
                       onSave={() => {
                         setShowAssignStock(false)
-                        selectedLocation && loadStock(selectedLocation)
+                        selectedLocation && loadStock(selectedLocation, true)
                       }}
                       onCancel={() => setShowAssignStock(false)}
                     />
@@ -788,7 +797,7 @@ export default function ShelvingClient() {
                             siblingLocations={locations}
                             warehouses={warehouses}
                             warehouseId={activeLocation.warehouse_id}
-                            onRefresh={() => selectedLocation && loadStock(selectedLocation)}
+                            onRefresh={() => selectedLocation && loadStock(selectedLocation, true)}
                           />
                         ))}
                       </div>

@@ -62,6 +62,12 @@ export default function HealthScoreCard({
   const locale = useLocale()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
+  // A server refresh brings a newer score.
+  const [seen, setSeen] = useState(initial)
+  if (seen !== initial) {
+    setSeen(initial)
+    setHealth(initial)
+  }
 
   async function recompute() {
     setBusy(true)

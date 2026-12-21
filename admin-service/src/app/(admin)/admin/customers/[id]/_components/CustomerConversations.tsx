@@ -20,6 +20,7 @@ import { formatDate } from '@jeffi/i18n'
 import { Pager, usePagedList } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import NoteAttachments from '@/components/admin/NoteAttachments'
 import type { NoteAttachment } from '@/lib/shared/customer-notes-shared'
 import {
@@ -315,6 +316,9 @@ export default function CustomerConversations({
     return () => clearTimeout(timer)
   }, [search])
 
+  // Bumped by a live refresh: the summary reloads quietly (it only replaces on success).
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
   useEffect(() => {
     let alive = true
     fetch(`/api/admin/customers/${customerId}/conversations/summary`, { credentials: 'include' })
@@ -326,7 +330,7 @@ export default function CustomerConversations({
     return () => {
       alive = false
     }
-  }, [customerId])
+  }, [customerId, liveTick])
 
   const list = usePagedList<ConversationItem>({
     key: `${customerId}|${filter}|${debounced}`,

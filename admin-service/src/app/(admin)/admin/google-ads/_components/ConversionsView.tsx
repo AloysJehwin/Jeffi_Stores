@@ -7,6 +7,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { Ban, KeyRound, Plus, RefreshCw, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { money, count, pct, humanize, formatCid } from '@/lib/google-ads/format'
 import {
   SERVER_ACTION_NAME,
@@ -111,7 +112,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
     if (summary.available) loadGoogle()
   }, [loadGoogle, summary.available])
 
-  const loadRequests = useCallback(() => {
+  const loadRequests = useCallback((quiet = false) => {
     fetch('/api/admin/google-ads/conversions/requests', { credentials: 'include' })
       .then(async r => {
         const j = await r.json().catch(() => ({}))
@@ -119,11 +120,12 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
         setRequestsError(null)
         setRequests(j.requests ?? [])
       })
-      .catch(e => setRequestsError(e.message))
+      .catch(e => !quiet && setRequestsError(e.message))
   }, [t])
   useEffect(() => {
     if (summary.available) loadRequests()
   }, [loadRequests, summary.available, logKey])
+  useLiveRefresh(() => summary.available && loadRequests(true))
 
   const refreshSummary = useCallback(async () => {
     const qs = new URLSearchParams({ tab: 'conversions', from: summary.range.from, to: summary.range.to })

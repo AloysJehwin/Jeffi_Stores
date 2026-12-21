@@ -12,6 +12,7 @@ import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 export type BrandChannel = 'gmc' | 'amazon' | 'myntra' | 'ajio' | 'flipkart' | 'meta_ads'
 type ApprovalStatus = 'approved' | 'pending' | 'not_approved'
@@ -86,18 +87,19 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
   const [checking, setChecking] = useState(false)
   const [check, setCheck] = useState<CheckResult | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<Payload>(base)
     if (r.ok) {
       setData(r.data)
       setError(null)
-    } else setError(r.data.error || t('channels.brands.loadFailed'))
+    } else if (!quiet) setError(r.data.error || t('channels.brands.loadFailed'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base])
 
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   const requires = !!data?.requiresApproval
   const blockedCount = data?.brands.filter(b => !b.allowed).length ?? 0

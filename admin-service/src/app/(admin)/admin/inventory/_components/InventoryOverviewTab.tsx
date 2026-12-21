@@ -8,6 +8,7 @@ import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { AlertTriangle, ArrowRight, CircleAlert, Info, RefreshCw } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import InventoryOverviewSkeleton from './InventoryOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { PRODUCT_SEARCH, VALUATION_ALIASES, VALUATION_FIELDS } from '@/lib/filters/fields/inventory'
@@ -466,10 +467,13 @@ export default function InventoryOverviewTab() {
   const [loading, setLoading] = useState(true)
   const reqId = useRef(0)
 
-  const load = useCallback(async () => {
+  // Quiet (live refresh): no skeleton, and a failed answer keeps the figures shown.
+  const load = useCallback(async (quiet = false) => {
     const id = ++reqId.current
-    setLoading(true)
-    setError(null)
+    if (!quiet) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const { ok, data: body } = await api<Overview>(
         `/api/admin/inventory/overview?from=${range.from}&to=${range.to}${filters ? `&${filters}` : ''}`
@@ -477,8 +481,9 @@ export default function InventoryOverviewTab() {
       if (id !== reqId.current) return
       if (!ok) throw new Error(body?.error || t('inventory.overview.loadFailed'))
       setData(body)
+      if (quiet) setError(null)
     } catch (e: any) {
-      if (id === reqId.current) setError(e?.message || t('inventory.overview.loadFailed'))
+      if (id === reqId.current && !quiet) setError(e?.message || t('inventory.overview.loadFailed'))
     } finally {
       if (id === reqId.current) setLoading(false)
     }
@@ -487,6 +492,9 @@ export default function InventoryOverviewTab() {
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => {
+    if (!loading) void load(true)
+  })
 
   function setRange(r: Range) {
     const params = new URLSearchParams(searchParams.toString())
@@ -659,7 +667,7 @@ export default function InventoryOverviewTab() {
         {filterBar}
         <Banner ok={false}>
           {error || t('inventory.overview.loadFailed')}{' '}
-          <button type="button" onClick={load} className="underline">
+          <button type="button" onClick={() => load()} className="underline">
             {tc('actions.retry')}
           </button>
         </Banner>
@@ -678,7 +686,7 @@ export default function InventoryOverviewTab() {
         </div>
         <button
           type="button"
-          onClick={load}
+          onClick={() => load()}
           disabled={loading}
           title={t('inventory.overview.refresh')}
           aria-label={t('inventory.overview.refresh')}

@@ -9,6 +9,7 @@ import { formatNumber } from '@jeffi/i18n'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { ScenarioDetailLoading } from '../_components/ScenarioLoading'
 import { useToast } from '@/contexts/ToastContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ap } from '@/lib/shared/admin-path'
 import IconButton from '@/components/ui/IconButton'
 import { Pencil } from 'lucide-react'
@@ -74,9 +75,13 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
   useEffect(() => {
     load()
   }, [kind])
+  useLiveRefresh(() => void load(true))
 
-  async function load() {
-    setLoading(true)
+  // Quiet: overrides being edited (unlike what was loaded) stay.
+  async function load(quiet = false) {
+    if (!quiet) setLoading(true)
+    const edited = (k: string) =>
+      JSON.stringify(overrides[k] || {}) !== JSON.stringify(campaigns.find(c => c.kind === k)?.parameters || {})
     try {
       const res = await fetch(`/api/admin/campaigns/scenarios/${kind}`, { credentials: 'include' })
       if (res.ok) {
@@ -85,14 +90,16 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
         setCampaigns(data.campaigns || [])
         const init: Record<string, Record<string, number | boolean | string>> = {}
         for (const c of data.campaigns || []) {
-          init[c.kind] = { ...(c.parameters || {}) }
+          init[c.kind] = quiet && edited(c.kind) ? overrides[c.kind] : { ...(c.parameters || {}) }
         }
         setOverrides(init)
-      } else {
+      } else if (!quiet) {
         showToast(t('scenarios.detail.notFoundToast'), 'error')
       }
+    } catch {
+      /* what is shown stays */
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }
 
@@ -119,7 +126,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
       })
       if (res.ok) {
         showToast(t('scenarios.detail.saved'), 'success')
-        await load()
+        await load(true)
       } else {
         const data = await res.json().catch(() => ({}))
         showToast(data.error || t('scenarios.detail.saveFailed'), 'error')

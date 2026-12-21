@@ -18,6 +18,7 @@ import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { ConnectorStatus } from '@controller/lib/team-access/connectors/types'
 import { targetName } from './team-text'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 export type GrantState = 'requested' | 'approved' | 'active' | 'revoking' | 'revoked' | 'failed'
 export interface Grant {
@@ -79,6 +80,12 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
   useEffect(() => {
     if (!initial) load()
   }, [initial, load])
+  // A live refresh replaces the data quietly; a failed answer keeps what is shown.
+  useLiveRefresh(async () => {
+    const r = await fetch('/api/controller/team/grants', { credentials: 'include' }).catch(() => null)
+    const d = r?.ok ? await r.json().catch(() => null) : null
+    if (d) setData(d)
+  })
 
   async function act(g: Grant, action: 'approve' | 'reject' | 'revoke') {
     // Approve asks for a passkey or authenticator on its own.

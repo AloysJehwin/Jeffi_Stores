@@ -7,6 +7,7 @@ import { formatDate, formatNumber } from '@jeffi/i18n'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { Plus, Settings } from 'lucide-react'
 import RowActions from '@/components/admin/RowActions'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -63,17 +64,20 @@ export default function ScenariosListClient() {
   useEffect(() => {
     load()
   }, [])
+  useLiveRefresh(() => void load(true))
 
-  async function load() {
-    setLoading(true)
+  async function load(quiet = false) {
+    if (!quiet) setLoading(true)
     try {
       const res = await fetch('/api/admin/campaigns/scenarios', { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
         setScenarios(data.scenarios || [])
       }
+    } catch {
+      /* the scenarios shown stay */
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }
 
@@ -89,7 +93,7 @@ export default function ScenariosListClient() {
       })
       if (res.ok) {
         showToast(s.enabled ? t('scenarios.list.pausedToast') : t('scenarios.list.activatedToast'), 'success')
-        await load()
+        await load(true)
       } else {
         const data = await res.json().catch(() => ({}))
         showToast(data.error || t('scenarios.list.failed'), 'error')
@@ -120,7 +124,7 @@ export default function ScenariosListClient() {
       })
       if (res.ok) {
         showToast(t('scenarios.list.deleted'), 'success')
-        await load()
+        await load(true)
       } else {
         const data = await res.json().catch(() => ({}))
         showToast(data.error || t('scenarios.list.failed'), 'error')
