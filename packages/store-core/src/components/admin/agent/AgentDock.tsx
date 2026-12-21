@@ -24,9 +24,10 @@ interface Suggestion {
 const GENERAL = ['yesterdayOrders', 'restockPlan', 'stuckShipments', 'topCustomers']
 
 const FOR_ENTITY: Record<string, string[]> = {
-  order: ['summariseOrder', 'whereIsIt', 'statusHistory', 'markShipped', 'cancelOrder', 'draftRefund'],
-  product: ['stockAndSales', 'changePrice', 'adjustStock', 'recentEdits', 'similarProducts'],
-  customer: ['summariseCustomer', 'recentPurchases', 'addNote'],
+  order: ['summariseOrder', 'whereIsIt', 'statusHistory', 'markShipped', 'cancelOrder', 'draftRefund', 'createTaskHere'],
+  product: ['stockAndSales', 'changePrice', 'adjustStock', 'recentEdits', 'similarProducts', 'createTaskHere'],
+  customer: ['summariseCustomer', 'recentPurchases', 'addNote', 'createTaskHere'],
+  task: ['summariseTask', 'moveTask', 'commentTask'],
 }
 
 // A list the admin has filtered: the rows they see.
@@ -39,7 +40,7 @@ const FOR_SECTION: Record<string, string[]> = {
 }
 
 // These put the prompt in the box.
-const FILL = new Set(['markShipped', 'cancelOrder', 'changePrice', 'adjustStock', 'addNote', 'changeThese'])
+const FILL = new Set(['markShipped', 'cancelOrder', 'changePrice', 'adjustStock', 'addNote', 'changeThese', 'createTaskHere', 'commentTask'])
 
 const NOT_FILTERS = new Set(['tab', 'page', 'sort', 'dir', 'view', 'edit', 'c'])
 

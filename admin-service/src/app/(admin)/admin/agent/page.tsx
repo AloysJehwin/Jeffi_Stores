@@ -425,6 +425,96 @@ const TOOL_GROUPS: ToolGroup[] = [
     ],
   },
   {
+    id: 'tasks',
+    tools: [
+      {
+        name: 'search_tasks',
+        mutating: false,
+        prompt: 'Show my open tasks due this week',
+      },
+      {
+        name: 'get_task',
+        mutating: false,
+        prompt: 'Summarise task',
+      },
+      {
+        name: 'get_task_board',
+        mutating: false,
+        prompt: 'Show the board for the active sprint',
+      },
+      {
+        name: 'list_task_projects',
+        mutating: false,
+        prompt: 'List task projects, their statuses and sprints',
+      },
+      {
+        name: 'list_task_people',
+        mutating: false,
+        prompt: 'Who can tasks be assigned to?',
+      },
+      {
+        name: 'get_tasks_for_record',
+        mutating: false,
+        prompt: 'Show tasks linked to order',
+      },
+      {
+        name: 'propose_create_task',
+        mutating: true,
+        prompt: 'Create a task:',
+      },
+      {
+        name: 'propose_update_task',
+        mutating: true,
+        prompt: 'Update task',
+      },
+      {
+        name: 'propose_move_task',
+        mutating: true,
+        prompt: 'Move task to',
+      },
+      {
+        name: 'propose_comment_on_task',
+        mutating: true,
+        prompt: 'Comment on task',
+      },
+      {
+        name: 'propose_link_tasks',
+        mutating: true,
+        prompt: 'Link task',
+      },
+      {
+        name: 'propose_link_task_record',
+        mutating: true,
+        prompt: 'Link task to order',
+      },
+      {
+        name: 'propose_log_task_work',
+        mutating: true,
+        prompt: 'Log time on task',
+      },
+      {
+        name: 'propose_task_reminder',
+        mutating: true,
+        prompt: 'Remind me about task',
+      },
+      {
+        name: 'propose_sprint_action',
+        mutating: true,
+        prompt: 'Start the next sprint',
+      },
+      {
+        name: 'propose_bulk_update_tasks',
+        mutating: true,
+        prompt: 'Assign these tasks to',
+      },
+      {
+        name: 'propose_delete_task',
+        mutating: true,
+        prompt: 'Delete task',
+      },
+    ],
+  },
+  {
     id: 'operations',
     tools: [
       {

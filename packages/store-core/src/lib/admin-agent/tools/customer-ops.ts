@@ -387,7 +387,7 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
   },
   {
     name: 'propose_create_customer_task',
-    description: 'Propose creating a follow-up task on a customer.',
+    description: 'Propose a quick follow-up task on a customer. For anything more (project, type, sprint, labels, other linked records) use propose_create_task with records [{ kind: "customer", id }].',
     inputSchema: {
       type: 'object',
       properties: {

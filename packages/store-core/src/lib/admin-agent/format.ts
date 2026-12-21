@@ -44,4 +44,5 @@ export const ENTITY_ROUTES: Record<string, (id: string) => string> = {
   category: id => `/admin/categories/${id}/view`,
   brand: id => `/admin/brands/${id}/view`,
   campaign: kind => `/admin/campaigns/${kind}`,
+  task: key => `/admin/tasks/${key}`,
 }
