@@ -9,6 +9,7 @@ import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { EmptyState } from '@/components/admin/kit/states'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
 import { LOG_COUNT_CAP } from '@/lib/filters/fields/audit'
@@ -92,6 +93,7 @@ export default function AgentLogsPage() {
         </p>
       )}
 
+      <ListBusy busy={list.loading} dim={toolLogs.length > 0}>
       {loading && toolLogs.length === 0 ? (
         <LogRowsSkeleton />
       ) : toolLogs.length === 0 ? (
@@ -191,6 +193,7 @@ export default function AgentLogsPage() {
           <InfiniteFooter shown={toolLogs.length} control={list} noun={t('agent.logs.nounLower')} />
         </>
       )}
+      </ListBusy>
     </div>
   )
 }

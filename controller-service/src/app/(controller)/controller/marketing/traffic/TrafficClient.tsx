@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs, btnGhost } from '@/components/admin/channels/ui'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { ErrorState } from '@/components/admin/kit/states'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { ECOM_TRAFFIC_TABS, parseEcomTrafficTab, type EcomTrafficTab, type EcomTrafficTabData } from '@controller/lib/marketing/ecom-traffic/types'
@@ -19,7 +20,7 @@ import TrafficTabLoading from './_components/TrafficLoading'
 export default function TrafficClient() {
   const t = useTranslations('controller.marketing')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { push: tabPush, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const tab = parseEcomTrafficTab(sp.get('tab'))
   const [period, setPeriod] = usePeriod('30d')
@@ -34,9 +35,9 @@ export default function TrafficClient() {
       q.set('tab', next)
       q.set('from', period.from)
       q.set('to', period.to)
-      router.push(`${pathname}?${q}`, { scroll: false })
+      tabPush(`${pathname}?${q}`, { scroll: false })
     },
-    [sp, router, pathname, period.from, period.to]
+    [sp, tabPush, pathname, period.from, period.to]
   )
 
   useEffect(() => {
@@ -64,13 +65,15 @@ export default function TrafficClient() {
 
         {live ? <p className="text-xs text-foreground-muted">{t('traffic.live')}</p> : <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} />}
 
-        {error ? (
-          <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{t('traffic.tryAgain')}</button>} />
-        ) : !ready ? (
-          <TrafficTabLoading tab={tab} />
-        ) : (
-          <TabBody key={key} tab={tab} data={ready} />
-        )}
+        <ListBusy nav={false} busy={tabPending || loading} dim={!!ready}>
+          {error ? (
+            <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{t('traffic.tryAgain')}</button>} />
+          ) : !ready ? (
+            <TrafficTabLoading tab={tab} />
+          ) : (
+            <TabBody key={key} tab={tab} data={ready} />
+          )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

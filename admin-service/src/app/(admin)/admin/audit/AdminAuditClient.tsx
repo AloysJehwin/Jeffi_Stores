@@ -48,6 +48,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { LogRowsSkeleton } from './AuditLoadingParts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -695,6 +696,7 @@ export default function AdminAuditClient() {
           </div>
           <LogWindowNote meta={mailMeta} kind="emails" />
 
+          <ListBusy busy={mailList.loading} dim={mailRows.length > 0}>
           {mailLoading && mailRows.length === 0 ? (
             <LogRowsSkeleton />
           ) : mailRows.length === 0 ? (
@@ -838,6 +840,7 @@ export default function AdminAuditClient() {
               })}
             </div>
           )}
+          </ListBusy>
 
           {!mailList.loading && <InfiniteFooter shown={mailRows.length} control={mailList} noun={t('audit.nouns.emails')} className="mt-4" />}
         </div>
@@ -861,6 +864,7 @@ export default function AdminAuditClient() {
           </div>
           <LogWindowNote meta={smsMeta} kind="messages" />
 
+          <ListBusy busy={smsList.loading} dim={smsRows.length > 0}>
           {smsLoading && smsRows.length === 0 ? (
             <LogRowsSkeleton />
           ) : smsRows.length === 0 ? (
@@ -975,6 +979,7 @@ export default function AdminAuditClient() {
               })}
             </div>
           )}
+          </ListBusy>
 
           {!smsList.loading && <InfiniteFooter shown={smsRows.length} control={smsList} noun={t('audit.nouns.messages')} className="mt-4" />}
         </div>
@@ -998,6 +1003,7 @@ export default function AdminAuditClient() {
           </div>
           <LogWindowNote meta={waMeta} kind="messages" />
 
+          <ListBusy busy={waList.loading} dim={waRows.length > 0}>
           {waLoading && waRows.length === 0 ? (
             <LogRowsSkeleton />
           ) : waRows.length === 0 ? (
@@ -1112,6 +1118,7 @@ export default function AdminAuditClient() {
               })}
             </div>
           )}
+          </ListBusy>
 
           {!waList.loading && <InfiniteFooter shown={waRows.length} control={waList} noun={t('audit.nouns.messages')} className="mt-4" />}
         </div>
@@ -1260,6 +1267,7 @@ export default function AdminAuditClient() {
           </div>
           <LogWindowNote meta={auditMeta} kind="events" />
 
+          <ListBusy busy={loading} dim={!loading}>
           {loading ? (
             <LogRowsSkeleton />
           ) : events.length === 0 ? (
@@ -1682,6 +1690,7 @@ export default function AdminAuditClient() {
               })}
             </div>
           )}
+          </ListBusy>
 
           {!loading && <InfiniteFooter shown={events.length} control={auditList} noun={t('audit.nouns.events')} className="mt-4" />}
         </>

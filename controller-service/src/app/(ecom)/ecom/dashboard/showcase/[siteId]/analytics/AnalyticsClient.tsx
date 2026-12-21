@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Inbox } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { btnGhost } from '@/components/admin/channels/ui'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { ErrorState } from '@/components/admin/kit/states'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { PageInsights } from '@/components/admin/insights'
@@ -33,7 +34,7 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   const sp = useSearchParams()
-  const router = useRouter()
+  const { push: tabPush, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const tab = parseShowcaseTab(sp.get('tab'))
   const [period, setPeriod] = usePeriod('30d')
@@ -49,9 +50,9 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
       q.set('tab', next)
       q.set('from', period.from)
       q.set('to', period.to)
-      router.push(`${pathname}?${q}`, { scroll: false })
+      tabPush(`${pathname}?${q}`, { scroll: false })
     },
-    [sp, router, pathname, period.from, period.to]
+    [sp, tabPush, pathname, period.from, period.to]
   )
 
   useEffect(() => {
@@ -108,25 +109,27 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
           <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
         )}
 
-        {error ? (
-          <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{t('showcase.analytics.tryAgain')}</button>} />
-        ) : (
-          // One tab or range fades out before the next fades in; a refresh of the same one doesn't move.
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={ready ? key : `loading|${tab}`}
-              initial={reduce ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: reduce ? 0 : 0.4, ease: [0.2, 0.7, 0.2, 1] } }}
-              exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
-            >
-              {ready ? (
-                <TabBody tab={tab} data={ready} csvHref={`${base}&format=csv&from=${period.from}&to=${period.to}`} inboxHref={`/dashboard/showcase/${siteId}/leads${query}`} />
-              ) : (
-                <AnalyticsTabLoading tab={tab} />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        )}
+        <ListBusy nav={false} busy={tabPending || loading} dim={!!ready}>
+          {error ? (
+            <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{t('showcase.analytics.tryAgain')}</button>} />
+          ) : (
+            // One tab or range fades out before the next fades in; a refresh of the same one doesn't move.
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={ready ? key : `loading|${tab}`}
+                initial={reduce ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: reduce ? 0 : 0.4, ease: [0.2, 0.7, 0.2, 1] } }}
+                exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
+              >
+                {ready ? (
+                  <TabBody tab={tab} data={ready} csvHref={`${base}&format=csv&from=${period.from}&to=${period.to}`} inboxHref={`/dashboard/showcase/${siteId}/leads${query}`} />
+                ) : (
+                  <AnalyticsTabLoading tab={tab} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </ListBusy>
       </div>
     </>
   )

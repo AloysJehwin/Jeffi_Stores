@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ToolCardsSkeleton } from '../_components/AgentLoadingParts'
 
 interface ProposedTool {
@@ -120,6 +121,7 @@ export default function ProposedToolsPage() {
         {t.rich('agent.proposed.intro', { b: c => <strong>{c}</strong> })}
       </p>
 
+      <ListBusy busy={loading} dim={false}>
       {loading && <ToolCardsSkeleton />}
 
       {!loading && items.length === 0 && !list.error && (
@@ -269,6 +271,7 @@ export default function ProposedToolsPage() {
           </div>
         ))}
       </div>
+      </ListBusy>
 
       {!loading && <InfiniteFooter className="mt-2" shown={items.length} control={list} noun={t('agent.proposed.noun')} />}
     </div>

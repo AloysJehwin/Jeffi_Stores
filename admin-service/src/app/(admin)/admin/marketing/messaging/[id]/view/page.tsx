@@ -11,7 +11,7 @@ import Tooltip from '@/components/ui/Tooltip'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { TONE_CLS, type Tone } from '@/components/admin/kit/tones'
-import { Card, DetailHeader, Field, Fields, Kpi, KpiGrid, PageBody, badgeCls } from '@/components/admin/kit'
+import { Card, DetailHeader, Field, Fields, Kpi, KpiGrid, ListBusy, PageBody, badgeCls } from '@/components/admin/kit'
 import { campaignPushReport } from '@/lib/push/broadcast'
 import { pushReady } from '@/lib/push/send'
 import { ChangeLog } from '@/components/admin/change-log'
@@ -252,6 +252,7 @@ export default async function CampaignDetailPage({
                 </div>
               }
             >
+              <ListBusy>
               <div className="overflow-x-auto">
                 <table className="table-stack w-full text-sm">
                   <thead>
@@ -295,6 +296,7 @@ export default async function CampaignDetailPage({
                   </tbody>
                 </table>
               </div>
+              </ListBusy>
               <DeliveryLogPager page={logPage} total={logTotal} />
             </Card>
           </div>

@@ -8,6 +8,7 @@ import CouponUserPicker from './CouponUserPicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { EMBEDDED_PAGE_SIZE, Pager } from '@/components/admin/kit/pager'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { badgeCls } from '@/components/admin/kit/tones'
 import IconButton from '@/components/ui/IconButton'
 
@@ -134,6 +135,8 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
         </div>
       )}
 
+      {/* The rows dim while the next page loads. */}
+      <ListBusy nav={false} busy={paging}>
       {/* Mobile card list */}
       <div className="md:hidden px-4 pb-3 pt-2 space-y-3">
         {users.length === 0 ? (
@@ -207,6 +210,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
           </tbody>
         </table>
       </div>
+      </ListBusy>
       <Pager
         className="px-4 pb-3 sm:px-5"
         noun={t('coupons.eligible.usersNoun')}

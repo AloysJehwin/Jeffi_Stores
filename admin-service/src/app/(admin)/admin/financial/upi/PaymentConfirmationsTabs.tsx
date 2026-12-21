@@ -1,8 +1,9 @@
 'use client'
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
+import { ListBusy, useListNav } from '@/components/admin/kit'
 import BankProofsClient from './BankProofsClient'
 import UpiConfirmationsClient from './UpiConfirmationsClient'
 
@@ -11,7 +12,7 @@ type Tab = 'upi' | 'bank'
 export default function PaymentConfirmationsTabs() {
   const t = useTranslations('admin.commerce')
   const searchParams = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const tab: Tab = searchParams.get('tab') === 'bank' ? 'bank' : 'upi'
   const tabs: { id: Tab; label: string }[] = [
@@ -22,9 +23,9 @@ export default function PaymentConfirmationsTabs() {
   return (
     <div className="space-y-5">
       <div data-tour="upi.tabs">
-        <Tabs tabs={tabs} value={tab} onChange={next => router.replace(next === 'bank' ? `${pathname}?tab=bank` : pathname, { scroll: false })} />
+        <Tabs tabs={tabs} value={tab} onChange={next => tabReplace(next === 'bank' ? `${pathname}?tab=bank` : pathname, { scroll: false })} />
       </div>
-      {tab === 'bank' ? <BankProofsClient /> : <UpiConfirmationsClient />}
+      <ListBusy nav={false} busy={tabPending}>{tab === 'bank' ? <BankProofsClient /> : <UpiConfirmationsClient />}</ListBusy>
     </div>
   )
 }

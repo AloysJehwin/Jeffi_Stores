@@ -13,6 +13,7 @@ import CopySku from '@/components/ui/CopySku'
 import Popover from '@/components/ui/Popover'
 import { Tabs } from '@/components/admin/channels/ui'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 
 function Highlight({ text, query }: { text: string; query: string }) {
   const trimmed = query.trim()
@@ -143,18 +144,21 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const previewW = Math.round(labelWmm * MM * previewScale)
   const previewH = Math.round(labelHmm * MM * previewScale)
 
+  // Only the latest search lands: an older, slower answer is dropped.
+  const searchSeq = useRef(0)
   const search = useCallback(async (q: string, catId: string) => {
+    const n = ++searchSeq.current
     setSearching(true)
     try {
       const params = new URLSearchParams({ q, limit: '40' })
       if (catId) params.set('category_id', catId)
       const res = await fetch(`/api/admin/labels/products?${params}`)
       const data = await res.json()
-      setSearchResults(data.products || [])
+      if (n === searchSeq.current) setSearchResults(data.products || [])
     } catch {
-      setSearchResults([])
+      if (n === searchSeq.current) setSearchResults([])
     } finally {
-      setSearching(false)
+      if (n === searchSeq.current) setSearching(false)
     }
   }, [])
 
@@ -520,6 +524,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
               </div>
 
               {/* Results list */}
+              <ListBusy nav={false} busy={searching} dim={false}>
               <div className="space-y-0.5 max-h-72 overflow-y-auto">
                 {searching &&
                   [0, 1, 2, 3].map(i => (
@@ -571,6 +576,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     )
                   })}
               </div>
+              </ListBusy>
             </div>
 
             {/* Selected basket */}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
@@ -239,7 +239,10 @@ export default function GSTPage() {
   const [bySource, setBySource] = useState<SourceRow[]>([])
   const [applied, setApplied] = useState({ from: initial.from, to: initial.to })
 
+  // Only the latest fetch lands: a quick source toggle drops the older answer.
+  const fetchSeq = useRef(0)
   const fetchAll = useCallback(async (start: string, end: string, src: string[] | null) => {
+    const n = ++fetchSeq.current
     setLoading(true)
     const qs = `from=${start}&to=${end}${src ? `&sources=${encodeURIComponent(src.join('|'))}` : ''}`
     try {
@@ -249,6 +252,7 @@ export default function GSTPage() {
         fetch(`/api/admin/gst/itc?from=${start}&to=${end}`, { credentials: 'include' }),
       ])
       const [d1, d3b, ditc] = await Promise.all([r1.json(), r3b.json(), itc.json()])
+      if (n !== fetchSeq.current) return
       if (!r1.ok) throw new Error(d1.error || t('gst.gstr1Failed'))
       if (!r3b.ok) throw new Error(d3b.error || t('gst.gstr3bFailed'))
       setGstr1Summary(d1.summary)
@@ -260,9 +264,9 @@ export default function GSTPage() {
       setApplied({ from: start, to: end })
       if (itc.ok) setItcData(ditc)
     } catch (e: any) {
-      toast.error(e.message)
+      if (n === fetchSeq.current) toast.error(e.message)
     } finally {
-      setLoading(false)
+      if (n === fetchSeq.current) setLoading(false)
     }
   }, [toast, t])
 

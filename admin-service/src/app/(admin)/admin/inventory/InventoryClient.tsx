@@ -19,6 +19,7 @@ import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { Tabs } from '@/components/admin/kit/core'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import {
   LEDGER_ALIASES,
@@ -874,6 +875,7 @@ function StockTab({ view }: { view: StockView }) {
             </p>
           )}
 
+          <ListBusy busy={loading} dim={!loading}>
           {loading ? (
             <LoadingTable columns={LEDGER_SORT_COLS.map(c => c.label)} numeric={LEDGER_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
           ) : (
@@ -1421,6 +1423,7 @@ function StockTab({ view }: { view: StockView }) {
               </div>
             </div>
           )}
+          </ListBusy>
         </div>
       ) : (
         <div className="space-y-4">
@@ -1436,6 +1439,7 @@ function StockTab({ view }: { view: StockView }) {
           />
           </div>
 
+          <ListBusy busy={loading} dim={!loading}>
           {loading ? (
             <>
               <LoadingKpis labels={[t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
@@ -1710,6 +1714,7 @@ function StockTab({ view }: { view: StockView }) {
               </div>
             </>
           ) : null}
+          </ListBusy>
         </div>
       )}
     </div>

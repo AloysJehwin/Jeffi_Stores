@@ -1,10 +1,11 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { canonicalQuery } from '@jeffi/list-filters/client'
 import { Plus } from 'lucide-react'
 import { TabAction, TabActionsHost, Tabs } from '@/components/admin/kit/core'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import { tabHref } from '@/lib/admin/filter-url'
@@ -18,14 +19,14 @@ type Tab = 'overview' | 'suppliers' | 'drafts'
 export default function SuppliersClient() {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { push: tabPush, pending: tabPending } = useListNav()
   const listQuery = canonicalQuery(sp, SUPPLIER_FIELDS, { omit: ['from', 'to'] })
   const tab: Tab = sp.get('tab') === 'drafts' ? 'drafts' : sp.get('tab') === 'suppliers' || (!sp.get('tab') && listQuery) ? 'suppliers' : 'overview'
 
   // Tabs keep the filters; the list opens on active suppliers unless filters came along.
   const go = (next: Tab) => {
     const href = tabHref('/admin/suppliers', next, sp, SUPPLIER_FIELDS)
-    router.push(ap(next === 'suppliers' && !listQuery ? `${href}&${SUPPLIER_LIST_PRESET}` : href), { scroll: false })
+    tabPush(ap(next === 'suppliers' && !listQuery ? `${href}&${SUPPLIER_LIST_PRESET}` : href), { scroll: false })
   }
 
   const tabs: { id: Tab; label: React.ReactNode }[] = [
@@ -49,7 +50,9 @@ export default function SuppliersClient() {
           }
         />
         </div>
-        {tab === 'overview' ? <div data-tour="suppliers.overview"><SuppliersOverview /></div> : tab === 'drafts' ? <PageDrafts type="supplier" /> : <SuppliersTab />}
+        <ListBusy nav={false} busy={tabPending}>
+          {tab === 'overview' ? <div data-tour="suppliers.overview"><SuppliersOverview /></div> : tab === 'drafts' ? <PageDrafts type="supplier" /> : <SuppliersTab />}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

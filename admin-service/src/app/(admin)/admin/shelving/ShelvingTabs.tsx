@@ -1,10 +1,10 @@
 'use client'
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import ShelvingOverview from './ShelvingOverview'
-import { PageHeader } from '@/components/admin/kit'
+import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 
 type View = 'overview' | 'list'
 
@@ -20,13 +20,13 @@ export function viewFor(sp: URLSearchParams): View {
 export default function ShelvingTabs({ children }: { children: React.ReactNode }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const view = viewFor(new URLSearchParams(sp.toString()))
   const set = (v: View) => {
     const q = new URLSearchParams({ view: v })
     for (const k of ['from', 'to']) if (sp.get(k)) q.set(k, sp.get(k)!)
-    router.replace(`${pathname}?${q}`, { scroll: false })
+    tabReplace(`${pathname}?${q}`, { scroll: false })
   }
   return (
     <TabActionsHost>
@@ -44,6 +44,7 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
         />
         </div>
       </div>
+      <ListBusy nav={false} busy={tabPending} className="flex-1 min-h-0 flex flex-col" innerClassName="flex-1 min-h-0 flex flex-col">
       {view === 'overview' ? (
         <div className="flex-1 overflow-y-auto p-4 sm:p-6" data-tour="shelving.overview">
           <ShelvingOverview />
@@ -51,6 +52,7 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
       ) : (
         children
       )}
+      </ListBusy>
     </div>
     </TabActionsHost>
   )

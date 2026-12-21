@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { AnimatePresence } from 'motion/react'
 import { Inbox, Loader2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import type { ShowcaseLead } from '@/lib/showcase/store'
 import { CountUp, Reveal } from '../../../../_ui/motion'
 import LeadCard from './LeadCard'
@@ -28,7 +29,8 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
   const api = `/api/ecom/showcase/${siteId}/leads?tenant=${encodeURIComponent(tenantSlug)}`
 
   async function load(opts: { unread: boolean; offset: number }) {
-    setBusy('load')
+    // A filter reloads the list in place (dimmed); Show more appends under its own spinner.
+    setBusy(opts.offset ? 'load' : 'filter')
     try {
       const res = await fetch(`${api}&offset=${opts.offset}${opts.unread ? '&unread=1' : ''}`)
       const data = await res.json().catch(() => ({}))
@@ -100,7 +102,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
               key={String(u)}
               type="button"
               onClick={() => filter(u)}
-              disabled={busy === 'load'}
+              disabled={busy === 'load' || busy === 'filter'}
               aria-pressed={unreadOnly === u}
               className={`inline-flex min-w-0 items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11 ${unreadOnly === u ? 'ecom-sel' : 'text-foreground-secondary hover:text-foreground'}`}
             >
@@ -115,44 +117,46 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
         )}
       </div>
 
-      {shown === 0 ? (
-        <Reveal>
-          <section className="flex flex-col items-center gap-3 rounded-[2rem] border border-border-default bg-surface-elevated px-6 py-14 text-center">
-            <span className="ecom-float inline-flex h-14 w-14 items-center justify-center rounded-full org-rose org-burgundy-text">
-              <Inbox className="h-7 w-7" />
-            </span>
-            <p className="text-sm text-foreground-secondary">{unreadOnly ? t('showcase.leads.emptyOpen') : t('showcase.leads.empty')}</p>
-            {!unreadOnly && <p className="max-w-md text-sm text-foreground-muted">{t('showcase.home.tips.share.body')}</p>}
-          </section>
-        </Reveal>
-      ) : (
-        <ul className="space-y-3">
-          <AnimatePresence>
-            {page.leads.map((l, i) => {
-              const open = toggled[l.id] ?? !l.readAt
-              return (
-                <LeadCard
-                  key={l.id}
-                  lead={l}
-                  index={i % pageSize}
-                  open={open}
-                  busy={!!busy}
-                  marking={busy === l.id}
-                  onToggle={() => setToggled(m => ({ ...m, [l.id]: !open }))}
-                  onMark={() => mark([l.id], !l.readAt)}
-                />
-              )
-            })}
-          </AnimatePresence>
-        </ul>
-      )}
+      <ListBusy nav={false} busy={busy === 'filter'}>
+        {shown === 0 ? (
+          <Reveal>
+            <section className="flex flex-col items-center gap-3 rounded-[2rem] border border-border-default bg-surface-elevated px-6 py-14 text-center">
+              <span className="ecom-float inline-flex h-14 w-14 items-center justify-center rounded-full org-rose org-burgundy-text">
+                <Inbox className="h-7 w-7" />
+              </span>
+              <p className="text-sm text-foreground-secondary">{unreadOnly ? t('showcase.leads.emptyOpen') : t('showcase.leads.empty')}</p>
+              {!unreadOnly && <p className="max-w-md text-sm text-foreground-muted">{t('showcase.home.tips.share.body')}</p>}
+            </section>
+          </Reveal>
+        ) : (
+          <ul className="space-y-3">
+            <AnimatePresence>
+              {page.leads.map((l, i) => {
+                const open = toggled[l.id] ?? !l.readAt
+                return (
+                  <LeadCard
+                    key={l.id}
+                    lead={l}
+                    index={i % pageSize}
+                    open={open}
+                    busy={!!busy}
+                    marking={busy === l.id}
+                    onToggle={() => setToggled(m => ({ ...m, [l.id]: !open }))}
+                    onMark={() => mark([l.id], !l.readAt)}
+                  />
+                )
+              })}
+            </AnimatePresence>
+          </ul>
+        )}
+      </ListBusy>
 
       {more && (
         <div className="flex justify-center">
           <button
             type="button"
             onClick={() => load({ unread: unreadOnly, offset: shown })}
-            disabled={busy === 'load'}
+            disabled={busy === 'load' || busy === 'filter'}
             className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-5 py-2 text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50 max-sm:min-h-11"
           >
             {busy === 'load' && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />} <Truncate>{t('showcase.leads.showMore', { count: Math.min(pageSize, (unreadOnly ? page.unread : page.total) - shown) })}</Truncate>

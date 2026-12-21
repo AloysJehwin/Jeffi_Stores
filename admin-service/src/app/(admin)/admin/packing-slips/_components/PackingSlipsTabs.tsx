@@ -1,8 +1,9 @@
 'use client'
 
+import { useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
-import { ListFilters, PageHeader, TabActionsHost, useFilterQuery } from '@/components/admin/kit'
+import { ListBusy, ListFilters, PageHeader, TabActionsHost, useFilterQuery, useHoldListBusy } from '@/components/admin/kit'
 import { isListUrl } from '@/lib/admin/filter-url'
 import { PACKING_FIELDS, PACKING_SEARCH } from '@/lib/filters/fields/packing-slips'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
@@ -14,9 +15,13 @@ type Tab = 'overview' | 'slips'
 export default function PackingSlipsTabs() {
   const t = useTranslations('admin.commerce')
   // Links carrying slip filters and no tab open the slips tab.
-  const [tab, setTab] = useTab<Tab>(['overview', 'slips'], 'overview', {
+  const [tab, replaceTab] = useTab<Tab>(['overview', 'slips'], 'overview', {
     legacy: sp => (isListUrl(Object.fromEntries(sp), PACKING_FIELDS) ? 'slips' : null),
   })
+  // The tab's navigation runs in a transition: the panel dims until the other tab commits.
+  const [tabPending, startTab] = useTransition()
+  useHoldListBusy(tabPending)
+  const setTab = (next: Tab) => startTab(() => replaceTab(next))
   const filters = useFilterQuery(PACKING_FIELDS, { omit: ['from', 'to'] })
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: t('packingSlips.tabs.overview') },
@@ -40,6 +45,7 @@ export default function PackingSlipsTabs() {
     <div className="p-4 sm:p-6">
       {header}
       {/* The period is the slips list's order date; the strip follows the other filters too. */}
+      <ListBusy nav={false} busy={tabPending}>
       <div data-tour="packingSlips.overview"><OverviewPanel
         endpoint="/api/admin/packing-slips/overview"
         fallback="7d"
@@ -49,6 +55,7 @@ export default function PackingSlipsTabs() {
           <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} period noun={t('packingSlips.ordersNoun')} tab="overview" exportable />
         }
       /></div>
+      </ListBusy>
     </div>
     </TabActionsHost>
   )

@@ -70,10 +70,14 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
 
   useEffect(() => {
     if (!DATA_TABS.has(tab)) return
+    let live = true
     setError(null)
     api(`${info.api}/console?${new URLSearchParams({ tab: tab as MadsTab, ...range })}`).then(r =>
-      r.ok ? setLoaded({ key, data: r.data.data }) : setError(r.data.error || t('marketplace.common.loadFailed'))
+      live && (r.ok ? setLoaded({ key, data: r.data.data }) : setError(r.data.error || t('marketplace.common.loadFailed')))
     )
+    return () => {
+      live = false
+    }
   }, [key, tab, range, info.api, t])
 
   const portalLink = (

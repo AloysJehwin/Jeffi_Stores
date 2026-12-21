@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { INVOICE_ALIASES, INVOICE_FIELDS } from '@jeffi/list-filters/fields'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
-import { PageHeader, fetchJson } from '@/components/admin/kit'
+import { ListBusy, PageHeader, fetchJson, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-documents'
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
@@ -29,7 +29,7 @@ const LIST_KEYS = [
 export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const tab: OverviewTab | 'addons' = sp.get('tab') === 'addons' ? 'addons' : resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'create' || sp.get('view') === 'edit'
   // Draft invoices (every one awaiting finalization, claimed or not) for the Drafts tab count.
@@ -43,7 +43,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
     p.set('tab', next)
-    router.replace(ap(`/admin/invoices?${p}`), { scroll: false })
+    tabReplace(ap(`/admin/invoices?${p}`), { scroll: false })
   }
 
   if (editing)
@@ -69,6 +69,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
           onChange={go}
         />
         </div>
+        <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' ? (
           <InvoicesOverview />
         ) : tab === 'addons' ? (
@@ -80,6 +81,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
         ) : (
           <InvoicesClient canWrite={canWrite} />
         )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

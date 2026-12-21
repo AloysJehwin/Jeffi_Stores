@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
+import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
-import { PAGE_CLS, pageWindow } from './Pagination'
+import { useListLinkBusy } from '@/components/admin/kit/list-busy'
+import { PAGE_CLS, PAGE_SIZE, pageWindow } from './Pagination'
 
 /** Client pager. With `total` it shows numbered pages; without (cursor APIs) just page N + prev/next. */
 export default function Pager({ page, onPage, total, pageSize = 20, hasNext }: {
@@ -42,6 +44,37 @@ export default function Pager({ page, onPage, total, pageSize = 20, hasNext }: {
   )
 }
 
+
+/** Server-paged lists: each page is a ?page=N link (other query params kept); a click dims the list until it lands. */
+export function PageLinks({ page, total, pageSize = PAGE_SIZE, base, params = {} }: {
+  page: number; total: number; pageSize?: number; base: string; params?: Record<string, string | undefined>
+}) {
+  const t = useTranslations('controller.ecom')
+  const onList = useListLinkBusy()
+  const pages = Math.ceil(total / pageSize)
+  if (pages <= 1) return null
+  const href = (p: number) => {
+    const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1]))
+    if (p > 1) q.set('page', String(p))
+    const s = q.toString()
+    return s ? `${base}?${s}` : base
+  }
+  const first = (page - 1) * pageSize + 1
+  return (
+    <nav className={PAGE_CLS.wrap} aria-label={t('console.pager.label')}>
+      <span className={PAGE_CLS.info}>{t('console.pager.range', { from: first, to: Math.min(page * pageSize, total), total: total.toLocaleString('en-IN') })}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Link href={href(page - 1)} onClick={onList} aria-label={t('console.pager.previous')} className={page <= 1 ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronLeft className="w-4 h-4" /></Link>
+        {pageWindow(page, pages).map((p, i) =>
+          p === '…'
+            ? <span key={`e${i}`} className="px-1 text-foreground-muted">…</span>
+            : <Link key={p} href={href(p)} onClick={p === page ? undefined : onList} aria-current={p === page ? 'page' : undefined} className={p === page ? PAGE_CLS.active : PAGE_CLS.btn}>{p}</Link>
+        )}
+        <Link href={href(page + 1)} onClick={onList} aria-label={t('console.pager.next')} className={page >= pages ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronRight className="w-4 h-4" /></Link>
+      </div>
+    </nav>
+  )
+}
 
 /** A cursor-paged API ({ items, next_cursor }) as numbered pages; keeps the cursor of each page seen. */
 export function useCursorPages<T>(url: string, size = 20) {

@@ -34,6 +34,7 @@ import { formatDate } from '@jeffi/i18n'
 import { categoryFor, type ActivityCategory } from '@/lib/shared/activity-shared'
 import { Pager, usePagedRows, type PagerControl } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ap } from '@/lib/shared/admin-path'
 
 interface ActivityEvent {
@@ -267,6 +268,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
         <p className="text-sm text-foreground-muted italic">{t(`customers.timeline.none.${filter}`)}</p>
       ) : (
         <>
+        <ListBusy busy={loadingMore} nav={false}>
         <div className="space-y-5 max-h-[600px] overflow-y-auto pr-1">
           {Object.entries(grouped).map(([group, items]) => (
             <div key={group}>
@@ -312,6 +314,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
             </div>
           ))}
         </div>
+        </ListBusy>
         <Pager control={pager} noun={t('customers.timeline.noun')} />
         </>
       )}

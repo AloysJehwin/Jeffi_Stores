@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
@@ -13,7 +13,7 @@ import TemplateEditor, {
   type EditorTemplate,
 } from '@/components/admin/messaging-templates/TemplateEditor'
 import WaLibraryPanel from '@/components/admin/messaging-templates/WaLibraryPanel'
-import { PageHeader, fieldInputCls } from '@/components/admin/kit'
+import { ListBusy, PageHeader, fieldInputCls, useListNav } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -61,6 +61,7 @@ function parseChannel(v: string | null, shown: Channel[]): Channel {
 export default function MessagingTemplatesClient() {
   const t = useTranslations('admin.marketing')
   const router = useRouter()
+  const { replace: listReplace } = useListNav()
   const sp = useSearchParams()
 
   // Site Controls' switches: an off channel has no tab, and ?channel= for it falls back to email.
@@ -80,28 +81,33 @@ export default function MessagingTemplatesClient() {
   const [query, setQuery] = useState(q)
   const { showToast } = useToast()
 
+  // list: a channel switch, which reloads the list (the list dims until it lands).
   const updateUrl = useCallback(
-    (patch: Record<string, string | null>) => {
+    (patch: Record<string, string | null>, list = false) => {
       const next = new URLSearchParams(sp.toString())
       for (const [k, v] of Object.entries(patch)) {
         if (v === null || v === '') next.delete(k)
         else next.set(k, v)
       }
-      router.replace(`?${next.toString()}`, { scroll: false })
+      if (list) listReplace(`?${next.toString()}`, { scroll: false })
+      else router.replace(`?${next.toString()}`, { scroll: false })
     },
-    [router, sp]
+    [router, listReplace, sp]
   )
 
+  // Only the latest load lands (a quick channel switch drops the older answer).
+  const loadSeq = useRef(0)
   const load = useCallback(async () => {
+    const n = ++loadSeq.current
     setLoading(true)
     try {
       const res = await fetch(`${API}?channel=${channel}`)
       if (res.ok) {
         const data = await res.json()
-        setItems(data.items ?? [])
+        if (n === loadSeq.current) setItems(data.items ?? [])
       }
     } finally {
-      setLoading(false)
+      if (n === loadSeq.current) setLoading(false)
     }
   }, [channel])
 
@@ -263,7 +269,7 @@ export default function MessagingTemplatesClient() {
           }))}
           value={channel}
           onChange={c => {
-            updateUrl({ channel: c, slug: null })
+            updateUrl({ channel: c, slug: null }, true)
             setSelected(null)
             setLibraryOpen(false)
           }}
@@ -304,6 +310,7 @@ export default function MessagingTemplatesClient() {
             />
           </div>
           <div data-tour="templates.list" className="admin-pane">
+            <ListBusy busy={loading} dim={!loading}>
             {loading &&
               Array.from({ length: EMBEDDED_PAGE_SIZE }).map((_, i) => (
                 <div key={i} className="space-y-2 border-b border-border-default px-4 py-3">
@@ -374,6 +381,7 @@ export default function MessagingTemplatesClient() {
                   </ul>
                 </div>
               ))}
+            </ListBusy>
           </div>
           {!loading && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messagingTemplates.noun')} />}
         </aside>

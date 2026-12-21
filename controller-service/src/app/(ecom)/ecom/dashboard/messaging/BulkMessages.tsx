@@ -43,8 +43,11 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    // A fast channel switch never shows the previous channel's templates.
+    let live = true
     setTemplates(null); setTpl(null)
-    fetch(`${API}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => setTemplates(d.items ?? [])).catch(() => setTemplates([]))
+    fetch(`${API}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => live && setTemplates(d.items ?? [])).catch(() => live && setTemplates([]))
+    return () => { live = false }
   }, [channel])
 
   async function pickTemplate(item: Tpl) {

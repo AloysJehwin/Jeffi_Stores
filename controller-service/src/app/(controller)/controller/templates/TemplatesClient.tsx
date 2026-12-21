@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Library, Plus } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Tabs, TabAction, inputCls } from '@/components/admin/kit'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
@@ -45,6 +46,8 @@ export default function TemplatesClient() {
   const channelText = (c: Channel) => t(`messageTemplates.channel.${c}`)
   const approvalText = (s: string) => (t.has(`messageTemplates.approval.${s}`) ? t(`messageTemplates.approval.${s}`) : s)
   const router = useRouter()
+  // A channel switch dims the list until the new URL commits.
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const sp = useSearchParams()
   const channel = parseChannel(sp.get('channel'))
   const slug = sp.get('slug')
@@ -61,30 +64,35 @@ export default function TemplatesClient() {
   const canWrite = useCanWrite('templates')
 
   const updateUrl = useCallback(
-    (patch: Record<string, string | null>) => {
+    (patch: Record<string, string | null>, tab = false) => {
       const next = new URLSearchParams(sp.toString())
       for (const [k, v] of Object.entries(patch)) {
         if (v === null || v === '') next.delete(k)
         else next.set(k, v)
       }
-      router.replace(`?${next.toString()}`, { scroll: false })
+      if (tab) tabReplace(`?${next.toString()}`, { scroll: false })
+      else router.replace(`?${next.toString()}`, { scroll: false })
     },
-    [router, sp]
+    [router, sp, tabReplace]
   )
 
+  // Only the latest request lands: a fast second channel switch never shows the first one's list.
+  const seq = useRef(0)
   const load = useCallback(async () => {
+    const id = ++seq.current
     setLoading(true)
     setFailed(false)
     try {
       const res = await fetch(`${API}?channel=${channel}`)
       if (!res.ok) throw new Error(String(res.status))
       const data = await res.json()
-      setItems(data.items ?? [])
+      if (id === seq.current) setItems(data.items ?? [])
     } catch {
+      if (id !== seq.current) return
       setItems([])
       setFailed(true)
     } finally {
-      setLoading(false)
+      if (id === seq.current) setLoading(false)
     }
   }, [channel])
 
@@ -186,7 +194,7 @@ export default function TemplatesClient() {
         }))}
         value={channel}
         onChange={c => {
-          updateUrl({ channel: c, slug: null })
+          updateUrl({ channel: c, slug: null }, true)
           setSelected(null)
           setLibraryOpen(false)
         }}
@@ -224,7 +232,7 @@ export default function TemplatesClient() {
               }}
             />
           </div>
-          <div>
+          <ListBusy busy={tabPending || loading} dim={!loading} nav={false}>
             {loading &&
               Array.from({ length: EMBEDDED_PAGE_SIZE }).map((_, i) => (
                 <div key={i} className="space-y-2 border-b border-border-default px-4 py-3">
@@ -298,7 +306,7 @@ export default function TemplatesClient() {
                   </ul>
                 </div>
               ))}
-          </div>
+          </ListBusy>
           {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messageTemplates.noun')} />}
         </aside>
 

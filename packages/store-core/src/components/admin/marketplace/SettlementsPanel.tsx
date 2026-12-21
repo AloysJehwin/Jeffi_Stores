@@ -11,6 +11,7 @@ import { Badge, Banner, Kpi, KpiGrid, RangePresets, Section, api, btnGhost, btnP
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { NormalizedLine, PayoutTotals, SettlementField, SettlementListRow, SettlementMapping, ChannelSettlementsView, UnsettledOrder } from '@/lib/marketplace/settlements'
 import ColumnMapper, { localizedFields } from './ColumnMapper'
@@ -99,9 +100,13 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
   const [pulling, setPulling] = useState(false)
   const toast = useActionToast()
 
+  // Only the latest load lands (the period switched mid-flight).
+  const seq = useRef(0)
   const load = useCallback(async () => {
+    const n = ++seq.current
     setLoading(true)
     const r = await api<ChannelSettlementsView & { fields: Field[] }>(`${base}?from=${range.from}&to=${range.to}`)
+    if (n !== seq.current) return
     setLoading(false)
     if (!r.ok) return setError(r.data.error || t('marketplace.settlements.loadFailed'))
     setError(null)
@@ -148,6 +153,8 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
       </div>
       {error && <Banner ok={false}>{error}</Banner>}
 
+      <ListBusy nav={false} busy={loading}>
+      <div className="space-y-5">
       <KpiGrid>
         <Kpi label={t('marketplace.settlements.kpi.toBank')} value={money(totals.net)} sub={t('marketplace.settlements.kpi.payouts', { count: count(totals.count) })} highlight />
         <Kpi
@@ -181,6 +188,8 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
         <Table rows={data.unsettled} cols={unsettledCols(t)} rowKey={r => r.external_order_id} empty={t('marketplace.settlements.allSettled')} />
         {rec.oldestUnsettledAt && <p className="mt-3 text-xs text-foreground-muted">{t('marketplace.settlements.oldest', { date: when(rec.oldestUnsettledAt) })}</p>}
       </Section>
+      </div>
+      </ListBusy>
 
       {file && (
         <ImportDialog

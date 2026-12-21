@@ -41,9 +41,13 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
 
   useEffect(() => {
     if (!connected || !DATA_TABS.has(tab)) return
+    let live = true
     setError(null)
     const qs = new URLSearchParams({ tab, from: range.from, to: range.to })
-    api(`/api/admin/merchant/console?${qs}`).then(r => (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('merchant.console.failedToLoad'))))
+    api(`/api/admin/merchant/console?${qs}`).then(r => live && (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('merchant.console.failedToLoad'))))
+    return () => {
+      live = false
+    }
   }, [tab, range, connected, reloadKey, t])
 
   function setTab(next: MerchantTab) {

@@ -1,12 +1,13 @@
 'use client'
 
 import { memo, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { useKitWord } from './dialog'
 import { kitWordId } from './word-id'
+import { useListNav } from './list-busy'
 
 // Infinite lists. Three sources, one footer:
 // - useInfiniteList: client fetch of page N from an API (page/limit or offset), appended on scroll.
@@ -299,7 +300,7 @@ const freshPages = <T,>(key: string, start: number): Pages<T> => ({ key, start, 
  */
 export function useServerPages<T>({ rows, page, total, rowKey, pageHref, param = 'page', isExtra, loadPage, pageSize }: { rows: T[]; page: number; total: number; rowKey: (r: T) => string; pageHref?: (p: number) => string; param?: string; isExtra?: (r: T) => boolean; loadPage?: LoadPage<T>; pageSize?: number }): { rows: T[]; shown: number; control: InfiniteControl } {
   const sp = useSearchParams()
-  const router = useRouter()
+  const { push } = useListNav()
   const pathname = usePathname()
   const key = withoutPage(sp, param)
   const [state, setState] = useState<Pages<T>>(() => freshPages(key, page))
@@ -346,7 +347,7 @@ export function useServerPages<T>({ rows, page, total, rowKey, pageHref, param =
     const { s, hasMore, next, loadPage, nextHref } = live.current
     if (!hasMore) return
     if (!loadPage) {
-      if (nextHref) router.push(nextHref)
+      if (nextHref) push(nextHref)
       return
     }
     const tag = `${s.key}#${s.start}#${next}`
@@ -366,7 +367,7 @@ export function useServerPages<T>({ rows, page, total, rowKey, pageHref, param =
         if (inflight.current === tag) inflight.current = null
         setState(x => (mine(x) ? { ...x, loading: false, error: e instanceof Error && e.message ? e.message : wordRef.current('infinite.failed', 'Failed to load') } : x))
       })
-  }, [router])
+  }, [push])
 
   return { rows: merged, shown, control: { total: tot, hasMore, loadingMore: s.loading, error: s.error, loadMore, retry: loadMore, href: nextHref, auto: !!loadPage } }
 }
