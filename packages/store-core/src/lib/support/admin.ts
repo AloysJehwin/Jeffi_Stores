@@ -82,7 +82,7 @@ export async function agentAttachments(actor: DriveActor, ids: string[]): Promis
 export async function agentReply(
   s: SessionRow,
   agent: AgentRef,
-  input: { text: string; clientId?: string | null; attachments: AttachmentInput[]; replyToId?: string | null; customerText?: { lang: string; text: string } | null; autoTranslate?: boolean }
+  input: { text: string; clientId?: string | null; attachments: AttachmentInput[]; replyToId?: string | null; customerText?: { lang: string; text: string } | null; autoTranslate?: boolean; entity?: { type: string; id: string } | null }
 ): Promise<SupportMessage> {
   let session = s
   if (s.handler !== 'human' || !s.assigned_admin_id) session = await joinChat(s, agent)
@@ -109,6 +109,8 @@ export async function agentReply(
     lang: agent.lang,
     translations,
     replyToId: input.replyToId ?? null,
+    entityType: input.entity?.type ?? null,
+    entityId: input.entity?.id ?? null,
   })
   if (s.user_id) {
     const preview = input.text.length > 100 ? `${input.text.slice(0, 100)}…` : input.text || `${input.attachments.length} attachment(s)`

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "f853160367fcbbf1ee4a91d7630d6ed320d7d218847f2ec80742deb9bf8a4df6",
+ "manifestHash": "a3092c7adde95a79494ba103ebb43cff39ef9b1ad73835df454dd2d0b380646d",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -63024,6 +63024,92 @@
    "bodyContentType": "application/json",
    "summary": "Start a WhatsApp conversation with a number: its open chat (or a new one) gets an approved template.",
    "command": "whatsapp new-chat"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/order-chat/{orderId}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/order-chat/{orderId}",
+   "gatewayPath": "/v1/admin/whatsapp/order-chat/{orderId}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/order-chat/[orderId]/route.ts",
+   "pathParams": [
+    {
+     "name": "orderId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read",
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "\"Text on WhatsApp\" on an order: the store's own number, the customer's open chat and its 24 h window.",
+   "command": "whatsapp-order-chat get"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/order-chat/{orderId}",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/order-chat/{orderId}",
+   "gatewayPath": "/v1/admin/whatsapp/order-chat/{orderId}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/order-chat/[orderId]/route.ts",
+   "pathParams": [
+    {
+     "name": "orderId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read",
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "template": {
+      "type": "object",
+      "properties": {
+       "slug": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "variables": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string",
+         "maxLength": 1000
+        }
+       }
+      },
+      "required": [
+       "slug"
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Text the order's customer from the store's own number: the edited message in an open window, else a template.",
+   "command": "whatsapp-order-chat post"
   },
   {
    "id": "admin GET /api/admin/whatsapp/products",

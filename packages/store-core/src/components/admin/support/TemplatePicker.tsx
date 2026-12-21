@@ -19,13 +19,16 @@ interface Props {
   intro?: string
   /** Where the list opens: up from a composer, down from a panel at the top. */
   menu?: 'up' | 'down'
+  /** Preselects this template once the list loads, if it is approved, with these values (keyed by placeholder). */
+  initialSlug?: string | null
+  initialValues?: Record<string, string>
   className?: string
 }
 
 const humanise = (v: string) => v.replace(/[_.]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
 
 /** Inline template chooser: a searchable attached list, a body preview with an input per placeholder, Send. */
-export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', className = '' }: Props) {
+export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', initialSlug, initialValues, className = '' }: Props) {
   const t = useTranslations('admin.customers')
   const { cfg } = useOpsApi()
   const [list, setList] = useState<TemplateList | null>(null)
@@ -36,6 +39,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
   const [values, setValues] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const seeded = useRef(false)
 
   useEffect(() => {
     let dead = false
@@ -46,6 +50,16 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg.base])
+
+  useEffect(() => {
+    if (!list || seeded.current || !initialSlug) return
+    seeded.current = true
+    const tpl = list.templates.find(x => x.slug === initialSlug && x.approved)
+    if (!tpl) return
+    setSlug(tpl.slug)
+    setValues(initialValues ?? {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list, initialSlug])
 
   const chosen = useMemo(() => list?.templates.find(tpl => tpl.slug === slug) ?? null, [list, slug])
   const tokens = useMemo(() => (chosen ? bodyTokens(chosen.body) : []), [chosen])

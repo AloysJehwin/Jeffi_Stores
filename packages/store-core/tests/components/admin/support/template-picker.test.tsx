@@ -45,6 +45,20 @@ describe('TemplatePicker', () => {
     await waitFor(() => expect(onSend).toHaveBeenCalledWith('order/update', { customer_name: 'Asha', order_number: 'ORD-9' }))
   })
 
+  it('preselects an approved initial template with its values, never an unapproved one', async () => {
+    const onSend = vi.fn().mockResolvedValue(true)
+    render(<TemplatePicker onSend={onSend} initialSlug="order/update" initialValues={{ '1': 'Asha', '2': 'ORD-9' }} />)
+    await waitFor(() => expect(screen.getByTestId('template-preview').textContent).toBe('Hi Asha, order ORD-9 is on its way.'))
+    fireEvent.click(screen.getByText('Send template'))
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('order/update', { customer_name: 'Asha', order_number: 'ORD-9' }))
+    cleanup()
+    render(<TemplatePicker onSend={vi.fn()} initialSlug="promo/new" initialValues={{ '1': 'Asha' }} />)
+    // The placeholder switches from "loading" to the search label once the list is in.
+    const input = screen.getByLabelText('Search templates') as HTMLInputElement
+    await waitFor(() => expect(input.placeholder).toBe('Search templates'))
+    expect(screen.queryByTestId('template-preview')).toBeNull()
+  })
+
   it('blocks Send with the given reason', async () => {
     render(<TemplatePicker onSend={vi.fn()} blocked="Enter the number first" />)
     expect(await screen.findByText('Enter the number first')).toBeTruthy()
