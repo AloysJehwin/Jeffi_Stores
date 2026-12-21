@@ -334,6 +334,46 @@
         }
       }
     },
+    "phoneCall": {
+      "fields": {
+        "voiceEngine": {
+          "label": "ভয়েস ইঞ্জিন",
+          "help": "Gemini Live একই মডেলে শোনে ও বলে, তাই কলের নিচের স্পিচ-টু-টেক্সট ও টেক্সট-টু-স্পিচ ব্যবহার হয় না। প্রম্পট, টুল ও আউটপুট একই থাকে।",
+          "options": {
+            "pipeline": "স্পিচ পাইপলাইন (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (স্পিচ থেকে স্পিচ)"
+          }
+        },
+        "liveModel": {
+          "label": "Live মডেল",
+          "help": "AI গেটওয়ের সক্রিয় প্রোভাইডারদের থেকে। খালি: ডিফল্ট মডেল।"
+        },
+        "liveVoice": {
+          "label": "Live ভয়েস",
+          "help": "একটি Gemini ভয়েসের নাম, যেমন Kore। খালি: মডেলের ডিফল্ট ভয়েস।"
+        }
+      }
+    },
+    "callFlow": {
+      "fields": {
+        "voiceEngine": {
+          "label": "ভয়েস ইঞ্জিন",
+          "help": "Gemini Live একই মডেলে শোনে ও বলে, তাই কলের নিচের স্পিচ-টু-টেক্সট ও টেক্সট-টু-স্পিচ ব্যবহার হয় না। প্রম্পট, টুল ও আউটপুট একই থাকে।",
+          "options": {
+            "pipeline": "স্পিচ পাইপলাইন (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (স্পিচ থেকে স্পিচ)"
+          }
+        },
+        "liveModel": {
+          "label": "Live মডেল",
+          "help": "AI গেটওয়ের সক্রিয় প্রোভাইডারদের থেকে। খালি: ডিফল্ট মডেল।"
+        },
+        "liveVoice": {
+          "label": "Live ভয়েস",
+          "help": "একটি Gemini ভয়েসের নাম, যেমন Kore। খালি: মডেলের ডিফল্ট ভয়েস।"
+        }
+      }
+    },
     "waitReply": {
       "label": "WhatsApp উত্তরের অপেক্ষা করুন",
       "description": "কন্টাক্ট WhatsApp-এ উত্তর না দেওয়া বা সময় শেষ না হওয়া পর্যন্ত রানটি থামিয়ে রাখে।",

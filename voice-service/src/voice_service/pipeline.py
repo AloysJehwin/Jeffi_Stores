@@ -132,6 +132,7 @@ class CallRuntime:
     cut_in: bool = False  # the person spoke over the line now playing
     stopping: bool = False  # we are ending the call, so a disconnect isn't the caller's
     results: list[tuple[str, str, float]] = field(default_factory=list)  # background tool results to tell: (tool, text, queued at)
+    live: Any = None  # live_engine.LiveBridge on a Gemini Live call: lines and notes go to the model
 
     def note(self, kind: str, **detail: Any) -> None:
         """A trace item for the controller's call log, sent with the next tick."""
@@ -150,6 +151,8 @@ class CallRuntime:
         LLM still working on (or stuck in) its reply."""
         from pipecat.frames.frames import TTSSpeakFrame
 
+        if self.live is not None and await self.live.speak(text, interruptible):
+            return
         f = TTSSpeakFrame(text=text, append_to_context=append_to_context)
         if not interruptible:
             f.interruptible = False
@@ -170,6 +173,9 @@ class CallRuntime:
     async def nudge(self, note: str) -> None:
         from pipecat.frames.frames import LLMMessagesAppendFrame
 
+        if self.live is not None:
+            await self.live.note(note)
+            return
         await self.queue(LLMMessagesAppendFrame(messages=[{"role": "developer", "content": note}], run_llm=True))
 
     def request_end(self, reason: str, grace_s: float = 12.0, expect_speech_s: float = 6.0) -> None:
@@ -196,6 +202,8 @@ class CallRuntime:
         self.call.error_reason = reason
         log.warning("call failing", callId=self.call.call_id, reason=reason)
         self.note("failure", reason=reason)
+        if can_speak and self.live is not None:
+            can_speak = self.live.can_speak()
         if can_speak:
             line = phrases.apology(
                 self.session.language, self.session.extra("apology"), bool(self.session.extra("consentWhatsApp"))
@@ -434,6 +442,28 @@ class Built:
     llm: Any
 
 
+def build_dispatcher(rt: CallRuntime, speak: Any, filler: Any) -> ToolDispatcher:
+    """The call's tool dispatcher; `speak` says a tool's `say`, `filler` covers a slow tool."""
+    s, session = rt.deps.settings, rt.session
+    return ToolDispatcher(
+        call_id=rt.call.call_id,
+        backend=rt.deps.controller,
+        speak=speak,
+        filler=filler,
+        end_call=rt.end_after_speech,
+        language=session.language,
+        filler_after_s=s.filler_after_s,
+        timeout_s=s.tool_timeout_s,
+        filler_override=session.extra("fillers"),
+        meta=tool_meta(session.tools),
+        max_per_turn=max_tool_calls(session.extra("maxToolCallsPerTurn")),
+        on_started=lambda: rt.turn.on_tool_started(time.monotonic()),
+        on_finished=lambda: rt.turn.on_tool_finished(time.monotonic()),
+        on_failed=lambda tool, reason: rt.note("tool_failed", tool=tool, reason=reason),
+        on_note=lambda kind, tool, step, detail: rt.note(kind, tool=tool, step=step, detail=detail),
+    )
+
+
 def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     """Wires one call's services, pipeline, worker and event handlers (nothing connects until it runs)."""
     from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
@@ -532,23 +562,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
 
     rt.llm, rt.tts = llm, tts
     meta = tool_meta(session.tools)
-    dispatcher = ToolDispatcher(
-        call_id=call.call_id,
-        backend=rt.deps.controller,
-        speak=lambda text, ctx: rt.speak(text, ctx),
-        filler=rt.filler,
-        end_call=rt.end_after_speech,
-        language=session.language,
-        filler_after_s=s.filler_after_s,
-        timeout_s=s.tool_timeout_s,
-        filler_override=session.extra("fillers"),
-        meta=meta,
-        max_per_turn=max_tool_calls(session.extra("maxToolCallsPerTurn")),
-        on_started=lambda: rt.turn.on_tool_started(time.monotonic()),
-        on_finished=lambda: rt.turn.on_tool_finished(time.monotonic()),
-        on_failed=lambda tool, reason: rt.note("tool_failed", tool=tool, reason=reason),
-        on_note=lambda kind, tool, step, detail: rt.note(kind, tool=tool, step=step, detail=detail),
-    )
+    dispatcher = build_dispatcher(rt, lambda text, ctx: rt.speak(text, ctx), rt.filler)
 
     async def on_tool(params: FunctionCallParams) -> None:
         call_id = getattr(params, "tool_call_id", None)
@@ -628,15 +642,21 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
 
 async def run_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> None:
     """Runs the call until it ends. Sets rt.call.transcript / recording_key; the caller emits the terminal event."""
+    await drive(rt, build_pipeline(websocket, rt, serializer))
+
+
+async def drive(rt: CallRuntime, built: Built, before_tick: Callable[[float], Awaitable[None]] | None = None) -> None:
+    """Runs a built call with its ticker, then stores the transcript and recording. `before_tick`: the engine's own step."""
     from pipecat.workers.runner import WorkerRunner
 
-    built = build_pipeline(websocket, rt, serializer)
     worker, audiobuffer, call, s = built.worker, built.audiobuffer, rt.call, rt.deps.settings
 
     async def ticker() -> None:
         while not worker.has_finished():
             await asyncio.sleep(0.25)
             try:
+                if before_tick is not None:
+                    await before_tick(time.monotonic())
                 stop = await tick(rt, time.monotonic())
             except Exception:  # noqa: BLE001
                 log.exception("ticker failed", callId=call.call_id)
@@ -718,6 +738,8 @@ CALL_PATH_MODULES = (
     "pipecat.turns.user_stop.turn_analyzer_user_turn_stop_strategy",
     "pipecat.serializers.exotel",
     "pipecat.serializers.twilio",
+    "pipecat.processors.audio.vad_processor",
+    "voice_service.live_engine",
 )
 
 

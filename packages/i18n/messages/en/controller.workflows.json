@@ -334,6 +334,46 @@
         }
       }
     },
+    "phoneCall": {
+      "fields": {
+        "voiceEngine": {
+          "label": "Voice engine",
+          "help": "Gemini Live hears and speaks in one model, so Speech-to-text and Text-to-speech under the call go unused. The prompt, tools and output stay the same.",
+          "options": {
+            "pipeline": "Speech pipeline (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (speech to speech)"
+          }
+        },
+        "liveModel": {
+          "label": "Live model",
+          "help": "From the AI gateway’s active providers. Empty: the default model."
+        },
+        "liveVoice": {
+          "label": "Live voice",
+          "help": "A Gemini voice name, like Kore. Empty: the model’s default voice."
+        }
+      }
+    },
+    "callFlow": {
+      "fields": {
+        "voiceEngine": {
+          "label": "Voice engine",
+          "help": "Gemini Live hears and speaks in one model, so Speech-to-text and Text-to-speech under the call go unused. The prompt, tools and output stay the same.",
+          "options": {
+            "pipeline": "Speech pipeline (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (speech to speech)"
+          }
+        },
+        "liveModel": {
+          "label": "Live model",
+          "help": "From the AI gateway’s active providers. Empty: the default model."
+        },
+        "liveVoice": {
+          "label": "Live voice",
+          "help": "A Gemini voice name, like Kore. Empty: the model’s default voice."
+        }
+      }
+    },
     "waitReply": {
       "label": "Wait for WhatsApp reply",
       "description": "Parks the run until the contact replies on WhatsApp, or the time runs out.",

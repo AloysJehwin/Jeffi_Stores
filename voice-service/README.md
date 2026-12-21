@@ -112,6 +112,37 @@ event goes out 30 s later with what is known (`durationSource: "local"`, `provid
 - **Logs.** JSON lines, phone numbers masked (`+91******3210`). Transcripts appear only at `LOG_LEVEL=DEBUG`. The
   voice-config response is never logged.
 
+## Engines
+
+A call runs one of two engines, picked at call start from the session's `voiceEngine` (`live_engine.py`, `run_call`):
+
+- **Pipeline** (absent, or `kind: "pipeline"`): STT → user turn → Claude → TTS, as above.
+- **Gemini Live** (`kind: "gemini_live"`, optional `provider` (default `google`), `model` (`VOICE_LIVE_MODEL`), `voice`
+  (`VOICE_LIVE_VOICE`)): one speech-to-speech model reached only through the AI gateway's `/v1/ws/live` socket
+  (`gateway_live.py`, docs/plans/AI_GATEWAY_REALTIME.md §2), never the provider directly. Caller audio goes up at
+  16 kHz, the model's 24 kHz comes down resampled to 8 kHz; Live's server VAD (`VOICE_LIVE_*`) drives turn-taking.
+
+What Live keeps from the pipeline: the greeting first and in full (the model is asked to say the session `greeting`
+word for word; caller audio is held until it has played, then the recording gate opens), barge-in (the gateway's
+`interrupted` flushes queued audio and marks the agent turn cut off), the persona (`systemPrompt` as the model's
+instructions, unchanged), the session language (`hi`, `ta`… bare, English as `en-IN`), tools through the same
+dispatcher (a controller `say` goes back in the result for the model to speak verbatim; `end` and `redialLanguage` as
+above; the per-turn cap), silence check-in and goodbye, the time limit, dead air (a filler line, then `no_reply`),
+voicemail (beep and monologue on the caller's audio; phrases once the greeting is over, since Live hears nothing before),
+background results, transcript events and the trace. A slow tool plays no filler under Live. Usage goes in the terminal
+event as `usage.live` (`provider`, `model`, `units`, `costInr`, `tokens`, `audioSeconds`, as the gateway metered it),
+with no STT, TTS or LLM parts.
+
+When Live is asked for but `AI_GATEWAY_URL` / `AI_GATEWAY_TOKEN` are unset, or the gateway refuses (`401`, `404`,
+`409 provider_inactive`, `503 session_limit`…) or doesn't answer `ready` within 5 s, the call runs the pipeline instead
+(logged once as `live engine unavailable`), or, with no usable pipeline, ends with one `error` (`live_<code>`) after
+the apology. A Live session the gateway closes with anything but `1000` fails the call (`live_upstream_error`,
+`live_provider_inactive`, `live_budget_exhausted`, `live_session_time_limit`…): the apology is said by Sarvam or Azure
+when one is set up (loaded with the call for that alone), else the call hangs up.
+
+Expected reply latency (end of the caller's speech to first audio): pipeline ~1.3–1.8 s, Live ~0.9–1.3 s. Neither is
+measured on a real call yet.
+
 ## Scaling past one pod
 
 A call lives in the process that placed it: its provider transport, pipeline and watchdogs. The controller reaches the
@@ -197,6 +228,12 @@ what is missing.
 | `SECRETS_BACKEND` | `aws` | where `SM_SECRET_ID` lives: `aws` (Secrets Manager) or `keyvault` (Azure Key Vault, `AZURE_KEY_VAULT_NAME`, dash name `jeffi-voice-production`; workload identity or the VM identity) |
 | `VOICE_LLM_FIRST_TOKEN_S` | `8` | no first token from the LLM by then: apologise and end (`llm_timeout`) |
 | `VOICE_STT_MISS_SPEECH_S` | `1.5` | a turn with this much speech and no transcript means STT isn't answering (`stt_timeout`) |
+| `AI_GATEWAY_URL`, `AI_GATEWAY_TOKEN` | | the AI gateway (`http(s)://…`, its `/v1/ws/live` socket) and its token, for Gemini Live calls (Engines); unset, those calls use the pipeline |
+| `VOICE_LIVE_MODEL` | `gemini-live-1` | Live model when the session's `voiceEngine` names none |
+| `VOICE_LIVE_VOICE` | | Live voice when the session's `voiceEngine` names none (empty: the model's default) |
+| `VOICE_LIVE_SILENCE_MS` / `VOICE_LIVE_PREFIX_MS` | `500` / `100` | Live's server VAD: silence that ends the caller's turn, speech kept from before it started |
+| `VOICE_LIVE_START_SENSITIVITY` / `VOICE_LIVE_END_SENSITIVITY` | | `high` or `low`; empty: the provider's default |
+| `VOICE_LIVE_GREETING_TIMEOUT_S` | `8` | no greeting audio from Live by then: the call fails (`live_no_greeting`) |
 | `LOG_LEVEL` | `INFO` | `DEBUG` logs transcripts |
 
 Voice per call: the session's `persona.voiceId`, else the Providers tab's `sarvam.voices[language]`, else Bulbul's
@@ -292,6 +329,12 @@ A real test call (your own phone only):
 
 Claude answers through the `jeffi-local` workspace: when it reaches its monthly limit, calls connect and greet but
 cannot reply.
+
+Gemini Live without a phone call: `tests/test_live.py` runs the client and the call bridge against a fake gateway
+socket in-process (no network, no keys). To try the gateway itself, run it with `AI_LIVE_UPSTREAM_URL` pointed at its
+fake Live server (`ai-platform/gateway/test/fake-live.ts`) and connect to
+`ws://localhost:8080/v1/ws/live?provider=google&model=gemini-live-1` with `Authorization: Bearer dev`. A real Live call
+(`AI_GATEWAY_URL` / `AI_GATEWAY_TOKEN` in `.env.local`, a workflow call node set to Gemini Live) is the founder's to run.
 
 ## Cost model (per connected minute, estimates: check current price sheets)
 

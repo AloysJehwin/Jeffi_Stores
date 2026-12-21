@@ -259,6 +259,17 @@ failure falls through to the next provider as usual. Vision uses the text models
 `model` / `OLLAMA_VISION_MODEL`, since an Ollama text model may not read images. An empty list (a capability the
 provider has no deployment for) checks nothing: the provider is skipped as unconfigured anyway.
 
+### Chosen provider and model
+
+Every request kind (chat, stream, enrich, vision, embed, images, video, transcribe, speak, translate) also takes
+`provider` and `model` (`docs/plans/AI_GATEWAY_REALTIME.md` §1). With `provider` the request runs on that provider
+alone, no fallthrough (images and video included, where it used to be tried first). `model` alone goes on the first
+provider in the order that lists it. Refusals, checked before any provider is called, answer `{ error, code }`:
+`400 bad_request`, `409 provider_inactive` (unknown, switched off, not configured, backend down, or outside the request's
+`providers`), `400 model_unknown`, and with `metered: true` (billed to a store wallet) `409 model_unpriced` when
+`ai_price_list` has no row for it. `GET /v1/providers/active?capability=&providers=&metered=1` lists what can be picked
+now, per capability, each model marked `priced` (SDK `providersActive()`, store `aiActiveProviders()`).
+
 ### Razer circuit breaker
 
 The gateway probes the LLM service's backends: Ollama (its pool, `OLLAMA_BASE_URLS`), SD (`SD_WEBUI_URL` +
@@ -275,6 +286,30 @@ uses the pool's own "known down" (text, vision, embed). The first good probe clo
 Replicate token such requests are rejected (400) rather than returned opaque.
 
 Tests: `npm test` (vitest, all network mocked).
+
+## WebSocket sessions
+
+Same bearer token as HTTP, checked at the handshake with the provider/model choice above; the tenant context goes in
+the query (`provider`, `model`, `providers`, `metered=1`, `namespace`, `budgetInr`). A refused handshake is a plain HTTP
+answer with `{ error, code }` (401, 404, 400/409 as above, 503 `draining` / `session_limit` / `not_configured`). Full
+contract: `docs/plans/AI_GATEWAY_REALTIME.md` §2; the SDK has `openLiveSession()` and `openChatSession()`.
+
+- `/v1/ws/chat`: `{type:'chat', id, request}` (an `AiChatRequest`), streamed back as `text` / `tool_call`, then `done`
+  or `error` with `status` and `code`; `cancel` (499), `close`. At most `AI_WS_CHAT_CONCURRENCY` (4) at once (429 `busy`).
+- `/v1/ws/live`: proxies Google's Live API (`GOOGLE_AI_API_KEY`). The client sends `start` (instructions, tools, voice,
+  language, `inputRate`, VAD, `maxSeconds`), then PCM16 mono as binary frames; it gets the model's PCM16 at 24 kHz as
+  binary frames and `ready`, `transcript`, `tool_call` / `tool_cancel` (answer with `tool_result`), `interrupted`,
+  `turn_complete`, `usage`, `resumed`, `error`, `closed`. Google's `goAway` and dropped connections resume with the
+  session handle (up to 3 times). Models: `AI_GOOGLE_LIVE_MODELS` (default `gemini-live-1` first); providers
+  `AI_LIVE_PROVIDERS` (google); `AI_LIVE_UPSTREAM_URL` points at a fake (`gateway/test/fake-live.ts`).
+- Metering: `usage` carries tokens by modality and `units` priced like any call (`token_1k_in` / `token_1k_out` on
+  `text`, `audio_minute` on `audio`, the model's speech on the `<model>:output` row); the session closes with 4402 at
+  `budgetInr`. Logs (`ws_session`) carry counts, cost and the close code, never content.
+- Close codes: 1000 normal, 1001 gateway shutting down, 1009 message too big, 4400 bad message, 4402 budget spent,
+  4408 idle (`AI_WS_IDLE_S`, 60) or no `start` in 10 s, 4409 provider refused the model/voice/key, 4429 provider rate
+  limit, 4502 provider error, 4503 slow reader (`AI_WS_MAX_BUFFER_BYTES`, 8 MiB queued), 4504 `maxSeconds` reached
+  (`AI_LIVE_MAX_SECONDS`, 1200). Also `AI_WS_MAX_SESSIONS` (100 per replica), `AI_WS_MAX_MESSAGE_BYTES` (1 MiB),
+  `AI_WS_HIGH_WATER_BYTES` (1 MiB: past it the other side stops being read until it drains).
 
 ## Migrate to cloud
 

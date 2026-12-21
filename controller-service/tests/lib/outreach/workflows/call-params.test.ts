@@ -113,6 +113,15 @@ describe('call.place with the recipient', () => {
     })
   })
 
+  it('carries a Gemini Live engine on the job context, and none for the pipeline', async () => {
+    await callPlace.execute(ctx({ skillId: AGENT_ID, voiceEngine: 'gemini_live', liveModel: 'google:gemini-4-live', liveVoice: 'Kore' }))
+    expect(h.createJob.mock.calls[0][0].context.voiceEngine).toEqual({ kind: 'gemini_live', provider: 'google', model: 'gemini-4-live', voice: 'Kore' })
+    await callPlace.execute(ctx({ skillId: AGENT_ID, voiceEngine: 'gemini_live', liveModel: 'not a model' }))
+    expect(h.createJob.mock.calls[1][0].context.voiceEngine).toEqual({ kind: 'gemini_live' })
+    await callPlace.execute(ctx({ skillId: AGENT_ID, voiceEngine: 'pipeline', liveModel: 'google:gemini-4-live' }))
+    expect(h.createJob.mock.calls[2][0].context).not.toHaveProperty('voiceEngine')
+  })
+
   it('an empty recipient phone takes the failed exit', async () => {
     expect(await callPlace.execute(ctx({ skillId: AGENT_ID }, { phone: '' }))).toEqual({ kind: 'next', port: 'failed', output: { error: 'no_recipient' } })
     expect(h.createJob).not.toHaveBeenCalled()

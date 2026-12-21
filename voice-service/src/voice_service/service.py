@@ -493,7 +493,9 @@ class CallService:
                 watch=ProviderWatch(stt_miss_speech_s=s.stt_miss_speech_s, llm_first_token_s=s.llm_first_token_s),
             )
             rt.pipeline_rt = prt
-            await pl.run_pipeline(websocket, prt, serializer)
+            from .live_engine import run_call
+
+            await run_call(websocket, prt, serializer)  # the pipeline, or Gemini Live when the session asks for it
         except Exception as e:  # noqa: BLE001
             log.exception("pipeline crashed", callId=call.call_id)
             if call.outcome is None:
