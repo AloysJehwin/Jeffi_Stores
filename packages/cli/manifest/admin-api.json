@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "830785b2ab70c2affb4f03312887d4972eb822bbec7fe9187bac03dcf81c08b0",
+ "manifestHash": "277188732ba82398614228e66eec05ae3e89eef5e3df868b4c16984a22814a57",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -71302,6 +71302,7 @@
       "type": "string",
       "enum": [
        "wa_templates",
+       "live_models",
        "wa_template_params",
        "sms_template_params"
       ]

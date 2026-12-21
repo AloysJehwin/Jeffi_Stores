@@ -140,6 +140,8 @@ export interface JobContext {
   agent?: AgentAttachment
   /** The speech engines picked under the workflow's call node; absent: Settings › Providers. */
   speech?: CallSpeech
+  /** The call node's voice engine; absent: the speech pipeline. */
+  voiceEngine?: VoiceEngine
   /** Set by a workflow for one of its test numbers: no limit applies to this job's calls and tools. */
   testRecipient?: boolean
 }
@@ -202,6 +204,14 @@ export interface AgentLlm {
 export interface CallSpeech {
   stt?: { provider?: string; language?: string; model?: string; mode?: string }
   tts?: { provider?: string; voice?: string; language?: string; model?: string; speed?: number }
+}
+
+/** Speech to speech over the AI gateway (docs/plans/AI_GATEWAY_REALTIME.md §3); no provider or model: voice-service's default. */
+export interface VoiceEngine {
+  kind: 'gemini_live'
+  provider?: string
+  model?: string
+  voice?: string
 }
 
 export interface JobRow {

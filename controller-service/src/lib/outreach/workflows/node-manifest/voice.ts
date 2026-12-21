@@ -1,5 +1,6 @@
+import type { VoiceEngine } from '../../agent/types'
 import { forOps, serviceFields, TOOL_FIELDS } from './ops'
-import { needContact, type NodeSpec, type OperationSpec, type SubNodeKind } from './types'
+import { needContact, type FieldSpec, type NodeSpec, type OperationSpec, type SubNodeKind } from './types'
 
 /** Exits of a call in `outcomes` mode that are always there; a declared outcome never repeats one. `timeout`: the call never reported back in time. */
 export const CALL_EXITS = ['ended', 'no_answer', 'voicemail', 'busy', 'failed', 'timeout'] as const
@@ -21,6 +22,45 @@ export const callPorts = (config: Record<string, unknown>): string[] =>
 
 /** What a call takes under it: one AI Agent, one Speech-to-text, one Text-to-speech. */
 export const CALL_SLOTS: Partial<Record<SubNodeKind, number | null>> = { agent: 1, stt: 1, tts: 1 }
+
+/** Who talks on a call (docs/plans/AI_GATEWAY_REALTIME.md §3): the speech pipeline, or Gemini Live over the AI gateway. */
+const engineFields = (op: string): FieldSpec[] => {
+  const live = { show: { operation: [op], voiceEngine: ['gemini_live'] } }
+  return [
+    {
+      key: 'voiceEngine',
+      label: 'Voice engine',
+      kind: 'select',
+      default: 'pipeline',
+      displayOptions: forOps([op]),
+      options: [
+        { value: 'pipeline', label: 'Speech pipeline (Sarvam / Azure + Claude)' },
+        { value: 'gemini_live', label: 'Gemini Live (speech to speech)' },
+      ],
+      help: 'Gemini Live hears and speaks in one model, so Speech-to-text and Text-to-speech under the call go unused. The prompt, tools and output stay the same.',
+    },
+    { key: 'liveModel', label: 'Live model', kind: 'select', loadOptions: 'live_models', dependsOn: ['voiceEngine'], displayOptions: live, help: 'From the AI gateway’s active providers. Empty: the default model.' },
+    { key: 'liveVoice', label: 'Live voice', kind: 'text', displayOptions: live, help: 'A Gemini voice name, like Kore. Empty: the model’s default voice.' },
+  ]
+}
+
+const PROVIDER_SLUG = /^[a-z0-9][a-z0-9_-]{0,39}$/
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/
+const VOICE_NAME = /^[A-Za-z][A-Za-z0-9 _.-]{0,59}$/
+
+/** A call node's engine for its session: only Gemini Live; a model (`<provider>:<model>`, split at the first ':') or voice that does not parse is left out. */
+export function voiceEngineOf(config: Record<string, unknown>): VoiceEngine | null {
+  if (config.voiceEngine !== 'gemini_live') return null
+  const out: VoiceEngine = { kind: 'gemini_live' }
+  const pick = typeof config.liveModel === 'string' ? config.liveModel.trim() : ''
+  const at = pick.indexOf(':')
+  const provider = at > 0 ? pick.slice(0, at) : ''
+  const model = at > 0 ? pick.slice(at + 1) : ''
+  if (PROVIDER_SLUG.test(provider) && MODEL_ID.test(model)) Object.assign(out, { provider, model })
+  const voice = typeof config.liveVoice === 'string' ? config.liveVoice.trim() : ''
+  if (VOICE_NAME.test(voice)) out.voice = voice
+  return out
+}
 
 /** Conversation fields older calls kept on the call itself; an attached AI Agent's own win (nodes/voice.ts bindCall). */
 export const LEGACY_CALL_FIELDS = ['skillId', 'context', 'language', 'instruction', 'inputs'] as const
@@ -178,6 +218,7 @@ const CONTACT_VOICE_NODES: Record<string, NodeSpec> = needContact({
         displayOptions: forOps(['place']),
         help: 'A workflow that starts with "Called by another workflow" and answers the call. An "Incoming call" workflow can hand a returning caller to it ({{trigger.data.lastCall.callbackWorkflowId}}).',
       },
+      ...engineFields('place'),
       ...TOOL_FIELDS,
     ],
     operations: PHONE_OPERATIONS,
@@ -205,6 +246,7 @@ const CALL_FLOW: NodeSpec = {
     ...serviceFields({ operations: CALL_FLOW_OPERATIONS }),
     { key: 'callId', label: 'Call', kind: 'text', default: '{{trigger.data.callId}}', displayOptions: forOps(['answer']), help: 'The incoming call. In a workflow another one hands calls to, a {{trigger.data.<input>}} carrying it.' },
     { key: 'timeoutMinutes', label: 'Time limit (minutes)', kind: 'minutes', default: 60, displayOptions: forOps(['answer', 'wait_event']), help: 'Given up on after this long without the call ending (or raising the event).' },
+    ...engineFields('answer'),
     {
       key: 'scope',
       label: 'Which calls',

@@ -334,6 +334,46 @@
         }
       }
     },
+    "phoneCall": {
+      "fields": {
+        "voiceEngine": {
+          "label": "વૉઇસ એન્જિન",
+          "help": "Gemini Live એક જ મૉડલમાં સાંભળે અને બોલે છે, તેથી કૉલ નીચેના સ્પીચ-ટુ-ટેક્સ્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ વપરાતા નથી. પ્રૉમ્પ્ટ, ટૂલ્સ અને આઉટપુટ એ જ રહે છે.",
+          "options": {
+            "pipeline": "સ્પીચ પાઇપલાઇન (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (સ્પીચથી સ્પીચ)"
+          }
+        },
+        "liveModel": {
+          "label": "Live મૉડલ",
+          "help": "AI ગેટવેના સક્રિય પ્રોવાઇડરમાંથી. ખાલી: ડિફૉલ્ટ મૉડલ."
+        },
+        "liveVoice": {
+          "label": "Live અવાજ",
+          "help": "Gemini અવાજનું નામ, જેમ કે Kore. ખાલી: મૉડલનો ડિફૉલ્ટ અવાજ."
+        }
+      }
+    },
+    "callFlow": {
+      "fields": {
+        "voiceEngine": {
+          "label": "વૉઇસ એન્જિન",
+          "help": "Gemini Live એક જ મૉડલમાં સાંભળે અને બોલે છે, તેથી કૉલ નીચેના સ્પીચ-ટુ-ટેક્સ્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ વપરાતા નથી. પ્રૉમ્પ્ટ, ટૂલ્સ અને આઉટપુટ એ જ રહે છે.",
+          "options": {
+            "pipeline": "સ્પીચ પાઇપલાઇન (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (સ્પીચથી સ્પીચ)"
+          }
+        },
+        "liveModel": {
+          "label": "Live મૉડલ",
+          "help": "AI ગેટવેના સક્રિય પ્રોવાઇડરમાંથી. ખાલી: ડિફૉલ્ટ મૉડલ."
+        },
+        "liveVoice": {
+          "label": "Live અવાજ",
+          "help": "Gemini અવાજનું નામ, જેમ કે Kore. ખાલી: મૉડલનો ડિફૉલ્ટ અવાજ."
+        }
+      }
+    },
     "waitReply": {
       "label": "WhatsApp જવાબની રાહ જુઓ",
       "description": "સંપર્ક WhatsApp પર જવાબ આપે અથવા સમય પૂરો થાય ત્યાં સુધી રનને રોકી રાખે છે.",

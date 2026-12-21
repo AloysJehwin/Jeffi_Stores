@@ -184,6 +184,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const slots = callSlots(job, contact)
   const attached = (job?.context as Partial<JobContext> | undefined)?.agent
   const speech = (job?.context as Partial<JobContext> | undefined)?.speech
+  const engine = (job?.context as Partial<JobContext> | undefined)?.voiceEngine
   const { language } = ctx
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   // An AI Agent with memory "none" starts every call fresh: no brief of earlier calls, no "continuing".
@@ -230,6 +231,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),
     ...(attached?.llm ? { llm: attached.llm } : {}),
+    ...(engine?.kind === 'gemini_live' ? { voiceEngine: engine } : {}),
     maxDurationS: MAX_DURATION_S,
     silenceS: SILENCE_S,
     // voice-service's default apology promises a WhatsApp message; only make that promise with consent.
