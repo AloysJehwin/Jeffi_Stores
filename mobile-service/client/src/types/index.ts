@@ -91,6 +91,10 @@ export interface BrandProfile extends Brand {
 }
 
 export interface Product {
+  /** The owner's ribbon (lib/ribbon.ts): auto, custom or none. */
+  ribbon_mode?: string | null
+  ribbon_text?: string | null
+  ribbon_tone?: string | null
   id: string
   name: string
   slug: string

@@ -40,6 +40,9 @@ vi.mock('@/lib/shipping/edd', () => ({
   computeEdd: vi.fn().mockReturnValue(null),
 }))
 vi.mock('@/lib/shipping/edd-resolve', () => ({ resolveCheckoutEdd: vi.fn().mockResolvedValue(null) }))
+vi.mock('@/lib/shipping/option-delivery-load', () => ({
+  loadOptionDelivery: vi.fn(async (lines: unknown[]) => lines.map(() => ({ extraDays: 0, extraCharge: 0 }))),
+}))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({
     razorpayEnabled: true,

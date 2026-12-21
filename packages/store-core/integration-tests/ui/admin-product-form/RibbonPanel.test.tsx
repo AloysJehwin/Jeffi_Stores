@@ -9,7 +9,7 @@ const hidden = (container: HTMLElement, name: string) => container.querySelector
 describe('RibbonPanel', () => {
   it('starts on Automatic and posts it', () => {
     const { container } = render(<RibbonPanel product={null} onEdit={vi.fn()} />)
-    expect(screen.getByRole('radio', { name: 'Automatic' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Automatic' })).toHaveAttribute('aria-pressed', 'true')
     expect(hidden(container, 'ribbon_mode')).toBe('auto')
     expect(screen.queryByLabelText(/Ribbon text/)).toBeNull()
   })
@@ -24,7 +24,7 @@ describe('RibbonPanel', () => {
   it('switches to None, keeps the text for later and tells autosave', () => {
     const onEdit = vi.fn()
     const { container } = render(<RibbonPanel product={{ ribbon_mode: 'custom', ribbon_text: 'Hot', ribbon_tone: 'dark' }} onEdit={onEdit} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'None' }))
+    fireEvent.click(screen.getByRole('button', { name: 'None' }))
     expect(onEdit).toHaveBeenCalled()
     expect(hidden(container, 'ribbon_mode')).toBe('none')
     expect(hidden(container, 'ribbon_text')).toBe('Hot')

@@ -92,6 +92,10 @@ interface PolicyRef {
 
 /** The /api/products/slug/:slug row (p.* plus the joined arrays); numeric columns may arrive as strings. */
 export interface PdpProduct {
+  /** The owner's ribbon (lib/ribbon.ts): auto, custom or none. */
+  ribbon_mode?: string | null
+  ribbon_text?: string | null
+  ribbon_tone?: string | null
   /** Rule 4(13) prior prices of the product and each variant / sub-variant, keyed `${variantId}:${subVariantId}`. */
   prior_prices?: Record<string, unknown> | null
   id: string

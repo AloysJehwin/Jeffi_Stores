@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "6178a30a395eb1df59f0740c4932f78339da807d544ea38b98c25d8714d7c8f3",
+ "manifestHash": "901ba37a3c7d609695caacf2b707a00b18903a6efbd958a5a2936a9f6ceb240b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -39183,6 +39183,30 @@
         "type": "null"
        }
       ]
+     },
+     "extra_delivery_days": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 365
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "extra_delivery_charge": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99999999.99
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -39377,6 +39401,30 @@
        },
        {
         "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "extra_delivery_days": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 365
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "extra_delivery_charge": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99999999.99
        },
        {
         "type": "null"
@@ -41497,6 +41545,30 @@
         "type": "null"
        }
       ]
+     },
+     "extra_delivery_days": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 365
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "extra_delivery_charge": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99999999.99
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -41690,6 +41762,30 @@
        {
         "type": "string",
         "maxLength": 100
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "extra_delivery_days": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 365
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "extra_delivery_charge": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99999999.99
        },
        {
         "type": "null"
