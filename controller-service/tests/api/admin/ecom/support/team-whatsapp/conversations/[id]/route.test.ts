@@ -69,10 +69,10 @@ describe('GET /team-whatsapp/conversations/[id]', () => {
 })
 
 describe('PATCH /team-whatsapp/conversations/[id]', () => {
-  it('read alone needs only read: unread clears and WhatsApp gets the receipt', async () => {
+  it('marking read needs reply (the receipt reaches the lead): unread clears and WhatsApp gets the receipt', async () => {
     const res = await patch({ read: true })
     expect(res.status).toBe(200)
-    expect(gate.supportGate.mock.calls.map(c => c[1])).toEqual(['read'])
+    expect(gate.supportGate.mock.calls.map(c => c[1])).toEqual(['reply'])
     expect(store.updateConversation).toHaveBeenCalledWith(ID, { read: true })
     expect(wa.markWhatsAppRead).toHaveBeenCalledWith('wamid.9', 'team')
     expect(audit.controllerAudit).not.toHaveBeenCalled()
@@ -87,7 +87,7 @@ describe('PATCH /team-whatsapp/conversations/[id]', () => {
   it('status and assignment need manage; a refusal stops it', async () => {
     gate.supportGate.mockResolvedValueOnce(admin).mockResolvedValueOnce(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
     expect((await patch({ status: 'resolved' })).status).toBe(403)
-    expect(gate.supportGate.mock.calls.map(c => c[1])).toEqual(['read', 'manage'])
+    expect(gate.supportGate.mock.calls.map(c => c[1])).toEqual(['reply', 'manage'])
     expect(store.updateConversation).not.toHaveBeenCalled()
   })
 
@@ -101,7 +101,7 @@ describe('PATCH /team-whatsapp/conversations/[id]', () => {
   it('takeover needs reply: takes the lead over as the caller, audited', async () => {
     const res = await patch({ takeover: true })
     expect(res.status).toBe(200)
-    expect(gate.supportGate.mock.calls.map(c => c[1])).toEqual(['read', 'reply'])
+    expect(gate.supportGate.mock.calls.map(c => c[1])).toEqual(['reply'])
     expect(take.setTakeover).toHaveBeenCalledWith(ID, true, { id: 'c-1', name: 'Asha' })
     expect(audit.controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'update', entityType: 'team_wa_conversation', entityId: ID }))
   })
@@ -115,10 +115,13 @@ describe('PATCH /team-whatsapp/conversations/[id]', () => {
     expect(take.setTakeover).not.toHaveBeenCalled()
   })
 
-  it('a refused reply gate stops a takeover', async () => {
-    gate.supportGate.mockResolvedValueOnce(admin).mockResolvedValueOnce(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
+  it('a refused reply gate stops a takeover and a read receipt', async () => {
+    gate.supportGate.mockResolvedValueOnce(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
     expect((await patch({ takeover: true })).status).toBe(403)
     expect(take.setTakeover).not.toHaveBeenCalled()
+    gate.supportGate.mockResolvedValueOnce(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
+    expect((await patch({ read: true })).status).toBe(403)
+    expect(wa.markWhatsAppRead).not.toHaveBeenCalled()
   })
 
   it('400s an unknown member, an empty or invalid body; 404s an unknown chat', async () => {

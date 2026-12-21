@@ -43,10 +43,11 @@ const Patch = z
 
 /**
  * Status and assignment (manage); takeover (reply): true takes the lead over from the workflow, false hands it back;
- * read: the member opened it (unread clears, WhatsApp gets the read receipt).
+ * read: the member opened it (unread clears, WhatsApp gets the read receipt). Every change needs support:write, read
+ * included, since the receipt reaches the lead.
  */
 export async function PATCH(request: NextRequest, { params }: Ctx) {
-  const p = await supportGate(request, 'read')
+  const p = await supportGate(request, 'reply')
   if (p instanceof NextResponse) return p
   const { id } = await params
   const parsed = parseBody(Patch, await request.json().catch(() => null))
@@ -56,10 +57,6 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   if (changes) {
     const m = await supportGate(request, 'manage')
     if (m instanceof NextResponse) return m
-  }
-  if (b.takeover !== undefined) {
-    const r = await supportGate(request, 'reply')
-    if (r instanceof NextResponse) return r
   }
   const before = uuid.safeParse(id).success ? await getConversation(id) : null
   if (!before) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
