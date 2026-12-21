@@ -11,6 +11,8 @@
  * quantity — which the serialized-product flow relies on (1 serial = 1 qty_step).
  */
 
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+
 const UNIT_SYNONYMS: Record<string, string[]> = {
   pc: ['pc', 'pcs', 'piece', 'pieces', 'no', 'nos', 'unit', 'units', 'each', 'ea', 'qty'],
   box: ['box', 'boxes', 'bx'],
@@ -254,9 +256,8 @@ export interface UnitGuardScope {
 }
 
 /**
- * The base unit in force at a grain, resolved MOST SPECIFIC FIRST:
- * sub-variant, then variant, then product. Every intake and sale path must use
- * this so the serial-count rule (base / qty_step) agrees across them.
+ * The default unit of the set in force at a grain (the most specific level with units, as a whole). Every intake
+ * and sale path must use this so the serial-count rule (base / qty_step) agrees across them.
  */
 export async function resolveGrainUnit(
   runner: UnitGuardRunner,
@@ -265,12 +266,9 @@ export async function resolveGrainUnit(
   const res = await runner.query(
     `SELECT unit, factor::text AS factor, dimension,
             qty_step::text AS qty_step, min_qty::text AS min_qty, max_qty::text AS max_qty
-       FROM product_units
-      WHERE product_id = $1 AND is_base = true
-        AND ( ($3::uuid IS NOT NULL AND sub_variant_id = $3::uuid)
-              OR (sub_variant_id IS NULL AND variant_id = $2)
-              OR (sub_variant_id IS NULL AND variant_id IS NULL) )
-      ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+       FROM product_units pu
+      WHERE ${unitScopeSql('pu', '$1', '$2', '$3')}
+      ORDER BY ${unitDefaultOrderSql('pu')}
       LIMIT 1`,
     [scope.productId, scope.variantId ?? null, scope.subVariantId ?? null]
   )

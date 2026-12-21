@@ -1560,7 +1560,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
            price_override, display_label, notes, dimension, conversion_meta,
            sub_variant_id, min_qty, max_qty, qty_step, created_at, updated_at
          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
-         ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL DO UPDATE SET
+         ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL AND sub_variant_id IS NULL DO UPDATE SET
            factor = EXCLUDED.factor, is_base = EXCLUDED.is_base,
            is_purchase_default = EXCLUDED.is_purchase_default,
            price_override = EXCLUDED.price_override, display_label = EXCLUDED.display_label,

@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import type { SellingUnit } from './selling-unit'
 
 export interface UnitLineRef {
@@ -11,26 +12,32 @@ export interface UnitLineRef {
 
 /**
  * Pieces per selling unit for each line (a "set of 10" → 10). Weight, dimensions and stock are per piece, so
- * anything physical multiplies by this. Most specific scope wins (sub-variant → variant → product); only
- * count units convert — length/weight units and unknown lines are 1.
+ * anything physical multiplies by this. The set in force is the most specific level with units
+ * (@jeffi/api-contracts selling-units); only count units convert — length/weight units and unknown lines are 1.
  */
 export async function piecesPerUnit(input: UnitLineRef[]): Promise<number[]> {
   return (await sellingUnitsFor(input)).map(u => u.factor)
 }
 
+// Fill in the product (and the variant of a sub-variant) for lines that came with only a child id.
+async function withOwners(input: UnitLineRef[]): Promise<UnitLineRef[]> {
+  const subs = input.filter(l => l.subVariantId && (!l.productId || !l.variantId)).map(l => l.subVariantId!)
+  const vars = input.filter(l => !l.productId && !l.subVariantId && l.variantId).map(l => l.variantId!)
+  if (!subs.length && !vars.length) return input
+  const owners = await queryMany<{ id: string; product_id: string; variant_id: string | null }>(
+    `SELECT id, product_id, NULL::uuid AS variant_id FROM product_variants WHERE id = ANY($1::uuid[])
+     UNION ALL SELECT id, product_id, variant_id FROM product_sub_variants WHERE id = ANY($2::uuid[])`,
+    [vars, subs]
+  ).catch(() => [])
+  return input.map(l => {
+    const o = owners.find(o => o.id === (l.subVariantId || l.variantId))
+    return o ? { ...l, productId: l.productId || o.product_id, variantId: l.variantId || o.variant_id } : l
+  })
+}
+
 /** The resolved selling unit per line: its name (null when none is configured) and pieces per unit. */
 export async function sellingUnitsFor(input: UnitLineRef[]): Promise<{ unit: string | null; factor: number }[]> {
-  // Callers sometimes send only the variant/sub-variant id.
-  const orphanV = input.filter(l => !l.productId && l.variantId).map(l => l.variantId!)
-  const orphanS = input.filter(l => !l.productId && !l.variantId && l.subVariantId).map(l => l.subVariantId!)
-  const owners = orphanV.length || orphanS.length
-    ? await queryMany<{ id: string; product_id: string }>(
-        `SELECT id, product_id FROM product_variants WHERE id = ANY($1::uuid[])
-         UNION ALL SELECT id, product_id FROM product_sub_variants WHERE id = ANY($2::uuid[])`,
-        [orphanV, orphanS]
-      ).catch(() => [])
-    : []
-  const lines = input.map(l => l.productId ? l : { ...l, productId: owners.find(o => o.id === (l.variantId || l.subVariantId))?.product_id ?? null })
+  const lines = await withOwners(input)
   const productIds = [...new Set(lines.map(l => l.productId).filter(Boolean))] as string[]
   if (!productIds.length) return lines.map(() => ({ unit: null, factor: 1 }))
   const rows = await queryMany<{
@@ -42,13 +49,8 @@ export async function sellingUnitsFor(input: UnitLineRef[]): Promise<{ unit: str
     [productIds]
   ).catch(() => [])
   return lines.map(l => {
-    const scoped = rows.filter(r => r.product_id === l.productId)
-    const pick = (match: (r: (typeof rows)[number]) => boolean) =>
-      (l.subVariantId && scoped.find(r => r.sub_variant_id === l.subVariantId && match(r))) ||
-      (l.variantId && scoped.find(r => !r.sub_variant_id && r.variant_id === l.variantId && match(r))) ||
-      scoped.find(r => !r.sub_variant_id && !r.variant_id && match(r))
-    const want = l.unit?.trim().toLowerCase()
-    const row = (want && pick(r => r.unit.toLowerCase() === want)) || pick(r => r.is_base)
+    const own = rows.filter(r => r.product_id === l.productId)
+    const row = unitInForce(own, l.variantId, l.subVariantId, l.unit) ?? unitInForce(own, l.variantId, l.subVariantId)
     const f = Number(row?.factor)
     return { unit: row?.unit ?? null, factor: row && (row.dimension ?? 'count') === 'count' && f > 0 ? f : 1 }
   })
@@ -59,28 +61,19 @@ interface ChainRow {
   sub_variant_id: string | null
   unit: string
   is_base: boolean
+  factor?: string | number | null
 }
 
 /**
- * Every unit a document line can be sold in, from a product's product_units rows: sub-variant, then variant,
- * then product, one per unit name with the most specific scope winning. The default (is_base of the most
- * specific scope that has units) comes first and is the only one flagged is_base.
+ * Every unit a document line can be sold in: the set in force (the most specific level with units, as a whole).
+ * The default comes first and is the only one flagged is_base.
  */
 export function resolveUnitChain<T extends ChainRow>(
   rows: T[],
   variantId?: string | null,
   subVariantId?: string | null
 ): (T & { is_base: boolean })[] {
-  const depth = (r: ChainRow) => (r.sub_variant_id ? 0 : r.variant_id ? 1 : 2)
-  const inScope = rows.filter(r =>
-    r.sub_variant_id ? r.sub_variant_id === subVariantId : r.variant_id ? r.variant_id === variantId : true
-  )
-  inScope.sort((a, b) => depth(a) - depth(b) || Number(b.is_base) - Number(a.is_base) || a.unit.localeCompare(b.unit))
-  const seen = new Set<string>()
-  const units = inScope.filter(r => !seen.has(r.unit.toLowerCase()) && seen.add(r.unit.toLowerCase()))
-  const def = units.find(u => u.is_base && depth(u) === depth(units[0] ?? u)) ?? units.find(u => u.is_base)
-  const ordered = def ? [def, ...units.filter(u => u !== def)] : units
-  return ordered.map(u => ({ ...u, is_base: u === def }))
+  return unitsInForce(rows, variantId, subVariantId).map((u, i) => ({ ...u, is_base: i === 0 }))
 }
 
 export interface LineUnit {

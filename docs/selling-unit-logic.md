@@ -24,7 +24,8 @@ Products can be sold in a "selling unit" that differs from the base unit (e.g. s
 
 **Unique constraints (partial indexes):**
 - `uniq_product_units_product_unit` — `(product_id, unit) WHERE variant_id IS NULL`
-- `uniq_product_units_variant_unit` — `(product_id, unit) WHERE variant_id IS NOT NULL`
+- `uniq_product_units_variant_own_unit` — `(variant_id, unit) WHERE variant_id IS NOT NULL AND sub_variant_id IS NULL`
+- `uniq_product_units_sub_variant_unit` — `(sub_variant_id, unit) WHERE sub_variant_id IS NOT NULL`; sub-variant rows carry their variant's id
 
 > The old non-partial constraint `product_units_product_id_unit_key` was stale and has been dropped — it blocked renaming a product-level unit to a name already used by a variant-level unit.
 

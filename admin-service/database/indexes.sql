@@ -1725,10 +1725,11 @@ CREATE UNIQUE INDEX uniq_product_units_sub_variant_unit ON public.product_units 
 
 
 --
--- Name: uniq_product_units_variant_unit; Type: INDEX; Schema: public; Owner: -
+-- Name: uniq_product_units_variant_own_unit; Type: INDEX; Schema: public; Owner: -
+-- Sub-variant rows are left out: a sub-variant's own set may reuse its variant's unit names.
 --
 
-CREATE UNIQUE INDEX uniq_product_units_variant_unit ON public.product_units USING btree (variant_id, unit) WHERE (variant_id IS NOT NULL);
+CREATE UNIQUE INDEX uniq_product_units_variant_own_unit ON public.product_units USING btree (variant_id, unit) WHERE ((variant_id IS NOT NULL) AND (sub_variant_id IS NULL));
 
 
 --

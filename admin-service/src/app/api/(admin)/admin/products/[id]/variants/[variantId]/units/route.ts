@@ -154,7 +154,7 @@ export async function POST(request: NextRequest, { params }: Params) {
            product_id, variant_id, unit, factor, dimension, conversion_meta,
            is_base, display_label, notes, min_qty, max_qty, qty_step
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-         ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL
+         ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL AND sub_variant_id IS NULL
          DO UPDATE SET
            factor = EXCLUDED.factor,
            dimension = EXCLUDED.dimension,
