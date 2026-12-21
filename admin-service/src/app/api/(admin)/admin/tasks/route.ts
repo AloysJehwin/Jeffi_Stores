@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { authenticateAdmin } from '@/lib/auth/jwt'
+import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { buildWhere, normalizeQuery } from '@jeffi/list-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { TASKS_ENTITY } from '@/lib/filters/entities/tasks'
+import { parseBody, taskError, viewerOf } from '@/lib/tasks/api'
+import { createIssue } from '@/lib/tasks/issues'
+import { IssueCreateSchema } from '@/lib/tasks/schemas'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +29,7 @@ export async function GET(req: NextRequest) {
   })
 
   const countRow = await queryOne<{ total: string }>(
-    `SELECT COUNT(*) AS total FROM customer_tasks ct ${whereClause}`,
+    `SELECT COUNT(*) AS total FROM tasks ct ${whereClause}`,
     vals
   )
 
@@ -36,7 +39,9 @@ export async function GET(req: NextRequest) {
   const tasks = await queryMany(
     `
     SELECT
-      ct.id, ct.title, ct.description, ct.due_date, ct.priority, ct.status,
+      ct.id, p.key || '-' || ct.number AS key, ct.type, ct.status_id AS "statusId", s.category AS "statusCategory",
+      ct.project_id AS "projectId",
+      ct.title, ct.description, ct.due_date, ct.priority, ct.status,
       ct.completed_at, ct.created_at,
       ct.auto_created, ct.source_kind, ct.source_ref_id,
       ct.user_id,
@@ -44,7 +49,9 @@ export async function GET(req: NextRequest) {
       ct.assigned_to,
       au.first_name AS assigned_first_name, au.last_name AS assigned_last_name,
       COALESCE(NULLIF(TRIM(au.first_name || ' ' || au.last_name), ''), au.email) AS assigned_username
-    FROM customer_tasks ct
+    FROM tasks ct
+    LEFT JOIN task_projects p ON p.id = ct.project_id
+    LEFT JOIN task_statuses s ON s.id = ct.status_id
     LEFT JOIN users cu ON ct.user_id = cu.id
     LEFT JOIN admins a ON ct.assigned_to = a.id
     LEFT JOIN users au ON au.id = a.user_id
@@ -60,4 +67,17 @@ export async function GET(req: NextRequest) {
   )
 
   return NextResponse.json({ tasks, total, page, pageSize: PAGE_SIZE, totalPages: Math.ceil(total / PAGE_SIZE) })
+}
+
+/** A new issue; `records` links store records (each checked against the caller's scopes). */
+export async function POST(request: NextRequest) {
+  const admin = await requireAdminScope(request, 'tasks:write')
+  if (admin instanceof NextResponse) return admin
+  const body = await parseBody(request, IssueCreateSchema)
+  if (!body.ok) return body.res
+  try {
+    return NextResponse.json({ issue: await createIssue(admin.adminId, body.data, viewerOf(admin)) }, { status: 201 })
+  } catch (err) {
+    return taskError(err, 'tasks create')
+  }
 }

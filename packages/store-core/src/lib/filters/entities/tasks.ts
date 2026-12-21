@@ -6,6 +6,9 @@ type TaskKey = FieldKeys<typeof TASK_FIELDS>
 
 const OPEN = "ct.status IN ('pending', 'in_progress')"
 const ASSIGNEE = "COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name), ''), u.email)"
+const KEY = "((SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id) || '-' || ct.number)"
+// Issues in no sprint read as 'backlog'.
+const SPRINT = "COALESCE((SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id), 'backlog')"
 const segment = (kinds: string[]): Sql => (_ctx, bind) => `ct.source_kind = ANY(${bind(kinds)}::text[])`
 
 const SQL: Record<TaskKey, FieldSql> = {
@@ -43,6 +46,11 @@ const SQL: Record<TaskKey, FieldSql> = {
   due: { kind: 'date', expr: 'ct.due_date', dateOnly: true },
   no_due: { kind: 'flag', expr: 'ct.due_date IS NULL' },
   created: { kind: 'date', expr: 'ct.created_at' },
+  project: { kind: 'values', lateral: { from: 'task_projects tp', link: 'tp.id = ct.project_id', expr: 'tp.key' }, fold: 'upper' },
+  type: { kind: 'enum', expr: 'ct.type' },
+  workflow_status: { kind: 'values', lateral: { from: 'task_statuses st', link: 'st.id = ct.status_id', expr: 'COALESCE(st.name, st.key)' } },
+  sprint: { kind: 'values', expr: SPRINT },
+  label: { kind: 'values', array: 'ct.labels' },
 }
 
 export const TASKS_ENTITY: FilterEntity<TaskKey> = {
@@ -52,7 +60,7 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
   // Rows carry customer names and emails, as the list does (customers:read).
   exportScope: 'customers:read',
   noun: 'Tasks',
-  root: 'customer_tasks',
+  root: 'tasks',
   alias: 'ct',
   fields: TASK_FIELDS,
   sql: SQL,
@@ -61,7 +69,7 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
     build: (q, idx) => {
       const p = `$${idx}`
       return {
-        clause: `(ct.title ILIKE ${p} OR EXISTS (SELECT 1 FROM users cu WHERE cu.id = ct.user_id
+        clause: `(ct.title ILIKE ${p} OR ${KEY} ILIKE ${p} OR EXISTS (SELECT 1 FROM users cu WHERE cu.id = ct.user_id
           AND (cu.first_name ILIKE ${p} OR cu.last_name ILIKE ${p} OR cu.email ILIKE ${p})))`,
         params: [`%${escapeLike(q.trim())}%`],
         nextIdx: idx + 1,
@@ -77,7 +85,12 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
   },
   export: {
     columns: [
+      col('key', 'Key', KEY),
       col('title', 'Task', 'ct.title'),
+      col('type', 'Type', 'ct.type'),
+      col('project', 'Project', '(SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id)'),
+      col('sprint', 'Sprint', '(SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id)'),
+      col('labels', 'Labels', "array_to_string(ct.labels, ', ')"),
       col('status', 'Status', 'ct.status'),
       col('priority', 'Priority', 'ct.priority'),
       col('due', 'Due', "to_char(ct.due_date, 'YYYY-MM-DD')"),

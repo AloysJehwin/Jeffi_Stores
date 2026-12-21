@@ -1,4 +1,5 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
+import { ISSUE_TYPES } from '@/lib/tasks/types'
 
 // Tasks list filters (client-safe; the SQL is in ../entities/tasks.ts).
 
@@ -42,6 +43,8 @@ export const TASK_KIND_SEGMENTS: Record<string, string[]> = {
   ],
   security: ['login_anomaly'],
 }
+
+const ISSUE_TYPE_LABELS: Record<(typeof ISSUE_TYPES)[number], string> = { task: 'Task', bug: 'Bug', story: 'Story', epic: 'Epic', subtask: 'Sub-task' }
 
 export const TASK_FIELDS = defineFields({
   scope: {
@@ -116,11 +119,22 @@ export const TASK_FIELDS = defineFields({
   due: { label: 'Due', type: 'date-range', section: 'Dates' },
   no_due: { label: 'No due date', type: 'boolean', section: 'Dates' },
   created: { name: ['from', 'to'], label: 'Created on', type: 'date-range', section: 'Dates' },
+  project: { label: 'Project', type: 'value-help', placeholder: 'Any project', noun: 'Tasks', section: 'Status' },
+  type: {
+    label: 'Issue type',
+    type: 'multi-select',
+    options: opts(ISSUE_TYPES.map((t): [string, string] => [t, ISSUE_TYPE_LABELS[t]])),
+    section: 'Status',
+  },
+  workflow_status: { label: 'Workflow status', type: 'value-help', placeholder: 'Any status', noun: 'Tasks', section: 'Status' },
+  // 'backlog' is the issues in no sprint.
+  sprint: { label: 'Sprint', type: 'value-help', placeholder: 'Any sprint', noun: 'Tasks', section: 'Status' },
+  label: { label: 'Label', type: 'value-help', placeholder: 'Any label', noun: 'Tasks', section: 'Owner' },
 })
 
 export const TASK_ALIASES: FilterAlias[] = []
 
-export const TASK_SEARCH = { placeholder: 'Search tasks or customers…', param: 'search' }
+export const TASK_SEARCH = { placeholder: 'Search by key, title or customer…', param: 'search' }
 
 /** The list tab opens on my open tasks; links without a choice show every task. */
 export const TASK_LIST_PRESET = 'scope=mine&status=open'

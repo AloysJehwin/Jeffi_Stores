@@ -146,6 +146,12 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'whatsapp/chats/[sessionId]/translate-reply',
   // The member's own chat language, like their own session or MFA.
   'support/preferences',
+  // Task tracker self-service on tasks:read: watching an issue, the caller's own reminders and notification
+  // preferences. The libs write only the caller's rows.
+  'tasks/issues/[ref]/watch',
+  'tasks/issues/[ref]/reminders',
+  'tasks/reminders/[id]',
+  'tasks/preferences',
   // Approving a customer's reply: decideAsAdmin checks the scenario's record :write scope
   // (orders, quotations, invoices, business_rfqs, subscriptions) before acting.
   'replies/actions/[id]',
