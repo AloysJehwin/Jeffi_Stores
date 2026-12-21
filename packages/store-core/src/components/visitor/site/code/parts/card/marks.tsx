@@ -11,6 +11,8 @@ export interface MarkProduct {
   price?: { formatted?: unknown } | null
   mrp?: { formatted?: unknown } | null
   discountPct?: unknown
+  /** The owner's ribbon: { text } for their own, null for none, absent for automatic. */
+  ribbon?: unknown
   prior?: { formatted?: unknown; since?: unknown; note?: unknown } | null
   inStock?: unknown
   rating?: unknown
@@ -66,11 +68,13 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
 
 export function DiscountBadgeMark({ product: p, format = 'percent', prior = false, className }: { product: MarkProduct; format?: 'percent' | 'minus' | 'sale'; prior?: boolean; className?: string }) {
   const t = useTranslations('storefront.siteProduct.card')
+  if (p.ribbon === null) return null
+  const own = p.ribbon && typeof p.ribbon === 'object' ? text((p.ribbon as { text?: unknown }).text) : ''
   const pct = Number(p.discountPct) || 0
-  if (pct <= 0) return null
+  if (!own && pct <= 0) return null
   return (
     <span className={className || `ui-badge inline-flex items-center rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white${prior ? ' flex-wrap' : ''}`}>
-      {format === 'sale' ? t('sale') : format === 'minus' ? `−${pct}%` : t('percentOff', { percent: pct })}
+      {own || (format === 'sale' ? t('sale') : format === 'minus' ? `−${pct}%` : t('percentOff', { percent: pct }))}
       {prior && p.prior && <PriorMark prior={p.prior} />}
     </span>
   )

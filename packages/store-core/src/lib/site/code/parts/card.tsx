@@ -88,7 +88,7 @@ defineCodeComponent({
   pages: 'any',
   props: DiscountBadgeProps,
   describe:
-    'A badge with the discount off MRP; nothing when the product is not on sale. The law wants the prior price shown with any discount: the card\'s <PriceTag> shows it, so a card without one sets prior. className styles it.',
+    "A badge with the discount off MRP, or the store owner's own ribbon text when they set one (none when they turned it off); nothing when the product is not on sale. The law wants the prior price shown with any discount: the card's <PriceTag> shows it, so a card without one sets prior. className styles it.",
   render(props) {
     const s = props as z.infer<typeof DiscountBadgeProps>
     const p = mark(s.product)

@@ -988,7 +988,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
   return (
     <div>
       <div className="flex items-center justify-between gap-4 mb-2">
-        <label className="text-sm font-medium text-foreground-secondary">
+        <label className="text-sm font-medium text-foreground-secondary shrink-0">
           {t('quantity.label')}
           {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
             <>
@@ -1078,10 +1078,10 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 </Popover>
               </div>
             )}
-            {effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="mt-0.5 space-y-0.5 text-xs text-foreground-secondary" />}
           </div>
         )}
       </div>
+      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-right text-xs text-foreground-secondary" />}
       {!s.subscribing && !s.digital && (
         <QuantityInput
           dimension={s.sellUnit?.dimension ?? 'count'}
