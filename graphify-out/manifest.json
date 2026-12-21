@@ -65350,8 +65350,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/tasks/CreateIssueDialog.tsx": {
-    "mtime": 1797846430.6429436,
-    "ast_hash": "8338246774b9ffbfc28ae9824943f290",
+    "mtime": 1797855163.8308675,
+    "ast_hash": "3602e22b57728ea3ae674756870e261e",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/tasks/CreateTaskButton.tsx": {
@@ -65552,6 +65552,11 @@
   "packages/store-core/tests/lib/tenancy/controller-host.test.ts": {
     "mtime": 1797850073.399888,
     "ast_hash": "97e00222ac0174799a7536e62f955c9d",
+    "semantic_hash": ""
+  },
+  "admin-service/database/migrations/2026-12-21_tasks_functions.sql": {
+    "mtime": 1797853390.139614,
+    "ast_hash": "1cc5c261b2068cfd0ea3a9d8330e1d04",
     "semantic_hash": ""
   }
 }
