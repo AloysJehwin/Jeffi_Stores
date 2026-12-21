@@ -10765,8 +10765,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenant-registry/tenants.ts": {
-    "mtime": 1797755814.4474437,
-    "ast_hash": "a893010e31911f019d4cf0c193f73fba",
+    "mtime": 1797849980.4785247,
+    "ast_hash": "bdf7df89d658b0bb38a63b5d85819161",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/traffic/channels.ts": {
@@ -27400,8 +27400,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenancy/admin-host.ts": {
-    "mtime": 1797704241.315123,
-    "ast_hash": "8f4e0f66d1a74ebc0c4e6e3bcfa664e1",
+    "mtime": 1797849980.4769716,
+    "ast_hash": "ec3b6358b831ca150165cb5d9535c329",
     "semantic_hash": ""
   },
   "docs/DOMAIN_PURCHASE.md": {
@@ -41775,8 +41775,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/tenancy/controller-paths.ts": {
-    "mtime": 1797704241.3153765,
-    "ast_hash": "0a3c2eb0011b052b017068b7e8dc8d9c",
+    "mtime": 1797849980.4779673,
+    "ast_hash": "a592356ee870fbe257f7808280550cdd",
     "semantic_hash": ""
   },
   "docs/plans/CONTROLLER_PANEL_PLAN.md": {
@@ -63690,8 +63690,8 @@
     "semantic_hash": ""
   },
   "deploy/test-store/settings.ts": {
-    "mtime": 1797755814.4482148,
-    "ast_hash": "c57e77e4e9b73ec1a3fea83c499a2450",
+    "mtime": 1797850016.3309622,
+    "ast_hash": "a38a39633daa7214fdbd17cffe73f48b",
     "semantic_hash": ""
   },
   "deploy/test-store/setup.sh": {
@@ -63715,8 +63715,8 @@
     "semantic_hash": ""
   },
   "deploy/test-store/README.md": {
-    "mtime": 1797764466.3382533,
-    "ast_hash": "a39315ad01f14b330106d31c6257869a",
+    "mtime": 1797850088.7764559,
+    "ast_hash": "ee697effb3202338f9e235acb6ae96cb",
     "semantic_hash": ""
   },
   "deploy/test-store/aws.yaml": {
@@ -63735,13 +63735,13 @@
     "semantic_hash": ""
   },
   "deploy/test-store/provision.ts": {
-    "mtime": 1797756022.6675792,
-    "ast_hash": "e8923a11c7dc6c05e31daa1ebe394b2f",
+    "mtime": 1797850050.684148,
+    "ast_hash": "21116133f8eb80d1eac5b6d537f0f599",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/49-test-store.yaml": {
-    "mtime": 1797755903.8147013,
-    "ast_hash": "e68f96709de29f88424bb636cb6bbd4a",
+    "mtime": 1797849992.3630548,
+    "ast_hash": "e6ba62f5f88f6ddcfabb0392f76f6d92",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/workflows/FlagBadges.tsx": {
@@ -65547,6 +65547,11 @@
   "docs/plans/AI_GATEWAY_REALTIME.md": {
     "mtime": 1797845817.8061616,
     "ast_hash": "75e416f8db522b6300af12f210c37a43",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/tenancy/controller-host.test.ts": {
+    "mtime": 1797850073.399888,
+    "ast_hash": "97e00222ac0174799a7536e62f955c9d",
     "semantic_hash": ""
   }
 }
