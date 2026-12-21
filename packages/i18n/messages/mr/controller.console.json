@@ -4909,6 +4909,46 @@
       "incomplete": "अपूर्ण",
       "other": "इतर"
     },
+    "flagName": {
+      "interest": "स्वारस्य",
+      "mood": "मूड",
+      "decisionMaker": "निर्णय घेणारे",
+      "objection": "आक्षेप",
+      "followUp": "पुढील पाऊल"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "इच्छुक",
+        "partiallyInterested": "काही प्रमाणात इच्छुक",
+        "notInterested": "स्वारस्य नाही",
+        "unclear": "स्पष्ट नाही"
+      },
+      "mood": {
+        "friendly": "मैत्रीपूर्ण",
+        "neutral": "सामान्य",
+        "frustrated": "वैतागलेले",
+        "angry": "रागावलेले"
+      },
+      "decisionMaker": {
+        "yes": "होय",
+        "no": "नाही",
+        "unclear": "स्पष्ट नाही"
+      },
+      "objection": {
+        "none": "काही नाही",
+        "price": "किंमत",
+        "noTime": "वेळ नाही",
+        "hasWebsite": "वेबसाइट आहे",
+        "noNeed": "गरज नाही",
+        "trust": "विश्वास"
+      },
+      "followUp": {
+        "none": "काही नाही",
+        "callAgain": "पुन्हा कॉल करा",
+        "sendWhatsapp": "WhatsApp पाठवा",
+        "talkToHuman": "व्यक्तीशी बोलायचे आहे"
+      }
+    },
     "contactState": {
       "new": "नवीन",
       "queued": "रांगेत",
@@ -5219,6 +5259,8 @@
       "city": "शहर",
       "language": "भाषा",
       "status": "स्थिती",
+      "flags": "फ्लॅग",
+      "otherFlags": "इतर फ्लॅग",
       "attempts": "प्रयत्न",
       "nextAttempt": "पुढील प्रयत्न",
       "site": "साइट",
@@ -5264,6 +5306,7 @@
       "nextAttempt": "पुढील प्रयत्न",
       "dnd": "DND",
       "optedOut": "ऑप्ट-आउट केले",
+      "flags": "फ्लॅग",
       "no": "नाही",
       "siteAndClaim": "साइट आणि क्लेम",
       "site": "साइट",

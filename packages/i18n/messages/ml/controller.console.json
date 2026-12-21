@@ -4909,6 +4909,46 @@
       "incomplete": "അപൂർണ്ണം",
       "other": "മറ്റുള്ളവ"
     },
+    "flagName": {
+      "interest": "താൽപ്പര്യം",
+      "mood": "മനോഭാവം",
+      "decisionMaker": "തീരുമാനമെടുക്കുന്നയാൾ",
+      "objection": "തടസ്സം",
+      "followUp": "അടുത്ത നടപടി"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "താൽപ്പര്യമുണ്ട്",
+        "partiallyInterested": "ഭാഗികമായി താൽപ്പര്യമുണ്ട്",
+        "notInterested": "താൽപ്പര്യമില്ല",
+        "unclear": "വ്യക്തമല്ല"
+      },
+      "mood": {
+        "friendly": "സൗഹൃദം",
+        "neutral": "സാധാരണം",
+        "frustrated": "അസ്വസ്ഥത",
+        "angry": "ദേഷ്യം"
+      },
+      "decisionMaker": {
+        "yes": "അതെ",
+        "no": "അല്ല",
+        "unclear": "വ്യക്തമല്ല"
+      },
+      "objection": {
+        "none": "ഒന്നുമില്ല",
+        "price": "വില",
+        "noTime": "സമയമില്ല",
+        "hasWebsite": "വെബ്സൈറ്റ് ഉണ്ട്",
+        "noNeed": "ആവശ്യമില്ല",
+        "trust": "വിശ്വാസം"
+      },
+      "followUp": {
+        "none": "ഒന്നുമില്ല",
+        "callAgain": "വീണ്ടും വിളിക്കുക",
+        "sendWhatsapp": "WhatsApp അയയ്ക്കുക",
+        "talkToHuman": "വ്യക്തിയോട് സംസാരിക്കണം"
+      }
+    },
     "contactState": {
       "new": "പുതിയത്",
       "queued": "ക്യൂവിൽ",
@@ -5219,6 +5259,8 @@
       "city": "നഗരം",
       "language": "ഭാഷ",
       "status": "നില",
+      "flags": "ഫ്ലാഗുകൾ",
+      "otherFlags": "മറ്റ് ഫ്ലാഗുകൾ",
       "attempts": "ശ്രമങ്ങൾ",
       "nextAttempt": "അടുത്ത ശ്രമം",
       "site": "സൈറ്റ്",
@@ -5264,6 +5306,7 @@
       "nextAttempt": "അടുത്ത ശ്രമം",
       "dnd": "DND",
       "optedOut": "ഒഴിവായി",
+      "flags": "ഫ്ലാഗുകൾ",
       "no": "ഇല്ല",
       "siteAndClaim": "സൈറ്റും ക്ലെയിമും",
       "site": "സൈറ്റ്",

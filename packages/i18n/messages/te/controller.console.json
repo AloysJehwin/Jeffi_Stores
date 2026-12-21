@@ -4909,6 +4909,46 @@
       "incomplete": "అసంపూర్ణం",
       "other": "ఇతరం"
     },
+    "flagName": {
+      "interest": "ఆసక్తి",
+      "mood": "మూడ్",
+      "decisionMaker": "నిర్ణయం తీసుకునేవారు",
+      "objection": "అభ్యంతరం",
+      "followUp": "తదుపరి చర్య"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "ఆసక్తి ఉంది",
+        "partiallyInterested": "కొంత ఆసక్తి ఉంది",
+        "notInterested": "ఆసక్తి లేదు",
+        "unclear": "స్పష్టంగా లేదు"
+      },
+      "mood": {
+        "friendly": "స్నేహపూర్వకం",
+        "neutral": "సాధారణం",
+        "frustrated": "చిరాకు",
+        "angry": "కోపం"
+      },
+      "decisionMaker": {
+        "yes": "అవును",
+        "no": "కాదు",
+        "unclear": "స్పష్టంగా లేదు"
+      },
+      "objection": {
+        "none": "ఏదీ లేదు",
+        "price": "ధర",
+        "noTime": "సమయం లేదు",
+        "hasWebsite": "వెబ్‌సైట్ ఉంది",
+        "noNeed": "అవసరం లేదు",
+        "trust": "నమ్మకం"
+      },
+      "followUp": {
+        "none": "ఏదీ లేదు",
+        "callAgain": "మళ్లీ కాల్ చేయాలి",
+        "sendWhatsapp": "WhatsApp పంపాలి",
+        "talkToHuman": "వ్యక్తితో మాట్లాడాలి"
+      }
+    },
     "contactState": {
       "new": "కొత్తది",
       "queued": "క్యూలో ఉంది",
@@ -5219,6 +5259,8 @@
       "city": "నగరం",
       "language": "భాష",
       "status": "స్థితి",
+      "flags": "ఫ్లాగ్‌లు",
+      "otherFlags": "ఇతర ఫ్లాగ్‌లు",
       "attempts": "ప్రయత్నాలు",
       "nextAttempt": "తదుపరి ప్రయత్నం",
       "site": "సైట్",
@@ -5264,6 +5306,7 @@
       "nextAttempt": "తదుపరి ప్రయత్నం",
       "dnd": "DND",
       "optedOut": "ఆప్ట్ అవుట్ చేశారు",
+      "flags": "ఫ్లాగ్‌లు",
       "no": "లేదు",
       "siteAndClaim": "సైట్ మరియు క్లెయిమ్",
       "site": "సైట్",

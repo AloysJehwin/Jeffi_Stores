@@ -2,7 +2,7 @@ import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Pl
 import type { useTranslations } from 'next-intl'
 import { attachableAs, fieldVisible, NODE_MANIFEST, nodePortLabel, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
-import { humanize, isLeadWorkflow, LEAD_KEYS, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import { humanize, isLeadWorkflow, LEAD_KEYS, leadFlagNames, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { copyGroup, pruneGroups } from '@controller/lib/outreach/workflows/builders'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
@@ -69,9 +69,10 @@ export interface PathWords {
   runId: string
   nodeName: (n: Pick<WorkflowNode, 'type' | 'label'>) => string
   lead: (field: string) => string
+  leadFlag: (flag: string) => string
 }
 
-const PATH_WORDS: PathWords = { previousStep: key => `Previous step: ${key}`, output: node => `${node}: output`, runValue: 'Run value', runId: 'Run id', nodeName: nodeLabel, lead: field => `Lead: ${field}` }
+const PATH_WORDS: PathWords = { previousStep: key => `Previous step: ${key}`, output: node => `${node}: output`, runValue: 'Run value', runId: 'Run id', nodeName: nodeLabel, lead: field => `Lead: ${field}`, leadFlag: flag => `Lead flag: ${flag}` }
 
 /**
  * `{{...}}` paths a parameter can use: the declared inputs, the lead's facts as `lead`, the previous node's output as
@@ -81,7 +82,10 @@ export function inputPaths(graph: WorkflowGraph, nodeId?: string, words: PathWor
   const out: { label: string; path: string }[] = []
   for (const i of workflowInputs(graph)) out.push({ label: i.label ?? humanize(i.name), path: `{{input.${i.name}}}` })
   // What the person said beats the input: lead.* for a run about a lead.
-  if (isLeadWorkflow(graph)) for (const k of LEAD_KEYS) out.push({ label: words.lead(humanize(k)), path: `{{lead.${k}}}` })
+  if (isLeadWorkflow(graph)) {
+    for (const k of LEAD_KEYS) out.push({ label: words.lead(humanize(k)), path: `{{lead.${k}}}` })
+    for (const k of leadFlagNames(graph)) out.push({ label: words.leadFlag(humanize(k)), path: `{{lead.flags.${k}}}` })
+  }
   if (nodeId) {
     const byId = new Map(graph.nodes.map(n => [n.id, n]))
     const up = upstreamOf(graph, nodeId)

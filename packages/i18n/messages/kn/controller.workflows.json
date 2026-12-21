@@ -2857,7 +2857,8 @@
       "output": "{node}: ಔಟ್‌ಪುಟ್",
       "runValue": "ರನ್ ಮೌಲ್ಯ",
       "runId": "ರನ್ ID",
-      "lead": "ಲೀಡ್: {field}"
+      "lead": "ಲೀಡ್: {field}",
+      "leadFlag": "ಲೀಡ್ ಫ್ಲ್ಯಾಗ್: {flag}"
     },
     "storeEvent": "ಸ್ಟೋರ್: {event}",
     "platformEvent": "ಪ್ಲಾಟ್‌ಫಾರ್ಮ್: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} ಅಥವಾ {expression}",
     "removeRow": "ಸಾಲು ತೆಗೆದುಹಾಕಿ",
     "addRow": "ಸಾಲು ಸೇರಿಸಿ",
+    "readyFlags": "ಸಿದ್ಧ ಫ್ಲ್ಯಾಗ್‌ಗಳು",
+    "addFlag": "{flag} ಫ್ಲ್ಯಾಗ್ ಸೇರಿಸಿ",
     "fillFromInputs": "ಇನ್‌ಪುಟ್‌ಗಳಿಂದ ಭರ್ತಿ ಮಾಡಿ",
     "picker": "{label} ಆಯ್ಕೆಕಾರಕ",
     "dateOrTemplate": "{date} ಅಥವಾ {template}",

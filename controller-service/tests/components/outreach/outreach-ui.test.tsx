@@ -154,11 +154,15 @@ describe('Find businesses', () => {
 
 describe('OutreachContactsClient', () => {
   it('shows the standard filter bar, passes the URL filters to the API and masks phones', async () => {
-    routes = { 'GET /api/admin/ecom/outreach/contacts': () => ({ rows: [contact()], total: 1, page: 1, pageSize: 50 }) }
+    routes = { 'GET /api/admin/ecom/outreach/contacts': () => ({ rows: [contact({ flags: { mood: { value: 'angry', at: '', callId: 'k1' }, interest: { value: 'partially_interested', at: '', callId: 'k1' }, call_window: { value: 'after_six', at: '', callId: 'k1' } } })], total: 1, page: 1, pageSize: 50 }) }
     render(<OutreachContactsClient />)
     expect(screen.getByTestId('list-filters').getAttribute('data-entity')).toBe('outreach.contacts')
     await waitFor(() => expect(calls[0].url).toContain('status=interested'))
     expect((await screen.findAllByText('••••3210')).length).toBeGreaterThan(0)
+    // The flags in words, the third one folded with its name on hover.
+    expect(screen.getAllByText('Interest: Partially interested').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Mood: Angry').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('Call window: After six').length).toBeGreaterThan(0)
   })
 })
 
@@ -195,7 +199,7 @@ describe('Contact detail and call panel', () => {
           { id: 1, contact_id: 'c1', call_id: null, kind: 'preview.minted', data: { previewUrl: 'https://preview.example/x' }, actor: 'system', created_at: '2026-11-24T10:00:00Z' },
         ],
       }),
-      'GET /api/admin/ecom/outreach/calls/k1': () => ({ call: { id: 'k1', status: 'completed', outcome: 'interested', created_at: '', transcript: [{ role: 'agent', text: 'Namaste' }], consent: { recorded: true } }, recordingUrl: 'https://rec.example/a.mp3', events: [] }),
+      'GET /api/admin/ecom/outreach/calls/k1': () => ({ call: { id: 'k1', status: 'completed', outcome: 'interested', created_at: '', flags: { interest: 'interested' }, transcript: [{ role: 'agent', text: 'Namaste' }], consent: { recorded: true } }, recordingUrl: 'https://rec.example/a.mp3', events: [] }),
     }
     const { container } = render(<ContactDetailClient contactId="c1" />)
     await screen.findByText('Acme Sweets')
@@ -206,6 +210,7 @@ describe('Contact detail and call panel', () => {
     expect(screen.getByText('Your site')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Show transcript and recording' }))
     expect(await screen.findByText('Namaste')).toBeTruthy()
+    expect(screen.getByText('Interest: Interested')).toBeTruthy()
     expect(container.querySelector('audio')?.getAttribute('src')).toBe('https://rec.example/a.mp3')
   })
 

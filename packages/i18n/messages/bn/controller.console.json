@@ -4909,6 +4909,46 @@
       "incomplete": "অসম্পূর্ণ",
       "other": "অন্যান্য"
     },
+    "flagName": {
+      "interest": "আগ্রহ",
+      "mood": "মেজাজ",
+      "decisionMaker": "সিদ্ধান্ত গ্রহণকারী",
+      "objection": "আপত্তি",
+      "followUp": "পরবর্তী পদক্ষেপ"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "আগ্রহী",
+        "partiallyInterested": "আংশিক আগ্রহী",
+        "notInterested": "আগ্রহী নন",
+        "unclear": "স্পষ্ট নয়"
+      },
+      "mood": {
+        "friendly": "বন্ধুসুলভ",
+        "neutral": "স্বাভাবিক",
+        "frustrated": "বিরক্ত",
+        "angry": "রাগান্বিত"
+      },
+      "decisionMaker": {
+        "yes": "হ্যাঁ",
+        "no": "না",
+        "unclear": "স্পষ্ট নয়"
+      },
+      "objection": {
+        "none": "কিছু নেই",
+        "price": "দাম",
+        "noTime": "সময় নেই",
+        "hasWebsite": "ওয়েবসাইট আছে",
+        "noNeed": "প্রয়োজন নেই",
+        "trust": "বিশ্বাস"
+      },
+      "followUp": {
+        "none": "কিছু নেই",
+        "callAgain": "আবার কল করুন",
+        "sendWhatsapp": "WhatsApp পাঠান",
+        "talkToHuman": "মানুষের সঙ্গে কথা বলতে চান"
+      }
+    },
     "contactState": {
       "new": "নতুন",
       "queued": "সারিতে আছে",
@@ -5219,6 +5259,8 @@
       "city": "শহর",
       "language": "ভাষা",
       "status": "অবস্থা",
+      "flags": "ফ্ল্যাগ",
+      "otherFlags": "অন্যান্য ফ্ল্যাগ",
       "attempts": "চেষ্টা",
       "nextAttempt": "পরের চেষ্টা",
       "site": "সাইট",
@@ -5264,6 +5306,7 @@
       "nextAttempt": "পরের চেষ্টা",
       "dnd": "DND",
       "optedOut": "অপ্ট-আউট করেছেন",
+      "flags": "ফ্ল্যাগ",
       "no": "না",
       "siteAndClaim": "সাইট ও ক্লেইম",
       "site": "সাইট",

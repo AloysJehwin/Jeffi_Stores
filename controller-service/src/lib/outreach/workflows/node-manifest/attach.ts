@@ -261,7 +261,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     ports: [],
     subNode: 'output',
     fields: [
-      { key: 'fields', label: 'Fields', kind: 'output_fields', required: true, help: 'Names use letters, numbers and _, starting with a letter. Allowed values: the answer must be one of them.' },
+      { key: 'fields', label: 'Fields', kind: 'output_fields', required: true, help: 'Names use letters, numbers and _, starting with a letter. Allowed values: the answer must be one of them. On a call, a text field with allowed values (other than outcome) is kept as a flag on the call and the contact, and later runs read it as {{lead.flags.<name>}}.' },
       { key: 'instruction', label: 'How to fill it in', kind: 'textarea', help: 'Optional rules for reading the conversation, like "callbackAt is the time they asked to be called, in their time zone".' },
     ],
   },

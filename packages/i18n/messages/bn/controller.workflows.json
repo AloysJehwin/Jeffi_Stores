@@ -2857,7 +2857,8 @@
       "output": "{node}: আউটপুট",
       "runValue": "রানের মান",
       "runId": "রান ID",
-      "lead": "লিড: {field}"
+      "lead": "লিড: {field}",
+      "leadFlag": "লিড ফ্ল্যাগ: {flag}"
     },
     "storeEvent": "স্টোর: {event}",
     "platformEvent": "প্ল্যাটফর্ম: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} বা {expression}",
     "removeRow": "রো সরান",
     "addRow": "রো যোগ করুন",
+    "readyFlags": "তৈরি ফ্ল্যাগ",
+    "addFlag": "{flag} ফ্ল্যাগ যোগ করুন",
     "fillFromInputs": "ইনপুট থেকে পূরণ করুন",
     "picker": "{label} পিকার",
     "dateOrTemplate": "{date} বা {template}",

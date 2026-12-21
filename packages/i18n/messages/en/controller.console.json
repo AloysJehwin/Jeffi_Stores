@@ -5200,6 +5200,46 @@
       "incomplete": "incomplete",
       "other": "other"
     },
+    "flagName": {
+      "interest": "Interest",
+      "mood": "Mood",
+      "decisionMaker": "Decision maker",
+      "objection": "Objection",
+      "followUp": "Follow-up"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "Interested",
+        "partiallyInterested": "Partially interested",
+        "notInterested": "Not interested",
+        "unclear": "Unclear"
+      },
+      "mood": {
+        "friendly": "Friendly",
+        "neutral": "Neutral",
+        "frustrated": "Frustrated",
+        "angry": "Angry"
+      },
+      "decisionMaker": {
+        "yes": "Yes",
+        "no": "No",
+        "unclear": "Unclear"
+      },
+      "objection": {
+        "none": "None",
+        "price": "Price",
+        "noTime": "No time",
+        "hasWebsite": "Has a website",
+        "noNeed": "No need",
+        "trust": "Trust"
+      },
+      "followUp": {
+        "none": "None",
+        "callAgain": "Call again",
+        "sendWhatsapp": "Send WhatsApp",
+        "talkToHuman": "Talk to a person"
+      }
+    },
     "contactState": {
       "new": "new",
       "queued": "queued",
@@ -5510,6 +5550,8 @@
       "city": "City",
       "language": "Language",
       "status": "Status",
+      "flags": "Flags",
+      "otherFlags": "Other flags",
       "attempts": "Attempts",
       "nextAttempt": "Next attempt",
       "site": "Site",
@@ -5555,6 +5597,7 @@
       "nextAttempt": "Next attempt",
       "dnd": "DND",
       "optedOut": "Opted out",
+      "flags": "Flags",
       "no": "No",
       "siteAndClaim": "Site and claim",
       "site": "Site",

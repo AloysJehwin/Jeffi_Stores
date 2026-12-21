@@ -2863,7 +2863,8 @@
       "output": "{node}: output",
       "runValue": "Run value",
       "runId": "Run id",
-      "lead": "Lead: {field}"
+      "lead": "Lead: {field}",
+      "leadFlag": "Lead flag: {flag}"
     },
     "storeEvent": "Store: {event}",
     "platformEvent": "Platform: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} or {expression}",
     "removeRow": "Remove row",
     "addRow": "Add row",
+    "readyFlags": "Ready-made flags",
+    "addFlag": "Add the flag {flag}",
     "fillFromInputs": "Fill from inputs",
     "picker": "{label} picker",
     "dateOrTemplate": "{date} or {template}",

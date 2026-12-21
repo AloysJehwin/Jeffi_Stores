@@ -92,6 +92,7 @@ export function usePathWords(): PathWords {
     runId: tw('inspector.paths.runId'),
     nodeName: n => words.name(n.type, n.label),
     lead: field => tw('inspector.paths.lead', { field }),
+    leadFlag: flag => tw('inspector.paths.leadFlag', { flag }),
   }), [tw, words])
 }
 

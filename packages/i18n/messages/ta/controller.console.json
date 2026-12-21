@@ -4909,6 +4909,46 @@
       "incomplete": "நிறைவடையவில்லை",
       "other": "மற்றவை"
     },
+    "flagName": {
+      "interest": "ஆர்வம்",
+      "mood": "மனநிலை",
+      "decisionMaker": "முடிவெடுப்பவர்",
+      "objection": "தயக்கம்",
+      "followUp": "அடுத்த படி"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "ஆர்வமுள்ளவர்",
+        "partiallyInterested": "ஓரளவு ஆர்வமுள்ளவர்",
+        "notInterested": "ஆர்வமில்லை",
+        "unclear": "தெளிவில்லை"
+      },
+      "mood": {
+        "friendly": "நட்பானவர்",
+        "neutral": "இயல்பானவர்",
+        "frustrated": "எரிச்சலடைந்தவர்",
+        "angry": "கோபமானவர்"
+      },
+      "decisionMaker": {
+        "yes": "ஆம்",
+        "no": "இல்லை",
+        "unclear": "தெளிவில்லை"
+      },
+      "objection": {
+        "none": "எதுவுமில்லை",
+        "price": "விலை",
+        "noTime": "நேரமில்லை",
+        "hasWebsite": "இணையதளம் உள்ளது",
+        "noNeed": "தேவையில்லை",
+        "trust": "நம்பிக்கை"
+      },
+      "followUp": {
+        "none": "எதுவுமில்லை",
+        "callAgain": "மீண்டும் அழைக்கவும்",
+        "sendWhatsapp": "WhatsApp அனுப்பவும்",
+        "talkToHuman": "ஒருவரிடம் பேச வேண்டும்"
+      }
+    },
     "contactState": {
       "new": "புதியது",
       "queued": "வரிசையில்",
@@ -5219,6 +5259,8 @@
       "city": "நகரம்",
       "language": "மொழி",
       "status": "நிலை",
+      "flags": "குறியீடுகள்",
+      "otherFlags": "மற்ற குறியீடுகள்",
       "attempts": "முயற்சிகள்",
       "nextAttempt": "அடுத்த முயற்சி",
       "site": "தளம்",
@@ -5264,6 +5306,7 @@
       "nextAttempt": "அடுத்த முயற்சி",
       "dnd": "DND",
       "optedOut": "விலகியவர்",
+      "flags": "குறியீடுகள்",
       "no": "இல்லை",
       "siteAndClaim": "தளமும் உரிமைகோரலும்",
       "site": "தளம்",

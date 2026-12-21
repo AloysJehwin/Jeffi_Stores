@@ -2857,7 +2857,8 @@
       "output": "{node}: आउटपुट",
       "runValue": "रन मूल्य",
       "runId": "रन ID",
-      "lead": "लीड: {field}"
+      "lead": "लीड: {field}",
+      "leadFlag": "लीड फ्लॅग: {flag}"
     },
     "storeEvent": "स्टोअर: {event}",
     "platformEvent": "प्लॅटफॉर्म: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} किंवा {expression}",
     "removeRow": "ओळ काढा",
     "addRow": "ओळ जोडा",
+    "readyFlags": "तयार फ्लॅग",
+    "addFlag": "{flag} फ्लॅग जोडा",
     "fillFromInputs": "इनपुटवरून भरा",
     "picker": "{label} निवडक",
     "dateOrTemplate": "{date} किंवा {template}",

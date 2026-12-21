@@ -1,5 +1,6 @@
 import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
 import { deriveProfession, kindLabel, kindOf } from './build/sketch-copy'
+import { flagValues, type Flags } from './flags'
 import { LISTING_FACTS, PLACE_FACTS } from './prompt'
 
 // Which value of a lead fact wins: staff, then what the person said (a call or WhatsApp, the later of the two), then an
@@ -48,6 +49,7 @@ export interface FactsRow {
   address?: string | null
   language?: string | null
   extra?: unknown
+  flags?: unknown
 }
 
 export interface FactsPlan {
@@ -319,8 +321,10 @@ export function toolSource(ctx: { channel: string; actor?: string | null }): Fac
 export const unlessSaid = (table: string, column: Column, key: FactKey, incoming: string): string =>
   `CASE WHEN COALESCE(${table}.extra->'provenance'->'${key}'->>'source', 'input') <> 'input' AND NULLIF(${table}.${column}, '') IS NOT NULL THEN ${table}.${column} ELSE ${incoming} END`
 
-/** {{lead.*}}: the contact's effective facts, else what the run was started with. */
-export function leadScope(c: FactsRow | null, input: unknown): Record<string, string> {
+export type LeadScope = { [fact: string]: string | Flags; flags: Flags }
+
+/** {{lead.*}}: the contact's effective facts, else what the run was started with; `flags` holds the latest of each flag its calls settled. */
+export function leadScope(c: FactsRow | null, input: unknown): LeadScope {
   const row = c ?? {}
   const given = rec(input)
   const brief = readBrief(row.extra)
@@ -339,5 +343,6 @@ export function leadScope(c: FactsRow | null, input: unknown): Record<string, st
     audience: brief.audience ?? '',
     highlights: (brief.highlights ?? []).join('\n'),
     notes: stale.trade || stale.name ? '' : pick(rec(extra.facts).notes, extra.notes, given.notes),
+    flags: flagValues(row.flags),
   }
 }

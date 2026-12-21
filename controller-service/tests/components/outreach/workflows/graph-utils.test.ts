@@ -25,6 +25,13 @@ describe('inputPaths', () => {
     expect(paths.some(p => p.path.startsWith('{{json.') || p.path.startsWith('{{nodes.'))).toBe(false)
   })
 
+  it('offers the ready-made flags and the ones the graph declares, for a run about a lead', () => {
+    const out = node('out', 'structured_output', { fields: [{ name: 'budget', type: 'string', values: ['low', 'high'] }, { name: 'mood', type: 'string', values: ['calm'] }, { name: 'city', type: 'string' }] })
+    const flags = inputPaths({ ...graph, nodes: [...graph.nodes, out] }).filter(p => p.path.startsWith('{{lead.flags.'))
+    expect(flags.map(p => p.path)).toEqual(['interest', 'mood', 'decision_maker', 'objection', 'follow_up', 'budget'].map(f => `{{lead.flags.${f}}}`))
+    expect(flags[0].label).toBe('Lead flag: Interest')
+  })
+
   it('adds the previous node as json and every earlier node as nodes.<id>', () => {
     const paths = inputPaths(graph, 'msg').map(p => p.path)
     expect(paths).toContain('{{json.status}}')

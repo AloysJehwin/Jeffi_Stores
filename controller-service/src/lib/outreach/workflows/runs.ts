@@ -2,6 +2,7 @@ import { maskPhone } from '../agent/guards'
 import { getContact } from '../contacts'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
+import { flagValues, type Flags } from '../flags'
 import { forgetSaid } from '../lead-facts'
 import { normalizePhone } from '../phone'
 import { isSuppressed } from '../suppress'
@@ -273,7 +274,7 @@ export interface RunDetail {
   steps: WorkflowStepRow[]
   subject: RunSubjectView
   /** Only when the subject is a contact; the phone is masked. */
-  contact?: { id: string; name: string | null; phone: string; status: string; kind: string }
+  contact?: { id: string; name: string | null; phone: string; status: string; kind: string; flags?: Flags }
   /** The workflow and the version the run used (its graph), and the version published now. */
   workflow?: { id: string; name: string; version: number; graph: WorkflowGraph; currentVersion: number | null }
   execution?: { id: string; mode: string; status: string } | null
@@ -291,7 +292,7 @@ export async function getRun(runId: string): Promise<RunDetail | null> {
   if (run.subject_type === 'contact' && run.subject_id) {
     const c = await getContact(run.subject_id)
     if (c) {
-      out.contact = { id: c.id, name: c.owner_name ?? c.business_name ?? null, phone: maskPhone(c.phone), status: c.status, kind: c.kind ?? 'lead' }
+      out.contact = { id: c.id, name: c.owner_name ?? c.business_name ?? null, phone: maskPhone(c.phone), status: c.status, kind: c.kind ?? 'lead', flags: flagValues(c.flags) }
       out.subject.label = runLabel(run, c)
     }
   }

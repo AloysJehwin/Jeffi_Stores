@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { flagWords } from '@controller/lib/outreach/flags'
 import {
   AGENT_STATUS_LABEL, AUDIENCE_LABEL, CHANNEL_LABEL, FLOW_LABEL, fmtMinutes, GROUP_LABEL, JOB_STATUS_LABEL, PURPOSE_LABEL,
   slugLabel, SOURCE_LABEL, STATUS_LABEL, TRIGGER_LABEL, type DurationWords,
@@ -48,6 +49,9 @@ export function useOutreachText() {
       effect: code('effect'),
       versionSource: code('versionSource'),
       agentState: code('agentState'),
+      // A flag a workflow made up has no word here: its slug, prettified.
+      flagName: (name: string) => word('flagName', name, flagWords(name)),
+      flagValue: (name: string, value: string) => word(`flagValue.${camel(name)}`, value, flagWords(value)),
       minutes: (m: number) => fmtMinutes(m, duration),
       delay: (m: number) => delayText(m, duration),
     }

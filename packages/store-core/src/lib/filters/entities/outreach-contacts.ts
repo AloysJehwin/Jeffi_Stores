@@ -1,11 +1,12 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { assertOutreachAccess } from '../outreach-access'
 import { OUTREACH_CONTACT_LANGUAGES, OUTREACH_CONTACT_STATUS_LABEL, OUTREACH_CONTACTS_FIELDS, OUTREACH_CONTACTS_KEY } from '../fields/outreach-contacts'
+import { OUTREACH_FLAG_FIELDS, OUTREACH_FLAG_SQL } from './outreach-contacts-flags'
 
 // controller.<root> › Outreach › Contacts: outreach_contacts with its list's name. Platform-only tables in the
 // flagship DB (db 'control'). The root is a subquery so the list join sits inside the `c` alias.
 
-type Key = FieldKeys<typeof OUTREACH_CONTACTS_FIELDS>
+type Key = FieldKeys<typeof OUTREACH_CONTACTS_FIELDS> | FieldKeys<typeof OUTREACH_FLAG_FIELDS>
 
 export const OUTREACH_CONTACTS_ROOT = `(SELECT c.*, l.name AS list_name FROM outreach_contacts c LEFT JOIN outreach_lists l ON l.id = c.list_id)`
 
@@ -42,6 +43,7 @@ const SQL: Record<Key, FieldSql> = {
   handed_off: { kind: 'bool', expr: 'c.handoff_at IS NOT NULL' },
   dnd: { kind: 'enum', expr: 'c.dnd_status' },
   attempts: { kind: 'range', expr: 'c.attempts' },
+  ...OUTREACH_FLAG_SQL,
 }
 
 export const OUTREACH_CONTACTS_ENTITY: FilterEntity<Key> = {
@@ -52,7 +54,7 @@ export const OUTREACH_CONTACTS_ENTITY: FilterEntity<Key> = {
   root: OUTREACH_CONTACTS_ROOT,
   alias: 'c',
   pk: 'id',
-  fields: OUTREACH_CONTACTS_FIELDS,
+  fields: [...OUTREACH_CONTACTS_FIELDS, ...OUTREACH_FLAG_FIELDS],
   sql: SQL,
   search: {
     param: 'q',

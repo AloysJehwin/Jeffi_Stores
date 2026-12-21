@@ -2857,7 +2857,8 @@
       "output": "{node}: வெளியீடு",
       "runValue": "இயக்க மதிப்பு",
       "runId": "இயக்க ID",
-      "lead": "லீட்: {field}"
+      "lead": "லீட்: {field}",
+      "leadFlag": "லீட் குறியீடு: {flag}"
     },
     "storeEvent": "கடை: {event}",
     "platformEvent": "பிளாட்ஃபார்ம்: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} அல்லது {expression}",
     "removeRow": "வரிசையை அகற்று",
     "addRow": "வரிசையைச் சேர்",
+    "readyFlags": "தயார் குறியீடுகள்",
+    "addFlag": "{flag} குறியீட்டைச் சேர்",
     "fillFromInputs": "உள்ளீடுகளிலிருந்து நிரப்பு",
     "picker": "{label} தேர்வி",
     "dateOrTemplate": "{date} அல்லது {template}",

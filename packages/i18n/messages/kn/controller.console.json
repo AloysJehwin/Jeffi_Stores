@@ -4909,6 +4909,46 @@
       "incomplete": "ಅಪೂರ್ಣ",
       "other": "ಇತರೆ"
     },
+    "flagName": {
+      "interest": "ಆಸಕ್ತಿ",
+      "mood": "ಮನಸ್ಥಿತಿ",
+      "decisionMaker": "ನಿರ್ಧಾರ ಮಾಡುವವರು",
+      "objection": "ಆಕ್ಷೇಪಣೆ",
+      "followUp": "ಮುಂದಿನ ಹೆಜ್ಜೆ"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "ಆಸಕ್ತಿಯಿದೆ",
+        "partiallyInterested": "ಸ್ವಲ್ಪ ಆಸಕ್ತಿಯಿದೆ",
+        "notInterested": "ಆಸಕ್ತಿಯಿಲ್ಲ",
+        "unclear": "ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ"
+      },
+      "mood": {
+        "friendly": "ಸ್ನೇಹಪರ",
+        "neutral": "ಸಾಮಾನ್ಯ",
+        "frustrated": "ಕಿರಿಕಿರಿ",
+        "angry": "ಕೋಪ"
+      },
+      "decisionMaker": {
+        "yes": "ಹೌದು",
+        "no": "ಇಲ್ಲ",
+        "unclear": "ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ"
+      },
+      "objection": {
+        "none": "ಯಾವುದೂ ಇಲ್ಲ",
+        "price": "ಬೆಲೆ",
+        "noTime": "ಸಮಯವಿಲ್ಲ",
+        "hasWebsite": "ವೆಬ್‌ಸೈಟ್ ಇದೆ",
+        "noNeed": "ಅಗತ್ಯವಿಲ್ಲ",
+        "trust": "ನಂಬಿಕೆ"
+      },
+      "followUp": {
+        "none": "ಯಾವುದೂ ಇಲ್ಲ",
+        "callAgain": "ಮತ್ತೆ ಕರೆ ಮಾಡಿ",
+        "sendWhatsapp": "WhatsApp ಕಳುಹಿಸಿ",
+        "talkToHuman": "ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತನಾಡಬೇಕು"
+      }
+    },
     "contactState": {
       "new": "ಹೊಸದು",
       "queued": "ಸರತಿಯಲ್ಲಿದೆ",
@@ -5219,6 +5259,8 @@
       "city": "ನಗರ",
       "language": "ಭಾಷೆ",
       "status": "ಸ್ಥಿತಿ",
+      "flags": "ಫ್ಲ್ಯಾಗ್‌ಗಳು",
+      "otherFlags": "ಇತರ ಫ್ಲ್ಯಾಗ್‌ಗಳು",
       "attempts": "ಪ್ರಯತ್ನಗಳು",
       "nextAttempt": "ಮುಂದಿನ ಪ್ರಯತ್ನ",
       "site": "ಸೈಟ್",
@@ -5264,6 +5306,7 @@
       "nextAttempt": "ಮುಂದಿನ ಪ್ರಯತ್ನ",
       "dnd": "DND",
       "optedOut": "ಆಪ್ಟ್ ಔಟ್ ಮಾಡಿದ್ದಾರೆ",
+      "flags": "ಫ್ಲ್ಯಾಗ್‌ಗಳು",
       "no": "ಇಲ್ಲ",
       "siteAndClaim": "ಸೈಟ್ ಮತ್ತು ಕ್ಲೈಮ್",
       "site": "ಸೈಟ್",

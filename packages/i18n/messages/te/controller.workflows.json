@@ -2857,7 +2857,8 @@
       "output": "{node}: అవుట్‌పుట్",
       "runValue": "రన్ విలువ",
       "runId": "రన్ id",
-      "lead": "లీడ్: {field}"
+      "lead": "లీడ్: {field}",
+      "leadFlag": "లీడ్ ఫ్లాగ్: {flag}"
     },
     "storeEvent": "స్టోర్: {event}",
     "platformEvent": "ప్లాట్‌ఫారమ్: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} లేదా {expression}",
     "removeRow": "వరుస తీసివేయండి",
     "addRow": "వరుస జోడించండి",
+    "readyFlags": "సిద్ధంగా ఉన్న ఫ్లాగ్‌లు",
+    "addFlag": "{flag} ఫ్లాగ్ జోడించండి",
     "fillFromInputs": "ఇన్‌పుట్‌ల నుండి పూరించండి",
     "picker": "{label} పికర్",
     "dateOrTemplate": "{date} లేదా {template}",

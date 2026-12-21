@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS public.outreach_contacts (
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     tenant_id uuid,                                    -- kind 'owner': the store this owner contact is about (control-plane tenants)
     place_id text,                                     -- source 'google_places': the Google place id (cacheable indefinitely)
-    place_fetched_at timestamp with time zone          -- when its Places details were fetched; NULL once dropped (lib/outreach/places)
+    place_fetched_at timestamp with time zone,         -- when its Places details were fetched; NULL once dropped (lib/outreach/places)
+    flags jsonb NOT NULL DEFAULT '{}'                  -- the latest of each flag its calls settled: {name: {value, at, callId}} (call-flags.ts)
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_calls (
@@ -98,7 +99,8 @@ CREATE TABLE IF NOT EXISTS public.outreach_calls (
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     workflow_node_id text,                -- the node and step that dialled, for the run's call log
     workflow_seq integer,
-    direction text NOT NULL DEFAULT 'outbound'  -- inbound: the contact called us (inbound-calls.ts)
+    direction text NOT NULL DEFAULT 'outbound', -- inbound: the contact called us (inbound-calls.ts)
+    flags jsonb                           -- the fixed choices this call settled: {name: value} (call-flags.ts)
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_messages (

@@ -221,6 +221,19 @@ describe('OutputFieldsField', () => {
   })
 })
 
+describe('OutputFieldsField: ready-made flags', () => {
+  it('offers the flags not yet in the rows and adds one whole, leaving the other rows as saved', () => {
+    const onChange = vi.fn()
+    const saved = [{ name: 'callbackAt', type: 'date', description: 'When' }, { name: 'mood', type: 'string', description: '', values: ['a'] }]
+    render(<OutputFieldsField label="Out" value={saved} onChange={onChange} />)
+    expect(screen.queryByRole('button', { name: 'Add the flag Mood' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add the flag Interest' }))
+    const next = onChange.mock.calls[0][0]
+    expect(next.slice(0, 2)).toEqual(saved)
+    expect(next[2]).toMatchObject({ name: 'interest', type: 'string', values: ['interested', 'partially_interested', 'not_interested', 'unclear'] })
+  })
+})
+
 describe('ParamsField', () => {
   const rows = { options: [{ value: 'body', label: 'Body', type: 'text', description: 'Main text' }, { value: 'header', label: 'Header' }] }
   const params = (o: Partial<FieldSpec> = {}) => spec({ kind: 'params', label: 'Params', loadOptions: 'tpl-params', dependsOn: ['template'], ...o })

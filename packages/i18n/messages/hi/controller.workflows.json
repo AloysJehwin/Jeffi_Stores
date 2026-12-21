@@ -2857,7 +2857,8 @@
       "output": "{node}: आउटपुट",
       "runValue": "रन वैल्यू",
       "runId": "रन ID",
-      "lead": "लीड: {field}"
+      "lead": "लीड: {field}",
+      "leadFlag": "लीड फ़्लैग: {flag}"
     },
     "storeEvent": "स्टोर: {event}",
     "platformEvent": "प्लेटफ़ॉर्म: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} या {expression}",
     "removeRow": "पंक्ति हटाएँ",
     "addRow": "पंक्ति जोड़ें",
+    "readyFlags": "तैयार फ़्लैग",
+    "addFlag": "फ़्लैग {flag} जोड़ें",
     "fillFromInputs": "इनपुट से भरें",
     "picker": "{label} पिकर",
     "dateOrTemplate": "{date} या {template}",

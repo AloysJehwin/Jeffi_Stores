@@ -2857,7 +2857,8 @@
       "output": "{node}: ഔട്ട്‌പുട്ട്",
       "runValue": "റൺ മൂല്യം",
       "runId": "റൺ ID",
-      "lead": "ലീഡ്: {field}"
+      "lead": "ലീഡ്: {field}",
+      "leadFlag": "ലീഡ് ഫ്ലാഗ്: {flag}"
     },
     "storeEvent": "സ്റ്റോർ: {event}",
     "platformEvent": "പ്ലാറ്റ്‌ഫോം: {event}",
@@ -3437,6 +3438,8 @@
     "templateOrExpression": "{template} അല്ലെങ്കിൽ {expression}",
     "removeRow": "വരി നീക്കം ചെയ്യുക",
     "addRow": "വരി ചേർക്കുക",
+    "readyFlags": "തയ്യാറായ ഫ്ലാഗുകൾ",
+    "addFlag": "{flag} ഫ്ലാഗ് ചേർക്കുക",
     "fillFromInputs": "ഇൻപുട്ടുകളിൽ നിന്ന് പൂരിപ്പിക്കുക",
     "picker": "{label} പിക്കർ",
     "dateOrTemplate": "{date} അല്ലെങ്കിൽ {template}",

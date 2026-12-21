@@ -312,6 +312,62 @@
                 "name": "callbackAt",
                 "type": "string",
                 "description": "When they asked to be called back: an ISO 8601 date and time with the India offset (+05:30). Empty when they did not ask."
+              },
+              {
+                "name": "interest",
+                "type": "string",
+                "description": "How interested they are in the offer, only from what they said. interested: said yes or asked for the next step. partially_interested: open to it, but with doubts, a condition or \"later\".",
+                "values": [
+                  "interested",
+                  "partially_interested",
+                  "not_interested",
+                  "unclear"
+                ]
+              },
+              {
+                "name": "mood",
+                "type": "string",
+                "description": "Their tone by the end of the call, from their own words. friendly: warm. neutral: plain or brief. frustrated: impatient or annoyed. angry: hostile or abusive.",
+                "values": [
+                  "friendly",
+                  "neutral",
+                  "frustrated",
+                  "angry"
+                ]
+              },
+              {
+                "name": "decision_maker",
+                "type": "string",
+                "description": "Whether the person on the phone decides for the business. yes: the owner, or they said so. no: staff or family who must ask someone else. unclear: it never came up.",
+                "values": [
+                  "yes",
+                  "no",
+                  "unclear"
+                ]
+              },
+              {
+                "name": "objection",
+                "type": "string",
+                "description": "The main thing holding them back, as they said it. has_website: they already have one. no_need: they see no use for it. trust: they doubt the caller or the offer. none: they raised nothing.",
+                "values": [
+                  "none",
+                  "price",
+                  "no_time",
+                  "has_website",
+                  "no_need",
+                  "trust"
+                ]
+              },
+              {
+                "name": "follow_up",
+                "type": "string",
+                "description": "What they asked for next. call_again: a call at another time. send_whatsapp: details or a link on WhatsApp. talk_to_human: a person, not the AI. none: they asked for nothing.",
+                "values": [
+                  "none",
+                  "call_again",
+                  "send_whatsapp",
+                  "talk_to_human"
+                ]
               }
             ]
           },
