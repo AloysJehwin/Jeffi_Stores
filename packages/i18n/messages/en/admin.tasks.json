@@ -151,5 +151,170 @@
   },
   "defaults": {
     "sprintName": "{key} Sprint {n}"
+  },
+  "backlog": {
+    "active": "Active",
+    "anotherActive": "Complete the active sprint before starting another.",
+    "bulk": {
+      "assign": "Assign to…",
+      "clear": "Clear selection",
+      "failed": "Could not update the issues.",
+      "label": "Selected issues",
+      "moveTo": "Move to…",
+      "priority": "Priority…",
+      "selected": "{count} selected",
+      "updated": "{count, plural, one {# issue updated} other {# issues updated}}"
+    },
+    "cancel": "Cancel",
+    "complete": {
+      "allDone": "Every issue in this sprint is done.",
+      "completed": "{count, plural, =0 {Sprint completed.} one {Sprint completed. # open issue moved.} other {Sprint completed. # open issues moved.}}",
+      "done": "{count, plural, one {issue done} other {issues done}}",
+      "moveTo": "Move open issues to",
+      "newSprint": "A new sprint",
+      "open": "{count, plural, one {issue still open} other {issues still open}}",
+      "title": "Complete {name}"
+    },
+    "completeSprint": "Complete sprint",
+    "createSprint": "Create sprint",
+    "created": "Sprint created",
+    "dates": "{start} – {end}",
+    "delete": {
+      "message": "This sprint has no issues. Deleting it cannot be undone.",
+      "title": "Delete {name}?"
+    },
+    "deleteSprint": "Delete sprint",
+    "deleted": "Sprint deleted",
+    "editSprint": "Edit sprint",
+    "empty": "The backlog is empty. Create an issue below.",
+    "emptySprint": "Plan this sprint: drag issues here from the backlog.",
+    "errors": {
+      "load": "Could not load the backlog.",
+      "save": "Could not update the sprint."
+    },
+    "form": {
+      "end": "End date",
+      "endBeforeStart": "The end date must be on or after the start date.",
+      "goal": "Sprint goal",
+      "name": "Sprint name",
+      "nameRequired": "Give the sprint a name.",
+      "start": "Start date"
+    },
+    "move": {
+      "bottom": "Bottom of backlog",
+      "sprints": "Sprints",
+      "top": "Top of backlog"
+    },
+    "noDates": "No dates",
+    "noMatches": "No issues here match the filters.",
+    "points": "{count, plural, one {# point} other {# points}}",
+    "roleDescription": "draggable issue",
+    "save": "Save",
+    "saved": "Sprint saved",
+    "searchPlaceholder": "Search the backlog",
+    "select": "Select {key}",
+    "start": {
+      "conflict": "Another sprint is already active in this project.",
+      "started": "{name} started",
+      "submit": "Start",
+      "title": "Start sprint"
+    },
+    "startSprint": "Start sprint",
+    "title": "Backlog"
+  },
+  "board": {
+    "card": {
+      "due": "Due {date}",
+      "moreLabels": "+{count}",
+      "overdue": "Overdue since {date}",
+      "parent": "Parent {key}",
+      "points": "{count, plural, one {# story point} other {# story points}}",
+      "roleDescription": "draggable issue",
+      "subtasks": "{done} of {total} sub-tasks done"
+    },
+    "column": {
+      "empty": "No issues",
+      "overLimit": "More issues than the WIP limit allows",
+      "wip": "{count} of {limit} allowed in this column"
+    },
+    "dnd": {
+      "away": "{key} is not over a drop area.",
+      "cancel": "Moving {key} was cancelled.",
+      "end": "{key} dropped in {column}.",
+      "instructions": "To pick up an issue, press Space. Use the arrow keys to move it, Space or Enter to drop it, Escape to cancel.",
+      "over": "{key} is over {column}.",
+      "start": "Picked up {key}."
+    },
+    "empty": {
+      "body": "Create the first one here. It starts in the first column.",
+      "title": "No issues in this project yet"
+    },
+    "errors": {
+      "load": "Could not load the board.",
+      "move": "Could not move the issue.",
+      "transition": "The workflow does not allow this move."
+    },
+    "filter": {
+      "clear": "Clear filters",
+      "mine": "Only my issues",
+      "noTypes": "No issues to filter yet.",
+      "people": "Filter by person",
+      "person": "Show issues for {name}",
+      "priority": "Priority",
+      "recent": "Recently updated",
+      "type": "Type"
+    },
+    "issueCount": "{count, plural, one {# issue} other {# issues}}",
+    "lane": {
+      "noEpic": "No epic"
+    },
+    "move": {
+      "bottom": "Bottom of column",
+      "menu": "Move {key}",
+      "position": "In this column",
+      "status": "Status",
+      "title": "Move to…",
+      "top": "Top of column"
+    },
+    "noMatches": "No issues match these filters.",
+    "options": {
+      "done": "Done",
+      "swimlanes": "Swimlanes",
+      "title": "Filters and display",
+      "titleCount": "Filters and display ({count} on)"
+    },
+    "retry": "Try again",
+    "search": {
+      "clear": "Clear search",
+      "matches": "Matching issues",
+      "none": "No matching issues",
+      "placeholder": "Search this board"
+    },
+    "sprint": {
+      "daysLeft": "{count, plural, =0 {Ends today} one {# day left} other {# days left}}",
+      "goal": "Sprint goal",
+      "none": "No active sprint: showing open issues and those done in the last 14 days.",
+      "overdue": "{count, plural, one {Ended # day ago} other {Ended # days ago}}"
+    },
+    "swimlane": {
+      "assignee": "Assignee",
+      "epic": "Epic",
+      "none": "None",
+      "priority": "Priority"
+    },
+    "wip": {
+      "confirm": "Move anyway",
+      "message": "{column} already holds its limit of {limit} issues. Move this one there anyway?",
+      "title": "Column is full"
+    }
+  },
+  "projectPicker": {
+    "label": "Project"
+  },
+  "quickCreate": {
+    "failed": "Could not create the issue.",
+    "hint": "Enter to create, Esc to cancel",
+    "open": "Create issue",
+    "placeholder": "What needs to be done?"
   }
 }
