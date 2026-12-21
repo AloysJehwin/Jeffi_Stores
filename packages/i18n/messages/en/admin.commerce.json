@@ -271,7 +271,12 @@
       "dimensionsPerPiece": "Dimensions per piece (L × B × H cm)",
       "hasSubVariants": "Has sub-variants",
       "label": "Label",
-      "subTypeExample": "e.g. Colour, Finish"
+      "subTypeExample": "e.g. Colour, Finish",
+      "extraDelivery": "Extra delivery",
+      "extraDeliveryDays": "Extra delivery days",
+      "extraDeliveryCharge": "Extra delivery charge (₹)",
+      "extraDeliveryNone": "None",
+      "extraDeliveryHint": "Added to the product's delivery time and charged once per order line, even when delivery is free. Sub-variants without their own use these."
     },
     "basics": {
       "productName": "Product Name *",
@@ -669,7 +674,11 @@
     "inherit": "Inherit",
     "dimensions": "Dimensions (L × B × H cm)",
     "add": "+ Add Sub-Variant",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "extraDeliveryDays": "Extra delivery days",
+    "extraDeliveryCharge": "Extra delivery charge (₹)",
+    "inheritValue": "Variant's ({value})",
+    "none": "None"
   },
   "taxonomy": {
     "couldNotMatch": "Could not match",
@@ -1024,7 +1033,8 @@
       "publishFailed": "Draft saved, but publishing failed: {reason}",
       "subVariantPrices": "Product saved, but sub-variant subscription prices failed: {reason}",
       "unknown": "unknown error",
-      "updateFailed": "Failed to update product. Please try again."
+      "updateFailed": "Failed to update product. Please try again.",
+      "optionDelivery": "{name}: extra delivery days must be a whole number from 0 to 365, and the extra delivery charge 0 or more."
     },
     "featured": {
       "maxWarning": "Max 6 featured products. Unfeature one first.",

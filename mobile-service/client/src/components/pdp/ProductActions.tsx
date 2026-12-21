@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import PriorPriceText from '../product/PriorPriceText'
 import { announcesReduction } from '../../lib/prior-price'
 import { Linking, View, type HostInstance } from 'react-native'
@@ -13,6 +13,7 @@ import { unitText } from './pdp'
 import { listAddresses } from '../../api/addresses'
 import { getEddForPin } from '../../api/pdp'
 import { resolveEdd } from '../../lib/edd'
+import { optionDelivery } from '../../lib/option-delivery'
 import { fmtDate, inr, shortDate } from '../../lib/format'
 import { SITE_URL } from '../../lib/links'
 import { useAuthStore } from '../../stores/authStore'
@@ -60,11 +61,14 @@ export default function ProductActions({
   const [addresses, setAddresses] = useState<Address[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
+  // The picked variant / sub-variant adds its own days (and a once-per-line charge) to the product's.
+  const option = optionDelivery(p.selectedVariant, p.selectedSubVariant)
+  const eddDays = extraDeliveryDays + option.extraDays
 
   useEffect(() => {
     let live = true
     if (!user) {
-      resolveEdd(false, handlingDays, extraDeliveryDays).then(v => {
+      resolveEdd(false, handlingDays, eddDays).then(v => {
         if (live && v) setEdd(v)
       })
       return () => {
@@ -76,7 +80,7 @@ export default function ProductActions({
         if (!live) return null
         setAddresses(list)
         setSelectedPin(list.find(a => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null)
-        return resolveEdd(true, handlingDays, extraDeliveryDays)
+        return resolveEdd(true, handlingDays, eddDays)
       })
       .then(v => {
         if (live && v) setEdd(v)
@@ -90,10 +94,24 @@ export default function ProductActions({
   const pickAddress = (pin: string) => {
     setSelectedPin(pin)
     setShowAddressPicker(false)
-    getEddForPin(pin, handlingDays, extraDeliveryDays).then(v => {
+    getEddForPin(pin, handlingDays, eddDays).then(v => {
       if (v) setEdd(v)
     })
   }
+
+  const optionInit = useRef(true)
+  useEffect(() => {
+    if (optionInit.current) {
+      optionInit.current = false
+      return
+    }
+    if (selectedPin) pickAddress(selectedPin)
+    else
+      resolveEdd(!!user, handlingDays, eddDays).then(v => {
+        if (v) setEdd(v)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eddDays])
 
   const storeType = p.variants.find(v => v.variant_type)?.variant_type || p.storeVariantType
   const selectType = storeType ? tr('variant.select', { type: storeType }) : tr('variant.selectDefault')
@@ -229,6 +247,12 @@ export default function ProductActions({
                   </>
                 ) : null}
               </Text>
+            ) : null}
+            {p.effectiveStock > 0 && !digital && option.extraDays > 0 ? (
+              <Text className="text-right text-xs text-foreground-secondary">{trDelivery('option.shipsLater', { days: option.extraDays })}</Text>
+            ) : null}
+            {p.effectiveStock > 0 && !digital && option.extraCharge > 0 ? (
+              <Text className="text-right text-xs text-foreground-secondary">{trDelivery('option.extraCharge', { amount: inr(option.extraCharge) })}</Text>
             ) : null}
           </View>
         </View>

@@ -4,7 +4,7 @@ import { Text } from '../../ui'
 import type { BuyNowIntent, CartLine } from '../../api/cart'
 import LineThumb from '../cart/LineThumb'
 import WarningBadges from '../cart/WarningBadges'
-import { BrandChip, SkuText, VariantChips } from '../cart/Chips'
+import { BrandChip, LineDeliveryNote, SkuText, VariantChips } from '../cart/Chips'
 import { exGstUnit, inclusiveUnit, lineSku, money, pickUnitPrice, primaryImage, qtyText, unitText } from '../cart/lines'
 
 // The "Order Items" rows of the web's CheckoutReviewPage (components/shared/CheckoutReviewPage.tsx).
@@ -64,6 +64,7 @@ export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstE
           <WarningBadges fragile={item.products?.fragile} hazardous={item.products?.hazardous} flammable={item.products?.flammable} size="xs" />
         </View>
         <VariantChips variant={item.variant?.variant_name} subVariant={item.sub_variant?.sub_variant_name} />
+        <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
         <View className="mt-2">
           <PriceLine price={price} perUnit={perUnit} qty={qtyLabel} mrp={mrp} />
           <Text className="mt-0.5 text-sm font-semibold text-foreground">{money(itemTotal)}</Text>
@@ -100,6 +101,7 @@ export function BuyNowReviewRow({ item, imageUrl, gstEnabled }: { item: BuyNowIn
           {item.sku ? <SkuText sku={item.sku} small /> : null}
         </View>
         <VariantChips variant={item.variantName} subVariant={item.subVariantName} />
+        <LineDeliveryNote days={item.optionExtraDays} charge={item.optionExtraCharge} />
         <View className="mt-2">
           <PriceLine price={item.price} perUnit="" qty={qtyLabel} mrp={item.mrp} />
           <Text className="mt-0.5 text-sm font-semibold text-foreground">{money(lineTotal)}</Text>

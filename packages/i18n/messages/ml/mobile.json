@@ -1007,6 +1007,13 @@
       "checking": "പരിശോധിക്കുന്നു…",
       "invalid": "ശരിയായ 6 അക്ക പിൻകോഡ് നൽകുക",
       "failed": "ഡെലിവറി പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+    },
+    "option": {
+      "shipsLater": "ഈ ഓപ്ഷൻ {days, plural, one {{days} ദിവസം} other {{days} ദിവസം}} വൈകി അയയ്ക്കും",
+      "extraCharge": "ഈ ഓപ്ഷന് {amount} അധിക ഡെലിവറി ചാർജ്",
+      "lineShipsLater": "{days, plural, one {{days} ദിവസം} other {{days} ദിവസം}} വൈകി അയയ്ക്കും",
+      "lineCharge": "{amount} അധിക ഡെലിവറി ചാർജ്",
+      "included": "ചില ഓപ്ഷനുകളുടെ {amount} അധിക ഡെലിവറി ചാർജ് ഉൾപ്പെടുന്നു"
     }
   },
   "specs": {

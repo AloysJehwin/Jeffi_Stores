@@ -24,6 +24,7 @@ import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from
 import { applyProductAddonsTx } from './product-addons'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
+import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 
 const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
 const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
@@ -651,6 +652,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         ...v,
         subscription_price: normalizeSubscriptionPrice(v.subscription_price),
         subscription_prices: normalizeSubscriptionPrices(v.subscription_prices),
+        extra_delivery_days: optionDeliveryColumns(v)?.days ?? null,
+        extra_delivery_charge: optionDeliveryColumns(v)?.charge ?? null,
       }))
     const draftSkus = validVariants.map((v: any) => v.sku)
     const subsOffVariantIds = new Set<string>()
@@ -670,7 +673,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          package_type, cost_price, inventory_quantity, mrp_ex_gst,
          variant_type, sub_variant_type, sub_variant_type_on, use_own_images,
          discount_pct, stock_decimal_precision, sell_unit_id, stock_status, subscription_price,
-         subscription_prices, created_at, updated_at
+         subscription_prices, extra_delivery_days, extra_delivery_charge, created_at, updated_at
        )
        SELECT $1, v->>'sku', v->>'variant_name', NULLIF(v->>'price','')::numeric, v->'attributes',
          COALESCE((v->>'is_active')::boolean, true), NULLIF(v->>'mrp','')::numeric,
@@ -689,7 +692,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          COALESCE((v->>'use_own_images')::boolean, false), COALESCE(NULLIF(v->>'discount_pct','')::numeric, 0),
          COALESCE(NULLIF(v->>'stock_decimal_precision','')::integer, 0), NULLIF(v->>'sell_unit_id','')::uuid,
          COALESCE(NULLIF(v->>'stock_status',''), 'In Stock'), NULLIF(v->>'subscription_price','')::numeric,
-         COALESCE(v->'subscription_prices', '{}'::jsonb), NOW(), NOW()
+         COALESCE(v->'subscription_prices', '{}'::jsonb),
+         NULLIF(v->>'extra_delivery_days','')::integer, NULLIF(v->>'extra_delivery_charge','')::numeric, NOW(), NOW()
        FROM jsonb_array_elements($2::jsonb) AS v
        ON CONFLICT (sku) DO UPDATE SET
          variant_name = EXCLUDED.variant_name, price = EXCLUDED.price,
@@ -719,6 +723,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          sell_unit_id = EXCLUDED.sell_unit_id, stock_status = EXCLUDED.stock_status,
          subscription_price = EXCLUDED.subscription_price,
          subscription_prices = EXCLUDED.subscription_prices,
+         extra_delivery_days = EXCLUDED.extra_delivery_days, extra_delivery_charge = EXCLUDED.extra_delivery_charge,
          updated_at = NOW()`,
         [productId, JSON.stringify(validVariants)]
       )
@@ -981,8 +986,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
-                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23 IS NOT NULL THEN NOW() END, NOW(), NOW())`,
+                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23 IS NOT NULL THEN NOW() END, $24, $25, NOW(), NOW())`,
               [
                 vid,
                 productId,
@@ -1007,6 +1012,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 trimOrNull(sv.gtin),
                 trimOrNull(sv.mpn),
                 trimOrNull(sv.gtin) ? 'manual' : null,
+                optionDeliveryColumns(sv)?.days ?? null,
+                optionDeliveryColumns(sv)?.charge ?? null,
               ]
             )
           } else {
@@ -1025,6 +1032,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  gtin_confidence = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN NULL ELSE gtin_confidence END,
                  gtin_updated_at = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN NOW() ELSE gtin_updated_at END,
                  mpn = CASE WHEN $23::boolean THEN $22 ELSE mpn END,
+                 extra_delivery_days = CASE WHEN $26::boolean THEN $24 ELSE extra_delivery_days END,
+                 extra_delivery_charge = CASE WHEN $26::boolean THEN $25 ELSE extra_delivery_charge END,
                  updated_at = NOW()
                WHERE id = $1 AND product_id = $2`,
               [
@@ -1053,6 +1062,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 'gtin' in sv,
                 trimOrNull(sv.mpn),
                 'mpn' in sv,
+                optionDeliveryColumns(sv)?.days ?? null,
+                optionDeliveryColumns(sv)?.charge ?? null,
+                'extra_delivery_days' in sv || 'extra_delivery_charge' in sv,
               ]
             )
           }

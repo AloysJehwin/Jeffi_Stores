@@ -39,6 +39,8 @@ export interface PdpSubVariant {
   price_ex_gst: number | null
   stock_status: string
   is_active: boolean
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 export interface PdpVariant {
@@ -59,6 +61,8 @@ export interface PdpVariant {
   is_active?: boolean
   variant_images?: PdpImage[]
   sub_variants?: PdpSubVariant[]
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 export interface PdpUnit {

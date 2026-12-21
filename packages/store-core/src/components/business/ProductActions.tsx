@@ -17,6 +17,8 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { optionDelivery } from '@/lib/shipping/option-delivery'
+import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import UnitLabel from '@/components/shared/UnitLabel'
 import AddonChoices from '@/components/shared/AddonChoices'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
@@ -37,6 +39,8 @@ interface SubVariant {
   price_ex_gst: number | null
   stock_status: string
   is_active: boolean
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface Variant {
@@ -56,6 +60,8 @@ interface Variant {
   sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface ProductUnit {
@@ -164,6 +170,8 @@ export default function ProductActions({
   const { user } = useAuth()
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const [edd, setEdd] = useState<string | null>(null)
+  // Product days plus the picked option's, set once the selection is known below (effects run after render).
+  const eddDaysRef = useRef(extraDeliveryDays)
   const [addresses, setAddresses] = useState<any[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
@@ -172,7 +180,7 @@ export default function ProductActions({
   const addrBtnB = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!user) {
-      resolveEdd(false, handlingDays, extraDeliveryDays, 'business').then(v => {
+      resolveEdd(false, handlingDays, eddDaysRef.current, 'business').then(v => {
         if (v) setEdd(v)
       })
       return
@@ -184,7 +192,7 @@ export default function ProductActions({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, extraDeliveryDays, 'business')
+        return resolveEdd(true, handlingDays, eddDaysRef.current, 'business')
       })
       .then(v => {
         if (v) setEdd(v)
@@ -195,7 +203,7 @@ export default function ProductActions({
     setSelectedPin(pin)
     setShowAddressPicker(false)
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${extraDeliveryDays > 0 ? '&extraDays=' + extraDeliveryDays : ''}`
+      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -315,6 +323,18 @@ export default function ProductActions({
   }, [selectedVariantId, selectedSubVariantId])
 
   const selectedSubVariant = selectedVariant?.sub_variants?.find(sv => sv.id === selectedSubVariantId) ?? null
+  const optionExtra = optionDelivery(selectedVariant, selectedSubVariant)
+  eddDaysRef.current = extraDeliveryDays + optionExtra.extraDays
+  const optionDaysInit = useRef(true)
+  useEffect(() => {
+    if (optionDaysInit.current) {
+      optionDaysInit.current = false
+      return
+    }
+    if (selectedPin) pickAddress(selectedPin)
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current, 'business').then(v => v && setEdd(v)).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionExtra.extraDays])
 
   const businessDiscountPct =
     user?.isBusiness && user.approvalStatus === 'approved' && categoryId
@@ -919,6 +939,7 @@ export default function ProductActions({
                     </Popover>
                   </div>
                 )}
+                {effectiveStock > 0 && <OptionDeliveryNote days={optionExtra.extraDays} charge={optionExtra.extraCharge} className="mt-0.5 space-y-0.5 text-xs text-foreground-secondary" />}
                 {effectiveStock <= 0 && (
                   <div className="flex items-center justify-end gap-2">
                     <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">
@@ -1175,6 +1196,7 @@ export default function ProductActions({
                     </Popover>
                   </div>
                 )}
+                {effectiveStock > 0 && <OptionDeliveryNote days={optionExtra.extraDays} charge={optionExtra.extraCharge} className="mt-0.5 space-y-0.5 text-xs text-foreground-secondary" />}
                 {effectiveStock <= 0 && (
                   <div className="flex items-center justify-end gap-2">
                     <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">

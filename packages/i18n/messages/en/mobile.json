@@ -1007,6 +1007,13 @@
       "checking": "Checking…",
       "invalid": "Enter a valid 6-digit pincode",
       "failed": "Could not check delivery. Try again."
+    },
+    "option": {
+      "shipsLater": "This option ships {days, plural, one {{days} day} other {{days} days}} later",
+      "extraCharge": "{amount} extra delivery for this option",
+      "lineShipsLater": "Ships {days, plural, one {{days} day} other {{days} days}} later",
+      "lineCharge": "{amount} extra delivery",
+      "included": "Includes {amount} extra delivery for some options"
     }
   },
   "specs": {

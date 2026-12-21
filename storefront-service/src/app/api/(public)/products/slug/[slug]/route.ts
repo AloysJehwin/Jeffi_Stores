@@ -43,6 +43,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                'stock_status', pv.stock_status, 'pricing_type', pv.pricing_type,
                'unit', pv.unit, 'numeric_value', pv.numeric_value,
                'attributes', pv.attributes, 'is_active', pv.is_active,
+               'extra_delivery_days', pv.extra_delivery_days, 'extra_delivery_charge', pv.extra_delivery_charge,
                'variant_images', COALESCE(
                  (SELECT json_agg(vi ORDER BY vi.display_order ASC)
                   FROM variant_images vi WHERE vi.variant_id = pv.id),

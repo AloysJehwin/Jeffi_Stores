@@ -347,6 +347,8 @@ export const VARIANT_COLUMNS: ImportColumn[] = [
     help: 'Ignored when the variant has sub-variants',
   },
   ...intervalPriceColumns('variant.', ['variant'], 'Ignored when the variant has sub-variants'),
+  { key: 'extra_delivery_days', header: 'variant.extra_delivery_days', coerce: 'int', rowTypes: ['variant'], help: 'Days added to delivery for this variant (0-365)' },
+  { key: 'extra_delivery_charge', header: 'variant.extra_delivery_charge', coerce: 'number', rowTypes: ['variant'], help: 'Extra delivery charge, once per order line' },
   {
     key: 'sub_variant_type_on',
     header: 'variant.sub_variant_type_on',
@@ -379,6 +381,8 @@ export const SUB_VARIANT_COLUMNS: ImportColumn[] = [
     rowTypes: ['sub_variant'],
     enumKey: 'stock_status',
   },
+  { key: 'extra_delivery_days', header: 'sub_variant.extra_delivery_days', coerce: 'int', rowTypes: ['sub_variant'], help: 'Blank uses the variant\'s' },
+  { key: 'extra_delivery_charge', header: 'sub_variant.extra_delivery_charge', coerce: 'number', rowTypes: ['sub_variant'], help: 'Blank uses the variant\'s' },
 ]
 
 // Every column, in template order. Header labels are unique across the whole set,

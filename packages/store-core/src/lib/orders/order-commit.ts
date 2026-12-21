@@ -7,6 +7,8 @@ import { createDraftInvoice } from '@/lib/documents/invoice'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import type { DraftBuyNowItem, DraftCartItem, DraftDelivery } from '@/lib/orders/order-draft'
 import { recordDeliverySpeed } from '@/lib/shipping/delivery-speed'
+import { lineExtraDays } from '@/lib/shipping/option-delivery'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { newOrderNumber } from '@/lib/orders/order-number'
@@ -593,10 +595,15 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
 
     const pin = String(address.postal_code ?? '')
     const physicalLines = input.mode === 'cart' ? input.cartItems.filter(i => !digitalIds.has(i.product_id)) : []
+    const options = await loadOptionDelivery(
+      input.mode === 'cart'
+        ? physicalLines.map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id }))
+        : [{ variantId: input.item.variantId, subVariantId: input.item.subVariantId }]
+    )
     const maxExtraDays =
       input.mode === 'cart'
-        ? Math.max(0, ...physicalLines.map(i => Number(i.products.extra_delivery_days ?? 0)))
-        : Number(input.product.extra_delivery_days ?? 0)
+        ? Math.max(0, ...physicalLines.map((i, k) => lineExtraDays(i.products.extra_delivery_days, options[k])))
+        : lineExtraDays(input.product.extra_delivery_days, options[0])
     const maxHandlingDays =
       input.mode === 'cart'
         ? Math.max(0, ...physicalLines.map(i => Number(i.products.handling_days ?? 0)))

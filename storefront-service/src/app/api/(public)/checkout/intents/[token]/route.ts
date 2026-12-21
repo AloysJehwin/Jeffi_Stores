@@ -12,6 +12,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
 
 interface ProductDisplay {
   name: string
@@ -29,6 +30,10 @@ interface ProductDisplay {
   sub_variant_name: string | null
   sub_variant_sku: string | null
   sub_variant_mrp: number | null
+  variant_extra_days: number | null
+  variant_extra_charge: string | null
+  sub_variant_extra_days: number | null
+  sub_variant_extra_charge: string | null
 }
 
 export const dynamic = 'force-dynamic'
@@ -80,7 +85,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
        COALESCE(p.is_digital, FALSE) AS is_digital,
        b.name AS brand_name,
        pv.variant_name, pv.sku AS variant_sku, pv.mrp::float AS variant_mrp,
-       psv.sub_variant_name, psv.sku AS sub_variant_sku, psv.mrp::float AS sub_variant_mrp
+       psv.sub_variant_name, psv.sku AS sub_variant_sku, psv.mrp::float AS sub_variant_mrp,
+       pv.extra_delivery_days AS variant_extra_days, pv.extra_delivery_charge AS variant_extra_charge,
+       psv.extra_delivery_days AS sub_variant_extra_days, psv.extra_delivery_charge AS sub_variant_extra_charge
      FROM products p
      LEFT JOIN brands b ON b.id = p.brand_id
      LEFT JOIN product_variants pv ON pv.id = $2
@@ -91,6 +98,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
 
   const sku = display?.sub_variant_sku || display?.variant_sku || display?.sku || null
   const mrp = display?.sub_variant_mrp ?? display?.variant_mrp ?? display?.mrp ?? null
+  const option = optionDelivery(
+    { extra_delivery_days: display?.variant_extra_days, extra_delivery_charge: display?.variant_extra_charge },
+    { extra_delivery_days: display?.sub_variant_extra_days, extra_delivery_charge: display?.sub_variant_extra_charge }
+  )
 
   // Compute business discount for authenticated users
   let businessDiscount = 0
@@ -143,7 +154,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     prior,
     gstPercentage: display?.gst_percentage ?? null,
     brandName: display?.brand_name || null,
-    extraDeliveryDays: display?.extra_delivery_days ?? 0,
+    extraDeliveryDays: lineExtraDays(display?.extra_delivery_days, option),
+    optionExtraDays: option.extraDays,
+    optionExtraCharge: option.extraCharge,
     handlingDays: display?.handling_days ?? null,
     isDigital: display?.is_digital ?? false,
     businessDiscount,

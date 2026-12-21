@@ -12,6 +12,8 @@ import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import { defaultProvider, enabledProviders, type DeliveryProvider } from '@/lib/shipping/providers'
 import { piecesPerUnit } from '@/lib/catalog/unit-factor'
 import { attachPackSpecs } from '@/lib/packing/boxes'
+import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 
 export interface RateBreakdown {
   charge: number
@@ -34,6 +36,8 @@ export interface RateBreakdown {
   // weight and serviceability, and an all-digital cart quotes 0 without calling the carrier.
   hasDigital?: boolean
   digitalOnly?: boolean
+  /** Extra delivery charge of the lines' variants / sub-variants, already inside charge and totalCharge. */
+  optionCharge?: number
 }
 
 export interface RateInput {
@@ -72,7 +76,7 @@ export async function computeShippingRate(input: RateInput): Promise<RateBreakdo
         )
       : null
   const digitalIds = new Set((digitalRes?.rows ?? []).map(r => r.id))
-  if (digitalIds.size === 0) return computePhysicalShippingRate(input)
+  if (digitalIds.size === 0) return withOptionCharge(await computePhysicalShippingRate(input), items)
 
   const physical = items.filter(i => !(i.productId && digitalIds.has(i.productId)))
   if (physical.length === 0) {
@@ -92,7 +96,16 @@ export async function computeShippingRate(input: RateInput): Promise<RateBreakdo
     }
   }
   const rate = await computePhysicalShippingRate({ ...input, cartItems: physical })
-  return { ...rate, hasDigital: true, digitalOnly: false }
+  return withOptionCharge({ ...rate, hasDigital: true, digitalOnly: false }, physical)
+}
+
+// Added after the delivery rules and the min/max clamp: free delivery and the cap never waive it.
+async function withOptionCharge(rate: RateBreakdown, lines: RateInput['cartItems']): Promise<RateBreakdown> {
+  if (!rate.serviceable) return rate
+  const options = await loadOptionDelivery(lines)
+  const extra = orderOptionCharge(lines.map((l, k) => ({ variantId: l.variantId, subVariantId: l.subVariantId, option: options[k] })))
+  if (!(extra > 0)) return rate
+  return { ...rate, charge: round2(rate.charge + extra), totalCharge: round2(rate.totalCharge + extra), optionCharge: extra }
 }
 
 async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakdown> {

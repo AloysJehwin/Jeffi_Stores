@@ -811,5 +811,12 @@
     "countdownHm": "{h} గం. {m} ని.",
     "countdownM": "{m} ని.",
     "promised": "{speed}: {when} లోపు అందిస్తామని హామీ"
+  },
+  "optionDelivery": {
+    "shipsLater": "ఈ ఎంపిక {days, plural, one {{days} రోజు} other {{days} రోజులు}} ఆలస్యంగా పంపబడుతుంది",
+    "extraCharge": "ఈ ఎంపికకు {amount} అదనపు డెలివరీ ఛార్జీ",
+    "lineShipsLater": "{days, plural, one {{days} రోజు} other {{days} రోజులు}} ఆలస్యంగా పంపబడుతుంది",
+    "lineCharge": "{amount} అదనపు డెలివరీ ఛార్జీ",
+    "included": "కొన్ని ఎంపికల {amount} అదనపు డెలివరీ ఛార్జీ కలిపి ఉంది"
   }
 }

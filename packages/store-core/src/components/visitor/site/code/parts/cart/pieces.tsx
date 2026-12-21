@@ -14,6 +14,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
+import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
@@ -353,6 +354,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
             />
           </div>
           <VariantChips item={item} />
+          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
 
           <LinePrice item={item} info={info} />
 
@@ -420,6 +422,7 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
         </span>
       )}
       <VariantChips item={item} />
+      <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
       <LinePrice item={item} info={info} />
       <div className="mt-3 flex items-center gap-3 flex-wrap">
         <LineQuantity item={item} info={info} c={c} />

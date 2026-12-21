@@ -19,6 +19,8 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
 import { trackAddToCart, trackViewItem } from '@/lib/client/analytics'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { optionDelivery } from '@/lib/shipping/option-delivery'
+import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import StickyAddToCartBar from './pdp/StickyAddToCartBar'
 import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, stickyBarAction } from './pdp/pdp'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
@@ -43,6 +45,8 @@ interface SubVariant {
   price_ex_gst: number | null
   stock_status: string
   is_active: boolean
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface Variant {
@@ -62,6 +66,8 @@ interface Variant {
   sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface ProductUnit {
@@ -191,6 +197,8 @@ export function useProductPurchase({
   const capMessage = useUnitCapMessage()
   const { user } = useAuth()
   const [edd, setEdd] = useState<string | null>(null)
+  // Product days plus the picked option's, set once the selection is known below (effects run after render).
+  const eddDaysRef = useRef(extraDeliveryDays)
   const [addresses, setAddresses] = useState<any[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
@@ -198,7 +206,7 @@ export function useProductPurchase({
   const addressPickerRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!user) {
-      resolveEdd(false, handlingDays, extraDeliveryDays).then(v => {
+      resolveEdd(false, handlingDays, eddDaysRef.current).then(v => {
         if (v) setEdd(v)
       })
       return
@@ -210,7 +218,7 @@ export function useProductPurchase({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, extraDeliveryDays)
+        return resolveEdd(true, handlingDays, eddDaysRef.current)
       })
       .then(v => {
         if (v) setEdd(v)
@@ -221,7 +229,7 @@ export function useProductPurchase({
     setSelectedPin(pin)
     setShowAddressPicker(false)
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${extraDeliveryDays > 0 ? '&extraDays=' + extraDeliveryDays : ''}`
+      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -340,6 +348,18 @@ export function useProductPurchase({
   }, [selectedVariantId, selectedSubVariantId, hasVariants])
 
   const selectedSubVariant = selectedVariant?.sub_variants?.find(sv => sv.id === selectedSubVariantId) ?? null
+  const optionExtra = optionDelivery(selectedVariant, selectedSubVariant)
+  eddDaysRef.current = extraDeliveryDays + optionExtra.extraDays
+  const optionDaysInit = useRef(true)
+  useEffect(() => {
+    if (optionDaysInit.current) {
+      optionDaysInit.current = false
+      return
+    }
+    if (selectedPin) pickAddress(selectedPin)
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current).then(v => v && setEdd(v)).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionExtra.extraDays])
 
   // Show View cart when this product is in the cart. Prefer an exact variant +
   // sub-variant match, but fall back to a product-level match so it still shows
@@ -661,6 +681,7 @@ export function useProductPurchase({
     cartCap,
     addBlocked,
     edd,
+    optionExtra,
     user,
     selectedPin,
     addresses,
@@ -1057,6 +1078,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 </Popover>
               </div>
             )}
+            {effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="mt-0.5 space-y-0.5 text-xs text-foreground-secondary" />}
           </div>
         )}
       </div>

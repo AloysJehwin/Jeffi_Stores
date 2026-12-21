@@ -109,6 +109,9 @@ interface VariantRow {
   product_suppliers?: SupplierRow[]
   subscription_price?: string
   subscription_prices?: Record<string, string>
+  /** Extra delivery days / charge of this option; '' = none. */
+  extra_delivery_days?: string
+  extra_delivery_charge?: string
   is_active?: boolean
   _isDeleted?: boolean
 }
@@ -980,6 +983,8 @@ export default function ProductForm({
             v.use_own_images != null ? !!v.use_own_images : !!(v.variant_images && v.variant_images.length > 0),
           subscription_price: paiseString(v.subscription_price),
           subscription_prices: priceInputs(v.subscription_prices),
+          extra_delivery_days: v.extra_delivery_days != null ? String(v.extra_delivery_days) : '',
+          extra_delivery_charge: paiseString(v.extra_delivery_charge),
           product_suppliers: allSuppliers
             .filter(
               (s: any) =>
@@ -2218,6 +2223,8 @@ export default function ProductForm({
         package_type: draft.package_type || null,
         gtin: draft.gtin.trim() || null,
         mpn: draft.mpn.trim() || null,
+        extra_delivery_days: draft.extra_delivery_days ? Number(draft.extra_delivery_days) : null,
+        extra_delivery_charge: draft.extra_delivery_charge ? Number(draft.extra_delivery_charge) : null,
       }),
     })
     if (!res.ok) {
@@ -2281,6 +2288,8 @@ export default function ProductForm({
       package_type: sv.package_type || '',
       gtin: sv.gtin || '',
       mpn: sv.mpn || '',
+      extra_delivery_days: str(sv.extra_delivery_days),
+      extra_delivery_charge: paiseString(sv.extra_delivery_charge),
     })
   }
 
@@ -2308,6 +2317,8 @@ export default function ProductForm({
       package_type: ed.package_type || null,
       gtin: ed.gtin.trim() || null,
       mpn: ed.mpn.trim() || null,
+      extra_delivery_days: ed.extra_delivery_days ? Number(ed.extra_delivery_days) : null,
+      extra_delivery_charge: ed.extra_delivery_charge ? Number(ed.extra_delivery_charge) : null,
     }
     const res = await fetch(url, {
       method: isDraft ? 'PATCH' : 'PUT',
@@ -2346,6 +2357,8 @@ export default function ProductForm({
       length_cm: v.length_cm || '',
       breadth_cm: v.breadth_cm || '',
       height_cm: v.height_cm || '',
+      extra_delivery_days: v.extra_delivery_days || '',
+      extra_delivery_charge: v.extra_delivery_charge || '',
     }
   }
 
@@ -3313,6 +3326,45 @@ export default function ProductForm({
           )}
         </div>
       )}
+
+      {/* Extra delivery: sub-variants without their own use these */}
+      <div>
+        <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
+          {t('productForm.fields.extraDelivery')}
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+              {t('productForm.fields.extraDeliveryDays')}
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              max="365"
+              value={popupVariant.extra_delivery_days ?? ''}
+              onChange={e => updateVariant(popupIndex, 'extra_delivery_days', e.target.value)}
+              className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+              placeholder={t('productForm.fields.extraDeliveryNone')}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+              {t('productForm.fields.extraDeliveryCharge')}
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={popupVariant.extra_delivery_charge ?? ''}
+              onChange={e => updateVariant(popupIndex, 'extra_delivery_charge', e.target.value)}
+              className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+              placeholder={t('productForm.fields.extraDeliveryNone')}
+            />
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-foreground-muted">{t('productForm.fields.extraDeliveryHint')}</p>
+      </div>
 
       {/* Images */}
       {useMediaTab ? (
@@ -6196,6 +6248,35 @@ export default function ProductForm({
                                     onChange={e => updateVariant(index, 'isbn', e.target.value)}
                                     className={inputCls}
                                     placeholder={t('productForm.fields.forBooks')}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                                    {t('productForm.fields.extraDeliveryDays')}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    step="1"
+                                    min="0"
+                                    max="365"
+                                    value={variant.extra_delivery_days ?? ''}
+                                    onChange={e => updateVariant(index, 'extra_delivery_days', e.target.value)}
+                                    className={inputCls}
+                                    placeholder={t('productForm.fields.extraDeliveryNone')}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                                    {t('productForm.fields.extraDeliveryCharge')}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={variant.extra_delivery_charge ?? ''}
+                                    onChange={e => updateVariant(index, 'extra_delivery_charge', e.target.value)}
+                                    className={inputCls}
+                                    placeholder={t('productForm.fields.extraDeliveryNone')}
                                   />
                                 </div>
                                 {!variant.sub_variant_type_on && (

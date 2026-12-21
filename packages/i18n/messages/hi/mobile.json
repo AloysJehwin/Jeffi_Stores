@@ -1007,6 +1007,13 @@
       "checking": "जाँच रहे हैं…",
       "invalid": "6 अंकों का सही पिनकोड डालें",
       "failed": "डिलीवरी जाँच नहीं हो सकी। फिर कोशिश करें।"
+    },
+    "option": {
+      "shipsLater": "यह विकल्प {days, plural, one {{days} दिन} other {{days} दिन}} देर से भेजा जाएगा",
+      "extraCharge": "इस विकल्प पर {amount} अतिरिक्त डिलीवरी शुल्क",
+      "lineShipsLater": "{days, plural, one {{days} दिन} other {{days} दिन}} देर से भेजा जाएगा",
+      "lineCharge": "{amount} अतिरिक्त डिलीवरी शुल्क",
+      "included": "कुछ विकल्पों का {amount} अतिरिक्त डिलीवरी शुल्क शामिल है"
     }
   },
   "specs": {

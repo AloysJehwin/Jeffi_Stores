@@ -13,6 +13,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
+import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 
 // The checkout's markup, cut from the old CheckoutClient into pieces the built-in checkout and the AI parts both place.
 
@@ -103,6 +104,7 @@ export function OrderItemsList({ c }: P) {
                 </span>
               )}
             </div>
+            <LineDeliveryNote days={buyNowItem.optionExtraDays} charge={buyNowItem.optionExtraCharge} />
             <AddonLineList addons={buyNowItem.addons} />
             {(() => {
               const isBuyNowFractional =
@@ -253,6 +255,7 @@ export function OrderItemsList({ c }: P) {
                     </span>
                   )}
                 </div>
+                <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                 <AddonLineList addons={item.addons} />
                 <p className="text-sm text-foreground-secondary mt-1">
                   {formatMoney(Number(price))} ×{' '}
@@ -504,6 +507,7 @@ export function SummaryLines({ c }: P) {
           </span>
         </div>
       )}
+      {!!shippingCharge && <OptionChargeNote amount={c.optionCharge} className="-mt-2 text-xs text-foreground-muted" />}
       {paymentMethod === 'cod' && codFee > 0 && (
         <div className="flex justify-between text-foreground-secondary text-sm">
           <span>{t('parts.codFee')}</span>

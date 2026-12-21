@@ -811,5 +811,12 @@
     "countdownHm": "{h} மணி {m} நிமிடம்",
     "countdownM": "{m} நிமிடம்",
     "promised": "{speed}: {when}-க்குள் டெலிவரி உறுதி"
+  },
+  "optionDelivery": {
+    "shipsLater": "இந்தத் தேர்வு {days, plural, one {{days} நாள்} other {{days} நாட்கள்}} தாமதமாக அனுப்பப்படும்",
+    "extraCharge": "இந்தத் தேர்வுக்கு {amount} கூடுதல் டெலிவரி கட்டணம்",
+    "lineShipsLater": "{days, plural, one {{days} நாள்} other {{days} நாட்கள்}} தாமதமாக அனுப்பப்படும்",
+    "lineCharge": "{amount} கூடுதல் டெலிவரி கட்டணம்",
+    "included": "சில தேர்வுகளுக்கான {amount} கூடுதல் டெலிவரி கட்டணம் சேர்க்கப்பட்டுள்ளது"
   }
 }

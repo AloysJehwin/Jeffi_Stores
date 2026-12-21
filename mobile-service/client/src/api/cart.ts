@@ -33,6 +33,9 @@ export interface CartLine {
   buy_unit: string | null
   is_digital?: boolean | null
   cart_item_unit?: CartItemUnit | null
+  /** Its variant / sub-variant's extra delivery days and once-per-line charge (0 = none). */
+  option_extra_days?: number
+  option_extra_charge?: number
   products: {
     id: string
     name: string
@@ -112,6 +115,9 @@ export interface BuyNowIntent {
   brandName: string | null
   extraDeliveryDays: number
   handlingDays: number | null
+  /** The variant / sub-variant's own part of extraDeliveryDays, and its once-per-line delivery charge. */
+  optionExtraDays?: number
+  optionExtraCharge?: number
   isDigital: boolean
   businessDiscount: number
 }

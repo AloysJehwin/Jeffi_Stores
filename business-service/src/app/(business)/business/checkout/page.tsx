@@ -19,6 +19,8 @@ import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
+import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
+import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
 
@@ -122,6 +124,8 @@ function CheckoutPage() {
     brandName: string | null
     imageUrl: string | null
     addons?: ResolvedAddon[]
+    optionExtraDays?: number
+    optionExtraCharge?: number
   } | null>(null)
 
   const [buyNowBusinessDiscount, setBuyNowBusinessDiscount] = useState(0)
@@ -276,6 +280,8 @@ function CheckoutPage() {
             brandName: d.brandName || null,
             imageUrl: null,
             addons: Array.isArray(d.addons) ? d.addons : [],
+            optionExtraDays: Number(d.optionExtraDays ?? 0) || 0,
+            optionExtraCharge: Number(d.optionExtraCharge ?? 0) || 0,
           })
           const imageUrl = `/api/products/${d.productId}/primary-image${d.variantId ? `?variantId=${d.variantId}` : ''}`
           fetch(imageUrl)
@@ -385,10 +391,10 @@ function CheckoutPage() {
       ? buyNowItem!.price * buyNowItem!.qty
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
-      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, quantity: buyNowItem!.qty }]
+      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
       : cartItems
           .filter((i: any) => !isDigitalLine(i))
-          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, quantity: Number(i.quantity) }))
+          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity) }))
     if (items.length === 0) return
     fetch('/api/shipping/rate', {
       method: 'POST',
@@ -920,6 +926,7 @@ function CheckoutPage() {
                             </span>
                           )}
                         </div>
+                        <LineDeliveryNote days={buyNowItem.optionExtraDays} charge={buyNowItem.optionExtraCharge} />
                         <AddonLineList addons={buyNowItem.addons} />
                         {(() => {
                           const isBuyNowFractional =
@@ -1081,6 +1088,7 @@ function CheckoutPage() {
                                 </span>
                               )}
                             </div>
+                            <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                             <AddonLineList addons={item.addons} />
                             <p className="text-sm text-foreground-secondary mt-1">
                               ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1386,6 +1394,20 @@ function CheckoutPage() {
                           : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </span>
                     </div>
+                  )}
+                  {!!shippingCharge && (
+                    <OptionChargeNote
+                      className="-mt-2 text-xs text-foreground-muted"
+                      amount={
+                        isBuyNow
+                          ? buyNowItem?.optionExtraCharge
+                          : orderOptionCharge(
+                              cartItems
+                                .filter((i: any) => !isDigitalLine(i))
+                                .map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id, option: { extraDays: 0, extraCharge: Number(i.option_extra_charge ?? 0) } }))
+                            )
+                      }
+                    />
                   )}
                   <div className="border-t border-border-default pt-3">
                     <div className="flex justify-between text-lg font-bold text-foreground">

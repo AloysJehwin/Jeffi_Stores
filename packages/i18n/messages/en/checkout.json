@@ -818,5 +818,12 @@
     "countdownHm": "{h} h {m} min",
     "countdownM": "{m} min",
     "promised": "{speed}: promised by {when}"
+  },
+  "optionDelivery": {
+    "shipsLater": "This option ships {days, plural, one {{days} day} other {{days} days}} later",
+    "extraCharge": "{amount} extra delivery for this option",
+    "lineShipsLater": "Ships {days, plural, one {{days} day} other {{days} days}} later",
+    "lineCharge": "{amount} extra delivery",
+    "included": "Includes {amount} extra delivery for some options"
   }
 }

@@ -21,6 +21,9 @@ interface CartItem {
   price_at_addition: number
   /** The line's 30-day prior price (rule 4(13)), GST-inclusive and ex-GST, per base unit; null when none recorded. */
   prior_price?: PriorPrice | null
+  /** Its variant / sub-variant's extra delivery days and once-per-line charge (0 = none). */
+  option_extra_days?: number
+  option_extra_charge?: number
   buy_mode: string
   buy_unit: string | null
   cart_item_unit?: {

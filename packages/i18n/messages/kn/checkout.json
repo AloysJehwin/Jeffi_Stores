@@ -811,5 +811,12 @@
     "countdownHm": "{h} ಗಂಟೆ {m} ನಿಮಿಷ",
     "countdownM": "{m} ನಿಮಿಷ",
     "promised": "{speed}: {when} ಒಳಗೆ ತಲುಪಿಸುವ ಭರವಸೆ"
+  },
+  "optionDelivery": {
+    "shipsLater": "ಈ ಆಯ್ಕೆ {days, plural, one {{days} ದಿನ} other {{days} ದಿನಗಳು}} ತಡವಾಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
+    "extraCharge": "ಈ ಆಯ್ಕೆಗೆ {amount} ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ಶುಲ್ಕ",
+    "lineShipsLater": "{days, plural, one {{days} ದಿನ} other {{days} ದಿನಗಳು}} ತಡವಾಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
+    "lineCharge": "{amount} ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ಶುಲ್ಕ",
+    "included": "ಕೆಲವು ಆಯ್ಕೆಗಳ {amount} ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ಶುಲ್ಕ ಸೇರಿದೆ"
   }
 }

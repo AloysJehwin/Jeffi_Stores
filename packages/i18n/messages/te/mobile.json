@@ -1007,6 +1007,13 @@
       "checking": "తనిఖీ చేస్తోంది…",
       "invalid": "సరైన 6 అంకెల పిన్‌కోడ్ నమోదు చేయండి",
       "failed": "డెలివరీ తనిఖీ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."
+    },
+    "option": {
+      "shipsLater": "ఈ ఎంపిక {days, plural, one {{days} రోజు} other {{days} రోజులు}} ఆలస్యంగా పంపబడుతుంది",
+      "extraCharge": "ఈ ఎంపికకు {amount} అదనపు డెలివరీ ఛార్జీ",
+      "lineShipsLater": "{days, plural, one {{days} రోజు} other {{days} రోజులు}} ఆలస్యంగా పంపబడుతుంది",
+      "lineCharge": "{amount} అదనపు డెలివరీ ఛార్జీ",
+      "included": "కొన్ని ఎంపికల {amount} అదనపు డెలివరీ ఛార్జీ కలిపి ఉంది"
     }
   },
   "specs": {

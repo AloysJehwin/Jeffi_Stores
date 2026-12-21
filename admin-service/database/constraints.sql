@@ -2118,6 +2118,10 @@ ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_gtin_so
 ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_gtin_confidence_check CHECK (((gtin_confidence IS NULL) OR ((gtin_confidence)::text = ANY ((ARRAY['exact'::character varying, 'part_number'::character varying, 'reviewed'::character varying])::text[]))));
 ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_gtin_source_check CHECK (((gtin_source IS NULL) OR ((gtin_source)::text = ANY ((ARRAY['amazon'::character varying, 'brand_sheet'::character varying, 'scan'::character varying, 'manual'::character varying])::text[]))));
 ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_gtin_confidence_check CHECK (((gtin_confidence IS NULL) OR ((gtin_confidence)::text = ANY ((ARRAY['exact'::character varying, 'part_number'::character varying, 'reviewed'::character varying])::text[]))));
+ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_extra_delivery_days_check CHECK (extra_delivery_days IS NULL OR (extra_delivery_days >= 0 AND extra_delivery_days <= 365));
+ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_extra_delivery_charge_check CHECK (extra_delivery_charge IS NULL OR extra_delivery_charge >= 0);
+ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_extra_delivery_days_check CHECK (extra_delivery_days IS NULL OR (extra_delivery_days >= 0 AND extra_delivery_days <= 365));
+ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_extra_delivery_charge_check CHECK (extra_delivery_charge IS NULL OR extra_delivery_charge >= 0);
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_channel_check CHECK (((channel)::text = ANY ((ARRAY['amazon'::character varying, 'flipkart'::character varying, 'myntra'::character varying, 'ajio'::character varying])::text[])));
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_pkey PRIMARY KEY (id);

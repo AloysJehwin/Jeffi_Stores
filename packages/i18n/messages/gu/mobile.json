@@ -1007,6 +1007,13 @@
       "checking": "તપાસી રહ્યા છીએ…",
       "invalid": "6 અંકનો માન્ય પિનકોડ લખો",
       "failed": "ડિલિવરી તપાસી શકાઈ નહીં. ફરી પ્રયાસ કરો."
+    },
+    "option": {
+      "shipsLater": "આ વિકલ્પ {days, plural, one {{days} દિવસ} other {{days} દિવસ}} મોડો મોકલાશે",
+      "extraCharge": "આ વિકલ્પ માટે {amount} વધારાનો ડિલિવરી ચાર્જ",
+      "lineShipsLater": "{days, plural, one {{days} દિવસ} other {{days} દિવસ}} મોડું મોકલાશે",
+      "lineCharge": "{amount} વધારાનો ડિલિવરી ચાર્જ",
+      "included": "કેટલાક વિકલ્પોનો {amount} વધારાનો ડિલિવરી ચાર્જ સામેલ છે"
     }
   },
   "specs": {

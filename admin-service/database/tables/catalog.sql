@@ -390,6 +390,9 @@ CREATE TABLE public.product_sub_variants (
     gtin_source character varying(16),
     gtin_confidence character varying(16),
     gtin_updated_at timestamp with time zone,
+    -- Added to the product's delivery time and charged once per order line; NULL falls back to the variant.
+    extra_delivery_days integer,
+    extra_delivery_charge numeric(10,2),
     CONSTRAINT product_sub_variants_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 
@@ -484,6 +487,9 @@ CREATE TABLE public.product_variants (
     stock_status character varying(20) DEFAULT 'In Stock'::character varying NOT NULL,
     subscription_price numeric(12,2),
     subscription_prices jsonb DEFAULT '{}'::jsonb NOT NULL,
+    -- Added to the product's delivery time and charged once per order line; NULL = none.
+    extra_delivery_days integer,
+    extra_delivery_charge numeric(10,2),
     CONSTRAINT product_variants_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 

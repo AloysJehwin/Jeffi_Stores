@@ -1007,6 +1007,13 @@
       "checking": "तपासत आहे…",
       "invalid": "6 अंकी वैध पिनकोड टाका",
       "failed": "डिलिव्हरी तपासता आली नाही. पुन्हा प्रयत्न करा."
+    },
+    "option": {
+      "shipsLater": "हा पर्याय {days, plural, one {{days} दिवस} other {{days} दिवस}} उशिरा पाठवला जाईल",
+      "extraCharge": "या पर्यायासाठी {amount} अतिरिक्त डिलिव्हरी शुल्क",
+      "lineShipsLater": "{days, plural, one {{days} दिवस} other {{days} दिवस}} उशिरा पाठवले जाईल",
+      "lineCharge": "{amount} अतिरिक्त डिलिव्हरी शुल्क",
+      "included": "काही पर्यायांचे {amount} अतिरिक्त डिलिव्हरी शुल्क समाविष्ट आहे"
     }
   },
   "specs": {

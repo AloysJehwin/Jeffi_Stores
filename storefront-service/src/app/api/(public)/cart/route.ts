@@ -20,6 +20,7 @@ import { withApiErrors } from '@storefront/lib/api-messages'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
 import { getPriorPrices } from '@/lib/catalog/prior-price'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 
 const AddCartSchema = z
   .object({
@@ -202,7 +203,10 @@ async function handleGet(request: NextRequest) {
     // Rule 4(13): each line's prior price, per base unit on both GST bases; the line works out what it shows. Trade buyers see none.
     const priors = who.isBusiness ? [] : await getPriorPrices(lines.map(l => ({ productId: l.product_id, variantId: l.variant_id, subVariantId: l.sub_variant_id })))
     const priced = who.isBusiness ? lines : lines.map((l, i) => ({ ...l, prior_price: priors[i] ?? null }))
-    return NextResponse.json({ items: await localizeLineItems(priced, new URL(request.url).searchParams.get('locale')) })
+    // The variant / sub-variant's extra delivery days and once-per-line charge, for the cart and checkout notes.
+    const options = await loadOptionDelivery(priced.map((l: any) => ({ variantId: l.variant_id, subVariantId: l.sub_variant_id })))
+    const withOptions = priced.map((l, i) => ({ ...l, option_extra_days: options[i].extraDays, option_extra_charge: options[i].extraCharge }))
+    return NextResponse.json({ items: await localizeLineItems(withOptions, new URL(request.url).searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')

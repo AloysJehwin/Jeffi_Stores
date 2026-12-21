@@ -17,6 +17,7 @@ import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
 import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
 import CartLineAddons from '@/components/shared/CartLineAddons'
+import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 
 interface AppliedCoupon {
   couponId: string
@@ -342,6 +343,7 @@ export default function CartPage() {
                               </span>
                             )}
                           </div>
+                          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
 
                           <div className="mt-2 flex flex-col gap-0.5">
                             {itemDiscountPct > 0 ? (
@@ -654,6 +656,7 @@ export default function CartPage() {
                               </span>
                             )}
                           </div>
+                          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                           <p className="text-sm font-bold text-primary-600 dark:text-primary-400 mt-1">
                             ₹
                             {Number(price).toLocaleString('en-IN', {

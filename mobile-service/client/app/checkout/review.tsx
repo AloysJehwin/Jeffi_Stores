@@ -47,6 +47,8 @@ interface ShippingQuote {
   source?: string
   freeShippingThreshold?: number
   error?: string
+  /** Variants' / sub-variants' extra delivery charge, already inside charge. */
+  optionCharge?: number
 }
 
 const HEADING = 'font-display text-xl font-extrabold text-foreground'
@@ -117,6 +119,7 @@ export default function CheckoutReviewScreen() {
   const tr = useTranslations('mobile.checkout')
   const cartTr = useTranslations('mobile.cart')
   const coupons = useTranslations('mobile.coupons')
+  const deliveryTr = useTranslations('mobile.delivery')
   const common = useTranslations('common')
   const updatesVia = useUpdateChannelsLabel()
   const qc = useQueryClient()
@@ -310,7 +313,9 @@ export default function CheckoutReviewScreen() {
   const codFee = isCod && shipQ.data?.codFee != null ? Number(shipQ.data.codFee) : 0
 
   const physical = cartItems.filter(i => !isDigitalLine(i))
-  const extraDays = isBuyNow ? Number(buyNow!.extraDeliveryDays ?? 0) : Math.max(0, ...physical.map(i => Number(i.products?.extra_delivery_days ?? 0)))
+  const extraDays = isBuyNow
+    ? Number(buyNow!.extraDeliveryDays ?? 0)
+    : Math.max(0, ...physical.map(i => Number(i.products?.extra_delivery_days ?? 0) + Number(i.option_extra_days ?? 0)))
   const handlingDays = isBuyNow ? Number(buyNow!.handlingDays ?? 0) : Math.max(0, ...physical.map(i => Number(i.products?.handling_days ?? 0)))
   const eddQ = useQuery({
     queryKey: ['checkout-edd', pin, extraDays, handlingDays],
@@ -642,6 +647,9 @@ export default function CheckoutReviewScreen() {
                 <Text className="text-sm text-foreground-muted">{tr('summary.selectAddress')}</Text>
               )}
             </View>
+            {!allDigital && !isLoadingShipping && !shippingError && !!shippingCharge && Number(shipQ.data?.optionCharge ?? 0) > 0 ? (
+              <Text className="-mt-1 text-xs text-foreground-muted">{deliveryTr('option.included', { amount: money(Number(shipQ.data?.optionCharge)) })}</Text>
+            ) : null}
             {shippingCharge === 0 && shippingMeta?.source === 'free_threshold' && shippingMeta.freeShippingThreshold ? (
               <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">
                 {tr('summary.freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
