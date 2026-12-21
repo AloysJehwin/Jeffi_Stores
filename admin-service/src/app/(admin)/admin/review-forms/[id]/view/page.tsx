@@ -104,7 +104,7 @@ export default async function ReviewFormViewPage({
           ]}
           actions={
             <>
-            <ShareMenu title={form.title} />
+            <ShareMenu title={form.title} task />
             <RequireWrite scope="review_forms">
             {form.is_draft ? (
               <Link

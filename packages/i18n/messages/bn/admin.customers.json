@@ -2955,7 +2955,8 @@
       "marketing": "মার্কেটিং ও ক্যাম্পেইন",
       "crm": "গ্রাহক পরিচালনা",
       "operations": "পরিচালনা ও অর্থ",
-      "data": "ডেটা ও অ্যাডমিন"
+      "data": "ডেটা ও অ্যাডমিন",
+      "tasks": "কাজ"
     },
     "time": {
       "justNow": "এইমাত্র",
@@ -3405,6 +3406,74 @@
       "list_admin_tools": {
         "label": "সব টুলের তালিকা",
         "description": "এজেন্টের নাগালে থাকা প্রতিটি টুল দেখুন"
+      },
+      "search_tasks": {
+        "label": "কাজ খুঁজুন",
+        "description": "লেখা, দায়িত্বপ্রাপ্ত, অবস্থা, প্রজেক্ট, শেষ তারিখ বা স্প্রিন্ট দিয়ে খুঁজুন"
+      },
+      "get_task": {
+        "label": "কাজের বিবরণ",
+        "description": "মন্তব্য, লিংক ও ইতিহাস সহ একটি কাজ"
+      },
+      "get_task_board": {
+        "label": "কাজের বোর্ড",
+        "description": "প্রজেক্ট বোর্ডের কলাম, সংখ্যা ও কার্ড"
+      },
+      "list_task_projects": {
+        "label": "কাজের প্রজেক্ট",
+        "description": "প্রজেক্ট, ওয়ার্কফ্লো অবস্থা ও স্প্রিন্ট"
+      },
+      "list_task_people": {
+        "label": "কাজের মানুষ",
+        "description": "যে অ্যাডমিনদের কাজ দেওয়া যায়"
+      },
+      "get_tasks_for_record": {
+        "label": "রেকর্ডের কাজ",
+        "description": "অর্ডার, গ্রাহক, পণ্য ইত্যাদির সাথে যুক্ত কাজ"
+      },
+      "propose_create_task": {
+        "label": "কাজ তৈরি করুন",
+        "description": "স্টোর রেকর্ডের সাথে যুক্ত নতুন কাজের প্রস্তাব"
+      },
+      "propose_update_task": {
+        "label": "কাজ হালনাগাদ",
+        "description": "কাজের ফিল্ড বদলানোর প্রস্তাব"
+      },
+      "propose_move_task": {
+        "label": "কাজ সরান",
+        "description": "কাজকে অন্য অবস্থায় সরানোর প্রস্তাব"
+      },
+      "propose_comment_on_task": {
+        "label": "কাজে মন্তব্য",
+        "description": "@উল্লেখ সহ মন্তব্যের প্রস্তাব"
+      },
+      "propose_link_tasks": {
+        "label": "কাজ যুক্ত করুন",
+        "description": "ব্লক, সম্পর্কিত, ডুপ্লিকেট বা ক্লোন লিংকের প্রস্তাব"
+      },
+      "propose_link_task_record": {
+        "label": "রেকর্ড যুক্ত করুন",
+        "description": "কাজকে স্টোর রেকর্ডের সাথে যুক্ত করার প্রস্তাব"
+      },
+      "propose_log_task_work": {
+        "label": "কাজের সময় লিখুন",
+        "description": "কাজে খরচ হওয়া সময় লেখার প্রস্তাব"
+      },
+      "propose_task_reminder": {
+        "label": "আমাকে মনে করান",
+        "description": "রিমাইন্ডার বা কাজে নজর রাখার প্রস্তাব"
+      },
+      "propose_sprint_action": {
+        "label": "স্প্রিন্ট পদক্ষেপ",
+        "description": "স্প্রিন্ট তৈরি, শুরু বা শেষ করার প্রস্তাব"
+      },
+      "propose_bulk_update_tasks": {
+        "label": "অনেক কাজে বদল",
+        "description": "অনেক কাজে একই বদলের প্রস্তাব"
+      },
+      "propose_delete_task": {
+        "label": "কাজ মুছুন",
+        "description": "কাজ চিরতরে মোছার প্রস্তাব"
       }
     }
   },

@@ -134,7 +134,7 @@ SELECT
   (SELECT COUNT(*) FROM life WHERE n = 1 AND first_at < NOW() - INTERVAL '30 days' AND first_at >= NOW() - INTERVAL '90 days') AS no_second_order,
   (SELECT COUNT(*) FROM customer_health ch JOIN users u ON u.id = ch.user_id AND u.is_guest = false
     WHERE ch.score < 40
-      AND NOT EXISTS (SELECT 1 FROM customer_tasks ct WHERE ct.user_id = ch.user_id AND ct.status IN ('pending', 'in_progress'))) AS critical_no_task,
+      AND NOT EXISTS (SELECT 1 FROM tasks ct WHERE ct.user_id = ch.user_id AND ct.status IN ('pending', 'in_progress'))) AS critical_no_task,
   (SELECT COUNT(*) FROM users u WHERE u.is_guest = false AND u.created_at >= NOW() - INTERVAL '14 days'
       AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)) AS new_leads
 `

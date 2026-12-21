@@ -84,11 +84,12 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
       else if (status === 'completed') wheres.push(`ct.status = 'completed'`)
       vals.push(lim)
       const rows = await queryMany(
-        `SELECT ct.id::text, ct.title, ct.description, ct.priority, ct.status,
+        `SELECT ct.id::text, p.key || '-' || ct.number AS key, ct.type, ct.title, ct.description, ct.priority, ct.status,
                 ct.due_date, ct.completed_at, ct.created_at,
                 COALESCE(NULLIF(TRIM(aau.first_name || ' ' || COALESCE(aau.last_name, '')), ''), aau.email) AS assigned_to_username,
                 ct.assigned_to::text
-           FROM customer_tasks ct
+           FROM tasks ct
+           LEFT JOIN task_projects p ON p.id = ct.project_id
            LEFT JOIN admins aa ON aa.id = ct.assigned_to
            LEFT JOIN users aau ON aau.id = aa.user_id
           WHERE ${wheres.join(' AND ')}
@@ -200,7 +201,7 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
   },
   {
     name: 'list_open_tasks',
-    description: 'All open customer tasks across the store, optionally filtered by assignee admin id.',
+    description: 'All open tasks (issues such as OPS-42) across the store, customer follow-ups and team work alike, optionally filtered by assignee admin id.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -219,12 +220,12 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
       }
       vals.push(lim)
       const rows = await queryMany(
-        `SELECT ct.id::text, ct.title, ct.priority, ct.status, ct.due_date, ct.created_at,
+        `SELECT ct.id::text, p.key || '-' || ct.number AS key, ct.type, ct.title, ct.priority, ct.status, ct.due_date, ct.created_at,
                 ct.user_id::text AS customer_id,
-                u.email AS customer_email,
                 COALESCE(NULLIF(TRIM(u.first_name || ' ' || COALESCE(u.last_name,'')), ''), u.email) AS customer_name,
                 COALESCE(NULLIF(TRIM(aau.first_name || ' ' || COALESCE(aau.last_name, '')), ''), aau.email) AS assigned_to_username
-           FROM customer_tasks ct
+           FROM tasks ct
+           LEFT JOIN task_projects p ON p.id = ct.project_id
            LEFT JOIN users u ON u.id = ct.user_id
            LEFT JOIN admins aa ON aa.id = ct.assigned_to
            LEFT JOIN users aau ON aau.id = aa.user_id
@@ -386,7 +387,7 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
   },
   {
     name: 'propose_create_customer_task',
-    description: 'Propose creating a follow-up task on a customer.',
+    description: 'Propose a quick follow-up task on a customer. For anything more (project, type, sprint, labels, other linked records) use propose_create_task with records [{ kind: "customer", id }].',
     inputSchema: {
       type: 'object',
       properties: {
@@ -477,7 +478,7 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
         `SELECT ct.id::text, ct.title, ct.status, ct.user_id::text,
                 u.email AS customer_email,
                 COALESCE(NULLIF(TRIM(u.first_name || ' ' || COALESCE(u.last_name, '')), ''), u.email) AS customer_name
-           FROM customer_tasks ct
+           FROM tasks ct
            LEFT JOIN users u ON u.id = ct.user_id
           WHERE ct.id = $1::uuid LIMIT 1`,
         [tid]

@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed API test (jeffi_test tier) — customer tasks (list/create + per-task patch/delete).
-// Scope gate, real customer_tasks writes, status filter, completion side-effect, validation.
+// Scope gate, real tasks writes, status filter, completion side-effect, validation.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
@@ -41,7 +41,7 @@ describe.skipIf(!API_DB_ENABLED)('admin customers/[id]/tasks API (real DB)', () 
 
   afterAll(async () => {
     await db.query(`DELETE FROM customer_activity_log WHERE user_id = $1`, [userId]).catch(() => {})
-    await db.query(`DELETE FROM customer_tasks WHERE user_id = $1`, [userId]).catch(() => {})
+    await db.query(`DELETE FROM tasks WHERE user_id = $1`, [userId]).catch(() => {})
     await db.query(`DELETE FROM users WHERE id = $1`, [userId]).catch(() => {})
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type='admin'`, [FIXTURES.adminId]).catch(() => {})
     await endPool()
@@ -72,7 +72,7 @@ describe.skipIf(!API_DB_ENABLED)('admin customers/[id]/tasks API (real DB)', () 
     expect(body.success).toBe(true)
     taskId = body.taskId
     const row = await db.queryOne<{ title: string; priority: string; status: string; created_by: string }>(
-      `SELECT title, priority, status, created_by FROM customer_tasks WHERE id = $1`,
+      `SELECT title, priority, status, created_by FROM tasks WHERE id = $1`,
       [taskId]
     )
     expect(row?.title).toBe(`Call back ${sfx}`)
@@ -103,7 +103,7 @@ describe.skipIf(!API_DB_ENABLED)('admin customers/[id]/tasks API (real DB)', () 
     )
     expect(res.status).toBe(200)
     const row = await db.queryOne<{ status: string; completed_by: string; completed_at: string | null }>(
-      `SELECT status, completed_by, completed_at FROM customer_tasks WHERE id = $1`,
+      `SELECT status, completed_by, completed_at FROM tasks WHERE id = $1`,
       [taskId]
     )
     expect(row?.status).toBe('completed')
@@ -117,7 +117,7 @@ describe.skipIf(!API_DB_ENABLED)('admin customers/[id]/tasks API (real DB)', () 
       { params: Promise.resolve({ id: userId, taskId }) }
     )
     expect(res.status).toBe(200)
-    const row = await db.queryOne(`SELECT 1 FROM customer_tasks WHERE id = $1`, [taskId])
+    const row = await db.queryOne(`SELECT 1 FROM tasks WHERE id = $1`, [taskId])
     expect(row).toBeNull()
   })
 })

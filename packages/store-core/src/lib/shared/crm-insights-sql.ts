@@ -294,17 +294,17 @@ SELECT COUNT(*) FILTER (WHERE ${OPEN_TASK}) AS open,
        COUNT(*) FILTER (WHERE ${OPEN_TASK} AND ct.auto_created) AS open_auto,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (ct.completed_at - ct.created_at)) / 3600)
          FILTER (WHERE ct.status = 'completed' AND ct.completed_at >= ${w.startExpr} AND ct.completed_at > ct.created_at) AS median_hours
-  FROM customer_tasks ct WHERE TRUE${scoped('ct', s)}
+  FROM tasks ct WHERE ct.user_id IS NOT NULL${scoped('ct', s)}
 `
 
 export const tasksByAssigneeSql = (s: CrmSegment) => `
 WITH ${segCte(s)}
 SELECT ct.assigned_to, au.first_name, au.last_name, COUNT(*) AS open,
        COUNT(*) FILTER (WHERE ct.due_date < CURRENT_DATE) AS overdue
-  FROM customer_tasks ct
+  FROM tasks ct
   LEFT JOIN admins a ON a.id = ct.assigned_to
   LEFT JOIN users au ON au.id = a.user_id
- WHERE ${OPEN_TASK}${scoped('ct', s)}
+ WHERE ${OPEN_TASK} AND ct.user_id IS NOT NULL${scoped('ct', s)}
  GROUP BY ct.assigned_to, au.first_name, au.last_name
  ORDER BY open DESC LIMIT 10
 `

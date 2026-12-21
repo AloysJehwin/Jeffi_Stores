@@ -2955,7 +2955,8 @@
       "marketing": "मार्केटिंग आणि मोहिमा",
       "crm": "ग्राहक कामकाज",
       "operations": "कामकाज आणि वित्त",
-      "data": "डेटा आणि अॅडमिन"
+      "data": "डेटा आणि अॅडमिन",
+      "tasks": "कामे"
     },
     "time": {
       "justNow": "आत्ताच",
@@ -3405,6 +3406,74 @@
       "list_admin_tools": {
         "label": "सर्व टूलची यादी",
         "description": "एजंटकडे असलेले प्रत्येक टूल तपासा"
+      },
+      "search_tasks": {
+        "label": "कामे शोधा",
+        "description": "मजकूर, जबाबदार, स्थिती, प्रोजेक्ट, अंतिम तारीख किंवा स्प्रिंटने शोधा"
+      },
+      "get_task": {
+        "label": "कामाचा तपशील",
+        "description": "टिप्पण्या, लिंक आणि इतिहासासह एक काम"
+      },
+      "get_task_board": {
+        "label": "काम बोर्ड",
+        "description": "प्रोजेक्ट बोर्डचे स्तंभ, संख्या आणि कार्ड"
+      },
+      "list_task_projects": {
+        "label": "काम प्रोजेक्ट",
+        "description": "प्रोजेक्ट, वर्कफ्लो स्थिती आणि स्प्रिंट"
+      },
+      "list_task_people": {
+        "label": "कामाचे लोक",
+        "description": "ज्यांना कामे सोपवता येतात असे अ‍ॅडमिन"
+      },
+      "get_tasks_for_record": {
+        "label": "रेकॉर्डची कामे",
+        "description": "ऑर्डर, ग्राहक, उत्पादन इत्यादींशी जोडलेली कामे"
+      },
+      "propose_create_task": {
+        "label": "काम तयार करा",
+        "description": "स्टोअर रेकॉर्डशी जोडलेले नवीन काम सुचवा"
+      },
+      "propose_update_task": {
+        "label": "काम बदला",
+        "description": "कामाची फील्ड बदलण्याचा प्रस्ताव"
+      },
+      "propose_move_task": {
+        "label": "काम हलवा",
+        "description": "काम दुसऱ्या स्थितीत हलवण्याचा प्रस्ताव"
+      },
+      "propose_comment_on_task": {
+        "label": "कामावर टिप्पणी",
+        "description": "@उल्लेखांसह टिप्पणीचा प्रस्ताव"
+      },
+      "propose_link_tasks": {
+        "label": "कामे जोडा",
+        "description": "ब्लॉक, संबंधित, डुप्लिकेट किंवा क्लोन लिंकचा प्रस्ताव"
+      },
+      "propose_link_task_record": {
+        "label": "रेकॉर्ड जोडा",
+        "description": "कामाला स्टोअर रेकॉर्डशी जोडण्याचा प्रस्ताव"
+      },
+      "propose_log_task_work": {
+        "label": "कामाचा वेळ नोंदवा",
+        "description": "कामावर घालवलेला वेळ नोंदवण्याचा प्रस्ताव"
+      },
+      "propose_task_reminder": {
+        "label": "मला आठवण करा",
+        "description": "स्मरणपत्र किंवा कामावर लक्ष ठेवण्याचा प्रस्ताव"
+      },
+      "propose_sprint_action": {
+        "label": "स्प्रिंट कृती",
+        "description": "स्प्रिंट तयार करणे, सुरू करणे किंवा पूर्ण करण्याचा प्रस्ताव"
+      },
+      "propose_bulk_update_tasks": {
+        "label": "अनेक कामांत बदल",
+        "description": "अनेक कामांवर एकच बदल करण्याचा प्रस्ताव"
+      },
+      "propose_delete_task": {
+        "label": "काम हटवा",
+        "description": "काम कायमचे हटवण्याचा प्रस्ताव"
       }
     }
   },

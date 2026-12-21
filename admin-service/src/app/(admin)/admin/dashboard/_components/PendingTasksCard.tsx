@@ -13,6 +13,7 @@ interface Task {
   due_date?: string | null
   overdue?: boolean
   priority?: string
+  key?: string | null
 }
 
 export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]; viewAllHref: string }) {
@@ -89,7 +90,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                 {paginated.map(task => (
                   <li key={task.id}>
                     <Link
-                      href={viewAllHref}
+                      href={task.key ? `${viewAllHref}/${task.key}` : viewAllHref}
                       className="flex items-center gap-3 px-4 sm:px-5 py-2.5 group hover:bg-surface-secondary transition-colors"
                     >
                       <span

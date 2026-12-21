@@ -2955,7 +2955,8 @@
       "marketing": "Marketing & Campaigns",
       "crm": "Customer Ops",
       "operations": "Operations & Finance",
-      "data": "Data & Admin"
+      "data": "Data & Admin",
+      "tasks": "Tasks"
     },
     "time": {
       "justNow": "just now",
@@ -3405,6 +3406,74 @@
       "list_admin_tools": {
         "label": "List all tools",
         "description": "Introspect every tool the agent has access to"
+      },
+      "search_tasks": {
+        "label": "Find tasks",
+        "description": "Search by text, assignee, status, project, due date or sprint"
+      },
+      "get_task": {
+        "label": "Task details",
+        "description": "One task with comments, links and history"
+      },
+      "get_task_board": {
+        "label": "Task board",
+        "description": "Columns, counts and cards of a project's board"
+      },
+      "list_task_projects": {
+        "label": "Task projects",
+        "description": "Projects, workflow statuses and sprints"
+      },
+      "list_task_people": {
+        "label": "Task people",
+        "description": "Admins tasks can be assigned to"
+      },
+      "get_tasks_for_record": {
+        "label": "Tasks on a record",
+        "description": "Tasks linked to an order, customer, product and more"
+      },
+      "propose_create_task": {
+        "label": "Create task",
+        "description": "Propose a new task, linked to store records"
+      },
+      "propose_update_task": {
+        "label": "Update task",
+        "description": "Propose changing a task's fields"
+      },
+      "propose_move_task": {
+        "label": "Move task",
+        "description": "Propose moving a task to another status"
+      },
+      "propose_comment_on_task": {
+        "label": "Comment on task",
+        "description": "Propose a comment, with @mentions"
+      },
+      "propose_link_tasks": {
+        "label": "Link tasks",
+        "description": "Propose blocks, relates, duplicates or clones links"
+      },
+      "propose_link_task_record": {
+        "label": "Link a record",
+        "description": "Propose linking a task to a store record"
+      },
+      "propose_log_task_work": {
+        "label": "Log work",
+        "description": "Propose logging time spent on a task"
+      },
+      "propose_task_reminder": {
+        "label": "Remind me",
+        "description": "Propose a reminder or watching a task"
+      },
+      "propose_sprint_action": {
+        "label": "Sprint action",
+        "description": "Propose creating, starting or completing a sprint"
+      },
+      "propose_bulk_update_tasks": {
+        "label": "Bulk task change",
+        "description": "Propose one change on many tasks"
+      },
+      "propose_delete_task": {
+        "label": "Delete task",
+        "description": "Propose deleting a task for good"
       }
     }
   },

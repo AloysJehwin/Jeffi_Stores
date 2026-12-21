@@ -122,7 +122,7 @@ export default function AdminShell({
     <AdminHostProvider host={host}>
       <AnchorProvider endpoint="/api/admin/search/anchors">
       <AdminScopesProvider role={role} scopes={scopes}>
-      <ShareProvider teamBase="/api/admin/team-hub">
+      <ShareProvider teamBase="/api/admin/team-hub" tasks>
       <AdminAgentProvider adminId={adminId} enabled={canUseAgent} showButton={agentDockButton}>
       <ProductPreviewProvider>
       <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">

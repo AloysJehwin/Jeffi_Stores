@@ -822,7 +822,11 @@
       "allProducts": "All products",
       "categoryPages": "Category pages",
       "brandPages": "Brand pages",
-      "businessHomepage": "Business homepage"
+      "businessHomepage": "Business homepage",
+      "myDashboard": "My dashboard",
+      "board": "Board",
+      "backlog": "Backlog",
+      "taskSettings": "Task settings"
     },
     "actions": {
       "newProduct": "New product",
@@ -838,7 +842,8 @@
       "newScenario": "New campaign scenario",
       "newMessage": "New message",
       "newReviewForm": "New review form",
-      "newServiceAccount": "New service account"
+      "newServiceAccount": "New service account",
+      "newTask": "New task"
     },
     "placeholder": "Search pages, orders, products…",
     "label": "Search the admin",
@@ -1085,7 +1090,8 @@
     "kinds": {
       "order": "order",
       "product": "product",
-      "customer": "customer"
+      "customer": "customer",
+      "task": "task"
     },
     "onEntity": "On {kind} {id}",
     "onSection": "On {section}",
@@ -1246,6 +1252,22 @@
       "newThisWeek": {
         "label": "New this week",
         "prompt": "Show me customers who signed up in the last 7 days, ordered by recency"
+      },
+      "summariseTask": {
+        "label": "Summarise this task",
+        "prompt": "Summarise this task: status, who has it, what blocks it and the latest comments"
+      },
+      "moveTask": {
+        "label": "Move it on",
+        "prompt": "Move this task to its next status"
+      },
+      "commentTask": {
+        "label": "Add a comment",
+        "prompt": "Comment on this task: "
+      },
+      "createTaskHere": {
+        "label": "Create a task",
+        "prompt": "Create a task linked to this: "
       }
     },
     "quotation": {
@@ -2961,11 +2983,11 @@
     },
     "tasksRead": {
       "label": "Tasks (Read)",
-      "description": "View team tasks and follow-ups"
+      "description": "View issues, boards, sprints and task dashboards; watch issues and set own reminders"
     },
     "tasksWrite": {
       "label": "Tasks (Write)",
-      "description": "Create, assign and complete team tasks"
+      "description": "Create, edit, move and assign issues, run sprints and set up task workflows"
     },
     "packingSlipsRead": {
       "label": "Packing Slips (Read)",

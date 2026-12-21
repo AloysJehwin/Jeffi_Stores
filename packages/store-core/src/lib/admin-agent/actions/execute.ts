@@ -40,6 +40,19 @@ import {
 } from './customers'
 import { createPickupRequest, syncDelhiveryStatuses, payPayable, exportGstr1 } from './ops'
 import { runGoogleAdsAction } from './google-ads'
+import {
+  createTask,
+  updateTask,
+  moveTask,
+  commentTask,
+  linkTasks,
+  linkTaskRecord,
+  logTaskWork,
+  taskReminder,
+  sprintAction,
+  bulkUpdateTasks,
+  deleteTask,
+} from './tasks'
 
 const HANDLERS: Record<string, ActionHandler> = {
   send_test_email: sendTestEmail,
@@ -72,6 +85,17 @@ const HANDLERS: Record<string, ActionHandler> = {
   remove_customer_tag: removeCustomerTag,
   create_customer_task: createCustomerTask,
   close_customer_task: closeCustomerTask,
+  create_task: createTask,
+  update_task: updateTask,
+  move_task: moveTask,
+  comment_task: commentTask,
+  link_tasks: linkTasks,
+  link_task_record: linkTaskRecord,
+  log_task_work: logTaskWork,
+  task_reminder: taskReminder,
+  sprint_action: sprintAction,
+  bulk_update_tasks: bulkUpdateTasks,
+  delete_task: deleteTask,
   toggle_marketing_opt_out: toggleMarketingOptOut,
   create_tag_definition: createTagDefinition,
   bulk_customer_action: bulkCustomerAction,

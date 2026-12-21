@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "830785b2ab70c2affb4f03312887d4972eb822bbec7fe9187bac03dcf81c08b0",
+ "manifestHash": "cd736e16243c13bcfaaaffb400cc7e7e5dab755c0ebc2b4ecc75d6bf01104822",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -55922,6 +55922,396 @@
    "command": "tasks get"
   },
   {
+   "id": "admin POST /api/admin/tasks",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks",
+   "gatewayPath": "/v1/admin/tasks",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "A new issue; `records` links store records (each checked against the caller's scopes).",
+   "command": "tasks create"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/attachments/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/attachments/{id}",
+   "gatewayPath": "/v1/admin/tasks/attachments/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/attachments/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "A redirect to a five-minute signed link; the file itself is never public.",
+   "command": "tasks-attachments get"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/attachments/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/attachments/{id}",
+   "gatewayPath": "/v1/admin/tasks/attachments/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/attachments/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete an attachment (tasks)",
+   "command": "tasks-attachments delete"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/backlog",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/backlog",
+   "gatewayPath": "/v1/admin/tasks/backlog",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/backlog/route.ts",
+   "pathParams": [],
+   "query": [
+    "project",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "project",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get backlog (tasks)",
+   "command": "tasks backlog"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/board",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/board",
+   "gatewayPath": "/v1/admin/tasks/board",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/board/route.ts",
+   "pathParams": [],
+   "query": [
+    "assignee",
+    "label",
+    "mine",
+    "priority",
+    "project",
+    "q",
+    "recent",
+    "sprint",
+    "type"
+   ],
+   "queryParams": [
+    {
+     "name": "assignee",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "label",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "mine",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "priority",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "recent",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "sprint",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "type",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get board (tasks)",
+   "command": "tasks board"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/bulk",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/bulk",
+   "gatewayPath": "/v1/admin/tasks/bulk",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/bulk/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Bulk (tasks)",
+   "command": "tasks bulk"
+  },
+  {
+   "id": "admin PATCH /api/admin/tasks/comments/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/tasks/comments/{id}",
+   "gatewayPath": "/v1/admin/tasks/comments/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/comments/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "The author only.",
+   "command": "tasks-comments update"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/comments/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/comments/{id}",
+   "gatewayPath": "/v1/admin/tasks/comments/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/comments/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "The author only; the comment is kept, marked deleted.",
+   "command": "tasks-comments delete"
+  },
+  {
+   "id": "admin PATCH /api/admin/tasks/components/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/tasks/components/{id}",
+   "gatewayPath": "/v1/admin/tasks/components/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/components/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Update a component (tasks)",
+   "command": "tasks-components update"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/components/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/components/{id}",
+   "gatewayPath": "/v1/admin/tasks/components/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/components/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a component (tasks)",
+   "command": "tasks-components delete"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/dashboard",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/dashboard",
+   "gatewayPath": "/v1/admin/tasks/dashboard",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/dashboard/route.ts",
+   "pathParams": [],
+   "query": [
+    "days",
+    "project"
+   ],
+   "queryParams": [
+    {
+     "name": "days",
+     "schema": {
+      "type": "number",
+      "default": 30
+     }
+    },
+    {
+     "name": "project",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get dashboard (tasks)",
+   "command": "tasks dashboard"
+  },
+  {
    "id": "admin GET /api/admin/tasks/insights",
    "host": "admin",
    "method": "GET",
@@ -55959,6 +56349,596 @@
    "command": "tasks insights"
   },
   {
+   "id": "admin GET /api/admin/tasks/issues/{ref}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/issues/{ref}",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get an issue (tasks)",
+   "command": "tasks-issues get"
+  },
+  {
+   "id": "admin PATCH /api/admin/tasks/issues/{ref}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/tasks/issues/{ref}",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Update an issue (tasks)",
+   "command": "tasks-issues update"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/issues/{ref}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/issues/{ref}",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete an issue (tasks)",
+   "command": "tasks-issues delete"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/issues/{ref}/activity",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/issues/{ref}/activity",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/activity",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/activity/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get activity for an issue",
+   "command": "tasks-issues activity"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/issues/{ref}/attachments",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/issues/{ref}/attachments",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/attachments",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/attachments/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List attachments for an issue",
+   "command": "tasks-issues attachments"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/attachments",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/attachments",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/attachments",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/attachments/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary"
+     },
+     "commentId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "multipart: `file`, and `commentId` to attach it to a comment.",
+   "command": "tasks-issues attachments-create"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/issues/{ref}/comments",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/issues/{ref}/comments",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/comments",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/comments/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List comments for an issue",
+   "command": "tasks-issues comments"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/comments",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/comments",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/comments",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/comments/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a comment for an issue",
+   "command": "tasks-issues comments-create"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/links",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/links",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/links",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/links/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a link for an issue",
+   "command": "tasks-issues links"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/move",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/move",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/move",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/move/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "409 with code 'transition' (workflow) or 'wip' (full column; resend with force: true).",
+   "command": "tasks-issues move"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/records",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/records",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/records",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/records/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Links a store record the caller can read; kind 'customer' sets the issue's customer.",
+   "command": "tasks-issues records-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/issues/{ref}/records",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/issues/{ref}/records",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/records",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/records/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "?kind=&id=",
+   "command": "tasks-issues records-delete"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/issues/{ref}/reminders",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/issues/{ref}/reminders",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/reminders",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/reminders/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The caller's own reminders, so reading tasks is enough.",
+   "command": "tasks-issues reminders"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/reminders",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/reminders",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/reminders",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/reminders/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a reminder for an issue",
+   "command": "tasks-issues reminders-create"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/watch",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/watch",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/watch",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/watch/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "The caller's own watch, so reading tasks is enough.",
+   "command": "tasks-issues watch-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/issues/{ref}/watch",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/issues/{ref}/watch",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/watch",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/watch/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete watch for an issue",
+   "command": "tasks-issues watch-delete"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/issues/{ref}/worklogs",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/issues/{ref}/worklogs",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/worklogs",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/worklogs/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List worklogs for an issue",
+   "command": "tasks-issues worklogs"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/issues/{ref}/worklogs",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/issues/{ref}/worklogs",
+   "gatewayPath": "/v1/admin/tasks/issues/{ref}/worklogs",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/issues/[ref]/worklogs/route.ts",
+   "pathParams": [
+    {
+     "name": "ref",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a worklog for an issue",
+   "command": "tasks-issues worklogs-create"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/labels",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/labels",
+   "gatewayPath": "/v1/admin/tasks/labels",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/labels/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List labels (tasks)",
+   "command": "tasks labels"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/links/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/links/{id}",
+   "gatewayPath": "/v1/admin/tasks/links/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/links/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a link (tasks)",
+   "command": "tasks-links delete"
+  },
+  {
    "id": "admin GET /api/admin/tasks/overview",
    "host": "admin",
    "method": "GET",
@@ -55994,6 +56974,565 @@
    "body": null,
    "summary": "Get overview (tasks)",
    "command": "tasks overview"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/people",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/people",
+   "gatewayPath": "/v1/admin/tasks/people",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/people/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Active admins who can read tasks; `me` is the caller (for \"Assign to me\").",
+   "command": "tasks people"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/preferences",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/preferences",
+   "gatewayPath": "/v1/admin/tasks/preferences",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/preferences/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The caller's own settings, so reading tasks is enough.",
+   "command": "tasks preferences"
+  },
+  {
+   "id": "admin PATCH /api/admin/tasks/preferences",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/tasks/preferences",
+   "gatewayPath": "/v1/admin/tasks/preferences",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/preferences/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Update preferences (tasks)",
+   "command": "tasks preferences-update"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/projects",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/projects",
+   "gatewayPath": "/v1/admin/tasks/projects",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/route.ts",
+   "pathParams": [],
+   "query": [
+    "all"
+   ],
+   "queryParams": [
+    {
+     "name": "all",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List projects (tasks)",
+   "command": "tasks-projects list"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/projects",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/projects",
+   "gatewayPath": "/v1/admin/tasks/projects",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a project (tasks)",
+   "command": "tasks-projects create"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/projects/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/projects/{id}",
+   "gatewayPath": "/v1/admin/tasks/projects/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "By id or key.",
+   "command": "tasks-projects get"
+  },
+  {
+   "id": "admin PATCH /api/admin/tasks/projects/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/tasks/projects/{id}",
+   "gatewayPath": "/v1/admin/tasks/projects/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Update a project (tasks)",
+   "command": "tasks-projects update"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/projects/{id}/components",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/projects/{id}/components",
+   "gatewayPath": "/v1/admin/tasks/projects/{id}/components",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/[id]/components/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a component for a project",
+   "command": "tasks-projects components"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/projects/{id}/sprints",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/projects/{id}/sprints",
+   "gatewayPath": "/v1/admin/tasks/projects/{id}/sprints",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/[id]/sprints/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Active, then planned, then closed (newest first).",
+   "command": "tasks-projects sprints"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/projects/{id}/sprints",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/projects/{id}/sprints",
+   "gatewayPath": "/v1/admin/tasks/projects/{id}/sprints",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/[id]/sprints/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a sprint for a project",
+   "command": "tasks-projects sprints-create"
+  },
+  {
+   "id": "admin PUT /api/admin/tasks/projects/{id}/workflow",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/tasks/projects/{id}/workflow",
+   "gatewayPath": "/v1/admin/tasks/projects/{id}/workflow",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/projects/[id]/workflow/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "The whole workflow in order; a removed status in use needs `moveTo[removedId]`.",
+   "command": "tasks-projects workflow"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/records",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/records",
+   "gatewayPath": "/v1/admin/tasks/records",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/records/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Issues linked to one store record (kind 'customer': the issues about that customer).",
+   "command": "tasks records"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/records/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/records/search",
+   "gatewayPath": "/v1/admin/tasks/records/search",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/records/search/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Store records for the \"link a record\" picker; searchRecords keeps to the kinds the caller can read.",
+   "command": "tasks-records search"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/reminders/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/reminders/{id}",
+   "gatewayPath": "/v1/admin/tasks/reminders/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/reminders/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "The caller's own reminder only.",
+   "command": "tasks-reminders delete"
+  },
+  {
+   "id": "admin GET /api/admin/tasks/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/tasks/search",
+   "gatewayPath": "/v1/admin/tasks/search",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/search/route.ts",
+   "pathParams": [],
+   "query": [
+    "project",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "project",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "tasks:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Issues by key or title, for the parent and link pickers.",
+   "command": "tasks search"
+  },
+  {
+   "id": "admin PATCH /api/admin/tasks/sprints/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/tasks/sprints/{id}",
+   "gatewayPath": "/v1/admin/tasks/sprints/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/sprints/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Update a sprint (tasks)",
+   "command": "tasks-sprints update"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/sprints/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/sprints/{id}",
+   "gatewayPath": "/v1/admin/tasks/sprints/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/sprints/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Planned or active only; its issues go back to the backlog.",
+   "command": "tasks-sprints delete"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/sprints/{id}/complete",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/sprints/{id}/complete",
+   "gatewayPath": "/v1/admin/tasks/sprints/{id}/complete",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/sprints/[id]/complete/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Unfinished issues move to `moveTo`: 'backlog', a planned sprint's id, or 'new' (a sprint named after this one).",
+   "command": "tasks-sprints complete"
+  },
+  {
+   "id": "admin POST /api/admin/tasks/sprints/{id}/start",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/tasks/sprints/{id}/start",
+   "gatewayPath": "/v1/admin/tasks/sprints/{id}/start",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/sprints/[id]/start/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "Start a sprint",
+   "command": "tasks-sprints start"
+  },
+  {
+   "id": "admin DELETE /api/admin/tasks/worklogs/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/tasks/worklogs/{id}",
+   "gatewayPath": "/v1/admin/tasks/worklogs/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/tasks/worklogs/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "tasks:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "One's own entry; super admins and admins remove anyone's.",
+   "command": "tasks-worklogs delete"
   },
   {
    "id": "admin POST /api/admin/team-hub/attachments",

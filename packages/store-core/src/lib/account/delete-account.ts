@@ -136,7 +136,7 @@ export async function deleteCustomerAccount(
       'customer_notes',
       'customer_profiles',
       'customer_tags',
-      'customer_tasks',
+      'tasks',
       'customer_health_history',
       'customer_health',
       'customer_activity_log',

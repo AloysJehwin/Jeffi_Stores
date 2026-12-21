@@ -2955,7 +2955,8 @@
       "marketing": "માર્કેટિંગ અને ઝુંબેશ",
       "crm": "ગ્રાહક કામગીરી",
       "operations": "કામગીરી અને નાણાં",
-      "data": "ડેટા અને એડમિન"
+      "data": "ડેટા અને એડમિન",
+      "tasks": "કાર્યો"
     },
     "time": {
       "justNow": "હમણાં જ",
@@ -3405,6 +3406,74 @@
       "list_admin_tools": {
         "label": "બધા ટૂલની યાદી",
         "description": "એજન્ટ પાસેનું દરેક ટૂલ તપાસો"
+      },
+      "search_tasks": {
+        "label": "કાર્યો શોધો",
+        "description": "લખાણ, જવાબદાર, સ્થિતિ, પ્રોજેક્ટ, અંતિમ તારીખ અથવા સ્પ્રિન્ટથી શોધો"
+      },
+      "get_task": {
+        "label": "કાર્ય વિગત",
+        "description": "ટિપ્પણીઓ, લિંક અને ઇતિહાસ સાથે એક કાર્ય"
+      },
+      "get_task_board": {
+        "label": "કાર્ય બોર્ડ",
+        "description": "પ્રોજેક્ટ બોર્ડના કૉલમ, ગણતરી અને કાર્ડ"
+      },
+      "list_task_projects": {
+        "label": "કાર્ય પ્રોજેક્ટ",
+        "description": "પ્રોજેક્ટ, વર્કફ્લો સ્થિતિઓ અને સ્પ્રિન્ટ"
+      },
+      "list_task_people": {
+        "label": "કાર્ય લોકો",
+        "description": "જેમને કાર્યો સોંપી શકાય તેવા એડમિન"
+      },
+      "get_tasks_for_record": {
+        "label": "રેકોર્ડના કાર્યો",
+        "description": "ઓર્ડર, ગ્રાહક, ઉત્પાદન વગેરે સાથે જોડાયેલા કાર્યો"
+      },
+      "propose_create_task": {
+        "label": "કાર્ય બનાવો",
+        "description": "સ્ટોર રેકોર્ડ સાથે જોડાયેલ નવું કાર્ય સૂચવો"
+      },
+      "propose_update_task": {
+        "label": "કાર્ય બદલો",
+        "description": "કાર્યના ફીલ્ડ બદલવાનો પ્રસ્તાવ"
+      },
+      "propose_move_task": {
+        "label": "કાર્ય ખસેડો",
+        "description": "કાર્યને બીજી સ્થિતિમાં ખસેડવાનો પ્રસ્તાવ"
+      },
+      "propose_comment_on_task": {
+        "label": "કાર્ય પર ટિપ્પણી",
+        "description": "@ઉલ્લેખો સાથે ટિપ્પણીનો પ્રસ્તાવ"
+      },
+      "propose_link_tasks": {
+        "label": "કાર્યો જોડો",
+        "description": "બ્લૉક, સંબંધિત, ડુપ્લિકેટ અથવા ક્લોન લિંકનો પ્રસ્તાવ"
+      },
+      "propose_link_task_record": {
+        "label": "રેકોર્ડ જોડો",
+        "description": "કાર્યને સ્ટોર રેકોર્ડ સાથે જોડવાનો પ્રસ્તાવ"
+      },
+      "propose_log_task_work": {
+        "label": "કામનો સમય નોંધો",
+        "description": "કાર્ય પર વિતાવેલો સમય નોંધવાનો પ્રસ્તાવ"
+      },
+      "propose_task_reminder": {
+        "label": "મને યાદ અપાવો",
+        "description": "રિમાઇન્ડર અથવા કાર્ય પર નજર રાખવાનો પ્રસ્તાવ"
+      },
+      "propose_sprint_action": {
+        "label": "સ્પ્રિન્ટ ક્રિયા",
+        "description": "સ્પ્રિન્ટ બનાવવા, શરૂ કરવા અથવા પૂર્ણ કરવાનો પ્રસ્તાવ"
+      },
+      "propose_bulk_update_tasks": {
+        "label": "ઘણાં કાર્યોમાં ફેરફાર",
+        "description": "ઘણાં કાર્યો પર એક જ ફેરફારનો પ્રસ્તાવ"
+      },
+      "propose_delete_task": {
+        "label": "કાર્ય કાઢી નાખો",
+        "description": "કાર્ય કાયમ માટે કાઢી નાખવાનો પ્રસ્તાવ"
       }
     }
   },

@@ -7,6 +7,7 @@ import { MARKETING_TOOLS } from './marketing'
 import { CATALOG_TOOLS } from './catalog'
 import { CONTROLS_TOOLS } from './controls'
 import { CUSTOMER_OPS_TOOLS } from './customer-ops'
+import { TASK_TOOLS } from './tasks'
 import { OPERATIONS_TOOLS } from './operations'
 import { GOOGLE_ADS_TOOLS } from './google-ads'
 import { ORDER_TOOLS } from './orders'
@@ -1309,6 +1310,7 @@ export const TOOLS: ToolDef[] = [
   ...CATALOG_TOOLS,
   ...CONTROLS_TOOLS,
   ...CUSTOMER_OPS_TOOLS,
+  ...TASK_TOOLS,
   ...OPERATIONS_TOOLS,
   ...GOOGLE_ADS_TOOLS,
 ]

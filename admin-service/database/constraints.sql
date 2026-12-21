@@ -614,14 +614,6 @@ ALTER TABLE ONLY public.customer_tags
 
 
 --
--- Name: customer_tasks customer_tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.customer_tasks
-    ADD CONSTRAINT customer_tasks_pkey PRIMARY KEY (id);
-
-
---
 -- Name: delhivery_pickup_requests delhivery_pickup_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2062,8 +2054,6 @@ ALTER TABLE ONLY public.team_channels ADD CONSTRAINT team_channels_kind_check CH
 ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_pkey PRIMARY KEY (channel_id, admin_id);
 ALTER TABLE ONLY public.team_channel_members ADD CONSTRAINT team_channel_members_role_check CHECK (role IN ('owner','member'));
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_status_check CHECK (status IN ('open','done'));
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_status_check CHECK (status IN ('scheduled','cancelled'));
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_range_check CHECK (ends_at > starts_at);
@@ -2148,3 +2138,40 @@ ALTER TABLE ONLY public.product_price_history
     ADD CONSTRAINT product_price_history_pkey PRIMARY KEY (id);
 
 ALTER TABLE public.product_price_history ADD CONSTRAINT product_price_history_level_check CHECK (sub_variant_id IS NULL OR variant_id IS NOT NULL);
+
+
+--
+-- Name: tasks and task_*; Type: CONSTRAINT; Schema: public; Owner: -
+-- The issue tracker (tables/tasks.sql).
+--
+
+ALTER TABLE ONLY public.task_projects ADD CONSTRAINT task_projects_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_projects ADD CONSTRAINT task_projects_key_check CHECK (((key)::text ~ '^[A-Z][A-Z0-9]{1,9}$'::text));
+ALTER TABLE ONLY public.task_statuses ADD CONSTRAINT task_statuses_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_statuses ADD CONSTRAINT task_statuses_category_check CHECK (((category)::text = ANY ((ARRAY['todo'::character varying, 'in_progress'::character varying, 'done'::character varying])::text[])));
+ALTER TABLE ONLY public.task_statuses ADD CONSTRAINT task_statuses_named_check CHECK (((key IS NOT NULL) OR (name IS NOT NULL)));
+ALTER TABLE ONLY public.task_statuses ADD CONSTRAINT task_statuses_wip_limit_check CHECK (((wip_limit IS NULL) OR (wip_limit > 0)));
+ALTER TABLE ONLY public.task_transitions ADD CONSTRAINT task_transitions_pkey PRIMARY KEY (from_status_id, to_status_id);
+ALTER TABLE ONLY public.task_components ADD CONSTRAINT task_components_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_sprints ADD CONSTRAINT task_sprints_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_sprints ADD CONSTRAINT task_sprints_state_check CHECK (((state)::text = ANY ((ARRAY['planned'::character varying, 'active'::character varying, 'closed'::character varying])::text[])));
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_type_check CHECK (((type)::text = ANY ((ARRAY['task'::character varying, 'bug'::character varying, 'story'::character varying, 'epic'::character varying, 'subtask'::character varying])::text[])));
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])));
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_priority_check CHECK (((priority)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying])::text[])));
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_resolution_check CHECK (((resolution IS NULL) OR ((resolution)::text = ANY ((ARRAY['done'::character varying, 'wont_do'::character varying, 'duplicate'::character varying])::text[]))));
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_minutes_check CHECK (((estimate_minutes IS NULL) OR (estimate_minutes >= 0)) AND ((remaining_minutes IS NULL) OR (remaining_minutes >= 0)) AND (spent_minutes >= 0));
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_parent_check CHECK (((parent_id IS NULL) OR (parent_id <> id)));
+ALTER TABLE ONLY public.task_records ADD CONSTRAINT task_records_pkey PRIMARY KEY (task_id, kind, record_id);
+ALTER TABLE ONLY public.task_links ADD CONSTRAINT task_links_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_links ADD CONSTRAINT task_links_kind_check CHECK (((kind)::text = ANY ((ARRAY['blocks'::character varying, 'relates'::character varying, 'duplicates'::character varying, 'clones'::character varying])::text[])));
+ALTER TABLE ONLY public.task_links ADD CONSTRAINT task_links_self_check CHECK ((from_task_id <> to_task_id));
+ALTER TABLE ONLY public.task_comments ADD CONSTRAINT task_comments_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_attachments ADD CONSTRAINT task_attachments_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_worklogs ADD CONSTRAINT task_worklogs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_worklogs ADD CONSTRAINT task_worklogs_minutes_check CHECK ((minutes > 0));
+ALTER TABLE ONLY public.task_watchers ADD CONSTRAINT task_watchers_pkey PRIMARY KEY (task_id, admin_id);
+ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_pkey PRIMARY KEY (admin_id);
+ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_digest_hour_check CHECK (((digest_hour >= 0) AND (digest_hour <= 23)));

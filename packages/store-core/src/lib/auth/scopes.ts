@@ -392,14 +392,14 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
   {
     key: 'tasks:read',
     label: 'Tasks (Read)',
-    description: 'View team tasks and follow-ups',
+    description: 'View issues, boards, sprints and task dashboards; watch issues and set own reminders',
     routes: ['/admin/tasks'],
     group: 'Sales',
   },
   {
     key: 'tasks:write',
     label: 'Tasks (Write)',
-    description: 'Create, assign and complete team tasks',
+    description: 'Create, edit, move and assign issues, run sprints and set up task workflows',
     routes: ['/admin/tasks'],
     group: 'Sales',
   },

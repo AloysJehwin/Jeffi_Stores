@@ -461,46 +461,6 @@ CREATE INDEX idx_customer_tags_user ON public.customer_tags USING btree (user_id
 
 
 --
--- Name: idx_customer_tasks_assigned_status_due; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_customer_tasks_assigned_status_due ON public.customer_tasks USING btree (assigned_to, status, due_date) WHERE ((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying])::text[]));
-
-
-
---
--- Name: idx_customer_tasks_source; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_customer_tasks_source ON public.customer_tasks USING btree (source_kind, source_ref_id);
-
-
-
---
--- Name: idx_customer_tasks_source_open; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX idx_customer_tasks_source_open ON public.customer_tasks USING btree (source_kind, source_ref_id) WHERE ((source_kind IS NOT NULL) AND ((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying])::text[])));
-
-
-
---
--- Name: idx_customer_tasks_status_due; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_customer_tasks_status_due ON public.customer_tasks USING btree (status, due_date) WHERE ((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying])::text[]));
-
-
-
---
--- Name: idx_customer_tasks_user_status; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_customer_tasks_user_status ON public.customer_tasks USING btree (user_id, status);
-
-
-
---
 -- Name: idx_debug_log_ts; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2036,8 +1996,6 @@ CREATE INDEX idx_team_messages_channel_created ON public.team_messages USING btr
 CREATE INDEX idx_team_messages_thread ON public.team_messages USING btree (thread_root_id) WHERE (thread_root_id IS NOT NULL);
 CREATE INDEX idx_team_messages_body_trgm ON public.team_messages USING gin (body public.gin_trgm_ops);
 CREATE INDEX idx_team_messages_pinned ON public.team_messages USING btree (channel_id, pinned_at DESC) WHERE (pinned_at IS NOT NULL);
-CREATE INDEX idx_team_tasks_assignee ON public.team_tasks USING btree (assignee_id, status);
-CREATE INDEX idx_team_tasks_channel ON public.team_tasks USING btree (channel_id, created_at DESC);
 CREATE INDEX idx_team_channels_last_message ON public.team_channels USING btree (last_message_at DESC NULLS LAST);
 CREATE INDEX idx_team_meetings_starts ON public.team_meetings USING btree (starts_at) WHERE ((status)::text = 'scheduled'::text);
 CREATE INDEX idx_team_meeting_attendees_admin ON public.team_meeting_attendees USING btree (admin_id);
@@ -2077,3 +2035,44 @@ CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs US
 --
 
 CREATE INDEX idx_product_price_history_product ON public.product_price_history USING btree (product_id, variant_id, sub_variant_id, recorded_at DESC);
+
+
+--
+-- Name: tasks and task_*; Type: INDEX; Schema: public; Owner: -
+-- idx_tasks_source_open is the auto-task dedup key (one open task per source); the open partial indexes serve
+-- "my open tasks", due-soon and the customer page.
+--
+
+CREATE UNIQUE INDEX task_projects_key_key ON public.task_projects USING btree (key);
+CREATE UNIQUE INDEX idx_task_projects_one_default ON public.task_projects USING btree (is_default) WHERE is_default;
+CREATE INDEX idx_task_statuses_project ON public.task_statuses USING btree (project_id, "position");
+CREATE UNIQUE INDEX idx_task_statuses_project_key ON public.task_statuses USING btree (project_id, key) WHERE (key IS NOT NULL);
+CREATE INDEX idx_task_components_project ON public.task_components USING btree (project_id, name);
+CREATE INDEX idx_task_sprints_project ON public.task_sprints USING btree (project_id, state, created_at);
+CREATE UNIQUE INDEX idx_task_sprints_one_active ON public.task_sprints USING btree (project_id) WHERE ((state)::text = 'active'::text);
+CREATE UNIQUE INDEX idx_tasks_project_number ON public.tasks USING btree (project_id, number);
+CREATE INDEX idx_tasks_project_rank ON public.tasks USING btree (project_id, rank);
+CREATE INDEX idx_tasks_status_id ON public.tasks USING btree (status_id);
+CREATE INDEX idx_tasks_sprint ON public.tasks USING btree (sprint_id, rank) WHERE (sprint_id IS NOT NULL);
+CREATE INDEX idx_tasks_parent ON public.tasks USING btree (parent_id) WHERE (parent_id IS NOT NULL);
+CREATE INDEX idx_tasks_labels ON public.tasks USING gin (labels);
+CREATE INDEX idx_tasks_assigned_status_due ON public.tasks USING btree (assigned_to, status, due_date) WHERE ((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying])::text[]));
+CREATE INDEX idx_tasks_status_due ON public.tasks USING btree (status, due_date) WHERE ((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying])::text[]));
+CREATE INDEX idx_tasks_source ON public.tasks USING btree (source_kind, source_ref_id);
+CREATE UNIQUE INDEX idx_tasks_source_open ON public.tasks USING btree (source_kind, source_ref_id) WHERE ((source_kind IS NOT NULL) AND ((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying])::text[])));
+CREATE INDEX idx_tasks_user_status ON public.tasks USING btree (user_id, status) WHERE (user_id IS NOT NULL);
+CREATE INDEX idx_tasks_channel ON public.tasks USING btree (channel_id, created_at DESC) WHERE (channel_id IS NOT NULL);
+CREATE INDEX idx_tasks_created_at ON public.tasks USING btree (created_at);
+CREATE INDEX idx_tasks_completed_at ON public.tasks USING btree (completed_at) WHERE (completed_at IS NOT NULL);
+CREATE INDEX idx_task_records_record ON public.task_records USING btree (kind, record_id);
+CREATE INDEX idx_task_links_from ON public.task_links USING btree (from_task_id);
+CREATE INDEX idx_task_links_to ON public.task_links USING btree (to_task_id);
+CREATE UNIQUE INDEX idx_task_links_pair ON public.task_links USING btree (from_task_id, to_task_id, kind);
+CREATE INDEX idx_task_comments_task ON public.task_comments USING btree (task_id, created_at);
+CREATE INDEX idx_task_attachments_task ON public.task_attachments USING btree (task_id, created_at);
+CREATE INDEX idx_task_worklogs_task ON public.task_worklogs USING btree (task_id, started_at);
+CREATE INDEX idx_task_watchers_admin ON public.task_watchers USING btree (admin_id);
+CREATE INDEX idx_task_activity_task ON public.task_activity USING btree (task_id, created_at);
+CREATE INDEX idx_task_activity_created ON public.task_activity USING btree (created_at DESC);
+CREATE INDEX idx_task_reminders_due ON public.task_reminders USING btree (remind_at) WHERE (sent_at IS NULL);
+CREATE INDEX idx_task_reminders_task ON public.task_reminders USING btree (task_id, admin_id);

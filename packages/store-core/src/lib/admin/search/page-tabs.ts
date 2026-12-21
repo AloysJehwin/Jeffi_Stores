@@ -64,7 +64,14 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     drafts(),
   ],
 
-  '/admin/tasks': overviewList('Tasks'),
+  '/admin/tasks': [
+    overview(),
+    { id: 'dashboard', label: 'My dashboard', keywords: ['assigned to me', 'due soon', 'burndown', 'workload'] },
+    { id: 'board', label: 'Board', keywords: ['kanban', 'sprint', 'drag'] },
+    { id: 'backlog', label: 'Backlog', keywords: ['sprints', 'planning'] },
+    { id: 'list', label: 'Issues', keywords: ['tasks', 'bugs', 'filters', 'export'] },
+    { id: 'settings', label: 'Task settings', keywords: ['workflow', 'statuses', 'components', 'projects', 'wip', 'notifications', 'email', 'digest'] },
+  ],
 
   '/admin/team-hub': [
     { id: 'chat', label: 'Chat', keywords: ['messages', 'dm', 'channels'] },
