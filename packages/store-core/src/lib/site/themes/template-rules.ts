@@ -61,7 +61,7 @@ const SHARED = [
 ]
 
 const STORE_ONLY =
-  "The store's name, tagline, story, logo and contact details only through <Store>{s => …}</Store> (s.name, s.tagline, s.about, s.logo, s.phone, s.email, s.address, s.whatsapp) and <Logo />; guard the optional ones ({s.tagline && …}, {s.about && …}). Products, categories, brands, reviews and offers only through their data components."
+  "The store's name, tagline, story, logo and contact details only through <Store>{s => …}</Store> (s.name, s.tagline, s.about, s.logo, s.email, s.address, s.whatsapp) and <Logo />; guard the optional ones ({s.tagline && …}, {s.about && …}). Show no phone number and no call link or call-us copy: shoppers reach the store by email, WhatsApp or /support. Products, categories, brands, reviews and offers only through their data components."
 
 const SHOWCASE_ONLY =
   "The business's name, tagline, profession, story, logo, contacts, hours and address only through <Business>{b => …}</Business>, guarded ({b.tagline && …}, {b.about && …}); services, work, testimonials, numbers and questions only through their parts."

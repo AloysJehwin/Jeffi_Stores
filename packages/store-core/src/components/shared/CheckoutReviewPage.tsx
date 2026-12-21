@@ -13,7 +13,6 @@ import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
-import CopySku from '@/components/ui/CopySku'
 import CouponHintBanner from '@/components/visitor/CouponHintBanner'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
@@ -1232,12 +1231,6 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             {buyNowItem.brandName}
                           </span>
                         )}
-                        {buyNowItem.sku && (
-                          <span className="text-[10px] text-foreground-muted font-mono">
-                            SKU: {buyNowItem.sku}
-                            <CopySku sku={buyNowItem.sku} className="ml-1" />
-                          </span>
-                        )}
                       </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {buyNowItem.variantName && (
@@ -1362,7 +1355,6 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     const showMrp = mrp !== null && Number(mrp) > Number(price)
                     const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0
                     const prior = showMrp && !isBusiness && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price)) : undefined
-                    const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
                     const gstRate = Number(item.products.gst_percentage || 0)
                     const itemGst = gstRate > 0 ? itemTotal - itemTotal / (1 + gstRate / 100) : 0
                     const unitLabel =
@@ -1403,12 +1395,6 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             {item.products.brand_name && (
                               <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                                 {item.products.brand_name}
-                              </span>
-                            )}
-                            {sku && (
-                              <span className="text-[10px] text-foreground-muted font-mono">
-                                SKU: {sku}
-                                <CopySku sku={sku} className="ml-1" />
                               </span>
                             )}
                             <ProductWarningBadges

@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl'
 import { formatMoney, formatNumber } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
-import CopySku from '@/components/ui/CopySku'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
@@ -89,12 +88,6 @@ export function OrderItemsList({ c }: P) {
               {buyNowItem.brandName && (
                 <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                   {buyNowItem.brandName}
-                </span>
-              )}
-              {buyNowItem.sku && (
-                <span className="text-[10px] text-foreground-muted font-mono">
-                  SKU: {buyNowItem.sku}
-                  <CopySku sku={buyNowItem.sku} className="ml-1" />
                 </span>
               )}
             </div>
@@ -211,7 +204,6 @@ export function OrderItemsList({ c }: P) {
           const showMrp = mrp !== null && Number(mrp) > Number(price)
           const discountPct = showMrp ? Math.round(((Number(mrp) - Number(price)) / Number(mrp)) * 100) : 0
           const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price)) : undefined
-          const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
           return (
             <div key={item.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
               <div className="ui-media w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
@@ -246,12 +238,6 @@ export function OrderItemsList({ c }: P) {
                   {item.products.brand_name && (
                     <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.products.brand_name}
-                    </span>
-                  )}
-                  {sku && (
-                    <span className="text-[10px] text-foreground-muted font-mono">
-                      SKU: {sku}
-                      <CopySku sku={sku} className="ml-1" />
                     </span>
                   )}
                 </div>
@@ -546,22 +532,6 @@ export function StoreContact({ c }: P) {
     <div className="border-t border-border-default pt-6 mb-6">
       <h3 className="ui-heading font-semibold text-foreground mb-4">{t('checkoutScreen.contactUs')}</h3>
       <div className="space-y-3 text-sm">
-        {storeIdentity.phone && (
-          <a
-            href={`tel:${storeIdentity.phone.replace(/[^+\d]/g, '')}`}
-            className="flex items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
-          >
-            <svg className="w-5 h-5 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-              />
-            </svg>
-            {storeIdentity.phone}
-          </a>
-        )}
         {storeIdentity.email && (
           <a
             href={`mailto:${storeIdentity.email}`}
@@ -578,7 +548,7 @@ export function StoreContact({ c }: P) {
             {storeIdentity.email}
           </a>
         )}
-        {!storeIdentity.phone && !storeIdentity.email && (
+        {!storeIdentity.email && (
           <p className="text-foreground-muted">{t('checkoutScreen.contactSoon')}</p>
         )}
       </div>

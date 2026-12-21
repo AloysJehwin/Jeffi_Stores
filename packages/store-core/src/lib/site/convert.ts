@@ -139,7 +139,6 @@ function contactDetails(p: P): CodeNode {
   const s = (k: string) => path('s', k)
   const rows = some(
     p.showEmail !== false && row('Email', s('email'), tpl('mailto:', s('email')), s('email')),
-    p.showPhone !== false && row('Phone', s('phone'), s('phoneUrl'), s('phone')),
     p.showAddress !== false && row('Address', s('address'), s('mapsUrl'), s('address')),
     p.showHours !== false &&
       when(

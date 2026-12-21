@@ -5,7 +5,6 @@ vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: any) => <a href={typeof href === 'string' ? href : '#'} {...rest}>{children}</a>,
 }))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: ({ fragile }: any) => (fragile ? <span>Fragile</span> : null) }))
-vi.mock('@/components/ui/CopySku', () => ({ default: () => <span data-testid="copy-sku" /> }))
 vi.mock('@/components/visitor/cart/CouponNudge', () => ({ default: () => <div data-testid="nudge" /> }))
 vi.mock('@/components/visitor/cart/YourCoupons', () => ({ default: () => <div data-testid="your-coupons" /> }))
 vi.mock('@/components/visitor/cart/MobileCheckoutBar', () => ({
@@ -135,11 +134,11 @@ describe('lineInfo', () => {
 })
 
 describe('CartLineRow', () => {
-  it('shows the product, brand, sku, price, discount and subtotal', () => {
+  it('shows the product, brand, price, discount and subtotal, without the SKU', () => {
     render(<CartLineRow item={line()} c={parts()} />)
     for (const link of screen.getAllByRole('link', { name: 'Drill' })) expect(link).toHaveAttribute('href', '/products/drill')
     expect(screen.getByText('Bosch')).toBeInTheDocument()
-    expect(screen.getByText(/SKU: DR-1/)).toBeInTheDocument()
+    expect(screen.queryByText(/DR-1/)).not.toBeInTheDocument()
     expect(screen.getByText('₹1,000.00')).toBeInTheDocument()
     expect(screen.getByText('₹1,250.00')).toHaveClass('line-through')
     expect(screen.getByText('20% off')).toBeInTheDocument()

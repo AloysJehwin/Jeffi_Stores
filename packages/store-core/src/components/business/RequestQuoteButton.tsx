@@ -8,7 +8,6 @@ import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
 import CustomSelect from '@/components/visitor/CustomSelect'
 import QuantityInput from '@/components/shared/QuantityInput'
-import CopySku from '@/components/ui/CopySku'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 
@@ -624,12 +623,6 @@ export default function RequestQuoteButton({
                               <span className="text-xs text-foreground-muted">{activeItem.categoryName}</span>
                             )}
                           </div>
-                          {activeResolved.sku && (
-                            <p className="text-xs font-mono text-foreground-muted mt-1">
-                              SKU: {activeResolved.sku}
-                              {activeResolved.sku && <CopySku sku={activeResolved.sku} className="ml-1" />}
-                            </p>
-                          )}
                           {activeResolved.stockStatus != null && (
                             <span
                               className={`inline-flex items-center gap-1 mt-2 text-xs font-medium ${activeResolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}
@@ -736,12 +729,6 @@ export default function RequestQuoteButton({
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                               {activeItem.brandName && (
                                 <span className="text-xs text-foreground-muted">{activeItem.brandName}</span>
-                              )}
-                              {activeResolved.sku && (
-                                <span className="text-xs font-mono text-foreground-muted">
-                                  SKU: {activeResolved.sku}
-                                  <CopySku sku={activeResolved.sku} className="ml-1" />
-                                </span>
                               )}
                             </div>
                             <div className="flex items-center gap-3 mt-1">

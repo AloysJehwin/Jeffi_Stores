@@ -27,6 +27,8 @@ const has = (v: unknown) => v != null && v !== '' && !(Array.isArray(v) && !v.le
 const PRICE = /₹\s?\d|\bRs\.?\s?\d|\bINR\s?\d/i
 const PHONE = /(\+91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/
 const EMAIL = /\b[\w.+-]+@[\w-]+\.[\w.]{2,}\b/
+// <Store>'s phone fields: a store shows shoppers no phone number.
+const STORE_PHONE = /"k":"path","root":"[^"]*","path":\["phone(?:Url)?"\]/
 
 export const LINT = {
   taxonomy:
@@ -34,7 +36,7 @@ export const LINT = {
   link: 'Do not link to a category, brand or product by a typed path: link with c.url, b.url or p.url from a data component (the all-categories and all-brands pages are /categories and /brands).',
   image: 'Every <Image> needs a src from data (p.image, c.image, b.logo, b.image, o.image, s.logo). Where there is no picture, design with colour, type and icons instead of an empty <Image>.',
   price: 'Do not type prices: they come from the data components (p.price.formatted).',
-  contact: 'Do not type a phone number or email: use <Store>{s => …}</Store> (s.phone, s.email).',
+  contact: 'Do not type an email, and show no phone number or call link at all (no tel:, s.phone or s.phoneUrl): shoppers reach the store through s.email, s.whatsapp from <Store>{s => …}</Store> or /support.',
   newsletter: 'The store has no mailing list: no newsletter or sign-up section (NewsletterForm draws nothing). Use SocialLinks or a call to shop instead.',
   heading:
     "Every category (or brand) wears this page: its h1 is the page's own name, never typed: <Category>{c => <h1>{c.name}</h1>}</Category> (<Brand>{b => …}</Brand> on a brand page).",
@@ -192,6 +194,7 @@ export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: 
     }
   }
   walk(ast)
+  if (!showcase && STORE_PHONE.test(JSON.stringify(ast))) found.add(LINT.contact)
   layoutNotes(ast, page, found)
   for (const m of responsiveNotes(ast, page)) found.add(m)
   if (page === 'home' && (opts.first || h1) && !picture) found.add(LINT.hero)

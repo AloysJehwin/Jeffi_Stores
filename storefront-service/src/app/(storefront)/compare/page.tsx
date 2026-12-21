@@ -19,7 +19,6 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { Metadata } from 'next'
 import CompareChangeButton from '@/components/visitor/CompareChangeButton'
 import CompareAddButton from '@/components/visitor/CompareAddButton'
-import CopySku from '@/components/ui/CopySku'
 import { round2 } from '@/lib/catalog/gst'
 import { publicProducts } from '@/lib/catalog/public-product'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
@@ -136,7 +135,6 @@ function specRows(t: ReturnType<typeof useTranslations>): { id: string; label: s
     { id: 'gst', label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
     { id: 'mpn', label: 'MPN', key: p => p.mpn ?? null },
     { id: 'gtin', label: 'GTIN / EAN', key: p => p.gtin ?? null },
-    { id: 'sku', label: 'SKU', key: p => p.sku ?? null },
     { id: 'barcode', label: t('compare.specs.barcode'), key: p => p.barcode ?? null },
     { id: 'isbn', label: 'ISBN', key: p => p.isbn ?? null },
     { id: 'asin', label: 'ASIN', key: p => p.asin ?? null },
@@ -369,7 +367,6 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                           className={`p-4 text-sm text-foreground align-top ${isDiff ? 'bg-amber-50 dark:bg-amber-900/10' : ''}`}
                         >
                           {val ?? <span className="text-foreground-muted">—</span>}
-                          {id === 'sku' && val && <CopySku sku={String(val)} className="ml-1" />}
                         </td>
                       )
                     })}

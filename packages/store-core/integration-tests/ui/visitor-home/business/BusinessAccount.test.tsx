@@ -59,12 +59,12 @@ describe('BusinessAccount', () => {
     expect(screen.getByText('Quote in progress')).toBeInTheDocument()
   })
 
-  it('shows only the configured tiles and the sales contact', () => {
+  it('shows only the configured tiles and the sales contact, never a phone number', () => {
     render(<BusinessAccount section={section({ config: { tiles: ['orders'], contact: { name: 'Priya', phone: '+91 98765 43210', email: 'priya@acme.test' } } })} />)
     expect(screen.getByText('Recent orders')).toBeInTheDocument()
     expect(screen.queryByText('Payments due')).toBeNull()
     expect(screen.getByText('Priya')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '+91 98765 43210' })).toHaveAttribute('href', 'tel:+919876543210')
+    expect(screen.queryByText(/98765 43210/)).toBeNull()
     expect(screen.getByRole('link', { name: 'priya@acme.test' })).toHaveAttribute('href', 'mailto:priya@acme.test')
   })
 

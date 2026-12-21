@@ -23,7 +23,8 @@ export async function GET() {
       identity: {
         name: c.identity.name,
         email: c.identity.email,
-        phone: c.identity.phone,
+        // Shoppers are never shown the store's phone number.
+        phone: '',
         web: c.identity.web,
         logoUrl: c.identity.logoUrl,
       },

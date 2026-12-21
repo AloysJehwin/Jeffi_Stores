@@ -1,6 +1,6 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Building2, FileText, Mail, Phone, ShoppingBag, Wallet } from 'lucide-react-native'
+import { Building2, FileText, Mail, ShoppingBag, Wallet } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Badge, Button, Caption, Card, ListGroup, ListRow, Overline, Text, TextButton, TintedIcon, statusTone, type IconComponent } from '../../../ui'
 import { SectionHeading } from '../layout'
@@ -103,14 +103,11 @@ export default function BusinessAccount({ section, data }: SectionProps) {
               {contact.name ? <Text className="mt-0.5 text-base font-bold text-foreground">{contact.name}</Text> : null}
             </View>
             <View className="flex-row flex-wrap gap-2">
-              {contact.phone ? (
-                <Button label={tr('call')} icon={Phone} size="sm" block={false} onPress={() => Linking.openURL(`tel:${contact.phone!.replace(/[^\d+]/g, '')}`)} />
-              ) : null}
               {contact.email ? (
                 <Button label={tr('email')} icon={Mail} variant="outline" size="sm" block={false} onPress={() => Linking.openURL(`mailto:${contact.email}`)} />
               ) : null}
             </View>
-            {contact.phone || contact.email ? <Caption selectable>{[contact.phone, contact.email].filter(Boolean).join(' · ')}</Caption> : null}
+            {contact.email ? <Caption selectable>{contact.email}</Caption> : null}
           </Card>
         )}
       </View>

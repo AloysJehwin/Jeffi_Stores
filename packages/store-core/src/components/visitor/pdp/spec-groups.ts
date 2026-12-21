@@ -15,7 +15,6 @@ export interface SpecRow {
   label: string
   value: string
   chips?: string[]
-  copy?: boolean
 }
 
 export interface SpecGroup {
@@ -268,7 +267,6 @@ export function buildSpecGroups(
       row(t('labels.replacementPolicy'), text(p.replacement_policy)),
     ]),
     group('codes', t('groups.codes'), [
-      row('SKU', text(p.sku), { copy: true }),
       row('MPN', mpn.toLowerCase() === partNumber.toLowerCase() ? '' : mpn),
       row('GTIN / EAN', text(p.gtin) || text(p.barcode)),
       row('ISBN', text(p.isbn)),

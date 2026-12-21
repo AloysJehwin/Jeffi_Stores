@@ -1103,13 +1103,12 @@ export type BusinessAccountTile = (typeof BUSINESS_ACCOUNT_TILES)[number]
 
 export interface BusinessContact {
   name: string | null
-  phone: string | null
   email: string | null
 }
 
 export interface BusinessAccountConfig {
   tiles: BusinessAccountTile[]
-  /** Who the business can call; null when the section has none. */
+  /** Who the business can write to (no phone: shoppers are never shown one); null when the section has none. */
   contact: BusinessContact | null
 }
 
@@ -1119,8 +1118,8 @@ export function businessAccountConfig(section: Pick<HomepageSection, 'config'>):
     ? BUSINESS_ACCOUNT_TILES.filter(t => raw.includes(t))
     : [...BUSINESS_ACCOUNT_TILES]
   const c = (section.config?.contact ?? {}) as Record<string, unknown>
-  const contact = { name: str(c.name), phone: str(c.phone), email: str(c.email) }
-  return { tiles, contact: contact.name || contact.phone || contact.email ? contact : null }
+  const contact = { name: str(c.name), email: str(c.email) }
+  return { tiles, contact: contact.name || contact.email ? contact : null }
 }
 
 /** A business section's settings as the clients read them; null for any other type. */

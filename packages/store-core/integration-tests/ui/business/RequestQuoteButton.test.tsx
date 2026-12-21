@@ -23,7 +23,6 @@ vi.mock('@/components/visitor/CustomSelect', () => ({
 vi.mock('@/components/shared/QuantityInput', () => ({
   default: ({ quantity, onChange }: any) => <input aria-label="quote-qty" type="number" value={quantity} onChange={e => onChange(Number(e.target.value), e.target.value)} />,
 }))
-vi.mock('@/components/ui/CopySku', () => ({ default: ({ sku }: any) => <span>copy:{sku}</span> }))
 
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
 
@@ -70,7 +69,7 @@ describe('RequestQuoteButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask for a quote' }))
     expect(screen.getByText('Request a Quote')).toBeInTheDocument()
     expect(screen.getAllByText('Hex Bolt').length).toBeGreaterThan(0)
-    expect(screen.getByText('copy:BOLT-1')).toBeInTheDocument()
+    expect(screen.queryByText(/BOLT-1/)).not.toBeInTheDocument()
     expect(screen.getByText(/Acme/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Submit Quote' })).toBeDisabled()
   })
@@ -172,7 +171,7 @@ describe('RequestQuoteButton', () => {
     open()
     fireEvent.change(screen.getByLabelText('Select a variant'), { target: { value: 'v2' } })
     expect(screen.getAllByText(/M10/).length).toBeGreaterThan(0)
-    expect(screen.getByText('copy:B-M10')).toBeInTheDocument()
+    expect(screen.queryByText(/B-M10/)).not.toBeInTheDocument()
     fireEvent.change(target(), { target: { value: '120' } })
     expect(screen.getByText('20% off')).toBeInTheDocument()
   })

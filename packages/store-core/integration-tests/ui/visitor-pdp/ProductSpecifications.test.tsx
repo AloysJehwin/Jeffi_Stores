@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import ProductSpecifications from '@/components/visitor/pdp/ProductSpecifications'
 
 // Drives the real buildSpecGroups: feeds a product row, asserts the customer-facing groups/rows render.
-// Handling flags render as an aria-labelled list; SKU gets a copy affordance.
+// Handling flags render as an aria-labelled list; the SKU is never shown.
 
 describe('ProductSpecifications (render + branches)', () => {
   it('renders nothing when there are no specs or handling flags', () => {
@@ -30,12 +30,9 @@ describe('ProductSpecifications (render + branches)', () => {
     expect(screen.queryByText('Hazardous')).not.toBeInTheDocument()
   })
 
-  it('renders the SKU in the Product codes group with a copy affordance', () => {
-    render(<ProductSpecifications product={{ sku: 'ABC-123' }} />)
-    expect(screen.getByText('Product codes')).toBeInTheDocument()
-    expect(screen.getByText('ABC-123')).toBeInTheDocument()
-    // CopySku exposes an aria-label referencing the sku.
-    expect(screen.getByRole('button', { name: /Copy SKU ABC-123/ })).toBeInTheDocument()
+  it('never shows the SKU', () => {
+    const { container } = render(<ProductSpecifications product={{ sku: 'ABC-123' }} />)
+    expect(container.firstChild).toBeNull()
   })
 
   it('renders compliance chips in the Standards group', () => {

@@ -1,6 +1,6 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Bot, Mail, MapPin, MessageSquare, Phone } from 'lucide-react-native'
+import { Bot, Mail, MapPin, MessageSquare } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { BodySmall, Button, Caption, Card, ListGroup, ListRow, Screen, ScreenHeader, Subheading, Text, Title } from '../../src/ui'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
@@ -87,7 +87,6 @@ export default function SupportScreen() {
 
       <View className="mb-8 gap-6">
         <ListGroup title={tr('contact')}>
-          <ListRow icon={Phone} title={identity.phone} subtitle={tr('phone')} chevron={false} onPress={() => Linking.openURL(`tel:${identity.phone}`)} />
           <ListRow icon={Mail} title={identity.email} subtitle={tr('email')} chevron={false} onPress={() => Linking.openURL(`mailto:${identity.email}`)} />
           <ListRow icon={MapPin} title={tr('address')} subtitle="Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092" />
           <View className="px-4 py-3">

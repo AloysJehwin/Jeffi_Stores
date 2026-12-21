@@ -145,9 +145,9 @@ describe('LegalPreview / ReturnsPreview / SupportPreview', () => {
     expect(screen.getByText('Go to my orders')).toBeInTheDocument()
   })
 
-  it('support shows the store\'s own contact details when it has them', () => {
+  it('support shows the store\'s own email and address, never its phone', () => {
     render(<SupportPreview store={{ phone: '+91 99999 11111', email: 'help@store.test', address: '1 Main St' } as any} />)
-    expect(screen.getByText('+91 99999 11111')).toBeInTheDocument()
+    expect(screen.queryByText('+91 99999 11111')).toBeNull()
     expect(screen.getByText('help@store.test')).toBeInTheDocument()
     expect(screen.getByText('1 Main St')).toBeInTheDocument()
     expect(screen.getByText('Quick Links')).toBeInTheDocument()
@@ -158,7 +158,6 @@ describe('LegalPreview / ReturnsPreview / SupportPreview', () => {
 
   it('support shows stand-ins when the store has no contact details', () => {
     render(<SupportPreview store={null} />)
-    expect(screen.getByText('Your phone number')).toBeInTheDocument()
     expect(screen.getByText('Your email address')).toBeInTheDocument()
     expect(screen.queryByText('Address')).toBeNull()
   })

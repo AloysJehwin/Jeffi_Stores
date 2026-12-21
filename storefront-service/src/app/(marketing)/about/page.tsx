@@ -159,16 +159,6 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
                 </dd>
               </div>
             )}
-            {identity.phone && (
-              <div>
-                <dt className="text-foreground-muted mb-1">{ts('phone')}</dt>
-                <dd>
-                  <a href={`tel:${identity.phone}`} className="font-medium text-foreground hover:text-accent-500">
-                    {identity.phone}
-                  </a>
-                </dd>
-              </div>
-            )}
             {address && (
               <div>
                 <dt className="text-foreground-muted mb-1">{ts('address')}</dt>

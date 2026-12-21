@@ -20,7 +20,8 @@ describe('BusinessAccountEditor', () => {
       expect(screen.getByRole('checkbox', { name })).toBeChecked()
     }
     expect(screen.getByText('Sales contact')).toBeInTheDocument()
-    expect(input('Phone')).toHaveAttribute('placeholder', '+91 98765 43210')
+    expect(input('Email')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument()
   })
 
   it('saves the remaining tiles, in canonical order, when one is unticked', () => {
@@ -37,15 +38,15 @@ describe('BusinessAccountEditor', () => {
 
   it('saves a contact field merged with the existing contact, and nulls a cleared one', () => {
     const { onSave } = renderEditor(BusinessAccountEditor, 'business_account', {
-      config: { contact: { name: 'Asha', phone: '999' } },
+      config: { contact: { name: 'Asha' } },
     })
     expect(input('Name')).toHaveValue('Asha')
     commit(input('Email'), ' sales@shop.in ')
     expect(onSave).toHaveBeenLastCalledWith('sec-1', {
-      config: { contact: { name: 'Asha', phone: '999', email: 'sales@shop.in' } },
+      config: { contact: { name: 'Asha', email: 'sales@shop.in' } },
     })
-    commit(input('Phone'), '')
-    expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { contact: { name: 'Asha', phone: null } } })
+    commit(input('Name'), '')
+    expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { contact: { name: null } } })
   })
 
   it('saves what signed-out visitors see', () => {

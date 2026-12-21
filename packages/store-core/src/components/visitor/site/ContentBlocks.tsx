@@ -8,7 +8,7 @@ import { responsiveImg, srcSetFor } from '@/lib/shared/image-url'
 import ComposedBlock from './ComposedBlock'
 import CodeSection from './code/CodeSection'
 import type { CompiledSection } from '@/lib/site/code/compile'
-import { mapsUrl, parseHours, phoneUrl } from '@/lib/site/hours'
+import { mapsUrl, parseHours } from '@/lib/site/hours'
 
 // Store renderers for Site Builder's content blocks. Fluid by construction: stacks on phones, container-width on
 // desktop, images in fixed-ratio boxes so nothing shifts while they load. `priority` marks the page's LCP image
@@ -141,7 +141,6 @@ async function ContactDetails({ p }: { p: P }) {
   const hours = parseHours(content.businessHours || '')
   const rows = [
     p.showEmail !== false && identity.email ? { label: t('email'), value: identity.email, href: `mailto:${identity.email}` } : null,
-    p.showPhone !== false && identity.phone ? { label: t('phone'), value: identity.phone, href: phoneUrl(identity.phone) } : null,
     p.showAddress !== false && address ? { label: t('address'), value: address, href: mapsUrl(address) } : null,
   ].filter(Boolean) as { label: string; value: string; href: string }[]
   return (

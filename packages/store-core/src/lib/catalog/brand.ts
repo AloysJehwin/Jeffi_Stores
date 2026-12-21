@@ -206,8 +206,8 @@ export async function storeContactLine(): Promise<string> {
   try {
     const { getStoreIdentity } = await import('@/lib/catalog/site-controls')
     const id = await getStoreIdentity()
-    const parts = [id.phone?.trim(), id.email?.trim()].filter(Boolean)
-    return parts.join(' | ')
+    // Email only: shoppers are never shown the store's phone number.
+    return id.email?.trim() || ''
   } catch {
     return ''
   }

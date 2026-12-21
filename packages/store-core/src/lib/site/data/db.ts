@@ -14,7 +14,7 @@ import { priorText } from './prior-text'
 import { categoryPhotos, loadBrandIndex, loadBrandPage, loadCategoryIndex, loadCategoryPage } from './taxonomy'
 import { safeSrc } from '../code/allow'
 import type { ProductDetailView, ProductQuery, ProductView, SiteData } from './types'
-import { mapsUrl, parseHours, phoneUrl } from '@/lib/site/hours'
+import { mapsUrl, parseHours } from '@/lib/site/hours'
 import { CATEGORY, contentLocaleForRequest, localizeOne, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
 import { OFFER } from '@/lib/i18n/content/entities/commerce'
 import { termLabel, termTranslations } from '@/lib/i18n/content/entities/catalog-terms'
@@ -169,14 +169,15 @@ export function dbSiteData(): SiteData {
         tagline: content.metaTagline,
         logo: identity.logoUrl || null,
         email: identity.email,
-        phone: identity.phone,
+        // Shoppers are never shown a phone number: the store is reached by email, WhatsApp or /support.
+        phone: '',
         address,
         about: content.aboutCopy,
         year: new Date().getFullYear(),
         ...(identity.whatsapp ? { whatsapp: identity.whatsapp } : {}),
         ...(Object.keys(identity.socials).length ? { socials: identity.socials } : {}),
         hours: parseHours(content.businessHours || ''),
-        phoneUrl: phoneUrl(identity.phone || ''),
+        phoneUrl: '',
         mapsUrl: mapsUrl(address),
       }
     },

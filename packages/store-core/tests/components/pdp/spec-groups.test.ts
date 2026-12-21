@@ -56,19 +56,21 @@ describe('buildSpecGroups', () => {
       'Category',
       '2026',
       'oversized',
+      'GMF-912-M8',
     ]) {
       expect(text).not.toContain(hidden)
     }
-    expect(build(product).groups.map(g => g.id)).toEqual(['codes'])
+    expect(build(product).groups).toEqual([])
   })
 
-  it('keeps groups in order and marks the SKU as copyable', () => {
+  it('keeps groups in order and leaves the SKU out', () => {
     const groups = build({
       brands: { name: 'GMF' },
       specifications: { 'Thread Type': 'Metric' },
       compliance_standard: 'DIN 912',
       warranty_months: 12,
       sku: 'GMF-1',
+      isbn: '9780000000001',
     }).groups
     expect(groups.map(g => [g.id, g.title])).toEqual([
       ['key-details', 'Key details'],
@@ -77,7 +79,7 @@ describe('buildSpecGroups', () => {
       ['warranty', 'Warranty and origin'],
       ['codes', 'Product codes'],
     ])
-    expect(groups[4].rows[0]).toEqual({ label: 'SKU', value: 'GMF-1', copy: true })
+    expect(groups[4].rows).toEqual([{ label: 'ISBN', value: '9780000000001' }])
   })
 
   it('prefers the column and lets an aliased spec fill an empty column', () => {

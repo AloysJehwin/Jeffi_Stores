@@ -1871,7 +1871,6 @@
     "openChat": "Open support chat",
     "signInToChat": "Sign in to chat",
     "contact": "Contact Us",
-    "phone": "Phone",
     "email": "Email",
     "address": "Address",
     "hoursTitle": "Business Hours",
@@ -2772,7 +2771,6 @@
       "openQuotes": "Open quotes",
       "recentOrders": "Recent orders",
       "salesContact": "Your sales contact",
-      "call": "Call",
       "email": "Email"
     },
     "offers": {

@@ -38,7 +38,8 @@ async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
     address: m.business_address || '',
     gstin: m.business_gstin || undefined,
     email: identity.email || undefined,
-    phone: identity.phone || undefined,
+    // Shoppers are never shown the store's phone number, so the policies carry none.
+    phone: undefined,
     web: identity.web || undefined,
     jurisdiction: [m.business_city, m.business_state].filter(Boolean).join(', ') || undefined,
     logoUrl: identity.logoUrl || undefined,

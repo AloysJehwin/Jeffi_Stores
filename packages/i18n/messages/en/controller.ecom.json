@@ -2805,7 +2805,7 @@
       "gstNote": "Tell us in a sentence why the business isn’t registered.",
       "regProof": "Pick a registration proof.",
       "expiryPassed": "Enter an expiry date that hasn’t passed.",
-      "storePhoneMissing": "Add a phone number customers can call.",
+      "storePhoneMissing": "Add your business phone number.",
       "storePhone": "Check the store phone number.",
       "whatsapp": "Check the WhatsApp number.",
       "storeEmailMissing": "Add an email customers can write to.",

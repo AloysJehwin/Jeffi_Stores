@@ -1871,7 +1871,6 @@
     "openChat": "सपोर्ट चैट खोलें",
     "signInToChat": "चैट के लिए साइन इन करें",
     "contact": "संपर्क करें",
-    "phone": "फ़ोन",
     "email": "ईमेल",
     "address": "पता",
     "hoursTitle": "काम के घंटे",
@@ -2772,7 +2771,6 @@
       "openQuotes": "खुले कोटेशन",
       "recentOrders": "हाल के ऑर्डर",
       "salesContact": "आपका सेल्स संपर्क",
-      "call": "कॉल करें",
       "email": "ईमेल"
     },
     "offers": {

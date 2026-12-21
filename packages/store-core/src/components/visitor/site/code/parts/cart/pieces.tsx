@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
-import CopySku from '@/components/ui/CopySku'
 import CouponNudge from '@/components/visitor/cart/CouponNudge'
 import YourCoupons from '@/components/visitor/cart/YourCoupons'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
@@ -318,7 +317,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   const info = lineInfo(item, c.updatingItems)
-  const { isCustomQty, showUnitLabel, unitLabel, sku, isInactive, itemTotal } = info
+  const { isCustomQty, showUnitLabel, unitLabel, isInactive, itemTotal } = info
   return (
     <div className="p-4 sm:p-6 border-b border-border-default last:border-b-0">
       <div className="flex gap-4 sm:gap-6">
@@ -339,12 +338,6 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
             {item.products.brand_name && (
               <span className="ui-badge text-xs px-2 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                 {item.products.brand_name}
-              </span>
-            )}
-            {sku && (
-              <span className="text-xs text-foreground-muted font-mono">
-                SKU: {sku}
-                <CopySku sku={sku} className="ml-1" />
               </span>
             )}
             {isInactive && (
@@ -487,7 +480,6 @@ export function SavedForLater({ c }: { c: CartParts }) {
           const primaryImage = item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
           const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
           const price = isCustomQty ? item.price_at_addition : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-          const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
           const isUpdating = updatingItems.has(item.id)
           return (
             <div key={item.id} className="p-4 sm:p-6 flex gap-4">
@@ -519,12 +511,6 @@ export function SavedForLater({ c }: { c: CartParts }) {
                   {item.products.brand_name && (
                     <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.products.brand_name}
-                    </span>
-                  )}
-                  {sku && (
-                    <span className="text-[10px] text-foreground-muted font-mono">
-                      SKU: {sku}
-                      <CopySku sku={sku} className="ml-1" />
                     </span>
                   )}
                 </div>

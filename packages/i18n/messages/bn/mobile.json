@@ -1871,7 +1871,6 @@
     "openChat": "সাপোর্ট চ্যাট খুলুন",
     "signInToChat": "চ্যাট করতে সাইন ইন করুন",
     "contact": "যোগাযোগ করুন",
-    "phone": "ফোন",
     "email": "ইমেল",
     "address": "ঠিকানা",
     "hoursTitle": "কাজের সময়",
@@ -2772,7 +2771,6 @@
       "openQuotes": "খোলা কোটেশন",
       "recentOrders": "সাম্প্রতিক অর্ডার",
       "salesContact": "আপনার সেলস যোগাযোগ",
-      "call": "কল করুন",
       "email": "ইমেল"
     },
     "offers": {

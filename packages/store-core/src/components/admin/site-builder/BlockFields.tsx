@@ -20,7 +20,7 @@ const FIELD_KEYS: Record<string, string> = {
   Colour: 'colour', Text: 'text', Alignment: 'alignment', Width: 'width', Image: 'image', 'Image side': 'imageSide', 'Image shape': 'imageShape',
   'Phone image (optional)': 'phoneImage', Height: 'height', 'Text contrast': 'textContrast', 'Text alignment': 'textAlignment',
   Questions: 'questions', Question: 'question', Answer: 'answer', 'Name (only you see it)': 'privateName', 'Note (optional)': 'noteOptional',
-  'Show email': 'showEmail', 'Show phone': 'showPhone', 'Show address': 'showAddress', 'Show opening hours': 'showHours',
+  'Show email': 'showEmail', 'Show address': 'showAddress', 'Show opening hours': 'showHours',
   'Side picture (optional)': 'sidePicture', 'Side heading': 'sideHeading', 'Side text': 'sideText', 'Picture side': 'pictureSide',
 }
 const OPTION_KEYS: Record<string, string> = {

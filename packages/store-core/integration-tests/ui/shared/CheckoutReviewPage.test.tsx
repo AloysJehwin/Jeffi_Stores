@@ -22,7 +22,6 @@ let flags: Record<string, boolean>
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, identity: { name: 'Halo' } }) }))
 vi.mock('@/components/visitor/AddressFormModal', () => ({ default: () => <div data-testid="address-modal" /> }))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
-vi.mock('@/components/ui/CopySku', () => ({ default: ({ sku }: any) => <span>{sku}</span> }))
 vi.mock('@/components/visitor/CouponHintBanner', () => ({ default: () => null }))
 vi.mock('@/components/ui/ImgWithSkeleton', () => ({ default: ({ alt }: any) => <img alt={alt} /> }))
 vi.mock('@/components/storefront-ai/CheckoutRecapSummary', () => ({ default: () => null }))

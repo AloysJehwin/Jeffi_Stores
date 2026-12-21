@@ -3295,7 +3295,7 @@
         "title": "Website and papers",
         "hint": "How people reach you",
         "phone": "Contact phone",
-        "phoneUse": "Website, invoices, quotations, packing slips and message templates",
+        "phoneUse": "Invoices, quotations and packing slips only. Shoppers never see it on your website, app or emails.",
         "whatsapp": "WhatsApp chat link",
         "whatsappUse": "The WhatsApp link on your website, invoices and quotations",
         "unlinked": "This number is not linked here, so chats to it do not show in this admin."
@@ -5438,10 +5438,9 @@
         "show": "Show",
         "companyAlways": "The company name is always shown.",
         "salesContact": "Sales contact",
-        "salesContactHint": "Who businesses can call or email. Leave empty to hide it.",
+        "salesContactHint": "Who businesses can email. Leave empty to hide it.",
         "name": "Name",
         "namePlaceholder": "Your account manager",
-        "phone": "Phone",
         "email": "Email"
       },
       "businessCta": {
@@ -6212,7 +6211,6 @@
       "privateName": "Name (only you see it)",
       "noteOptional": "Note (optional)",
       "showEmail": "Show email",
-      "showPhone": "Show phone",
       "showAddress": "Show address",
       "showHours": "Show opening hours",
       "sidePicture": "Side picture (optional)",
@@ -6304,7 +6302,7 @@
       },
       "contact_details": {
         "name": "Contact details",
-        "description": "Your email, phone, address and opening hours from Site Controls, so they stay in one place."
+        "description": "Your email, address and opening hours from Site Controls, so they stay in one place."
       },
       "product_main": {
         "name": "Product details",

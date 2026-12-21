@@ -2082,13 +2082,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     </svg>
                     <p className="text-blue-800 dark:text-blue-300 text-sm">
                       {t('orderDetail.payment.teamContact')}
-                      {storeIdentity.phone && storeIdentity.email
-                        ? ` ${t('orderDetail.payment.queriesBoth', { phone: storeIdentity.phone, email: storeIdentity.email })}`
-                        : storeIdentity.phone
-                          ? ` ${t('orderDetail.payment.queriesPhone', { phone: storeIdentity.phone })}`
-                          : storeIdentity.email
-                            ? ` ${t('orderDetail.payment.queriesEmail', { email: storeIdentity.email })}`
-                            : null}
+                      {storeIdentity.email ? ` ${t('orderDetail.payment.queriesEmail', { email: storeIdentity.email })}` : null}
                     </p>
                   </div>
                 </div>

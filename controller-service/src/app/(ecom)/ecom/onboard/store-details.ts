@@ -61,7 +61,7 @@ const word = (say: Say | undefined, key: string, english: string, values?: Recor
 /** The first thing to fix, in the order the step shows them; null when the details are complete. */
 export function storeDetailsProblem(d: StoreDetails, say?: Say): string | null {
   const c = d.contact
-  if (!c.phone) return word(say, 'storePhoneMissing', 'Add a phone number customers can call.')
+  if (!c.phone) return word(say, 'storePhoneMissing', 'Add your business phone number.')
   if (!isValidPhone(c.phone)) return word(say, 'storePhone', 'Check the store phone number.')
   const wa = whatsappOf(c)
   if (wa && (!isValidPhone(wa) || whatsappDigits(wa) === null)) return word(say, 'whatsapp', 'Check the WhatsApp number.')

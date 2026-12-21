@@ -260,10 +260,10 @@ defineCodeComponent({
   pages: 'any',
   props: z.object({}),
   binding: {
-    name: 'store name', tagline: 'tagline (may be empty)', logo: 'logo URL or null', email: 'email', phone: 'phone', address: 'address line', about: 'about text', year: 'the current year',
+    name: 'store name', tagline: 'tagline (may be empty)', logo: 'logo URL or null', email: 'email', phone: 'always empty: a store shows shoppers no phone number', address: 'address line', about: 'about text', year: 'the current year',
     whatsapp: 'WhatsApp number as digits with the country code, or empty (link it as `https://wa.me/${s.whatsapp}`)',
     hours: 'opening hours as rows: array of { label, value } (may be empty)',
-    phoneUrl: 'the phone number as a tel: link, or empty',
+    phoneUrl: 'always empty',
     mapsUrl: 'the address as a map search link, or empty',
   },
   describe: "The store's identity, once: <Store>{s => <p>© {s.year} {s.name}</p>}</Store>.",
@@ -314,6 +314,8 @@ defineCodeComponent({
   describe: 'A link (site paths navigate instantly). Style it as a button with className.',
   render(props, ctx) {
     const p = props as z.infer<typeof LinkProps>
+    // Shoppers are never shown a call link (pages published before that rule had them): only a Showcase keeps them.
+    if (ctx.page !== 'showcase' && /^\s*tel:/i.test(p.href)) return null
     return (
       <CodeLink href={p.href} target={p.target} className={str(props.className)} edit={ctx.edit}>
         {ctx.children}
