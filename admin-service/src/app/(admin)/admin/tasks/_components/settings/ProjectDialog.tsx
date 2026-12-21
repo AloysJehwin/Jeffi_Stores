@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog, FormButton, FormField, FormGrid, TextArea, TextInput, api, useActionToast } from '@/components/admin/kit'
 import { PROJECT_KEY_RE, type Person, type TaskProject } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useProjectName } from '../ui'
 
 // Create a project (key, name, description, lead, default assignee) or edit one; the key is fixed once made.
@@ -22,6 +23,7 @@ export default function ProjectDialog({
   onSaved: (project: TaskProject, created: boolean) => void
 }) {
   const t = useTranslations('admin.tasks')
+  const canWrite = useCanWrite('tasks')
   const projectName = useProjectName()
   const toast = useActionToast()
   const uid = useId()
@@ -73,6 +75,7 @@ export default function ProjectDialog({
     }
   }
 
+  if (!canWrite) return null
   return (
     <Dialog
       open={project !== null}

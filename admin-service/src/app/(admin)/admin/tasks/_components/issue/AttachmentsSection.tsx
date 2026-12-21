@@ -6,6 +6,7 @@ import { formatDate } from '@jeffi/i18n'
 import { Paperclip } from 'lucide-react'
 import { api, FileButton, useActionToast } from '@/components/admin/kit'
 import type { Attachment } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fileSize } from './issue-logic'
 import { Muted, RemoveButton, Section } from './parts'
 import type { IssueControl } from './use-issue'
@@ -18,7 +19,8 @@ export default function AttachmentsSection({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
   const toast = useActionToast()
-  const { issue, canWrite } = ctl
+  const { issue } = ctl
+  const canWrite = useCanWrite('tasks')
   const [list, setList] = useState<Attachment[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<Attachment | null>(null)

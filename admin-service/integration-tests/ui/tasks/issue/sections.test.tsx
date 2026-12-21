@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { asMember } from '../../_support'
 import { card, control, issue, json } from './_fixtures'
 
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -32,7 +33,7 @@ describe('SubtasksSection', () => {
   it('shows progress and adds a sub-task inline', async () => {
     fetchMock.mockResolvedValue(json(true, { issue: card({ id: 'k9', key: 'OPS-9', title: 'Seal boxes' }) }))
     const ctl = control({ issue: issue({ children: [card(), card({ id: 'k2', key: 'OPS-3', title: 'Weigh', statusId: 'done', statusCategory: 'done' })] }) })
-    render(<SubtasksSection ctl={ctl as any} />)
+    render(asMember(<SubtasksSection ctl={ctl as any} />, ['tasks:write']))
     expect(screen.getByText('1 of 2 done')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Add a sub-task' }))
     const field = screen.getByRole('textbox', { name: 'What needs doing?' })
@@ -43,7 +44,7 @@ describe('SubtasksSection', () => {
   })
 
   it('is hidden from a reader when there are none', () => {
-    const { container } = render(<SubtasksSection ctl={control({ canWrite: false }) as any} />)
+    const { container } = render(asMember(<SubtasksSection ctl={control({ canWrite: false }) as any} />, ['tasks:read']))
     expect(container).toBeEmptyDOMElement()
   })
 })
@@ -58,7 +59,7 @@ describe('LinksSection', () => {
       return json(true, {})
     })
     const ctl = control({ issue: issue({ links: [link] }) })
-    render(<LinksSection ctl={ctl as any} />)
+    render(asMember(<LinksSection ctl={ctl as any} />, ['tasks:write']))
     expect(screen.getByText('Is blocked by')).toBeInTheDocument()
     expect(screen.getByText('Restock tape')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Link an issue' }))
@@ -81,7 +82,7 @@ describe('RecordsSection', () => {
       return json(true, {})
     })
     const ctl = control({ issue: issue({ records: [{ kind: 'invoice', id: 'v1', label: 'INV-7', href: '/admin/invoices/v1' }] }) })
-    render(<RecordsSection ctl={ctl as any} />)
+    render(asMember(<RecordsSection ctl={ctl as any} />, ['tasks:write']))
     expect(screen.getByRole('link', { name: 'INV-7' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Link a store record' }))
     const box = screen.getByRole('combobox', { name: 'Find an order, invoice, product…' })
@@ -103,7 +104,7 @@ describe('AttachmentsSection', () => {
       if (String(url).endsWith('/attachments')) return json(true, { attachments: [{ id: 'f1', name: 'invoice.png', contentType: 'image/png', sizeBytes: 512, uploadedBy: { id: 'u2', name: 'Ravi' }, commentId: null, createdAt: '2026-06-01T00:00:00Z' }] })
       return json(true, {})
     })
-    render(<AttachmentsSection ctl={control() as any} />)
+    render(asMember(<AttachmentsSection ctl={control() as any} />, ['tasks:write']))
     expect(await screen.findByRole('link', { name: 'invoice.png' })).toHaveAttribute('href', '/api/admin/tasks/attachments/f1')
     fireEvent.change(screen.getByLabelText('Attach a file'), { target: { files: [new File(['x'], 'label.pdf', { type: 'application/pdf' })] } })
     expect(await screen.findByRole('link', { name: 'label.pdf' })).toBeInTheDocument()
@@ -115,7 +116,7 @@ describe('AttachmentsSection', () => {
 
   it('refuses a file over 25 MB without uploading', async () => {
     fetchMock.mockResolvedValue(json(true, { attachments: [] }))
-    render(<AttachmentsSection ctl={control() as any} />)
+    render(asMember(<AttachmentsSection ctl={control() as any} />, ['tasks:write']))
     await screen.findByText('No files attached.')
     const big = new File(['x'], 'big.mov')
     Object.defineProperty(big, 'size', { value: 26 * 1024 * 1024 })

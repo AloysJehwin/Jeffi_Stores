@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ConfirmDialog, FormButton, FormField, TextInput, api, useActionToast } from '@/components/admin/kit'
 import type { Person, TaskComponent, TaskProject } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 // One project's components: rename in place, pick a lead, delete, and add new ones.
 
@@ -14,6 +15,7 @@ const byName = (a: TaskComponent, b: TaskComponent) => a.name.localeCompare(b.na
 
 export default function ComponentsSettings({ project, people, onChanged }: { project: TaskProject; people: Person[]; onChanged: (project: TaskProject) => void }) {
   const t = useTranslations('admin.tasks')
+  const canWrite = useCanWrite('tasks')
   const toast = useActionToast()
   const uid = useId()
   const saved = project.components
@@ -86,6 +88,7 @@ export default function ComponentsSettings({ project, people, onChanged }: { pro
     }
   }
 
+  if (!canWrite) return null
   return (
     <div className="space-y-4">
       {components.length ? (

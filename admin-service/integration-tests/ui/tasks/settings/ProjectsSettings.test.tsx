@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { asMember } from '../../_support'
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
@@ -36,7 +37,7 @@ describe('ProjectsSettings', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('lists every project with its lead, default assignee and badges', () => {
-    render(<ProjectsSettings projects={projects} people={people} onChanged={vi.fn()} />)
+    render(asMember(<ProjectsSettings projects={projects} people={people} onChanged={vi.fn()} />, ['tasks:write']))
     const [, ops, web, old] = screen.getAllByRole('row')
     expect(ops).toHaveTextContent('OPS')
     expect(ops).toHaveTextContent('Operations')
@@ -54,7 +55,7 @@ describe('ProjectsSettings', () => {
   it('makes a project the default and archives another', async () => {
     const onChanged = vi.fn()
     fetchMock.mockImplementation(async (_url: string, init: RequestInit) => json(true, { project: project('web', JSON.parse(String(init.body))) }))
-    render(<ProjectsSettings projects={projects} people={people} onChanged={onChanged} />)
+    render(asMember(<ProjectsSettings projects={projects} people={people} onChanged={onChanged} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Make Web the default project' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Web is now the default project', 'success'))
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/tasks/projects/web')
@@ -68,14 +69,14 @@ describe('ProjectsSettings', () => {
   it('shows a refused change in a toast', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'The default project cannot be archived' }))
     const onChanged = vi.fn()
-    render(<ProjectsSettings projects={projects} people={people} onChanged={onChanged} />)
+    render(asMember(<ProjectsSettings projects={projects} people={people} onChanged={onChanged} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'Archive Web' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('The default project cannot be archived', 'error'))
     expect(onChanged).not.toHaveBeenCalled()
   })
 
   it('opens the project form to create or edit', () => {
-    render(<ProjectsSettings projects={projects} people={people} onChanged={vi.fn()} />)
+    render(asMember(<ProjectsSettings projects={projects} people={people} onChanged={vi.fn()} />, ['tasks:write']))
     fireEvent.click(screen.getByRole('button', { name: 'New project' }))
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))

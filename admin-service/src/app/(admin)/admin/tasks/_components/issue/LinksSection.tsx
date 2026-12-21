@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, FormButton, useActionToast } from '@/components/admin/kit'
 import type { IssueCard, IssueLink } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { IssueKey, PriorityIcon, TypeIcon } from '../ui'
 import { groupLinks, parseRelation, RELATIONS, relationId } from './issue-logic'
 import { Muted, RemoveButton, Section } from './parts'
@@ -17,7 +18,8 @@ export default function LinksSection({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const { issue, canWrite, update, openIssue } = ctl
+  const { issue, update, openIssue } = ctl
+  const canWrite = useCanWrite('tasks')
   const [adding, setAdding] = useState(false)
   const [rel, setRel] = useState(relationId(RELATIONS[0]))
   const groups = groupLinks(issue.links)

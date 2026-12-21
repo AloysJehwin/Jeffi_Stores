@@ -59,7 +59,8 @@ describe('AdminTasksClient', () => {
 
   it('lists issues with the workflow status and asks for every task by default', async () => {
     render(asAdmin(<AdminTasksClient />, ['tasks:read']))
-    const table = await screen.findByRole('table')
+    await screen.findAllByText('Call back customer')
+    const table = screen.getByRole('table')
     expect(within(table).getByText('Call back customer')).toBeInTheDocument()
     await waitFor(() => expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Packing'))
     expect(screen.getByText('3 issues')).toBeInTheDocument()
@@ -71,7 +72,8 @@ describe('AdminTasksClient', () => {
 
   it('opens a row in the side panel without leaving the list', async () => {
     render(asAdmin(<AdminTasksClient />, ['tasks:read']))
-    fireEvent.click(within(await screen.findByRole('table')).getByText('Send brochure'))
+    await screen.findAllByText('Send brochure')
+    fireEvent.click(within(screen.getByRole('table')).getByText('Send brochure'))
     expect(replace).toHaveBeenCalledWith('/admin/tasks?tab=list&issue=OPS-2', { scroll: false })
   })
 
@@ -87,7 +89,8 @@ describe('AdminTasksClient', () => {
 
   it('bulk-changes the status of selected issues, then reloads', async () => {
     render(asAdmin(<AdminTasksClient />, ['tasks:write']))
-    const table = await screen.findByRole('table')
+    await screen.findAllByText('Call back customer')
+    const table = screen.getByRole('table')
     fireEvent.click(within(table).getByRole('checkbox', { name: 'Select OPS-1' }))
     fireEvent.click(within(table).getByRole('checkbox', { name: 'Select OPS-3' }), { shiftKey: true })
     const bar = screen.getByRole('region', { name: 'Selected issues' })
@@ -103,7 +106,8 @@ describe('AdminTasksClient', () => {
   it('says when only some issues changed', async () => {
     bulkRes = () => json(true, { updated: 1 })
     render(asAdmin(<AdminTasksClient />, ['tasks:write']))
-    const table = await screen.findByRole('table')
+    await screen.findAllByText('Call back customer')
+    const table = screen.getByRole('table')
     fireEvent.click(within(table).getByRole('checkbox', { name: 'Select all shown issues' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Priority…' }), { target: { value: 'high' } })
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('1 of 3 updated. The others are in another project or their workflow does not allow it.', 'info'))
@@ -111,7 +115,7 @@ describe('AdminTasksClient', () => {
 
   it('gives readers no selection', async () => {
     render(asMember(<AdminTasksClient />, ['tasks:read']))
-    await screen.findByRole('table')
+    await screen.findAllByText('Call back customer')
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 

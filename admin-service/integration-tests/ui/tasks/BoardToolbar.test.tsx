@@ -28,12 +28,13 @@ describe('BoardToolbar', () => {
     const dialog = screen.getByRole('dialog', { name: 'Filters and display' })
     fireEvent.click(within(within(dialog).getByRole('group', { name: 'Swimlanes' })).getByRole('button', { name: 'Assignee' }))
     expect(p.onSwimlane).toHaveBeenCalledWith('assignee')
-    // Only the types the loaded cards have are offered.
-    expect(within(dialog).getByRole('button', { name: 'Bug' })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: 'Epic' })).not.toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Bug' }))
+    // Only the types the loaded cards have are offered (Epic is still a swimlane).
+    const types = within(dialog).getByRole('group', { name: 'Type' })
+    expect(within(types).getByRole('button', { name: 'Bug' })).toBeInTheDocument()
+    expect(within(types).queryByRole('button', { name: 'Epic' })).not.toBeInTheDocument()
+    fireEvent.click(within(types).getByRole('button', { name: 'Bug' }))
     expect(p.onChips).toHaveBeenLastCalledWith(['type:bug'])
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Urgent' }))
+    fireEvent.click(within(within(dialog).getByRole('group', { name: 'Priority' })).getByRole('button', { name: 'Urgent' }))
     expect(p.onChips).toHaveBeenLastCalledWith(['priority:urgent'])
   })
 

@@ -102,7 +102,7 @@ export default function BoardToolbar({ mode = 'board', q, onQ, cards, people, ch
             </FormField>
           )}
           <FormField label={t('board.filter.type')}>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t('board.filter.type')} className="flex flex-wrap gap-1.5">
               {types.map(ty => (
                 <FilterChip key={ty} on={quick.types.includes(ty)} onClick={() => toggle(`type:${ty}`)}>
                   <span aria-hidden>
@@ -116,7 +116,7 @@ export default function BoardToolbar({ mode = 'board', q, onQ, cards, people, ch
           </FormField>
           {board && (
             <FormField label={t('board.filter.priority')}>
-              <div className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label={t('board.filter.priority')} className="flex flex-wrap gap-1.5">
                 {PRIORITIES.map(p => (
                   <FilterChip key={p} on={quick.priorities.includes(p)} onClick={() => toggle(`priority:${p}`)}>
                     <span aria-hidden>

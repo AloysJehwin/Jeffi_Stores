@@ -98,10 +98,19 @@ describe('BacklogClient', () => {
     expect(within(region('Backlog')).getByText('3 issues · 6 points')).toBeInTheDocument()
   })
 
+  it('gives readers the sprints without selection, Move to or sprint actions', async () => {
+    render(asMember(<BacklogClient />, ['tasks:read']))
+    expect(await screen.findByText('Issue c')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Select OPS-3' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Move OPS-3' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create sprint' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete sprint' })).not.toBeInTheDocument()
+  })
+
   it('"Move to" a sprint is optimistic and rolls back when the server refuses', async () => {
     let answer!: (v: unknown) => void
     moveRes = () => new Promise(r => (answer = r))
-    render(asMember(<BacklogClient />))
+    render(asMember(<BacklogClient />, ['tasks:write']))
     fireEvent.click(await screen.findByRole('button', { name: 'Move OPS-3' }))
     expect(screen.getByRole('menuitem', { name: 'Top of backlog' })).toBeDisabled()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sprint 6' }))

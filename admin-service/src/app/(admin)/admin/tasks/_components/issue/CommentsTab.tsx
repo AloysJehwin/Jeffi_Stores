@@ -7,6 +7,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { api, ConfirmDialog, FormButton, useActionToast } from '@/components/admin/kit'
 import { renderTextWithLinks } from '@/components/ui/Linkify'
 import type { Comment } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Avatar } from '../ui'
 import { mentionIds, mentionSegments } from './issue-logic'
 import MentionInput from './MentionInput'
@@ -36,7 +37,8 @@ export default function CommentsTab({ ctl }: { ctl: IssueControl }) {
   const tc = useTranslations('common')
   const locale = useLocale()
   const toast = useActionToast()
-  const { issue, people, me, canWrite, update } = ctl
+  const { issue, people, me, update } = ctl
+  const canWrite = useCanWrite('tasks')
   const [list, setList] = useState<Comment[] | null>(null)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)

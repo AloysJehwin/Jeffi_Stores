@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, ConfirmDialog, Dialog, FormButton, FormField, useActionToast } from '@/components/admin/kit'
 import { RESOLUTIONS, type IssueCard, type Resolution, type TaskStatus } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { StatusPill, useStatusName } from '../ui'
 import { statusOptions } from './issue-logic'
 import type { IssueControl } from './use-issue'
@@ -21,7 +22,8 @@ export default function StatusControl({ ctl }: { ctl: IssueControl }) {
   const tc = useTranslations('common')
   const toast = useActionToast()
   const statusName = useStatusName()
-  const { issue, project, canWrite, update, patch } = ctl
+  const { issue, project, update, patch } = ctl
+  const canWrite = useCanWrite('tasks')
   const current = project?.statuses.find(s => s.id === issue.statusId) ?? null
   const [ask, setAsk] = useState<TaskStatus | null>(null)
   const [resolution, setResolution] = useState<Resolution>('done')
@@ -118,7 +120,8 @@ export default function StatusControl({ ctl }: { ctl: IssueControl }) {
 /** The resolution of a done issue; writers can change it. */
 export function ResolutionControl({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
-  const { issue, canWrite, patch } = ctl
+  const { issue, patch } = ctl
+  const canWrite = useCanWrite('tasks')
   if (issue.statusCategory !== 'done') return null
   const value = issue.resolution ?? 'done'
   if (!canWrite) return <span className="text-sm text-foreground">{t(`resolution.${value}`)}</span>

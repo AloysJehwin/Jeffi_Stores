@@ -6,6 +6,7 @@ import { Link2, X } from 'lucide-react'
 import { Dialog, api, useActionToast } from '@/components/admin/kit'
 import { FormButton, FormField, FormGrid, TextArea, TextInput } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { ISSUE_TYPES, PRIORITIES, TASK_RECORD_KINDS, type Issue, type IssueType, type Person, type Priority, type TaskProject } from '@/lib/tasks/types'
@@ -45,6 +46,7 @@ const linkable = (kind: string) => kind === 'customer' || (TASK_RECORD_KINDS as 
 /** The create form behind every "Create task" entry: tracker header, record pages, board and backlog. */
 export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) {
   const t = useTranslations('admin.tasks')
+  const canWrite = useCanWrite('tasks')
   const tc = useTranslations('common')
   const projectName = useProjectName()
   const toast = useActionToast()
@@ -147,6 +149,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
   const projectOptions = (projects ?? []).map(p => ({ value: p.id, label: `${projectName(p)} (${p.key})` }))
   const peopleOptions = [{ value: '', label: t('people.unassigned') }, ...people.map(p => ({ value: p.id, label: p.id === me ? t('create.meName', { name: p.name }) : p.name }))]
 
+  if (!canWrite) return null
   return (
     <Dialog
       open={open}

@@ -103,10 +103,17 @@ describe('BoardClient', () => {
     expect(fetchMock.mock.calls.some(([u]) => String(u) === '/api/admin/tasks/board')).toBe(true)
   })
 
+  it('gives readers the board without Move to or quick create', async () => {
+    render(asMember(<BoardClient />, ['tasks:read']))
+    expect(await screen.findByText('Issue a')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Move OPS-1' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create issue' })).not.toBeInTheDocument()
+  })
+
   it('moves optimistically through the "Move to" menu and rolls back when the workflow refuses', async () => {
     let answer!: (v: unknown) => void
     moveRes = () => new Promise(r => (answer = r))
-    render(asMember(<BoardClient />))
+    render(asMember(<BoardClient />, ['tasks:write']))
     fireEvent.click(await screen.findByRole('button', { name: 'Move OPS-1' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Done' }))
     await waitFor(() => expect(countOf('Done')).toBe('1'))

@@ -6,6 +6,7 @@ import { formatDate } from '@jeffi/i18n'
 import { api, FormButton, FormField, TextInput, useActionToast } from '@/components/admin/kit'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import type { Worklog } from '@/lib/tasks/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Avatar, minutesLabel, parseDuration } from '../ui'
 import { fromLocalInput, toLocalInput } from './issue-logic'
 import { Muted, RemoveButton } from './parts'
@@ -18,7 +19,8 @@ export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
   const tc = useTranslations('common')
   const locale = useLocale()
   const toast = useActionToast()
-  const { issue, me, canWrite, reload } = ctl
+  const { issue, me, reload } = ctl
+  const canWrite = useCanWrite('tasks')
   const [list, setList] = useState<Worklog[] | null>(null)
   const [open, setOpen] = useState(false)
   const [spent, setSpent] = useState('')
