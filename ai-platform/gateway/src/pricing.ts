@@ -34,6 +34,12 @@ const gpt = (inp: number, out: number, read: number): PriceCells => ({
 const gptImage = (low: number, medium: number, high: number): Record<string, PriceCells> => ({
   low: { image: usd(low) }, medium: { image: usd(medium) }, high: { image: usd(high) },
 })
+// Gemini Live: text per 1M tokens in / out (cache reads at 5%), audio per minute in / out (Google's per-minute list;
+// $3 / $12 per 1M tokens at 25 a second where none is listed). `<model>:output` is the output audio's minute.
+const liveRows = (model: string, textIn: number, textOut: number, audioInMin = 0.005, audioOutMin = 0.018): Record<string, PriceCells> => ({
+  [model]: { token_1k_in: usd(textIn / 1000), token_1k_out: usd(textOut / 1000), token_1k_cache_read: usd(textIn * 0.05 / 1000), audio_minute: usd(audioInMin) },
+  [`${model}:output`]: { audio_minute: usd(audioOutMin) },
+})
 const imageRows = (model: string, cells: Record<string, PriceCells>) =>
   Object.fromEntries(Object.entries(cells).map(([q, c]) => [`${model}:${q}`, c]))
 
@@ -71,6 +77,11 @@ const buildDefaults = (): PriceTable => ({
     'veo-3.0-generate-001': { video_second: usd(0.40) },
     'veo-3.0-fast-generate-001': { video_second: usd(0.15) },
     'veo-2.0-generate-001': { video_second: usd(0.35) },
+    ...liveRows('gemini-live-1', 0.75, 4.5),
+    ...liveRows('gemini-4-live', 0.75, 4.5),
+    // Legacy Flash Live; 3.1's text price is unpublished, 2.5's is used.
+    ...liveRows('gemini-3.1-flash-live-preview', 0.5, 2, 0.0045),
+    ...liveRows('gemini-2.5-flash-native-audio-preview-12-2025', 0.5, 2, 0.0045),
     '*': { image: usd(0.04), video_second: usd(0.40) },
   },
   replicate: {

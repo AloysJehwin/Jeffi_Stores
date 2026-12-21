@@ -175,6 +175,7 @@ export class ProviderRegistry {
   private timer: ReturnType<typeof setInterval> | null = null
   private create: CustomProviderFactory
   private readonly now: () => number
+  private priceKeys: Set<string> | null = null
 
   constructor(opts: { create?: CustomProviderFactory; now?: () => number } = {}) {
     this.create = opts.create ?? createCustomProvider
@@ -200,6 +201,7 @@ export class ProviderRegistry {
     const added: Record<string, string[]> = {}
     for (const e of entries) if (e.builtin && !e.invalid) added[e.slug] = e.models.map(m => m.id)
     setRegistryPrices(prices, added)
+    this.priceKeys = new Set(prices.map(r => `${r.provider}\u0000${r.model}`))
     this.loadedAt = this.now()
     this.error = undefined
   }
@@ -208,6 +210,7 @@ export class ProviderRegistry {
     this.entries = new Map()
     this.customs = new Map()
     setRegistryPrices([])
+    this.priceKeys = null
     this.loadedAt = null
     this.error = undefined
   }
@@ -252,6 +255,14 @@ export class ProviderRegistry {
   isDisabled(slug: string): boolean { const e = this.entries.get(slug); return !!e && !e.invalid && !e.enabled }
   priorityOf(slug: string): number | undefined { const e = this.entries.get(slug); return e && !e.invalid && e.priority != null ? e.priority : undefined }
   custom(slug: string): CustomProvider | undefined { return this.customs.get(slug) }
+  /** An active ai_price_list row for the model or the provider's '*' row (razer and ollama share rows); null when no
+   *  price list was loaded (no database). */
+  priced(provider: string, model: string): boolean | null {
+    const keys = this.priceKeys
+    if (!keys) return null
+    const names = provider === 'razer' || provider === 'ollama' ? ['razer', 'ollama'] : [provider]
+    return names.some(n => keys.has(`${n}\u0000${model}`) || keys.has(`${n}\u0000*`))
+  }
   /** A custom row exists (even switched off or invalid), as opposed to a name the gateway never heard of. */
   hasCustomRow(slug: string): boolean { const e = this.entries.get(slug); return !!e && !e.builtin }
   known(slug: string): boolean {

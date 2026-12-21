@@ -98,7 +98,11 @@ export async function handleEnrich(raw: unknown, deps: EnrichDeps): Promise<Enri
   const body = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as AiChatRequest
   if (!(await enrichmentAllowed(enrichTenant(body.cacheNamespace), deps))) throw new CodedHttpError(403, ENRICH_OFF, 'enrichment_off')
   const req = { ...body, feature: 'enrichment', modelHint: 'enrich' } as AiChatRequest
-  const { route, models } = enrichRoute(deps.registry ?? registry)
+  // A chosen provider (checked in server.ts) runs alone, with its chosen model or its enrich default.
+  const reg = deps.registry ?? registry
+  const pin = typeof body.provider === 'string' && body.provider ? body.provider : undefined
+  const pinModel = pin ? body.models?.[pin] ?? reg.pickModel(pin, 'enrich') : undefined
+  const { route, models } = pin ? { route: [pin], models: pinModel ? { [pin]: pinModel } : {} } : enrichRoute(reg)
   const res = route.length ? await deps.chat({ ...req, models }, route) : await deps.chat(req)
   // A cache hit costs nothing; a served call is flat-priced when the price list has a per-call row.
   const price = res.cache ? null : await callPrice(res.provider, res.model, deps)

@@ -33,6 +33,10 @@ export interface AiChatRequest {
   feature?: string
   /** Set false to skip usage logging + wallet charge (health checks, probes). Default true. */
   billing?: boolean
+  /** Run on this provider alone (no fallthrough); 409 provider_inactive when the store can't use it. */
+  provider?: string
+  /** The model: on `provider`, else on the first provider in the store's order offering it. 400 model_unknown. */
+  model?: string
 }
 
 export interface AiToolCall {
@@ -113,8 +117,32 @@ export function __resetAiClientState(): void {
 }
 
 class GatewayFailure extends AiClientError {
-  constructor(message: string, readonly retryable: boolean, cause?: unknown) {
+  constructor(message: string, readonly retryable: boolean, cause?: unknown, readonly status?: number, readonly code?: string) {
     super(message, 'gateway', cause)
+  }
+}
+
+/** The gateway's refusal code from an error body (provider_inactive, model_unknown, model_unpriced, …). */
+function bodyCode(text: string): string | undefined {
+  try {
+    const c = (JSON.parse(text) as { code?: unknown })?.code
+    return typeof c === 'string' ? c : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The gateway refused a chosen provider or model: `code` says why. */
+export function aiRefusalCode(err: unknown): string | undefined {
+  return err instanceof GatewayFailure ? err.code : undefined
+}
+
+/** A chosen provider/model for the gateway; `metered` when the call is held on a wallet, so the model must be priced. */
+function choiceFields(c: { provider?: string; model?: string }, held: boolean): { provider?: string; model?: string; metered?: true } {
+  return {
+    ...(c.provider ? { provider: c.provider } : {}),
+    ...(c.model ? { model: c.model } : {}),
+    ...(held && (c.provider || c.model) ? { metered: true as const } : {}),
   }
 }
 
@@ -163,8 +191,10 @@ async function gatewayPost(path: string, body: unknown, label: string, withBody:
   try {
     lastContactAt = Date.now()
     if (!res.ok) {
-      const detail = withBody ? `: ${await res.text().catch(() => '')}` : ''
-      throw new GatewayFailure(`AI gateway ${label}HTTP ${res.status}${detail}`, res.status >= 500)
+      // A refusal of the chosen provider or model (400/409) carries its code; it holds no content.
+      const text = withBody || res.status === 400 || res.status === 409 ? await res.text().catch(() => '') : ''
+      const detail = withBody ? `: ${text}` : ''
+      throw new GatewayFailure(`AI gateway ${label}HTTP ${res.status}${detail}`, res.status >= 500, undefined, res.status, bodyCode(text))
     }
     return await res.json()
   } finally {
@@ -263,7 +293,7 @@ export async function aiChatAt(path: '/v1/chat' | '/v1/enrich', req: AiChatReque
   let res: AiChatResponse
   try {
     const ctx = await gatewayContext(req.cacheNamespace)
-    res = (await gatewayPost(path, { ...req, ...ctx }, '', true)) as AiChatResponse
+    res = (await gatewayPost(path, { ...req, ...ctx, ...choiceFields(req, !!hold) }, '', true)) as AiChatResponse
   } catch (err) {
     if (hold) await releaseHold(hold, err)
     throw err
@@ -288,7 +318,7 @@ export async function aiChatStream(
   if (!(await gatewayReachable())) throw new AiClientError(`AI gateway ${GATEWAY_URL} unreachable`, 'gateway')
   const hold = await chatHold(req)
   try {
-    res = await gatewayStream(req, e => {
+    res = await gatewayStream({ ...req, ...choiceFields(req, !!hold) }, e => {
       emitted = true
       if (e.type === 'text') streamed += e.text
       opts.onEvent?.(e)
@@ -331,7 +361,7 @@ async function gatewayStream(req: AiChatRequest, onEvent: (e: AiChatStreamEvent)
     lastContactAt = Date.now()
     if (!res.ok || !res.body) {
       const detail = await res.text().catch(() => '')
-      throw new GatewayFailure(`AI gateway stream HTTP ${res.status}: ${detail}`, res.status >= 500)
+      throw new GatewayFailure(`AI gateway stream HTTP ${res.status}: ${detail}`, res.status >= 500, undefined, res.status, bodyCode(detail))
     }
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
@@ -391,6 +421,57 @@ export async function activeTextProvider(cacheNamespace?: string): Promise<'anth
   }
 }
 
+export interface AiActiveModel {
+  id: string
+  label: string
+  default?: boolean
+  /** An ai_price_list row exists for it; absent when the gateway has no price list loaded. */
+  priced?: boolean
+}
+export interface AiActiveProvider {
+  provider: string
+  label: string
+  models: AiActiveModel[]
+}
+export interface AiActiveProviders {
+  capabilities: Partial<Record<string, AiActiveProvider[]>>
+}
+
+/** What a store can pick now (GET /v1/providers/active): per capability, providers that are switched on, configured
+ *  and healthy, each with its models; limited to the store's own order for that capability. `metered` drops models
+ *  without a price. Throws when the gateway fails. */
+export async function aiActiveProviders(
+  capability?: string,
+  opts: { cacheNamespace?: string; metered?: boolean } = {}
+): Promise<AiActiveProviders> {
+  const routing = (await routingFor(opts.cacheNamespace)) as Routing & Partial<Record<'image' | 'video', string[]>>
+  const order = capability === 'text' || capability === 'vision' ? routing.text
+    : capability === 'stt' ? routing.stt : capability === 'tts' ? routing.tts
+      : capability === 'image' ? routing.image : capability === 'video' ? routing.video : undefined
+  const q = new URLSearchParams()
+  if (capability) q.set('capability', capability)
+  if (order?.length) q.set('providers', order.join(','))
+  if (opts.metered) q.set('metered', '1')
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), GATEWAY_CONNECT_TIMEOUT_MS * 3)
+  try {
+    const qs = q.toString()
+    const res = await resilientFetch('ai-gateway:providers', `${GATEWAY_URL}/v1/providers/active${qs ? `?${qs}` : ''}`, { headers: aiGatewayHeaders(), signal: ctrl.signal }, { signalIsTimeout: true })
+    lastContactAt = Date.now()
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      throw new GatewayFailure(`AI gateway providers HTTP ${res.status}: ${text.slice(0, 300)}`, res.status >= 500, undefined, res.status, bodyCode(text))
+    }
+    const body = (await res.json()) as AiActiveProviders
+    return { capabilities: body?.capabilities && typeof body.capabilities === 'object' ? body.capabilities : {} }
+  } catch (err) {
+    if (err instanceof AiClientError) throw err
+    throw new GatewayFailure(err instanceof Error ? err.message : 'AI gateway request failed', true, err)
+  } finally {
+    clearTimeout(t)
+  }
+}
+
 function chatUnits(req: Pick<AiChatRequest, 'messages'>, res: Pick<AiChatResponse, 'usage' | 'cache' | 'content'>) {
   const { billedIn, ct } = chatBillableTokens(req, res)
   return [
@@ -440,7 +521,7 @@ export interface AiEmbedResult {
 export async function aiEmbedWithModel(
   input: string | string[],
   model?: string,
-  opts: { feature?: string; billing?: boolean } = {}
+  opts: { feature?: string; billing?: boolean; provider?: string } = {}
 ): Promise<AiEmbedResult> {
   let usedModel = model || ''
   let usedProvider = ''
@@ -451,9 +532,12 @@ export async function aiEmbedWithModel(
   let provider: string | undefined
   try {
     const routing = await routingFor(undefined)
-    provider = routing.embed
-    const embedModel = provider ? routing.models?.embed?.[provider] : undefined
-    r = await gatewayPost('/v1/embed', { input, model: embedModel ?? model, ...(provider ? { provider } : {}) }, 'embed ', false)
+    // A chosen provider runs with the caller's model; otherwise the store's embeddings provider and model.
+    provider = opts.provider || routing.embed
+    const embedModel = !opts.provider && provider ? routing.models?.embed?.[provider] : undefined
+    r = await gatewayPost('/v1/embed', {
+      input, model: embedModel ?? model, ...(provider ? { provider } : {}), ...(opts.provider && hold ? { metered: true } : {}),
+    }, 'embed ', false)
   } catch (err) {
     if (hold) await releaseHold(hold, err)
     throw err
@@ -483,7 +567,7 @@ export async function aiEmbedWithModel(
 export async function aiEmbed(
   input: string | string[],
   model?: string,
-  opts: { feature?: string; billing?: boolean } = {}
+  opts: { feature?: string; billing?: boolean; provider?: string } = {}
 ): Promise<number[][]> {
   return (await aiEmbedWithModel(input, model, opts)).vectors
 }
@@ -512,6 +596,9 @@ export async function aiTranscribe(opts: {
   feature: string
   billing?: boolean
   cacheNamespace?: string
+  /** Run on this provider (and model) alone; see AiChatRequest. */
+  provider?: string
+  model?: string
 }): Promise<AiTranscribeResult> {
   const started = Date.now()
   // ~16 kB of audio a second is a safe over-estimate for compressed speech.
@@ -527,6 +614,7 @@ export async function aiTranscribe(opts: {
         ...(opts.language ? { language: opts.language } : {}),
         ...(routing.stt?.length ? { providers: routing.stt } : {}),
         ...(routing.models?.stt ? { models: routing.models.stt } : {}),
+        ...choiceFields(opts, !!hold),
       },
       'transcribe ',
       true
@@ -557,6 +645,9 @@ export async function aiSpeak(opts: {
   feature: string
   billing?: boolean
   cacheNamespace?: string
+  /** Run on this provider (and model) alone; see AiChatRequest. */
+  provider?: string
+  model?: string
 }): Promise<AiSpeakResult> {
   const started = Date.now()
   const hold = opts.billing === false ? null : await holdCall(opts.feature, 'audio', [{ type: 'tts_1k_chars', qty: opts.text.length / 1000 }])
@@ -572,6 +663,7 @@ export async function aiSpeak(opts: {
         ...(opts.format ? { format: opts.format } : {}),
         ...(routing.tts?.length ? { providers: routing.tts } : {}),
         ...(routing.models?.tts ? { models: routing.models.tts } : {}),
+        ...choiceFields(opts, !!hold),
       },
       'speak ',
       true
@@ -650,7 +742,7 @@ export interface AiTranslateResult {
 }
 
 /** Machine translation by the gateway's own model (`/v1/translate`): free to the store, so nothing is metered. */
-export async function aiTranslate(req: { source: string; target: string; segments: string[]; keep?: string[] }): Promise<AiTranslateResult> {
+export async function aiTranslate(req: { source: string; target: string; segments: string[]; keep?: string[]; provider?: string; model?: string }): Promise<AiTranslateResult> {
   let r: AiTranslateResult
   try {
     r = (await gatewayPost('/v1/translate', req, 'translate ', true)) as AiTranslateResult
@@ -689,7 +781,7 @@ export async function aiVision(
   images: string[],
   prompt: string,
   model?: string,
-  opts: { feature?: string; billing?: boolean; cacheNamespace?: string } = {}
+  opts: { feature?: string; billing?: boolean; cacheNamespace?: string; provider?: string } = {}
 ): Promise<AiVisionResult> {
   const started = Date.now()
   let r: AiVisionResult
@@ -697,7 +789,9 @@ export async function aiVision(
   try {
     if (opts.billing !== false) hold = await holdCall(opts.feature ?? 'vision', 'vision', [{ type: 'token_1k_in', qty: 4 }, { type: 'token_1k_out', qty: 1 }, { type: 'call', qty: 1 }])
     const ctx = await gatewayContext(opts.cacheNamespace)
-    r = (await gatewayPost('/v1/vision', { images, prompt, model, ...ctx }, 'vision ', false)) as AiVisionResult
+    // With `provider`, `model` is that provider's; alone it stays razer's vision model.
+    const chosen = opts.provider ? { provider: opts.provider, ...(hold ? { metered: true } : {}) } : {}
+    r = (await gatewayPost('/v1/vision', { images, prompt, model, ...ctx, ...chosen }, 'vision ', false)) as AiVisionResult
   } catch (err) {
     if (hold) await releaseHold(hold, err)
     return {
