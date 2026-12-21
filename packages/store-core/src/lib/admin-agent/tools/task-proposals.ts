@@ -17,7 +17,7 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string', description: 'Max 300 characters.' },
+        title: { type: 'string', description: 'Max 255 characters.' },
         description: { type: 'string' },
         type: { type: 'string' },
         priority: { type: 'string' },
@@ -36,7 +36,7 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
     mutating: true,
     handler: async (input, actor) =>
       run(async () => {
-        const title = str(input.title).slice(0, 300)
+        const title = str(input.title).slice(0, 255)
         if (!title) throw new Error('title is required')
         const v = viewerOf(actor)
         const parent = str(input.parent) ? await getIssue(str(input.parent), v) : null
@@ -134,7 +134,7 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
           patch[k] = val
           shown.push({ key: label, value: text })
         }
-        if (input.title !== undefined) set('title', str(input.title).slice(0, 300), 'Title', str(input.title))
+        if (input.title !== undefined) set('title', str(input.title).slice(0, 255), 'Title', str(input.title))
         if (input.description !== undefined) set('description', str(input.description) || null, 'Description', str(input.description).slice(0, 120) || '(cleared)')
         const type = oneOf(input.type, ISSUE_TYPES, 'type')
         if (type) set('type', type, 'Type', type)
@@ -406,7 +406,7 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
         const found = await queryMany<{ id: string; key: string; project_id: string }>(
           `SELECT t.id::text, p.key || '-' || t.number AS key, t.project_id::text
              FROM tasks t JOIN task_projects p ON p.id = t.project_id
-            WHERE p.key || '-' || t.number = ANY($1::text[]) OR t.id::text = ANY($1::text[])`,
+            WHERE p.key || '-' || t.number = ANY($1::text[]) OR upper(t.id::text) = ANY($1::text[])`,
           [keys]
         )
         const missing = keys.filter(k => !found.some(f => f.key === k || f.id === k.toLowerCase()))

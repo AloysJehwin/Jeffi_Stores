@@ -180,7 +180,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
           </FormField>
         </FormGrid>
         <FormField label={t('create.summary')} htmlFor={ids.title} required error={error && !title.trim() ? error : undefined}>
-          <TextInput id={ids.title} value={title} maxLength={300} autoFocus onChange={e => setTitle(e.target.value)} />
+          <TextInput id={ids.title} value={title} maxLength={255} autoFocus onChange={e => setTitle(e.target.value)} />
         </FormField>
         <FormField label={t('create.description')} htmlFor={ids.desc} hint={t('create.descriptionHint')}>
           <TextArea id={ids.desc} rows={5} maxLength={20000} value={description} onChange={e => setDescription(e.target.value)} />
