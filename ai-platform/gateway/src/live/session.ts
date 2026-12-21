@@ -187,7 +187,7 @@ export class LiveSession {
     let msg: Record<string, unknown>
     try { msg = JSON.parse(raw) } catch { return }
     for (const e of readUpstream(msg)) {
-      if (this.state === 'closed') return
+      if ((this.state as State) === 'closed') return
       switch (e.kind) {
         case 'setup_complete': this.ready(up); break
         case 'audio':

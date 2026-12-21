@@ -161,7 +161,7 @@ const choiceDeps: ChoiceDeps & { ready(p: string, cap: PinCap, req?: AiChatReque
     const rc = REG_CAP[cap]
     return CODED[cap].includes(p) || (!!rc && registry.customServes(p, rc))
   },
-  ready(p, cap, req) {
+  ready(p: string, cap: PinCap, req?: AiChatRequest) {
     if (registry.isDisabled(p)) return false
     const custom = registry.custom(p)
     switch (cap) {
