@@ -6,6 +6,7 @@
 import crypto from 'node:crypto'
 import { query, queryMany } from '@/lib/shared/db'
 import { embedWithModel, LEGACY_EMBED_MODEL } from '@/lib/shared/rag'
+import { PRODUCT_EMBEDDING_UPSERT_SQL } from '@/lib/shared/embedding-upsert'
 
 interface ProductRow {
   id: string
@@ -119,11 +120,7 @@ export async function backfillProductEmbeddings(
       const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
       const tenantId = await resolveTenantId()
       await query(
-        `INSERT INTO embeddings (tenant_id, source_table, source_id, content, content_hash, embedding, embedding_model, updated_at)
-         VALUES ($5, 'products', $1, $2, $3, $4::vector, $6, NOW())
-         ON CONFLICT (tenant_id, source_table, source_id)
-         DO UPDATE SET content = EXCLUDED.content, content_hash = EXCLUDED.content_hash,
-                       embedding = EXCLUDED.embedding, embedding_model = EXCLUDED.embedding_model, updated_at = NOW()`,
+        PRODUCT_EMBEDDING_UPSERT_SQL,
         [p.id, content, hash, vecLit, tenantId, model]
       )
       result.embedded++

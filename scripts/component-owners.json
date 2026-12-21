@@ -2137,6 +2137,7 @@
   "packages/store-core/src/lib/shared/email-campaigns.ts": ["controller","admin"],
   "packages/store-core/src/lib/shared/embed-backfill-run.ts": [],
   "packages/store-core/src/lib/shared/embed-products.ts": ["admin"],
+  "packages/store-core/src/lib/shared/embedding-upsert.ts": ["admin"],
   "packages/store-core/src/lib/shared/form-file.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/shared/format.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/gallery-videos.ts": ["admin"],
