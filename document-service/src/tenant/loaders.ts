@@ -7,6 +7,8 @@ import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '
 import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
+import { lineUnitJoinSql } from '../lib/selling-unit'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 export async function businessSettings(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%'`)
@@ -122,10 +124,12 @@ export async function loadPurchaseOrder(token: string) {
      FROM purchase_order_items poi
      LEFT JOIN products p ON p.id = poi.product_id
      LEFT JOIN product_variants pv ON pv.id = poi.variant_id
-     LEFT JOIN product_units pu_base ON pu_base.is_base = true
-       AND (poi.variant_id IS NOT NULL AND pu_base.variant_id = poi.variant_id OR poi.variant_id IS NULL AND pu_base.product_id = poi.product_id AND pu_base.variant_id IS NULL)
-     LEFT JOIN product_units pu_sell ON (poi.variant_id IS NOT NULL AND pu_sell.variant_id = poi.variant_id OR poi.variant_id IS NULL AND pu_sell.product_id = poi.product_id AND pu_sell.variant_id IS NULL)
-       AND pu_sell.is_purchase_default = true
+     ${lineUnitJoinSql('pu_base', 'poi', [])}
+     -- the purchase default within the line's set in force
+     LEFT JOIN LATERAL (
+       SELECT pu.* FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'poi.product_id', 'poi.variant_id', 'poi.sub_variant_id')} AND pu.is_purchase_default = true
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) pu_sell ON TRUE
      WHERE poi.po_id = $1`,
     [po.id]
   )

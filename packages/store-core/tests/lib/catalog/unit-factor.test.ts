@@ -78,6 +78,25 @@ describe('sellingUnitsFor', () => {
     expect(out).toEqual([{ unit: 'tray', factor: 6 }])
   })
 
+  it("a variant with its own set ignores the product's units, even by name", async () => {
+    mockQueryMany.mockResolvedValueOnce([
+      puRow({ unit: 'pc', factor: '1', is_base: true }),
+      puRow({ unit: 'box', factor: '12', is_base: false }),
+      puRow({ variant_id: 'v1', unit: 'pc', factor: '1', is_base: true }),
+      puRow({ variant_id: 'v1', unit: 'pack', factor: '50', is_base: false }),
+    ] as any)
+    const out = await sellingUnitsFor([
+      { productId: 'p1', variantId: 'v1', unit: 'pack' },
+      { productId: 'p1', variantId: 'v1', unit: 'box' },
+      { productId: 'p1', variantId: 'v2', unit: 'box' },
+    ])
+    expect(out).toEqual([
+      { unit: 'pack', factor: 50 },
+      { unit: 'pc', factor: 1 },
+      { unit: 'box', factor: 12 },
+    ])
+  })
+
   it('unknown line (no matching rows) → null/1', async () => {
     mockQueryMany.mockResolvedValueOnce([] as any)
     const out = await sellingUnitsFor([{ productId: 'p1' }])
@@ -110,20 +129,27 @@ describe('resolveUnitChain', () => {
       ],
       'v1'
     )
-    // variant scope (depth 1) is more specific than product; its base 'box' leads
+    // the variant's own set replaces the product's as a whole; its base 'box' leads
     expect(chain[0]).toMatchObject({ unit: 'box', is_base: true })
     expect(chain.filter(u => u.is_base)).toHaveLength(1)
-    expect(chain.map(u => u.unit)).toContain('case')
+    expect(chain.map(u => u.unit)).toEqual(['box', 'case'])
   })
 
-  it('dedupes by unit name (case-insensitive)', () => {
-    const chain = resolveUnitChain([row({ unit: 'Box' }), row({ unit: 'box' })])
-    expect(chain).toHaveLength(1)
+  it('a sub-variant without units uses its variant set, not the product set', () => {
+    const chain = resolveUnitChain(
+      [row({ unit: 'pc', is_base: true }), row({ variant_id: 'v1', unit: 'pack', is_base: true })],
+      'v1',
+      'sv1'
+    )
+    expect(chain.map(u => u.unit)).toEqual(['pack'])
   })
 
-  it('no base flagged → keeps order, nothing is_base', () => {
-    const chain = resolveUnitChain([row({ unit: 'a' }), row({ unit: 'b' })])
-    expect(chain.every(u => !u.is_base)).toBe(true)
+  it('no base flagged → the smallest factor leads as the default', () => {
+    const chain = resolveUnitChain([row({ unit: 'b', factor: '10' }), row({ unit: 'a', factor: '1' })])
+    expect(chain.map(u => [u.unit, u.is_base])).toEqual([
+      ['a', true],
+      ['b', false],
+    ])
   })
 })
 

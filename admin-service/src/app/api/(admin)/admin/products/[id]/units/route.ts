@@ -10,6 +10,7 @@ import {
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
 import { resolveUnitChain } from '@/lib/catalog/unit-factor'
+import { unitLevelInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -37,9 +38,8 @@ export async function GET(request: NextRequest, { params }: Params) {
   const variantId = request.nextUrl.searchParams.get('variant_id')
   const subVariantId = request.nextUrl.searchParams.get('sub_variant_id')
 
-  // chain=1 (document line items): every unit the line can be sold in — sub-variant, then variant, then product
-  // — one per unit name with the most specific scope winning; the default (is_base) of the most specific scope
-  // with units comes first.
+  // chain=1 (document line items): the units the line can be sold in, i.e. the set in force (the most specific
+  // level with units of its own), default first.
   if (request.nextUrl.searchParams.get('chain')) {
     const rows = await queryMany<any>(
       `SELECT id, product_id, variant_id, sub_variant_id, unit, factor, dimension, is_base, display_label,
@@ -50,21 +50,16 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ units: resolveUnitChain(rows, variantId, subVariantId) })
   }
 
-  const units = await queryMany(
-    variantId
-      ? `SELECT id, product_id, variant_id, unit, factor, dimension, conversion_meta,
-                is_base, display_label, notes, min_qty, max_qty, qty_step, created_at, updated_at
-         FROM product_units
-         WHERE product_id = $1 AND variant_id = $2
-         ORDER BY is_base DESC, unit ASC`
-      : `SELECT id, product_id, variant_id, unit, factor, dimension, conversion_meta,
-                is_base, display_label, notes, min_qty, max_qty, qty_step, created_at, updated_at
-         FROM product_units
-         WHERE product_id = $1 AND variant_id IS NULL
-         ORDER BY is_base DESC, unit ASC`,
-    variantId ? [id, variantId] : [id]
+  // With a variant or sub-variant: the set in force for it and the level it comes from.
+  const all = await queryMany<any>(
+    `SELECT id, product_id, variant_id, sub_variant_id, unit, factor, dimension, conversion_meta,
+            is_base, display_label, notes, min_qty, max_qty, qty_step, created_at, updated_at
+     FROM product_units
+     WHERE product_id = $1`,
+    [id]
   )
-
+  const units = unitsInForce(all, variantId, subVariantId)
+  const level = unitLevelInForce(all, variantId, subVariantId)
   const unitIds = units.map(u => u.id)
   const rules = unitIds.length
     ? await queryMany(
@@ -76,7 +71,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       )
     : []
 
-  return NextResponse.json({ units, rules })
+  return NextResponse.json({ units, rules, level })
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
@@ -89,6 +84,23 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const body = await request.json().catch(() => null)
   if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
+
+  // This route writes the product's own set only; a variant's or sub-variant's units have their own routes.
+  const sp = request.nextUrl.searchParams
+  const vId = body.variant_id || sp.get('variant_id')
+  const svId = body.sub_variant_id || sp.get('sub_variant_id')
+  if (vId || svId) {
+    const v = vId ? String(vId) : '{variantId}'
+    return NextResponse.json(
+      {
+        error: await adminApi('unitsUseScopeRoute', {
+          variantRoute: `/api/admin/products/${id}/variants/${v}/units`,
+          subVariantRoute: `/api/admin/products/${id}/variants/${v}/sub-variants/${svId ? String(svId) : '{subVariantId}'}/units`,
+        }),
+      },
+      { status: 400 }
+    )
+  }
 
   if (await isDigitalProduct(id))
     return NextResponse.json({ error: await adminApi('digitalProductsCannotHaveVariants') }, { status: 409 })
@@ -150,10 +162,9 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   try {
     const inserted = await withTransaction(async client => {
-      // Clear product-level flags first if needed (variant-level rows are
-      // independent — their flag uniqueness is scoped per variant).
+      // Clear the product set's base first; variant and sub-variant sets keep their own.
       if (isBase) {
-        await client.query(`UPDATE product_units SET is_base = FALSE WHERE product_id = $1 AND variant_id IS NULL`, [
+        await client.query(`UPDATE product_units SET is_base = FALSE WHERE product_id = $1 AND variant_id IS NULL AND sub_variant_id IS NULL`, [
           id,
         ])
       }

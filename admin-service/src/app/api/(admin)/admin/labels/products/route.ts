@@ -5,9 +5,16 @@ import { queryMany } from '@/lib/shared/db'
 import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
 import { PRODUCTS_ENTITY, productQuickClauses } from '@/lib/filters/entities/products'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // Labels, and the product picker of the quotation, invoice, order and stock line items.
 const PICKER_SCOPES = ['labels:read', 'products:read', 'quotations:read', 'invoices:read', 'orders:read', 'inventory:read']
+
+// The default unit of a row's set in force (the most specific level with units).
+const sellUnitJoin = (variant: string, subVariant: string) => `LEFT JOIN LATERAL (
+           SELECT pu.unit, pu.display_label FROM product_units pu
+            WHERE ${unitScopeSql('pu', 'p.id', variant, subVariant)}
+            ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) su ON TRUE`
 
 export async function GET(request: NextRequest) {
   try {
@@ -100,7 +107,7 @@ export async function GET(request: NextRequest) {
            p.fragile, p.hazardous, p.flammable, p.search_vector
          FROM products p
          LEFT JOIN brands b ON b.id = p.brand_id
-         LEFT JOIN product_units su ON su.id = p.sell_unit_id
+         ${sellUnitJoin('NULL', 'NULL')}
          WHERE p.is_active = true AND p.has_variants = false AND ${catClause} AND ${productClause} AND ${searchWhere}
 
          UNION ALL
@@ -122,15 +129,14 @@ export async function GET(request: NextRequest) {
            COALESCE(pv.gtin, p.gtin) AS gtin,
            COALESCE(pv.inventory_quantity, 0)::numeric AS inventory_quantity,
            COALESCE(pv.discount_pct, p.discount_pct, 0)::numeric AS discount_pct,
-           COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
+           COALESCE(su.display_label, su.unit) AS sell_unit_label,
            NULL::uuid AS sub_variant_id,
            p.serialized,
            p.fragile, p.hazardous, p.flammable, p.search_vector
          FROM product_variants pv
          JOIN products p ON p.id = pv.product_id
          LEFT JOIN brands b ON b.id = p.brand_id
-         LEFT JOIN product_units vsu ON vsu.id = pv.sell_unit_id
-         LEFT JOIN product_units psu ON psu.id = p.sell_unit_id
+         ${sellUnitJoin('pv.id', 'NULL')}
          WHERE pv.is_active = true AND p.is_active = true AND ${catClause} AND ${productClause} AND ${searchWherePv}
            AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
 
@@ -153,7 +159,7 @@ export async function GET(request: NextRequest) {
            COALESCE(pv.gtin, p.gtin) AS gtin,
            COALESCE(ps.inventory_quantity, 0)::numeric AS inventory_quantity,
            COALESCE(ps.discount_pct, pv.discount_pct, p.discount_pct, 0)::numeric AS discount_pct,
-           COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
+           COALESCE(su.display_label, su.unit) AS sell_unit_label,
            ps.id AS sub_variant_id,
            p.serialized,
            p.fragile, p.hazardous, p.flammable, p.search_vector
@@ -161,8 +167,7 @@ export async function GET(request: NextRequest) {
          JOIN product_variants pv ON pv.id = ps.variant_id
          JOIN products p ON p.id = pv.product_id
          LEFT JOIN brands b ON b.id = p.brand_id
-         LEFT JOIN product_units vsu ON vsu.id = pv.sell_unit_id
-         LEFT JOIN product_units psu ON psu.id = p.sell_unit_id
+         ${sellUnitJoin('pv.id', 'ps.id')}
          WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${catClause} AND ${productClause} AND ${searchWhereSv}
        ) results
        ORDER BY ${rank}, name ASC, variant_name ASC NULLS FIRST, id

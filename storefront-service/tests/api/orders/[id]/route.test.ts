@@ -358,13 +358,14 @@ describe('PATCH /api/orders/[id]', () => {
         status: 'confirmed',
         users: { email: 'a@b.com', first_name: 'A', last_name: 'B' },
       })
-      .mockResolvedValueOnce(null) // unitRow (no product_units row)
+      .mockResolvedValueOnce(null) // pending address change
     vi.mocked(db.queryMany).mockResolvedValueOnce([
       {
         product_id: 'p1',
         variant_id: null,
         sub_variant_id: null,
         quantity: '10',
+        base_qty: '10',
         buy_unit: null,
         product_name: 'P',
         variant_name: null,
@@ -492,13 +493,14 @@ describe('PATCH /api/orders/[id]', () => {
         status: 'confirmed',
         users: { email: 'a@b.com', first_name: 'A', last_name: 'B' },
       })
-      .mockResolvedValueOnce(null) // pre-flight unitRow → passthrough qty
+      .mockResolvedValueOnce(null) // pending address change
     vi.mocked(db.queryMany).mockResolvedValueOnce([
       {
         product_id: 'p1',
         variant_id: null,
         sub_variant_id: null,
         quantity: '2',
+        base_qty: '2',
         buy_unit: null,
         product_name: 'P',
         variant_name: null,

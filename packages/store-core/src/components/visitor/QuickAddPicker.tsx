@@ -21,6 +21,7 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 
 interface VariantImage {
   id: string
@@ -53,7 +54,6 @@ interface Variant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
 }
@@ -261,28 +261,15 @@ export default function QuickAddPicker({
   const subVariants = selectedVariant?.sub_variants ?? []
   const selectedSubVariant = subVariants.find(sv => sv.id === selectedSubVariantId) ?? null
 
-  const variantSellUnitId = selectedVariant?.sell_unit_id ?? null
-  const sellUnit = useMemo(() => {
-    if (selectedSubVariantId) {
-      const u =
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId && u.is_base) ??
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId)
-      if (u) return u
-    }
-    if (variantSellUnitId) {
-      const u = productUnits.find(u => u.id === variantSellUnitId)
-      if (u) return u
-    }
-    if (selectedVariantId) {
-      const u =
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null && u.is_base) ??
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null)
-      if (u) return u
-    }
-    return (
-      productUnits.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? productUnits[0] ?? null
-    )
-  }, [productUnits, selectedSubVariantId, selectedVariantId, variantSellUnitId])
+  // The selection's units: the most specific level with units of its own, as a whole set (the server's rule).
+  const unitSet = useMemo(
+    () => unitsInForce(productUnits, selectedVariantId, selectedSubVariantId),
+    [productUnits, selectedSubVariantId, selectedVariantId]
+  )
+  const sellUnit = useMemo(
+    () => unitInForce(productUnits, selectedVariantId, selectedSubVariantId),
+    [productUnits, selectedSubVariantId, selectedVariantId]
+  )
 
   const effectiveUnitKey = sellUnit?.unit ?? 'unit'
   const effectiveUnitLabel = sellUnit?.display_label ?? sellUnit?.unit ?? null
@@ -304,12 +291,7 @@ export default function QuickAddPicker({
   const qtyMin = sellUnit?.min_qty != null ? Number(sellUnit.min_qty) : 1
   const qtyMax = sellUnit?.max_qty != null ? Number(sellUnit.max_qty) : undefined
 
-  const baseUnit = useMemo(() => {
-    const variantUnits = selectedVariantId ? productUnits.filter(u => u.variant_id === selectedVariantId) : []
-    const productLevelUnits = productUnits.filter(u => u.variant_id === null)
-    const pool = variantUnits.length > 0 ? variantUnits : productLevelUnits
-    return pool.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  }, [productUnits, selectedVariantId, sellUnit?.unit])
+  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
   const baseUnitLabel =
     baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
   const showPerBasePrice = unitFactor !== 1

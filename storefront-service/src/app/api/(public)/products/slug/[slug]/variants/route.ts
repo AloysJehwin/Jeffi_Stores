@@ -12,6 +12,7 @@ import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { productTermTexts, withProductTerms } from '@/lib/i18n/content/entities/catalog-read'
 import { termTranslations } from '@/lib/i18n/content/entities/catalog-terms'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
+import { unitDefaultOrderSql } from '@jeffi/api-contracts/src/selling-units'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Cards link a translated slug in the visitor's language.
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                'price', pv.price, 'mrp', pv.mrp, 'price_ex_gst', pv.price_ex_gst,
                'stock_status', pv.stock_status,
                'pricing_type', pv.pricing_type, 'unit', pv.unit, 'numeric_value', pv.numeric_value,
-               'sub_variant_type', pv.sub_variant_type, 'sell_unit_id', pv.sell_unit_id,
+               'sub_variant_type', pv.sub_variant_type, 'sell_unit_id', pv.sell_unit_id, -- still read by older app builds
                'variant_type', pv.variant_type,
                'extra_delivery_days', pv.extra_delivery_days, 'extra_delivery_charge', pv.extra_delivery_charge,
                'variant_images', COALESCE(
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                'factor', pu.factor, 'is_base', pu.is_base,
                'is_purchase_default', pu.is_purchase_default, 'display_label', pu.display_label,
                'dimension', pu.dimension, 'min_qty', pu.min_qty, 'max_qty', pu.max_qty, 'qty_step', pu.qty_step
-             ) ORDER BY pu.is_base DESC
+             ) ORDER BY ${unitDefaultOrderSql('pu')}
            )
            FROM product_units pu WHERE pu.product_id = p.id AND NOT COALESCE(p.is_digital, FALSE)
           ),

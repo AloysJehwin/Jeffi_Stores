@@ -833,7 +833,7 @@ CREATE TABLE public.bulk_image_jobs (
 
 
 -- Drop stale non-partial unique constraint superseded by partial indexes
--- uniq_product_units_product_unit + uniq_product_units_variant_unit
+-- uniq_product_units_product_unit + uniq_product_units_variant_own_unit
 ALTER TABLE product_units DROP CONSTRAINT IF EXISTS product_units_product_id_unit_key;
 
 

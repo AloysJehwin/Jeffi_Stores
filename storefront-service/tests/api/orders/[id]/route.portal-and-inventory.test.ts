@@ -320,9 +320,8 @@ describe('PATCH /api/orders/[id] (extended)', () => {
       status: 'confirmed',
       users: { email: 'test@example.com', first_name: 'Test', last_name: 'User' },
     })
-    vi.mocked(db.queryOne).mockResolvedValueOnce(null) // unit row
     vi.mocked(db.queryMany).mockResolvedValueOnce([
-      { product_id: 'prod-1', variant_id: null, quantity: '10', inventory_quantity: '5' },
+      { product_id: 'prod-1', variant_id: null, quantity: '10', base_qty: '10', inventory_quantity: '5' },
     ])
 
     const res = await PATCH(makePatchRequest({ status: 'processing' }) as any, PARAMS)
@@ -339,10 +338,9 @@ describe('PATCH /api/orders/[id] (extended)', () => {
       status: 'confirmed',
       users: { email: 'test@example.com', first_name: 'Test', last_name: 'User' },
     })
-    vi.mocked(db.queryOne).mockResolvedValueOnce(null) // unit row
     // Stock check pass (sufficient); deduction is delegated to the mocked helper.
     vi.mocked(db.queryMany).mockResolvedValueOnce([
-      { product_id: 'prod-1', variant_id: 'var-1', quantity: '2', inventory_quantity: '10' },
+      { product_id: 'prod-1', variant_id: 'var-1', quantity: '2', base_qty: '2', inventory_quantity: '10' },
     ])
     vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 1 } as any)
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
@@ -364,9 +362,8 @@ describe('PATCH /api/orders/[id] (extended)', () => {
       status: 'confirmed',
       users: { email: 'test@example.com', first_name: 'Test', last_name: 'User' },
     })
-    vi.mocked(db.queryOne).mockResolvedValueOnce(null) // unit row
     vi.mocked(db.queryMany).mockResolvedValueOnce([
-      { product_id: 'prod-1', variant_id: null, quantity: '2', inventory_quantity: '10' },
+      { product_id: 'prod-1', variant_id: null, quantity: '2', base_qty: '2', inventory_quantity: '10' },
     ])
     vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 1 } as any)
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {

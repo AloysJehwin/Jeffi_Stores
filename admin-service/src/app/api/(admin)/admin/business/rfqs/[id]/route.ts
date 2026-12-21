@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -51,7 +52,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
      LEFT JOIN products p ON p.id = ri.product_id
      LEFT JOIN product_variants pv ON pv.id = ri.variant_id
      LEFT JOIN product_sub_variants psv ON psv.id = ri.sub_variant_id
-     LEFT JOIN LATERAL (SELECT factor FROM product_units WHERE product_id = ri.product_id AND unit = ri.unit LIMIT 1) pu ON true
+     -- ri.unit within the line's set in force; blank or 'unit' is that set's default (as convert-to-quotation)
+     LEFT JOIN LATERAL (
+       SELECT pu.factor FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'ri.product_id', 'ri.variant_id', 'ri.sub_variant_id')}
+          AND (lower(pu.unit) = lower(ri.unit) OR lower(COALESCE(ri.unit, '')) IN ('', 'unit'))
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) pu ON true
      WHERE ri.rfq_id = $1
      ORDER BY ri.position, ri.created_at`,
     [id]

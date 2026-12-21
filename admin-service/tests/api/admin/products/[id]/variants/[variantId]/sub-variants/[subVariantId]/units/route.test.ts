@@ -30,6 +30,9 @@ const mockWithTx = vi.mocked(withTransaction)
 const admin = { adminId: 'a1', username: 'admin', role: 'super_admin', scopes: ['products'] }
 const params = Promise.resolve({ id: 'prod-1', variantId: 'var-1', subVariantId: 'sv-1' })
 const baseUrl = 'http://localhost/api/admin/products/prod-1/variants/var-1/sub-variants/sv-1/units'
+const VARIANT = 'var-1'
+// The scope's own rows already exist, so a write copies nothing first.
+const OWN = { rows: [{ id: 'own' }] }
 
 function makeGetReq() {
   return new NextRequest(baseUrl)
@@ -83,10 +86,29 @@ describe('GET /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVar
     mockHasScope.mockReturnValue(true)
     mockQueryOne.mockResolvedValue({ id: 'sv-1' })
     mockQueryMany.mockResolvedValue([])
+    vi.mocked(dbQuery).mockResolvedValueOnce({ rows: [] } as any) // nothing to inherit either
     const res = await GET(makeGetReq(), { params })
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.units).toEqual([])
+    expect(body.inherited).toBe(true)
+  })
+
+  it('inherits the variant set when the sub-variant has none, else the product set', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ id: 'sv-1' })
+    mockQueryMany.mockResolvedValue([])
+    const product = { id: 'p1', unit: 'pc', factor: 1, is_base: true, variant_id: null, sub_variant_id: null }
+    const variant = { id: 'v1', unit: 'box', factor: 10, is_base: true, variant_id: VARIANT, sub_variant_id: null }
+    vi.mocked(dbQuery).mockResolvedValueOnce({ rows: [product, variant] } as any)
+    let body = await (await GET(makeGetReq(), { params })).json()
+    expect(body).toMatchObject({ inherited: true, inherited_from: 'variant' })
+    expect(body.units.map((u: any) => u.id)).toEqual(['v1'])
+    vi.mocked(dbQuery).mockResolvedValueOnce({ rows: [product] } as any)
+    body = await (await GET(makeGetReq(), { params })).json()
+    expect(body).toMatchObject({ inherited: true, inherited_from: 'product' })
+    expect(body.units.map((u: any) => u.id)).toEqual(['p1'])
   })
 
   it('returns units on happy path', async () => {
@@ -191,7 +213,7 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
     const newUnit = { id: 'u1', unit: 'pc', factor: 1, sub_variant_id: 'sv-1' }
     mockWithTx.mockImplementation(async (fn: any) =>
       fn({
-        query: vi.fn().mockResolvedValueOnce({ rows: [newUnit] }),
+        query: vi.fn().mockResolvedValueOnce(OWN).mockResolvedValueOnce({ rows: [newUnit] }),
       })
     )
     const res = await POST(makePostReq({ unit: 'pc', factor: 1 }), { params })
@@ -207,12 +229,13 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
     const newUnit = { id: 'u1', unit: 'pc', factor: 1, is_base: true }
     const clientQuery = vi
       .fn()
+      .mockResolvedValueOnce(OWN) // own rows: nothing copied
       .mockResolvedValueOnce({ rows: [] }) // UPDATE SET is_base=FALSE
       .mockResolvedValueOnce({ rows: [newUnit] }) // INSERT
     mockWithTx.mockImplementation(async (fn: any) => fn({ query: clientQuery }))
     const res = await POST(makePostReq({ unit: 'pc', factor: 1, is_base: true }), { params })
     expect(res.status).toBe(201)
-    expect(clientQuery).toHaveBeenCalledTimes(2)
+    expect(clientQuery).toHaveBeenCalledTimes(3)
   })
 
   it('uses count dimension by default for unknown dimension value', async () => {
@@ -222,7 +245,7 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
     const newUnit = { id: 'u1', unit: 'kg', factor: 1, dimension: 'count' }
     mockWithTx.mockImplementation(async (fn: any) =>
       fn({
-        query: vi.fn().mockResolvedValueOnce({ rows: [newUnit] }),
+        query: vi.fn().mockResolvedValueOnce(OWN).mockResolvedValueOnce({ rows: [newUnit] }),
       })
     )
     const res = await POST(makePostReq({ unit: 'kg', factor: 1, dimension: 'invalid' }), { params })
@@ -238,7 +261,7 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
       mockQueryOne.mockResolvedValue({ id: 'sv-1' })
       mockWithTx.mockImplementation(async (fn: any) =>
         fn({
-          query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'u1', dimension: dim }] }),
+          query: vi.fn().mockResolvedValueOnce(OWN).mockResolvedValueOnce({ rows: [{ id: 'u1', dimension: dim }] }),
         })
       )
       const res = await POST(makePostReq({ unit: 'u', factor: 1, dimension: dim }), { params })
@@ -252,7 +275,7 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
     mockQueryOne.mockResolvedValue({ id: 'sv-1' })
     mockWithTx.mockImplementation(async (fn: any) =>
       fn({
-        query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'u1', min_qty: 1 }] }),
+        query: vi.fn().mockResolvedValueOnce(OWN).mockResolvedValueOnce({ rows: [{ id: 'u1', min_qty: 1 }] }),
       })
     )
     const res = await POST(makePostReq({ unit: 'pc', factor: 1, min_qty: -5 }), { params })
@@ -265,7 +288,7 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
     mockQueryOne.mockResolvedValue({ id: 'sv-1' })
     mockWithTx.mockImplementation(async (fn: any) =>
       fn({
-        query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'u1', conversion_meta: { ratio: 12 } }] }),
+        query: vi.fn().mockResolvedValueOnce(OWN).mockResolvedValueOnce({ rows: [{ id: 'u1', conversion_meta: { ratio: 12 } }] }),
       })
     )
     const res = await POST(makePostReq({ unit: 'dozen', factor: 12, conversion_meta: { ratio: 12 } }), { params })

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { queryOne, query, queryMany } from '@/lib/shared/db'
+import { queryOne, query } from '@/lib/shared/db'
 import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/selling-unit'
 import { DIGITAL_UNIT_MESSAGE } from '@/lib/catalog/digital-units'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi } from '@/lib/i18n/api-text'
+import { draftScopeMatch, draftScopeUnits, materializeDraftScope } from '@/lib/catalog/unit-scope'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // Write the units column under the draft lock: a 423 response when someone else holds the draft.
 async function saveUnits(
@@ -42,7 +44,7 @@ interface Params {
   params: Promise<{ id: string }>
 }
 
-// Live base unit at a scope, or null. Used to detect a real base-unit CHANGE so
+// Live default unit in force at a scope (own or inherited set), or null. Used to detect a real base-unit CHANGE so
 // the block only fires when load-bearing fields differ from what stock was recorded under.
 // Draft-only variants/sub-variants carry non-UUID ids (draft-sv-..., temp-...); they have no
 // live product_units rows, and casting them to uuid would throw.
@@ -52,11 +54,10 @@ const liveId = (v: string | null) => !v || UUID_RE.test(v)
 async function liveBaseUnit(productId: string, variantId: string | null, subVariantId: string | null) {
   if (!liveId(variantId) || !liveId(subVariantId)) return null
   return queryOne<{ unit: string; factor: string; dimension: string; qty_step: string; display_label: string | null }>(
-    `SELECT unit, factor::text, dimension, qty_step::text, display_label
-       FROM product_units
-      WHERE product_id = $1 AND is_base = true
-        AND variant_id IS NOT DISTINCT FROM $2::uuid
-        AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
+    `SELECT pu.unit, pu.factor::text, pu.dimension, pu.qty_step::text, pu.display_label
+       FROM product_units pu
+      WHERE ${unitScopeSql('pu', '$1', '$2', '$3')}
+      ORDER BY ${unitDefaultOrderSql('pu')}
       LIMIT 1`,
     [productId, variantId, subVariantId]
   )
@@ -68,14 +69,9 @@ async function getAllDraftUnits(draftId: string | null): Promise<any[]> {
   return Array.isArray(row?.units) ? row!.units : []
 }
 
-function scopeMatch(u: any, variantId: string | null, subVariantId: string | null): boolean {
-  if (subVariantId) return u.sub_variant_id === subVariantId
-  if (variantId) return u.variant_id === variantId && !u.sub_variant_id
-  return !u.variant_id && !u.sub_variant_id
-}
+const scopeMatch = draftScopeMatch
 
-// GET — return units for this scope from draft.units JSONB,
-// falling back to live product_units if the draft has none for this scope
+// GET — the scope's units from draft.units: its own rows, else the set it inherits (`inherited: true`).
 export async function GET(req: NextRequest, { params }: Params) {
   const { id } = await params
   const admin = await authenticateAdmin(req)
@@ -105,26 +101,13 @@ export async function GET(req: NextRequest, { params }: Params) {
     ])
   }
 
-  let units = all.filter((u: any) => !u._cleared && scopeMatch(u, variantId, subVariantId))
-  const wasCleared = all.some((u: any) => u._cleared && scopeMatch(u, variantId, subVariantId))
-
-  // Only fall back to live product_units if this scope was never touched in the draft
-  if (units.length === 0 && !wasCleared && liveId(variantId) && liveId(subVariantId)) {
-    const liveUnits = await queryMany(
-      `SELECT * FROM product_units WHERE product_id = $1
-       AND ($2::uuid IS NULL OR variant_id = $2::uuid)
-       AND ($3::uuid IS NULL OR sub_variant_id = $3::uuid)
-       AND ($2::uuid IS NOT NULL OR variant_id IS NULL)
-       AND ($3::uuid IS NOT NULL OR sub_variant_id IS NULL)`,
-      [id, variantId || null, subVariantId || null]
-    )
-    units = liveUnits
-  }
-
-  const base = units.find((u: any) => u.is_base) ?? null
+  // Own rows (the draft's, or live ones for a scope the draft never touched), else the set it inherits.
+  const view = await draftScopeUnits({ query }, id, all, variantId, subVariantId)
+  const base = view.units.find((u: any) => u.is_base) ?? view.units[0] ?? null
   return NextResponse.json({
-    units,
-    inherited: false,
+    units: view.units,
+    inherited: view.inherited,
+    inherited_from: view.inherited_from,
     rules: base ? [{ unit: (base as any).unit, dimension: (base as any).dimension }] : [],
   })
 }
@@ -153,6 +136,14 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!body || typeof body !== 'object') return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
   const override = body.override === true
 
+  // { action: 'override' }: the scope gets its own set, a copy of the one it inherits.
+  if (body.action === 'override') {
+    const next = await materializeDraftScope({ query }, id, await getAllDraftUnits(draftId), variantId, subVariantId)
+    const locked = await saveUnits(req, admin, draftId, next)
+    if (locked) return locked
+    return NextResponse.json({ units: next.filter((u: any) => !u._cleared && scopeMatch(u, variantId, subVariantId)), inherited: false })
+  }
+
   // Block a base-unit change when stock recorded under the current unit would be
   // reinterpreted — unless the admin overrides (which schedules a stock wipe on publish).
   if (body.is_base && !override) {
@@ -172,7 +163,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     }
   }
 
-  const all = await getAllDraftUnits(draftId)
+  // The scope's whole set goes into the draft first, so the new unit joins it rather than replacing it.
+  const all = await materializeDraftScope({ query }, id, await getAllDraftUnits(draftId), variantId, subVariantId)
   const newUnit = {
     ...body,
     override: undefined,
@@ -191,7 +183,12 @@ export async function POST(req: NextRequest, { params }: Params) {
       updated[idx] = newUnit
     } else updated = [...all, newUnit]
   } else {
-    updated = [...all, newUnit]
+    // Same name in the scope: replace it rather than add a second row.
+    const name = String(body.unit ?? '').trim().toLowerCase()
+    const idx = all.findIndex(
+      (u: any) => !u._cleared && scopeMatch(u, variantId, subVariantId) && String(u.unit ?? '').toLowerCase() === name
+    )
+    updated = idx >= 0 ? all.map((u: any, i: number) => (i === idx ? { ...newUnit, is_base: !!u.is_base } : u)) : [...all, newUnit]
   }
 
   const locked = await saveUnits(req, admin, draftId, updated)
@@ -209,10 +206,51 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   }
   const draftId = await productDraftIdFor(req, id, admin.adminId)
 
+  const variantId = req.nextUrl.searchParams.get('variant_id')
+  const subVariantId = req.nextUrl.searchParams.get('sub_variant_id')
   const delBody = await req.json().catch(() => null)
+
+  // { reset: true }: the variant or sub-variant drops its own set and inherits again.
+  if (delBody?.reset === true) {
+    if (!variantId && !subVariantId) return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
+    const override = delBody.override === true
+    if (!override && liveId(variantId) && liveId(subVariantId)) {
+      const own = await queryOne<{ n: number }>(
+        `SELECT COUNT(*)::int AS n FROM product_units
+          WHERE ${subVariantId ? 'sub_variant_id = $1' : 'variant_id = $1 AND sub_variant_id IS NULL'}`,
+        [subVariantId || variantId]
+      )
+      if (own?.n) {
+        const reason = await assertUnitChangeAllowed(
+          { query },
+          { productId: id, variantId: variantId || null, subVariantId: subVariantId || null },
+          { remove: true }
+        )
+        if (reason) return NextResponse.json({ error: reason, canOverride: true }, { status: 409 })
+      }
+    }
+    const all = await getAllDraftUnits(draftId)
+    const next = [
+      ...all.filter((u: any) => !scopeMatch(u, variantId, subVariantId)),
+      {
+        _cleared: true,
+        ...(override ? { _reset_stock_on_publish: true } : {}),
+        id: `cleared-${Date.now()}`,
+        variant_id: variantId || null,
+        sub_variant_id: subVariantId || null,
+      },
+    ]
+    const locked = await saveUnits(req, admin, draftId, next)
+    if (locked) return locked
+    const view = await draftScopeUnits({ query }, id, next, variantId, subVariantId)
+    return NextResponse.json({ success: true, ...view })
+  }
+
   if (!delBody?.unitId) return NextResponse.json({ error: 'unitId required' }, { status: 400 })
   const { unitId } = delBody
-  const all = await getAllDraftUnits(draftId)
+  // A unit shown from live rows isn't in the draft yet: bring the scope's set in (live ids kept), then drop it.
+  let all = await getAllDraftUnits(draftId)
+  if (!all.some((u: any) => u.id === unitId)) all = await materializeDraftScope({ query }, id, all, variantId, subVariantId)
   const updated = all.filter((u: any) => u.id !== unitId)
 
   const locked = await saveUnits(req, admin, draftId, updated)

@@ -16,6 +16,7 @@ import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { invoiceReply } from '../../lib/reply-context'
 import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
 import { lineItemExGst } from '../../lib/pricing'
+import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
 import { findDigitalProductIds } from '../../lib/digital-guard'
 import { amountMismatch, DryRun, isDryRun, qrPaymentOf, recordQrPayment, upiQrRefused } from '../../lib/qr-payment'
@@ -102,46 +103,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       : quotation.buyer_email || quotation.consignee_email || null
 
     // Fetch unit factor for every quotation item (needed to compute effectiveQty = qty × factor for count-dimension units)
-    // Uses sold_unit_factor when pre-computed (RFQ→quotation path), otherwise resolves from product_units by
-    // buy_unit (manually created quotations) or unit (RFQ-converted items where buy_unit may be NULL).
+    // Uses sold_unit_factor when pre-computed (RFQ→quotation path), otherwise buy_unit, else unit (RFQ-converted
+    // items where buy_unit may be NULL), else the default, all in the line's set in force.
     const unitFactorRows = await queryMany<any>(
       `SELECT
          qi.id AS item_id,
          CASE
            WHEN qi.sold_unit_factor IS NOT NULL THEN qi.sold_unit_factor
-           ELSE COALESCE(
-             puv.factor,
-             pup.factor,
-             puuv.factor,
-             puup.factor,
-             pu_sv.factor,
-             pu_sp.factor,
-             1
-           )
+           ELSE COALESCE(su.factor, 1)
          END::numeric AS factor,
          CASE
            WHEN qi.sold_unit_factor IS NOT NULL THEN 'count'
-           ELSE COALESCE(
-             puv.dimension,
-             pup.dimension,
-             puuv.dimension,
-             puup.dimension,
-             pu_sv.dimension,
-             pu_sp.dimension,
-             'count'
-           )
+           ELSE COALESCE(su.dimension, 'count')
          END AS dimension
        FROM quotation_items qi
-       LEFT JOIN product_units puv  ON puv.unit  = qi.buy_unit AND puv.product_id = qi.product_id AND puv.variant_id = qi.variant_id AND qi.buy_unit IS NOT NULL
-       LEFT JOIN product_units pup  ON pup.unit  = qi.buy_unit AND pup.product_id = qi.product_id AND pup.variant_id IS NULL         AND qi.buy_unit IS NOT NULL
-         AND (qi.variant_id IS NULL OR puv.id IS NULL)
-       LEFT JOIN product_units puuv ON puuv.unit = qi.unit     AND puuv.product_id = qi.product_id AND puuv.variant_id = qi.variant_id AND qi.buy_unit IS NULL AND qi.sold_unit_factor IS NULL
-       LEFT JOIN product_units puup ON puup.unit = qi.unit     AND puup.product_id = qi.product_id AND puup.variant_id IS NULL         AND qi.buy_unit IS NULL AND qi.sold_unit_factor IS NULL
-         AND (qi.variant_id IS NULL OR puuv.id IS NULL)
-       LEFT JOIN product_variants pvar ON pvar.id = qi.variant_id
-       LEFT JOIN product_units pu_sv ON pu_sv.id = pvar.sell_unit_id AND puv.id IS NULL AND pup.id IS NULL AND puuv.id IS NULL AND puup.id IS NULL
-       LEFT JOIN products prod ON prod.id = qi.product_id AND qi.variant_id IS NULL
-       LEFT JOIN product_units pu_sp ON pu_sp.id = prod.sell_unit_id AND puv.id IS NULL AND pup.id IS NULL AND puuv.id IS NULL AND puup.id IS NULL
+       ${lineUnitJoinSql('su', 'qi', ['qi.buy_unit', 'qi.unit'])}
        WHERE qi.quotation_id = $1`,
       [id]
     )

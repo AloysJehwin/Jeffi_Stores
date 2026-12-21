@@ -1,16 +1,14 @@
 import { queryMany } from '@/lib/shared/db'
 import { moqError } from '@/lib/catalog/moq'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // Server-side MOQ checks for business checkouts (cart lines can predate a raised MOQ).
 
+// The bought unit within the set in force for the line (the most specific level with units).
 const UNIT_JOIN = (alias: string, product: string, unit: string, variant: string, subVariant: string) => `
   LEFT JOIN LATERAL (
     SELECT pu.factor::float AS factor, pu.dimension FROM product_units pu
-     WHERE pu.product_id = ${product} AND pu.unit = ${unit}
-       AND ((${subVariant} IS NOT NULL AND pu.sub_variant_id = ${subVariant})
-            OR (pu.sub_variant_id IS NULL AND pu.variant_id IS NOT DISTINCT FROM ${variant})
-            OR (pu.sub_variant_id IS NULL AND pu.variant_id IS NULL))
-     ORDER BY pu.sub_variant_id NULLS LAST, pu.variant_id NULLS LAST
+     WHERE ${unitScopeSql('pu', product, variant, subVariant)} AND pu.unit = ${unit}
      LIMIT 1) ${alias} ON true`
 
 type Line = { name: string; moq: number; qty: number; factor: number | null; dimension: string | null }

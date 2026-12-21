@@ -132,6 +132,7 @@
   "dimensionMustBeOneOf": "dimension వీటిలో ఒకటి అయి ఉండాలి: {value}",
   "aUnitWithThisNameAlreadyExists2": "ఈ సబ్-వేరియంట్‌కు ఈ పేరుతో యూనిట్ ఇప్పటికే ఉంది",
   "failedToCreateUnit": "యూనిట్‌ను సృష్టించడం విఫలమైంది",
+  "unitsUseScopeRoute": "ఈ రూట్ ఉత్పత్తి స్వంత యూనిట్లను మాత్రమే సెట్ చేస్తుంది. వేరియంట్ కోసం {variantRoute}, సబ్-వేరియంట్ కోసం {subVariantRoute} ఉపయోగించండి.",
   "codeRequired": "code అవసరం",
   "translateFailed": "ఈ వచనాన్ని అనువదించలేకపోయాం",
   "loyaltyDisabled": "లాయల్టీ ఆఫ్ చేయబడింది",

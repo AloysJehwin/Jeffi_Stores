@@ -13,6 +13,7 @@ import {
   type ProductAddon,
   type ResolvedAddon,
 } from './product-addons-shared'
+import { unitInForce } from '@jeffi/api-contracts/src/selling-units'
 
 export * from './product-addons-shared'
 
@@ -106,18 +107,21 @@ export async function resolveLineAddons(lines: AddonLineInput[], gstEnabled: boo
   if (ids.length === 0) return lines.map(() => [])
   const r = await db.query(`${ADDON_SQL} WHERE a.id = ANY($1::uuid[]) AND a.is_active`, [ids])
   const byId = new Map<string, ProductAddon & { product_id: string }>(r.rows.map(a => [String(a.id), a]))
-  // A count unit (pcs, box) is charged per unit like 'unit'; length / weight lines are charged once.
-  const modes = [...new Set(lines.map(l => l.buyMode).filter((m): m is string => !!m && m !== 'unit'))]
-  const countable = new Set<string>()
-  if (modes.length) {
-    const u = await db.query(
-      `SELECT DISTINCT product_id::text AS product_id, unit FROM product_units WHERE dimension = 'count' AND product_id = ANY($1::uuid[]) AND unit = ANY($2::text[])`,
-      [[...new Set(lines.map(l => String(l.productId)))], modes]
-    )
-    for (const x of u.rows) countable.add(`${x.product_id}|${x.unit}`)
-  }
+  // A count unit (pcs, box) of the line's set in force is charged per unit like 'unit'; length / weight lines are charged once.
+  const measured = lines.filter(l => l.buyMode && l.buyMode !== 'unit')
+  const units = measured.length
+    ? (
+        await db.query(
+          `SELECT product_id::text, variant_id::text, sub_variant_id::text, unit, factor::text AS factor, is_base, dimension
+             FROM product_units WHERE product_id = ANY($1::uuid[])`,
+          [[...new Set(measured.map(l => String(l.productId)))]]
+        )
+      ).rows
+    : []
   return lines.map(l => {
-    const mode = l.buyMode && countable.has(`${l.productId}|${l.buyMode}`) ? 'unit' : l.buyMode
+    const own = l.buyMode && l.buyMode !== 'unit' ? units.filter(u => u.product_id === String(l.productId)) : []
+    const counted = unitInForce(own, l.variantId, l.subVariantId, l.buyMode)?.dimension === 'count'
+    const mode = counted ? 'unit' : l.buyMode
     const out: ResolvedAddon[] = []
     for (const id of new Set((l.addonIds ?? []).map(String))) {
       const a = byId.get(id)

@@ -22,6 +22,7 @@ import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import UnitLabel from '@/components/shared/UnitLabel'
 import AddonChoices from '@/components/shared/AddonChoices'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
+import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 
 interface VariantImage {
   id: string
@@ -57,7 +58,6 @@ interface Variant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
   extra_delivery_days?: number | null
@@ -101,7 +101,6 @@ interface ProductActionsProps {
   ) => void
   categoryId?: string | null
   productUnits?: ProductUnit[]
-  sellUnitId?: string | null
   extraDeliveryDays?: number
   handlingDays?: number
   /** Minimum order quantity in base pieces (products.moq). */
@@ -150,7 +149,6 @@ export default function ProductActions({
   onUnitChange,
   categoryId,
   productUnits: productUnitsProp,
-  sellUnitId,
   extraDeliveryDays = 0,
   handlingDays = 2,
   moq = null,
@@ -390,35 +388,9 @@ export default function ProductActions({
       : null
 
   const units = digital ? [] : (productUnitsProp ?? [])
-  const variantSellUnitId = variants.find(v => v.id === selectedVariantId)?.sell_unit_id ?? null
-  const sellUnit = (() => {
-    // 1. Variant's explicit sell_unit_id pointer
-    if (variantSellUnitId) {
-      const u = units.find(u => u.id === variantSellUnitId)
-      if (u) return u
-    }
-    // 2. Sub-variant-specific unit row
-    if (selectedSubVariantId) {
-      const u =
-        units.find(u => u.sub_variant_id === selectedSubVariantId && u.is_base) ??
-        units.find(u => u.sub_variant_id === selectedSubVariantId)
-      if (u) return u
-    }
-    // 3. Variant-specific unit row
-    if (selectedVariantId) {
-      const u =
-        units.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null && u.is_base) ??
-        units.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null)
-      if (u) return u
-    }
-    // 4. Product-level sell_unit_id pointer (only when no variant-specific unit exists)
-    if (sellUnitId) {
-      const u = units.find(u => u.id === sellUnitId)
-      if (u) return u
-    }
-    // 5. Product-level unit row fallback
-    return units.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? units[0] ?? null
-  })()
+  // The selection's units: the most specific level with units of its own, as a whole set (the server's rule).
+  const unitSet = unitsInForce(units, selectedVariantId, selectedSubVariantId)
+  const sellUnit = unitInForce(units, selectedVariantId, selectedSubVariantId)
   const effectiveUnitKey = sellUnit?.unit ?? 'unit'
   const effectiveUnitLabel = sellUnit?.display_label ?? sellUnit?.unit ?? null
 
@@ -445,12 +417,7 @@ export default function ProductActions({
     })
   }, [addonOffers])
   // baseUnit = the factor-1 unit distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = (() => {
-    const variantUnits = selectedVariantId ? units.filter(u => u.variant_id === selectedVariantId) : []
-    const productLevelUnits = units.filter(u => u.variant_id === null)
-    const pool = variantUnits.length > 0 ? variantUnits : productLevelUnits
-    return pool.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  })()
+  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
   const baseUnitLabel =
     baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
   const showPerBasePrice = unitFactor !== 1

@@ -15,6 +15,7 @@ vi.mock('@/lib/auth/scopes', () => ({
 
 vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
+  queryMany: vi.fn(), // unit factor lookup; undefined → no units
 }))
 
 vi.mock('@/lib/catalog/digital-guard', () => ({

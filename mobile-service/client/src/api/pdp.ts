@@ -57,7 +57,6 @@ export interface PdpVariant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   is_active?: boolean
   variant_images?: PdpImage[]
   sub_variants?: PdpSubVariant[]
@@ -119,7 +118,6 @@ export interface PdpProduct {
   extra_delivery_days?: number | string | null
   handling_days?: number | string | null
   category_id?: string | null
-  sell_unit_id?: string | null
   variant_min_price?: number | string | null
   variant_min_mrp?: number | string | null
   variant_stock_total?: number | string | null

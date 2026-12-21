@@ -259,13 +259,14 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
         payment_status: 'paid',
         users: { email: 'a@b.com', first_name: 'A', last_name: 'B' },
       }) // currentOrder
-      .mockResolvedValueOnce(null) // preflight unitRow
+      .mockResolvedValueOnce(null) // pending address change
     vi.mocked(db.queryMany).mockResolvedValueOnce([
       {
         product_id: 'p1',
         variant_id: null,
         sub_variant_id: null,
         quantity: '1',
+        base_qty: '1',
         buy_unit: null,
         product_name: 'P',
         variant_name: null,
@@ -297,13 +298,14 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
         payment_status: 'paid',
         users: { email: 'a@b.com', first_name: 'A', last_name: 'B' },
       })
-      .mockResolvedValueOnce(null) // preflight unitRow
+      .mockResolvedValueOnce(null) // pending address change
     vi.mocked(db.queryMany).mockResolvedValueOnce([
       {
         product_id: 'p1',
         variant_id: null,
         sub_variant_id: null,
         quantity: '1',
+        base_qty: '1',
         buy_unit: null,
         product_name: 'P',
         variant_name: null,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 async function get(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -39,7 +40,12 @@ async function get(request: NextRequest, { params }: { params: Promise<{ id: str
      LEFT JOIN products p ON p.id = ri.product_id
      LEFT JOIN product_variants pv ON pv.id = ri.variant_id
      LEFT JOIN product_sub_variants psv ON psv.id = ri.sub_variant_id
-     LEFT JOIN LATERAL (SELECT factor FROM product_units WHERE product_id = ri.product_id AND unit = ri.unit LIMIT 1) pu ON true
+     -- ri.unit within the line's set in force; blank or 'unit' is that set's default
+     LEFT JOIN LATERAL (
+       SELECT pu.factor FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'ri.product_id', 'ri.variant_id', 'ri.sub_variant_id')}
+          AND (lower(pu.unit) = lower(ri.unit) OR lower(COALESCE(ri.unit, '')) IN ('', 'unit'))
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) pu ON true
      LEFT JOIN quotation_items qi
        ON qi.quotation_id = $2
       AND qi.product_id = ri.product_id

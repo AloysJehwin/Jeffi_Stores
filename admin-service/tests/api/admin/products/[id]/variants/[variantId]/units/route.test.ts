@@ -88,20 +88,46 @@ describe('GET /api/admin/products/[id]/variants/[variantId]/units', () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)
     mockQueryOne.mockResolvedValue({ id: 'var-1' })
-    const productUnits = [{ id: 'u2', unit: 'box', factor: 10 }]
+    const productUnits = [{ id: 'u2', unit: 'box', factor: 10, variant_id: null, sub_variant_id: null }]
+    // another variant's own row is not inherited
+    const otherVariant = { id: 'u3', unit: 'crate', factor: 50, variant_id: 'var-2', sub_variant_id: null }
     mockQueryMany
       .mockResolvedValueOnce([]) // variant units empty
-      .mockResolvedValueOnce(productUnits) // product units
       .mockResolvedValueOnce([]) // rules
+    vi.mocked(dbQuery).mockResolvedValueOnce({ rows: [...productUnits, otherVariant] } as any) // product's rows
     const res = await GET(makeGetReq(), { params })
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.inherited).toBe(true)
+    expect(body.inherited_from).toBe('product')
     expect(body.units).toEqual(productUnits)
   })
 })
 
 describe('POST /api/admin/products/[id]/variants/[variantId]/units', () => {
+  it('copies the product set into an inheriting variant before its first own unit', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ id: 'var-1' })
+    const productBase = { id: 'pu1', unit: 'pc', factor: 1, is_base: true, variant_id: null, sub_variant_id: null }
+    const newUnit = { id: 'u9', unit: 'box', factor: 10 }
+    const q = vi
+      .fn()
+      .mockResolvedValueOnce({ rows: [] }) // no own rows
+      .mockResolvedValueOnce({ rows: [productBase] }) // product's rows
+      .mockResolvedValueOnce({ rows: [{ id: 'c1', unit: 'pc', is_base: true }] }) // copied unit
+      .mockResolvedValueOnce({ rows: [] }) // copied rules
+      .mockResolvedValueOnce({ rows: [] }) // variant sell_unit_id
+      .mockResolvedValueOnce({ rows: [newUnit] }) // INSERT RETURNING
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query: q }))
+    const res = await POST(makePostReq({ unit: 'box', factor: 10 }), { params })
+    expect(res.status).toBe(200)
+    expect(q.mock.calls[2][0]).toContain('INSERT INTO product_units')
+    expect(q.mock.calls[2][1]).toEqual(['pu1', 'var-1', null])
+    expect(q.mock.calls[4]).toEqual([expect.stringContaining('UPDATE product_variants SET sell_unit_id'), ['c1', 'var-1']])
+    expect((await res.json()).unit).toEqual(newUnit)
+  })
+
   it('returns 401 when unauthenticated', async () => {
     mockAuth.mockResolvedValue(null)
     const res = await POST(makePostReq({ unit: 'pc', factor: 1 }), { params })
@@ -144,10 +170,10 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/units', () => {
     mockHasScope.mockReturnValue(true)
     mockQueryOne.mockResolvedValue({ id: 'var-1' })
     const newUnit = { id: 'u1', unit: 'pc', factor: 1 }
-    // is_base not set → only one client.query call (the INSERT RETURNING)
+    // own rows exist → nothing copied; is_base not set → then only the INSERT RETURNING
     mockWithTx.mockImplementation(async (fn: any) =>
       fn({
-        query: vi.fn().mockResolvedValueOnce({ rows: [newUnit] }),
+        query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'own' }] }).mockResolvedValueOnce({ rows: [newUnit] }),
       })
     )
     const res = await POST(makePostReq({ unit: 'pc', factor: 1 }), { params })
@@ -166,6 +192,7 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/units', () => {
       fn({
         query: vi
           .fn()
+          .mockResolvedValueOnce({ rows: [{ id: 'own' }] }) // own rows: nothing copied
           .mockResolvedValueOnce({ rows: [] }) // UPDATE set is_base = false
           .mockResolvedValueOnce({ rows: [newUnit] }), // INSERT RETURNING
       })

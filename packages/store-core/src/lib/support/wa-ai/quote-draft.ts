@@ -3,6 +3,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { docServiceFetch } from '@/lib/documents/proxy'
 import type { SessionRow } from '../sessions'
 import { updateInsight } from './insights'
+import { unitInForce } from '@jeffi/api-contracts/src/selling-units'
 
 // A DRAFT quotation for staff to review and send, built through document-service. Rate, GST, HSN and unit are the
 // catalog's; the customer's words never set a price.
@@ -42,11 +43,17 @@ export async function draftQuotation(input: { session: SessionRow; admin: QuoteA
   const items = input.items.filter(i => i.productId && Number(i.qty) > 0)
   if (!items.length) throw new QuoteDraftError('Pick at least one product for the quotation.')
 
+  const productIds = [...new Set(items.map(i => i.productId))]
   const products = await queryMany<any>(
     `SELECT p.id::text, p.name, p.base_price::text AS price, p.price_ex_gst::text AS price_ex_gst, COALESCE(p.gst_percentage, 18)::text AS gst, p.hsn_code,
-            (SELECT unit FROM product_units pu WHERE pu.id = p.sell_unit_id) AS sell_unit, p.net_quantity_unit
+            p.net_quantity_unit
        FROM products p WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
-    [[...new Set(items.map(i => i.productId))]]
+    [productIds]
+  )
+  const unitRows = await queryMany<any>(
+    `SELECT product_id::text, variant_id::text, sub_variant_id::text, unit, factor::text AS factor, dimension, is_base
+       FROM product_units WHERE product_id = ANY($1::uuid[])`,
+    [productIds]
   )
   const variantIds = items.map(i => i.variantId).filter((v): v is string => !!v)
   const variants = variantIds.length
@@ -63,13 +70,16 @@ export async function draftQuotation(input: { session: SessionRow; admin: QuoteA
     if (it.variantId && !v) throw new QuoteDraftError('A variant in this list is no longer in the catalogue.', 404)
     const gst = Number(p.gst)
     const price = Number(v?.price ?? p.price)
+    // The default unit of the line's set in force; the rate stays per piece and document-service scales by its factor.
+    const u = unitInForce(unitRows.filter(r => r.product_id === p.id), v?.id ?? null, null)
     return {
       description: v ? `${p.name} - ${v.variant_name}` : p.name,
       quantity: Number(it.qty),
       rate: exGstRate(price, numOrNull(v ? v.price_ex_gst : p.price_ex_gst), gst),
       hsn_code: p.hsn_code ?? null,
       gst_rate: gst,
-      unit: (v?.unit || p.sell_unit || p.net_quantity_unit || 'PCS').toString().toUpperCase().slice(0, 20),
+      unit: (u?.unit || v?.unit || p.net_quantity_unit || 'PCS').toString().toUpperCase().slice(0, 20),
+      ...(u && Number(u.factor) > 0 ? { buy_unit: u.unit, sell_unit_factor: Number(u.factor), sell_unit_dimension: u.dimension || 'count' } : {}),
       product_id: p.id,
       variant_id: v?.id ?? null,
       variant_name: v?.variant_name ?? null,
