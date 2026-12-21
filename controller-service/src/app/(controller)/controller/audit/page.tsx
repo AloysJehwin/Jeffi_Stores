@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { PageBody } from '@/components/admin/kit/layout'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ListFilters } from '@/components/admin/kit/list-filters'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { EmptyState } from '@/components/admin/kit/states'
@@ -42,9 +43,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <AuditPeriod />
       <ListFilters entity={PLATFORM_AUDIT_KEY} fields={PLATFORM_AUDIT_FIELDS} search={{ ...PLATFORM_AUDIT_SEARCH, placeholder: t('audit.searchPlaceholder') }} noun={t('audit.filterNoun')} period exportable />
       {/* i18n-keys: controller.console.audit.columns.* */}
-      <Suspense key={query} fallback={<LoadingTable columns={AUDIT_COLUMNS.map(c => t(`audit.columns.${c.toLowerCase()}`))} />}>
-        <AuditList query={query} q={q} windowDays={window?.days ?? null} />
-      </Suspense>
+      <ListBusy>
+        <Suspense key={query} fallback={<LoadingTable columns={AUDIT_COLUMNS.map(c => t(`audit.columns.${c.toLowerCase()}`))} />}>
+          <AuditList query={query} q={q} windowDays={window?.days ?? null} />
+        </Suspense>
+      </ListBusy>
     </PageBody>
   )
 }

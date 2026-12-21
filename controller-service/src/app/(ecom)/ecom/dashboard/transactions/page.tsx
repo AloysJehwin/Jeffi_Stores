@@ -5,7 +5,9 @@ import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate, salesNextStep } from '../_components/finance'
-import { PageLinks, PAGE_SIZE, pageParam } from '../_components/Pagination'
+import { ListBusy } from '@/components/admin/kit/list-busy'
+import { PAGE_SIZE, pageParam } from '../_components/Pagination'
+import { PageLinks } from '../_components/Pager'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Rise from '../wallet/Rise'
 import Meter from '../billing/Meter'
@@ -76,54 +78,56 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <div className="space-y-3">
             {/* i18n-keys: controller.ecom.transactions.filter.* */}
             <FilterChips label={t('transactions.filter.label')} base="/dashboard/transactions" active={show} options={TXN_SHOW.map(value => ({ value, label: t(`transactions.filter.${value}`) }))} />
-            {rows.length === 0 ? (
-              <EmptyState icon={Receipt} title={t('transactions.filter.none')} />
-            ) : (
-              <MoneyTable
-                minWidth="min-w-[900px]"
-                // i18n-keys: controller.ecom.transactions.col.*
-                columns={['orderRef', 'date', 'gross', 'share', 'commission', 'gatewayFee', 'method', 'status', 'paidOut'].map(h => ({ label: t(`transactions.col.${h}`), right: ['gross', 'share', 'commission', 'gatewayFee'].includes(h) }))}
-                footer={
-                  <tr>
-                    <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('transactions.totals')}</td>
-                    <td className={`${num} font-bold`}>{fmt(filtered.gross)}</td>
-                    <td className={`${num} font-bold org-sage-text`}>{fmt(filtered.tenantShare)}</td>
-                    <td className={`${num} font-bold org-burgundy-text`}>{fmt(filtered.commission)}</td>
-                    <td className={`${num} font-bold org-burgundy-text`}>{fmt(filtered.fees)}</td>
-                    <td colSpan={3} />
-                  </tr>
-                }
-              >
-                {rows.map((tx, i) => (
-                  <Rise as="tr" key={`${show}:${page}:${tx.id}`} i={i} className={ROW}>
-                    <td className="px-4 py-3 font-medium text-foreground">
-                      <span className="block min-w-[7rem] max-w-[12rem] break-all">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale)}</td>
-                    <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount))}</td>
-                    <td className={`${num} font-semibold org-sage-text`}>{fmt(Number(tx.tenant_share))}</td>
-                    <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.platform_commission))}</td>
-                    <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.gateway_fee))}</td>
-                    <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</td>
-                    <td className="px-4 py-3">
-                      <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>
-                        {STATUS[tx.status] ? t(STATUS[tx.status].key) : tx.status}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">
-                      {tx.payout_at ? (
-                        <>
-                          {fmtDate(tx.payout_at, locale)}
-                          {tx.payout_utr && <span className="block max-w-[11rem] whitespace-normal break-all font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
-                        </>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
-                  </Rise>
-                ))}
-              </MoneyTable>
-            )}
+            <ListBusy>
+              {rows.length === 0 ? (
+                <EmptyState icon={Receipt} title={t('transactions.filter.none')} />
+              ) : (
+                <MoneyTable
+                  minWidth="min-w-[900px]"
+                  // i18n-keys: controller.ecom.transactions.col.*
+                  columns={['orderRef', 'date', 'gross', 'share', 'commission', 'gatewayFee', 'method', 'status', 'paidOut'].map(h => ({ label: t(`transactions.col.${h}`), right: ['gross', 'share', 'commission', 'gatewayFee'].includes(h) }))}
+                  footer={
+                    <tr>
+                      <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('transactions.totals')}</td>
+                      <td className={`${num} font-bold`}>{fmt(filtered.gross)}</td>
+                      <td className={`${num} font-bold org-sage-text`}>{fmt(filtered.tenantShare)}</td>
+                      <td className={`${num} font-bold org-burgundy-text`}>{fmt(filtered.commission)}</td>
+                      <td className={`${num} font-bold org-burgundy-text`}>{fmt(filtered.fees)}</td>
+                      <td colSpan={3} />
+                    </tr>
+                  }
+                >
+                  {rows.map((tx, i) => (
+                    <Rise as="tr" key={`${show}:${page}:${tx.id}`} i={i} className={ROW}>
+                      <td className="px-4 py-3 font-medium text-foreground">
+                        <span className="block min-w-[7rem] max-w-[12rem] break-all">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale)}</td>
+                      <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount))}</td>
+                      <td className={`${num} font-semibold org-sage-text`}>{fmt(Number(tx.tenant_share))}</td>
+                      <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.platform_commission))}</td>
+                      <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.gateway_fee))}</td>
+                      <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</td>
+                      <td className="px-4 py-3">
+                        <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>
+                          {STATUS[tx.status] ? t(STATUS[tx.status].key) : tx.status}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">
+                        {tx.payout_at ? (
+                          <>
+                            {fmtDate(tx.payout_at, locale)}
+                            {tx.payout_utr && <span className="block max-w-[11rem] whitespace-normal break-all font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
+                          </>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+                    </Rise>
+                  ))}
+                </MoneyTable>
+              )}
+            </ListBusy>
             <PageLinks page={page} total={count} base="/dashboard/transactions" params={{ show: show === 'all' ? undefined : show }} />
           </div>
         </div>

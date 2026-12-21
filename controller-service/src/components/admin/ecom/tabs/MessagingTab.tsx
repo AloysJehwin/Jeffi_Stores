@@ -288,7 +288,9 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
     setSelected(t)
     if (window.matchMedia('(max-width: 1023px)').matches) setTimeout(() => editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
-  const load = useCallback(() => { setItems(null); fetch(`${base}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => setItems(d.items ?? [])).catch(() => setItems([])) }, [base, channel])
+  // Only the latest channel's list lands: a fast second switch never shows the first one's templates.
+  const seq = useRef(0)
+  const load = useCallback(() => { const id = ++seq.current; setItems(null); fetch(`${base}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => id === seq.current && setItems(d.items ?? [])).catch(() => id === seq.current && setItems([])) }, [base, channel])
   useEffect(() => { load() }, [load])
 
   async function open(i: Item) {

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
+import { useListLinkBusy } from '@/components/admin/kit/list-busy'
 
 /** Filters as ?show= links; the burgundy pill slides to the one pressed without waiting for the page. */
 export default function FilterChips({ label, base, active, options }: {
@@ -15,6 +16,7 @@ export default function FilterChips({ label, base, active, options }: {
   const reduce = useReducedMotion()
   const id = useId()
   const [picked, setPicked] = useState(active)
+  const onList = useListLinkBusy()
   useEffect(() => setPicked(active), [active])
   return (
     <nav aria-label={label} className="ecom-scroll-x org-sand flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1">
@@ -27,7 +29,10 @@ export default function FilterChips({ label, base, active, options }: {
             scroll={false}
             aria-current={o.value === active ? 'true' : undefined}
             title={o.label}
-            onClick={() => setPicked(o.value)}
+            onClick={e => {
+              setPicked(o.value)
+              if (o.value !== active) onList(e)
+            }}
             className={`ecom-focus relative isolate inline-flex min-h-11 max-w-full shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors sm:min-h-9 ${on ? 'text-white' : 'text-foreground-secondary hover:text-foreground'}`}
           >
             {on && <motion.span aria-hidden layoutId={`${id}-chip`} transition={reduce ? { duration: 0 } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }} className="org-burgundy-bg absolute inset-0 -z-10 rounded-full" />}

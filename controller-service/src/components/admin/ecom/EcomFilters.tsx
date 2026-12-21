@@ -1,9 +1,10 @@
 'use client'
 
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { useSearchParams, usePathname } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useListNav } from '@/components/admin/kit/list-busy'
 
 // URL-param filter bar for the ecom list pages. Status + plan (AdminSelect dropdowns)
 // + a debounced search box. Writes to the query string; server pages read searchParams.
@@ -18,7 +19,7 @@ export default function EcomFilters({
   plans?: { slug: string; name: string; active?: boolean }[]
 }) {
   const t = useTranslations('controller.console')
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   const params = useSearchParams()
   const [q, setQ] = useState(params.get('q') || '')

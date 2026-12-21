@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Eye, ExternalLink, Plus, RefreshCw, Settings } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, Table, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { executionPath, WF_API, type WorkflowItem } from '../workflows/types'
@@ -42,9 +43,12 @@ export default function ExecutionsClient() {
     if (before) qs.set('before', before)
     return `${EXEC_API}?${qs}`
   }, [workflowId, status])
+  // The filter the rows belong to: an answer for an older one is dropped.
+  const live = useRef(query)
   // A refresh reloads the first page and keeps the pages loaded below it.
   const load = useCallback(async () => {
     const { ok, data } = await api<{ executions: ExecutionRow[] }>(query())
+    if (live.current !== query) return
     if (!ok) return setError(data.error || te('loadFailed'))
     setError(null)
     setRows(prev => {
@@ -55,6 +59,7 @@ export default function ExecutionsClient() {
     setMore(m => (m || data.executions.length >= PAGE))
   }, [query, te])
   useEffect(() => {
+    live.current = query
     setRows(null)
     setMore(false)
   }, [query])
@@ -70,6 +75,7 @@ export default function ExecutionsClient() {
     setLoadingMore(true)
     const { ok, data } = await api<{ executions: ExecutionRow[] }>(query(last.createdAt))
     setLoadingMore(false)
+    if (live.current !== query) return
     if (!ok) return setError(data.error || te('loadMoreFailed'))
     setRows(prev => [...(prev ?? []), ...data.executions])
     setMore(data.executions.length >= PAGE)
@@ -155,20 +161,22 @@ export default function ExecutionsClient() {
           </div>
         }
       >
-        {error ? (
-          <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
-        ) : !rows ? (
-          <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
-        ) : (
-          <>
-            <Table rows={rows} cols={cols} rowKey={r => r.id} empty={te('empty')} noun={te('noun')} />
-            {more && (
-              <div className="mt-3 flex justify-center">
-                <button type="button" className={btnGhost} disabled={loadingMore} onClick={loadMore}>{loadingMore ? te('loading') : te('loadMore')}</button>
-              </div>
-            )}
-          </>
-        )}
+        <ListBusy nav={false} busy={!rows && !error} dim={false}>
+          {error ? (
+            <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
+          ) : !rows ? (
+            <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
+          ) : (
+            <>
+              <Table rows={rows} cols={cols} rowKey={r => r.id} empty={te('empty')} noun={te('noun')} />
+              {more && (
+                <div className="mt-3 flex justify-center">
+                  <button type="button" className={btnGhost} disabled={loadingMore} onClick={loadMore}>{loadingMore ? te('loading') : te('loadMore')}</button>
+                </div>
+              )}
+            </>
+          )}
+        </ListBusy>
       </Card>
     </div>
   )

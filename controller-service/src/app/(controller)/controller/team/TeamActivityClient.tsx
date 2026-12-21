@@ -11,6 +11,7 @@ import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { btnGhost } from '@/components/admin/kit/core'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 
 type System = 'github' | 'azure' | 'aws' | 'devcreds'
 interface ActivityRow {
@@ -58,6 +59,8 @@ export default function TeamActivityClient({ members, initialMember }: { members
   const [next, setNext] = useState<string | null>(null)
   const [sources, setSources] = useState<SourceRow[]>([])
   const [loading, setLoading] = useState(true)
+  // A first page in flight (a filter change), not a scroll page: the old rows stay, dimmed.
+  const [fresh, setFresh] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const seq = useRef(0)
   const busy = useRef(false)
@@ -81,7 +84,10 @@ export default function TeamActivityClient({ members, initialMember }: { members
       const id = ++seq.current
       busy.current = true
       setLoading(true)
-      if (!cursor) setError(null)
+      if (!cursor) {
+        setError(null)
+        setFresh(true)
+      }
       try {
         const r = await fetch(url(cursor), { credentials: 'include' })
         const d = await r.json().catch(() => ({}))
@@ -89,17 +95,22 @@ export default function TeamActivityClient({ members, initialMember }: { members
         if (!r.ok) {
           setError(d.error || t('team.activity.loadFailed'))
           setNext(null)
+          if (!cursor) setRows([])
           return
         }
         setRows(prev => (cursor ? [...prev, ...d.events] : d.events))
         setNext(d.nextCursor ?? null)
         setSources(d.sources ?? [])
       } catch {
-        if (id === seq.current) setError(t('team.activity.loadFailed'))
+        if (id === seq.current) {
+          setError(t('team.activity.loadFailed'))
+          if (!cursor) setRows([])
+        }
       } finally {
         if (id === seq.current) {
           busy.current = false
           setLoading(false)
+          setFresh(false)
         }
       }
     },
@@ -108,7 +119,6 @@ export default function TeamActivityClient({ members, initialMember }: { members
 
   // Filters changed: start again from the newest.
   useEffect(() => {
-    setRows([])
     setNext(null)
     load(null)
   }, [load])
@@ -188,41 +198,43 @@ export default function TeamActivityClient({ members, initialMember }: { members
         </ul>
       )}
 
-      {error && !rows.length ? (
-        <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={() => load(null)}>{t('team.retry')}</button>} />
-      ) : !rows.length && !loading ? (
-        <EmptyState title={t('team.activity.emptyTitle')} body={t('team.activity.emptyBody')} />
-      ) : (
-        <div className="space-y-4">
-          {groups.map(g => (
-            <section key={g.label} aria-label={g.label}>
-              <h3 className="mb-1 text-xs font-medium text-foreground-muted">{g.label}</h3>
-              <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated">
-                {g.rows.map(r => (
-                  <li key={r.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                    <span className="w-14 shrink-0 pt-0.5 text-xs tabular-nums text-foreground-muted">{f.date(r.occurred_at, TIME)}</span>
-                    <StatusBadge status={r.system} map={SYSTEM} />
-                    <span className="w-40 shrink-0 truncate font-medium text-foreground" title={r.user_email}>{r.user_name || r.user_email}</span>
-                    <div className="min-w-0 flex-1 basis-48">
-                      <div className="break-words text-foreground">{r.summary}</div>
-                      {(r.target || r.source_ip) && (
-                        <div className="break-all text-xs text-foreground-muted">
-                          {r.target}
-                          {r.target && r.source_ip ? ' · ' : ''}
-                          {r.source_ip}
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
-          {loading && <p className="text-sm text-foreground-muted">{t('team.activity.loading')}</p>}
-          {next && <div ref={sentinel} aria-hidden="true" className="h-4" />}
-        </div>
-      )}
+      <ListBusy nav={false} busy={fresh && rows.length > 0}>
+        {error && !rows.length ? (
+          <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={() => load(null)}>{t('team.retry')}</button>} />
+        ) : !rows.length && !loading ? (
+          <EmptyState title={t('team.activity.emptyTitle')} body={t('team.activity.emptyBody')} />
+        ) : (
+          <div className="space-y-4">
+            {groups.map(g => (
+              <section key={g.label} aria-label={g.label}>
+                <h3 className="mb-1 text-xs font-medium text-foreground-muted">{g.label}</h3>
+                <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated">
+                  {g.rows.map(r => (
+                    <li key={r.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                      <span className="w-14 shrink-0 pt-0.5 text-xs tabular-nums text-foreground-muted">{f.date(r.occurred_at, TIME)}</span>
+                      <StatusBadge status={r.system} map={SYSTEM} />
+                      <span className="w-40 shrink-0 truncate font-medium text-foreground" title={r.user_email}>{r.user_name || r.user_email}</span>
+                      <div className="min-w-0 flex-1 basis-48">
+                        <div className="break-words text-foreground">{r.summary}</div>
+                        {(r.target || r.source_ip) && (
+                          <div className="break-all text-xs text-foreground-muted">
+                            {r.target}
+                            {r.target && r.source_ip ? ' · ' : ''}
+                            {r.source_ip}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {loading && <p className="text-sm text-foreground-muted">{t('team.activity.loading')}</p>}
+            {next && <div ref={sentinel} aria-hidden="true" className="h-4" />}
+          </div>
+        )}
+      </ListBusy>
     </div>
   )
 }

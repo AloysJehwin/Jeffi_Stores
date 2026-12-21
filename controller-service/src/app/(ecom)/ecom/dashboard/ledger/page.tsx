@@ -4,7 +4,9 @@ import { BookOpen } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { EmptyState } from '../_components/EmptyState'
 import { fmtDate, ledgerEntryLabel, salesNextStep } from '../_components/finance'
-import { PageLinks, PAGE_SIZE, pageParam } from '../_components/Pagination'
+import { ListBusy } from '@/components/admin/kit/list-busy'
+import { PAGE_SIZE, pageParam } from '../_components/Pagination'
+import { PageLinks } from '../_components/Pager'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Rise from '../wallet/Rise'
 import FilterChips from './FilterChips'
@@ -51,34 +53,36 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
           <div className="space-y-3">
             {/* i18n-keys: controller.ecom.ledger.filter.* */}
             <FilterChips label={t('ledger.filter.label')} base="/dashboard/ledger" active={show} options={LEDGER_SHOW.map(value => ({ value, label: t(`ledger.filter.${value}`) }))} />
-            {rows.length === 0 ? (
-              <EmptyState icon={BookOpen} title={t('ledger.filter.none')} />
-            ) : (
-              <MoneyTable
-                minWidth="min-w-[500px]"
-                // i18n-keys: controller.ecom.ledger.col.*
-                columns={['date', 'type', 'amount', 'note'].map(h => ({ label: t(`ledger.col.${h}`), right: h === 'amount' }))}
-                footer={
-                  <tr>
-                    <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('ledger.settlementBalance')}</td>
-                    <td className={`whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums ${tone(billing.balance)}`}>{signed(billing.balance)}</td>
-                    <td />
-                  </tr>
-                }
-              >
-                {rows.map((e, i) => {
-                  const amount = Number(e.amount)
-                  return (
-                    <Rise as="tr" key={`${show}:${page}:${e.id}`} i={i} className={ROW}>
-                      <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
-                      <td className="px-4 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${toneFill(amount)}`}>{ledgerEntryLabel(t, e.entry_type)}</span></td>
-                      <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</td>
-                      <td className="px-4 py-3 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{e.note ?? '—'}</span></td>
-                    </Rise>
-                  )
-                })}
-              </MoneyTable>
-            )}
+            <ListBusy>
+              {rows.length === 0 ? (
+                <EmptyState icon={BookOpen} title={t('ledger.filter.none')} />
+              ) : (
+                <MoneyTable
+                  minWidth="min-w-[500px]"
+                  // i18n-keys: controller.ecom.ledger.col.*
+                  columns={['date', 'type', 'amount', 'note'].map(h => ({ label: t(`ledger.col.${h}`), right: h === 'amount' }))}
+                  footer={
+                    <tr>
+                      <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('ledger.settlementBalance')}</td>
+                      <td className={`whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums ${tone(billing.balance)}`}>{signed(billing.balance)}</td>
+                      <td />
+                    </tr>
+                  }
+                >
+                  {rows.map((e, i) => {
+                    const amount = Number(e.amount)
+                    return (
+                      <Rise as="tr" key={`${show}:${page}:${e.id}`} i={i} className={ROW}>
+                        <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
+                        <td className="px-4 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${toneFill(amount)}`}>{ledgerEntryLabel(t, e.entry_type)}</span></td>
+                        <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</td>
+                        <td className="px-4 py-3 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{e.note ?? '—'}</span></td>
+                      </Rise>
+                    )
+                  })}
+                </MoneyTable>
+              )}
+            </ListBusy>
             <PageLinks page={page} total={count} base="/dashboard/ledger" params={{ show: show === 'all' ? undefined : show }} />
           </div>
         )}

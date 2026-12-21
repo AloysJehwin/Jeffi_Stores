@@ -10,6 +10,7 @@ import { STATUS_PILL, fmt, fmtDate } from './finance'
 import { RISE, rise } from './rise'
 import { useToast } from '@/contexts/ToastContext'
 import { Segmented } from '../../_ui'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 
 export interface BulkJob {
   id: string; status: string; total: number; succeeded: number; failed: number; skipped: number; pending: number
@@ -147,14 +148,18 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
   const cursor = cursors[page - 1] ?? null
   // Re-read as the job progresses (job object is refreshed by the parent's poll).
   const tick = `${job.succeeded}-${job.failed}-${job.skipped}-${job.status}`
+  // The page on screen; another page in flight dims it (a progress re-read does not).
+  const reqKey = `${job.id}|${status}|${cursor}`
+  const [loadedKey, setLoadedKey] = useState('')
 
   useEffect(() => {
     let alive = true
+    const done = (v: { items: BulkItem[]; next: string | null }) => { if (alive) { setData(v); setLoadedKey(reqKey) } }
     fetch(`${base}/${job.id}/items?limit=50${status ? `&status=${status}` : ''}${cursor ? `&cursor=${cursor}` : ''}`)
-      .then(r => r.json()).then(d => alive && setData({ items: d.items ?? [], next: d.next_cursor ?? null }))
-      .catch(() => alive && setData({ items: [], next: null }))
+      .then(r => r.json()).then(d => done({ items: d.items ?? [], next: d.next_cursor ?? null }))
+      .catch(() => done({ items: [], next: null }))
     return () => { alive = false }
-  }, [base, job.id, status, cursor, tick])
+  }, [base, job.id, status, cursor, tick, reqKey])
 
   const go = (p: number) => {
     if (p > page && data?.next) setCursors(cs => [...cs.slice(0, page), data.next])
@@ -189,6 +194,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
       <Segmented ariaLabel={t('bulkJobs.filterAria')} size="sm" value={status} onChange={filter}
         options={['all', 'done', 'failed', 'skipped', 'pending'].map(k => ({ value: k === 'all' ? '' : k, label: t(`bulkJobs.label.${k}`) }))} />
       <Card>
+        <ListBusy nav={false} busy={loadedKey !== reqKey} dim={data !== null}>
         {data === null ? <SandTableLoading columns={['#', ...columns, t('bulkJobs.columns.status')]} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : data.items.length === 0 ? <p className="text-sm text-foreground-secondary">{t('bulkJobs.nothing')}</p> : (
           <div className="-m-6 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
@@ -205,8 +211,9 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
             </table>
           </div>
         )}
+        </ListBusy>
       </Card>
-      <Pager page={page} hasNext={!!data?.next} onPage={go} />
+      <Pager page={page} hasNext={!!data?.next && loadedKey === reqKey} onPage={go} />
     </div>
   )
 }
